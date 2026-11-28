@@ -1,5 +1,9 @@
 # Analysis: unsaved-changes warning when a form is dirty
 
+> [!WARNING]
+> **Recommendations superseded by task 541 (`RFC: unsaved-changes guard and form drafts with TimeWarp.State`).**
+> The editor inventory (F1) and `.NET 11` `RegisterLocationChangingHandler` / `NavigationLock` / `beforeunload` notes remain accurate reference, but the architectural recommendations below (non-State `IUnsavedChanges` service + raw `Changed` event, bypassing `TimeWarp.State` actions, omitting `RouteState.GoBack`'s pre-navigation `RouteStack.Pop()` bug and `TimeWarp.State.Plus` routing ownership, and proposing a bespoke `localStorage` `[SideEffectService]` instead of evaluating `TimeWarp.State` drafts and the already-registered `TimeWarp.State.Plus` persistence) are **not authoritative**. Follow task **541** (`rfc/rfc.md`) instead.
+
 ## Executive Summary
 
 Edits live on the page, and the page is thrown away on navigation. Store state survives an in-app route change. The working copies do not: `UpdateProfile.Command`, `UpdateRole.Command`, permission and agent-scope sets, the feedback draft, and the API-key fields are fields on the page component. Nothing asks before `NavigationManager` commits the new URL.

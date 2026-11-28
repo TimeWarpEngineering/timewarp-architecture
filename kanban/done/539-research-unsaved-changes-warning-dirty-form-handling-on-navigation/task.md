@@ -70,6 +70,10 @@ Acceptance:
 
 ## Results
 
+> [!WARNING]
+> **Recommendations superseded by task 541 (`RFC: unsaved-changes guard and form drafts with TimeWarp.State`).**
+> Do not file or implement the three follow-ups below as written. The form inventory (F1) and `.NET 11` `NavigationLock` / `beforeunload` notes remain useful reference, but this report bypassed `TimeWarp.State` (proposing a non-State `IUnsavedChanges` service + raw `Changed` event instead of store state), missed the `RouteState.GoBack` stack-pop-before-confirm bug and `TimeWarp.State.Plus` routing ownership, and ignored `TimeWarp.State` for drafts plus the already-registered `TimeWarp.State.Plus` persistence (`AddTimeWarpStatePersistence()`). See task **541** for the `TimeWarp.State`-aligned RFC.
+
 Findings: `report/analysis.md`.
 
 One circuit-scoped listener should call `RegisterLocationChangingHandler` and ask through `IConfirmationService` ("You have unsaved changes. Leave without saving?"). One `NavigationLock` on `Routes` sets `ConfirmExternalNavigation` from the same dirty flag, which is the browser `beforeunload` prompt. Dirty is the working-copy JSON versus the last loaded or saved snapshot (`FormPrefillScope` already computes that). `EditContext.IsModified()` stays true after an undo and misses the permission and role editors. Do not auto-save these forms to the server. Local drafts of non-secret copies are a later task; the leave prompt stays.
