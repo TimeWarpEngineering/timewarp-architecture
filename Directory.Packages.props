@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project>
   <!-- Composed platform package IDs (task 115). Guarded: projects also import via Directory.Build.props. -->
   <Import Project="$(MSBuildThisFileDirectory)msbuild/timewarp-platform-packages.props" Condition="'$(_TwPlatformPackagesPropsImported)' != 'true'" />
@@ -23,7 +23,7 @@
     <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.18" />
     <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.11" />
     <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.11" />
-    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.2" />
+    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.3" />
     <!-- 2.0.1-beta.2, not stable 2.0.0: TimeWarp.Nuru 4.0.0-beta.18 depends on
          TimeWarp.Build.Tasks >= 2.0.1-beta.1, so a 2.0.0 pin is NU1605 (downgrade) in the dev-cli
          runfile. Take the next stable when it is at least this version (task 492).
