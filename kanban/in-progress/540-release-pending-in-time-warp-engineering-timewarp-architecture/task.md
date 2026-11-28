@@ -25,6 +25,7 @@ Acceptance:
 
 - Minted by ganda task wave run 20261128T201439Z-9785fe
 - 2026-11-29 implementer: `./bin/dev check-version` refused `2.0.0-beta.32` as already released. One bump to `2.0.0-beta.33` in `source/Directory.Build.props`, `timewarp-templates/Directory.Build.props`, and the eleven platform pins. `TimeWarp.Contracts` stays `2.0.0-beta.35`. `vscode-window-icon` remains a warning.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T22:04:34Z
 
 ## Results
 
