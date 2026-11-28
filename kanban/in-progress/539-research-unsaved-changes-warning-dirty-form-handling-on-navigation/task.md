@@ -55,11 +55,12 @@ Acceptance:
 - Review oracle round 1 (claude, claude-opus-5-5, effort 2, roster general, turn cap 120): 1 bug (M1) + 1 nit (M2) open; fix pass needed. Artifacts: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md` — 2026-11-29
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 148fdb45-7cc1-42b9-b84a-5ab15c867020, max-turns 120, artifacts general.md, merged.md — 2026-11-28T21:26:02Z
 - 2026-11-29 implement-fix-2: M1 — Follow-up 1 requirement 7 says a save that then navigates reports clean before the listener runs, and names a Jaribu case. F1's New role row says the empty-command baseline is never reset. Only `RoleForm` sequences `ChangeRoute` after a save. F4 no longer says every successful save assigns a new command. M2 — scope cites State.Plus 12.0.0-beta.20. `route-state.change-route.cs` at the read commit `1200f765` is unchanged from 12.0.0-beta.19 (`git diff v12.0.0-beta.19 v12.0.0-beta.20` on that file is empty; beta.20's other delta is Purpose comments in the JS modules).
+- Review oracle round 2 (claude, claude-opus-5-5, effort 1, roster general, turn cap 80): M1 and M2 re-checked as fixed. No new findings. Disposition `clean`. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md` — 2026-11-29
 
 ## Review
 
-- Round 1: open M1 (bug) and M2 (nit). Fix pass wrote the corrections into `report/analysis.md`. Round 2 has not run. Ledger: `review/round-1/merged.md`.
-
+- Round 1: open M1 (bug) and M2 (nit). Fix pass wrote the corrections into `report/analysis.md`.
+- Round 2: Done
 ## Notes
 
 - Preferred in-app confirm copy: "You have unsaved changes. Leave without saving?"
@@ -85,7 +86,11 @@ Boy-scout pins in `Directory.Packages.props`: `TimeWarp.Contracts` 2.0.0-beta.34
 
 ### Review
 
-- Round 1 (effort 2, general): bug 1, nit 1. Fix pass addressed both in `report/analysis.md`. M1: Follow-up 1 requirement 7 (clean before save-then-navigate, Jaribu case) and the F1 New role row (baseline never reset). M2: scope cites 12.0.0-beta.20 and records that `ChangeRoute` at `1200f765` is unchanged from beta.19. Round 2 has not run. Ledger: `review/round-1/merged.md`.
+- Round 1 (effort 2, general): bug 1, nit 1. Fix pass addressed both in `report/analysis.md`. M1: Follow-up 1 requirement 7 (clean before save-then-navigate, Jaribu case) and the F1 New role row (baseline never reset). M2: scope cites 12.0.0-beta.20 and records that `ChangeRoute` at `1200f765` is unchanged from beta.19.
+- Round 2 (effort 1, general): both re-checked as fixed against the fix delta `be91a56e0`. No new findings.
+- Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0 / 0 / 0; nit 0 open / 1 fixed / 0 wontfix.
+- Disposition: **clean** (2 rounds, 0 open, no wontfix, no escalations).
+- Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
