@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project>
   <!-- Composed platform package IDs (task 115). Guarded: projects also import via Directory.Build.props. -->
   <Import Project="$(MSBuildThisFileDirectory)msbuild/timewarp-platform-packages.props" Condition="'$(_TwPlatformPackagesPropsImported)' != 'true'" />
@@ -23,11 +23,12 @@
     <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.18" />
     <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.11" />
     <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.11" />
-    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.2" />
-    <!-- 2.0.1-beta.1, not stable 2.0.0: TimeWarp.Nuru 4.0.0-beta.18 depends on
+    <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.3" />
+    <!-- 2.0.1-beta.2, not stable 2.0.0: TimeWarp.Nuru 4.0.0-beta.18 depends on
          TimeWarp.Build.Tasks >= 2.0.1-beta.1, so a 2.0.0 pin is NU1605 (downgrade) in the dev-cli
-         runfile. Take the next stable when it is at least this version (task 492). -->
-    <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.1" />
+         runfile. Take the next stable when it is at least this version (task 492).
+         beta.2 is the current prerelease; its packed tasks match beta.1. -->
+    <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.2" />
     <PackageVersion Include="TimeWarp.Components" Version="1.0.0-beta.2" />
     <!-- Foundation packages (task 051). Used ONLY by an app generated from the template (the repo
          itself uses project refs). Per task-124 policy, these pins equal the release <Version> and
@@ -60,7 +61,7 @@
          2.0.0-beta.30). Consumer pin only: check-version reads packable projects under source/,
          and this id is absent from msbuild/timewarp-platform-packages.props and from
          PlatformPinIncludeFragments. Leave the version on the contracts release line. -->
-    <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.34" />
+    <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.35" />
   </ItemGroup>
   <ItemGroup Label="Microsoft Extensions Packages">
     <!-- Configuration.Abstractions, DependencyInjection.Abstractions, Hosting.Abstractions, and
@@ -198,19 +199,19 @@
     <!-- Task 353: CommonMark parser for SafeMarkdown. Raw HTML is off and the SPA renders the AST
          itself, so no HTML string from Markdig reaches the DOM. -->
     <PackageVersion Include="Markdig" Version="1.6.0" />
-    <PackageVersion Include="TimeWarp.State" Version="12.0.0-beta.19" />
-    <PackageVersion Include="TimeWarp.State.Blazor" Version="12.0.0-beta.19" />
-    <PackageVersion Include="TimeWarp.State.Plus" Version="12.0.0-beta.19" />
+    <PackageVersion Include="TimeWarp.State" Version="12.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.State.Blazor" Version="12.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.State.Plus" Version="12.0.0-beta.20" />
     <!-- Task 335-001: State DevTools. Telemetry weaves the action-span behavior into web-spa's
          ClientPipeline; Export (web-server, Development) ships those spans to the inspector that
          DevTools.Hosting starts from the AppHost in run mode. Same version as the State pins. -->
-    <PackageVersion Include="TimeWarp.State.Telemetry" Version="12.0.0-beta.19" />
-    <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.19" />
-    <PackageVersion Include="TimeWarp.State.DevTools.Hosting" Version="12.0.0-beta.19" />
+    <PackageVersion Include="TimeWarp.State.Telemetry" Version="12.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Export" Version="12.0.0-beta.20" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Hosting" Version="12.0.0-beta.20" />
     <!-- Task 335-002: browser (WASM) exporter. web-spa references it in Debug only.
          beta.19's breaking change is AddTimeWarpStateDevToolsProject's return type. This
          AppHost calls AddTimeWarpStateDevTools, which the release note leaves unchanged. -->
-    <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.19" />
+    <PackageVersion Include="TimeWarp.State.DevTools.Wasm" Version="12.0.0-beta.20" />
     <PackageVersion Include="timewarp-heroicons" Version="2.2.0" />
     <PackageVersion Include="timewarp-simple-icons" Version="16.38.1" />
   </ItemGroup>
