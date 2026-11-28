@@ -48,7 +48,7 @@ Acceptance:
 
 - Created: 2624530 (2026-11-29)
 - 2026-11-29 implementer: read the SPA navigation path, the edit forms, `IConfirmationService`, and the .NET 11 `NavigationLock` / `beforeunload` surface. Wrote `report/analysis.md`.
-- Boy-scout: `package-pin-currency` failed because `TimeWarp.Contracts` 2.0.0-beta.34 was behind 2.0.0-beta.35. The contracts compare `v2.0.0-beta.34...v2.0.0-beta.35` does not change the packed library. Bumped that pin. The attest on that commit then failed because the new commit ended the grace on `TimeWarp.Build.Tasks` 2.0.1-beta.1 (behind 2.0.1-beta.2; packed tasks unchanged). Bumped that pin too. `vscode-window-icon` stays a warning.
+- Boy-scout: `package-pin-currency` failed because `TimeWarp.Contracts` 2.0.0-beta.34 was behind 2.0.0-beta.35 (packed library unchanged). Bumped that pin. The attest on that commit failed for `TimeWarp.Build.Tasks` 2.0.1-beta.1 behind 2.0.1-beta.2 (packed tasks unchanged). Bumped that pin. The next attest failed because `TimeWarp.State` 12.0.0-beta.20 had published; the seven State pins moved together. beta.20 adds Purpose comments in the JS modules and does not change behavior. `vscode-window-icon` stays a warning.
 
 ## Notes
 
@@ -69,17 +69,17 @@ Follow-ups are specified in the report and are not filed:
 2. Role, principal, feedback, and API-key editors report dirty.
 3. Local drafts for non-secret copies.
 
-Boy-scout pins in `Directory.Packages.props`: `TimeWarp.Contracts` 2.0.0-beta.34 → 2.0.0-beta.35, then `TimeWarp.Build.Tasks` 2.0.1-beta.1 → 2.0.1-beta.2. Neither package changed its packed bits between those versions.
+Boy-scout pins in `Directory.Packages.props`: `TimeWarp.Contracts` 2.0.0-beta.34 → 2.0.0-beta.35, `TimeWarp.Build.Tasks` 2.0.1-beta.1 → 2.0.1-beta.2, and the seven `TimeWarp.State*` pins 12.0.0-beta.19 → 12.0.0-beta.20. Contracts and Build.Tasks did not change packed bits. State beta.20 adds Purpose comments in its JS modules.
 
 ### How to validate
 
 - **Smoke:** read `report/analysis.md`.
   **Expect:** executive summary, scope, methodology, findings F1–F6 (editor table, navigation hook, `EditContext` versus the snapshot, confirm versus `beforeunload`, auto-save and drafts), recommendations, and three unfiled follow-ups. No new guard, registry, or draft code under `source/` or `tests/`.
-- **Smoke:** `grep -E 'TimeWarp.Contracts|TimeWarp.Build.Tasks' Directory.Packages.props`.
-  **Expect:** Contracts `2.0.0-beta.35` and Build.Tasks `2.0.1-beta.2`.
+- **Smoke:** `grep -E 'PackageVersion Include="TimeWarp.(Contracts|Build.Tasks|State)"' Directory.Packages.props`.
+  **Expect:** Contracts `2.0.0-beta.35`, Build.Tasks `2.0.1-beta.2`, and `TimeWarp.State` `12.0.0-beta.20`.
 
 ### Gates
 
-- `./bin/dev build`: passed after the Contracts pin (0 warnings, 0 errors), and again after the Build.Tasks pin.
+- `./bin/dev build`: passed after the Contracts pin, again after the Build.Tasks pin, and again after the State pins (0 warnings, 0 errors).
 - Test files: none added or edited. The pins are version attributes; no test type covers them.
-- `ganda repo audit`: passed after the Contracts pin (`43 passed, 0 failed, 1 warning`, warning `vscode-window-icon`). The attest on that commit failed `package-pin-currency` for `TimeWarp.Build.Tasks` 2.0.1-beta.1 behind 2.0.1-beta.2. Re-ran `ganda repo audit` after that bump: passed (`43 passed, 0 failed, 1 warning`, same `vscode-window-icon` warning).
+- `ganda repo audit`: passed after the Contracts pin and again after the Build.Tasks pin (`43 passed, 0 failed, 1 warning`, warning `vscode-window-icon`). Each of those commits' attest then failed `package-pin-currency` on the next pin that had just published (Build.Tasks, then the seven State packages). Re-ran `ganda repo audit` after the State pins: passed (`43 passed, 0 failed, 1 warning`, same `vscode-window-icon` warning).
