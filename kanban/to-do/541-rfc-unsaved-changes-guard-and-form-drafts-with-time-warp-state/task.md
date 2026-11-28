@@ -37,11 +37,11 @@ Author `rfc/rfc.md` under this task folder following `tw-rfc-ballot`, separate o
 
 ## Checklist
 
-- [ ] Evidence matrix verified against `timewarp-architecture` and `timewarp-state` (`RouteState`, `Persistence`, `NotificationState.NavigationListener`, `FormPrefillScope`, `IConfirmationService`)
-- [ ] Objective bugs separated from Decisions 1–4 in `rfc/rfc.md`
-- [ ] Independent reviewer ballots collected in `rfc/rfc.md`
-- [ ] Tally table completed with clear recommendations and repo split (`timewarp-state` vs `timewarp-architecture`)
-- [ ] Summary and next-step task list recorded in `## Results`
+- [x] Evidence matrix verified against `timewarp-architecture` and `timewarp-state` (`RouteState`, `Persistence`, `NotificationState.NavigationListener`, `FormPrefillScope`, `IConfirmationService`)
+- [x] Objective bugs separated from Decisions 1–4 in `rfc/rfc.md`
+- [x] Independent reviewer ballots collected in `rfc/rfc.md`
+- [x] Tally table completed with clear recommendations and repo split (`timewarp-state` vs `timewarp-architecture`)
+- [x] Summary and next-step task list recorded in `## Results`
 
 ## Notes
 
@@ -59,6 +59,54 @@ Author `rfc/rfc.md` under this task folder following `tw-rfc-ballot`, separate o
   - `source/container-apps/web/projects/web-spa/features/application/components/FormPrefillScope.razor`
   - `source/container-apps/web/projects/web-spa/program.cs` (line 242 `AddTimeWarpStatePersistence()`)
 
+## Goal (implementer restatement)
+
+This task decides, it does not implement. I write `rfc/rfc.md` that separates three bugs (fix them no matter how the votes go) from four independent design choices. The bugs are: `RouteState.GoBack` pops the stack before navigation commits, `RoleForm` would still look dirty after a successful create, and a second click while the leave dialog is open must not stack another dialog. The choices are: where the dirty bit lives, whether the guard belongs in `TimeWarp.State.Plus` or in this app, where non-secret drafts live and how they survive a reload, and how the location-changing handler asks the person to stay or leave. Three reviewers vote from the code. I tally, record the repo split, and list the follow-up tasks without filing them. Product code in either repo stays untouched until Steven approves the tally.
+
 ## Session
 
 - Filed 2026-11-29 after Steven flagged that task 539 bypassed `TimeWarp.State`, `RouteState`, and `TimeWarp.State.Plus` persistence.
+- RFC oracle: Grok, session `01a22434-5000-75e3-bc8a-4465b836e6c9` (2026-11-29).
+- Reviewers (same day, independent): A `01a2243b-ee38-75d0-80de-05fa247c007c`, adversarial B `01a2243b-ee38-75d0-80de-060d55056b9e`, C `01a2243b-ee38-75d0-80de-061c0c56d142`. Ballots in `rfc/rfc.md`.
+
+## Results
+
+Three reviewers voted on `rfc/rfc.md`. Decisions 1 and 2 were unanimous. Decisions 3 and 4 dissented, and the tally records the resolution.
+
+- **Dirty bit (1A).** A small `UnsavedChangesState` in this app. Editors dispatch only when a form's dirty bit flips.
+- **Ownership (2B).** `timewarp-state` fixes `RouteState.GoBack` so the stack changes only after the URL commits, by truncating to that URL the way `PushRouteInfo` already does. The guard stays in this app. Plus does not take a dialog or a form-key policy.
+- **Drafts (SessionStorage).** A dedicated draft state, not a contract state, reloaded through `[PersistentState(SessionStorage)]` once `PersistentStatePostProcessor` is woven. Not a new storage service. Not local storage: the storage key has no principal, and a missed clear would outlive the tab. A new tab does not restore the draft. Sign-out clears it with an action awaited before the sign-out POST. An in-place `Initialize()` does not write storage.
+- **The question (4C).** The shell renders the leave question from a store flag, so a second click can remove it. FluentUI 5.1.0's message box returns no dialog instance (`DialogInstance` is constructed internally), so `IConfirmationService` cannot close the box.
+
+Objective bugs, fixed no matter how the vote had gone: `GoBack` pops before `NavigateTo` returns; `RoleForm` must replace its command and clear the dirty bit before `ChangeRoute`; the second click must not stack a dialog.
+
+**Files.** `rfc/rfc.md`, `rfc/reviewer-a-ballot.md`, `rfc/reviewer-b-adversarial-ballot.md`, `rfc/reviewer-c-ballot.md`, and this task file. No product code.
+
+**Deferred until Steven approves this tally.** Four tasks, not filed:
+
+1. `timewarp-state`: B1, truncate-after-commit, with a Plus test whose navigation manager honors `PreventNavigation`.
+2. `timewarp-architecture`: the guard (1A, 4C, one `NavigationLock` without `OnBeforeInternalNavigation`, `FormPrefillScope` flip reporting, `RoleForm` clear, cancelled-token dismissal). Jaribu on a `LocationChangingContext`, plus one browser pass that the box paints and sign-out is not two prompts.
+3. `timewarp-architecture`: the editors `FormPrefillScope` does not cover. API keys report dirty and are never stored. Depends on 2.
+4. `timewarp-architecture`: `FormDraftState` as resolved above, plus a one-line `tw-blazor` note in the repo that owns that skill (contract states still hold no unsaved edits; a draft state may). Depends on 2.
+
+No build, test, or `ganda repo audit`. This task does not change product code.
+
+### How to validate
+
+**Smoke**
+
+```bash
+sed -n '1,6p' kanban/to-do/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md
+rg -n "^## Tally|^### Decision" kanban/to-do/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md
+```
+
+**Expect.** The status line says RESOLVED 2026-11-29. The tally has four rows: 1A, 2B, SessionStorage, 4C. The fold-in section says the four tasks are not filed.
+
+**Not in scope.** No product change in `timewarp-architecture` or `timewarp-state`. No running app. No new kanban ids.
+
+### Evidence boundaries
+
+- **Proved:** none.
+- **Trusted assumptions:** ILSpy 10.1.1 decompiles of .NET 11 `RemoteNavigationManager`, `WebAssemblyNavigationManager` (package 11.0.0), and FluentUI 5.1.0 `DialogService` match those assemblies. `timewarp-state` tag `v12.0.0-beta.20` is commit `0fdffd93`.
+- **Empirical checks:** the files named in the evidence matrix were opened. `git diff v12.0.0-beta.20 3fad85e4 -- route-state.go-back.cs` is empty. `profile-state.sign-out.cs` calls `Initialize()` then `SignOutJsModule`. `mediator-behaviors.cs` does not weave `PersistentStatePostProcessor`.
+- **Out of scope:** product behavior under a real click. That waits on the tasks above.
