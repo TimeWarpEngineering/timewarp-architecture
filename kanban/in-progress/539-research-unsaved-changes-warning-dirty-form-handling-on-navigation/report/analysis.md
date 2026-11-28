@@ -12,7 +12,7 @@ Do not auto-save these forms to the server. They are explicit saves with validat
 
 What gets lost today, and the smallest design that stops it, in this repo's Blazor SPA.
 
-- In-app navigation: `RouteState.ChangeRoute` (TimeWarp.State.Plus 12.0.0-beta.19), `RouteLink`, the nav menu's `NavLink`s, Ctrl-K, and Ask's `navigate`.
+- In-app navigation: `RouteState.ChangeRoute` (TimeWarp.State.Plus 12.0.0-beta.20, the pin on this branch; the handler was read at commit `1200f765`, and `route-state.change-route.cs` is unchanged from 12.0.0-beta.19), `RouteLink`, the nav menu's `NavLink`s, Ctrl-K, and Ask's `navigate`.
 - External navigation: `NavigateTo(..., forceLoad: true)` (sign-in, sign-out, passkey, Entra), other-origin links, reload, tab close, and the address bar.
 - Edit forms and the other unsaved editors on those pages: profile, role create and edit, role permissions and agent scopes, principal roles and agent scopes, authentication settings, assistant name, xAI key policy, both xAI API-key fields, and the feedback filing form.
 - The confirm path that already exists: `IConfirmationService` / `DialogConfirmationService`.
@@ -22,7 +22,7 @@ Out of scope for this task: implementing any of that. The Ask composer is also o
 
 ## Methodology
 
-- Read the SPA navigation path (`Routes.razor`, `RouteLink.razor`, `App.razor`), `RouteState.ChangeRoute` at TimeWarp.State commit `1200f765`, and `TestNavigationManager`.
+- Read the SPA navigation path (`Routes.razor`, `RouteLink.razor`, `App.razor`), `RouteState.ChangeRoute` at TimeWarp.State commit `1200f765`, and `TestNavigationManager`. That handler text is what 12.0.0-beta.20 ships, and it is the same file as 12.0.0-beta.19. beta.20's other delta is Purpose comments in the JS modules.
 - Read every `EditForm`, `FormPrefillScope`, and the permission / role draft editors that save with a button.
 - Read `IConfirmationService` and `FormPrefillScope.IsDirty`.
 - Read the .NET 11 navigation doc, `NavigationLock.cs`, and `NavigationLock.ts` on `dotnet/aspnetcore` `main`, and the FluentUI 5.1.0 XML docs for `EditContext` notifications.
@@ -39,7 +39,7 @@ The user's own edits are fields on the page. The page unmounts, and the fields g
 | Editor | Where the unsaved copy lives | Snapshot that means "saved" | Secret |
 |---|---|---|---|
 | Profile (`ProfileForm`) | page-local `UpdateProfile.Command` inside `FormPrefillScope` | `Command.From(Profile)` on load, Cancel, and successful Save | no |
-| New role (`RoleForm`) | page-local `CreateRole.Command` inside `FormPrefillScope` | the empty command | no |
+| New role (`RoleForm`) | page-local `CreateRole.Command` inside `FormPrefillScope`. The property is get-only, and the page never replaces it | the empty command. That baseline is never reset, including after a successful create | no |
 | Role name (`RoleEditForm`) | page-local `UpdateRole.Command` inside `FormPrefillScope` | `UpdateRole.Command.From(role)` on load, Cancel, and successful Save | no |
 | Authentication (`AuthenticationForm`) | page-local command inside `FormPrefillScope` | the loaded site settings, replaced after a successful Save | no |
 | Assistant name | page-local command inside `FormPrefillScope` | the loaded name | no |
@@ -55,6 +55,8 @@ The user's own edits are fields on the page. The page unmounts, and the fields g
 `TodoItemForm` is an empty skeleton with no fields. The design-system samples are not user data.
 
 A failed save already keeps the working copy (`RoleEditForm` rebinds only when the snapshot's id matches; assistant and authentication keep the draft when the save fails). The hole is leaving the page, not a failed POST.
+
+`RoleForm` is the only editor that sequences `ChangeRoute` after a successful save. `HandleValidSubmit` dispatches `CreateRole` and, when `LastCreatedRoleId` changed, `ChangeRoute` to the new role's page. The command object is still the one constructed with the page, so `FormPrefillScope` is still comparing against the empty command. The name and description that were just saved are dirty when a location-changing handler runs. Follow-up 1, as first written, would ask "Leave without saving?" for a create that already succeeded. A failed create stays on the form, and that copy stays dirty. Every other editor in this table stays on the page after save and replaces its snapshot, or it does not navigate from the save handler.
 
 ### F2. Every in-app move goes through `NavigationManager`
 
@@ -96,7 +98,7 @@ One lock, on `Routes`, for the life of the circuit. A lock per form would regist
 
 `EditForm` cascades an `EditContext`. FluentUI 5.1.0 integrates with it: `FluentInputImmediateBase` (text input, text area) documents that integration, and `FluentListBase.NotifyValidationFieldChanged` (select, combobox) notifies the context when the selection changes. `EditContext.IsModified()` is then true. It stays true after the user types the original value back. `MarkAsUnmodified()` clears the flag and does not remember the saved values. `PermissionTree` and the principal checkbox lists are not inputs in an `EditForm`, so they never notify an `EditContext`.
 
-`FormPrefillScope` already has the predicate we want. It stores `ContractSerializationDefaults` JSON of the model when the model reference changes or `Ready` turns true (load, Cancel, successful Save all assign a new command). `IsDirty()` is `Snapshot(Model) != BaselineJson`. Typing back to the saved value is clean. An agent draft applied onto the model stays dirty until Save, because Apply does not move the baseline. That matches "edited versus pristine, reset after a save."
+`FormPrefillScope` already has the predicate we want. It stores `ContractSerializationDefaults` JSON of the model when the model reference changes or `Ready` turns true. Profile, role edit, authentication, assistant name, and the key-policy form assign a new command on load, Cancel, and a successful save. `RoleForm` does not: its command is one object for the life of the page, so a successful create leaves the empty-command baseline in place (F1). `IsDirty()` is `Snapshot(Model) != BaselineJson`. Typing back to the saved value is clean. An agent draft applied onto the model stays dirty until Save, because Apply does not move the baseline. That matches "edited versus pristine, reset after a save" for every form that replaces its command. `RoleForm`'s create never moves the baseline (F1).
 
 The scope today computes that only while an agent draft is waiting, and the `EditContext` is cascaded into the `EditForm`, which is a child of the scope. The scope still re-renders with the page on each keystroke, because the page owns the command the input mutates. Comparing the snapshot when the scope renders, and calling a registry only when the boolean flips, publishes dirty without reading `IsModified`.
 
@@ -147,8 +149,9 @@ Ship the guard first, then teach the editors that are not in `FormPrefillScope` 
 2. `UnsavedNavigationListener` is constructed by `@inject` on `Routes`, like `NotificationState.NavigationListener`. Its constructor calls `RegisterLocationChangingHandler`. When `AnyDirty` is false it returns. Otherwise it calls `IConfirmationService.ConfirmAsync("Unsaved changes", "You have unsaved changes. Leave without saving?", "Leave", "Stay", context.CancellationToken)`. False, or a cancelled token, calls `PreventNavigation()`. It does not dispatch a store action.
 3. A cancelled token must not leave the message box up for a dead navigation, and a second handler must not open a second box. Extend the confirm path the listener uses so the token dismisses the box. Keep Enter from confirming and Escape as Stay.
 4. A small component on `Routes` renders `<NavigationLock ConfirmExternalNavigation="@changes.AnyDirty" />` and re-renders on `Changed`. It has no `OnBeforeInternalNavigation`. It does not call JS.
-5. `FormPrefillScope` reports under `FormSuggestionState.KeyFor(typeof(TSubmit))` whenever its snapshot comparison flips, including when no agent draft is waiting. A new model reference or `Ready` turning true reports clean until the next edit. Apply of an agent draft leaves it dirty.
+5. `FormPrefillScope` reports under `FormSuggestionState.KeyFor(typeof(TSubmit))` whenever its snapshot comparison flips, including when no agent draft is waiting. A new model reference or `Ready` turning true reports clean until the next edit. Apply of an agent draft leaves it dirty. `RoleForm`'s successful create does neither, so this rule alone leaves that form dirty (requirement 7).
 6. Tests are Jaribu and call the handler with a `LocationChangingContext`. `TestNavigationManager` stays as it is. Clean allows; dirty and Stay prevents; dirty and Leave allows; a cancelled token prevents and does not require a click. A `FormPrefillScope` render test covers report-on-edit and report-clean after the model is replaced.
+7. A form that navigates after a successful save reports clean before that navigation, and the clean report is still true when the listener runs. `RoleForm` is the only editor that does this today. `CreateRole.Command` is get-only and is never replaced, `HandleValidSubmit` dispatches `ChangeRoute` to the new role as soon as `LastCreatedRoleId` changes, and requirement 5's new-reference or `Ready` path does not run, so the baseline stays the empty command. The page replaces or rebaselines the model, or it clears the key on `IUnsavedChanges` in a way `FormPrefillScope` will not report dirty again before the listener runs. A failed create does not clear. A Jaribu case covers a successful save followed by navigation: the handler sees a clean registry and allows without a confirm.
 
 **Out of scope:** the editors in follow-up 2, storage, server drafts, changing `TestNavigationManager`.
 
