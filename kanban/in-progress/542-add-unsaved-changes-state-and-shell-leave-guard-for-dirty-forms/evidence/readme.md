@@ -1,0 +1,3 @@
+- evidence/profile.png route /Profile principal Member look at the one leave dialog on a dirty profile
+- evidence/home-after-leave.png route / principal Member look at Home after Leave, with no second dialog
+- evidence/profile-sign-out.png route /Profile principal Account look at sign-out from a dirty profile with no stacked leave dialog

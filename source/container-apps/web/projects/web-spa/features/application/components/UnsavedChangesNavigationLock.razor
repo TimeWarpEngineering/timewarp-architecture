@@ -1,0 +1,13 @@
+@namespace TimeWarp.Architecture.Features.Applications
+@inherits BaseComponent
+
+@*
+  Purpose: one NavigationLock for the circuit, bound to whether any edit form is dirty.
+
+  Design: Task 542. This is a TimeWarpStateComponent (via BaseComponent) so it re-renders
+  when UnsavedChangesState changes and ConfirmExternalNavigation tracks AnyDirty. It does
+  not set OnBeforeInternalNavigation. In-app leaves go through UnsavedChangesState.NavigationListener
+  only; a second handler would open a second question. Mounted once from Routes.razor.
+*@
+
+<NavigationLock ConfirmExternalNavigation="@UnsavedChangesState.AnyDirty" />

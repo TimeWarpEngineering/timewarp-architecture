@@ -1,0 +1,183 @@
+#region Purpose
+// FormPrefillScope reports its dirty bit on a flip, and clears that key when it disposes.
+#endregion
+
+#region Design
+// Task 542. The model is a CreateRole command so the snapshot uses the contract serializer.
+// InteractiveHtmlRenderer reports an interactive renderer. StaticHtmlRenderer never runs
+// OnAfterRenderAsync, so the test invokes it, and OnParametersSet the same way for a new
+// model reference: the renderer cancels display updates, so a StateHasChanged does not
+// deliver the new parameter. A new command reference is a model replacement. Typing back
+// to the snapshotted JSON is an undo. An agent draft is applied by the scope itself and
+// must leave the bit dirty. The suite project is not a standalone Jaribu runfile.
+#endregion
+
+namespace FormPrefillScope_;
+
+using System.Reflection;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.AspNetCore.Components.Web.HtmlRendering;
+using Microsoft.Extensions.Logging;
+using TimeWarp.Architecture.Features.Admin.Roles;
+using TimeWarp.Architecture.Features.Applications;
+
+[TestTag("Unit")]
+public class ReportDirty_Should_
+{
+  private static readonly string Form =
+    FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));
+
+  [System.Runtime.CompilerServices.ModuleInitializer]
+  internal static void Register() => RegisterTests<ReportDirty_Should_>();
+
+  public static async Task Edit_Should_ReportDirty_And_UndoOrReplacement_Should_ReportClean()
+  {
+    await using Fixture fixture = new();
+    CreateRole.Command model = new() { Name = "Ada", Description = "Keeper" };
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = await fixture.Render(model);
+
+    await RenderAfter(scope);
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
+
+    model.Name = "Ada Lovelace";
+    await RenderAfter(scope);
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
+
+    model.Name = "Ada";
+    await RenderAfter(scope);
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
+
+    model.Name = "Ada Lovelace";
+    await RenderAfter(scope);
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
+
+    PropertyInfo modelProperty = scope.GetType().GetProperty(nameof(FormPrefillScope<>.Model))
+      ?? throw new InvalidOperationException("Model");
+    modelProperty.SetValue(scope, new CreateRole.Command { Name = "Grace", Description = "Keeper" });
+    SetParameters(scope);
+    await RenderAfter(scope);
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
+  }
+
+  public static async Task AppliedDraft_Should_LeaveTheFormDirty()
+  {
+    await using Fixture fixture = new();
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = await fixture.Render
+    (
+      new CreateRole.Command { Name = "Ada", Description = "Keeper" }
+    );
+    await RenderAfter(scope);
+
+    await fixture.Store.GetState<FormSuggestionState>().SetFormSuggestion
+    (
+      Form,
+      """{"name":"Auditor"}"""
+    );
+    await RenderAfter(scope);
+    await RenderAfter(scope);
+
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
+  }
+
+  public static async Task Dispose_Should_ClearItsKey()
+  {
+    await using Fixture fixture = new();
+    CreateRole.Command model = new() { Name = "Ada", Description = "Keeper" };
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = await fixture.Render(model);
+    model.Name = "Changed";
+    await RenderAfter(scope);
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
+
+    await scope.DisposeAsync();
+
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
+  }
+
+  private static Task RenderAfter(ComponentBase scope) =>
+    InteractiveHtmlRenderer.InvokeAfterRenderAsync(scope);
+
+  private static void SetParameters(ComponentBase component)
+  {
+    MethodInfo method = typeof(ComponentBase).GetMethod
+    (
+      "OnParametersSet",
+      BindingFlags.Instance | BindingFlags.NonPublic
+    ) ?? throw new InvalidOperationException("OnParametersSet");
+    method.Invoke(component, null);
+  }
+
+  private sealed class Fixture : IAsyncDisposable
+  {
+    private readonly ServiceProvider Provider;
+    private readonly IServiceScope Scope;
+    private readonly InteractiveHtmlRenderer Renderer;
+
+    public Fixture()
+    {
+      ServiceCollection services = StaticRenderHost.CreateServices();
+      Provider = services.BuildServiceProvider();
+      Scope = Provider.CreateScope();
+      Store = Scope.ServiceProvider.GetRequiredService<IStore>();
+      Renderer = new InteractiveHtmlRenderer
+      (
+        Scope.ServiceProvider,
+        Scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+      );
+    }
+
+    public IStore Store { get; }
+
+    public async Task<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Render(CreateRole.Command model)
+    {
+      Capture capture = new();
+      HtmlRootComponent root = await Renderer.Dispatcher.InvokeAsync(() =>
+        Renderer.BeginRenderingComponent(
+          typeof(ScopeHost),
+          ParameterView.FromDictionary(new Dictionary<string, object?>
+          {
+            [nameof(ScopeHost.Model)] = model,
+            [nameof(ScopeHost.Capture)] = capture
+          })));
+      await root.QuiescenceTask;
+      return capture.Scope ?? throw new InvalidOperationException("FormPrefillScope did not render.");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+      await using (Renderer)
+      {
+      }
+
+      Scope.Dispose();
+      Provider.Dispose();
+    }
+  }
+
+  private sealed class Capture
+  {
+    public FormPrefillScope<RoleState.CreateRoleActionSet.Action>? Scope { get; set; }
+  }
+
+  private sealed class ScopeHost : ComponentBase
+  {
+    [Parameter] public CreateRole.Command? Model { get; set; }
+
+    [Parameter] public Capture? Capture { get; set; }
+
+    protected override void BuildRenderTree(RenderTreeBuilder builder)
+    {
+      builder.OpenComponent<FormPrefillScope<RoleState.CreateRoleActionSet.Action>>(0);
+      builder.AddAttribute(1, "Model", Model);
+      builder.AddAttribute(2, "Noun", "role");
+      builder.AddComponentReferenceCapture(3, instance =>
+      {
+        if (Capture is not null)
+        {
+          Capture.Scope = (FormPrefillScope<RoleState.CreateRoleActionSet.Action>)instance;
+        }
+      });
+      builder.CloseComponent();
+    }
+  }
+}

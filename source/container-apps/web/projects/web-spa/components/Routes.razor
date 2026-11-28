@@ -5,6 +5,9 @@
 @* NavigationHistory records each visited address from the first page on (task 521): feedback
    reads it for the page the filer left. *@
 @inject NavigationHistory NavigationHistory
+@* UnsavedChangesState.NavigationListener registers the in-app leave question for this circuit
+   (task 542). The lock and the dialog below are the shell half of that guard. *@
+@inject UnsavedChangesState.NavigationListener UnsavedChangesNavigationListener
 
 @code
 {
@@ -15,6 +18,9 @@
     await JsonRequestHandler.InitAsync().ConfigureAwait(false);
   }
 }
+
+<UnsavedChangesNavigationLock />
+<UnsavedChangesLeaveDialog />
 
 <CascadingAuthenticationState>
   <Router
