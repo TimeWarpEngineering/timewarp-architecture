@@ -49,6 +49,7 @@ Acceptance:
 - Created: 2624530 (2026-11-29)
 - 2026-11-29 implementer: read the SPA navigation path, the edit forms, `IConfirmationService`, and the .NET 11 `NavigationLock` / `beforeunload` surface. Wrote `report/analysis.md`.
 - Boy-scout: `package-pin-currency` failed because `TimeWarp.Contracts` 2.0.0-beta.34 was behind 2.0.0-beta.35 (packed library unchanged). Bumped that pin. The attest on that commit failed for `TimeWarp.Build.Tasks` 2.0.1-beta.1 behind 2.0.1-beta.2 (packed tasks unchanged). Bumped that pin. The next attest failed because `TimeWarp.State` 12.0.0-beta.20 had published; the seven State pins moved together. beta.20 adds Purpose comments in the JS modules and does not change behavior. `vscode-window-icon` stays a warning.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T21:23:43Z
 
 ## Notes
 
