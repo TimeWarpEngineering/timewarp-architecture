@@ -19,13 +19,13 @@
   <ItemGroup Label="TimeWarp Packages">
     <!-- Nuru stays on the 4.0.0 betas: `ganda nuget outdated` treats stable 3.0.0 as current, but the
          `ganda repo audit` nuru check requires the 4.0.0 line and blocks signing on 3.0.0 (task 389). -->
-    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.18" />
-    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.18" />
-    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.11" />
-    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.11" />
+    <PackageVersion Include="TimeWarp.Nuru" Version="4.0.0-beta.19" />
+    <PackageVersion Include="TimeWarp.Nuru.DevCli" Version="4.0.0-beta.19" />
+    <PackageVersion Include="TimeWarp.Amuru" Version="3.0.0-beta.12" />
+    <PackageVersion Include="TimeWarp.Amuru.Tools" Version="3.0.0-beta.12" />
     <PackageVersion Include="TimeWarp.Terminal" Version="2.0.0-beta.3" />
-    <!-- 2.0.1-beta.2, not stable 2.0.0: TimeWarp.Nuru 4.0.0-beta.18 depends on
-         TimeWarp.Build.Tasks >= 2.0.1-beta.1, so a 2.0.0 pin is NU1605 (downgrade) in the dev-cli
+    <!-- 2.0.1-beta.2, not stable 2.0.0: TimeWarp.Nuru 4.0.0-beta.19 depends on
+         TimeWarp.Build.Tasks >= 2.0.1-beta.2, so a 2.0.0 pin is NU1605 (downgrade) in the dev-cli
          runfile. Take the next stable when it is at least this version (task 492).
          beta.2 is the current prerelease; its packed tasks match beta.1. -->
     <PackageVersion Include="TimeWarp.Build.Tasks" Version="2.0.1-beta.2" />
@@ -34,29 +34,29 @@
          itself uses project refs). Per task-124 policy, these pins equal the release <Version> and
          bump in the same commit as it — packages and template publish together in one release run,
          so pins always reference versions that exist by the time a generated app restores. -->
-    <PackageVersion Include="TimeWarp.Foundation.Domain" Version="2.0.0-beta.33" />
-    <PackageVersion Include="TimeWarp.Foundation.Contracts" Version="2.0.0-beta.33" />
-    <PackageVersion Include="TimeWarp.Foundation.Application" Version="2.0.0-beta.33" />
-    <PackageVersion Include="TimeWarp.Foundation.Infrastructure" Version="2.0.0-beta.33" />
-    <PackageVersion Include="TimeWarp.Foundation.Server" Version="2.0.0-beta.33" />
-    <PackageVersion Include="TimeWarp.Modules" Version="2.0.0-beta.33" />
+    <PackageVersion Include="TimeWarp.Foundation.Domain" Version="2.0.0-beta.34" />
+    <PackageVersion Include="TimeWarp.Foundation.Contracts" Version="2.0.0-beta.34" />
+    <PackageVersion Include="TimeWarp.Foundation.Application" Version="2.0.0-beta.34" />
+    <PackageVersion Include="TimeWarp.Foundation.Infrastructure" Version="2.0.0-beta.34" />
+    <PackageVersion Include="TimeWarp.Foundation.Server" Version="2.0.0-beta.34" />
+    <PackageVersion Include="TimeWarp.Modules" Version="2.0.0-beta.34" />
     <!-- Analyzer/generator packages (task 092). Package IDs composed via properties so template
          sourceName cannot rewrite them (task 115). Per task-124 policy, these pins equal the
          release <Version> and bump in the same commit as it. -->
-    <PackageVersion Include="$(TwArchitectureAnalyzersPackageId)" Version="2.0.0-beta.33" />
-    <PackageVersion Include="$(TwArchitectureGeneratorsPackageId)" Version="2.0.0-beta.33" />
-    <PackageVersion Include="$(TwArchitectureAttributesPackageId)" Version="2.0.0-beta.33" />
+    <PackageVersion Include="$(TwArchitectureAnalyzersPackageId)" Version="2.0.0-beta.34" />
+    <PackageVersion Include="$(TwArchitectureGeneratorsPackageId)" Version="2.0.0-beta.34" />
+    <PackageVersion Include="$(TwArchitectureAttributesPackageId)" Version="2.0.0-beta.34" />
     <!-- TimeWarp.Identity has been published since 2.0.0-beta.6 (task 124). Per task-124 policy,
          this pin equals the release <Version> and bumps in the same commit as it, same as the
          TimeWarp.Foundation.* and analyzer/generator pins above. This pin is inert for this
          repo/CI (UseIdentityPackages resolves to ProjectReference mode when identity source is
          present) and only matters for package-mode consumers (generated apps always package-mode). -->
-    <PackageVersion Include="TimeWarp.Identity" Version="2.0.0-beta.33" />
+    <PackageVersion Include="TimeWarp.Identity" Version="2.0.0-beta.34" />
     <!-- TimeWarp.402: packed by the release run (workflow-command.cs) and template-smoke's local
          feed; first nuget.org publish rides the next release. Same task-124 pin policy as
          TimeWarp.Identity above — equals <Version>, bumps in the same commit (task 104-035). -->
-    <PackageVersion Include="TimeWarp.402" Version="2.0.0-beta.33" />
-    <PackageVersion Include="TimeWarp.Multiavatar" Version="1.0.0-beta.15" />
+    <PackageVersion Include="TimeWarp.402" Version="2.0.0-beta.34" />
+    <PackageVersion Include="TimeWarp.Multiavatar" Version="1.0.0-beta.16" />
     <!-- TimeWarp.Contracts ships from TimeWarpEngineering/timewarp-contracts (its task 002,
          2.0.0-beta.30). Consumer pin only: check-version reads packable projects under source/,
          and this id is absent from msbuild/timewarp-platform-packages.props and from
@@ -153,7 +153,7 @@
     <PackageVersion Include="System.Formats.Cbor" Version="11.0.0" />
     <!-- 15.0 reuses the id TimeWarp.Mediator for the contracts assembly and ships TWM001–TWM004
          inside that package. TimeWarp.Mediator.Contracts and TimeWarp.Mediator.Analyzers stop at
-         14.0.0. TimeWarp.Nuru 4.0.0-beta.18 depends on Mediator 15, so dev-cli and
+         14.0.0. TimeWarp.Nuru 4.0.0-beta.19 depends on Mediator 15, so dev-cli and
          agent-identity-cli handlers are IRequestHandler and return ValueTask (task 486).
          15.0.0-beta.10 adds GeneratedRequestPatternAttribute and TWM013. Additive; no
          call site here declares a generated request (task 498). -->
@@ -265,9 +265,9 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
-    <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.18" />
+    <PackageVersion Include="TimeWarp.Jaribu" Version="1.0.0-beta.20" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
-    <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.18" />
+    <PackageVersion Include="TimeWarp.Jaribu.TestingPlatform" Version="1.0.0-beta.20" />
     <PackageVersion Include="TimeWarp.SourceGenerators" Version="1.0.0-beta.17" />
   </ItemGroup>
 </Project>
