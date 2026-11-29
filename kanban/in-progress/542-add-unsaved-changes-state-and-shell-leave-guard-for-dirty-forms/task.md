@@ -82,6 +82,7 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 - Review oracle round 1 (2026-11-29): reviewer general (claude, model claude-opus-5-5), effort 3, roster general, turn cap 200. 4 open findings (2 bug, 1 suggestion, 1 nit). Fix pass needed. No disposition yet.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 92d952fc-1324-40b2-9ada-658f636853aa, max-turns 200, artifacts general.md, merged.md — 2026-11-29T00:05:18Z
 - Fix pass for round 1: Leave is FluentButton primary, Stay is outline and focused first. Enter is preventDefault only, so Tab moves between the buttons and Escape closes the dialog as Stay. Sign-out discards unsaved edits without asking (same trade-off as dropping agent drafts) and waits until the shell lock has dropped beforeunload before the form POST. The listener treats a rolled-back OpenLeavePrompt as a failed open and calls PreventNavigation. The Jaribu host replaces that handler with a throwing subclass.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-29T19:53:16Z
 
 ## Results
 
