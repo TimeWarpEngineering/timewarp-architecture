@@ -9,18 +9,35 @@
   subscribes to the flag and renders FluentDialog only while LeavePromptOpen is true.
   Clearing the flag unmounts the markup, including when a second click cancels the token.
   Title "Unsaved changes". Message "You have unsaved changes. Leave without saving?".
-  Leave is the primary button (accent). Stay is the secondary button (neutral).
-  Enter does not activate either button: keydown preventDefault swallows Enter, and Space
-  on keyup activates the focused button. Escape closes the dialog, and the closing event
-  dispatches Stay. A late Stay after the flag is already clear is ignored.
+  Leave is the primary button. Stay is outline and takes focus first, so the safe action is
+  the one under the caret when the dialog opens. Enter does not activate either button: the
+  keydown listener preventDefaults only that key, and Tab and Escape are left alone. Escape
+  closes the dialog, and the closing event dispatches Stay. Space activates the focused
+  button. A late Stay after the flag is already clear is ignored.
   ShowAsync is the declarative FluentDialog path; the service only auto-shows dialogs it opened.
   The first OnAfterRender can run before fluent-dialog is in the document, and Dialog.Show
   then no-ops. The next render calls ShowAsync once. A second ShowAsync throws: the dialog is
-  already open, and showModal refuses a dialog that show() already opened.
+  already open, and showModal refuses a dialog that show() already opened. Stay is focused
+  again after ShowAsync because the dialog's own show can move focus to the first button.
 *@
 
 @code {
+  private const string BlockEnter = "if(event.key==='Enter')event.preventDefault();";
+
+  private static readonly Dictionary<string, object> LeaveAttributes = new()
+  {
+    ["data-qa"] = "UnsavedChangesLeave",
+    ["onkeydown"] = BlockEnter
+  };
+
+  private static readonly Dictionary<string, object> StayAttributes = new()
+  {
+    ["data-qa"] = "UnsavedChangesStay",
+    ["onkeydown"] = BlockEnter
+  };
+
   private FluentDialog? Dialog;
+  private FluentButton? StayButton;
   private int ShownPromptId;
   private int ShowAttempts;
 
@@ -49,12 +66,6 @@
     return StayAsync();
   }
 
-  private Task LeaveOnSpace(KeyboardEventArgs args) =>
-    args.Key == " " ? LeaveAsync() : Task.CompletedTask;
-
-  private Task StayOnSpace(KeyboardEventArgs args) =>
-    args.Key == " " ? StayAsync() : Task.CompletedTask;
-
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
@@ -81,6 +92,10 @@
 
     ShowAttempts = 1;
     await Dialog.ShowAsync();
+    if (StayButton is not null)
+    {
+      await StayButton.FocusAsync();
+    }
   }
 }
 
@@ -98,22 +113,20 @@
         <p data-qa="UnsavedChangesMessage">You have unsaved changes. Leave without saving?</p>
       </ChildContent>
       <ActionTemplate>
-        <fluent-button type="button"
-                       appearance="accent"
-                       data-qa="UnsavedChangesLeave"
-                       @onclick="LeaveAsync"
-                       @onkeydown:preventDefault="true"
-                       @onkeyup="LeaveOnSpace">
+        <FluentButton Type="ButtonType.Button"
+                      Appearance="ButtonAppearance.Primary"
+                      AdditionalAttributes="LeaveAttributes"
+                      OnClick="LeaveAsync">
           Leave
-        </fluent-button>
-        <fluent-button type="button"
-                       appearance="neutral"
-                       data-qa="UnsavedChangesStay"
-                       @onclick="StayAsync"
-                       @onkeydown:preventDefault="true"
-                       @onkeyup="StayOnSpace">
+        </FluentButton>
+        <FluentButton @ref="StayButton"
+                      Type="ButtonType.Button"
+                      Appearance="ButtonAppearance.Outline"
+                      Autofocus="true"
+                      AdditionalAttributes="StayAttributes"
+                      OnClick="StayAsync">
           Stay
-        </fluent-button>
+        </FluentButton>
       </ActionTemplate>
     </FluentDialogBody>
   </FluentDialog>

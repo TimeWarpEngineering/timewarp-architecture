@@ -6,6 +6,8 @@ A person who has edited a prefill-scoped form, and not saved, gets one chance to
 
 Acceptance: the store and the three shell pieces exist; `FormPrefillScope` reports flips and clears its key on dispose; `RoleForm` save-then-navigate sees a clean registry; Jaribu covers clean, Stay, Leave, cancel, a thrown prompt, the scope's dirty lifecycle, and the role save; a browser pass shows one leave dialog for in-app navigation and no stacked prompts on sign-out; `./bin/dev build` is clean.
 
+Review fix: Leave renders as the primary button and Stay as outline, with Stay focused first. Enter does not activate either button, Tab moves between them, and Escape stays. Sign-out clears the dirty bits and waits until the shell lock has dropped the browser prompt before the form POST, so cancelling that prompt cannot leave signed-out chrome on an authenticated page. The trade-off is that sign-out discards unsaved edits without asking, the same way it already discards agent drafts. The thrown-prompt test faults the real `OpenLeavePrompt` handler, not a flag on the listener.
+
 ## Description
 
 Implements the approved RFC task 541 (`kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md`): Decisions **1A**, **2B**, **4C**, plus objective bugs **B2** and **B3**.
@@ -59,6 +61,10 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 - [x] Browser verification pass confirms dialog renders and sign-out is not two prompts
 - [x] `./bin/dev build` and tests passing with 0 warnings
 
+## Review
+
+- Round 1: findings M1–M4 addressed in the fix pass. Host runs round 2.
+
 ## Notes
 
 - Authoritative RFC: `kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md` (approved by Steven 2026-11-29).
@@ -73,19 +79,24 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T23:49:54Z
 - Evidence gate send-back: captured the five shell and form shots on this worktree's web-server. One leave dialog, still on /Profile, no browser prompt stacked on it.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-29T00:01:46Z
+- Review oracle round 1 (2026-11-29): reviewer general (claude, model claude-opus-5-5), effort 3, roster general, turn cap 200. 4 open findings (2 bug, 1 suggestion, 1 nit). Fix pass needed. No disposition yet.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 92d952fc-1324-40b2-9ada-658f636853aa, max-turns 200, artifacts general.md, merged.md — 2026-11-29T00:05:18Z
+- Fix pass for round 1: Leave is FluentButton primary, Stay is outline and focused first. Enter is preventDefault only, so Tab moves between the buttons and Escape closes the dialog as Stay. Sign-out discards unsaved edits without asking (same trade-off as dropping agent drafts) and waits until the shell lock has dropped beforeunload before the form POST. The listener treats a rolled-back OpenLeavePrompt as a failed open and calls PreventNavigation. The Jaribu host replaces that handler with a throwing subclass.
 
 ## Results
 
+### Review
+
+- Round 1 (effort 3, roster: general). M1–M4 addressed in this fix pass. Leave renders primary, Stay renders outline and takes focus, Enter does not activate either button, Tab moves between them, Escape stays. Sign-out clears dirty bits and waits for the lock to drop beforeunload before the browser POST, and discards the edits without asking. The listener no longer has a test-only fault field; a rolled-back open prevents navigation. Host runs round 2.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
 ### How to validate
 
-Smoke: sign in, edit Profile display name, click Home. Expect one dialog, "You have unsaved changes. Leave without saving?", Stay keeps /Profile and the typed name, Leave opens Home with that one dialog gone. Sign out from a dirty profile. Expect the browser beforeunload and no second Fluent dialog on top of it.
+Smoke: sign in, edit Profile display name, click Home. Expect one dialog, "You have unsaved changes. Leave without saving?", Leave filled primary and Stay outline. Stay is focused. Enter does not leave, including after Shift+Tab onto Leave. Tab moves between Stay and Leave. Escape stays on /Profile with the typed name. Space on the focused Stay stays. Sign out from a dirty profile. Expect no browser beforeunload and no Fluent leave dialog; the session ends on /Login. Unsaved edits are discarded.
 
-- `./bin/dev build` — passed, 0 warnings, 0 errors (66.8s, after the dialog show fix).
+- `./bin/dev build` — passed, 0 warnings, 0 errors (59.8s, after the failed-open listener check).
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/unsaved-changes-state-tests.cs` — passed, 6 tests. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-scope-dirty-tests.cs` — passed, 3 tests. Not a standalone Jaribu runfile; CI runs it.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-form-save-navigation-tests.cs` — passed, 2 tests. Not a standalone Jaribu runfile; CI runs it.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-form-prefill-tests.cs` — passed, 2 tests. Not a standalone Jaribu runfile; CI runs it.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/serialization/state-json-context-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile; CI runs it.
-- `ganda repo audit` — first run exit 0, 43 passed, 0 failed, 1 warning (`vscode-window-icon`: git-ignored `.vscode/settings.json` missing). `ganda repo audit --fix` wrote that local file. Re-run: 44 passed, 0 failed, 0 warnings. No tracked file changed.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-sign-out-dirty-tests.cs` — passed, 2 tests. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `ganda repo audit` — passed, 44 passed, 0 failed, 0 warnings.
 
-Evidence: [profile.png](evidence/profile.png) shows the one leave dialog on `/Profile`. [home-after-leave.png](evidence/home-after-leave.png) is Home after Leave. [profile-sign-out.png](evidence/profile-sign-out.png) is sign-out from a dirty profile with no stacked Fluent dialog. [routes.png](evidence/routes.png) is the signed-in Home shell. [role-form.png](evidence/role-form.png) is New Role. [form-prefill-scope.png](evidence/form-prefill-scope.png) is the profile form. [unsaved-changes-navigation-lock.png](evidence/unsaved-changes-navigation-lock.png) is the dirty display name. [unsaved-changes-leave-dialog.png](evidence/unsaved-changes-leave-dialog.png) is the one Leave / Stay dialog, still on `/Profile`. Lines are in [evidence/readme.md](evidence/readme.md).
+Evidence: [unsaved-changes-leave-dialog.png](evidence/unsaved-changes-leave-dialog.png) is the dialog on `/Profile` with Leave primary and Stay outline. [profile-sign-out.png](evidence/profile-sign-out.png) is `/Login` after sign-out from that dirty profile, with no beforeunload. Lines are in [evidence/readme.md](evidence/readme.md). Keyboard check on that dialog: focus started on Stay; Enter left the dialog up; Shift+Tab moved to Leave and Tab back to Stay; Enter on Leave left the dialog up; Escape closed it and kept Ada Lovelace on `/Profile`; Space on Stay closed it and kept the name.

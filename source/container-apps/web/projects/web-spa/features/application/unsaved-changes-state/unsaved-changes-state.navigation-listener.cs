@@ -11,7 +11,9 @@
 // cancels while the question is up abandons the wait, dispatches CancelLeavePrompt so the
 // dialog unmounts, and calls PreventNavigation. A throw inside this method does the same:
 // .NET 11 InvokeLocationChangingHandlerAsync swallows the exception and would otherwise
-// continue. FailNextPrompt is how the Jaribu test throws inside this method.
+// continue. A throwing OpenLeavePrompt handler is rolled back by the state transaction and
+// does not propagate, so a prompt that is not open after that dispatch is a failed open:
+// abandon the wait and call PreventNavigation. The Jaribu host registers that throwing handler.
 // There is no OnBeforeInternalNavigation on the shell NavigationLock, so this is the only
 // in-app handler. Tests call HandleLocationChangingAsync with a LocationChangingContext.
 // TestNavigationManager.NavigateToCore does not notify location-changing handlers.
@@ -29,7 +31,6 @@ partial class UnsavedChangesState
     private readonly IStore Store;
     private readonly ILogger<NavigationListener> Logger;
     private readonly IDisposable Registration;
-    private Exception? NextFault;
 
     public NavigationListener
     (
@@ -45,13 +46,6 @@ partial class UnsavedChangesState
       Store = store;
       Logger = logger;
       Registration = NavigationManager.RegisterLocationChangingHandler(HandleLocationChangingAsync);
-    }
-
-    /// <summary>The next dirty location change throws <paramref name="exception"/> inside the prompt path.</summary>
-    internal void FailNextPrompt(Exception exception)
-    {
-      ArgumentNullException.ThrowIfNull(exception);
-      NextFault = exception;
     }
 
     /// <summary>Location-changing callback. Tests call this with a <see cref="LocationChangingContext"/>.</summary>
@@ -72,15 +66,15 @@ partial class UnsavedChangesState
           return;
         }
 
-        if (NextFault is not null)
-        {
-          Exception fault = NextFault;
-          NextFault = null;
-          throw fault;
-        }
-
         promptId = LeavePromptSessions.Begin(Store);
         await Store.GetState<UnsavedChangesState>().OpenLeavePrompt(promptId);
+        UnsavedChangesState opened = Store.GetState<UnsavedChangesState>();
+        if (!opened.LeavePromptOpen || opened.LeavePromptId != promptId)
+        {
+          LeavePromptSessions.Abandon(Store, promptId);
+          context.PreventNavigation();
+          return;
+        }
 
         await using CancellationTokenRegistration registration = context.CancellationToken.Register
         (

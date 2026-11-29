@@ -6,7 +6,10 @@
 // Task 542. These call NavigationListener.HandleLocationChangingAsync with a
 // LocationChangingContext. TestNavigationManager.NavigateToCore never notifies that handler,
 // so a route change through the stub is not the proof. The host is StaticRenderHost: no
-// Aspire boot. The suite project is not a standalone Jaribu runfile; CI runs it.
+// Aspire boot. The thrown-prompt case replaces the OpenLeavePrompt handler with one that
+// throws. The state transaction rolls that back and does not rethrow, so the listener must
+// not wait on a prompt that never opened. The suite project is not a standalone Jaribu
+// runfile; CI runs it.
 #endregion
 
 namespace UnsavedChangesState_;
@@ -109,9 +112,8 @@ public class HandleLocationChanging_Given_
   [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task PromptPathException_Should_PreventNavigation()
   {
-    using Host host = new();
+    using Host host = new(throwOnOpen: true);
     await host.State.SetFormDirty(Form, true);
-    FailNextPrompt(host.Listener, new InvalidOperationException("prompt failed"));
     LocationChangingContext context = Context();
 
     await host.Listener.HandleLocationChangingAsync(context);
@@ -159,30 +161,48 @@ public class HandleLocationChanging_Given_
     return host.State.LeavePromptId;
   }
 
-  private static void FailNextPrompt(UnsavedChangesState.NavigationListener listener, Exception exception)
-  {
-    MethodInfo method = typeof(UnsavedChangesState.NavigationListener).GetMethod
-    (
-      "FailNextPrompt",
-      BindingFlags.Instance | BindingFlags.NonPublic
-    ) ?? throw new InvalidOperationException("FailNextPrompt");
-    method.Invoke(listener, [exception]);
-  }
-
   private sealed class Host : IDisposable
   {
     private readonly ServiceProvider Provider;
     private readonly IServiceScope Scope;
 
-    public Host()
+    public Host(bool throwOnOpen = false)
     {
       ServiceCollection services = StaticRenderHost.CreateServices();
       services.AddScoped<NavigationManager, LockingTestNavigationManager>();
       services.AddScoped<UnsavedChangesState.NavigationListener>();
+      if (throwOnOpen)
+      {
+        ReplaceOpenHandler(services);
+      }
+
       Provider = services.BuildServiceProvider();
       Scope = Provider.CreateScope();
       Store = Scope.ServiceProvider.GetRequiredService<IStore>();
       Listener = Scope.ServiceProvider.GetRequiredService<UnsavedChangesState.NavigationListener>();
+    }
+
+    private static void ReplaceOpenHandler(ServiceCollection services)
+    {
+      Type handler = typeof(UnsavedChangesState.OpenLeavePromptActionSet.Handler);
+      bool removed = false;
+      for (int index = services.Count - 1; index >= 0; index--)
+      {
+        if (services[index].ServiceType == handler)
+        {
+          services.RemoveAt(index);
+          removed = true;
+        }
+      }
+
+      if (!removed)
+      {
+        throw new InvalidOperationException("OpenLeavePrompt handler is not registered.");
+      }
+
+      services.AddScoped<UnsavedChangesState.OpenLeavePromptActionSet.Handler>(
+        provider => new ThrowingOpenLeavePromptHandler(provider.GetRequiredService<IStore>())
+      );
     }
 
     public IStore Store { get; }
@@ -195,6 +215,25 @@ public class HandleLocationChanging_Given_
     {
       Scope.Dispose();
       Provider.Dispose();
+    }
+  }
+
+  private sealed class ThrowingOpenLeavePromptHandler : UnsavedChangesState.OpenLeavePromptActionSet.Handler
+  {
+    public ThrowingOpenLeavePromptHandler(IStore store)
+      : base(store)
+    {
+    }
+
+    public override ValueTask Handle
+    (
+      UnsavedChangesState.OpenLeavePromptActionSet.Action action,
+      CancellationToken cancellationToken
+    )
+    {
+      _ = action;
+      _ = cancellationToken;
+      throw new InvalidOperationException("prompt failed");
     }
   }
 }
