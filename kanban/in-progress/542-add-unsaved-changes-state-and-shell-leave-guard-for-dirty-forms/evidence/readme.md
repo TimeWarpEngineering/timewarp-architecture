@@ -1,0 +1,8 @@
+- evidence/profile.png route /Profile principal Member look at the one leave dialog on a dirty profile
+- evidence/home-after-leave.png route / principal Member look at Home after Leave, with no second dialog
+- evidence/profile-sign-out.png route /Login principal signed-out look at the login page after sign-out from a dirty profile, with no beforeunload and no leave dialog
+- evidence/routes.png route source/container-apps/web/projects/web-spa/components/Routes.razor principal Member look at the signed-in Home shell
+- evidence/role-form.png route source/container-apps/web/projects/web-spa/features/admin/roles/components/RoleForm.razor principal Member look at the New Role form, name and description
+- evidence/form-prefill-scope.png route source/container-apps/web/projects/web-spa/features/application/components/FormPrefillScope.razor principal Member look at the profile form that scope wraps
+- evidence/unsaved-changes-leave-dialog.png route /Profile principal Member look at Leave filled primary and Stay outline, focus on Stay, still on /Profile
+- evidence/unsaved-changes-navigation-lock.png route source/container-apps/web/projects/web-spa/features/application/components/UnsavedChangesNavigationLock.razor principal Member look at the dirty profile display name that arms the shell lock
