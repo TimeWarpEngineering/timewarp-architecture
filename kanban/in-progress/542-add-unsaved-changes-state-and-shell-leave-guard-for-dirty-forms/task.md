@@ -70,6 +70,8 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 - Implemented the store, the shell lock and listener, the store-flag dialog, FormPrefillScope flip reporting, and the RoleForm save-then-navigate clear. TestNavigationManager is unchanged; the Jaribu hosts register LockingTestNavigationManager so the listener can register.
 - Browser pass used this worktree's web-server (the pinned ingress was already held by another AppHost). Profile is the dirty form: one dialog, Stay keeps Ada Lovelace, Leave opens Home, sign-out shows the browser beforeunload and not a second Fluent dialog.
 - Boy-scout: `ganda repo audit --fix` wrote the git-ignored `.vscode/settings.json` so `vscode-window-icon` passes. Nothing tracked changed for that file.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-28T23:49:54Z
+- Evidence gate send-back: captured the five shell and form shots on this worktree's web-server. One leave dialog, still on /Profile, no browser prompt stacked on it.
 
 ## Results
 
@@ -85,4 +87,4 @@ Smoke: sign in, edit Profile display name, click Home. Expect one dialog, "You h
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/serialization/state-json-context-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile; CI runs it.
 - `ganda repo audit` — first run exit 0, 43 passed, 0 failed, 1 warning (`vscode-window-icon`: git-ignored `.vscode/settings.json` missing). `ganda repo audit --fix` wrote that local file. Re-run: 44 passed, 0 failed, 0 warnings. No tracked file changed.
 
-Evidence: [profile.png](evidence/profile.png) shows the one leave dialog on `/Profile`. [home-after-leave.png](evidence/home-after-leave.png) is Home after Leave. [profile-sign-out.png](evidence/profile-sign-out.png) is sign-out from a dirty profile with no stacked Fluent dialog. Lines are in [evidence/readme.md](evidence/readme.md).
+Evidence: [profile.png](evidence/profile.png) shows the one leave dialog on `/Profile`. [home-after-leave.png](evidence/home-after-leave.png) is Home after Leave. [profile-sign-out.png](evidence/profile-sign-out.png) is sign-out from a dirty profile with no stacked Fluent dialog. [routes.png](evidence/routes.png) is the signed-in Home shell. [role-form.png](evidence/role-form.png) is New Role. [form-prefill-scope.png](evidence/form-prefill-scope.png) is the profile form. [unsaved-changes-navigation-lock.png](evidence/unsaved-changes-navigation-lock.png) is the dirty display name. [unsaved-changes-leave-dialog.png](evidence/unsaved-changes-leave-dialog.png) is the one Leave / Stay dialog, still on `/Profile`. Lines are in [evidence/readme.md](evidence/readme.md).
