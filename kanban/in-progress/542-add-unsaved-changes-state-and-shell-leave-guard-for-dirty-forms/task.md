@@ -64,7 +64,8 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 ## Review
 
 - Round 1: findings M1–M4 addressed in the fix pass. Host runs round 2.
-
+- Round 2: Done
+- Round 3: Done
 ## Notes
 
 - Authoritative RFC: `kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md` (approved by Steven 2026-11-29).
@@ -82,13 +83,28 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 - Review oracle round 1 (2026-11-29): reviewer general (claude, model claude-opus-5-5), effort 3, roster general, turn cap 200. 4 open findings (2 bug, 1 suggestion, 1 nit). Fix pass needed. No disposition yet.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 92d952fc-1324-40b2-9ada-658f636853aa, max-turns 200, artifacts general.md, merged.md — 2026-11-29T00:05:18Z
 - Fix pass for round 1: Leave is FluentButton primary, Stay is outline and focused first. Enter is preventDefault only, so Tab moves between the buttons and Escape closes the dialog as Stay. Sign-out discards unsaved edits without asking (same trade-off as dropping agent drafts) and waits until the shell lock has dropped beforeunload before the form POST. The listener treats a rolled-back OpenLeavePrompt as a failed open and calls PreventNavigation. The Jaribu host replaces that handler with a throwing subclass.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-29T19:53:16Z
+- Review oracle round 2 (2026-11-30): reviewer general (claude, model claude-opus-5-5), effort 3, roster general, turn cap 200. All four round 1 findings fixed, no new findings, disposition clean. No gates re-run, no targeted command used. Six evidence shots viewed.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 45df8a61-4721-4c57-987a-bd773a014ef6, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-29T19:56:29Z
+- Implement oracle: no remaining product work. The store, shell lock, listener, dialog, FormPrefillScope reporting, RoleForm save-then-navigate, Jaribu coverage, and browser evidence are already on this branch, and round 2 disposition is clean. implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500) — 2026-11-29T20:05:00Z
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-29T20:01:18Z
+- Review oracle round 3 (2026-11-30): reviewer general (claude, model claude-opus-5-5), effort 3, roster general, turn cap 200. Kitchen-only delta since round 2. Product diff read again with no new defect. M5 (nit, dropped pre-fix test record) fixed in the kitchen. Disposition clean after 3 rounds. No gates re-run, no targeted command. Five evidence shots viewed.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0efa96ec-3c98-483b-ab59-37bf8847db84, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-29T20:04:25Z
 
 ## Results
+
+No product change: the unsaved-changes store, shell leave guard, FormPrefillScope reporting, RoleForm save-then-navigate, Jaribu coverage, and browser evidence are already on this branch, and round 2 disposition is clean.
 
 ### Review
 
 - Round 1 (effort 3, roster: general). M1–M4 addressed in this fix pass. Leave renders primary, Stay renders outline and takes focus, Enter does not activate either button, Tab moves between them, Escape stays. Sign-out clears dirty bits and waits for the lock to drop beforeunload before the browser POST, and discards the edits without asking. The listener no longer has a test-only fault field; a rolled-back open prevents navigation. Host runs round 2.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 3, roster: general): M1–M4 re-checked against fa0210f7d, the recorded gates, and the re-shot evidence. All fixed, no new findings.
+- Paths: `review/round-2/general.md`, `review/round-2/merged.md`.
+- Round 3 (effort 3, roster: general, turn cap 200): the delta since round 2 was kitchen-only. A second read of the product diff found no new defect. M5 (nit): the fix pass had dropped the pre-fix scope and role test runs from `### How to validate`. This review fixed it in the kitchen by restoring those runs, labelled with c0a96882a. No gate re-run, no targeted command. Five evidence shots viewed.
+- Final counts: bug 0 open / 2 fixed / 0 wontfix; suggestion 0 / 1 / 0; nit 0 / 2 / 0.
+- Disposition: **clean** (3 rounds). Accepted design trade-off, not a wontfix: sign-out discards unsaved edits without asking, the same way it drops agent drafts.
+- Paths: `review/round-3/general.md`, `review/round-3/merged.md` (last merged), `review/disposition.md`.
 
 ### How to validate
 
@@ -99,4 +115,11 @@ Smoke: sign in, edit Profile display name, click Home. Expect one dialog, "You h
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/profiles/profile-sign-out-dirty-tests.cs` — passed, 2 tests. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
 - `ganda repo audit` — passed, 44 passed, 0 failed, 0 warnings.
 
-Evidence: [unsaved-changes-leave-dialog.png](evidence/unsaved-changes-leave-dialog.png) is the dialog on `/Profile` with Leave primary and Stay outline. [profile-sign-out.png](evidence/profile-sign-out.png) is `/Login` after sign-out from that dirty profile, with no beforeunload. Lines are in [evidence/readme.md](evidence/readme.md). Keyboard check on that dialog: focus started on Stay; Enter left the dialog up; Shift+Tab moved to Leave and Tab back to Stay; Enter on Leave left the dialog up; Escape closed it and kept Ada Lovelace on `/Profile`; Space on Stay closed it and kept the name.
+Recorded before the round 1 fix pass, on c0a96882a. The fix commit fa0210f7d changed none of these test files and none of the product files they cover. Its only test-host change adds a `NavigationPromptGate` registration. CI runs the full suite before merge. (Restored by review round 3, M5. These are not new runs.)
+
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-scope-dirty-tests.cs` — passed, 3 tests.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-form-save-navigation-tests.cs` — passed, 2 tests.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-form-prefill-tests.cs` — passed, 2 tests.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/serialization/state-json-context-tests.cs` — passed, 1 test.
+
+Evidence: [unsaved-changes-leave-dialog.png](evidence/unsaved-changes-leave-dialog.png) is the dialog on `/Profile` with Leave primary and Stay outline. [profile-sign-out.png](evidence/profile-sign-out.png) is `/Login` after sign-out from that dirty profile, with no beforeunload. Additional component screenshots reviewed in Round 2: [routes.png](evidence/routes.png), [role-form.png](evidence/role-form.png), [form-prefill-scope.png](evidence/form-prefill-scope.png), and [unsaved-changes-navigation-lock.png](evidence/unsaved-changes-navigation-lock.png). Lines are in [evidence/readme.md](evidence/readme.md). Keyboard check on that dialog: focus started on Stay; Enter left the dialog up; Shift+Tab moved to Leave and Tab back to Stay; Enter on Leave left the dialog up; Escape closed it and kept Ada Lovelace on `/Profile`; Space on Stay closed it and kept the name.

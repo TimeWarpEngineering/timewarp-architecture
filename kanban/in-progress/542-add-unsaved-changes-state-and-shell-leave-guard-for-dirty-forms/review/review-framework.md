@@ -2,7 +2,7 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1455
+- Lines changed: 2114
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
@@ -15,6 +15,20 @@
 **Diff scope:** branch `task/542-add-unsaved-changes-state-and-shell-leave-guard` vs `master` (commits a502667bf, c0a96882a, 35358b1ad)
 **Plan / brief:** task.md `## Goal (implementer restatement)` and `## Description` (RFC 541 decisions 1A, 2B, 4C, bugs B2, B3)
 **Effort:** 3 (by diff), roster axis general only
+**Reviewer roster:** general (review oracle, claude-opus-5-5)
+
+## Round 2 scope
+
+**Date:** 2026-11-30
+**Diff scope:** fix commit fa0210f7d (round 1 M1–M4) on top of the round 1 scope, plus a re-read of the shell pieces it touches; branch head 95bd675ec
+**Effort:** 3 (by diff, 1997 lines), roster axis general only, turn cap 200
+**Reviewer roster:** general (review oracle, claude-opus-5-5)
+
+## Round 3 scope
+
+**Date:** 2026-11-30
+**Diff scope:** branch head a6629060c vs `master` (merge base 8546765e0). The delta since round 2 (95bd675ec) is kitchen-only: `task.md` Results, Review, and Session lines (e82186a8d, 216338ffd) and the round 2 review files. No product file changed. The product diff (22 files, +1695 / -4) got a second full read for anything rounds 1 and 2 missed.
+**Effort:** 3 (by diff, 2114 lines), roster axis general only, turn cap 200
 **Reviewer roster:** general (review oracle, claude-opus-5-5)
 
 ## Ground rules
