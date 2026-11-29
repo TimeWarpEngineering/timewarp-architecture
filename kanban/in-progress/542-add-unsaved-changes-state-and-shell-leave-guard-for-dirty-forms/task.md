@@ -123,3 +123,9 @@ Recorded before the round 1 fix pass, on c0a96882a. The fix commit fa0210f7d cha
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/serialization/state-json-context-tests.cs` — passed, 1 test.
 
 Evidence: [unsaved-changes-leave-dialog.png](evidence/unsaved-changes-leave-dialog.png) is the dialog on `/Profile` with Leave primary and Stay outline. [profile-sign-out.png](evidence/profile-sign-out.png) is `/Login` after sign-out from that dirty profile, with no beforeunload. Additional component screenshots reviewed in Round 2: [routes.png](evidence/routes.png), [role-form.png](evidence/role-form.png), [form-prefill-scope.png](evidence/form-prefill-scope.png), and [unsaved-changes-navigation-lock.png](evidence/unsaved-changes-navigation-lock.png). Lines are in [evidence/readme.md](evidence/readme.md). Keyboard check on that dialog: focus started on Stay; Enter left the dialog up; Shift+Tab moved to Leave and Tab back to Stay; Enter on Leave left the dialog up; Escape closed it and kept Ada Lovelace on `/Profile`; Space on Stay closed it and kept the name.
+
+## Parked
+
+2026-11-29 at merge: PR #726 CI is red; refusing merge. check 'ci (integration)' (run 46304754519) concluded failure.
+
+No failing command output.
