@@ -64,7 +64,7 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 ## Review
 
 - Round 1: findings M1–M4 addressed in the fix pass. Host runs round 2.
-
+- Round 2: Done
 ## Notes
 
 - Authoritative RFC: `kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md` (approved by Steven 2026-11-29).
@@ -83,6 +83,8 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 92d952fc-1324-40b2-9ada-658f636853aa, max-turns 200, artifacts general.md, merged.md — 2026-11-29T00:05:18Z
 - Fix pass for round 1: Leave is FluentButton primary, Stay is outline and focused first. Enter is preventDefault only, so Tab moves between the buttons and Escape closes the dialog as Stay. Sign-out discards unsaved edits without asking (same trade-off as dropping agent drafts) and waits until the shell lock has dropped beforeunload before the form POST. The listener treats a rolled-back OpenLeavePrompt as a failed open and calls PreventNavigation. The Jaribu host replaces that handler with a throwing subclass.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-29T19:53:16Z
+- Review oracle round 2 (2026-11-30): reviewer general (claude, model claude-opus-5-5), effort 3, roster general, turn cap 200. All four round 1 findings fixed, no new findings, disposition clean. No gates re-run, no targeted command used. Six evidence shots viewed.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 45df8a61-4721-4c57-987a-bd773a014ef6, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-29T19:56:29Z
 
 ## Results
 
@@ -90,6 +92,10 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 
 - Round 1 (effort 3, roster: general). M1–M4 addressed in this fix pass. Leave renders primary, Stay renders outline and takes focus, Enter does not activate either button, Tab moves between them, Escape stays. Sign-out clears dirty bits and waits for the lock to drop beforeunload before the browser POST, and discards the edits without asking. The listener no longer has a test-only fault field; a rolled-back open prevents navigation. Host runs round 2.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 3, roster: general): M1–M4 re-checked against fa0210f7d, the recorded gates, and the re-shot evidence. All fixed, no new findings.
+- Final counts: bug 0 open / 2 fixed / 0 wontfix; suggestion 0 / 1 / 0; nit 0 / 1 / 0.
+- Disposition: **clean** (2 rounds). Accepted design trade-off, not a wontfix: sign-out discards unsaved edits without asking, the same way it drops agent drafts.
+- Paths: `review/round-2/general.md`, `review/round-2/merged.md` (last merged), `review/disposition.md`.
 
 ### How to validate
 
