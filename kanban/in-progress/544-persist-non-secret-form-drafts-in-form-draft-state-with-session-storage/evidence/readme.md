@@ -1,3 +1,6 @@
 - evidence/profile-page.png route /Profile principal Member look at the profile form, display name Member and empty email
 - evidence/form-prefill-scope.png route /Profile principal Member look at the profile form that FormPrefillScope wraps, display name Member and empty email
 - evidence/feedback-list-page.png route /Feedback principal Member look at the clean filing form, kind Complaint, empty title and details
+- evidence/role-detail-page.png route /Admin/Roles/834b9073-d5ff-40b3-938a-968c23fa76cc principal Member look at the Administrator name, description, and permission checkboxes
+- evidence/principal-detail-page.png route /Admin/Principals/01a22b20-8432-753e-ab73-66c514f47bf4 principal Member look at status and profile, display name Member and an empty email
+- evidence/authentication-state-listener.png route / principal Member look at the signed-in home shell that mounts the listener, with Member shown as signed in
