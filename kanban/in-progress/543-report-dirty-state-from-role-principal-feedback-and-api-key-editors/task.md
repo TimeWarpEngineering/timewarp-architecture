@@ -86,6 +86,7 @@ Blazor calls `DisposeAsync` and does not also call `Dispose` when a component im
 - Review oracle round 2 (2026-11-30): reviewer general (claude, model claude-opus-5-5), effort 2, turn cap 120, session not reported. Scope: bb72ec804 and d566ece53. M1 to M4 fixed, no new findings, disposition clean. No gates or targeted commands were run. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 - Installed ganda changed during this walk: was 11776 bytes 1455e03cfdd097d81f54df1e665f4cd425b77105801b150a404791723d7d30eb; now 11776 bytes 3a1fa262ec48be685f4cf742b13e3b2b5ecd52286bd27dc6c2a7feac892d61bb
 - Resume after the results node refused the kitchen: `## Results` now names `evidence/ai-page.png`, `evidence/principal-detail-page.png`, `evidence/role-detail-page.png`, `evidence/feedback-list-page.png`, and `evidence/profile-page.png`. No product edit on this pass. The build, dirty-test, and audit lines already recorded still stand. Implement oracle: implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T04:11:41Z
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T04:12:18Z
 
 ## Results
 
