@@ -96,6 +96,7 @@ Add a dedicated, non-contract `FormDraftState` in `web-spa` that keeps non-secre
 - Fix pass: an after-render that arrives while restore, the dirty dispatch, or a clean drop is still awaiting is run again when that await returns. `DraftRenderPass` is what `FormPrefillScope`, the role page, the principal page, and the feedback page call. `PrincipalIdOf` reads `IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType`. The overlap test holds the session-storage write for the clean drop, edits during that hold, and checks the dirty bit and the stored draft.
 - Review oracle round 3: general reviewer (Claude Opus 5.5), effort 2 by diff (513 lines), review session id not exposed. Scope was the delta since round 2 (`cbc9eb4a4..5b6c416e9`). M6 and M7 were re-verified as fixed. New: M8 (nit, wontfix), a Design sentence in `draft-render-pass.cs` that names an impossible case. Disposition: accepted-exceptions, 0 open. See review/round-3/merged.md and review/disposition.md.
 - Implement oracle: no further product change. `FormDraftState`, the persistence pipeline, restore and overlap behavior, the Jaribu coverage, and the accepted review (0 open; M8 wontfix) are already on this branch. Recorded gates stand. — 2026-11-30T09:32:45Z
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T09:33:35Z
 
 ## Results
 
