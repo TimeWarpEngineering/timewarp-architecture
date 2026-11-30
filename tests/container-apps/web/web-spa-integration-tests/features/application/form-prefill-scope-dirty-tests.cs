@@ -10,13 +10,17 @@
 // deliver the new parameter. A new command reference is a model replacement. Typing back
 // to the snapshotted JSON is an undo. An agent draft is applied by the scope itself and
 // must leave the bit dirty. Disposal goes through the renderer. A dirty scope clears its
-// key. A scope that never reported dirty still releases the store subscription. The suite
+// key. A scope that never reported dirty still releases the store subscription. An
+// overlapping after-render starts while a clean snapshot's drop is held in session
+// storage. The edit made during that hold stays dirty and is the stored draft. The suite
 // project is not a standalone Jaribu runfile.
 #endregion
 
 namespace FormPrefillScope_;
 
 using System.Reflection;
+using System.Security.Claims;
+using Blazored.SessionStorage;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web.HtmlRendering;
@@ -95,6 +99,44 @@ public class ReportDirty_Should_
 
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
     ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(scope);
+  }
+
+  public static async Task OverlappingRender_Should_KeepTheDirtyBitAndTheDraft()
+  {
+    await using OverlapFixture fixture = new();
+    CreateRole.Command model = new() { Name = "Ada", Description = "Keeper" };
+    await fixture.Render(model);
+
+    await fixture.AfterRender();
+    model.Name = "Ada Lovelace";
+    await fixture.AfterRender();
+    await fixture.Session.FlushAsync();
+    fixture.Drafts.ShouldContainKey(Form);
+
+    model.Name = "Ada";
+    TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    fixture.Memory.OnWrite = async () =>
+    {
+      entered.TrySetResult();
+      await release.Task.ConfigureAwait(true);
+    };
+
+    Task pass1 = fixture.AfterRender();
+    await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    pass1.IsCompleted.ShouldBeFalse();
+
+    model.Name = "Grace";
+    Task pass2 = fixture.AfterRender();
+    await pass2.WaitAsync(TimeSpan.FromSeconds(5));
+    pass1.IsCompleted.ShouldBeFalse();
+
+    release.TrySetResult();
+    await pass1.WaitAsync(TimeSpan.FromSeconds(5));
+    await fixture.Session.FlushAsync();
+
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
+    fixture.Drafts[Form].DraftJson.ShouldBe(FormDraftJson.Of(model));
   }
 
   public static async Task CleanDispose_Should_ReleaseTheStoreSubscription()
@@ -199,6 +241,100 @@ public class ReportDirty_Should_
         }
       });
       builder.CloseComponent();
+    }
+  }
+
+  private sealed class OverlapFixture : IAsyncDisposable
+  {
+    private readonly ServiceProvider Provider;
+    private readonly IServiceScope Scope;
+    private readonly InteractiveHtmlRenderer Renderer;
+
+    public OverlapFixture()
+    {
+      Memory = new FormDraftState_.MemorySessionStorage();
+      ClaimsPrincipal user = new(new ClaimsIdentity([new Claim("sub", "ada")], authenticationType: "test"));
+      ServiceCollection services = StaticRenderHost.CreateServices(user: user);
+      for (int index = services.Count - 1; index >= 0; index--)
+      {
+        Type serviceType = services[index].ServiceType;
+        if (serviceType == typeof(TimeProvider) || serviceType == typeof(ISessionStorageService))
+        {
+          services.RemoveAt(index);
+        }
+      }
+
+      services.AddSingleton<TimeProvider>(new FrozenTime());
+      services.AddSingleton<ISessionStorageService>(Memory);
+      services.AddScoped<FormDraftSession>();
+      Provider = services.BuildServiceProvider();
+      Scope = Provider.CreateScope();
+      Store = Scope.ServiceProvider.GetRequiredService<IStore>();
+      Renderer = new InteractiveHtmlRenderer(
+        Scope.ServiceProvider,
+        Scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+    }
+
+    public FormDraftState_.MemorySessionStorage Memory { get; }
+
+    public IStore Store { get; }
+
+    public FormDraftSession Session => Scope.ServiceProvider.GetRequiredService<FormDraftSession>();
+
+    public Dictionary<string, FormDraftEntry> Drafts => Store.GetState<FormDraftState>().Drafts;
+
+    public async Task<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Render(CreateRole.Command model)
+    {
+      await Store.WaitForInitializationAsync<FormDraftState>();
+      await Store.GetState<FormDraftState>().SessionChanged("ada");
+      Capture capture = new();
+      HtmlRootComponent root = await Renderer.Dispatcher.InvokeAsync(() =>
+        Renderer.BeginRenderingComponent(
+          typeof(ScopeHost),
+          ParameterView.FromDictionary(new Dictionary<string, object?>
+          {
+            [nameof(ScopeHost.Model)] = model,
+            [nameof(ScopeHost.Capture)] = capture
+          })));
+      await root.QuiescenceTask;
+      Rendered = capture.Scope ?? throw new InvalidOperationException("FormPrefillScope did not render.");
+      return Rendered;
+    }
+
+    private FormPrefillScope<RoleState.CreateRoleActionSet.Action>? Rendered { get; set; }
+
+    public Task AfterRender()
+    {
+      FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = Rendered
+        ?? throw new InvalidOperationException("FormPrefillScope did not render.");
+      return Renderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(scope));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+      await using (Renderer)
+      {
+      }
+
+      Scope.Dispose();
+      await Provider.DisposeAsync();
+    }
+
+    private sealed class FrozenTime : TimeProvider
+    {
+      public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+        new IdleTimer();
+
+      private sealed class IdleTimer : ITimer
+      {
+        public bool Change(TimeSpan dueTime, TimeSpan period) => false;
+
+        public void Dispose()
+        {
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+      }
     }
   }
 }

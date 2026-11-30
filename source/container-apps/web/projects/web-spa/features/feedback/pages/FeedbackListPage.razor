@@ -26,6 +26,7 @@
 
   private bool? FilingReported;
   private bool Disposed;
+  private readonly DraftRenderPass RenderPass = new();
 
   private bool IsBusy => ActionTrackingState.IsActive;
 
@@ -56,29 +57,27 @@
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
-    if (!RendererInfo.IsInteractive || Disposed || TrackingDrafts)
+    if (!RendererInfo.IsInteractive || Disposed)
     {
       return;
     }
 
-    // A render while restore is still reading session storage would note the
-    // empty filing and drop the draft. That pass waits.
-    TrackingDrafts = true;
-    try
-    {
-      await TrackFilingDraftAsync();
-      FilingReported = await FormDirtyFlip.ReportAsync(
-        FilingReported,
-        FeedbackFilingDirty.IsDirty(Draft),
-        Disposed,
-        async dirty => await NoSubUnsavedChangesState.SetFormDirty(FeedbackFilingDirty.FormKey, dirty));
-      await NoteComposerAsync();
-    }
-    finally
-    {
-      TrackingDrafts = false;
-    }
-    if (PasteAttached)
+    // A render that arrives while this pass is awaiting runs again when the
+    // await returns, so the dirty bit and the note see the latest filing.
+    bool ran = await RenderPass.RunAsync(
+      async () =>
+      {
+        await TrackFilingDraftAsync();
+        FilingReported = await FormDirtyFlip.ReportAsync(
+          FilingReported,
+          FeedbackFilingDirty.IsDirty(Draft),
+          Disposed,
+          async dirty => await NoSubUnsavedChangesState.SetFormDirty(FeedbackFilingDirty.FormKey, dirty));
+        await NoteComposerAsync();
+      },
+      () => Disposed,
+      StateHasChanged);
+    if (!ran || PasteAttached)
     {
       return;
     }
@@ -88,7 +87,6 @@
   }
 
   private bool FilingDraftRestored;
-  private bool TrackingDrafts;
 
   private async Task TrackFilingDraftAsync()
   {

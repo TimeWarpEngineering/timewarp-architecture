@@ -2,13 +2,15 @@
 
 ## Goal (implementer restatement)
 
-Contract states stay server snapshots. `FormDraftState` holds the non-secret working copy, the server baseline that copy was taken from, and the principal id. Session persistence reloads that text in this tab and does not carry it into a new tab. The pipeline the attribute needs is in place: `PersistentStatePostProcessor` after the existing behaviors, `StateJsonContext` on the state JSON options, the persistence attribute aliased so it does not collide with Blazor's, and both a `[JsonConstructor]` and a DI constructor.
+Contract states stay the server snapshot. `FormDraftState` keeps the non-secret working copy, the baseline that copy came from, and the principal id. Session storage reloads that text in this tab only. The pipeline the attribute needs is wired: `PersistentStatePostProcessor` after the other behaviors, `StateJsonContext` on the state JSON options, the Plus persistence attribute so it does not collide with Blazor's, and both a `[JsonConstructor]` and a DI constructor.
 
-Sign-out and a principal change clear that state by dispatching its own action. `Initialize()` on the live object does not reach the post-processor, so the old JSON would load into the next circuit. Sign-out awaits the clear before the browser POST. Editors pause writes instead of saving on each keystroke, and the leave question flushes that pause first. A draft is copied back only when the principal and the server baseline still match, and the form stays dirty. A moved baseline drops the draft. API-key forms are not stored. Contract states still hold no unsaved edits; this dedicated state may.
+Sign-out and a principal change clear those drafts by dispatching an action. `Initialize()` on the live object never reaches the post-processor, so sign-out waits for the clear before the browser POST. Editors pause writes, and the leave question flushes that pause first. A draft is copied back only when the principal and the baseline still match, and the form stays dirty. A moved baseline drops the draft. API-key forms are not stored. Contract states still hold no unsaved edits; this dedicated state may.
 
-Fix pass from review round 1. A restore on the role, principal, and feedback editors has to re-render: `OnAfterRenderAsync` does not render again by itself, so the screen was keeping the server values while Save would send the restored ones. An empty principal is not a draft owner, so a form that still renders after sign-out's clear does not write session storage. `FormPrefillScope` keeps one session draft per submit type, and a record id (the role edit form passes the role id) keeps a separate draft per record. The sign-out test reads storage at the moment of the browser POST.
+A restore re-renders, because `OnAfterRenderAsync` does not render again by itself. An empty principal does not own a draft. A record id keeps one draft apart from another record of the same form. The sign-out test reads storage at the browser POST.
 
-Acceptance: those behaviors are in the code and in Jaribu, including a page restore that checks the rendered control and the dirty bit. `./bin/dev build`, the touched test files, and `ganda repo audit` pass. The smoke is a reload on this branch that shows a restored profile name and a restored role permission.
+An after-render pass that is still awaiting does not drop a later pass. That later pass runs when the await returns, so a dirty flip or a note that landed during the restore read, the dirty dispatch, or a drop of a clean snapshot still lands. The leave prompt reads that dirty bit. The session principal id is `IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType`.
+
+Acceptance: those behaviors are in the code and in Jaribu, including a page restore that checks the rendered control and the dirty bit, and an overlapping after-render that checks the final dirty bit and the stored draft. `./bin/dev build`, the touched test files, and `ganda repo audit` pass. The smoke is a reload on this branch that shows a restored profile name and a restored role permission.
 
 ## Description
 
@@ -71,7 +73,7 @@ Add a dedicated, non-contract `FormDraftState` in `web-spa` that keeps non-secre
 ## Review
 
 - Round 1: fixed on this pass — M1 through M5. See review/round-1/merged.md.
-
+- Round 2: M6 and M7 are implemented on this pass. M6 defers an overlapping after-render instead of dropping it. M7 uses `IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType`. See review/round-2/merged.md.
 ## Notes
 
 - Authoritative RFC: `kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md` (approved by Steven 2026-11-29).
@@ -88,25 +90,29 @@ Add a dedicated, non-contract `FormDraftState` in `web-spa` that keeps non-secre
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e2117620-b34f-43ba-bfb1-beb6c4ae288d, max-turns 200, artifacts general.md, merged.md — 2026-11-30T06:32:57Z
 - Fix pass: a reload was dropping the draft. The interactive circuit's `PrincipalIdOf` ignored `timewarp:principal_id`, so the stored id was `name:` and the next read treated it as a principal change. A second render while restore was still reading session storage then noted the server copy and `DropDraft` cleared storage. `PrincipalIdOf` now reads that claim. `FormPrefillScope`, the role page, the principal page, and the feedback page skip that note until restore returns. Browser smoke on this branch (https://localhost:23940) restored the profile name, `developer.access`, the Developer role, and the feedback title after reload.
 - Evidence send-back: the gate still wanted `authentication-state-listener.png`, `form-prefill-scope.png`, and `role-edit-form.png`. Captured those on this branch (isolated AppHost, http://localhost:63642) for a new passkey, display name Member, principal `01a22b95-ea39-7662-8ac0-a64201c708ab`. Administrator was granted only for the role-edit shot and that row was deleted afterward. This pass did not edit production code.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T08:36:09Z
+- Review oracle round 2: general reviewer (Claude Opus 5.5), effort 3 by diff, review session id not exposed. Scope was the delta since round 1. M1–M5 were re-verified as fixed. New: M6 (bug) and M7 (nit), both open. A fix pass is needed and there is no disposition yet. See review/round-2/merged.md.
+- Fix pass: an after-render that arrives while restore, the dirty dispatch, or a clean drop is still awaiting is run again when that await returns. `DraftRenderPass` is what `FormPrefillScope`, the role page, the principal page, and the feedback page call. `PrincipalIdOf` reads `IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType`. The overlap test holds the session-storage write for the clean drop, edits during that hold, and checks the dirty bit and the stored draft.
 
 ## Results
 
 ### How to validate
 
 Smoke: Sign in on this branch, change the profile display name, reload the tab, and do the same for an Administrator permission (`developer.access`), a principal role, and a feedback title.
-Expect: Each field shows the unsaved value after reload. The server profile is unchanged. A new tab does not restore the draft. Sign-out clears it. API-key fields are not in the stored JSON.
+Expect: Each field shows the unsaved value after reload. The server profile is unchanged. A new tab does not restore the draft. Sign-out clears it. API-key fields are not in the stored JSON. An edit that lands while a clean snapshot is still being dropped stays dirty and is the draft that gets stored.
 
-- `./bin/dev build` — passed, 0 warnings, 0 errors (62s).
+- `./bin/dev build` — passed, 0 warnings, 0 errors (87s).
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/form-draft-state-tests.cs` — passed, 12/12. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-scope-dirty-tests.cs` — passed, 4/4. Not a standalone runfile; CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-scope-dirty-tests.cs` — passed, 5/5. Not a standalone runfile; CI runs it. Includes the overlapping after-render.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-detail-dirty-tests.cs` — passed, 2/2. Not a standalone runfile; CI runs it.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` — passed, 2/2. Not a standalone runfile; CI runs it.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs` — passed, 3/3. Not a standalone runfile; CI runs it.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/ask-reference-tests.cs` — passed, 9/9. Not a standalone runfile; CI runs it. Covers `PrincipalIdOf`.
 - `ganda repo audit` — passed, 43 passed, 0 failed, 1 warning (`vscode-window-icon`, pre-existing). Exit 0.
 
-Evidence, each line in [evidence/readme.md](evidence/readme.md). Reload shots on this branch at https://localhost:23940: [profile.png](evidence/profile.png) is `/Profile` with the display name restored to Draft Ada. [role-detail-page.png](evidence/role-detail-page.png) is `/Admin/Roles/834b9073-d5ff-40b3-938a-968c23fa76cc` with `developer.access` still checked. [principal-detail-page.png](evidence/principal-detail-page.png) is `/Admin/Principals/01a22b57-4683-7458-a788-8cde3e40a4cc` with the Developer role still checked. [feedback-list-page.png](evidence/feedback-list-page.png) is `/Feedback` with the title restored to Draft filing. Component shots on this branch at http://localhost:63642 for principal `01a22b95-ea39-7662-8ac0-a64201c708ab`: [authentication-state-listener.png](evidence/authentication-state-listener.png) is `/`, the signed-in home shell. [form-prefill-scope.png](evidence/form-prefill-scope.png) is `/Profile`, display name Member. [role-edit-form.png](evidence/role-edit-form.png) is `/Admin/Roles/834b9073-d5ff-40b3-938a-968c23fa76cc`, role name Administrator and its description. This evidence pass did not edit production code, so the gate lines above stand.
+Evidence, each line in [evidence/readme.md](evidence/readme.md). Recaptured on this branch at https://localhost:25795 for principal `01a22b57-4683-7458-a788-8cde3e40a4cc`: [form-prefill-scope.png](evidence/form-prefill-scope.png) is `/Profile`, display name Member. [role-edit-form.png](evidence/role-edit-form.png) is `/Admin/Roles/834b9073-d5ff-40b3-938a-968c23fa76cc`, role name Administrator and its description. [role-detail-page.png](evidence/role-detail-page.png) is that role with `developer.access` still checked after reload. [principal-detail-page.png](evidence/principal-detail-page.png) is `/Admin/Principals/01a22b57-4683-7458-a788-8cde3e40a4cc` with the Developer role still checked after reload. [feedback-list-page.png](evidence/feedback-list-page.png) is `/Feedback` with the title restored to Draft filing. [profile.png](evidence/profile.png) and [authentication-state-listener.png](evidence/authentication-state-listener.png) are the earlier shots on this branch; those files were not edited this pass.
 
 ### Review
 
 - Round 1 findings M1–M5 are fixed on this pass. Paths: [review/review-framework.md](review/review-framework.md), [review/round-1/general.md](review/round-1/general.md), [review/round-1/merged.md](review/round-1/merged.md).
+- Round 2 findings M6 and M7 are implemented on this pass. An overlapping after-render is run again instead of dropped, and the principal id claim is the provider constant. Paths: [review/round-2/general.md](review/round-2/general.md), [review/round-2/merged.md](review/round-2/merged.md).

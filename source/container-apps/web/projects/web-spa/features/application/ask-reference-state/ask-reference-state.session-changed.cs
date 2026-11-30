@@ -31,13 +31,13 @@ partial class AskReferenceState
       return "";
     }
 
-    // The identity-session cookie carries timewarp:principal_id and not NameIdentifier
+    // The identity-session cookie carries PrincipalIdClaimType and not NameIdentifier
     // (hosted prerender). Without that claim, this id becomes "name:" and a later
     // session read drops the draft as a principal change.
     Claim? id = user.FindFirst("sub")
       ?? user.FindFirst("oid")
       ?? user.FindFirst(ClaimTypes.NameIdentifier)
-      ?? user.FindFirst("timewarp:principal_id");
+      ?? user.FindFirst(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType);
     return id?.Value ?? "name:" + user.Identity.Name;
   }
 

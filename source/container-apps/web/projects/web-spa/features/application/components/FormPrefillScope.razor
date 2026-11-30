@@ -41,8 +41,9 @@
   record id, so two records of one form keep two drafts. Unset means one draft for the
   submit type (a profile, a create form). The dirty bit stays the submit type: one of
   these forms is on screen. The restore calls StateHasChanged so the form shows the copy.
-  A render that starts while that read is still in flight does not note: noting the
-  server copy then would drop the stored draft. The restored stamp is recorded only
+  A render that arrives while that pass is awaiting (the session read, the dirty
+  dispatch, or a drop of a clean snapshot) runs again when the await returns, so the
+  dirty bit and the note see the latest copy. The restored stamp is recorded only
   after the read returns.
   Dirty bit (task 542): OnAfterRenderAsync compares IsDirty with the last value it reported
   and dispatches SetFormDirty under FormSuggestionState.KeyFor(typeof(TSubmit)) only when
@@ -74,7 +75,7 @@
   private int BaselineStamp;
   private int RestoredStamp = -1;
   private string? AppliedDraftKey;
-  private bool RestoringDraft;
+  private readonly DraftRenderPass RenderPass = new();
 
   /// <summary>The working copy the form binds (the submit action's Command).</summary>
   [Parameter, EditorRequired] public object? Model { get; set; }
@@ -127,24 +128,22 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
-    // A render while restore is still reading session storage would note the
-    // server copy and drop the draft. That pass waits.
-    if (RestoringDraft)
+    // A render that arrives while this pass is awaiting runs again when the
+    // await returns. Dropping it would leave an edit unnoted and the dirty bit clean.
+    bool ran = await RenderPass.RunAsync(
+      async () =>
+      {
+        await RestoreLocalDraftAsync();
+        await ReportDirtyFlipAsync();
+        await NoteLocalDraftAsync();
+      },
+      () => Disposed,
+      StateHasChanged);
+    if (!ran)
     {
       return;
     }
 
-    RestoringDraft = true;
-    try
-    {
-      await RestoreLocalDraftAsync();
-      await ReportDirtyFlipAsync();
-      await NoteLocalDraftAsync();
-    }
-    finally
-    {
-      RestoringDraft = false;
-    }
     if (Applying || !RendererInfo.IsInteractive || !Ready || Model is null)
     {
       FormSuggestion? waiting = FormSuggestionState.For(Form);

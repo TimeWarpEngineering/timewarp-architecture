@@ -26,6 +26,8 @@
   restores it when the principal and the server set still match, and leaves the set dirty.
   That restore calls StateHasChanged. OnAfterRenderAsync does not render again on its own,
   and the dirty dispatch renders nothing, so the checkboxes would otherwise keep the server set.
+  A render that arrives while that pass is awaiting runs again when the await returns, so
+  the dirty bit and the note see the latest sets.
   Task 543: each set reports its own dirty bit against the set last copied from the snapshot.
   OnAfterRenderAsync dispatches SetFormDirty only when that boolean flips. DisposeAsync clears
   both keys and then releases the store subscription. The comparison is not in the render tree.
@@ -59,7 +61,7 @@
   private int ScopeEpoch;
   private int AppliedPermissionEpoch = -1;
   private int AppliedScopeEpoch = -1;
-  private bool TrackingDrafts;
+  private readonly DraftRenderPass RenderPass = new();
 
   private IReadOnlySet<string> LockedPermissions =>
     RoleMembershipTrees.LockedPermissions(RoleId, PermissionDraft);
@@ -138,27 +140,25 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
-    if (!RendererInfo.IsInteractive || TrackingDrafts)
+    if (!RendererInfo.IsInteractive)
     {
       return;
     }
 
-    // A render while restore is still reading session storage would note the
-    // server sets and drop the draft. That pass waits.
-    TrackingDrafts = true;
-    try
-    {
-      bool restored = await TrackMembershipDraftsAsync();
-      await ReportMembershipDirtyAsync();
-      if (restored && !Disposed)
+    // A render that arrives while this pass is awaiting runs again when the
+    // await returns, so the dirty bit and the note see the latest sets.
+    await RenderPass.RunAsync(
+      async () =>
       {
-        StateHasChanged();
-      }
-    }
-    finally
-    {
-      TrackingDrafts = false;
-    }
+        bool restored = await TrackMembershipDraftsAsync();
+        await ReportMembershipDirtyAsync();
+        if (restored && !Disposed)
+        {
+          StateHasChanged();
+        }
+      },
+      () => Disposed,
+      StateHasChanged);
   }
 
   private async Task<bool> TrackMembershipDraftsAsync()

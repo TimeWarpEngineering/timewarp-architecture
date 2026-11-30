@@ -29,7 +29,7 @@
   private int ScopeEpoch;
   private int AppliedRoleEpoch = -1;
   private int AppliedScopeEpoch = -1;
-  private bool TrackingDrafts;
+  private readonly DraftRenderPass RenderPass = new();
 
   protected override async Task OnParametersSetAsync()
   {
@@ -83,28 +83,26 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
-    if (!RendererInfo.IsInteractive || TrackingDrafts)
+    if (!RendererInfo.IsInteractive)
     {
       return;
     }
 
-    // A render while restore is still reading session storage would note the
-    // server sets and drop the draft. That pass waits.
-    TrackingDrafts = true;
-    try
-    {
-      bool restored = await TrackDraftsAsync();
-      await ReportDraftDirtyAsync();
-      if (restored && !Disposed)
+    // A render that arrives while this pass is awaiting runs again when the
+    // await returns, so the dirty bit and the note see the latest sets.
+    await RenderPass.RunAsync(
+      async () =>
       {
-        // OnAfterRenderAsync does not render again. The dirty dispatch renders nothing.
-        StateHasChanged();
-      }
-    }
-    finally
-    {
-      TrackingDrafts = false;
-    }
+        bool restored = await TrackDraftsAsync();
+        await ReportDraftDirtyAsync();
+        if (restored && !Disposed)
+        {
+          // OnAfterRenderAsync does not render again. The dirty dispatch renders nothing.
+          StateHasChanged();
+        }
+      },
+      () => Disposed,
+      StateHasChanged);
   }
 
   private async Task<bool> TrackDraftsAsync()
