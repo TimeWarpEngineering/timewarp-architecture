@@ -21,13 +21,14 @@ name: CI/CD
 # .github/app-workflows/workflow.yml (task 531): classify, ci-group, ci, and green-key for the ci
 # gate, on hosted runners unless that repository sets CI_RUNNER_LABELS. setup-ci ships to both.
 #
-# Runner (task 504, as timewarp-nuru 539). A push, or a pull request whose head branch lives in this
-# repo, runs classify, ci-group, and skill-lint on the wslc container runners on TWE-001 (labels
-# self-hosted, twe-001, wslc; org runner group 3, which allows this public repo:
-# timewarp-infrastructure 004). Everything else stays on ubuntu-latest: fork pull requests (untrusted
-# code), release, schedule, workflow_dispatch, and the small ci and green-key jobs. ci (integration)
-# and template-smoke stay hosted on every event: Testcontainers and aspire-tests need a Docker
-# daemon, and the wslc image has no Docker socket. template-smoke runs the generated app's
+# Runner (task 504, as timewarp-nuru 539; labels retargeted in task 546). A push, or a pull request
+# whose head branch lives in this repo, runs classify, ci-group, pack-only, and skill-lint on the
+# org self-hosted runners (labels self-hosted, linux; org runner group 3, which allows this public
+# repo: timewarp-infrastructure 004). Everything else stays on ubuntu-latest: fork pull requests
+# (untrusted code), release, schedule, workflow_dispatch, and the small ci and green-key jobs.
+# ci (integration) and template-smoke stay hosted on every event: Testcontainers and aspire-tests
+# need a Docker daemon, and the self-hosted runners' wslc image has no Docker socket.
+# template-smoke runs the generated app's
 # web-jaribu-tests, whose feedback tests use Testcontainers Postgres (task 522). A fork pull request runs its own copy of this file and can rewrite
 # runs-on, so the real gate is the fork pull request approval setting (all_external_contributors):
 # approvers read the workflow diff before approving. Set the repository variable CI_HOSTED_ONLY to
@@ -128,7 +129,7 @@ jobs:
       ${{ vars.CI_HOSTED_ONLY != 'true' &&
       (github.event_name == 'push' ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) &&
-      fromJSON('["self-hosted", "twe-001", "wslc"]') || 'ubuntu-latest' }}
+      fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
       actions: read  # green-key marker and carry-forward lookup (gh api actions/artifacts)
@@ -173,14 +174,14 @@ jobs:
       ${{ vars.CI_HOSTED_ONLY != 'true' && matrix.name != 'integration' &&
       (github.event_name == 'push' ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) &&
-      fromJSON('["self-hosted", "twe-001", "wslc"]') || 'ubuntu-latest' }}
+      fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
         # fast, integration, publish; integration and publish only when classify keeps them.
-        # Integration runs hosted: Testcontainers and aspire-tests need Docker; wslc has no socket.
+        # Integration runs hosted: Testcontainers and aspire-tests need Docker; the self-hosted runners' wslc image has no socket.
         name: ${{ fromJSON(needs.classify.outputs.ci_legs) }}
     steps:
       - uses: actions/checkout@v7
@@ -225,7 +226,7 @@ jobs:
       needs.classify.outputs.pack == 'true'
     runs-on: >-
       ${{ vars.CI_HOSTED_ONLY != 'true' && github.event_name == 'push' &&
-      fromJSON('["self-hosted", "twe-001", "wslc"]') || 'ubuntu-latest' }}
+      fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
       actions: read  # carry forward: gh lists and downloads the earlier run's Packages-*
@@ -409,7 +410,7 @@ jobs:
       ${{ vars.CI_HOSTED_ONLY != 'true' &&
       (github.event_name == 'push' ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) &&
-      fromJSON('["self-hosted", "twe-001", "wslc"]') || 'ubuntu-latest' }}
+      fromJSON('["self-hosted", "linux"]') || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
