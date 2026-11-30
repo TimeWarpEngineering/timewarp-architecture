@@ -1,0 +1,27 @@
+@namespace TimeWarp.Architecture.Features.Applications
+@inherits BaseComponent
+@inject NavigationPromptGate PromptGate
+
+@*
+  Purpose: one NavigationLock for the circuit, bound to whether any edit form is dirty.
+
+  Design: Task 542. This is a TimeWarpStateComponent (via BaseComponent) so it re-renders
+  when UnsavedChangesState changes and ConfirmExternalNavigation tracks AnyDirty. It does
+  not set OnBeforeInternalNavigation. In-app leaves go through UnsavedChangesState.NavigationListener
+  only; a second handler would open a second question. Mounted once from Routes.razor.
+  NavigationLock writes the beforeunload registration in its own OnAfterRender. This
+  component's OnAfterRender yields first, so that child callback runs and the browser call
+  is sent, then the gate records the applied value. Sign-out waits on the gate before the
+  form POST (review M3).
+*@
+
+@code {
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    await Task.Yield();
+    PromptGate.NoteApplied(UnsavedChangesState.AnyDirty);
+  }
+}
+
+<NavigationLock ConfirmExternalNavigation="@UnsavedChangesState.AnyDirty" />

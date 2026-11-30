@@ -24,6 +24,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.Options;
 using Microsoft.JSInterop;
 using TimeWarp.Architecture.Components;
+using TimeWarp.Architecture.Features.Applications;
 using TimeWarp.Architecture.Configuration;
 using TimeWarp.Architecture.Services;
 using TimeWarp.Architecture.Web.Spa;
@@ -61,6 +62,7 @@ public static class StaticRenderHost
     serviceCollection.AddScoped<JsWebMcpModelContext>();
     serviceCollection.AddScoped<WebMcpPublisher>();
     serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+    serviceCollection.AddScoped<NavigationPromptGate>();
     return serviceCollection;
   }
 

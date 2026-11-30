@@ -14,6 +14,9 @@
 // from the Store after Send (clone-on-dispatch replaces instances). The handler is render-mode
 // agnostic, so one path covers WebAssembly, Server and Auto; the browser-visible cookie outcome is
 // pinned server-side in web-server-integration-tests (sign-out-browser-session-tests).
+// NavigationPromptGate is registered because sign-out waits on it before the browser POST
+// (task 542). A missing registration fails handler activation inside StateTransactionBehavior,
+// which restores the pre-action ProfileState and leaves the seeded profile in place.
 #endregion
 
 namespace SignOutState_;
@@ -175,6 +178,7 @@ public class SignOut_Should_
       services.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
       services.AddSingleton<IJSRuntime>(JsRuntime);
       services.AddScoped<NavigationManager, RecordingNavigationManager>();
+      services.AddScoped<NavigationPromptGate>();
 
       ServiceProvider = services.BuildServiceProvider();
     }

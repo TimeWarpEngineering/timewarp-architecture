@@ -1,0 +1,133 @@
+@namespace TimeWarp.Architecture.Features.Applications
+@inherits BaseComponent
+
+@*
+  Purpose: the shell leave question, painted from the UnsavedChangesState flag.
+
+  Design: Task 542 decision 4C and bug B3. FluentUI 5.1 ShowMessageBoxAsync returns no
+  IDialogInstance, so a cancelled navigation cannot close a service dialog. This component
+  subscribes to the flag and renders FluentDialog only while LeavePromptOpen is true.
+  Clearing the flag unmounts the markup, including when a second click cancels the token.
+  Title "Unsaved changes". Message "You have unsaved changes. Leave without saving?".
+  Leave is the primary button. Stay is outline and takes focus first, so the safe action is
+  the one under the caret when the dialog opens. Enter does not activate either button: the
+  keydown listener preventDefaults only that key, and Tab and Escape are left alone. Escape
+  closes the dialog, and the closing event dispatches Stay. Space activates the focused
+  button. A late Stay after the flag is already clear is ignored.
+  ShowAsync is the declarative FluentDialog path; the service only auto-shows dialogs it opened.
+  The first OnAfterRender can run before fluent-dialog is in the document, and Dialog.Show
+  then no-ops. The next render calls ShowAsync once. A second ShowAsync throws: the dialog is
+  already open, and showModal refuses a dialog that show() already opened. Stay is focused
+  again after ShowAsync because the dialog's own show can move focus to the first button.
+*@
+
+@code {
+  private const string BlockEnter = "if(event.key==='Enter')event.preventDefault();";
+
+  private static readonly Dictionary<string, object> LeaveAttributes = new()
+  {
+    ["data-qa"] = "UnsavedChangesLeave",
+    ["onkeydown"] = BlockEnter
+  };
+
+  private static readonly Dictionary<string, object> StayAttributes = new()
+  {
+    ["data-qa"] = "UnsavedChangesStay",
+    ["onkeydown"] = BlockEnter
+  };
+
+  private FluentDialog? Dialog;
+  private FluentButton? StayButton;
+  private int ShownPromptId;
+  private int ShowAttempts;
+
+  private Task LeaveAsync() => AnswerAsync(leave: true);
+
+  private Task StayAsync() => AnswerAsync(leave: false);
+
+  private Task AnswerAsync(bool leave)
+  {
+    UnsavedChangesState state = NoSubUnsavedChangesState;
+    if (!state.LeavePromptOpen)
+    {
+      return Task.CompletedTask;
+    }
+
+    return state.AnswerLeavePrompt(state.LeavePromptId, leave);
+  }
+
+  private Task HandleDialogState(DialogEventArgs args)
+  {
+    if (args.State != DialogState.Closing)
+    {
+      return Task.CompletedTask;
+    }
+
+    return StayAsync();
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (!UnsavedChangesState.LeavePromptOpen || Dialog is null)
+    {
+      ShownPromptId = 0;
+      ShowAttempts = 0;
+      return;
+    }
+
+    int promptId = UnsavedChangesState.LeavePromptId;
+    if (ShownPromptId != promptId)
+    {
+      ShownPromptId = promptId;
+      ShowAttempts = 0;
+      StateHasChanged();
+      return;
+    }
+
+    if (ShowAttempts > 0)
+    {
+      return;
+    }
+
+    ShowAttempts = 1;
+    await Dialog.ShowAsync();
+    if (StayButton is not null)
+    {
+      await StayButton.FocusAsync();
+    }
+  }
+}
+
+@if (UnsavedChangesState.LeavePromptOpen)
+{
+  <FluentDialog Modal="true"
+                @ref="Dialog"
+                OnStateChange="HandleDialogState"
+                data-qa="UnsavedChangesDialog">
+    <FluentDialogBody>
+      <TitleTemplate>
+        <span>Unsaved changes</span>
+      </TitleTemplate>
+      <ChildContent>
+        <p data-qa="UnsavedChangesMessage">You have unsaved changes. Leave without saving?</p>
+      </ChildContent>
+      <ActionTemplate>
+        <FluentButton Type="ButtonType.Button"
+                      Appearance="ButtonAppearance.Primary"
+                      AdditionalAttributes="LeaveAttributes"
+                      OnClick="LeaveAsync">
+          Leave
+        </FluentButton>
+        <FluentButton @ref="StayButton"
+                      Type="ButtonType.Button"
+                      Appearance="ButtonAppearance.Outline"
+                      Autofocus="true"
+                      AdditionalAttributes="StayAttributes"
+                      OnClick="StayAsync">
+          Stay
+        </FluentButton>
+      </ActionTemplate>
+    </FluentDialogBody>
+  </FluentDialog>
+}

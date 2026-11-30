@@ -250,6 +250,10 @@ public static class Program
     // Clears the shell notification region on route change (task 247 rule 4). Activated by
     // Routes.razor's @inject; composed into web-server prerender through this same method.
     serviceCollection.AddScoped<NotificationState.NavigationListener>();
+    // In-app unsaved-changes question (task 542). Routes.razor @inject activates it.
+    serviceCollection.AddScoped<UnsavedChangesState.NavigationListener>();
+    // Sign-out waits on this until the shell lock drops beforeunload (task 542 review M3).
+    serviceCollection.AddScoped<NavigationPromptGate>();
     // Visited addresses, newest first (task 521: the page a feedback filing records). Activated by
     // Routes.razor's @inject so it sees the first navigation.
     serviceCollection.AddScoped<NavigationHistory>();

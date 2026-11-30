@@ -2,6 +2,7 @@
 @typeparam TSubmit where TSubmit : IBaseAction
 @inherits BaseComponent
 @implements IAgentFilledFields
+@implements IAsyncDisposable
 
 @*
   Purpose: applies an agent draft onto one edit form's working copy and marks the fields it wrote.
@@ -33,6 +34,14 @@
   names the form, the draft id, the flags, and the field names. It does not include the draft
   JSON or typed values. When diagnostics are off the report helpers return before the dirty
   snapshot. Outside Development the service does not call JavaScript.
+  Dirty bit (task 542): OnAfterRenderAsync compares IsDirty with the last value it reported
+  and dispatches SetFormDirty under FormSuggestionState.KeyFor(typeof(TSubmit)) only when
+  that boolean flips, including when no agent draft is waiting. The first clean observation
+  does not dispatch. A new model reference or Ready turning true resets the baseline, so the
+  next after-render reports clean. Applying a draft does not move the baseline, so the next
+  after-render reports dirty. This component reads UnsavedChangesState through the NoSub
+  accessor and does not subscribe to it. DisposeAsync clears the key when this scope had
+  reported dirty. Nothing here dispatches from BuildRenderTree.
 *@
 
 @code {
@@ -46,6 +55,8 @@
   private string? HandledId;
   private string? SeenKey;
   private string? OutcomeKey;
+  private bool? ReportedDirty;
+  private bool Disposed;
 
   /// <summary>The working copy the form binds (the submit action's Command).</summary>
   [Parameter, EditorRequired] public object? Model { get; set; }
@@ -91,6 +102,7 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
+    await ReportDirtyFlipAsync();
     if (Applying || !RendererInfo.IsInteractive || !Ready || Model is null)
     {
       FormSuggestion? waiting = FormSuggestionState.For(Form);
@@ -185,6 +197,55 @@
 
     OutcomeKey = key;
     Diagnostics.PrefillOutcome(Form, draftId, outcome, fieldNames);
+  }
+
+  private async Task ReportDirtyFlipAsync()
+  {
+    if (Disposed || !RendererInfo.IsInteractive || !Ready || Model is null)
+    {
+      return;
+    }
+
+    bool dirty = IsDirty();
+    if (ReportedDirty == dirty)
+    {
+      return;
+    }
+
+    if (!dirty && ReportedDirty != true)
+    {
+      ReportedDirty = false;
+      return;
+    }
+
+    bool? previous = ReportedDirty;
+    ReportedDirty = dirty;
+    try
+    {
+      await NoSubUnsavedChangesState.SetFormDirty(Form, dirty);
+    }
+    catch
+    {
+      ReportedDirty = previous;
+      throw;
+    }
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (Disposed)
+    {
+      return;
+    }
+
+    Disposed = true;
+    if (ReportedDirty != true)
+    {
+      return;
+    }
+
+    ReportedDirty = false;
+    await NoSubUnsavedChangesState.SetFormDirty(Form, false);
   }
 
   private bool IsDirty() =>

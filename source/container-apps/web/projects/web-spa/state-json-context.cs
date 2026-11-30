@@ -75,6 +75,7 @@ using TimeWarp.Architecture.Features.WeatherForecasts;
 #if grpc
 [JsonSerializable(typeof(SuperheroState))]
 #endif
+[JsonSerializable(typeof(UnsavedChangesState))]
 [JsonSerializable(typeof(UserXaiApiKeyState))]
 #if api
 [JsonSerializable(typeof(WeatherForecastsState))]

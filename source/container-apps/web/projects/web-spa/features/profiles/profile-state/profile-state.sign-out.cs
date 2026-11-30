@@ -6,8 +6,12 @@
 // UX rule: user actions dispatch state actions — they must not call Spa services that side-effect
 // auth/navigation outside the pipeline (task 104-034 follow-up).
 // Task 251: sign-out is a BROWSER request, identical in WebAssembly, Server and Auto:
-//   1. Reset ProfileState, AuthorizationState, CredentialsState, AgentLinksState, FeedbackState,
-//      and FormSuggestionState's agent drafts (signed-out
+//   1. When a form is dirty, Initialize UnsavedChangesState (handlers must not dispatch) and
+//      re-render its subscribers, then wait until the shell lock has dropped beforeunload.
+//      Sign-out discards those edits without asking. A beforeunload cancel cannot undo the
+//      chrome reset below, and sign-out already drops agent drafts the same way (task 542
+//      review M3). Then reset ProfileState, AuthorizationState, CredentialsState,
+//      AgentLinksState, FeedbackState, and FormSuggestionState's agent drafts (signed-out
 //      chrome for the instant before the page unloads, and no stale data if the navigation fails)
 //   2. SignOutJsModule: the browser fetches an antiforgery token and form-POSTs
 //      SignOutBrowserSession.Path; the server ends the session (EndBrowserSession.Handler),
@@ -33,6 +37,7 @@ using TimeWarp.Architecture.Features.AgentLinks;
 #if postgres
 using TimeWarp.Architecture.Features.Feedback;
 #endif
+using TimeWarp.Architecture.Features.Applications;
 using TimeWarp.Architecture.Features.Authorization;
 using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Services;
@@ -61,19 +66,41 @@ partial class ProfileState
     {
       private readonly IJSRuntime JsRuntime;
       private readonly NavigationManager NavigationManager;
+      private readonly NavigationPromptGate PromptGate;
+      private readonly Subscriptions Subscriptions;
 
       public Handler(
         IStore store,
         IJSRuntime jsRuntime,
-        NavigationManager navigationManager)
+        NavigationManager navigationManager,
+        NavigationPromptGate promptGate,
+        Subscriptions subscriptions)
         : base(store)
       {
         JsRuntime = jsRuntime;
         NavigationManager = navigationManager;
+        PromptGate = promptGate;
+        Subscriptions = subscriptions;
       }
 
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
+        UnsavedChangesState unsaved = Store.GetState<UnsavedChangesState>();
+        bool discardEdits = unsaved.AnyDirty || unsaved.LeavePromptOpen;
+        Task quiet = discardEdits ? PromptGate.WaitUntilQuietAsync() : Task.CompletedTask;
+        if (discardEdits)
+        {
+          if (unsaved.LeavePromptId != 0)
+          {
+            LeavePromptSessions.Abandon(Store, unsaved.LeavePromptId);
+          }
+
+          unsaved.Initialize();
+          Subscriptions.ReRenderSubscribers<UnsavedChangesState>();
+        }
+
+        await quiet;
+
         ProfileState.Initialize();
         Store.GetState<AuthorizationState>().Initialize();
         Store.GetState<CredentialsState>().Initialize();

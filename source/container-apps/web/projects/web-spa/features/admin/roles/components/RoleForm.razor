@@ -13,6 +13,11 @@
   LastCreatedRoleId is only written on HandleSuccess and is sticky across attempts, so
   compare to the pre-dispatch value: navigate only when it changed. A failed create
   (DefaultApiHandler toasts, does not throw) stays on this form.
+  Task 542 bug B2: a successful create replaces Command with a fresh instance and awaits
+  SetFormDirty(false) for this form's key before ChangeRoute. The location listener reads
+  the store inside that navigation, before the next render, so the clear has to finish
+  first. Replacing the command keeps a render of the old object from setting the bit
+  again. A failed create does neither and stays dirty.
   Layout is FormSection / FormGrid / FormField / FormActions (full-width controls,
   right-aligned Save). No Cancel — there is no cheap draft reset on CreateRole.Command.
   The form sits in FormPrefillScope for CreateRole, so Prefill.Role.CreateRole drafts Name and
@@ -23,7 +28,10 @@
 @code {
   private static readonly RoleDetailsValidator RoleValidator = new();
 
-  private CreateRole.Command Command { get; } = new();
+  private static readonly string FormKey =
+    FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));
+
+  private CreateRole.Command Command { get; set; } = new();
   private IRoleDetails RoleDetails => Command;
 
   private async Task HandleValidSubmit()
@@ -32,6 +40,8 @@
     await RoleState.CreateRole(Command);
     if (RoleState.LastCreatedRoleId is Guid roleId && roleId != previousCreatedRoleId)
     {
+      Command = new CreateRole.Command();
+      await NoSubUnsavedChangesState.SetFormDirty(FormKey, false);
       await NoSubRouteState.ChangeRoute(newRoute: RoleDetailPage.GetPageUrl(roleId));
     }
   }
