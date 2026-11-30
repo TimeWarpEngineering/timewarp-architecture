@@ -65,6 +65,7 @@ Blazor calls `DisposeAsync` and does not also call `Dispose` when a component im
 
 - Round 1: fix pass addressed M1, M2, M3, and M4.
 - Round 2: Done
+- Round 3: Done
 ## Notes
 
 - Authoritative RFC: `kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md` (approved by Steven 2026-11-29).
@@ -85,6 +86,10 @@ Blazor calls `DisposeAsync` and does not also call `Dispose` when a component im
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T04:05:13Z
 - Review oracle round 2 (2026-11-30): reviewer general (claude, model claude-opus-5-5), effort 2, turn cap 120, session not reported. Scope: bb72ec804 and d566ece53. M1 to M4 fixed, no new findings, disposition clean. No gates or targeted commands were run. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 - Installed ganda changed during this walk: was 11776 bytes 1455e03cfdd097d81f54df1e665f4cd425b77105801b150a404791723d7d30eb; now 11776 bytes 3a1fa262ec48be685f4cf742b13e3b2b5ecd52286bd27dc6c2a7feac892d61bb
+- Resume after the results node refused the kitchen: `## Results` now names `evidence/ai-page.png`, `evidence/principal-detail-page.png`, `evidence/role-detail-page.png`, `evidence/feedback-list-page.png`, and `evidence/profile-page.png`. No product edit on this pass. The build, dirty-test, and audit lines already recorded still stand. Implement oracle: implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T04:11:41Z
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T04:12:18Z
+- Review oracle round 3 (2026-11-30): reviewer general (claude, model claude-opus-5-5), effort 3, turn cap 200, session not reported. Scope: the whole branch against its merge base with master. There was no product change after round 2. M1 to M4 stay fixed, no new findings, disposition clean. No gates or targeted commands were run. Artifacts: `review/round-3/general.md`, `review/round-3/merged.md`, `review/disposition.md`.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 07c9d726-5b47-4f02-a661-0d0e53e87e14, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-30T04:14:59Z
 
 ## Results
 
@@ -102,8 +107,8 @@ Smoke: sign in, open `/Profile`, type into the personal xAI API key field, and c
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-scope-dirty-tests.cs` — passed, 4 tests (10.2s). Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
 - `ganda repo audit` — passed, 44 passed, 0 failed, 0 warnings. Re-ran after the form-prefill-scope shot: passed, 10 passed, 0 failed, 0 warnings (unchanged checks reused).
 
-Evidence, each line in [evidence/readme.md](evidence/readme.md): the five earlier shots are clean pages. [profile-leave-dialog.png](evidence/profile-leave-dialog.png) is `/Profile` for principal Member after typing into the personal xAI API key, with the leave dialog open. [form-prefill-scope.png](evidence/form-prefill-scope.png) is `/Profile` for principal Member, the profile form `FormPrefillScope` wraps (display name Member, empty email). This evidence pass did not change product code, so the build, test, and audit lines above still stand.
+Evidence, each line in [evidence/readme.md](evidence/readme.md): the five earlier shots are clean pages ([ai-page.png](evidence/ai-page.png), [principal-detail-page.png](evidence/principal-detail-page.png), [role-detail-page.png](evidence/role-detail-page.png), [feedback-list-page.png](evidence/feedback-list-page.png), [profile-page.png](evidence/profile-page.png)). [profile-leave-dialog.png](evidence/profile-leave-dialog.png) is `/Profile` for principal Member after typing into the personal xAI API key, with the leave dialog open. [form-prefill-scope.png](evidence/form-prefill-scope.png) is `/Profile` for principal Member, the profile form `FormPrefillScope` wraps (display name Member, empty email). This evidence pass did not change product code, so the build, test, and audit lines above still stand.
 
 ### Review
 
-Disposition is **clean**. There were 2 rounds with one general reviewer (effort 3 in round 1, effort 2 in round 2). Final counts: 2 bugs fixed, 2 nits fixed, 0 open, 0 wontfix. Round 1 raised M1 (async dispose skipped the store-subscription release), M2 (a non-complaint filing stayed dirty after submit), M3 (duplicate set-equality helper), and M4 (no dirty-state screenshot). Round 2 found all four fixed on bb72ec804 and d566ece53 and raised nothing new. Paths: [review-framework.md](review/review-framework.md), [round-1/merged.md](review/round-1/merged.md), [round-2/merged.md](review/round-2/merged.md), [disposition.md](review/disposition.md).
+Disposition is **clean**. There were 3 rounds with one general reviewer (effort 3 in round 1, effort 2 in round 2, effort 3 in round 3). Final counts: 2 bugs fixed, 2 nits fixed, 0 open, 0 wontfix. Round 1 raised M1 (async dispose skipped the store-subscription release), M2 (a non-complaint filing stayed dirty after submit), M3 (duplicate set-equality helper), and M4 (no dirty-state screenshot). Round 2 found all four fixed on bb72ec804 and d566ece53 and raised nothing new. Round 3 reviewed the whole branch and raised nothing new. Paths: [review-framework.md](review/review-framework.md), [round-1/merged.md](review/round-1/merged.md), [round-2/merged.md](review/round-2/merged.md), [round-3/merged.md](review/round-3/merged.md), [disposition.md](review/disposition.md).
