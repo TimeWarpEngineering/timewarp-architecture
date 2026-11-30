@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 513
-- Effort: 2
+- Lines changed: 2711
+- Effort: 3
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 200 (--max-turns; cursor uncapped)
 
 ## Framework (review oracle, round 1)
 
@@ -44,3 +44,11 @@
 - **Effort:** 2 (by-diff budget, 513 lines); roster axes: general
 - **Reviewer roster:** general (review oracle, Claude Opus 5.5)
 - **Ground rules:** as above; rounds 1 and 2 are frozen
+
+## Round 4
+
+- **Date:** 2026-11-30
+- **Diff scope:** full product diff against the merge base with `master`. The delta since round 3 (`5b6c416e9..df5cf4cfd`) is kitchen files only.
+- **Effort:** 3 (by-diff budget, 2711 lines); roster axes: general
+- **Reviewer roster:** general (review oracle, Claude Opus 5.5)
+- **Ground rules:** as above; rounds 1 to 3 are frozen
