@@ -81,6 +81,7 @@ Blazor calls `DisposeAsync` and does not also call `Dispose` when a component im
 - Review oracle round 1 (2026-11-30): reviewer general (claude, model claude-opus-5-5), effort 3, turn cap 200, session not reported. 2 bugs and 2 nits open (M1 to M4); fix pass requested. Findings: `review/round-1/merged.md`.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 315f4cce-ec36-401a-8908-beaa32af8251, max-turns 200, artifacts general.md, merged.md — 2026-11-30T03:00:46Z
 - Fix pass (implement-fix-2, 2026-11-30): `BaseComponent.DisposeAsync` calls `Dispose` once, and each editor awaits that hook on every path. A successful feedback submit sets kind back to Complaint. Role and principal compare sets with `SetEquals`. The renderer-disposal tests check the cancelled component token. The leave-dialog shot is `evidence/profile-leave-dialog.png`, taken after typing into the personal xAI key on `/Profile` and following the Home breadcrumb.
+- Evidence send-back: captured `evidence/form-prefill-scope.png` on the already-running master `dev run` (https://localhost:63610). A new passkey account signed in through playwright-cli (display name Member) and opened `/Profile`. The shot is the profile form `FormPrefillScope` wraps. This pass did not change product code.
 
 ## Results
 
@@ -96,9 +97,9 @@ Smoke: sign in, open `/Profile`, type into the personal xAI API key field, and c
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs` — passed, 2 tests (10.2s). Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/ai/api-key-form-dirty-tests.cs` — passed, 2 tests (10.1s). Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-scope-dirty-tests.cs` — passed, 4 tests (10.2s). Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
-- `ganda repo audit` — passed, 44 passed, 0 failed, 0 warnings.
+- `ganda repo audit` — passed, 44 passed, 0 failed, 0 warnings. Re-ran after the form-prefill-scope shot: passed, 10 passed, 0 failed, 0 warnings (unchanged checks reused).
 
-Evidence, each line in [evidence/readme.md](evidence/readme.md): the five earlier shots are clean pages. [profile-leave-dialog.png](evidence/profile-leave-dialog.png) is `/Profile` for principal Member after typing into the personal xAI API key, with the leave dialog open.
+Evidence, each line in [evidence/readme.md](evidence/readme.md): the five earlier shots are clean pages. [profile-leave-dialog.png](evidence/profile-leave-dialog.png) is `/Profile` for principal Member after typing into the personal xAI API key, with the leave dialog open. [form-prefill-scope.png](evidence/form-prefill-scope.png) is `/Profile` for principal Member, the profile form `FormPrefillScope` wraps (display name Member, empty email). This evidence pass did not change product code, so the build, test, and audit lines above still stand.
 
 ### Review
 
