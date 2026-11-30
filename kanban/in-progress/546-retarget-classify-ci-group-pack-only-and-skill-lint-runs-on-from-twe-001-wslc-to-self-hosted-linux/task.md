@@ -54,6 +54,10 @@ required
 - [x] Confirm fork PRs and `CI_HOSTED_ONLY` still stay on `ubuntu-latest`
 - [x] Leave the pwsh default, hosted-only jobs, and runner labels alone
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 - Filed by Msingi on 2026-11-30 after Steven asked to file a retarget task for each remaining holdout (kiini, nuru, architecture). Verified on `master` before filing.
@@ -67,6 +71,8 @@ required
 - Filed by Msingi, weekly runner-label check (2026-11-30)
 - 2026-11-30 implementer: retargeted the four `runs-on` label lists in `.github/workflows/workflow.yml` to `["self-hosted", "linux"]`. Header and integration comments now name `linux` as the target and keep the wslc image (no Docker socket) as the reason integration and template-smoke stay hosted. `setup-ci` and `green-key.cs` still say `wslc` where they describe that image's cache volume and dpkg status hash, not the runs-on labels.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T10:28:25Z
+- Review oracle: claude (claude-opus-5-5), effort 1, roster general, 1 round, disposition clean — 2026-11-30
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a09d8a5b-2662-428e-91f9-c2513c8d0f5a, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-11-30T10:29:42Z
 
 ## Results
 
@@ -82,3 +88,10 @@ Expect: four `fromJSON('["self-hosted", "linux"]')` lines (classify, ci-group, p
 - `./bin/dev test tests/tools/dev-cli-tests/app-ci-workflow-shape-tests.cs --no-build` — exit 0. 17 passed (4 + 11 + 2). Not a standalone runfile (no `#if !JARIBU_MULTI`); the dev CLI accepts the file. Parses this workflow and still requires the `wslc` image token.
 - `./bin/dev test tests/tools/dev-cli-tests/workflow-path-classes-tests.cs --no-build` — exit 0. 23 passed (2 + 2 + 3 + 4 + 10 + 2). Not a standalone runfile (no `#if !JARIBU_MULTI`); the dev CLI accepts the file. Asserts `matrix.name != 'integration'`.
 - `ganda repo audit` — exit 0. 43 passed, 0 failed, 1 warning (`vscode-window-icon`: gitignored `.vscode/settings.json` was missing). `ganda repo audit --fix` wrote that local file and passed: 44 passed, 0 failed, 0 warnings. No tracked file changed.
+
+### Review
+
+- Rounds: 1. Effort 1, roster: general.
+- Final counts: 0 bug, 0 suggestion, 0 nit (0 open, 0 fixed, 0 wontfix).
+- Disposition: clean.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
