@@ -1,5 +1,15 @@
 # Persist non-secret form drafts in FormDraftState with SessionStorage
 
+## Goal (implementer restatement)
+
+Contract states stay server snapshots. A separate `FormDraftState` holds non-secret working-copy JSON, the server baseline that JSON was taken from, and the principal id. It is marked session-persistent, so a reload in this tab can bring the text back and a new tab cannot. The host has to finish the pipeline that attribute needs: weave `PersistentStatePostProcessor` after the existing behaviors, and point the state JSON options at `StateJsonContext`, which lists this state. The attribute is the persistence one (`TimeWarp.Features.Persistence`), aliased so it does not collide with the Blazor attribute of the same name, and the state has a `[JsonConstructor]` plus a DI constructor.
+
+Sign-out cannot clear that state by calling `Initialize()` on the live object. That write never reaches the post-processor, so the old JSON would load into the next circuit. Sign-out dispatches and awaits the state's own clear action before the browser sign-out POST. A principal change does the same kind of clear, after cancelling a pause that has not been written yet.
+
+Editors do not dispatch on each keystroke. A pause writes the snapshot, and the leave-question listener flushes that pause before it asks. On load, a draft is copied back only when the principal and the server baseline still match, and the form stays dirty so the leave question still applies. A moved baseline drops the draft. API-key forms are not fields of this state and are rejected if a save names them. The Blazor skill says contract states still hold no unsaved edits, and that a dedicated draft state may.
+
+Acceptance: the state, the processor, the options, sign-out, principal change, pause-and-flush, baseline restore, and the secret exclusion are in place; Jaribu covers persist-and-reload, restore versus a moved baseline, the clear action versus in-place `Initialize()`, and principal change; `./bin/dev build` is clean.
+
 ## Description
 
 Implements task 4 of approved RFC task 541 (`kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md`, Decision **3 — SessionStorage**).
@@ -29,18 +39,18 @@ Add a dedicated, non-contract `FormDraftState` in `web-spa` that keeps non-secre
 
 ## Requirements
 
-- [ ] Add `FormDraftState` with `[PersistentState(PersistentStateMethod.SessionStorage)]` (aliased to `TimeWarp.State.Plus`), `[JsonConstructor]`, principal id, and per-form-key `(DraftJson, BaselineJson)` entries — zero secret fields.
-- [ ] Weave `PersistentStatePostProcessor` in `mediator-behaviors.cs` and point `TimeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver` at `StateJsonContext` (updating `state-json-context.cs` and its Design comment).
-- [ ] Wire sign-out (`profile-state.sign-out.cs`) to dispatch and await `FormDraftState`'s clear action before `SignOutJsModule.SignOutAsync`, and clear drafts on principal change.
-- [ ] Wire non-secret `FormPrefillScope` forms (and any editors from task 543 if present) to save drafts on pause + flush before the leave prompt, restore when `(principalId, baselineJson)` matches on load (leaving the form dirty so the leave prompt still applies), and drop stale drafts when the server snapshot has moved.
-- [ ] Ensure `XaiApiKeyForm` and `UserXaiApiKeyForm` never write to `FormDraftState` or storage.
-- [ ] Add the one-line clarification to `skills/tw-blazor/SKILL.md` (contract states still hold no unsaved edits; a dedicated draft state may) and run `./bin/dev lint-skills`.
-- [ ] Add Jaribu tests covering:
+- [x] Add `FormDraftState` with `[PersistentState(PersistentStateMethod.SessionStorage)]` (aliased to `TimeWarp.State.Plus`), `[JsonConstructor]`, principal id, and per-form-key `(DraftJson, BaselineJson)` entries — zero secret fields.
+- [x] Weave `PersistentStatePostProcessor` in `mediator-behaviors.cs` and point `TimeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver` at `StateJsonContext` (updating `state-json-context.cs` and its Design comment).
+- [x] Wire sign-out (`profile-state.sign-out.cs`) to dispatch and await `FormDraftState`'s clear action before `SignOutJsModule.SignOutAsync`, and clear drafts on principal change.
+- [x] Wire non-secret `FormPrefillScope` forms (and any editors from task 543 if present) to save drafts on pause + flush before the leave prompt, restore when `(principalId, baselineJson)` matches on load (leaving the form dirty so the leave prompt still applies), and drop stale drafts when the server snapshot has moved.
+- [x] Ensure `XaiApiKeyForm` and `UserXaiApiKeyForm` never write to `FormDraftState` or storage.
+- [x] Add the one-line clarification to `skills/tw-blazor/SKILL.md` (contract states still hold no unsaved edits; a dedicated draft state may) and run `./bin/dev lint-skills`.
+- [x] Add Jaribu tests covering:
   - `PersistentStatePostProcessor` persists and reloads `FormDraftState` through `SessionStorage`
   - Matching `(principalId, baselineJson)` restores draft and leaves form dirty; moved server baseline drops draft
   - Sign-out clear action clears persisted `SessionStorage` payload (proving in-place `Initialize()` is not used)
   - Principal change drops drafts
-- [ ] Run `./bin/dev build`, affected test suites, and `./bin/dev template-smoke` (since `skills/tw-blazor` and `web-spa` ship in the template).
+- [x] Run `./bin/dev build`, affected test suites, and `./bin/dev template-smoke` (since `skills/tw-blazor` and `web-spa` ship in the template).
 
 ## Out of scope
 
@@ -50,13 +60,13 @@ Add a dedicated, non-contract `FormDraftState` in `web-spa` that keeps non-secre
 
 ## Checklist
 
-- [ ] `FormDraftState` with `[PersistentState(SessionStorage)]`, `[JsonConstructor]`, and `StateJsonContext` wired to `TimeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver`
-- [ ] `PersistentStatePostProcessor` woven in `mediator-behaviors.cs`
-- [ ] Sign-out dispatches and awaits `FormDraftState` clear action before `SignOutJsModule.SignOutAsync`
-- [ ] Debounced save + pre-prompt flush + baseline-checked restore wired for non-secret forms
-- [ ] Secret API-key forms excluded from `FormDraftState`
-- [ ] `skills/tw-blazor/SKILL.md` updated and `dev lint-skills` passing
-- [ ] Jaribu tests, `./bin/dev build`, and `./bin/dev template-smoke` passing with 0 warnings
+- [x] `FormDraftState` with `[PersistentState(SessionStorage)]`, `[JsonConstructor]`, and `StateJsonContext` wired to `TimeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver`
+- [x] `PersistentStatePostProcessor` woven in `mediator-behaviors.cs`
+- [x] Sign-out dispatches and awaits `FormDraftState` clear action before `SignOutJsModule.SignOutAsync`
+- [x] Debounced save + pre-prompt flush + baseline-checked restore wired for non-secret forms
+- [x] Secret API-key forms excluded from `FormDraftState`
+- [x] `skills/tw-blazor/SKILL.md` updated and `dev lint-skills` passing
+- [x] Jaribu tests, `./bin/dev build`, and `./bin/dev template-smoke` passing with 0 warnings
 
 ## Notes
 
@@ -66,3 +76,20 @@ Add a dedicated, non-contract `FormDraftState` in `web-spa` that keeps non-secre
 ## Session
 
 - Filed from approved RFC task 541 (2026-11-29).
+- Task 543 is already on this branch. Role detail, principal detail, and feedback filing save non-secret drafts through the same session. The attribute is `TimeWarp.Features.Persistence.PersistentStateAttribute` (Plus aliases that type). Sign-out awaits `ClearDrafts` before the browser POST; `AllowActionSend` is on that handler because a post-pipeline notification would run after the POST drops the circuit. The only `tw-blazor` skill in this worktree is `skills/tw-blazor/SKILL.md`.
+
+## Results
+
+### How to validate
+
+Smoke: Sign in, change the profile display name, and reload this tab.
+Expect: The typed name is back in the field and the leave question still applies, because the server profile is unchanged. A new tab does not restore it. Sign-out clears the stored draft. API-key fields are not in the stored JSON.
+
+- `./bin/dev build` — passed, 0 warnings, 0 errors.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/form-draft-state-tests.cs` — passed, 10/10. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `./bin/dev test` on the suites that cover the edited editors and sign-out, each not a standalone runfile: `profile-sign-out-dirty-tests.cs` 2/2, `sign-out-state-tests.cs` 2/2, `profile-page-prefill-tests.cs` 5/5, `form-prefill-scope-dirty-tests.cs` 4/4, `unsaved-changes-state-tests.cs` 6/6, `role-detail-dirty-tests.cs` 1/1, `role-form-prefill-tests.cs` 2/2, `principal-detail-dirty-tests.cs` 1/1, `feedback-list-dirty-tests.cs` 2/2. All passed.
+- `./bin/dev lint-skills` — passed, 11/11.
+- `./bin/dev template-smoke` — Template smoke SUCCEEDED (SmokeDefault, generated `dev build`, co-located tests, and Jaribu aggregators).
+- `ganda repo audit` — passed, 43 passed, 0 failed, 1 warning (`vscode-window-icon`, pre-existing). Exit 0.
+
+Evidence, each line in [evidence/readme.md](evidence/readme.md): [profile-page.png](evidence/profile-page.png) and [form-prefill-scope.png](evidence/form-prefill-scope.png) are `/Profile` for principal Member (display name Member, empty email). [feedback-list-page.png](evidence/feedback-list-page.png) is `/Feedback` for principal Member, kind Complaint, empty title and details. The ingress on https://localhost:63610 is the AppHost already bound to that port (the master worktree). This branch cannot bind 63610 while that host is up. Principal Member is not an administrator, and `/Admin/Roles/{id}` returned 403, so the role and principal detail pages were not captured.

@@ -17,6 +17,7 @@
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
 using System.Security.Claims;
+using System.Text.Json.Serialization.Metadata;
 using Blazored.SessionStorage;
 using FakeItEasy;
 using Microsoft.AspNetCore.Components;
@@ -52,7 +53,10 @@ public static class StaticRenderHost
         typeof(TimeWarpPage).Assembly,
         typeof(AssemblyMarker).Assembly
       ];
+      options.JsonSerializerOptions.TypeInfoResolver =
+        JsonTypeInfoResolver.Combine(StateJsonContext.Default, new DefaultJsonTypeInfoResolver());
     });
+    serviceCollection.AddTimeWarpStatePersistence();
     serviceCollection.AddTimeWarpStateBlazor();
     serviceCollection.AddActionCatalog(typeof(TimeWarpPage).Assembly);
     serviceCollection.AddScoped<PageAgentRoute>();

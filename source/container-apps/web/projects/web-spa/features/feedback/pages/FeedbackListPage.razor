@@ -3,6 +3,8 @@
 @inject IJSRuntime JsRuntime
 
 @code {
+  [Inject] private IServiceProvider HostServices { get; set; } = null!;
+
   public static string Title => "Feedback";
   public static Icon? NavIcon => new Icons.Regular.Size20.Comment();
 
@@ -59,6 +61,7 @@
       return;
     }
 
+    await TrackFilingDraftAsync();
     FilingReported = await FormDirtyFlip.ReportAsync(
       FilingReported,
       FeedbackFilingDirty.IsDirty(Draft),
@@ -72,6 +75,35 @@
 
     PasteAttached = true;
     await AttachPasteAsync();
+  }
+
+  private bool FilingDraftRestored;
+
+  private async Task TrackFilingDraftAsync()
+  {
+    if (Disposed)
+    {
+      return;
+    }
+
+    FormDraftSession? session = HostServices.GetService<FormDraftSession>();
+    if (session is null)
+    {
+      return;
+    }
+
+    string baseline = FormDraftJson.Of(new SubmitFeedback.Command { Kind = FeedbackKind.Complaint });
+    if (!FilingDraftRestored)
+    {
+      FilingDraftRestored = true;
+      string? draft = await session.RestoreAsync(FeedbackFilingDirty.FormKey, baseline);
+      if (draft is not null)
+      {
+        FormDraftJson.CopyOnto(Draft, draft);
+      }
+    }
+
+    await session.NoteAsync(FeedbackFilingDirty.FormKey, baseline, FormDraftJson.Of(Draft));
   }
 
   private async Task NoteComposerAsync()

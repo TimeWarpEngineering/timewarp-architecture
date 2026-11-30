@@ -59,10 +59,10 @@
 namespace TimeWarp.Architecture.Web.Spa;
 
 using System.Globalization;
+using System.Text.Json.Serialization.Metadata;
 using TimeWarp.Features.JavaScriptInterop;
 //-:cnd:noEmit
 #if DEBUG
-using System.Text.Json.Serialization.Metadata;
 using TimeWarp.State.DevTools.Wasm;
 using TimeWarp.State.Telemetry;
 #endif
@@ -209,6 +209,10 @@ public static class Program
             typeof(Web.Spa.IAssemblyMarker).GetTypeInfo().Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).GetTypeInfo().Assembly,
           };
+        // Task 544: the persistence post-processor serializes with these options. DevTools
+        // telemetry options are a different object. StateJsonContext lists FormDraftState.
+        timeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver =
+          JsonTypeInfoResolver.Combine(StateJsonContext.Default, new DefaultJsonTypeInfoResolver());
       }
     );
     serviceCollection.AddTimeWarpStateBlazor();
@@ -252,6 +256,8 @@ public static class Program
     serviceCollection.AddScoped<NotificationState.NavigationListener>();
     // In-app unsaved-changes question (task 542). Routes.razor @inject activates it.
     serviceCollection.AddScoped<UnsavedChangesState.NavigationListener>();
+    // Non-secret form drafts (task 544). The pause lives here; the state is the store.
+    serviceCollection.AddScoped<FormDraftSession>();
     // Sign-out waits on this until the shell lock drops beforeunload (task 542 review M3).
     serviceCollection.AddScoped<NavigationPromptGate>();
     // Visited addresses, newest first (task 521: the page a feedback filing records). Activated by

@@ -2,6 +2,10 @@
 @inherits BaseComponent
 
 @code {
+  [Inject] private IStore DraftStore { get; set; } = null!;
+
+  [Inject] private IServiceProvider HostServices { get; set; } = null!;
+
   protected override bool ShouldRender()
   {
     // This component should only render once. Given there is no UX.
@@ -35,6 +39,21 @@
     // Task 508: agent form drafts belong to the principal too; a draft left after a sign-out would
     // fill the next person's form on this circuit.
     await NoSubFormSuggestionState.SessionChanged(AskReferenceState.PrincipalIdOf(user));
+    // Task 544: session-storage drafts load with the store. Wait for that load, then drop them
+    // when the principal changed. A paused write is discarded first so it cannot land afterward.
+    _ = FormDraftState;
+    await DraftStore.WaitForInitializationAsync<FormDraftState>();
+    string principalId = AskReferenceState.PrincipalIdOf(user);
+    if (!string.Equals(FormDraftState.PrincipalId, principalId, StringComparison.Ordinal))
+    {
+      FormDraftSession? drafts = HostServices.GetService<FormDraftSession>();
+      if (drafts is not null)
+      {
+        await drafts.DiscardAsync();
+      }
+    }
+
+    await NoSubFormDraftState.SessionChanged(principalId);
 
     if (user.Identity?.IsAuthenticated == true)
     {

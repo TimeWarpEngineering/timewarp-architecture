@@ -33,6 +33,10 @@
   names the form, the draft id, the flags, and the field names. It does not include the draft
   JSON or typed values. When diagnostics are off the report helpers return before the dirty
   snapshot. Outside Development the service does not call JavaScript.
+  Local draft (task 544): when a FormDraftSession is registered, the first ready baseline
+  restores a session draft whose principal and baseline JSON still match, without moving
+  the baseline, so the next dirty report stays dirty. A moved baseline drops the draft.
+  Each later snapshot is noted for a paused save. A host without the session does neither.
   Dirty bit (task 542): OnAfterRenderAsync compares IsDirty with the last value it reported
   and dispatches SetFormDirty under FormSuggestionState.KeyFor(typeof(TSubmit)) only when
   that boolean flips, including when no agent draft is waiting. The first clean observation
@@ -57,6 +61,8 @@
   private string? OutcomeKey;
   private bool? ReportedDirty;
   private bool Disposed;
+  private int BaselineStamp;
+  private int RestoredStamp = -1;
 
   /// <summary>The working copy the form binds (the submit action's Command).</summary>
   [Parameter, EditorRequired] public object? Model { get; set; }
@@ -89,6 +95,7 @@
       BaselineJson = Model is null ? null : Snapshot(Model);
       SeenKey = null;
       OutcomeKey = null;
+      BaselineStamp++;
     }
 
     BaselineReady = Ready;
@@ -102,7 +109,9 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
+    await RestoreLocalDraftAsync();
     await ReportDirtyFlipAsync();
+    await NoteLocalDraftAsync();
     if (Applying || !RendererInfo.IsInteractive || !Ready || Model is null)
     {
       FormSuggestion? waiting = FormSuggestionState.For(Form);
@@ -197,6 +206,51 @@
 
     OutcomeKey = key;
     Diagnostics.PrefillOutcome(Form, draftId, outcome, fieldNames);
+  }
+
+  private async Task RestoreLocalDraftAsync()
+  {
+    if (Disposed || !RendererInfo.IsInteractive || !Ready || Model is null || BaselineJson is null)
+    {
+      return;
+    }
+
+    if (RestoredStamp == BaselineStamp)
+    {
+      return;
+    }
+
+    RestoredStamp = BaselineStamp;
+    FormDraftSession? drafts = DiagnosticServices.GetService<FormDraftSession>();
+    if (drafts is null)
+    {
+      return;
+    }
+
+    string? draft = await drafts.RestoreAsync(Form, BaselineJson);
+    if (draft is null || Model is null)
+    {
+      return;
+    }
+
+    FormDraftJson.CopyOnto(Model, draft);
+    StateHasChanged();
+  }
+
+  private async Task NoteLocalDraftAsync()
+  {
+    if (Disposed || !RendererInfo.IsInteractive || !Ready || Model is null || BaselineJson is null)
+    {
+      return;
+    }
+
+    FormDraftSession? drafts = DiagnosticServices.GetService<FormDraftSession>();
+    if (drafts is null)
+    {
+      return;
+    }
+
+    await drafts.NoteAsync(Form, BaselineJson, Snapshot(Model));
   }
 
   private async Task ReportDirtyFlipAsync()

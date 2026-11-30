@@ -298,8 +298,7 @@ state:
 A missing required hook is CS8795, so a fetch that forgets to store its Response does not compile.
 For the query an edit form loads, the hook stores the whole Response (`OnGetRoleLoaded` sets
 `RoleSnapshot = response`), not flattened fields. A list query's hook may store the rows the page
-renders (`OnGetRolesLoaded` sets `RoleRows` from `response.Items`). The store holds no unsaved
-form edits. An edit
+renders (`OnGetRolesLoaded` sets `RoleRows` from `response.Items`). Contract states still hold no unsaved form edits. A dedicated non-contract draft state may (`FormDraftState` keeps non-secret working copies in session storage). An edit
 form or editing page keeps its working copy (an `Update*` Command from the generated `From`, or
 a page-owned set) and sends the request it built (`tw-web-api-contracts`,
 `references/mutability.md`). `DraftRequests` is only for a request the state itself builds from

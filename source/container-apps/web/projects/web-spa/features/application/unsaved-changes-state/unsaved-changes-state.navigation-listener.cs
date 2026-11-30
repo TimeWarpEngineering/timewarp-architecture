@@ -6,7 +6,9 @@
 // Task 542. Same activation as NotificationState.NavigationListener: Routes.razor @inject
 // constructs one per circuit, the constructor registers the location-changing handler, and
 // Dispose drops it. The handler reads AnyDirty. Clean allows the navigation. Dirty
-// dispatches OpenLeavePrompt and waits. Stay calls PreventNavigation. Leave does not.
+// flushes paused form drafts, then dispatches OpenLeavePrompt and waits. Stay calls
+// PreventNavigation. Leave does not. The flush writes the debounce tail before the
+// question (task 544). A host without FormDraftSession skips the flush.
 // An already-cancelled token opens nothing and still calls PreventNavigation. A token that
 // cancels while the question is up abandons the wait, dispatches CancelLeavePrompt so the
 // dialog unmounts, and calls PreventNavigation. A throw inside this method does the same:
@@ -30,21 +32,25 @@ partial class UnsavedChangesState
     private readonly NavigationManager NavigationManager;
     private readonly IStore Store;
     private readonly ILogger<NavigationListener> Logger;
+    private readonly IServiceProvider Services;
     private readonly IDisposable Registration;
 
     public NavigationListener
     (
       NavigationManager navigationManager,
       IStore store,
-      ILogger<NavigationListener> logger
+      ILogger<NavigationListener> logger,
+      IServiceProvider services
     )
     {
       ArgumentNullException.ThrowIfNull(navigationManager);
       ArgumentNullException.ThrowIfNull(store);
       ArgumentNullException.ThrowIfNull(logger);
+      ArgumentNullException.ThrowIfNull(services);
       NavigationManager = navigationManager;
       Store = store;
       Logger = logger;
+      Services = services;
       Registration = NavigationManager.RegisterLocationChangingHandler(HandleLocationChangingAsync);
     }
 
@@ -58,6 +64,12 @@ partial class UnsavedChangesState
         if (!Store.GetState<UnsavedChangesState>().AnyDirty)
         {
           return;
+        }
+
+        FormDraftSession? drafts = Services.GetService<FormDraftSession>();
+        if (drafts is not null)
+        {
+          await drafts.FlushAsync(context.CancellationToken);
         }
 
         if (context.CancellationToken.IsCancellationRequested)

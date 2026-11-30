@@ -12,7 +12,10 @@
 //      chrome reset below, and sign-out already drops agent drafts the same way (task 542
 //      review M3). Then reset ProfileState, AuthorizationState, CredentialsState,
 //      AgentLinksState, FeedbackState, and FormSuggestionState's agent drafts (signed-out
-//      chrome for the instant before the page unloads, and no stale data if the navigation fails)
+//      chrome for the instant before the page unloads, and no stale data if the navigation fails).
+//      FormDraftState is not cleared in place: an Initialize() on the live object does not run
+//      PersistentStatePostProcessor, so session storage would keep the previous JSON. Sign-out
+//      discards a paused write, then awaits ClearDrafts, before the browser form POST.
 //   2. SignOutJsModule: the browser fetches an antiforgery token and form-POSTs
 //      SignOutBrowserSession.Path; the server ends the session (EndBrowserSession.Handler),
 //      returns the expired identity-session Set-Cookie to the browser, and 303s to /Login.
@@ -62,25 +65,29 @@ partial class ProfileState
 #if postgres
     [CrossSliceReference(typeof(FeedbackState), "Sign-out clears feedback receipts and the filer's list with profile chrome.")]
 #endif
+    [AllowActionSend("ClearDrafts must finish before the browser sign-out POST. A post-pipeline notification runs after this handler returns, and that POST drops the circuit before the post-processor can overwrite session storage.")]
     internal sealed class Handler : BaseHandler<Action>
     {
       private readonly IJSRuntime JsRuntime;
       private readonly NavigationManager NavigationManager;
       private readonly NavigationPromptGate PromptGate;
       private readonly Subscriptions Subscriptions;
+      private readonly IServiceProvider Services;
 
       public Handler(
         IStore store,
         IJSRuntime jsRuntime,
         NavigationManager navigationManager,
         NavigationPromptGate promptGate,
-        Subscriptions subscriptions)
+        Subscriptions subscriptions,
+        IServiceProvider services)
         : base(store)
       {
         JsRuntime = jsRuntime;
         NavigationManager = navigationManager;
         PromptGate = promptGate;
         Subscriptions = subscriptions;
+        Services = services;
       }
 
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
@@ -109,6 +116,13 @@ partial class ProfileState
         Store.GetState<FeedbackState>().Initialize();
 #endif
         Store.GetState<FormSuggestionState>().Initialize();
+        FormDraftSession? drafts = Services.GetService<FormDraftSession>();
+        if (drafts is not null)
+        {
+          await drafts.DiscardAsync();
+        }
+
+        await Store.GetState<FormDraftState>().ClearDrafts();
 
         try
         {
