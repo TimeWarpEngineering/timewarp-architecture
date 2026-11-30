@@ -71,6 +71,8 @@ The two API-key fields are dirty while the password field has text, and clean wh
 - Filed from approved RFC task 541 (2026-11-29).
 - The dirty-bit tests read `IStore.GetState` at each assertion. TimeWarp.State hands back a clone, so a state object captured when the page opened never sees a later flip.
 - Browser shots used the already-running master `dev run` on the fixed ingress ports. This task does not change the editors' markup. A passkey account (principal `01a22a4f-6f01-75e1-9752-d6e5a7b55f13`, display name Member) was created on that local database so the pages would render. An Administrator role row added for those shots was removed afterward.
+- Evidence filenames follow the page type (`feedback-list-page.png`, `profile-page.png`, `ai-page.png`, `role-detail-page.png`, `principal-detail-page.png`). A second passkey account (principal `01a22a5a-c88e-7ab9-ad3c-8534f6ddbabd`, display name Member) signed in through playwright-cli for that reshoot. Its temporary Administrator role row was removed afterward.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T02:43:27Z
 
 ## Results
 
@@ -80,11 +82,11 @@ Each remaining editor dispatches `SetFormDirty` from `OnAfterRenderAsync` throug
 
 Smoke: sign in, open `/Feedback`, type a title, and click Home. Expect the leave dialog from task 542. Clear the title so the draft is empty again and click Home. Expect no dialog. On `/Admin/Roles/{id}`, check a permission and leave. Expect the dialog. Put the checkbox back. Expect no dialog. On `/Profile`, paste text into the personal xAI API key field and leave. Expect the dialog. Clear the field. Expect no dialog. The site key on `/Admin/AI` is the same rule when the field is on screen. This deployment shows that section as managed by the host, so the password field is not rendered there.
 
-- `./bin/dev build` — passed, 0 warnings, 0 errors (79.4s).
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-detail-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/ai/api-key-form-dirty-tests.cs` — passed, 2 tests. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
-- `ganda repo audit` — passed, 44 passed, 0 failed, 0 warnings. The first run warned `vscode-window-icon` (missing git-ignored `.vscode/settings.json`). `ganda repo audit --fix` wrote that file and the rerun was clean. Nothing tracked changed for it.
+- `./bin/dev build` — passed, 0 warnings, 0 errors (104.1s).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-detail-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it. Not re-run on the evidence pass; no test file changed.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it. Not re-run on the evidence pass; no test file changed.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it. Not re-run on the evidence pass; no test file changed.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/ai/api-key-form-dirty-tests.cs` — passed, 2 tests. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it. Not re-run on the evidence pass; no test file changed.
+- `ganda repo audit` — passed, 10 passed, 0 failed, 0 warnings. Kanban checks ran against the evidence edit; the rest reused the recorded pass for the unchanged tree.
 
-Evidence: [feedback.png](evidence/feedback.png), [profile.png](evidence/profile.png), [admin-ai.png](evidence/admin-ai.png), [admin-roles-detail.png](evidence/admin-roles-detail.png), [admin-principals-detail.png](evidence/admin-principals-detail.png). Lines are in [evidence/readme.md](evidence/readme.md).
+Evidence: [feedback-list-page.png](evidence/feedback-list-page.png), [profile-page.png](evidence/profile-page.png), [ai-page.png](evidence/ai-page.png), [role-detail-page.png](evidence/role-detail-page.png), [principal-detail-page.png](evidence/principal-detail-page.png). Lines are in [evidence/readme.md](evidence/readme.md).
