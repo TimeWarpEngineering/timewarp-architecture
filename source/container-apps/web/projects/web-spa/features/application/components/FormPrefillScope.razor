@@ -33,6 +33,18 @@
   names the form, the draft id, the flags, and the field names. It does not include the draft
   JSON or typed values. When diagnostics are off the report helpers return before the dirty
   snapshot. Outside Development the service does not call JavaScript.
+  Local draft (task 544): when a FormDraftSession is registered, the first ready baseline
+  restores a session draft whose principal and baseline JSON still match, without moving
+  the baseline, so the next dirty report stays dirty. A moved baseline drops the draft.
+  Each later snapshot is noted for a paused save. A host without the session does neither.
+  The session key is the submit type. RecordKey, when set, suffixes that key with the
+  record id, so two records of one form keep two drafts. Unset means one draft for the
+  submit type (a profile, a create form). The dirty bit stays the submit type: one of
+  these forms is on screen. The restore calls StateHasChanged so the form shows the copy.
+  A render that arrives while that pass is awaiting (the session read, the dirty
+  dispatch, or a drop of a clean snapshot) runs again when the await returns, so the
+  dirty bit and the note see the latest copy. The restored stamp is recorded only
+  after the read returns.
   Dirty bit (task 542): OnAfterRenderAsync compares IsDirty with the last value it reported
   and dispatches SetFormDirty under FormSuggestionState.KeyFor(typeof(TSubmit)) only when
   that boolean flips, including when no agent draft is waiting. The first clean observation
@@ -47,6 +59,9 @@
 @code {
   private static readonly string Form = FormSuggestionState.KeyFor(typeof(TSubmit));
 
+  private string DraftKey =>
+    string.IsNullOrEmpty(RecordKey) ? Form : Form + ":" + RecordKey;
+
   private readonly Dictionary<string, string> AgentFilled = new(StringComparer.Ordinal);
   private object? BaselineModel;
   private string? BaselineJson;
@@ -57,12 +72,22 @@
   private string? OutcomeKey;
   private bool? ReportedDirty;
   private bool Disposed;
+  private int BaselineStamp;
+  private int RestoredStamp = -1;
+  private string? AppliedDraftKey;
+  private readonly DraftRenderPass RenderPass = new();
 
   /// <summary>The working copy the form binds (the submit action's Command).</summary>
   [Parameter, EditorRequired] public object? Model { get; set; }
 
   /// <summary>Names the form in the replace question, for example "profile" or "role".</summary>
   [Parameter, EditorRequired] public string Noun { get; set; } = "";
+
+  /// <summary>
+  /// Suffix for the session-draft key. Empty keeps one draft for the submit type.
+  /// A record id keeps a separate draft per record.
+  /// </summary>
+  [Parameter] public string? RecordKey { get; set; }
 
   /// <summary>False while Model is a placeholder that is not yet a copy of stored data.</summary>
   [Parameter] public bool Ready { get; set; } = true;
@@ -89,6 +114,7 @@
       BaselineJson = Model is null ? null : Snapshot(Model);
       SeenKey = null;
       OutcomeKey = null;
+      BaselineStamp++;
     }
 
     BaselineReady = Ready;
@@ -102,7 +128,22 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
-    await ReportDirtyFlipAsync();
+    // A render that arrives while this pass is awaiting runs again when the
+    // await returns. Dropping it would leave an edit unnoted and the dirty bit clean.
+    bool ran = await RenderPass.RunAsync(
+      async () =>
+      {
+        await RestoreLocalDraftAsync();
+        await ReportDirtyFlipAsync();
+        await NoteLocalDraftAsync();
+      },
+      () => Disposed,
+      StateHasChanged);
+    if (!ran)
+    {
+      return;
+    }
+
     if (Applying || !RendererInfo.IsInteractive || !Ready || Model is null)
     {
       FormSuggestion? waiting = FormSuggestionState.For(Form);
@@ -197,6 +238,53 @@
 
     OutcomeKey = key;
     Diagnostics.PrefillOutcome(Form, draftId, outcome, fieldNames);
+  }
+
+  private async Task RestoreLocalDraftAsync()
+  {
+    if (Disposed || !RendererInfo.IsInteractive || !Ready || Model is null || BaselineJson is null)
+    {
+      return;
+    }
+
+    string draftKey = DraftKey;
+    if (RestoredStamp == BaselineStamp && string.Equals(AppliedDraftKey, draftKey, StringComparison.Ordinal))
+    {
+      return;
+    }
+
+    FormDraftSession? drafts = DiagnosticServices.GetService<FormDraftSession>();
+    if (drafts is null)
+    {
+      return;
+    }
+
+    string? draft = await drafts.RestoreAsync(draftKey, BaselineJson);
+    RestoredStamp = BaselineStamp;
+    AppliedDraftKey = draftKey;
+    if (draft is null || Model is null)
+    {
+      return;
+    }
+
+    FormDraftJson.CopyOnto(Model, draft);
+    StateHasChanged();
+  }
+
+  private async Task NoteLocalDraftAsync()
+  {
+    if (Disposed || !RendererInfo.IsInteractive || !Ready || Model is null || BaselineJson is null)
+    {
+      return;
+    }
+
+    FormDraftSession? drafts = DiagnosticServices.GetService<FormDraftSession>();
+    if (drafts is null)
+    {
+      return;
+    }
+
+    await drafts.NoteAsync(DraftKey, BaselineJson, Snapshot(Model));
   }
 
   private async Task ReportDirtyFlipAsync()

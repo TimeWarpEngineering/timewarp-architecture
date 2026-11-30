@@ -10,10 +10,13 @@
 // kind, so a bug report is clean again. Disposal goes through the renderer, which calls
 // DisposeAsync and not Dispose. That path clears the key and releases the store subscription.
 // Paste registration is presentational JavaScript; the test marks it attached first.
+// A stored filing draft is in the title field after OnAfterRenderAsync and leaves the
+// form dirty. The markup before that step does not contain the restored title.
 #endregion
 
 namespace FeedbackListDirty_;
 
+using System.Net;
 using System.Reflection;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
@@ -124,17 +127,39 @@ public class FeedbackListPage_Dirty_Should_
     session.Unsaved.IsDirty(Form).ShouldBeFalse();
   }
 
+  public static async Task RestoredFilingDraft_Should_RenderTheTitleAndStayDirty()
+  {
+    await using PageSession session = await PageSession.Open(new ScriptedWebServer(), restoreDraft: true);
+    string before = await session.Markup();
+    before.ShouldNotContain("Kept title");
+
+    await session.AfterRender();
+    string after = await session.Markup();
+    after.ShouldContain("Kept title");
+    session.Draft.Title.ShouldBe("Kept title");
+    session.Unsaved.IsDirty(Form).ShouldBeTrue();
+  }
+
   private sealed class PageSession : IAsyncDisposable
   {
     private readonly ServiceProvider Provider;
     private readonly IServiceScope Scope;
     private readonly InteractiveHtmlRenderer Renderer;
+    private readonly HtmlRootComponent Root;
 
-    private PageSession(ServiceProvider provider, IServiceScope scope, InteractiveHtmlRenderer renderer, FeedbackListPage page)
+    private PageSession
+    (
+      ServiceProvider provider,
+      IServiceScope scope,
+      InteractiveHtmlRenderer renderer,
+      HtmlRootComponent root,
+      FeedbackListPage page
+    )
     {
       Provider = provider;
       Scope = scope;
       Renderer = renderer;
+      Root = root;
       Page = page;
       Store = scope.ServiceProvider.GetRequiredService<IStore>();
       Draft = (SubmitFeedback.Command)(typeof(FeedbackListPage)
@@ -150,19 +175,30 @@ public class FeedbackListPage_Dirty_Should_
 
     public SubmitFeedback.Command Draft { get; }
 
-    public static async Task<PageSession> Open(ScriptedWebServer server)
+    public static async Task<PageSession> Open(ScriptedWebServer server, bool restoreDraft = false)
     {
-      ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test");
-      ServiceCollection services = StaticRenderHost.CreateServices(user: new ClaimsPrincipal(identity));
+      ClaimsPrincipal user = new(new ClaimsIdentity([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test"));
+      ServiceCollection services = StaticRenderHost.CreateServices(user: user);
       services.AddScoped<IWebServerApiService>(_ => server);
       services.AddScoped<NavigationHistory>();
+      if (restoreDraft)
+      {
+        services.AddScoped<FormDraftSession>();
+      }
+
       ServiceProvider provider = services.BuildServiceProvider();
       IServiceScope scope = provider.CreateScope();
+      if (restoreDraft)
+      {
+        await SeedFilingDraft(scope.ServiceProvider, user);
+      }
+
       InteractiveHtmlRenderer renderer = new(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
       Capture capture = new();
+      HtmlRootComponent root = default;
       await renderer.Dispatcher.InvokeAsync(async () =>
       {
-        HtmlRootComponent root = renderer.BeginRenderingComponent(
+        root = renderer.BeginRenderingComponent(
           typeof(PageHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
@@ -173,7 +209,22 @@ public class FeedbackListPage_Dirty_Should_
       FeedbackListPage page = capture.Page ?? throw new InvalidOperationException("FeedbackListPage did not render.");
       typeof(FeedbackListPage).GetField("PasteAttached", BindingFlags.Instance | BindingFlags.NonPublic)
         ?.SetValue(page, true);
-      return new PageSession(provider, scope, renderer, page);
+      return new PageSession(provider, scope, renderer, root, page);
+    }
+
+    public Task<string> Markup() =>
+      Renderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(Root.ToHtmlString()));
+
+    private static async Task SeedFilingDraft(IServiceProvider services, ClaimsPrincipal user)
+    {
+      IStore store = services.GetRequiredService<IStore>();
+      await store.WaitForInitializationAsync<FormDraftState>();
+      string principalId = AskReferenceState.PrincipalIdOf(user);
+      FormDraftState state = store.GetState<FormDraftState>();
+      await state.SessionChanged(principalId);
+      string baseline = FormDraftJson.Of(new SubmitFeedback.Command { Kind = FeedbackKind.Complaint });
+      string draft = FormDraftJson.Of(new SubmitFeedback.Command { Kind = FeedbackKind.Complaint, Title = "Kept title" });
+      await state.SaveDraft(Form, principalId, draft, baseline);
     }
 
     public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();

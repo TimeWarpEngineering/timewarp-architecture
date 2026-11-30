@@ -3,6 +3,8 @@
 @inject IJSRuntime JsRuntime
 
 @code {
+  [Inject] private IServiceProvider HostServices { get; set; } = null!;
+
   public static string Title => "Feedback";
   public static Icon? NavIcon => new Icons.Regular.Size20.Comment();
 
@@ -24,6 +26,7 @@
 
   private bool? FilingReported;
   private bool Disposed;
+  private readonly DraftRenderPass RenderPass = new();
 
   private bool IsBusy => ActionTrackingState.IsActive;
 
@@ -59,19 +62,59 @@
       return;
     }
 
-    FilingReported = await FormDirtyFlip.ReportAsync(
-      FilingReported,
-      FeedbackFilingDirty.IsDirty(Draft),
-      Disposed,
-      async dirty => await NoSubUnsavedChangesState.SetFormDirty(FeedbackFilingDirty.FormKey, dirty));
-    await NoteComposerAsync();
-    if (PasteAttached)
+    // A render that arrives while this pass is awaiting runs again when the
+    // await returns, so the dirty bit and the note see the latest filing.
+    bool ran = await RenderPass.RunAsync(
+      async () =>
+      {
+        await TrackFilingDraftAsync();
+        FilingReported = await FormDirtyFlip.ReportAsync(
+          FilingReported,
+          FeedbackFilingDirty.IsDirty(Draft),
+          Disposed,
+          async dirty => await NoSubUnsavedChangesState.SetFormDirty(FeedbackFilingDirty.FormKey, dirty));
+        await NoteComposerAsync();
+      },
+      () => Disposed,
+      StateHasChanged);
+    if (!ran || PasteAttached)
     {
       return;
     }
 
     PasteAttached = true;
     await AttachPasteAsync();
+  }
+
+  private bool FilingDraftRestored;
+
+  private async Task TrackFilingDraftAsync()
+  {
+    if (Disposed)
+    {
+      return;
+    }
+
+    FormDraftSession? session = HostServices.GetService<FormDraftSession>();
+    if (session is null)
+    {
+      return;
+    }
+
+    string baseline = FormDraftJson.Of(new SubmitFeedback.Command { Kind = FeedbackKind.Complaint });
+    if (!FilingDraftRestored)
+    {
+      string? draft = await session.RestoreAsync(FeedbackFilingDirty.FormKey, baseline);
+      FilingDraftRestored = true;
+      if (draft is not null)
+      {
+        FormDraftJson.CopyOnto(Draft, draft);
+        // OnAfterRenderAsync does not render again. The dirty dispatch renders nothing.
+        StateHasChanged();
+      }
+    }
+
+    await session.NoteAsync(FeedbackFilingDirty.FormKey, baseline, FormDraftJson.Of(Draft));
   }
 
   private async Task NoteComposerAsync()

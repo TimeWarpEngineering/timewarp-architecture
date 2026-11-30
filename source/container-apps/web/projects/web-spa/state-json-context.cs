@@ -14,7 +14,9 @@
 // Both DevTools snapshot registrations (Program.AddStateDevToolsExportAsync and
 // WebServerStateDevTools.AddExport) use StateJsonContext.Default first and fall back to the
 // reflection resolver only for a state not listed here, such as a TimeWarp.State.Plus state.
-// Persistence is not wired to this context: no web-spa state is [PersistentState].
+// Task 544: program.cs assigns this context to TimeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver
+// so PersistentStatePostProcessor can write FormDraftState. FormDraftState is the web-spa
+// [PersistentState] state (session storage).
 #endregion
 
 namespace TimeWarp.Architecture.Web.Spa;
@@ -64,6 +66,9 @@ using TimeWarp.Architecture.Features.WeatherForecasts;
 [JsonSerializable(typeof(FeedbackAdminState))]
 [JsonSerializable(typeof(FeedbackState))]
 #endif
+[JsonSerializable(typeof(FormDraftEntry))]
+[JsonSerializable(typeof(FormDraftState))]
+[JsonSerializable(typeof(Dictionary<string, FormDraftEntry>))]
 [JsonSerializable(typeof(FormSuggestionState))]
 [JsonSerializable(typeof(NotificationState))]
 [JsonSerializable(typeof(PrincipalState))]

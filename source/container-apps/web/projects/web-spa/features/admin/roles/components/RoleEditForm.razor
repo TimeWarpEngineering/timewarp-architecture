@@ -16,6 +16,7 @@
   The form sits in FormPrefillScope for UpdateRole, so Prefill.Role.UpdateRole drafts Name and
   Description onto the working copy (never RoleId) and each FormField shows the Agent badge.
   Bind assigns a new command, which resets the scope's baseline and clears the badges.
+  The scope's RecordKey is this role's id, so another role's session draft stays put.
 *@
 
 @code {
@@ -87,7 +88,7 @@
 }
 else
 {
-  <FormPrefillScope TSubmit="RoleState.UpdateRoleActionSet.Action" Model="Command" Noun="role" Ready="HasBoundCopy">
+  <FormPrefillScope TSubmit="RoleState.UpdateRoleActionSet.Action" Model="Command" Noun="role" Ready="HasBoundCopy" RecordKey="@(Role.RoleId.ToString("D"))">
     <EditForm Model=@RoleDetails OnValidSubmit=HandleValidSubmit FormName="RoleEditForm" novalidate>
       <FluentValidator Validator="@RoleValidator" />
       <FormSection Title="Role" Description="Name and description for this role.">

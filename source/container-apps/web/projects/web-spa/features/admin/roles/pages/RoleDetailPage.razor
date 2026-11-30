@@ -22,12 +22,20 @@
   No per-page Back button. Document title comes from TimeWarpPage Title via TwPageTitle.
   A read-only description is a DefinitionList item when it is not blank. A blank description
   is omitted. The list and the permission editor sit in twe-stack.
+  Task 544: each set also notes a session draft under its dirty key plus this role id. A reload
+  restores it when the principal and the server set still match, and leaves the set dirty.
+  That restore calls StateHasChanged. OnAfterRenderAsync does not render again on its own,
+  and the dirty dispatch renders nothing, so the checkboxes would otherwise keep the server set.
+  A render that arrives while that pass is awaiting runs again when the await returns, so
+  the dirty bit and the note see the latest sets.
   Task 543: each set reports its own dirty bit against the set last copied from the snapshot.
   OnAfterRenderAsync dispatches SetFormDirty only when that boolean flips. DisposeAsync clears
   both keys and then releases the store subscription. The comparison is not in the render tree.
 *@
 
 @code {
+  [Inject] private IServiceProvider HostServices { get; set; } = null!;
+
   public static Icon? NavIcon => new Icons.Regular.Size20.Person();
   public static string Title => "Role";
 
@@ -49,6 +57,11 @@
   private bool? PermissionsReported;
   private bool? ScopesReported;
   private bool Disposed;
+  private int PermissionEpoch;
+  private int ScopeEpoch;
+  private int AppliedPermissionEpoch = -1;
+  private int AppliedScopeEpoch = -1;
+  private readonly DraftRenderPass RenderPass = new();
 
   private IReadOnlySet<string> LockedPermissions =>
     RoleMembershipTrees.LockedPermissions(RoleId, PermissionDraft);
@@ -108,6 +121,7 @@
     PermissionDraft = new HashSet<string>(role.Permissions, StringComparer.Ordinal);
     PermissionBaseline = new HashSet<string>(role.Permissions, StringComparer.Ordinal);
     PermissionBaselineReady = true;
+    PermissionEpoch++;
   }
 
   private void CopyScopesFromSnapshot()
@@ -120,6 +134,7 @@
     ScopeDraft = new HashSet<string>(role.AgentScopes, StringComparer.Ordinal);
     ScopeBaseline = new HashSet<string>(role.AgentScopes, StringComparer.Ordinal);
     ScopeBaselineReady = true;
+    ScopeEpoch++;
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -130,7 +145,73 @@
       return;
     }
 
-    await ReportMembershipDirtyAsync();
+    // A render that arrives while this pass is awaiting runs again when the
+    // await returns, so the dirty bit and the note see the latest sets.
+    await RenderPass.RunAsync(
+      async () =>
+      {
+        bool restored = await TrackMembershipDraftsAsync();
+        await ReportMembershipDirtyAsync();
+        if (restored && !Disposed)
+        {
+          StateHasChanged();
+        }
+      },
+      () => Disposed,
+      StateHasChanged);
+  }
+
+  private async Task<bool> TrackMembershipDraftsAsync()
+  {
+    if (!RendererInfo.IsInteractive || Disposed || RoleId == Guid.Empty)
+    {
+      return false;
+    }
+
+    FormDraftSession? session = HostServices.GetService<FormDraftSession>();
+    if (session is null)
+    {
+      return false;
+    }
+
+    bool restored = false;
+    if (PermissionBaselineReady)
+    {
+      string baseline = FormDraftJson.OfStrings(PermissionBaseline);
+      string key = PermissionFormKey + ":" + RoleId.ToString("D");
+      if (AppliedPermissionEpoch != PermissionEpoch)
+      {
+        string? draft = await session.RestoreAsync(key, baseline);
+        AppliedPermissionEpoch = PermissionEpoch;
+        if (draft is not null)
+        {
+          PermissionDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
+          restored = true;
+        }
+      }
+
+      await session.NoteAsync(key, baseline, FormDraftJson.OfStrings(PermissionDraft));
+    }
+
+    if (ScopeBaselineReady)
+    {
+      string baseline = FormDraftJson.OfStrings(ScopeBaseline);
+      string key = ScopeFormKey + ":" + RoleId.ToString("D");
+      if (AppliedScopeEpoch != ScopeEpoch)
+      {
+        string? draft = await session.RestoreAsync(key, baseline);
+        AppliedScopeEpoch = ScopeEpoch;
+        if (draft is not null)
+        {
+          ScopeDraft = new HashSet<string>(FormDraftJson.ReadStrings(draft), StringComparer.Ordinal);
+          restored = true;
+        }
+      }
+
+      await session.NoteAsync(key, baseline, FormDraftJson.OfStrings(ScopeDraft));
+    }
+
+    return restored;
   }
 
   private async Task ReportMembershipDirtyAsync()

@@ -1,7 +1,19 @@
 @namespace TimeWarp.Architecture.Features.Identity
+@using TimeWarp.Features.Persistence
 @inherits BaseComponent
 
 @code {
+  [Inject] private IStore DraftStore { get; set; } = null!;
+
+  [Inject] private IPersistenceService Persistence { get; set; } = null!;
+
+  [Inject] private IServiceProvider HostServices { get; set; } = null!;
+
+  /// <summary>
+  /// True after the interactive circuit has read session storage. Prerender cannot.
+  /// </summary>
+  private bool FormDraftsReady;
+
   protected override bool ShouldRender()
   {
     // This component should only render once. Given there is no UX.
@@ -11,6 +23,21 @@
   protected override async Task OnInitializedAsync()
   {
     AuthenticationStateProvider.AuthenticationStateChanged += HandleAuthenticationStateChanged;
+    if (RendererInfo.IsInteractive)
+    {
+      // The store's startup load runs during static prerender, where session storage
+      // cannot be read, and SetState is a no-op until the store has created the state.
+      // Read it here, once JavaScript exists, before this circuit adopts the principal.
+      await DraftStore.WaitForInitializationAsync<FormDraftState>();
+      object? loaded = await Persistence.LoadState(typeof(FormDraftState), PersistentStateMethod.SessionStorage);
+      if (loaded is FormDraftState state)
+      {
+        DraftStore.SetState(state);
+      }
+
+      FormDraftsReady = true;
+    }
+
     AuthenticationState authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
     await HandleUserAuthentication(authenticationState.User);
     // Task 361: the assistant's name and avatar are public and the same for every session, so they
@@ -35,6 +62,10 @@
     // Task 508: agent form drafts belong to the principal too; a draft left after a sign-out would
     // fill the next person's form on this circuit.
     await NoSubFormSuggestionState.SessionChanged(AskReferenceState.PrincipalIdOf(user));
+    if (FormDraftsReady)
+    {
+      await AdoptFormDraftsAsync(user);
+    }
 
     if (user.Identity?.IsAuthenticated == true)
     {
@@ -58,6 +89,25 @@
     // sign-in navigates without a page load; a once-per-app probe kept the signed-out 401. Last, so
     // the probe never delays or cuts short the identity work above.
     await NoSubAgentSurfaceState.LoadChatConfiguration();
+  }
+
+  private async Task AdoptFormDraftsAsync(ClaimsPrincipal user)
+  {
+    // Session-storage drafts load with the store. Drop them when the principal changed.
+    // A paused write is discarded first so it cannot land afterward.
+    _ = FormDraftState;
+    await DraftStore.WaitForInitializationAsync<FormDraftState>();
+    string principalId = AskReferenceState.PrincipalIdOf(user);
+    if (!string.Equals(FormDraftState.PrincipalId, principalId, StringComparison.Ordinal))
+    {
+      FormDraftSession? drafts = HostServices.GetService<FormDraftSession>();
+      if (drafts is not null)
+      {
+        await drafts.DiscardAsync();
+      }
+    }
+
+    await NoSubFormDraftState.SessionChanged(principalId);
   }
 
   private async Task ClearPasskeySoftPromptLaterAsync()
