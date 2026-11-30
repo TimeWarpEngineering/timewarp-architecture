@@ -1,0 +1,7 @@
+- evidence/profile.png route /Profile principal 01a22b57-4683-7458-a788-8cde3e40a4cc look at the display name restored to Draft Ada after a reload
+- evidence/role-detail-page.png route /Admin/Roles/834b9073-d5ff-40b3-938a-968c23fa76cc principal 01a22b57-4683-7458-a788-8cde3e40a4cc look at developer.access still checked after a reload
+- evidence/principal-detail-page.png route /Admin/Principals/01a22b57-4683-7458-a788-8cde3e40a4cc principal 01a22b57-4683-7458-a788-8cde3e40a4cc look at the Developer role still checked after a reload
+- evidence/feedback-list-page.png route /Feedback principal 01a22b57-4683-7458-a788-8cde3e40a4cc look at the filing title restored to Draft filing after a reload
+- evidence/authentication-state-listener.png route / principal 01a22b95-ea39-7662-8ac0-a64201c708ab look at the signed-in home shell, with Admin in the nav, that mounts the listener
+- evidence/form-prefill-scope.png route /Profile principal 01a22b95-ea39-7662-8ac0-a64201c708ab look at the display name Member in the profile form
+- evidence/role-edit-form.png route /Admin/Roles/834b9073-d5ff-40b3-938a-968c23fa76cc principal 01a22b95-ea39-7662-8ac0-a64201c708ab look at the role name Administrator and its description
