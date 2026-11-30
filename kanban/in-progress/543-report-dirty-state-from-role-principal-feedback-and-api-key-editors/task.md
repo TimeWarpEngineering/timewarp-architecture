@@ -63,8 +63,8 @@ Blazor calls `DisposeAsync` and does not also call `Dispose` when a component im
 
 ## Review
 
-- Round 1: fix pass addressed M1, M2, M3, and M4. Round 2 is pending.
-
+- Round 1: fix pass addressed M1, M2, M3, and M4.
+- Round 2: Done
 ## Notes
 
 - Authoritative RFC: `kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md` (approved by Steven 2026-11-29).
@@ -82,6 +82,8 @@ Blazor calls `DisposeAsync` and does not also call `Dispose` when a component im
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 315f4cce-ec36-401a-8908-beaa32af8251, max-turns 200, artifacts general.md, merged.md — 2026-11-30T03:00:46Z
 - Fix pass (implement-fix-2, 2026-11-30): `BaseComponent.DisposeAsync` calls `Dispose` once, and each editor awaits that hook on every path. A successful feedback submit sets kind back to Complaint. Role and principal compare sets with `SetEquals`. The renderer-disposal tests check the cancelled component token. The leave-dialog shot is `evidence/profile-leave-dialog.png`, taken after typing into the personal xAI key on `/Profile` and following the Home breadcrumb.
 - Evidence send-back: captured `evidence/form-prefill-scope.png` on the already-running master `dev run` (https://localhost:63610). A new passkey account signed in through playwright-cli (display name Member) and opened `/Profile`. The shot is the profile form `FormPrefillScope` wraps. This pass did not change product code.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T04:05:13Z
+- Review oracle round 2 (2026-11-30): reviewer general (claude, model claude-opus-5-5), effort 2, turn cap 120, session not reported. Scope: bb72ec804 and d566ece53. M1 to M4 fixed, no new findings, disposition clean. No gates or targeted commands were run. Artifacts: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Results
 
@@ -103,4 +105,4 @@ Evidence, each line in [evidence/readme.md](evidence/readme.md): the five earlie
 
 ### Review
 
-Round 1 findings M1–M4 are addressed on this fix pass. Round 2 has not run. Paths: [review-framework.md](review/review-framework.md), [round-1/merged.md](review/round-1/merged.md).
+Disposition is **clean**. There were 2 rounds with one general reviewer (effort 3 in round 1, effort 2 in round 2). Final counts: 2 bugs fixed, 2 nits fixed, 0 open, 0 wontfix. Round 1 raised M1 (async dispose skipped the store-subscription release), M2 (a non-complaint filing stayed dirty after submit), M3 (duplicate set-equality helper), and M4 (no dirty-state screenshot). Round 2 found all four fixed on bb72ec804 and d566ece53 and raised nothing new. Paths: [review-framework.md](review/review-framework.md), [round-1/merged.md](review/round-1/merged.md), [round-2/merged.md](review/round-2/merged.md), [disposition.md](review/disposition.md).

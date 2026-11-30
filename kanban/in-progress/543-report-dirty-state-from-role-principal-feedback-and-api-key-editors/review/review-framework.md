@@ -2,21 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1579
-- Effort: 3
+- Lines changed: 591
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
-
-# Review framework — task 543
-
-**Date:** 2026-11-30
-**Host task:** kanban/in-progress/543-report-dirty-state-from-role-principal-feedback-and-api-key-editors/
-**Diff scope:** branch `task/543-report-dirty-state-from-role-principal-feedback` vs `master` (merge base), commits 6d3cc03a1 and 90139aa33 plus kanban landings
-**Plan / brief:** task.md Requirements and `## Goal (implementer restatement)`; RFC 541 task 3
-**Effort:** 3 (by-diff budget), roster axis general
-**Reviewer roster:** general (review oracle, claude-opus-5-5)
-**Session IDs:** review oracle session not reported by the harness
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
