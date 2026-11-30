@@ -74,6 +74,7 @@ Add a dedicated, non-contract `FormDraftState` in `web-spa` that keeps non-secre
 
 - Round 1: fixed on this pass — M1 through M5. See review/round-1/merged.md.
 - Round 2: M6 and M7 are implemented on this pass. M6 defers an overlapping after-render instead of dropping it. M7 uses `IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType`. See review/round-2/merged.md.
+- Round 3: Done
 ## Notes
 
 - Authoritative RFC: `kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md` (approved by Steven 2026-11-29).
@@ -93,6 +94,7 @@ Add a dedicated, non-contract `FormDraftState` in `web-spa` that keeps non-secre
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T08:36:09Z
 - Review oracle round 2: general reviewer (Claude Opus 5.5), effort 3 by diff, review session id not exposed. Scope was the delta since round 1. M1–M5 were re-verified as fixed. New: M6 (bug) and M7 (nit), both open. A fix pass is needed and there is no disposition yet. See review/round-2/merged.md.
 - Fix pass: an after-render that arrives while restore, the dirty dispatch, or a clean drop is still awaiting is run again when that await returns. `DraftRenderPass` is what `FormPrefillScope`, the role page, the principal page, and the feedback page call. `PrincipalIdOf` reads `IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType`. The overlap test holds the session-storage write for the clean drop, edits during that hold, and checks the dirty bit and the stored draft.
+- Review oracle round 3: general reviewer (Claude Opus 5.5), effort 2 by diff (513 lines), review session id not exposed. Scope was the delta since round 2 (`cbc9eb4a4..5b6c416e9`). M6 and M7 were re-verified as fixed. New: M8 (nit, wontfix), a Design sentence in `draft-render-pass.cs` that names an impossible case. Disposition: accepted-exceptions, 0 open. See review/round-3/merged.md and review/disposition.md.
 
 ## Results
 
@@ -116,3 +118,5 @@ Evidence, each line in [evidence/readme.md](evidence/readme.md). Recaptured on t
 
 - Round 1 findings M1–M5 are fixed on this pass. Paths: [review/review-framework.md](review/review-framework.md), [review/round-1/general.md](review/round-1/general.md), [review/round-1/merged.md](review/round-1/merged.md).
 - Round 2 findings M6 and M7 are implemented on this pass. An overlapping after-render is run again instead of dropped, and the principal id claim is the provider constant. Paths: [review/round-2/general.md](review/round-2/general.md), [review/round-2/merged.md](review/round-2/merged.md).
+- Round 3 re-verified M6 and M7 as fixed and raised M8 (nit), which is wontfix. Paths: [review/round-3/general.md](review/round-3/general.md), [review/round-3/merged.md](review/round-3/merged.md).
+- **Review disposition: accepted-exceptions.** 3 rounds, general reviewer only (Claude Opus 5.5, effort 3, 3, then 2 by diff). Final counts: bug 2 fixed; suggestion 3 fixed; nit 2 fixed, 1 wontfix; 0 open. M8 is wontfix because the comment gives the wrong reason for a harmless `finally` render and behavior is correct. Reword it on the next edit to `draft-render-pass.cs`. See [review/disposition.md](review/disposition.md).

@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 995
-- Effort: 3
+- Lines changed: 513
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Framework (review oracle, round 1)
 
@@ -36,3 +36,11 @@
 - **Effort:** 3 (by-diff budget, 995 lines); roster axes: general
 - **Reviewer roster:** general (review oracle, Claude Opus 5.5)
 - **Ground rules:** as above; round 1 is frozen
+
+## Round 3
+
+- **Date:** 2026-11-30
+- **Diff scope:** delta since round 2, `cbc9eb4a4..5b6c416e9` (fix and evidence recapture in `5b6c416e9`)
+- **Effort:** 2 (by-diff budget, 513 lines); roster axes: general
+- **Reviewer roster:** general (review oracle, Claude Opus 5.5)
+- **Ground rules:** as above; rounds 1 and 2 are frozen
