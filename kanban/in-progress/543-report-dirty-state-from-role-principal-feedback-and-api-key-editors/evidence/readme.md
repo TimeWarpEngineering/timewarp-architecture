@@ -1,0 +1,7 @@
+- evidence/feedback-list-page.png route /Feedback principal Member look at the clean filing form, kind Complaint, empty title and details
+- evidence/profile-page.png route /Profile principal Member look at the clean personal xAI API key field
+- evidence/ai-page.png route /Admin/AI principal Member look at the clean site xAI API key section, managed by the host
+- evidence/role-detail-page.png route /Admin/Roles/834b9073-d5ff-40b3-938a-968c23fa76cc principal Member look at the clean locked Administrator permission checkboxes
+- evidence/principal-detail-page.png route /Admin/Principals/01a10c1e-c475-7429-be3a-c34f260d7466 principal Member look at the clean role checkboxes and approved agent scopes
+- evidence/profile-leave-dialog.png route /Profile principal Member look at the leave dialog after typing into the personal xAI API key field
+- evidence/form-prefill-scope.png route /Profile principal Member look at the profile form that FormPrefillScope wraps, display name Member and empty email
