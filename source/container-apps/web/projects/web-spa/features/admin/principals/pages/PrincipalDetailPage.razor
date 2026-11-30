@@ -2,7 +2,6 @@
 @using TimeWarp.Architecture.Features
 @using TimeWarp.Identity
 @inherits BaseComponent
-@implements IAsyncDisposable
 
 @code {
   public static string Title => "Principal";
@@ -87,53 +86,42 @@
   {
     RolesReported = await FormDirtyFlip.ReportAsync(
       RolesReported,
-      RoleBaselineReady && !RoleDraft.SetEquals(RoleBaseline),
+      RoleBaselineReady && !RoleBaseline.SetEquals(RoleDraft),
       Disposed,
       async dirty => await NoSubUnsavedChangesState.SetFormDirty(RoleFormKey, dirty));
     ScopesReported = await FormDirtyFlip.ReportAsync(
       ScopesReported,
-      ScopeBaselineReady && !SameStrings(ScopeDraft, ScopeBaseline),
+      ScopeBaselineReady && !ScopeBaseline.SetEquals(ScopeDraft),
       Disposed,
       async dirty => await NoSubUnsavedChangesState.SetFormDirty(ScopeFormKey, dirty));
   }
 
-  public async ValueTask DisposeAsync()
+  public override async ValueTask DisposeAsync()
   {
-    if (Disposed)
+    try
     {
-      return;
-    }
-
-    Disposed = true;
-    if (RolesReported == true)
-    {
-      RolesReported = false;
-      await NoSubUnsavedChangesState.SetFormDirty(RoleFormKey, false);
-    }
-
-    if (ScopesReported == true)
-    {
-      ScopesReported = false;
-      await NoSubUnsavedChangesState.SetFormDirty(ScopeFormKey, false);
-    }
-  }
-
-  private static bool SameStrings(IReadOnlySet<string> left, IReadOnlySet<string> right)
-  {
-    if (left.Count != right.Count)
-    {
-      return false;
-    }
-
-    foreach (string value in left)
-    {
-      if (!right.Contains(value))
+      if (Disposed)
       {
-        return false;
+        return;
+      }
+
+      Disposed = true;
+      if (RolesReported == true)
+      {
+        RolesReported = false;
+        await NoSubUnsavedChangesState.SetFormDirty(RoleFormKey, false);
+      }
+
+      if (ScopesReported == true)
+      {
+        ScopesReported = false;
+        await NoSubUnsavedChangesState.SetFormDirty(ScopeFormKey, false);
       }
     }
-
-    return true;
+    finally
+    {
+      await base.DisposeAsync();
+    }
   }
 
   private void OnRoleSelected(Guid roleId, bool selected)

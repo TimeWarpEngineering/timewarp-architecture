@@ -1,6 +1,5 @@
 @namespace TimeWarp.Architecture.Features.Feedback
 @inherits BaseComponent
-@implements IAsyncDisposable
 @inject IJSRuntime JsRuntime
 
 @code {
@@ -105,47 +104,54 @@
   }
 
   [DirectComponentSideEffect("The details box paste listener is presentational JavaScript bound to this component's lifetime. The upload itself is the UploadFeedbackAttachment action.")]
-  public async ValueTask DisposeAsync()
+  public override async ValueTask DisposeAsync()
   {
-    if (Disposed)
+    try
     {
-      return;
-    }
+      if (Disposed)
+      {
+        return;
+      }
 
-    Disposed = true;
-    if (FilingReported == true)
+      Disposed = true;
+      if (FilingReported == true)
+      {
+        FilingReported = false;
+        try
+        {
+          await NoSubUnsavedChangesState.SetFormDirty(FeedbackFilingDirty.FormKey, false);
+        }
+        catch (ObjectDisposedException)
+        {
+          // The circuit closed with the page.
+        }
+      }
+
+      if (RendererInfo.IsInteractive)
+      {
+        try
+        {
+          await FeedbackState.NoteComposer(false, "", false, false);
+        }
+        catch (ObjectDisposedException)
+        {
+          // The circuit closed with the page.
+        }
+      }
+
+      if (PasteHandle is not null)
+      {
+        await FeedbackPasteJsModule.DisposeAsync(PasteHandle);
+        PasteHandle = null;
+      }
+
+      HostReference?.Dispose();
+      HostReference = null;
+    }
+    finally
     {
-      FilingReported = false;
-      try
-      {
-        await NoSubUnsavedChangesState.SetFormDirty(FeedbackFilingDirty.FormKey, false);
-      }
-      catch (ObjectDisposedException)
-      {
-        // The circuit closed with the page.
-      }
+      await base.DisposeAsync();
     }
-
-    if (RendererInfo.IsInteractive)
-    {
-      try
-      {
-        await FeedbackState.NoteComposer(false, "", false, false);
-      }
-      catch (ObjectDisposedException)
-      {
-        // The circuit closed with the page.
-      }
-    }
-
-    if (PasteHandle is not null)
-    {
-      await FeedbackPasteJsModule.DisposeAsync(PasteHandle);
-      PasteHandle = null;
-    }
-
-    HostReference?.Dispose();
-    HostReference = null;
   }
 
   // The pasted file arrives as an IJSStreamReference, not a byte[]: on an InteractiveServer
@@ -345,6 +351,7 @@
       Draft.Title = null!;
       Draft.Body = null!;
       Draft.EmailCopy = false;
+      Draft.Kind = FeedbackKind.Complaint;
       Previews.Clear();
       return;
     }

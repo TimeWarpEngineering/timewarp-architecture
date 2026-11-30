@@ -1,6 +1,5 @@
 @namespace TimeWarp.Architecture.Features.Profiles
 @inherits BaseComponent
-@implements IAsyncDisposable
 
 @*
   Purpose: signed-in user's progressive profile — display plus optional update after the principal exists.
@@ -27,7 +26,8 @@
   UserXaiApiKeyState.Visible is true (site mode is not Off). The draft key is page-local,
   a password field, and is cleared after a successful save. State never stores it.
   Task 543: the field reports dirty while it is non-empty and clean when it is cleared or a
-  successful save clears it. Only that boolean is dispatched.
+  successful save clears it. Only that boolean is dispatched. DisposeAsync clears the key
+  and then releases the store subscription.
 *@
 
 @code {
@@ -103,18 +103,25 @@
       async dirty => await NoSubUnsavedChangesState.SetFormDirty(ApiKeyFormKey, dirty));
   }
 
-  public async ValueTask DisposeAsync()
+  public override async ValueTask DisposeAsync()
   {
-    if (Disposed)
+    try
     {
-      return;
-    }
+      if (Disposed)
+      {
+        return;
+      }
 
-    Disposed = true;
-    if (ApiKeyReported == true)
+      Disposed = true;
+      if (ApiKeyReported == true)
+      {
+        ApiKeyReported = false;
+        await NoSubUnsavedChangesState.SetFormDirty(ApiKeyFormKey, false);
+      }
+    }
+    finally
     {
-      ApiKeyReported = false;
-      await NoSubUnsavedChangesState.SetFormDirty(ApiKeyFormKey, false);
+      await base.DisposeAsync();
     }
   }
 

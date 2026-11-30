@@ -6,7 +6,9 @@
 // Task 543. The suite project is not a standalone Jaribu runfile. InteractiveHtmlRenderer
 // loads the role. StaticHtmlRenderer never calls OnAfterRenderAsync, so the test does.
 // An edit, an undo back to the copied set, and a successful save each flip one key.
-// The other key stays as it was. Dispose clears both. No navigation is dispatched.
+// The other key stays as it was. Disposal goes through the renderer, which calls
+// DisposeAsync and not Dispose. That path clears both keys and releases the store
+// subscription. No navigation is dispatched.
 #endregion
 
 namespace RoleDetailDirty_;
@@ -87,9 +89,10 @@ public class RoleDetailPage_Dirty_Should_
     session.Unsaved.IsDirty(Permissions).ShouldBeTrue();
     session.Unsaved.IsDirty(Scopes).ShouldBeTrue();
 
-    await page.DisposeAsync();
+    await session.ReleaseComponents();
     session.Unsaved.IsDirty(Permissions).ShouldBeFalse();
     session.Unsaved.IsDirty(Scopes).ShouldBeFalse();
+    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(page);
   }
 
   private static HashSet<string> Set(params string[] values) => new(values, StringComparer.Ordinal);
@@ -138,6 +141,8 @@ public class RoleDetailPage_Dirty_Should_
       RoleDetailPage page = capture.Page ?? throw new InvalidOperationException("RoleDetailPage did not render.");
       return new PageSession(provider, scope, renderer, page);
     }
+
+    public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();
 
     public Task AfterRender() =>
       Renderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(Page));

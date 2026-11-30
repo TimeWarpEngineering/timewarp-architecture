@@ -2,7 +2,6 @@
 @typeparam TSubmit where TSubmit : IBaseAction
 @inherits BaseComponent
 @implements IAgentFilledFields
-@implements IAsyncDisposable
 
 @*
   Purpose: applies an agent draft onto one edit form's working copy and marks the fields it wrote.
@@ -41,7 +40,8 @@
   next after-render reports clean. Applying a draft does not move the baseline, so the next
   after-render reports dirty. This component reads UnsavedChangesState through the NoSub
   accessor and does not subscribe to it. DisposeAsync clears the key when this scope had
-  reported dirty. Nothing here dispatches from BuildRenderTree.
+  reported dirty, then releases the store subscription. A scope that never reported dirty
+  still releases that subscription. Nothing here dispatches from BuildRenderTree.
 *@
 
 @code {
@@ -231,21 +231,28 @@
     }
   }
 
-  public async ValueTask DisposeAsync()
+  public override async ValueTask DisposeAsync()
   {
-    if (Disposed)
+    try
     {
-      return;
-    }
+      if (Disposed)
+      {
+        return;
+      }
 
-    Disposed = true;
-    if (ReportedDirty != true)
+      Disposed = true;
+      if (ReportedDirty != true)
+      {
+        return;
+      }
+
+      ReportedDirty = false;
+      await NoSubUnsavedChangesState.SetFormDirty(Form, false);
+    }
+    finally
     {
-      return;
+      await base.DisposeAsync();
     }
-
-    ReportedDirty = false;
-    await NoSubUnsavedChangesState.SetFormDirty(Form, false);
   }
 
   private bool IsDirty() =>

@@ -5,7 +5,9 @@
 #region Design
 // Task 543. The suite project is not a standalone Jaribu runfile. The page copies both
 // sets from OpenPrincipal. Checkbox handlers mutate those sets. A successful save reopens
-// the principal and recopies that one set. Dispose clears both keys. No navigation.
+// the principal and recopies that one set. Disposal goes through the renderer, which
+// calls DisposeAsync and not Dispose. That path clears both keys and releases the store
+// subscription. No navigation.
 #endregion
 
 namespace PrincipalDetailDirty_;
@@ -84,9 +86,10 @@ public class PrincipalDetailPage_Dirty_Should_
     await session.AfterRender();
     session.Unsaved.IsDirty(Roles).ShouldBeTrue();
     session.Unsaved.IsDirty(Scopes).ShouldBeTrue();
-    await session.Page.DisposeAsync();
+    await session.ReleaseComponents();
     session.Unsaved.IsDirty(Roles).ShouldBeFalse();
     session.Unsaved.IsDirty(Scopes).ShouldBeFalse();
+    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(session.Page);
   }
 
   private sealed class PageSession : IAsyncDisposable
@@ -133,6 +136,8 @@ public class PrincipalDetailPage_Dirty_Should_
       PrincipalDetailPage page = capture.Page ?? throw new InvalidOperationException("PrincipalDetailPage did not render.");
       return new PageSession(provider, scope, renderer, page);
     }
+
+    public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();
 
     public Task AfterRender() =>
       Renderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(Page));

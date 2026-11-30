@@ -5,8 +5,9 @@
 #region Design
 // Task 543. The suite project is not a standalone Jaribu runfile. Dirty means the password
 // field is non-empty. Clearing it, or a successful save that clears it, reports clean.
-// Dispose clears the key. UnsavedChangesState, the key-status state, and session storage
-// are checked for the secret string. No navigation is dispatched.
+// Disposal goes through the renderer, which calls DisposeAsync and not Dispose. That path
+// clears the key and releases the store subscription. UnsavedChangesState, the key-status
+// state, and session storage are checked for the secret string. No navigation is dispatched.
 #endregion
 
 namespace ApiKeyFormDirty_;
@@ -99,9 +100,10 @@ public class ApiKeyForms_Dirty_Should_
     SetKey(command, Secret);
     await session.AfterRender();
     session.Unsaved.IsDirty(form).ShouldBeTrue();
-    await session.Page.DisposeAsync();
+    await session.ReleaseComponents();
     session.Unsaved.IsDirty(form).ShouldBeFalse();
     SecretIsAbsent(session, keyState());
+    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(session.Page);
   }
 
   private static void SetKey(object command, string value) =>
@@ -196,6 +198,8 @@ public class ApiKeyForms_Dirty_Should_
       TPage page = capture.Page ?? throw new InvalidOperationException(typeof(TPage).Name + " did not render.");
       return new KeySession<TPage>(provider, scope, renderer, page);
     }
+
+    public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();
 
     public Task AfterRender() =>
       Renderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(Page));

@@ -1,6 +1,5 @@
 @namespace TimeWarp.Architecture.Features.Admin.Ai
 @inherits BaseComponent
-@implements IAsyncDisposable
 @using TimeWarp.Architecture.Features.AgentChats
 @using TimeWarp.Architecture.Features.Settings
 @using TimeWarp.Identity
@@ -37,7 +36,7 @@
   reconcile that keeps the dirty command only moves Version, so the edit stays marked dirty.
   Task 543: the site API-key field reports dirty while it is non-empty and clean when it is
   cleared or a successful save clears it. Only that boolean is dispatched. The key stays
-  on this page.
+  on this page. DisposeAsync clears the key and then releases the store subscription.
 *@
 
 @code {
@@ -154,18 +153,25 @@
       async dirty => await NoSubUnsavedChangesState.SetFormDirty(ApiKeyFormKey, dirty));
   }
 
-  public async ValueTask DisposeAsync()
+  public override async ValueTask DisposeAsync()
   {
-    if (Disposed)
+    try
     {
-      return;
-    }
+      if (Disposed)
+      {
+        return;
+      }
 
-    Disposed = true;
-    if (ApiKeyReported == true)
+      Disposed = true;
+      if (ApiKeyReported == true)
+      {
+        ApiKeyReported = false;
+        await NoSubUnsavedChangesState.SetFormDirty(ApiKeyFormKey, false);
+      }
+    }
+    finally
     {
-      ApiKeyReported = false;
-      await NoSubUnsavedChangesState.SetFormDirty(ApiKeyFormKey, false);
+      await base.DisposeAsync();
     }
   }
 

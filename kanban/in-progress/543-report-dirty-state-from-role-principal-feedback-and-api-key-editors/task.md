@@ -23,15 +23,15 @@ Wire each remaining editor to dispatch `UnsavedChangesState`'s `SetFormDirty(key
 
 ## Goal (implementer restatement)
 
-The shell already records a dirty bit and asks before leaving. These editors never set that bit, so a navigation still throws away the edit.
+The shell already records a dirty bit and asks before leaving. These editors compare the working copy they already keep with that baseline and dispatch `SetFormDirty` only when the boolean flips. A keystroke that stays on the same side of the line does not dispatch, and nothing dispatches while the render tree is being built. Leaving the page clears the key.
 
-Each editor compares its working copy with the baseline it already keeps and dispatches `SetFormDirty` only when that boolean changes. A keystroke that stays on the same side of the line does not dispatch, and nothing dispatches while the render tree is being built. Leaving the page clears the key.
+Role detail keeps two baselines: permissions last copied from the role, and agent scopes last copied from the role. Principal detail keeps the same split for assigned roles and agent scopes. A successful save recopies the set that was saved. Putting the checkboxes back is clean without a save. The two sets are compared with `HashSet.SetEquals`.
 
-Role detail has two baselines: the permission set last copied from the role, and the agent-scope set last copied from the role. Principal detail has the same split for assigned roles and principal agent scopes. A successful save recopies that one set, so the next comparison is clean. Putting the checkboxes back to the copied set is clean without a save.
-
-The feedback filing form is dirty when kind, title, body, or the email-copy flag differs from the empty draft (complaint, no title, no body, no email copy). Attachment rows live in the store and survive an in-app route change; they do not count. A paste or upload that writes a markdown link into the body dirties the form because the body changed, not because a row exists.
+The feedback filing form is dirty when kind, title, body, or email-copy differs from the empty draft (complaint, no title, no body, no email copy). Attachment rows live in the store and do not count. A markdown link written into the body counts because the body changed. A successful submit restores that empty draft, including kind, so a bug report or feature request does not stay dirty after it lands.
 
 The two API-key fields are dirty while the password field has text, and clean when it is cleared or a successful save clears it. The key string stays on the page. The store receives only the boolean.
+
+Blazor calls `DisposeAsync` and does not also call `Dispose` when a component implements `IAsyncDisposable`. `BaseComponent.DisposeAsync` calls `TimeWarpStateComponent.Dispose`, which drops store subscriptions and cancels the component token. Each editor's `DisposeAsync` calls that hook on every path, including an early return, after it clears its dirty keys. `FormPrefillScope` does the same. A test disposes the component through the renderer and checks that the token source is released.
 
 ## Depends on
 
@@ -61,6 +61,10 @@ The two API-key fields are dirty while the password field has text, and clean wh
 - [x] Jaribu tests for edit, undo, save, and dispose passing
 - [x] `./bin/dev build` and tests passing with 0 warnings
 
+## Review
+
+- Round 1: fix pass addressed M1, M2, M3, and M4. Round 2 is pending.
+
 ## Notes
 
 - Authoritative RFC: `kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md` (approved by Steven 2026-11-29).
@@ -74,20 +78,28 @@ The two API-key fields are dirty while the password field has text, and clean wh
 - Evidence filenames follow the page type (`feedback-list-page.png`, `profile-page.png`, `ai-page.png`, `role-detail-page.png`, `principal-detail-page.png`). A second passkey account (principal `01a22a5a-c88e-7ab9-ad3c-8534f6ddbabd`, display name Member) signed in through playwright-cli for that reshoot. Its temporary Administrator role row was removed afterward.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T02:43:27Z
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T02:56:33Z
+- Review oracle round 1 (2026-11-30): reviewer general (claude, model claude-opus-5-5), effort 3, turn cap 200, session not reported. 2 bugs and 2 nits open (M1 to M4); fix pass requested. Findings: `review/round-1/merged.md`.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 315f4cce-ec36-401a-8908-beaa32af8251, max-turns 200, artifacts general.md, merged.md — 2026-11-30T03:00:46Z
+- Fix pass (implement-fix-2, 2026-11-30): `BaseComponent.DisposeAsync` calls `Dispose` once, and each editor awaits that hook on every path. A successful feedback submit sets kind back to Complaint. Role and principal compare sets with `SetEquals`. The renderer-disposal tests check the cancelled component token. The leave-dialog shot is `evidence/profile-leave-dialog.png`, taken after typing into the personal xAI key on `/Profile` and following the Home breadcrumb.
 
 ## Results
 
-Each remaining editor dispatches `SetFormDirty` from `OnAfterRenderAsync` through `FormDirtyFlip`, and clears its key on dispose. Role and principal each keep two keys. Feedback compares the filing draft with the empty complaint draft and ignores attachment rows. The API-key fields report dirty only while the password field is non-empty. The key string stays on the page command.
+`BaseComponent` implements `IAsyncDisposable`. Blazor calls `DisposeAsync` and does not also call `Dispose`, so the hook calls `TimeWarpStateComponent.Dispose` once and releases store subscriptions. Role, principal, feedback, both API-key pages, and `FormPrefillScope` await that hook on every path, including an early return, after they clear their dirty keys. A successful feedback submit restores the empty complaint draft, including kind. Role and principal use `HashSet.SetEquals` for the baselines. The leave dialog opens after a typed personal xAI key when the Home breadcrumb navigates in-app.
 
 ### How to validate
 
-Smoke: sign in, open `/Feedback`, type a title, and click Home. Expect the leave dialog from task 542. Clear the title so the draft is empty again and click Home. Expect no dialog. On `/Admin/Roles/{id}`, check a permission and leave. Expect the dialog. Put the checkbox back. Expect no dialog. On `/Profile`, paste text into the personal xAI API key field and leave. Expect the dialog. Clear the field. Expect no dialog. The site key on `/Admin/AI` is the same rule when the field is on screen. This deployment shows that section as managed by the host, so the password field is not rendered there.
+Smoke: sign in, open `/Profile`, type into the personal xAI API key field, and click the Home breadcrumb. Expect the leave dialog ("Unsaved changes" / "Leave without saving?"). Choose Stay. Expect to remain on `/Profile` with the field still filled. Clear the field and click Home. Expect no dialog. On `/Feedback`, file a bug report with a title and body. Expect the form to return to Complaint with an empty title and body, and a following Home click to leave without the dialog.
 
-- `./bin/dev build` — passed, 0 warnings, 0 errors (104.1s).
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-detail-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it. Not re-run on the evidence pass; no test file changed.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it. Not re-run on the evidence pass; no test file changed.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it. Not re-run on the evidence pass; no test file changed.
-- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/ai/api-key-form-dirty-tests.cs` — passed, 2 tests. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it. Not re-run on the evidence pass; no test file changed.
-- `ganda repo audit` — passed, 10 passed, 0 failed, 0 warnings. Kanban checks ran against the evidence edit; the rest reused the recorded pass for the unchanged tree.
+- `./bin/dev build` — passed, 0 warnings, 0 errors (60.1s).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-detail-dirty-tests.cs` — passed, 1 test (10.8s). Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` — passed, 1 test (10.2s). Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs` — passed, 2 tests (10.2s). Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/ai/api-key-form-dirty-tests.cs` — passed, 2 tests (10.1s). Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-scope-dirty-tests.cs` — passed, 4 tests (10.2s). Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `ganda repo audit` — passed, 44 passed, 0 failed, 0 warnings.
 
-Evidence: [feedback-list-page.png](evidence/feedback-list-page.png), [profile-page.png](evidence/profile-page.png), [ai-page.png](evidence/ai-page.png), [role-detail-page.png](evidence/role-detail-page.png), [principal-detail-page.png](evidence/principal-detail-page.png). Lines are in [evidence/readme.md](evidence/readme.md).
+Evidence, each line in [evidence/readme.md](evidence/readme.md): the five earlier shots are clean pages. [profile-leave-dialog.png](evidence/profile-leave-dialog.png) is `/Profile` for principal Member after typing into the personal xAI API key, with the leave dialog open.
+
+### Review
+
+Round 1 findings M1–M4 are addressed on this fix pass. Round 2 has not run. Paths: [review-framework.md](review/review-framework.md), [round-1/merged.md](review/round-1/merged.md).

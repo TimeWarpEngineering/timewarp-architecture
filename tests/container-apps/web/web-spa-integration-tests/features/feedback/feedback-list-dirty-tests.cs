@@ -6,8 +6,9 @@
 // Task 543. The suite project is not a standalone Jaribu runfile. The empty draft is
 // complaint, no title, no body, and email copy off. DraftAttachments are store state.
 // An upload that does not change those four fields leaves the form clean. Typing back
-// to the empty draft is an undo. A successful submit clears title, body, and email copy
-// and leaves kind, so a complaint filing is clean again. Dispose clears the key.
+// to the empty draft is an undo. A successful submit restores the empty draft, including
+// kind, so a bug report is clean again. Disposal goes through the renderer, which calls
+// DisposeAsync and not Dispose. That path clears the key and releases the store subscription.
 // Paste registration is presentational JavaScript; the test marks it attached first.
 #endregion
 
@@ -97,7 +98,29 @@ public class FeedbackListPage_Dirty_Should_
     draft.Title = "Again";
     await session.AfterRender();
     session.Unsaved.IsDirty(Form).ShouldBeTrue();
-    await session.Page.DisposeAsync();
+    await session.ReleaseComponents();
+    session.Unsaved.IsDirty(Form).ShouldBeFalse();
+    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(session.Page);
+  }
+
+  public static async Task NonComplaintSubmit_Should_LeaveTheFilingClean()
+  {
+    ScriptedWebServer server = new();
+    await using PageSession session = await PageSession.Open(server);
+    SubmitFeedback.Command draft = session.Draft;
+
+    draft.Kind = FeedbackKind.BugReport;
+    draft.Title = "Broken button";
+    draft.Body = "It does nothing";
+    await session.AfterRender();
+    session.Unsaved.IsDirty(Form).ShouldBeTrue();
+
+    await session.Call("SubmitAsync");
+    draft.Kind.ShouldBe(FeedbackKind.Complaint);
+    draft.Title.ShouldBeNull();
+    draft.Body.ShouldBeNull();
+    draft.EmailCopy.ShouldBeFalse();
+    await session.AfterRender();
     session.Unsaved.IsDirty(Form).ShouldBeFalse();
   }
 
@@ -152,6 +175,8 @@ public class FeedbackListPage_Dirty_Should_
         ?.SetValue(page, true);
       return new PageSession(provider, scope, renderer, page);
     }
+
+    public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();
 
     public Task AfterRender() =>
       Renderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(Page));

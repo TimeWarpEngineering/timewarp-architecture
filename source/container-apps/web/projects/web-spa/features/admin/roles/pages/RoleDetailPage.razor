@@ -2,7 +2,6 @@
 @using TimeWarp.Architecture.Features
 @using TimeWarp.Identity
 @inherits BaseComponent
-@implements IAsyncDisposable
 
 @*
   Purpose: Role detail/edit — name, description, and grouped permission membership for one role.
@@ -24,8 +23,8 @@
   A read-only description is a DefinitionList item when it is not blank. A blank description
   is omitted. The list and the permission editor sit in twe-stack.
   Task 543: each set reports its own dirty bit against the set last copied from the snapshot.
-  OnAfterRenderAsync dispatches SetFormDirty only when that boolean flips. Dispose clears both
-  keys. The comparison is not in the render tree.
+  OnAfterRenderAsync dispatches SetFormDirty only when that boolean flips. DisposeAsync clears
+  both keys and then releases the store subscription. The comparison is not in the render tree.
 *@
 
 @code {
@@ -138,53 +137,42 @@
   {
     PermissionsReported = await FormDirtyFlip.ReportAsync(
       PermissionsReported,
-      PermissionBaselineReady && !SameStrings(PermissionDraft, PermissionBaseline),
+      PermissionBaselineReady && !PermissionBaseline.SetEquals(PermissionDraft),
       Disposed,
       async dirty => await NoSubUnsavedChangesState.SetFormDirty(PermissionFormKey, dirty));
     ScopesReported = await FormDirtyFlip.ReportAsync(
       ScopesReported,
-      ScopeBaselineReady && !SameStrings(ScopeDraft, ScopeBaseline),
+      ScopeBaselineReady && !ScopeBaseline.SetEquals(ScopeDraft),
       Disposed,
       async dirty => await NoSubUnsavedChangesState.SetFormDirty(ScopeFormKey, dirty));
   }
 
-  public async ValueTask DisposeAsync()
+  public override async ValueTask DisposeAsync()
   {
-    if (Disposed)
+    try
     {
-      return;
-    }
-
-    Disposed = true;
-    if (PermissionsReported == true)
-    {
-      PermissionsReported = false;
-      await NoSubUnsavedChangesState.SetFormDirty(PermissionFormKey, false);
-    }
-
-    if (ScopesReported == true)
-    {
-      ScopesReported = false;
-      await NoSubUnsavedChangesState.SetFormDirty(ScopeFormKey, false);
-    }
-  }
-
-  private static bool SameStrings(IReadOnlySet<string> left, IReadOnlySet<string> right)
-  {
-    if (left.Count != right.Count)
-    {
-      return false;
-    }
-
-    foreach (string value in left)
-    {
-      if (!right.Contains(value))
+      if (Disposed)
       {
-        return false;
+        return;
+      }
+
+      Disposed = true;
+      if (PermissionsReported == true)
+      {
+        PermissionsReported = false;
+        await NoSubUnsavedChangesState.SetFormDirty(PermissionFormKey, false);
+      }
+
+      if (ScopesReported == true)
+      {
+        ScopesReported = false;
+        await NoSubUnsavedChangesState.SetFormDirty(ScopeFormKey, false);
       }
     }
-
-    return true;
+    finally
+    {
+      await base.DisposeAsync();
+    }
   }
 
   private async Task OnSave()
