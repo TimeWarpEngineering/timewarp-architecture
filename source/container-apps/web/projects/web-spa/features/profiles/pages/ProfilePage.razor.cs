@@ -12,7 +12,8 @@
 // render. That copy sets WorkingCopyReady, which is FormPrefillScope's Ready, so a draft
 // that arrives during the fetch is not applied onto the empty command and is not cleared. Save dispatches the command and copies again so
 // the form matches the stored response. Layout is FormSection (Profile + Preferences)
-// with FormField full-width controls and FormActions.
+// with FormField full-width controls and FormActions. The personal xAI key field reports
+// dirty while it holds text (task 543). The value stays on the page.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles;

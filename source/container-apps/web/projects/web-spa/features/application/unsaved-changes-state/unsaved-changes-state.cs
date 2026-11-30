@@ -6,7 +6,10 @@
 // Task 542, RFC 541 decision 1A. One map of form key to dirty. AnyDirty is true when any key
 // is present. Editors dispatch SetFormDirty only on a flip; this state still ignores a write
 // that does not change the bit. Keys are FormSuggestionState.KeyFor(typeof(TSubmit)) for
-// forms inside FormPrefillScope. Dispose of that scope removes its key.
+// forms inside FormPrefillScope, and the same KeyFor of the submit action for the editors
+// that are not in a scope (role permissions, role agent scopes, principal roles, principal
+// agent scopes, feedback filing, and the two API-key fields). Dispose of the editor removes
+// its key. The API-key value is never a property of this state.
 // The leave question is a flag, not IConfirmationService (decision 4C). OpenLeavePrompt sets
 // it, AnswerLeavePrompt or CancelLeavePrompt clears it, and the shell dialog unmounts with
 // the flag so a cancelled navigation cannot leave a second box up (B3). The waiting task

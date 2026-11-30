@@ -14,6 +14,9 @@
 // built from the page set. A failed write does not copy again.
 // The name and description form is RoleEditForm when the caller can manage the role.
 // A read-only caller sees the description as one DefinitionList item when it is not blank.
+// Task 543: permission and agent-scope drafts each report a dirty bit against the set copied
+// on load and after that set's successful save. DisposeAsync clears both keys and then
+// releases the store subscription.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles;

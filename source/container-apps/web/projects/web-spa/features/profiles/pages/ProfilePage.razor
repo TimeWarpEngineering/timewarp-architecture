@@ -25,6 +25,9 @@
   The xAI key section is a second form after the profile form. It renders only when
   UserXaiApiKeyState.Visible is true (site mode is not Off). The draft key is page-local,
   a password field, and is cleared after a successful save. State never stores it.
+  Task 543: the field reports dirty while it is non-empty and clean when it is cleared or a
+  successful save clears it. Only that boolean is dispatched. DisposeAsync clears the key
+  and then releases the store subscription.
 *@
 
 @code {
@@ -40,6 +43,12 @@
   private static readonly SetUserXaiApiKey.Validator KeyValidator = new();
 
   private SetUserXaiApiKey.Command KeyCommand { get; } = new();
+
+  private static readonly string ApiKeyFormKey =
+    FormSuggestionState.KeyFor(typeof(UserXaiApiKeyState.SetUserXaiApiKeyActionSet.Action));
+
+  private bool? ApiKeyReported;
+  private bool Disposed;
 
   private bool IsBusy => ActionTrackingState.IsActive;
 
@@ -72,6 +81,48 @@
     await ProfileState.FetchProfileData();
     await NoSubUserXaiApiKeyState.FetchUserXaiApiKeyStatus();
     CopyCommandFromProfile();
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (!RendererInfo.IsInteractive)
+    {
+      return;
+    }
+
+    await ReportApiKeyDirtyAsync();
+  }
+
+  private async Task ReportApiKeyDirtyAsync()
+  {
+    ApiKeyReported = await FormDirtyFlip.ReportAsync(
+      ApiKeyReported,
+      !string.IsNullOrEmpty(KeyCommand.ApiKey),
+      Disposed,
+      async dirty => await NoSubUnsavedChangesState.SetFormDirty(ApiKeyFormKey, dirty));
+  }
+
+  public override async ValueTask DisposeAsync()
+  {
+    try
+    {
+      if (Disposed)
+      {
+        return;
+      }
+
+      Disposed = true;
+      if (ApiKeyReported == true)
+      {
+        ApiKeyReported = false;
+        await NoSubUnsavedChangesState.SetFormDirty(ApiKeyFormKey, false);
+      }
+    }
+    finally
+    {
+      await base.DisposeAsync();
+    }
   }
 
   private void CopyCommandFromProfile()

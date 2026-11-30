@@ -9,7 +9,9 @@
 // model reference: the renderer cancels display updates, so a StateHasChanged does not
 // deliver the new parameter. A new command reference is a model replacement. Typing back
 // to the snapshotted JSON is an undo. An agent draft is applied by the scope itself and
-// must leave the bit dirty. The suite project is not a standalone Jaribu runfile.
+// must leave the bit dirty. Disposal goes through the renderer. A dirty scope clears its
+// key. A scope that never reported dirty still releases the store subscription. The suite
+// project is not a standalone Jaribu runfile.
 #endregion
 
 namespace FormPrefillScope_;
@@ -89,9 +91,26 @@ public class ReportDirty_Should_
     await RenderAfter(scope);
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
 
-    await scope.DisposeAsync();
+    await fixture.ReleaseComponents();
 
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
+    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(scope);
+  }
+
+  public static async Task CleanDispose_Should_ReleaseTheStoreSubscription()
+  {
+    await using Fixture fixture = new();
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = await fixture.Render
+    (
+      new CreateRole.Command { Name = "Ada", Description = "Keeper" }
+    );
+    await RenderAfter(scope);
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
+
+    await fixture.ReleaseComponents();
+
+    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
+    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(scope);
   }
 
   private static Task RenderAfter(ComponentBase scope) =>
@@ -127,6 +146,8 @@ public class ReportDirty_Should_
     }
 
     public IStore Store { get; }
+
+    public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();
 
     public async Task<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Render(CreateRole.Command model)
     {
