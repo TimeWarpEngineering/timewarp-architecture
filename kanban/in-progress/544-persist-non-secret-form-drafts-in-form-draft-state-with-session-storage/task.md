@@ -98,6 +98,8 @@ Add a dedicated, non-contract `FormDraftState` in `web-spa` that keeps non-secre
 
 ## Results
 
+Added `FormDraftState` with `[PersistentState(PersistentStateMethod.SessionStorage)]`, wove `PersistentStatePostProcessor` into `mediator-behaviors.cs`, and pointed `TimeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver` at `StateJsonContext`. Wired debounced non-secret draft persistence, pre-prompt flush, principal- and baseline-checked restore, and overlapping after-render handling (`DraftRenderPass`) across `FormPrefillScope`, `RoleDetailPage`, `PrincipalDetailPage`, and `FeedbackListPage`; sign-out awaits `ClearDrafts` before `SignOutJsModule.SignOutAsync`, secret API-key forms are excluded, and `skills/tw-blazor/SKILL.md` notes the non-contract draft state rule.
+
 ### How to validate
 
 Smoke: Sign in on this branch, change the profile display name, reload the tab, and do the same for an Administrator permission (`developer.access`), a principal role, and a feedback title.
