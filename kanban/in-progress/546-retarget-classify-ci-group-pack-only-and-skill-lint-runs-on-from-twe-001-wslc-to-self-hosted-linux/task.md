@@ -66,6 +66,7 @@ required
 - Created: 1666038 (2026-11-30)
 - Filed by Msingi, weekly runner-label check (2026-11-30)
 - 2026-11-30 implementer: retargeted the four `runs-on` label lists in `.github/workflows/workflow.yml` to `["self-hosted", "linux"]`. Header and integration comments now name `linux` as the target and keep the wslc image (no Docker socket) as the reason integration and template-smoke stay hosted. `setup-ci` and `green-key.cs` still say `wslc` where they describe that image's cache volume and dpkg status hash, not the runs-on labels.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T10:28:25Z
 
 ## Results
 
