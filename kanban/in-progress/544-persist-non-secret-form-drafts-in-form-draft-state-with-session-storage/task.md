@@ -79,6 +79,7 @@ Add a dedicated, non-contract `FormDraftState` in `web-spa` that keeps non-secre
 - Task 543 is already on this branch. Role detail, principal detail, and feedback filing save non-secret drafts through the same session. The attribute is `TimeWarp.Features.Persistence.PersistentStateAttribute` (Plus aliases that type). Sign-out awaits `ClearDrafts` before the browser POST; `AllowActionSend` is on that handler because a post-pipeline notification would run after the POST drops the circuit. The only `tw-blazor` skill in this worktree is `skills/tw-blazor/SKILL.md`.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T06:16:33Z
 - Evidence send-back: captured the role detail, principal detail, and home shell on the master AppHost already bound to https://localhost:63610. A new passkey (display name Member) was granted Administrator only for those shots; that role row was deleted afterward. The account remains, with no stored role. This pass did not edit production code.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T06:28:37Z
 
 ## Results
 
