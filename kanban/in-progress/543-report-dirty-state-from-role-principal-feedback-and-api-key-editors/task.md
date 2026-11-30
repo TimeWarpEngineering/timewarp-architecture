@@ -21,19 +21,31 @@ Wire each remaining editor to dispatch `UnsavedChangesState`'s `SetFormDirty(key
    - Report dirty when the password/API-key field is non-empty, and clean when cleared or after a successful save clears it.
    - **Never** write the secret API key value into `UnsavedChangesState`, any other store state, or browser storage — only the boolean dirty bit is reported.
 
+## Goal (implementer restatement)
+
+The shell already records a dirty bit and asks before leaving. These editors never set that bit, so a navigation still throws away the edit.
+
+Each editor compares its working copy with the baseline it already keeps and dispatches `SetFormDirty` only when that boolean changes. A keystroke that stays on the same side of the line does not dispatch, and nothing dispatches while the render tree is being built. Leaving the page clears the key.
+
+Role detail has two baselines: the permission set last copied from the role, and the agent-scope set last copied from the role. Principal detail has the same split for assigned roles and principal agent scopes. A successful save recopies that one set, so the next comparison is clean. Putting the checkboxes back to the copied set is clean without a save.
+
+The feedback filing form is dirty when kind, title, body, or the email-copy flag differs from the empty draft (complaint, no title, no body, no email copy). Attachment rows live in the store and survive an in-app route change; they do not count. A paste or upload that writes a markdown link into the body dirties the form because the body changed, not because a row exists.
+
+The two API-key fields are dirty while the password field has text, and clean when it is cleared or a successful save clears it. The key string stays on the page. The store receives only the boolean.
+
 ## Depends on
 
 - 542
 
 ## Requirements
 
-- [ ] `RoleDetailPage` dispatches `SetFormDirty` on flips for role permissions and role agent scopes (two keys) and clears both keys on dispose.
-- [ ] `PrincipalDetailPage` dispatches `SetFormDirty` on flips for principal roles and principal agent scopes (two keys) and clears both keys on dispose.
-- [ ] `FeedbackListPage` dispatches `SetFormDirty` on flips for the filing draft (kind, title, body, email-copy) and clears its key on dispose.
-- [ ] `XaiApiKeyForm` and `UserXaiApiKeyForm` dispatch `SetFormDirty` when the API-key input is non-empty and report clean when empty or after a successful save, clearing on dispose; the key string itself stays strictly page-local.
-- [ ] Dispatch only on boolean transitions (never per keystroke and never from `BuildRenderTree`).
-- [ ] Add Jaribu unit/component tests asserting `UnsavedChangesState` dirty-bit transitions after edit, undo back to baseline, successful save, and component dispose for each editor family (without dispatching navigation).
-- [ ] Run `./bin/dev build` and affected test suites (0 warnings, 0 errors).
+- [x] `RoleDetailPage` dispatches `SetFormDirty` on flips for role permissions and role agent scopes (two keys) and clears both keys on dispose.
+- [x] `PrincipalDetailPage` dispatches `SetFormDirty` on flips for principal roles and principal agent scopes (two keys) and clears both keys on dispose.
+- [x] `FeedbackListPage` dispatches `SetFormDirty` on flips for the filing draft (kind, title, body, email-copy) and clears its key on dispose.
+- [x] `XaiApiKeyForm` and `UserXaiApiKeyForm` dispatch `SetFormDirty` when the API-key input is non-empty and report clean when empty or after a successful save, clearing on dispose; the key string itself stays strictly page-local.
+- [x] Dispatch only on boolean transitions (never per keystroke and never from `BuildRenderTree`).
+- [x] Add Jaribu unit/component tests asserting `UnsavedChangesState` dirty-bit transitions after edit, undo back to baseline, successful save, and component dispose for each editor family (without dispatching navigation).
+- [x] Run `./bin/dev build` and affected test suites (0 warnings, 0 errors).
 
 ## Out of scope
 
@@ -42,12 +54,12 @@ Wire each remaining editor to dispatch `UnsavedChangesState`'s `SetFormDirty(key
 
 ## Checklist
 
-- [ ] `RoleDetailPage` permissions + agent scopes report dirty/clean and clear on dispose
-- [ ] `PrincipalDetailPage` roles + agent scopes report dirty/clean and clear on dispose
-- [ ] `FeedbackListPage` filing draft reports dirty/clean and clears on dispose
-- [ ] `XaiApiKeyForm` and `UserXaiApiKeyForm` report dirty/clean without storing secrets
-- [ ] Jaribu tests for edit, undo, save, and dispose passing
-- [ ] `./bin/dev build` and tests passing with 0 warnings
+- [x] `RoleDetailPage` permissions + agent scopes report dirty/clean and clear on dispose
+- [x] `PrincipalDetailPage` roles + agent scopes report dirty/clean and clear on dispose
+- [x] `FeedbackListPage` filing draft reports dirty/clean and clears on dispose
+- [x] `XaiApiKeyForm` and `UserXaiApiKeyForm` report dirty/clean without storing secrets
+- [x] Jaribu tests for edit, undo, save, and dispose passing
+- [x] `./bin/dev build` and tests passing with 0 warnings
 
 ## Notes
 
@@ -57,3 +69,22 @@ Wire each remaining editor to dispatch `UnsavedChangesState`'s `SetFormDirty(key
 ## Session
 
 - Filed from approved RFC task 541 (2026-11-29).
+- The dirty-bit tests read `IStore.GetState` at each assertion. TimeWarp.State hands back a clone, so a state object captured when the page opened never sees a later flip.
+- Browser shots used the already-running master `dev run` on the fixed ingress ports. This task does not change the editors' markup. A passkey account (principal `01a22a4f-6f01-75e1-9752-d6e5a7b55f13`, display name Member) was created on that local database so the pages would render. An Administrator role row added for those shots was removed afterward.
+
+## Results
+
+Each remaining editor dispatches `SetFormDirty` from `OnAfterRenderAsync` through `FormDirtyFlip`, and clears its key on dispose. Role and principal each keep two keys. Feedback compares the filing draft with the empty complaint draft and ignores attachment rows. The API-key fields report dirty only while the password field is non-empty. The key string stays on the page command.
+
+### How to validate
+
+Smoke: sign in, open `/Feedback`, type a title, and click Home. Expect the leave dialog from task 542. Clear the title so the draft is empty again and click Home. Expect no dialog. On `/Admin/Roles/{id}`, check a permission and leave. Expect the dialog. Put the checkbox back. Expect no dialog. On `/Profile`, paste text into the personal xAI API key field and leave. Expect the dialog. Clear the field. Expect no dialog. The site key on `/Admin/AI` is the same rule when the field is on screen. This deployment shows that section as managed by the host, so the password field is not rendered there.
+
+- `./bin/dev build` — passed, 0 warnings, 0 errors (79.4s).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/roles/role-detail-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/principals/principal-detail-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs` — passed, 1 test. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/ai/api-key-form-dirty-tests.cs` — passed, 2 tests. Not a standalone Jaribu runfile (no `#if !JARIBU_MULTI`); CI runs it.
+- `ganda repo audit` — passed, 44 passed, 0 failed, 0 warnings. The first run warned `vscode-window-icon` (missing git-ignored `.vscode/settings.json`). `ganda repo audit --fix` wrote that file and the rerun was clean. Nothing tracked changed for it.
+
+Evidence: [feedback.png](evidence/feedback.png), [profile.png](evidence/profile.png), [admin-ai.png](evidence/admin-ai.png), [admin-roles-detail.png](evidence/admin-roles-detail.png), [admin-principals-detail.png](evidence/admin-principals-detail.png). Lines are in [evidence/readme.md](evidence/readme.md).

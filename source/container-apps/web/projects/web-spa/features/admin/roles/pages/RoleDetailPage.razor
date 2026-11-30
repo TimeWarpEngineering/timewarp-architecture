@@ -2,6 +2,7 @@
 @using TimeWarp.Architecture.Features
 @using TimeWarp.Identity
 @inherits BaseComponent
+@implements IAsyncDisposable
 
 @*
   Purpose: Role detail/edit — name, description, and grouped permission membership for one role.
@@ -22,6 +23,9 @@
   No per-page Back button. Document title comes from TimeWarpPage Title via TwPageTitle.
   A read-only description is a DefinitionList item when it is not blank. A blank description
   is omitted. The list and the permission editor sit in twe-stack.
+  Task 543: each set reports its own dirty bit against the set last copied from the snapshot.
+  OnAfterRenderAsync dispatches SetFormDirty only when that boolean flips. Dispose clears both
+  keys. The comparison is not in the render tree.
 *@
 
 @code {
@@ -31,8 +35,21 @@
   private bool CanManage { get; set; }
   private bool ManageChecked { get; set; }
   private Guid RequestedId { get; set; }
+  private static readonly string PermissionFormKey =
+    FormSuggestionState.KeyFor(typeof(RoleState.SetRolePermissionsActionSet.Action));
+
+  private static readonly string ScopeFormKey =
+    FormSuggestionState.KeyFor(typeof(RoleState.SetRoleAgentScopesActionSet.Action));
+
   private IReadOnlySet<string> PermissionDraft { get; set; } = new HashSet<string>(StringComparer.Ordinal);
   private IReadOnlySet<string> ScopeDraft { get; set; } = new HashSet<string>(StringComparer.Ordinal);
+  private HashSet<string> PermissionBaseline { get; set; } = new(StringComparer.Ordinal);
+  private HashSet<string> ScopeBaseline { get; set; } = new(StringComparer.Ordinal);
+  private bool PermissionBaselineReady;
+  private bool ScopeBaselineReady;
+  private bool? PermissionsReported;
+  private bool? ScopesReported;
+  private bool Disposed;
 
   private IReadOnlySet<string> LockedPermissions =>
     RoleMembershipTrees.LockedPermissions(RoleId, PermissionDraft);
@@ -90,6 +107,8 @@
     }
 
     PermissionDraft = new HashSet<string>(role.Permissions, StringComparer.Ordinal);
+    PermissionBaseline = new HashSet<string>(role.Permissions, StringComparer.Ordinal);
+    PermissionBaselineReady = true;
   }
 
   private void CopyScopesFromSnapshot()
@@ -100,6 +119,72 @@
     }
 
     ScopeDraft = new HashSet<string>(role.AgentScopes, StringComparer.Ordinal);
+    ScopeBaseline = new HashSet<string>(role.AgentScopes, StringComparer.Ordinal);
+    ScopeBaselineReady = true;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (!RendererInfo.IsInteractive)
+    {
+      return;
+    }
+
+    await ReportMembershipDirtyAsync();
+  }
+
+  private async Task ReportMembershipDirtyAsync()
+  {
+    PermissionsReported = await FormDirtyFlip.ReportAsync(
+      PermissionsReported,
+      PermissionBaselineReady && !SameStrings(PermissionDraft, PermissionBaseline),
+      Disposed,
+      async dirty => await NoSubUnsavedChangesState.SetFormDirty(PermissionFormKey, dirty));
+    ScopesReported = await FormDirtyFlip.ReportAsync(
+      ScopesReported,
+      ScopeBaselineReady && !SameStrings(ScopeDraft, ScopeBaseline),
+      Disposed,
+      async dirty => await NoSubUnsavedChangesState.SetFormDirty(ScopeFormKey, dirty));
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (Disposed)
+    {
+      return;
+    }
+
+    Disposed = true;
+    if (PermissionsReported == true)
+    {
+      PermissionsReported = false;
+      await NoSubUnsavedChangesState.SetFormDirty(PermissionFormKey, false);
+    }
+
+    if (ScopesReported == true)
+    {
+      ScopesReported = false;
+      await NoSubUnsavedChangesState.SetFormDirty(ScopeFormKey, false);
+    }
+  }
+
+  private static bool SameStrings(IReadOnlySet<string> left, IReadOnlySet<string> right)
+  {
+    if (left.Count != right.Count)
+    {
+      return false;
+    }
+
+    foreach (string value in left)
+    {
+      if (!right.Contains(value))
+      {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   private async Task OnSave()

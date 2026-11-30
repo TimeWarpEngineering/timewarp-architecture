@@ -19,6 +19,9 @@
 // OnInputFileChange hands the native change event to OnFilesAsync, which skips FluentInputFile's
 // own reading; Mode is Buffer only so the component never tries a temporary folder. aria-label and
 // data-qa pass through to the hidden input, so tests still call setInputFiles on FeedbackFile.
+// Task 543: the filing draft (kind, title, body, email copy) reports dirty against the empty
+// draft. Attachment rows are store state and do not count. A markdown link written into the
+// body does, because the body changed. Dispose clears the key.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;

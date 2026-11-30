@@ -2,14 +2,28 @@
 @using TimeWarp.Architecture.Features
 @using TimeWarp.Identity
 @inherits BaseComponent
+@implements IAsyncDisposable
 
 @code {
   public static string Title => "Principal";
   public static Icon? NavIcon => new Icons.Regular.Size20.Person();
 
+  private static readonly string RoleFormKey =
+    FormSuggestionState.KeyFor(typeof(PrincipalState.SetPrincipalRolesActionSet.Action));
+
+  private static readonly string ScopeFormKey =
+    FormSuggestionState.KeyFor(typeof(PrincipalState.SetPrincipalAgentScopesActionSet.Action));
+
   private Guid RequestedId;
   private HashSet<Guid> RoleDraft { get; set; } = [];
   private HashSet<string> ScopeDraft { get; set; } = new(StringComparer.Ordinal);
+  private HashSet<Guid> RoleBaseline { get; set; } = [];
+  private HashSet<string> ScopeBaseline { get; set; } = new(StringComparer.Ordinal);
+  private bool RoleBaselineReady;
+  private bool ScopeBaselineReady;
+  private bool? RolesReported;
+  private bool? ScopesReported;
+  private bool Disposed;
 
   protected override async Task OnParametersSetAsync()
   {
@@ -42,6 +56,8 @@
     }
 
     RoleDraft = [.. current.RoleIds];
+    RoleBaseline = [.. current.RoleIds];
+    RoleBaselineReady = true;
   }
 
   private void CopyScopeDraft()
@@ -52,6 +68,72 @@
     }
 
     ScopeDraft = new HashSet<string>(current.AgentScopeGrants, StringComparer.Ordinal);
+    ScopeBaseline = new HashSet<string>(current.AgentScopeGrants, StringComparer.Ordinal);
+    ScopeBaselineReady = true;
+  }
+
+  protected override async Task OnAfterRenderAsync(bool firstRender)
+  {
+    await base.OnAfterRenderAsync(firstRender);
+    if (!RendererInfo.IsInteractive)
+    {
+      return;
+    }
+
+    await ReportDraftDirtyAsync();
+  }
+
+  private async Task ReportDraftDirtyAsync()
+  {
+    RolesReported = await FormDirtyFlip.ReportAsync(
+      RolesReported,
+      RoleBaselineReady && !RoleDraft.SetEquals(RoleBaseline),
+      Disposed,
+      async dirty => await NoSubUnsavedChangesState.SetFormDirty(RoleFormKey, dirty));
+    ScopesReported = await FormDirtyFlip.ReportAsync(
+      ScopesReported,
+      ScopeBaselineReady && !SameStrings(ScopeDraft, ScopeBaseline),
+      Disposed,
+      async dirty => await NoSubUnsavedChangesState.SetFormDirty(ScopeFormKey, dirty));
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (Disposed)
+    {
+      return;
+    }
+
+    Disposed = true;
+    if (RolesReported == true)
+    {
+      RolesReported = false;
+      await NoSubUnsavedChangesState.SetFormDirty(RoleFormKey, false);
+    }
+
+    if (ScopesReported == true)
+    {
+      ScopesReported = false;
+      await NoSubUnsavedChangesState.SetFormDirty(ScopeFormKey, false);
+    }
+  }
+
+  private static bool SameStrings(IReadOnlySet<string> left, IReadOnlySet<string> right)
+  {
+    if (left.Count != right.Count)
+    {
+      return false;
+    }
+
+    foreach (string value in left)
+    {
+      if (!right.Contains(value))
+      {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   private void OnRoleSelected(Guid roleId, bool selected)

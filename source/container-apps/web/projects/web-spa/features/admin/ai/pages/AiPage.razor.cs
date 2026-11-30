@@ -7,7 +7,8 @@
 // settings.write, same gate as the key endpoints and Admin → Authentication. The menu lists it
 // under Admin. The agent may run UpdateAssistantName and UpdateXaiByokMode here. Both live on
 // site settings, so the page takes a cross-slice reference on SiteSettingsState. The set and
-// clear key actions stay off the agent: those move a secret.
+// clear key actions stay off the agent: those move a secret. The key field reports dirty
+// while it holds text (task 543). The value is not written onto UnsavedChangesState.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Ai;

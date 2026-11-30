@@ -23,6 +23,9 @@
   private bool NotedBody;
   private bool NotedComposer;
 
+  private bool? FilingReported;
+  private bool Disposed;
+
   private bool IsBusy => ActionTrackingState.IsActive;
 
   // Task 303-001: Feedback is a route, so "the page behind it" is the latest capture taken on the
@@ -52,11 +55,16 @@
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
-    if (!RendererInfo.IsInteractive)
+    if (!RendererInfo.IsInteractive || Disposed)
     {
       return;
     }
 
+    FilingReported = await FormDirtyFlip.ReportAsync(
+      FilingReported,
+      FeedbackFilingDirty.IsDirty(Draft),
+      Disposed,
+      async dirty => await NoSubUnsavedChangesState.SetFormDirty(FeedbackFilingDirty.FormKey, dirty));
     await NoteComposerAsync();
     if (PasteAttached)
     {
@@ -99,6 +107,25 @@
   [DirectComponentSideEffect("The details box paste listener is presentational JavaScript bound to this component's lifetime. The upload itself is the UploadFeedbackAttachment action.")]
   public async ValueTask DisposeAsync()
   {
+    if (Disposed)
+    {
+      return;
+    }
+
+    Disposed = true;
+    if (FilingReported == true)
+    {
+      FilingReported = false;
+      try
+      {
+        await NoSubUnsavedChangesState.SetFormDirty(FeedbackFilingDirty.FormKey, false);
+      }
+      catch (ObjectDisposedException)
+      {
+        // The circuit closed with the page.
+      }
+    }
+
     if (RendererInfo.IsInteractive)
     {
       try

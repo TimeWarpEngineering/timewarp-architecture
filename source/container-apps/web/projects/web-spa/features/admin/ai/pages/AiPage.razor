@@ -1,5 +1,6 @@
 @namespace TimeWarp.Architecture.Features.Admin.Ai
 @inherits BaseComponent
+@implements IAsyncDisposable
 @using TimeWarp.Architecture.Features.AgentChats
 @using TimeWarp.Architecture.Features.Settings
 @using TimeWarp.Identity
@@ -34,6 +35,9 @@
   action, so Prefill.SiteSettings.UpdateAssistantName and Prefill.SiteSettings.UpdateXaiByokMode
   draft AssistantName or XaiByokMode (never Version) and the field shows the Agent badge. A
   reconcile that keeps the dirty command only moves Version, so the edit stays marked dirty.
+  Task 543: the site API-key field reports dirty while it is non-empty and clean when it is
+  cleared or a successful save clears it. Only that boolean is dispatched. The key stays
+  on this page.
 *@
 
 @code {
@@ -56,6 +60,12 @@
   ];
 
   private SetXaiApiKey.Command Command { get; } = new();
+
+  private static readonly string ApiKeyFormKey =
+    FormSuggestionState.KeyFor(typeof(XaiApiKeyState.SetXaiApiKeyActionSet.Action));
+
+  private bool? ApiKeyReported;
+  private bool Disposed;
 
   private UpdateAssistantName.Command AssistantCommand { get; set; } = new();
 
@@ -127,6 +137,35 @@
     {
       await LoadAsync(refreshSiteSettings: !SiteSettingsState.HasSnapshot);
       await InvokeAsync(StateHasChanged);
+    }
+
+    if (RendererInfo.IsInteractive)
+    {
+      await ReportApiKeyDirtyAsync();
+    }
+  }
+
+  private async Task ReportApiKeyDirtyAsync()
+  {
+    ApiKeyReported = await FormDirtyFlip.ReportAsync(
+      ApiKeyReported,
+      !string.IsNullOrEmpty(Command.ApiKey),
+      Disposed,
+      async dirty => await NoSubUnsavedChangesState.SetFormDirty(ApiKeyFormKey, dirty));
+  }
+
+  public async ValueTask DisposeAsync()
+  {
+    if (Disposed)
+    {
+      return;
+    }
+
+    Disposed = true;
+    if (ApiKeyReported == true)
+    {
+      ApiKeyReported = false;
+      await NoSubUnsavedChangesState.SetFormDirty(ApiKeyFormKey, false);
     }
   }
 

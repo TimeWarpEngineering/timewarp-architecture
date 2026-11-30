@@ -11,6 +11,8 @@
 // Status and profile facts are a DefinitionList. The value can be text or a code element.
 // Display name and email hooks sit on a span inside the value, so the hook text is the value.
 // A blank term would be omitted; these terms are fixed words.
+// Task 543: the role set and the agent-scope set each report a dirty bit against the set
+// copied on open and after that set's successful save. Dispose clears both keys.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
