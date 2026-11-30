@@ -68,6 +68,7 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 - Round 1: findings M1–M4 addressed in the fix pass. Host runs round 2.
 - Round 2: Done
 - Round 3: Done
+- Round 4: Done
 ## Notes
 
 - Authoritative RFC: `kanban/done/541-rfc-unsaved-changes-guard-and-form-drafts-with-time-warp-state/rfc/rfc.md` (approved by Steven 2026-11-29).
@@ -95,6 +96,8 @@ Build the `TimeWarp.State`-native unsaved-changes guard for `web-spa` and wire `
 - CI fix: the in-proc sign-out host now registers `NavigationPromptGate`, so the handler activates and the profile clear commits. Both sign-out classes passed.
 - CI red on PR #726 (run 46304754519, job `ci (integration)` 141477843234; `ci (fast)`, `ci (publish)`, and `template-smoke` all passed): `web-spa-integration-tests` failed 1 test: `SignOutState_.SignOut_Should_.ClearFourStates_And_SubmitBrowserSignOut` (`tests/container-apps/web/web-spa-integration-tests/features/profiles/sign-out-state-tests.cs:52` -> `AssertCleared:126`) with `ShouldAssertException: store.GetState<ProfileState>().Profile should be null but was TimeWarp.Architecture.Features.Profiles.GetProfile+Response`. Fix `profile-state.sign-out.cs` (likely the M3 awaited clear of `UnsavedChangesState` / lock before resetting `ProfileState` under `StateTransactionBehavior`), verify BOTH `sign-out-state-tests.cs` and `profile-sign-out-dirty-tests.cs` pass via `./bin/dev test --project web-spa-integration-tests --filter-class SignOut`, and keep all existing `## Results` evidence links intact.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T01:46:02Z
+- Review oracle round 4 (2026-11-30): reviewer general (claude, model claude-opus-5-5), effort 3, roster general, turn cap 200. Reviewed the CI fix c6ab396a1 and audit d8d66ac60. No new findings, and M1–M5 stay fixed. Disposition clean after 4 rounds. No gates re-run, no targeted command. Five evidence shots viewed.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session c9765cb6-d097-4a0f-8023-fa7b04824077, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-11-30T01:48:11Z
 
 ## Results
 
@@ -107,9 +110,11 @@ CI fix: `SignOutSpa` did not register `NavigationPromptGate`. Sign-out's handler
 - Round 2 (effort 3, roster: general): M1–M4 re-checked against fa0210f7d, the recorded gates, and the re-shot evidence. All fixed, no new findings.
 - Paths: `review/round-2/general.md`, `review/round-2/merged.md`.
 - Round 3 (effort 3, roster: general, turn cap 200): the delta since round 2 was kitchen-only. A second read of the product diff found no new defect. M5 (nit): the fix pass had dropped the pre-fix scope and role test runs from `### How to validate`. This review fixed it in the kitchen by restoring those runs, labelled with c0a96882a. No gate re-run, no targeted command. Five evidence shots viewed.
+- Paths: `review/round-3/general.md`, `review/round-3/merged.md`.
+- Round 4 (effort 3, roster: general, turn cap 200): reviewed the CI fix c6ab396a1, which registers `NavigationPromptGate` on the in-proc `SignOutSpa` host the same way `program.cs` and `StaticRenderHost` do. No assertion changed and the handler is unchanged, so the check is not weakened. Both test files that send sign-out now resolve the gate. Also reviewed audit d8d66ac60, the `Directory.Packages.props` pin refresh, which matches master. On this branch alone the platform pins (2.0.0-beta.34) are ahead of `<Version>` 2.0.0-beta.33, and the master merge makes them agree. No new findings. M1–M5 stay fixed. No gate re-run and no targeted command. Five evidence shots viewed.
 - Final counts: bug 0 open / 2 fixed / 0 wontfix; suggestion 0 / 1 / 0; nit 0 / 2 / 0.
-- Disposition: **clean** (3 rounds). Accepted design trade-off, not a wontfix: sign-out discards unsaved edits without asking, the same way it drops agent drafts.
-- Paths: `review/round-3/general.md`, `review/round-3/merged.md` (last merged), `review/disposition.md`.
+- Disposition: **clean** (4 rounds). Accepted design trade-off, not a wontfix: sign-out discards unsaved edits without asking, the same way it drops agent drafts.
+- Paths: `review/round-4/general.md`, `review/round-4/merged.md` (last merged), `review/disposition.md`.
 
 ### How to validate
 
