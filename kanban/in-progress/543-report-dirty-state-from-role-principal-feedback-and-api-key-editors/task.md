@@ -73,6 +73,7 @@ The two API-key fields are dirty while the password field has text, and clean wh
 - Browser shots used the already-running master `dev run` on the fixed ingress ports. This task does not change the editors' markup. A passkey account (principal `01a22a4f-6f01-75e1-9752-d6e5a7b55f13`, display name Member) was created on that local database so the pages would render. An Administrator role row added for those shots was removed afterward.
 - Evidence filenames follow the page type (`feedback-list-page.png`, `profile-page.png`, `ai-page.png`, `role-detail-page.png`, `principal-detail-page.png`). A second passkey account (principal `01a22a5a-c88e-7ab9-ad3c-8534f6ddbabd`, display name Member) signed in through playwright-cli for that reshoot. Its temporary Administrator role row was removed afterward.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T02:43:27Z
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-11-30T02:56:33Z
 
 ## Results
 
