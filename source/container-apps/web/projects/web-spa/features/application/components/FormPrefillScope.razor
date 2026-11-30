@@ -37,6 +37,13 @@
   restores a session draft whose principal and baseline JSON still match, without moving
   the baseline, so the next dirty report stays dirty. A moved baseline drops the draft.
   Each later snapshot is noted for a paused save. A host without the session does neither.
+  The session key is the submit type. RecordKey, when set, suffixes that key with the
+  record id, so two records of one form keep two drafts. Unset means one draft for the
+  submit type (a profile, a create form). The dirty bit stays the submit type: one of
+  these forms is on screen. The restore calls StateHasChanged so the form shows the copy.
+  A render that starts while that read is still in flight does not note: noting the
+  server copy then would drop the stored draft. The restored stamp is recorded only
+  after the read returns.
   Dirty bit (task 542): OnAfterRenderAsync compares IsDirty with the last value it reported
   and dispatches SetFormDirty under FormSuggestionState.KeyFor(typeof(TSubmit)) only when
   that boolean flips, including when no agent draft is waiting. The first clean observation
@@ -51,6 +58,9 @@
 @code {
   private static readonly string Form = FormSuggestionState.KeyFor(typeof(TSubmit));
 
+  private string DraftKey =>
+    string.IsNullOrEmpty(RecordKey) ? Form : Form + ":" + RecordKey;
+
   private readonly Dictionary<string, string> AgentFilled = new(StringComparer.Ordinal);
   private object? BaselineModel;
   private string? BaselineJson;
@@ -63,12 +73,20 @@
   private bool Disposed;
   private int BaselineStamp;
   private int RestoredStamp = -1;
+  private string? AppliedDraftKey;
+  private bool RestoringDraft;
 
   /// <summary>The working copy the form binds (the submit action's Command).</summary>
   [Parameter, EditorRequired] public object? Model { get; set; }
 
   /// <summary>Names the form in the replace question, for example "profile" or "role".</summary>
   [Parameter, EditorRequired] public string Noun { get; set; } = "";
+
+  /// <summary>
+  /// Suffix for the session-draft key. Empty keeps one draft for the submit type.
+  /// A record id keeps a separate draft per record.
+  /// </summary>
+  [Parameter] public string? RecordKey { get; set; }
 
   /// <summary>False while Model is a placeholder that is not yet a copy of stored data.</summary>
   [Parameter] public bool Ready { get; set; } = true;
@@ -109,9 +127,24 @@
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
     await base.OnAfterRenderAsync(firstRender);
-    await RestoreLocalDraftAsync();
-    await ReportDirtyFlipAsync();
-    await NoteLocalDraftAsync();
+    // A render while restore is still reading session storage would note the
+    // server copy and drop the draft. That pass waits.
+    if (RestoringDraft)
+    {
+      return;
+    }
+
+    RestoringDraft = true;
+    try
+    {
+      await RestoreLocalDraftAsync();
+      await ReportDirtyFlipAsync();
+      await NoteLocalDraftAsync();
+    }
+    finally
+    {
+      RestoringDraft = false;
+    }
     if (Applying || !RendererInfo.IsInteractive || !Ready || Model is null)
     {
       FormSuggestion? waiting = FormSuggestionState.For(Form);
@@ -215,19 +248,21 @@
       return;
     }
 
-    if (RestoredStamp == BaselineStamp)
+    string draftKey = DraftKey;
+    if (RestoredStamp == BaselineStamp && string.Equals(AppliedDraftKey, draftKey, StringComparison.Ordinal))
     {
       return;
     }
 
-    RestoredStamp = BaselineStamp;
     FormDraftSession? drafts = DiagnosticServices.GetService<FormDraftSession>();
     if (drafts is null)
     {
       return;
     }
 
-    string? draft = await drafts.RestoreAsync(Form, BaselineJson);
+    string? draft = await drafts.RestoreAsync(draftKey, BaselineJson);
+    RestoredStamp = BaselineStamp;
+    AppliedDraftKey = draftKey;
     if (draft is null || Model is null)
     {
       return;
@@ -250,7 +285,7 @@
       return;
     }
 
-    await drafts.NoteAsync(Form, BaselineJson, Snapshot(Model));
+    await drafts.NoteAsync(DraftKey, BaselineJson, Snapshot(Model));
   }
 
   private async Task ReportDirtyFlipAsync()

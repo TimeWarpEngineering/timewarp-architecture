@@ -56,18 +56,28 @@
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
-    if (!RendererInfo.IsInteractive || Disposed)
+    if (!RendererInfo.IsInteractive || Disposed || TrackingDrafts)
     {
       return;
     }
 
-    await TrackFilingDraftAsync();
-    FilingReported = await FormDirtyFlip.ReportAsync(
-      FilingReported,
-      FeedbackFilingDirty.IsDirty(Draft),
-      Disposed,
-      async dirty => await NoSubUnsavedChangesState.SetFormDirty(FeedbackFilingDirty.FormKey, dirty));
-    await NoteComposerAsync();
+    // A render while restore is still reading session storage would note the
+    // empty filing and drop the draft. That pass waits.
+    TrackingDrafts = true;
+    try
+    {
+      await TrackFilingDraftAsync();
+      FilingReported = await FormDirtyFlip.ReportAsync(
+        FilingReported,
+        FeedbackFilingDirty.IsDirty(Draft),
+        Disposed,
+        async dirty => await NoSubUnsavedChangesState.SetFormDirty(FeedbackFilingDirty.FormKey, dirty));
+      await NoteComposerAsync();
+    }
+    finally
+    {
+      TrackingDrafts = false;
+    }
     if (PasteAttached)
     {
       return;
@@ -78,6 +88,7 @@
   }
 
   private bool FilingDraftRestored;
+  private bool TrackingDrafts;
 
   private async Task TrackFilingDraftAsync()
   {
@@ -95,11 +106,13 @@
     string baseline = FormDraftJson.Of(new SubmitFeedback.Command { Kind = FeedbackKind.Complaint });
     if (!FilingDraftRestored)
     {
-      FilingDraftRestored = true;
       string? draft = await session.RestoreAsync(FeedbackFilingDirty.FormKey, baseline);
+      FilingDraftRestored = true;
       if (draft is not null)
       {
         FormDraftJson.CopyOnto(Draft, draft);
+        // OnAfterRenderAsync does not render again. The dirty dispatch renders nothing.
+        StateHasChanged();
       }
     }
 

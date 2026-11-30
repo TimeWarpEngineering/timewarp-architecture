@@ -6,7 +6,9 @@
 // Task 544. The pause dispatcher sends this, not each keystroke. The post-processor then
 // writes the whole state to session storage. A key that names an API-key form is ignored.
 // A principal that is not the one SessionChanged last adopted is ignored, so a late pause
-// cannot write the previous person's text after a sign-out.
+// cannot write the previous person's text after a sign-out. An empty principal is ignored
+// too: ClearDrafts leaves that id empty, and a form that still renders must not store
+// text under it.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -50,7 +52,8 @@ partial class FormDraftState
           return ValueTask.CompletedTask;
         }
 
-        if (!string.Equals(FormDraftState.PrincipalId, action.PrincipalId, StringComparison.Ordinal))
+        if (string.IsNullOrEmpty(action.PrincipalId)
+          || !string.Equals(FormDraftState.PrincipalId, action.PrincipalId, StringComparison.Ordinal))
         {
           return ValueTask.CompletedTask;
         }

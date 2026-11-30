@@ -6,13 +6,16 @@
 // Task 543. The suite project is not a standalone Jaribu runfile. InteractiveHtmlRenderer
 // loads the role. StaticHtmlRenderer never calls OnAfterRenderAsync, so the test does.
 // An edit, an undo back to the copied set, and a successful save each flip one key.
-// The other key stays as it was. Disposal goes through the renderer, which calls
+// The other key stays as it was. A stored permission draft is rendered as checked after
+// OnAfterRenderAsync and leaves that key dirty; the markup before that step is the server set.
+// Disposal goes through the renderer, which calls
 // DisposeAsync and not Dispose. That path clears both keys and releases the store
 // subscription. No navigation is dispatched.
 #endregion
 
 namespace RoleDetailDirty_;
 
+using System.Net;
 using System.Reflection;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
@@ -95,6 +98,30 @@ public class RoleDetailPage_Dirty_Should_
     ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(page);
   }
 
+  public static async Task RestoredPermissionDraft_Should_RenderCheckedAndStayDirty()
+  {
+    await using PageSession session = await PageSession.Open(new ScriptedWebServer(), restoreDraft: true);
+    string before = await session.Markup();
+    Checkbox(before, "Permission-" + PermissionIds.AdminRolesManage).ShouldNotContain("checked");
+
+    await session.AfterRender();
+    string after = await session.Markup();
+    Checkbox(after, "Permission-" + PermissionIds.AdminRolesManage).ShouldContain("checked=\"true\"");
+    Checkbox(after, "Permission-" + PermissionIds.AdminRolesRead).ShouldContain("checked=\"true\"");
+    session.Unsaved.IsDirty(Permissions).ShouldBeTrue();
+    session.Unsaved.IsDirty(Scopes).ShouldBeFalse();
+  }
+
+  private static string Checkbox(string html, string itemQa)
+  {
+    int qa = html.IndexOf($"data-qa=\"{itemQa}\"", StringComparison.Ordinal);
+    qa.ShouldBeGreaterThan(-1, itemQa);
+    int start = html.LastIndexOf("<fluent-checkbox", qa, StringComparison.Ordinal);
+    start.ShouldBeGreaterThan(-1, itemQa);
+    int end = html.IndexOf('>', start, StringComparison.Ordinal);
+    return html.Substring(start, end - start + 1);
+  }
+
   private static HashSet<string> Set(params string[] values) => new(values, StringComparer.Ordinal);
 
   private sealed class PageSession : IAsyncDisposable
@@ -102,12 +129,21 @@ public class RoleDetailPage_Dirty_Should_
     private readonly ServiceProvider Provider;
     private readonly IServiceScope Scope;
     private readonly InteractiveHtmlRenderer Renderer;
+    private readonly HtmlRootComponent Root;
 
-    private PageSession(ServiceProvider provider, IServiceScope scope, InteractiveHtmlRenderer renderer, RoleDetailPage page)
+    private PageSession
+    (
+      ServiceProvider provider,
+      IServiceScope scope,
+      InteractiveHtmlRenderer renderer,
+      HtmlRootComponent root,
+      RoleDetailPage page
+    )
     {
       Provider = provider;
       Scope = scope;
       Renderer = renderer;
+      Root = root;
       Page = page;
       Store = scope.ServiceProvider.GetRequiredService<IStore>();
     }
@@ -118,18 +154,29 @@ public class RoleDetailPage_Dirty_Should_
 
     public UnsavedChangesState Unsaved => Store.GetState<UnsavedChangesState>();
 
-    public static async Task<PageSession> Open(ScriptedWebServer server)
+    public static async Task<PageSession> Open(ScriptedWebServer server, bool restoreDraft = false)
     {
-      ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
-      ServiceCollection services = StaticRenderHost.CreateServices(user: new ClaimsPrincipal(identity));
+      ClaimsPrincipal user = new(new ClaimsIdentity([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test"));
+      ServiceCollection services = StaticRenderHost.CreateServices(user: user);
       services.AddScoped<IWebServerApiService>(_ => server);
+      if (restoreDraft)
+      {
+        services.AddScoped<FormDraftSession>();
+      }
+
       ServiceProvider provider = services.BuildServiceProvider();
       IServiceScope scope = provider.CreateScope();
+      if (restoreDraft)
+      {
+        await SeedPermissionDraft(scope.ServiceProvider, user);
+      }
+
       InteractiveHtmlRenderer renderer = new(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
       Capture capture = new();
+      HtmlRootComponent root = default;
       await renderer.Dispatcher.InvokeAsync(async () =>
       {
-        HtmlRootComponent root = renderer.BeginRenderingComponent(
+        root = renderer.BeginRenderingComponent(
           typeof(PageHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
@@ -139,7 +186,22 @@ public class RoleDetailPage_Dirty_Should_
         await root.QuiescenceTask;
       });
       RoleDetailPage page = capture.Page ?? throw new InvalidOperationException("RoleDetailPage did not render.");
-      return new PageSession(provider, scope, renderer, page);
+      return new PageSession(provider, scope, renderer, root, page);
+    }
+
+    public Task<string> Markup() =>
+      Renderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(Root.ToHtmlString()));
+
+    private static async Task SeedPermissionDraft(IServiceProvider services, ClaimsPrincipal user)
+    {
+      IStore store = services.GetRequiredService<IStore>();
+      await store.WaitForInitializationAsync<FormDraftState>();
+      string principalId = AskReferenceState.PrincipalIdOf(user);
+      FormDraftState state = store.GetState<FormDraftState>();
+      await state.SessionChanged(principalId);
+      string baseline = FormDraftJson.OfStrings([PermissionIds.AdminRolesRead]);
+      string draft = FormDraftJson.OfStrings([PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage]);
+      await state.SaveDraft(Permissions + ":" + RoleId.ToString("D"), principalId, draft, baseline);
     }
 
     public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();

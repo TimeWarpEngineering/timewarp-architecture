@@ -7,11 +7,13 @@
 // sets from OpenPrincipal. Checkbox handlers mutate those sets. A successful save reopens
 // the principal and recopies that one set. Disposal goes through the renderer, which
 // calls DisposeAsync and not Dispose. That path clears both keys and releases the store
-// subscription. No navigation.
+// subscription. No navigation. A stored role draft renders its checkbox checked after
+// OnAfterRenderAsync and leaves that key dirty. The markup before that step does not.
 #endregion
 
 namespace PrincipalDetailDirty_;
 
+using System.Net;
 using System.Reflection;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Components;
@@ -92,17 +94,49 @@ public class PrincipalDetailPage_Dirty_Should_
     ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(session.Page);
   }
 
+  public static async Task RestoredRoleDraft_Should_RenderCheckedAndStayDirty()
+  {
+    await using PageSession session = await PageSession.Open(new ScriptedWebServer(), restoreDraft: true);
+    string before = await session.Markup();
+    Checkbox(before, "Administrator").ShouldNotContain("checked");
+
+    await session.AfterRender();
+    string after = await session.Markup();
+    Checkbox(after, "Administrator").ShouldContain("checked=\"true\"");
+    session.Unsaved.IsDirty(Roles).ShouldBeTrue();
+    session.Unsaved.IsDirty(Scopes).ShouldBeFalse();
+  }
+
+  private static string Checkbox(string html, string label)
+  {
+    int text = html.IndexOf(">" + label + "<", StringComparison.Ordinal);
+    text.ShouldBeGreaterThan(-1, label);
+    int start = html.IndexOf("<fluent-checkbox", text, StringComparison.Ordinal);
+    start.ShouldBeGreaterThan(-1, label);
+    int end = html.IndexOf('>', start, StringComparison.Ordinal);
+    return html.Substring(start, end - start + 1);
+  }
+
   private sealed class PageSession : IAsyncDisposable
   {
     private readonly ServiceProvider Provider;
     private readonly IServiceScope Scope;
     private readonly InteractiveHtmlRenderer Renderer;
+    private readonly HtmlRootComponent Root;
 
-    private PageSession(ServiceProvider provider, IServiceScope scope, InteractiveHtmlRenderer renderer, PrincipalDetailPage page)
+    private PageSession
+    (
+      ServiceProvider provider,
+      IServiceScope scope,
+      InteractiveHtmlRenderer renderer,
+      HtmlRootComponent root,
+      PrincipalDetailPage page
+    )
     {
       Provider = provider;
       Scope = scope;
       Renderer = renderer;
+      Root = root;
       Page = page;
       Store = scope.ServiceProvider.GetRequiredService<IStore>();
     }
@@ -113,18 +147,35 @@ public class PrincipalDetailPage_Dirty_Should_
 
     public UnsavedChangesState Unsaved => Store.GetState<UnsavedChangesState>();
 
-    public static async Task<PageSession> Open(ScriptedWebServer server)
+    public static async Task<PageSession> Open(ScriptedWebServer server, bool restoreDraft = false)
     {
       ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
-      ServiceCollection services = StaticRenderHost.CreateServices(user: new ClaimsPrincipal(identity));
+      if (restoreDraft)
+      {
+        identity.AddClaim(new Claim(PermissionIds.ClaimType, PermissionIds.AdminPrincipalsManage));
+      }
+
+      ClaimsPrincipal user = new(identity);
+      ServiceCollection services = StaticRenderHost.CreateServices(user: user);
       services.AddScoped<IWebServerApiService>(_ => server);
+      if (restoreDraft)
+      {
+        services.AddScoped<FormDraftSession>();
+      }
+
       ServiceProvider provider = services.BuildServiceProvider();
       IServiceScope scope = provider.CreateScope();
+      if (restoreDraft)
+      {
+        await SeedRoleDraft(scope.ServiceProvider, user);
+      }
+
       InteractiveHtmlRenderer renderer = new(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
       Capture capture = new();
+      HtmlRootComponent root = default;
       await renderer.Dispatcher.InvokeAsync(async () =>
       {
-        HtmlRootComponent root = renderer.BeginRenderingComponent(
+        root = renderer.BeginRenderingComponent(
           typeof(PageHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
@@ -134,7 +185,22 @@ public class PrincipalDetailPage_Dirty_Should_
         await root.QuiescenceTask;
       });
       PrincipalDetailPage page = capture.Page ?? throw new InvalidOperationException("PrincipalDetailPage did not render.");
-      return new PageSession(provider, scope, renderer, page);
+      return new PageSession(provider, scope, renderer, root, page);
+    }
+
+    public Task<string> Markup() =>
+      Renderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(Root.ToHtmlString()));
+
+    private static async Task SeedRoleDraft(IServiceProvider services, ClaimsPrincipal user)
+    {
+      IStore store = services.GetRequiredService<IStore>();
+      await store.WaitForInitializationAsync<FormDraftState>();
+      string principalId = AskReferenceState.PrincipalIdOf(user);
+      FormDraftState state = store.GetState<FormDraftState>();
+      await state.SessionChanged(principalId);
+      string baseline = FormDraftJson.OfGuids([]);
+      string draft = FormDraftJson.OfGuids([RoleIds.Administrator]);
+      await state.SaveDraft(Roles + ":" + Principal.ToString("D"), principalId, draft, baseline);
     }
 
     public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();

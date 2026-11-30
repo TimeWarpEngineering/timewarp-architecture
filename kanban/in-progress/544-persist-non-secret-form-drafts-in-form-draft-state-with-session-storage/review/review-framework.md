@@ -1,0 +1,30 @@
+# Review framework
+
+## Budget (by-diff)
+
+- Lines changed: 1575
+- Effort: 3
+- TCB hits: none
+- Roster axes: general
+- Turn cap: 200 (--max-turns; cursor uncapped)
+
+## Framework (review oracle, round 1)
+
+- **Date:** 2026-11-30
+- **Host task:** kanban/in-progress/544-persist-non-secret-form-drafts-in-form-draft-state-with-session-storage/
+- **Diff scope:** branch `task/544-persist-non-secret-form-drafts-in-form-draft-state` vs `master` (merge base), 29 files
+- **Plan / brief:** task.md `## Goal (implementer restatement)` and `## Description` (RFC 541 decision 3, SessionStorage drafts)
+- **Effort:** 3 (by-diff budget); roster axes: general
+- **Reviewer roster:** general (review oracle, Claude Opus 5.5)
+- **Session IDs:** review oracle session not exposed to the oracle
+
+### Ground rules
+
+- Reviewers are read-only on product code; they write only under `review/round-N/`
+- Severity: bug | suggestion | nit. Status starts as open
+- Do not invent issues to fill space; zero issues is a valid outcome
+- Address the diff and surrounding call sites; re-verify falsifiable claims by reading the diff and the kitchen `## Results` / `### How to validate` record
+- Do not re-run a full build, a full test run, an audit, or the hooks
+- Exception: one targeted command may check one suspected bug; the finding names the command and the reason
+- A missing or thin recorded result is a finding, not a reason to run the gates
+- Prior rounds are immutable; new work goes in `round-(N+1)/`

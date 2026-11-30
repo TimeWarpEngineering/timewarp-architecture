@@ -11,6 +11,7 @@
 namespace FormDraftState_;
 
 using System.Security.Claims;
+using Microsoft.JSInterop;
 using Blazored.SessionStorage;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -85,14 +86,61 @@ public class Persist_Should_
   public static async Task SignOut_Should_ClearTheStoredPayloadBeforeTheBrowserPost()
   {
     MemorySessionStorage memory = new();
-    await using Host host = new(memory, Ada());
+    PostWatchingJsRuntime javascript = new(memory, StorageKey);
+    await using Host host = new(memory, Ada(), javascript: javascript);
     await host.Ready("ada");
     await host.State.SaveDraft(Form, "ada", Draft, Baseline);
 
     await host.Store.GetState<ProfileState>().SignOut();
 
+    javascript.AtPost.ShouldNotBeNull();
+    javascript.AtPost.ShouldNotContain("Ada Lovelace");
     memory.Read(StorageKey).ShouldNotContain("Ada Lovelace");
     host.State.Drafts.ShouldBeEmpty();
+  }
+
+  [Proves(typeof(FormDraftState.SaveDraftActionSet.Handler), nameof(FormDraftState.SaveDraftActionSet.Handler.Handle))]
+  public static async Task EmptyPrincipal_Should_NotStoreADraft()
+  {
+    MemorySessionStorage memory = new();
+    await using Host host = new(memory, Ada(), session: true);
+    await host.Ready("ada");
+    await host.State.SaveDraft(Form, "ada", Draft, Baseline);
+    await host.State.ClearDrafts();
+
+    await host.State.SaveDraft(Form, "", Draft, Baseline);
+    await host.Session.NoteAsync(Form, Baseline, Draft);
+    await host.Session.FlushAsync();
+
+    host.State.PrincipalId.ShouldBe("");
+    host.State.Drafts.ShouldBeEmpty();
+    memory.Read(StorageKey).ShouldNotContain("Ada Lovelace");
+  }
+
+  [Proves(typeof(FormDraftSession), nameof(FormDraftSession.RestoreAsync))]
+  public static async Task RecordKey_Should_KeepTheOtherRecordsDraft()
+  {
+    Guid roleA = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    Guid roleB = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    CreateRole.Command serverA = new() { Name = "Ada", Description = "Keeper" };
+    string baselineA = FormDraftJson.Of(serverA);
+    string draftA = FormDraftJson.Of(new CreateRole.Command { Name = "Ada Lovelace", Description = "Keeper" });
+    string form = FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));
+    string keyA = form + ":" + roleA.ToString("D");
+    await using ScopeHost host = new(Ada());
+    await host.Ready("ada");
+    await host.State.SaveDraft(keyA, "ada", draftA, baselineA);
+
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scopeA = await host.Render(serverA, roleA.ToString("D"));
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(scopeA);
+    serverA.Name.ShouldBe("Ada Lovelace");
+
+    CreateRole.Command serverB = new() { Name = "Bea", Description = "Other" };
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scopeB = await host.Render(serverB, roleB.ToString("D"));
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(scopeB);
+
+    serverB.Name.ShouldBe("Bea");
+    host.State.Drafts[keyA].DraftJson.ShouldBe(draftA);
   }
 
   [Proves(typeof(FormDraftState.SessionChangedActionSet.Handler), nameof(FormDraftState.SessionChangedActionSet.Handler.Handle))]
@@ -233,7 +281,14 @@ public class Persist_Should_
     private readonly ServiceProvider Provider;
     private readonly IServiceScope Scope;
 
-    public Host(MemorySessionStorage memory, ClaimsPrincipal user, bool session = false, bool listener = false)
+    public Host
+    (
+      MemorySessionStorage memory,
+      ClaimsPrincipal user,
+      bool session = false,
+      bool listener = false,
+      IJSRuntime? javascript = null
+    )
     {
       ServiceCollection services = StaticRenderHost.CreateServices(user: user);
       for (int index = services.Count - 1; index >= 0; index--)
@@ -245,6 +300,19 @@ public class Persist_Should_
       }
 
       services.AddSingleton<ISessionStorageService>(memory);
+      if (javascript is not null)
+      {
+        for (int index = services.Count - 1; index >= 0; index--)
+        {
+          if (services[index].ServiceType == typeof(IJSRuntime))
+          {
+            services.RemoveAt(index);
+          }
+        }
+
+        services.AddSingleton(javascript);
+      }
+
       if (session || listener)
       {
         services.AddScoped<FormDraftSession>();
@@ -313,7 +381,11 @@ public class Persist_Should_
 
     public Task Ready(string principalId) => Inner.Ready(principalId);
 
-    public async Task<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Render(CreateRole.Command model)
+    public async Task<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Render
+    (
+      CreateRole.Command model,
+      string? recordKey = null
+    )
     {
       Capture capture = new();
       HtmlRootComponent root = await Renderer.Dispatcher.InvokeAsync(() =>
@@ -322,6 +394,7 @@ public class Persist_Should_
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
             [nameof(CaptureHost.Model)] = model,
+            [nameof(CaptureHost.RecordKey)] = recordKey,
             [nameof(CaptureHost.Capture)] = capture
           })));
       await root.QuiescenceTask;
@@ -346,6 +419,8 @@ public class Persist_Should_
     {
       [Parameter] public CreateRole.Command? Model { get; set; }
 
+      [Parameter] public string? RecordKey { get; set; }
+
       [Parameter] public Capture? Capture { get; set; }
 
       protected override void BuildRenderTree(RenderTreeBuilder builder)
@@ -353,7 +428,8 @@ public class Persist_Should_
         builder.OpenComponent<FormPrefillScope<RoleState.CreateRoleActionSet.Action>>(0);
         builder.AddAttribute(1, "Model", Model);
         builder.AddAttribute(2, "Noun", "role");
-        builder.AddComponentReferenceCapture(3, instance =>
+        builder.AddAttribute(3, "RecordKey", RecordKey);
+        builder.AddComponentReferenceCapture(4, instance =>
         {
           if (Capture is not null)
           {
@@ -362,99 +438,6 @@ public class Persist_Should_
         });
         builder.CloseComponent();
       }
-    }
-  }
-
-  private sealed class MemorySessionStorage : ISessionStorageService
-  {
-    private readonly Dictionary<string, string> Items = new(StringComparer.Ordinal);
-
-    public event EventHandler<ChangingEventArgs>? Changing
-    {
-      add { }
-      remove { }
-    }
-
-    public event EventHandler<ChangedEventArgs>? Changed;
-
-    public string Read(string key) => Items.TryGetValue(key, out string? value) ? value : "";
-
-    public ValueTask<string> GetItemAsStringAsync(string key, CancellationToken cancellationToken = default)
-    {
-      _ = cancellationToken;
-      return ValueTask.FromResult(Read(key));
-    }
-
-    public ValueTask SetItemAsStringAsync(string key, string data, CancellationToken cancellationToken = default)
-    {
-      _ = cancellationToken;
-      Items[key] = data;
-      Changed?.Invoke(this, new ChangedEventArgs());
-      return ValueTask.CompletedTask;
-    }
-
-    public ValueTask ClearAsync(CancellationToken cancellationToken = default)
-    {
-      _ = cancellationToken;
-      Items.Clear();
-      return ValueTask.CompletedTask;
-    }
-
-    public ValueTask<bool> ContainKeyAsync(string key, CancellationToken cancellationToken = default)
-    {
-      _ = cancellationToken;
-      return ValueTask.FromResult(Items.ContainsKey(key));
-    }
-
-    public ValueTask<T> GetItemAsync<T>(string key, CancellationToken cancellationToken = default)
-    {
-      _ = key;
-      _ = cancellationToken;
-      return ValueTask.FromResult(default(T)!);
-    }
-
-    public ValueTask<string> KeyAsync(int index, CancellationToken cancellationToken = default)
-    {
-      _ = cancellationToken;
-      return ValueTask.FromResult(Items.Keys.ElementAtOrDefault(index) ?? "");
-    }
-
-    public ValueTask<IEnumerable<string>> KeysAsync(CancellationToken cancellationToken = default)
-    {
-      _ = cancellationToken;
-      return ValueTask.FromResult<IEnumerable<string>>(Items.Keys.ToArray());
-    }
-
-    public ValueTask<int> LengthAsync(CancellationToken cancellationToken = default)
-    {
-      _ = cancellationToken;
-      return ValueTask.FromResult(Items.Count);
-    }
-
-    public ValueTask RemoveItemAsync(string key, CancellationToken cancellationToken = default)
-    {
-      _ = cancellationToken;
-      Items.Remove(key);
-      return ValueTask.CompletedTask;
-    }
-
-    public ValueTask RemoveItemsAsync(IEnumerable<string> keys, CancellationToken cancellationToken = default)
-    {
-      _ = cancellationToken;
-      foreach (string key in keys)
-      {
-        Items.Remove(key);
-      }
-
-      return ValueTask.CompletedTask;
-    }
-
-    public ValueTask SetItemAsync<T>(string key, T data, CancellationToken cancellationToken = default)
-    {
-      _ = key;
-      _ = data;
-      _ = cancellationToken;
-      return ValueTask.CompletedTask;
     }
   }
 }

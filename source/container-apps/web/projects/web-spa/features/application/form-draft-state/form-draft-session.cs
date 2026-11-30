@@ -10,8 +10,10 @@
 // cancels a pending pause and waits until an in-flight write finishes; sign-out and a
 // principal change call it before the clear action. RestoreAsync copies nothing itself.
 // It returns draft JSON when the current principal and the server baseline both match,
-// and it dispatches DropDraft when the baseline moved. beforeunload cannot await the
-// post-processor, so a refresh can still lose the tail of the pause.
+// and it dispatches DropDraft when the baseline moved. An empty principal is not a draft
+// owner: signed out, or cleared and not yet adopted again. NoteAsync does not queue a
+// save for that id. beforeunload cannot await the post-processor, so a refresh can still
+// lose the tail of the pause.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -80,6 +82,11 @@ public sealed class FormDraftSession : IDisposable
 
     await Store.WaitForInitializationAsync<FormDraftState>();
     string principalId = Store.GetState<FormDraftState>().PrincipalId;
+    if (string.IsNullOrEmpty(principalId))
+    {
+      return;
+    }
+
     bool clean = string.Equals(draftJson, baselineJson, StringComparison.Ordinal);
     bool drop = false;
     await Gate.WaitAsync();

@@ -20,8 +20,8 @@ partial class AskReferenceState
   public string SessionPrincipalId { get; private set; } = "";
 
   /// <summary>
-  /// The id SessionChanged keys on: the sub, oid, then NameIdentifier claim, else the identity name;
-  /// empty when signed out.
+  /// The id SessionChanged keys on: sub, oid, NameIdentifier, then the identity-session
+  /// principal id claim, else the identity name. Empty when signed out.
   /// </summary>
   public static string PrincipalIdOf(ClaimsPrincipal user)
   {
@@ -31,7 +31,13 @@ partial class AskReferenceState
       return "";
     }
 
-    Claim? id = user.FindFirst("sub") ?? user.FindFirst("oid") ?? user.FindFirst(ClaimTypes.NameIdentifier);
+    // The identity-session cookie carries timewarp:principal_id and not NameIdentifier
+    // (hosted prerender). Without that claim, this id becomes "name:" and a later
+    // session read drops the draft as a principal change.
+    Claim? id = user.FindFirst("sub")
+      ?? user.FindFirst("oid")
+      ?? user.FindFirst(ClaimTypes.NameIdentifier)
+      ?? user.FindFirst("timewarp:principal_id");
     return id?.Value ?? "name:" + user.Identity.Name;
   }
 
