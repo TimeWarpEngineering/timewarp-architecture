@@ -58,6 +58,12 @@ plus targeted `::deep` for the Fluent hosts), not in a `<style>` block or an inl
   `column-gap` / `row-gap` as inline lengths (`AddMissingPx`), FluentGrid.Spacing is 0–10 times
   4px, and FluentSpacer takes a length string. None of those take a `--twe-space-*` token, and
   none grow the input while the button stays content-sized, so the field uses native flex rows.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-01T11:20:35Z
+- Evidence recapture: the evidence gate required a live `playwright-cli` shot named
+  `evidence/authentication-page.png`. This worktree's AppHost was started with
+  `aspire run --isolated` and `--Ingress:Port=18443 --Ingress:HttpPort=18080` because the master
+  worktree already held the pinned ingress ports. The page was captured at
+  `http://localhost:18080/Admin/Authentication` signed in as Member.
 
 ## Results
 
@@ -68,13 +74,15 @@ inputs no longer set `Width`, because FluentTextInput writes that into an inline
 `fluent-field` and the button would drop to the next line. `data-qa`, the handlers, and
 `TenantEditorsDisabled` are unchanged.
 
-Screenshots are a static render of that compiled CSS with Fluent's own elements (the task forbids
-the Aspire AppHost). At 1280px the domain input sits beside Look up and the tenant id beside
-Add tenant id, with a 12px gap, and each list row centers the tenant text with Remove. At 390px
-the rows stack and the document does not scroll sideways.
+Screenshots are the running app at `http://localhost:18080`, signed in as Member (first passkey,
+TimeWarp account 166665a1). At 1280px the domain input sits beside Look up and the tenant id
+beside Add tenant id, and the seeded tenant row centers the id with Remove. At 390px the entry
+rows stack, the tenant id wraps above Remove, and the document does not scroll sideways
+(scrollWidth 390). This evidence pass did not change product code, so the gate lines below
+still stand.
 
-- [admin-authentication.png](evidence/admin-authentication.png)
-- [admin-authentication-narrow.png](evidence/admin-authentication-narrow.png)
+- [authentication-page.png](evidence/authentication-page.png)
+- [authentication-page-narrow.png](evidence/authentication-page-narrow.png)
 - [evidence/readme.md](evidence/readme.md)
 
 ### How to validate
