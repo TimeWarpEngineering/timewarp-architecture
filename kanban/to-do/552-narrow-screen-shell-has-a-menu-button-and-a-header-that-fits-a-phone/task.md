@@ -94,3 +94,11 @@ header that fits a phone. They are one task because both change the app bar in
 Do not run this worktree's Aspire AppHost: worktree AppHosts share user secrets with the main
 checkout. Use the page-test host or a Playwright test file. If the evidence gate needs a running
 app, stop and say so in `## Session`.
+
+## Resume note
+
+2026-12-01
+
+```text
+Launch with: ganda task work 552 --profile implementer-antigravity --model gemini-4-neon-high --review-profile reviewer-claude. Steven asked for agy Neon high and Opus 5.5 on 2026-12-01. The default pick is implementer-cursor, and cursor-agent is not logged in on this machine. The filing session (terminal t7j) published this note and released its claim right after opening this tab, so the task is unclaimed.
+```
