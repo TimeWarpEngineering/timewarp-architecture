@@ -78,3 +78,11 @@ The phone cause is fixed on the phone; this task is only about what the site sho
 Do not run this worktree's Aspire AppHost: worktree AppHosts share user secrets with the main
 checkout. Use the page-test host or a Playwright test file. If the evidence gate needs a running
 app, stop and say so in `## Session`.
+
+## Resume note
+
+2026-12-01
+
+```text
+Launch with: ganda task work 551 --profile implementer-antigravity --model gemini-4-neon-high --review-profile reviewer-claude. Steven asked for agy Neon high and Opus 5.5 on 2026-12-01. The default pick is implementer-cursor, and cursor-agent is not logged in (task 550 first walk failed on it).
+```
