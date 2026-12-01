@@ -504,9 +504,7 @@
             </FormField>
             @if (FeedbackState.EmailCopyAvailable)
             {
-              <FormField Label="Email me a copy">
-                <FluentCheckbox @bind-Value="Draft.EmailCopy" AriaLabel="Email me a copy" data-qa="FeedbackEmailCopy" />
-              </FormField>
+              <CheckboxField @bind-Value="Draft.EmailCopy" Label="Email me a copy" data-qa="FeedbackEmailCopy" />
             }
           </FormGrid>
         </FormSection>

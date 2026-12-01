@@ -99,6 +99,18 @@ internal static class DesignSystemParts
     ),
     new
     (
+      "checkboxes",
+      "Checkboxes",
+      Group.Forms,
+      """
+      <CheckboxField @bind-Value="ShowOnEvents"
+                     Label="Show on events page"
+                     Hint="Make this event visible on your profile." />
+      """,
+      typeof(CheckboxesSample)
+    ),
+    new
+    (
       "card",
       "Card",
       Group.Layout,

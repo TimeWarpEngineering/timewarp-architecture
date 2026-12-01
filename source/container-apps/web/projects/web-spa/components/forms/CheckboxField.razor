@@ -1,0 +1,79 @@
+@namespace TimeWarp.Architecture.Components
+@using System.Linq.Expressions
+@*
+  Purpose: form checkbox row — box on the left, label beside it, optional hint aligned under the label.
+
+  Design: Tier-1 leaf with a native root. Renders FluentUI v5 FluentCheckbox with Label and
+  LabelPosition.After so clicking the label toggles the box and provides its accessible name
+  without repeating AriaLabel at call sites. FluentField and FluentCheckbox are child-component
+  roots that CSS isolation never stamps (Wall A), so CheckboxField.razor.css anchors on the
+  native root with targeted ::deep rules to match FormField label typography/ink tokens, clear
+  FluentField's default outer margin so FormGrid owns row spacing, align the hint under the
+  label's left edge, and reserve the horizontal row while custom elements are :not(:defined).
+  Fits in FormGrid like FormField (Span 1–12, default 12). Carries AskTagMark.FieldKind when
+  Label is set, shows the Agent status badge when AgentFilled or FormPrefillScope's cascaded
+  IAgentFilledFields marks Field, and splats unmatched attributes (such as data-qa) onto the
+  root so Ask Tag and tests see them (unmatched attributes win).
+*@
+
+@code {
+  [Parameter] public bool Value { get; set; }
+  [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+  [Parameter] public Expression<Func<bool>>? ValueExpression { get; set; }
+  [Parameter] public string? Label { get; set; }
+  [Parameter] public string? Hint { get; set; }
+  [Parameter] public string? Name { get; set; }
+  [Parameter] public bool Disabled { get; set; }
+  [Parameter] public int Span { get; set; } = 12;
+  [Parameter] public string? Class { get; set; }
+  [Parameter] public bool AgentFilled { get; set; }
+  [Parameter] public string? Field { get; set; }
+  [CascadingParameter] public IAgentFilledFields? AgentFields { get; set; }
+  [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+  private bool ShowAgentBadge =>
+    AgentFilled || (Field is not null && AgentFields?.IsAgentFilled(Field) == true);
+
+  private int ResolvedSpan => Span < 1 ? 1 : Span > 12 ? 12 : Span;
+
+  private Expression<Func<bool>> ResolvedValueExpression => ValueExpression ?? (() => Value);
+
+  private Dictionary<string, object> RootAttributes
+  {
+    get
+    {
+      Dictionary<string, object> attributes = string.IsNullOrWhiteSpace(Label)
+        ? []
+        : new(AskTagMark.For(AskTagMark.FieldKind, Label));
+      if (AdditionalAttributes is not null)
+      {
+        foreach (KeyValuePair<string, object> attribute in AdditionalAttributes)
+        {
+          attributes[attribute.Key] = attribute.Value;
+        }
+      }
+
+      return attributes;
+    }
+  }
+}
+
+<div class="twe-checkbox-field twe-checkbox-field--span-@ResolvedSpan @Class" @attributes="RootAttributes">
+  <div class="twe-checkbox-field__row">
+    <FluentCheckbox Value="@Value"
+                    ValueChanged="@ValueChanged"
+                    ValueExpression="@ResolvedValueExpression"
+                    Name="@Name"
+                    Label="@Label"
+                    LabelPosition="LabelPosition.After"
+                    Disabled="@Disabled" />
+    @if (ShowAgentBadge)
+    {
+      <StatusBadge Status="BadgeStatus.Info" Label="Agent" data-qa="AgentFilled" />
+    }
+  </div>
+  @if (!string.IsNullOrWhiteSpace(Hint))
+  {
+    <p class="twe-checkbox-field__hint twe-type-helper">@Hint</p>
+  }
+</div>
