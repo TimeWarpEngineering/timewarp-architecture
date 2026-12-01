@@ -52,7 +52,7 @@ public class CheckboxField_Given_Wasm
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
-      Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("profile.png"),
+      Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("profile-page.png"),
       FullPage = true,
     });
 
@@ -88,7 +88,7 @@ public class CheckboxField_Given_Wasm
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
-      Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("admin-authentication.png"),
+      Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("authentication-page.png"),
       FullPage = true,
     });
 
@@ -111,7 +111,7 @@ public class CheckboxField_Given_Wasm
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
-      Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("feedback.png"),
+      Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("feedback-list-page.png"),
       FullPage = true,
     });
 
@@ -141,8 +141,13 @@ public class CheckboxField_Given_Wasm
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
-      Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("design-system-checkboxes.png"),
+      Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("checkboxes-sample.png"),
       FullPage = true,
+    });
+
+    await page.Locator(".ds-follow").ScreenshotAsync(new LocatorScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("checkbox-field.png"),
     });
 
     await uncheckedRow.Locator("label[slot='label']").ClickAsync();
@@ -150,6 +155,18 @@ public class CheckboxField_Given_Wasm
 
     await disabledRow.Locator("label[slot='label']").ClickAsync(new LocatorClickOptions { Force = true });
     (await IsCheckedAsync(disabledRow)).ShouldBeTrue();
+
+    // 5. /DesignSystem/forms — FormField reference view.
+    await PlaywrightPageLoad.GotoAsync(page, "/DesignSystem/forms");
+    await Assertions.Expect(page.Locator("[data-qa=DesignSystemFormField] input")).ToHaveValueAsync(
+      "Ada Lovelace",
+      new LocatorAssertionsToHaveValueOptions { Timeout = 30_000 });
+
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("form-field.png"),
+      FullPage = true,
+    });
   }
 
   private static async Task AssertLabelBesideBoxAsync(ILocator field, bool expectHint = false)

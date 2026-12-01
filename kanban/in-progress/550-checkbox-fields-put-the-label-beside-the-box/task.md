@@ -87,6 +87,7 @@ new look and leave them alone if they do:
 
 - Created: 1b3df116-dfdf-4057-8b87-e407247d6cd9 (2026-12-01)
 - Implemented: 0fc4d923-488c-4415-b027-4714c9f5aaef (2026-12-01)
+- Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-01T12:59:18Z
 
 ## Results
 
@@ -109,10 +110,12 @@ new look and leave them alone if they do:
 ### Evidence
 
 - [evidence/readme.md](evidence/readme.md)
-- [evidence/profile.png](evidence/profile.png) — `/Profile` (`Notifications` checkbox beside its bold label)
-- [evidence/admin-authentication.png](evidence/admin-authentication.png) — `/Admin/Authentication` (both Microsoft 365 policy checkboxes beside their labels)
-- [evidence/feedback.png](evidence/feedback.png) — `/Feedback` (`Email me a copy` beside its label with profile email set)
-- [evidence/design-system-checkboxes.png](evidence/design-system-checkboxes.png) — `/DesignSystem/checkboxes` (checked, unchecked, disabled, and hinted rows with hint left-aligned under the label)
+- [evidence/checkbox-field.png](evidence/checkbox-field.png) — `/DesignSystem/checkboxes` (`CheckboxField` checked, unchecked, disabled, and hinted rows)
+- [evidence/form-field.png](evidence/form-field.png) — `/DesignSystem/forms` (`FormField` reference view with stacked labels, Agent badge, and hints)
+- [evidence/authentication-page.png](evidence/authentication-page.png) — `/Admin/Authentication` (both Microsoft 365 policy checkboxes beside their labels)
+- [evidence/checkboxes-sample.png](evidence/checkboxes-sample.png) — `/DesignSystem/checkboxes` (full Checkboxes catalog entry and usage snippet)
+- [evidence/feedback-list-page.png](evidence/feedback-list-page.png) — `/Feedback` (`Email me a copy` beside its label with profile email set)
+- [evidence/profile-page.png](evidence/profile-page.png) — `/Profile` (`Notifications` checkbox beside its bold label)
 
 ### How to validate
 
@@ -121,7 +124,7 @@ new look and leave them alone if they do:
 
 ### Gates
 
-- `./bin/dev build` — passed (0 warnings, 0 errors; 64.7s)
+- `./bin/dev build` — passed (0 warnings, 0 errors; 103.3s)
 - `./bin/dev test tests/analyzers/timewarp-architecture-analyzers-tests/form-field-checkbox-analyzer-tests.cs` — passed (10/10)
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/checkbox-field-render-tests.cs` — passed (3/3)
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/form-field-render-tests.cs` — passed
@@ -131,7 +134,7 @@ new look and leave them alone if they do:
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs` — passed
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-page-contract-tests.cs` — passed (6/6)
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/design-system/design-system-catalog-coverage-tests.cs` — passed (2/2)
-- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/checkbox-field-playwright-tests.cs` — passed (1/1)
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/checkbox-field-playwright-tests.cs` — passed (1/1; 31.2s)
 - `./bin/dev lint-skills` — passed (11/11 skills, eval.yaml valid)
 - `ganda repo audit` — passed (43 passed, 0 failed, 1 warning: `vscode-window-icon`)
 
