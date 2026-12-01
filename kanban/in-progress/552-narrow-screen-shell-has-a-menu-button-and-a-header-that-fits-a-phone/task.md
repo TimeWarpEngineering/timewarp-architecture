@@ -108,7 +108,8 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
 
 Captured from the in-process Playwright host (`HostGraphFactory.CreateWebAsync`, no Aspire AppHost):
 
-- [evidence/time-warp-page.png](evidence/time-warp-page.png) — `TimeWarpPage.razor` + `PageTitleBar.razor.css`: 360px single-row header (menu button, brand icon mark, search icon button with no "Ctrl-K", Ask Akili, signed-in profile menu trigger) and wrapped `TimeWarp.Architecture` page title with no right-edge clipping
+- [evidence/time-warp-page.png](evidence/time-warp-page.png) — `TimeWarpPage.razor`: 360px single-row header (menu button, brand icon mark, search icon button with no "Ctrl-K", Ask Akili, signed-in profile menu trigger) and wrapped `TimeWarp.Architecture` page title with no right-edge clipping
+- [evidence/page-title-bar.png](evidence/page-title-bar.png) — `PageTitleBar.razor.css`: 360px `PageTitleBar` heading wrapping `TimeWarp.Architecture` cleanly inside the viewport with `overflow-wrap: anywhere` and zero right-edge clipping below the app bar
 - [evidence/home-360-drawer.png](evidence/home-360-drawer.png) — 360px FluentUI v5 navigation drawer open with drawer title aligned to the `NavMenu` item icons (`TitleLeft = 19`, `HomeIconLeft = 19`, `DialogScrollLeft = 0`), `NavMenu` destinations, pinned `ShellUserCard`, and backdrop strip
 - [evidence/profile.png](evidence/profile.png) — `Profile.razor`: 360px `/Counter` after drawer navigation (drawer closed) with profile menu open showing `Profile`, `Settings`, `Switch theme`, and `Sign out`
 - [evidence/home-1280.png](evidence/home-1280.png) — 1280px desktop shell unchanged (240px sidebar, width toggle, horizontal logo lockup, Ctrl-K search field, desktop theme toggle, profile menu)
@@ -116,17 +117,17 @@ Captured from the in-process Playwright host (`HostGraphFactory.CreateWebAsync`,
 
 ### Gates
 
-- `./bin/dev build` — passed (0 warnings, 0 errors, client-name scan passed; rerun after round-1 fix pass)
+- `./bin/dev build` — passed (0 warnings, 0 errors, client-name scan passed; rerun after evidence pass)
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/components/narrow-shell-render-tests.cs` — passed (3/3; standalone project class via dev CLI, not a `#if !JARIBU_MULTI` runfile; rerun after round-1 fix pass)
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/components/time-warp-page-render-tests.cs` — passed (17/17; rerun after round-1 fix pass)
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/components/shell-breakpoint-tests.cs` — passed (1/1)
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/command-palette-tests.cs` — passed (46/46)
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/configuration/brand-options-tests.cs` — passed (10/10; rerun after round-1 fix pass)
-- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` — passed (2/2; rerun after round-1 fix pass with M2 title-wrap and M4 drawer-alignment assertions)
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` — passed (2/2; rerun after adding `page-title-bar.png` evidence capture)
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/shell-nav-playwright-tests.cs` — passed (2/2)
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/first-paint-playwright-tests.cs` — passed (3/3)
 - `./bin/dev lint-skills` — passed (11/11 skills, eval.yaml valid)
-- `ganda repo audit` — passed (43 passed, 0 failed, 1 warning: `vscode-window-icon`; rerun after round-1 fix pass)
+- `ganda repo audit` — passed (43 passed, 0 failed, 1 warning: `vscode-window-icon`; rerun after evidence pass)
 
 ### Review
 
@@ -151,6 +152,7 @@ Captured from the in-process Playwright host (`HostGraphFactory.CreateWebAsync`,
 - Review round 1: reviewer-claude (Claude Code, Opus 5.5), session id not exposed to the oracle, max-turns 200, Blocked for a fix pass on M1–M4. 2026-12-01
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 08e625a5-e769-41c1-940e-37cd5362cdd4, max-turns 200, artifacts general.md, merged.md — 2026-12-01T14:33:01Z
 - Fix pass (round 2): e7eaeae1-fe17-4bd0-95d7-b4bac5350cf9 (2026-12-01) — addressed M1–M4 from `review/round-1/merged.md`: documented upstream FluentUI v5.1.0 wrapper-div `aria-expanded` gap in `TimeWarpPage.razor` Design region, markup comment, Playwright test, and `## Results` (M1); added `overflow-wrap: anywhere` to `PageTitleBar.razor.css` and 360px Playwright check (M2); replaced empty drawer-sync catch with commented teardown catch + `JSException` `SyncedNavDrawerOpen` retry reset (M3); fixed drawer horizontal scroll on close-button focus (`border-box`, `grid-template-columns: minmax(0, 1fr)`, `overflow: hidden`, `min(306px, 85vw)`) and aligned drawer title inset to `NavMenu` item icons (`TitleLeft = 19`, `HomeIconLeft = 19`, `DialogScrollLeft = 0`) with Playwright assertions (M4); refreshed evidence screenshots and verified build, tests, and `ganda repo audit`.
+- Evidence pass (round 2): 95465738-bdc5-440b-9d1e-315d057cafb4 (2026-12-01) — added `evidence/page-title-bar.png` capture to `narrow-shell-playwright-tests.cs` for `PageTitleBar.razor.css`, saved and visually verified the 360px screenshot, added its `evidence/readme.md` entry and `## Results` link, and verified `./bin/dev build`, `narrow-shell-playwright-tests.cs`, and `ganda repo audit`.
 
 ## Review
 

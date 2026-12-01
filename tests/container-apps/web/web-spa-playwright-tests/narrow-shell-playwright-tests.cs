@@ -101,6 +101,12 @@ public partial class NarrowShell_Given_PhoneAndDesktop
       Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("time-warp-page.png")
     });
 
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("page-title-bar.png"),
+      Clip = new Clip { X = 0, Y = 0, Width = 360, Height = 260 },
+    });
+
     // Search icon button opens the command palette and Escape closes it.
     ILocator searchButton = page.GetByRole(AriaRole.Button, new() { Name = "Search pages and commands", Exact = true });
     await Assertions.Expect(searchButton).ToBeVisibleAsync();
