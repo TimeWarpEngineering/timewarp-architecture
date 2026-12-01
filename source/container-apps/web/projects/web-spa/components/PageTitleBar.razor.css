@@ -1,5 +1,6 @@
 .twe-page__title {
   margin: 0 0 var(--twe-space-2);
+  overflow-wrap: anywhere;
 }
 
 .twe-page__title:focus { outline: none; }

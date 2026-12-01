@@ -85,8 +85,12 @@
   at the left edge of the app bar opens the existing Navigation area (NavMenu, pinned Bottom group,
   and ShellUserCard) in FluentUI v5's modal drawer. FluentLayout runs with NavigationDeferredLoading
   true so only one copy of NavMenu exists in the DOM (sidebar from 880px up; drawer below 880px).
-  FluentLayoutHamburger sets aria-expanded on its root and uses IconTitle as the button's
-  accessible name; its native modal dialog manages focus entry/return, Escape, and backdrop tap.
+  FluentLayoutHamburger uses IconTitle as the inner fluent-button's accessible name, and its
+  native modal dialog manages focus entry/return, Escape, and backdrop tap. Both our state-bound
+  aria-expanded and Fluent's HamburgerInitialize write aria-expanded onto FluentLayoutHamburger's
+  outer non-focusable wrapper div (div.fluent-layout-hamburger); FluentUI v5.1.0 exposes no
+  parameter or trigger slot to place aria-expanded on the inner fluent-button (upstream FluentUI
+  gap; do not patch Fluent's script).
   Opening and closing dispatch ApplicationState.OpenNavDrawer / CloseNavDrawer without changing
   twe.shellNav. LocationChanged and widening past 880px (OnBreakpointEnter) also close the drawer.
   Header touch targets below 880px are at least 44x44 CSS pixels.
@@ -197,6 +201,7 @@
 
     if (NavHamburger is not null && SyncedNavDrawerOpen != ApplicationState.IsNavDrawerOpen)
     {
+      bool previousSynced = SyncedNavDrawerOpen;
       bool shouldOpen = ApplicationState.IsNavDrawerOpen;
       SyncedNavDrawerOpen = shouldOpen;
       try
@@ -210,8 +215,14 @@
           await NavHamburger.HideAsync();
         }
       }
-      catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+      catch (JSException)
       {
+        // Restore the prior sync flag so the next render retries if the drawer element was not ready yet.
+        SyncedNavDrawerOpen = previousSynced;
+      }
+      catch (Exception exception) when (exception is JSDisconnectedException or InvalidOperationException)
+      {
+        // Ignore teardown races when the interactive circuit disconnects or the shell is disposed mid-navigation.
       }
     }
   }
@@ -310,6 +321,11 @@
          height comes from the --layout-header-height override in TimeWarpPage.razor.css. *@
       <FluentLayoutItem Area="LayoutArea.Header">
         <header class="twe-appbar">
+          @* Keep aria-expanded bound here so the attribute is initialized on first render and stays
+             in sync with ApplicationState.IsNavDrawerOpen (Fluent's HamburgerInitialize reads it on
+             click and only writes it on drawer toggle). Upstream FluentUI v5.1.0 gap: Fluent places
+             AdditionalAttributes and its own aria-expanded on the outer non-focusable wrapper div
+             rather than the inner fluent-button, with no trigger template/parameter to forward it. *@
           <FluentLayoutHamburger @ref="NavHamburger"
                                  Class="twe-appbar__menu"
                                  IconTitle="Open navigation menu"

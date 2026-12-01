@@ -147,23 +147,37 @@
   display: none;
 }
 .twe-shell ::deep fluent-drawer[hamburger]::part(dialog) {
-  width: min(280px, 85vw);
-  max-width: min(280px, 85vw);
+  width: min(306px, 85vw);
+  max-width: min(306px, 85vw);
   background: var(--twe-paper-2);
   color: var(--twe-ink);
 }
 .twe-shell ::deep fluent-drawer[hamburger] fluent-drawer-body {
   padding: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: min-content minmax(0, 1fr) min-content;
   background: var(--twe-paper-2);
   color: var(--twe-ink);
 }
+/* Line the drawer title up with the nav item icons (.twe-nav 8px + .fluent-navitem
+   --spacingHorizontalMNudge) and keep border-box width inside the dialog so focusing
+   the close button never horizontally scrolls the drawer body. */
 .twe-shell ::deep fluent-drawer[hamburger] fluent-drawer-body::part(header) {
-  padding: var(--twe-space-2) var(--twe-space-2) var(--twe-space-2) var(--twe-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: var(--twe-space-2) 0 var(--twe-space-2) calc(var(--twe-space-2) + var(--spacingHorizontalMNudge));
   border-bottom: 1px solid var(--twe-rule);
   font-size: var(--twe-text-section-title);
   font-weight: 600;
   color: var(--twe-ink);
+}
+.twe-shell ::deep fluent-drawer[hamburger] fluent-drawer-body > span[slot=title] {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .twe-shell ::deep fluent-drawer[hamburger] fluent-drawer-body::part(content) {
   display: flex;
@@ -178,6 +192,7 @@
   min-height: 0;
 }
 .twe-shell ::deep fluent-drawer[hamburger] fluent-drawer-body > fluent-button[slot=close] {
+  flex: none;
   color: var(--twe-ink);
   min-width: 44px;
   min-height: 44px;

@@ -10,10 +10,11 @@
 // At 360x800 (signed in): verifies zero horizontal overflow, single-row header with menu button,
 // BrandOptions.Icon192Src logo mark, icon-only search button (no visible "Ctrl-K"), Ask button,
 // and profile menu trigger — all inside 0..360 with >= 44x44 touch targets; verifies CommandPalette
-// opens from the search button; opens the FluentLayoutHamburger drawer and checks aria-expanded,
-// focus entry, NavMenu + ShellUserCard visibility, twe.shellNav untouched, Escape close + focus
-// return, backdrop tap close + focus return, and navigation close (/counter); opens the profile
-// menu and verifies Profile, Settings, Switch theme (and toggling dark mode), and Sign out.
+// opens from the search button; opens the FluentLayoutHamburger drawer and checks wrapper
+// aria-expanded (FluentUI v5.1.0 exposes aria-expanded on the outer wrapper div, not the inner
+// fluent-button), focus entry, NavMenu + ShellUserCard visibility, twe.shellNav untouched, Escape
+// close + focus return, backdrop tap close + focus return, and navigation close (/counter); opens
+// the profile menu and verifies Profile, Settings, Switch theme (and toggling dark mode), and Sign out.
 // Also verifies signed-out 360x800 keeps Sign-in and Switch theme reachable.
 // At 1280x800: verifies the 240px desktop sidebar, full horizontal lockup, Ctrl-K search field,
 // desktop ThemeToggle, and hidden mobile controls.
@@ -90,6 +91,11 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     header.MenuTop.ShouldBeGreaterThanOrEqualTo(header.AppBarTop - 1);
     header.ProfileBottom.ShouldBeLessThanOrEqualTo(header.AppBarBottom + 1);
 
+    // M2: Page title wraps instead of clipping past the right edge of the 360px viewport.
+    bool titleFits = await page.EvaluateAsync<bool>(
+      "() => { const h1 = document.querySelector('h1.twe-page__title'); if (!h1) return false; const r = h1.getBoundingClientRect(); return r.right <= 360 && h1.scrollWidth <= h1.clientWidth + 1; }");
+    titleFits.ShouldBeTrue("360px page title should wrap inside the viewport without clipping");
+
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
       Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("time-warp-page.png")
@@ -105,6 +111,8 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     await Assertions.Expect(palette).ToBeHiddenAsync();
 
     // Open navigation drawer via the accessible menu button.
+    // Upstream FluentUI v5.1.0 places aria-expanded on FluentLayoutHamburger's outer wrapper div
+    // ([data-qa=NavMenuButton]) rather than the inner fluent-button.
     ILocator hamburgerHost = page.Locator("[data-qa=NavMenuButton]");
     ILocator menuButton = hamburgerHost.GetByRole(AriaRole.Button, new() { Name = "Open navigation menu", Exact = true });
     await Assertions.Expect(hamburgerHost).ToHaveAttributeAsync("aria-expanded", "false");
@@ -126,6 +134,19 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     }
 
     await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Counter", Exact = true })).ToBeVisibleAsync();
+
+    // Wait for drawer and category chevron transitions to settle before measuring and capturing.
+    await page.WaitForFunctionAsync(
+      "() => { const d = document.querySelector('fluent-drawer[hamburger]'); return d && d.getAnimations({ subtree: true }).every(a => a.playState !== 'running'); }",
+      null,
+      new PageWaitForFunctionOptions { Timeout = 5_000 });
+
+    // M4: Drawer title aligns with nav item icons and stays inside the dialog without horizontal scroll.
+    DrawerHeaderMetrics drawerMetrics = await MeasureDrawerHeaderAsync(page);
+    Console.WriteLine($"[552 drawer-header] {drawerMetrics}");
+    drawerMetrics.DialogScrollLeft.ShouldBe(0, "drawer dialog should not scroll horizontally");
+    Math.Abs(drawerMetrics.TitleLeft - drawerMetrics.HomeIconLeft).ShouldBeLessThanOrEqualTo(2, "drawer title should align with nav item icons");
+    drawerMetrics.CloseRight.ShouldBeLessThanOrEqualTo(drawerMetrics.DialogRight, "close button should stay inside the drawer");
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
@@ -382,6 +403,38 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     layout.ShouldNotBeNull();
     return layout;
   }
+
+  private static async Task<DrawerHeaderMetrics> MeasureDrawerHeaderAsync(IPage page)
+  {
+    JsonElement raw = await page.EvaluateAsync<JsonElement>(
+      """
+      () => {
+        const d = document.querySelector('fluent-drawer[hamburger]');
+        const dialog = d?.shadowRoot?.querySelector('dialog');
+        const body = d?.querySelector('fluent-drawer-body');
+        const title = body?.querySelector('span[slot=title]');
+        const closeBtn = body?.querySelector('fluent-button[slot=close]');
+        const homeIcon = d?.querySelector('.fluent-navitem svg');
+        return {
+          dialogScrollLeft: dialog ? Math.round(dialog.scrollLeft) : -1,
+          dialogRight: dialog ? Math.round(dialog.getBoundingClientRect().right) : -1,
+          titleLeft: title ? Math.round(title.getBoundingClientRect().left) : -1,
+          homeIconLeft: homeIcon ? Math.round(homeIcon.getBoundingClientRect().left) : -1,
+          closeRight: closeBtn ? Math.round(closeBtn.getBoundingClientRect().right) : -1,
+        };
+      }
+      """);
+    DrawerHeaderMetrics? metrics = raw.Deserialize<DrawerHeaderMetrics>(JsonOptions);
+    metrics.ShouldNotBeNull();
+    return metrics;
+  }
+
+  private sealed record DrawerHeaderMetrics(
+    int DialogScrollLeft,
+    int DialogRight,
+    int TitleLeft,
+    int HomeIconLeft,
+    int CloseRight);
 
   private sealed record HeaderLayout(
     int ScrollWidth,
