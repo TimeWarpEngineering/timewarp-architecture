@@ -85,6 +85,7 @@ What the code does today, under `source/container-apps/web/projects/web-spa/`:
 
 - Created: 1b3df116-dfdf-4057-8b87-e407247d6cd9 (2026-12-01)
 - Implemented: f2ebcc8c-15df-4aad-a435-4ed2b1674aa4 (2026-12-01) — typed WebAuthn ceremony results, plain-language failure mapping, span attribute + single warning log, unit/integration/Playwright tests, and `/Login` evidence screenshot via in-proc host (did not run Aspire AppHost).
+- Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-01T13:53:15Z
 
 ## Results
 
