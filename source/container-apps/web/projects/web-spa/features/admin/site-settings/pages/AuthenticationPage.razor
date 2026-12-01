@@ -380,16 +380,14 @@
                      data-passkey-prompt="@Command.PasskeyPromptMode"
                      data-tenant-mode="@Command.EntraTenantAcceptanceMode">
           <FormGrid>
-            <FormField Label="Offer Microsoft 365 sign-in" Field="@nameof(ISiteSettingsDetails.EntraSignInEnabled)">
-              <FluentCheckbox @bind-Value=Details.EntraSignInEnabled
-                              AriaLabel="Offer Microsoft 365 sign-in"
-                              Disabled=@IsBusy />
-            </FormField>
-            <FormField Label="Allow first-time Microsoft 365 bootstrap" Field="@nameof(ISiteSettingsDetails.EntraAllowBootstrap)">
-              <FluentCheckbox @bind-Value=Details.EntraAllowBootstrap
-                              AriaLabel="Allow first-time Microsoft 365 bootstrap"
-                              Disabled=@IsBusy />
-            </FormField>
+            <CheckboxField @bind-Value=Details.EntraSignInEnabled
+                           Label="Offer Microsoft 365 sign-in"
+                           Field="@nameof(ISiteSettingsDetails.EntraSignInEnabled)"
+                           Disabled=@IsBusy />
+            <CheckboxField @bind-Value=Details.EntraAllowBootstrap
+                           Label="Allow first-time Microsoft 365 bootstrap"
+                           Field="@nameof(ISiteSettingsDetails.EntraAllowBootstrap)"
+                           Disabled=@IsBusy />
             <FormField Label="Accepted tenants" Field="@nameof(ISiteSettingsDetails.EntraTenantAcceptanceMode)">
               <FluentSelect TOption="EntraTenantAcceptanceMode" TValue="EntraTenantAcceptanceMode"
                             Items="@TenantAcceptanceModes"

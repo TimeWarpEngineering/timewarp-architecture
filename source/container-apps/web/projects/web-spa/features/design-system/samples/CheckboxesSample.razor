@@ -1,0 +1,35 @@
+@namespace TimeWarp.Architecture.Features.DesignSystem
+
+@*
+  Purpose: Design-system sample for CheckboxField — checked, unchecked, disabled, and hinted rows.
+
+  Design: Passes fixed Value flags with no change handler so the sample demonstrates all four
+  states without storing a demo choice (FormSample's two text inputs are the only stored choice
+  on this page).
+*@
+
+<Card Title="Checkboxes">
+  <p class="ds-subtitle">
+    Checkbox rows inside a form use CheckboxField from components/forms: box on the left, bold
+    label beside it, optional hint aligned under the label. Never wrap a lone FluentCheckbox in
+    FormField (TWA0052).
+  </p>
+  <div class="ds-follow">
+    <FormGrid>
+      <CheckboxField Value="true"
+                     Label="Notifications"
+                     data-qa="DesignSystemCheckboxChecked" />
+      <CheckboxField Value="false"
+                     Label="Email me a copy"
+                     data-qa="DesignSystemCheckboxUnchecked" />
+      <CheckboxField Value="true"
+                     Disabled="true"
+                     Label="Required by organization policy"
+                     data-qa="DesignSystemCheckboxDisabled" />
+      <CheckboxField Value="true"
+                     Label="Show on events page"
+                     Hint="Make this event visible on your profile."
+                     data-qa="DesignSystemCheckboxHint" />
+    </FormGrid>
+  </div>
+</Card>

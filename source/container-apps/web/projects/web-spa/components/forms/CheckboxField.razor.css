@@ -1,0 +1,86 @@
+/* CheckboxField — Tier-1 leaf, CSS isolation. Tokens from tokens.css.
+   FluentCheckbox renders <fluent-field label-position="after"> with <label slot="label"> and
+   <fluent-checkbox slot="input">. Both hosts are child-component roots that isolation never
+   stamps (Wall A), so rules anchor on .twe-checkbox-field__row with targeted ::deep. */
+.twe-checkbox-field {
+  --twe-checkbox-size: 16px;
+  --twe-checkbox-gap: var(--twe-space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--twe-space-1);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.twe-checkbox-field__row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--twe-space-2);
+}
+
+/* Override FluentField's default outer margin (my-3-o) so FormGrid owns row gaps. */
+.twe-checkbox-field__row ::deep fluent-field {
+  margin: 0;
+  align-items: center;
+}
+
+/* Reserve the horizontal box-then-label layout before custom elements upgrade on first paint. */
+.twe-checkbox-field__row ::deep fluent-field:not(:defined) {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--twe-checkbox-gap);
+}
+
+/* Keep checkbox size and gap in lockstep with the hint indent so the hint aligns under the label. */
+.twe-checkbox-field__row ::deep fluent-checkbox {
+  --size: var(--twe-checkbox-size);
+  margin-inline-end: var(--twe-checkbox-gap);
+}
+
+.twe-checkbox-field__row ::deep fluent-checkbox:not(:defined) {
+  display: inline-block;
+  width: var(--twe-checkbox-size);
+  height: var(--twe-checkbox-size);
+  margin-inline-end: 0;
+}
+
+/* Match FormField label typography and ink tokens. */
+.twe-checkbox-field__row ::deep fluent-field > label[slot="label"] {
+  font-size: var(--twe-text-body);
+  font-weight: 600;
+  color: var(--twe-ink);
+  cursor: pointer;
+}
+
+.twe-checkbox-field__row ::deep fluent-field > label[slot="label"][disabled] {
+  color: var(--twe-muted);
+  cursor: default;
+}
+
+.twe-checkbox-field__hint {
+  margin: 0;
+  margin-inline-start: calc(var(--twe-checkbox-size) + var(--twe-checkbox-gap));
+}
+
+.twe-checkbox-field--span-1 { grid-column: span 1; }
+.twe-checkbox-field--span-2 { grid-column: span 2; }
+.twe-checkbox-field--span-3 { grid-column: span 3; }
+.twe-checkbox-field--span-4 { grid-column: span 4; }
+.twe-checkbox-field--span-5 { grid-column: span 5; }
+.twe-checkbox-field--span-6 { grid-column: span 6; }
+.twe-checkbox-field--span-7 { grid-column: span 7; }
+.twe-checkbox-field--span-8 { grid-column: span 8; }
+.twe-checkbox-field--span-9 { grid-column: span 9; }
+.twe-checkbox-field--span-10 { grid-column: span 10; }
+.twe-checkbox-field--span-11 { grid-column: span 11; }
+.twe-checkbox-field--span-12 { grid-column: span 12; }
+
+@media (max-width: 639px) {
+  .twe-checkbox-field {
+    grid-column: 1 / -1;
+  }
+}

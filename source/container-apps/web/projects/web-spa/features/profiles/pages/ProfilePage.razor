@@ -222,9 +222,9 @@
                 data-qa="ProfileTheme" />
               <ValidationMessage For="@(() => Details.Theme)" />
             </FormField>
-            <FormField Label="Notifications" Field="@nameof(IProfileDetails.Notifications)">
-              <FluentCheckbox @bind-Value=Details.Notifications AriaLabel="Notifications" />
-            </FormField>
+            <CheckboxField @bind-Value=Details.Notifications
+                           Label="Notifications"
+                           Field="@nameof(IProfileDetails.Notifications)" />
           </FormGrid>
         </FormSection>
 
