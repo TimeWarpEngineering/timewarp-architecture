@@ -20,6 +20,7 @@
   {
     await NoSubRouteState.ChangeRoute(newRoute: SettingsPage.GetPageUrl());
   }
+  private Task HandleToggleTheme() => ApplicationState.ToggleTheme();
   protected override async Task OnInitializedAsync()
   {
     // During server prerender the WASM HttpClient (BaseAddress from HostEnvironment) does not
@@ -41,18 +42,25 @@
    per-instance, so no inline style= and no generated CSS. *@
 <div class="twe-profile">
   <FluentMenu>
-    <div slot="@FluentSlot.Trigger" class="profile-persona">
+    <div slot="@FluentSlot.Trigger"
+         class="profile-persona"
+         role="button"
+         tabindex="0"
+         aria-label="Account menu"
+         data-qa="ProfileMenuTrigger">
       <FluentAvatar Image=@(ProfileState.Profile?.Avatar ?? ProfileState.FallbackAvatar) Name=@ProfileState.Profile?.DisplayName Size="AvatarSize.Size32" />
-      <FluentText>@ProfileState.Profile?.DisplayName</FluentText>
+      <FluentText Class="profile-persona__name">@ProfileState.Profile?.DisplayName</FluentText>
     </div>
     <FluentMenuList>
       <AuthorizeView>
         <Authorized>
           <FluentMenuItem OnClick=@HandleYourProfile IconStart="@(new Icons.Regular.Size20.Person())">Profile</FluentMenuItem>
           <FluentMenuItem OnClick=@HandleSettings IconStart="@(new Icons.Regular.Size20.Settings())">Settings</FluentMenuItem>
+          <FluentMenuItem Class="twe-profile__theme" OnClick=@HandleToggleTheme IconStart="@(new Icons.Regular.Size20.DarkTheme())" data-qa="ProfileThemeToggle">Switch theme</FluentMenuItem>
           <FluentMenuItem OnClick=@HandleSignOut IconStart="@(new Icons.Regular.Size20.SignOut())">Sign out</FluentMenuItem>
         </Authorized>
         <NotAuthorized>
+          <FluentMenuItem Class="twe-profile__theme" OnClick=@HandleToggleTheme IconStart="@(new Icons.Regular.Size20.DarkTheme())" data-qa="ProfileThemeToggle">Switch theme</FluentMenuItem>
           <FluentMenuItem OnClick=@HandleSignIn IconStart="@(new Icons.Regular.Size20.Person())">Sign-in</FluentMenuItem>
         </NotAuthorized>
       </AuthorizeView>

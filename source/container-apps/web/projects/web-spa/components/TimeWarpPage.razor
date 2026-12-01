@@ -32,12 +32,19 @@
   render no outcome bars of their own (TWA0025).
   Task 239-003: the appbar search field is the Ctrl-K palette's trigger, not a text box — it is
   ReadOnly and carries the CommandPaletteJsModule trigger attribute, so focusing or clicking it
-  opens the CommandPalette modal (as Ctrl-K / Cmd-K anywhere on the page does). The palette is a
-  ModalContainer beside AssemblyInfoModal and owns its JS registration; only this shell hosts it.
-  The app-bar logo is BrandOptions (source, alt, width, height). This shell authors the img so
-  the isolated .twe-brand__logo rule can match it. Height is --twe-logo-height from /brand.css.
+  opens the CommandPalette modal (as Ctrl-K / Cmd-K anywhere on the page does). Below 880px
+  TimeWarpPage.razor.css hides the read-only field (and its "Ctrl-K" hint) and shows an icon-only
+  search button inside the same trigger wrapper so tapping it opens the same palette. The palette
+  is a ModalContainer beside AssemblyInfoModal and owns its JS registration; only this shell hosts
+  it.
+  The app-bar logo is BrandOptions (source, alt, width, height). Below 880px a <picture> source
+  swaps to Brand.Icon192Src (the square icon mark already on BrandOptions) so the mark fits a
+  360px header without adding a second logo setting. This shell authors the img so the isolated
+  .twe-brand__logo rule can match it. Desktop height is --twe-logo-height from /brand.css.
   Task 465: the app-bar theme button dispatches ApplicationState.ToggleTheme, which switches
   Fluent's stored mode. tokens.css keys the dark --twe-* values on Fluent's body[data-theme].
+  Below 880px the app-bar theme button hides and Profile.razor exposes the same ToggleTheme action
+  inside the profile menu (signed in and signed out) so a 360px header fits in one row.
   Task 290: all shell CSS is in TimeWarpPage.razor.css (CSS isolation), which the browser loads in
   <head> before first paint. A <style>@(...)</style> block here was HTML-encoded by prerender and
   dropped until interactive, so the shell flashed unstyled. Components author no <style> elements
@@ -74,8 +81,20 @@
   Width is var(--twe-shell-nav-width). A button under the user card dispatches ToggleMenu.
   That action stores full or rail for this browser (twe.shellNav). From 1280px up the column
   starts full. From 880px through 1279px it starts as the --twe-shell-rail-width rail. The
-  stored choice overrides both. Below 880px Fluent's drawer is unchanged and the toggle is
-  hidden. Rail rules (clipped labels, centered items, rail user card, 68px column) are one
+  stored choice overrides both. Below 880px the width toggle is hidden and FluentLayoutHamburger
+  at the left edge of the app bar opens the existing Navigation area (NavMenu, pinned Bottom group,
+  and ShellUserCard) in FluentUI v5's modal drawer. FluentLayout runs with NavigationDeferredLoading
+  true so only one copy of NavMenu exists in the DOM (sidebar from 880px up; drawer below 880px).
+  FluentLayoutHamburger uses IconTitle as the inner fluent-button's accessible name, and its
+  native modal dialog manages focus entry/return, Escape, and backdrop tap. Both our state-bound
+  aria-expanded and Fluent's HamburgerInitialize write aria-expanded onto FluentLayoutHamburger's
+  outer non-focusable wrapper div (div.fluent-layout-hamburger); FluentUI v5.1.0 exposes no
+  parameter or trigger slot to place aria-expanded on the inner fluent-button (upstream FluentUI
+  gap; do not patch Fluent's script).
+  Opening and closing dispatch ApplicationState.OpenNavDrawer / CloseNavDrawer without changing
+  twe.shellNav. LocationChanged and widening past 880px (OnBreakpointEnter) also close the drawer.
+  Header touch targets below 880px are at least 44x44 CSS pixels.
+  Rail rules (clipped labels, centered items, rail user card, 68px column) are one
   set, gated by --twe-nav-rail. The breakpoint and data-twe-nav both set that variable.
   App.razor runs ShellNavScript in the head before the body is parsed. Prerender cannot know
   the stored choice; the script sets data-twe-nav before first paint, so the full column does
@@ -114,21 +133,105 @@
 
   private string? ActiveModalId => ApplicationState.ActiveModalId;
   private bool ShellNavLoaded;
+  private FluentLayoutHamburger? NavHamburger;
+  private bool SyncedNavDrawerOpen;
   private async Task ShowAssemblyInfoModalAsync() => await ApplicationState.SetActiveModal(AssemblyInfoModal.ModalId);
   private Task OpenAskPanelAsync() => AgentSurfaceState.OpenAskPanel();
   private Task ToggleNavAsync() => ApplicationState.ToggleMenu();
 
   private Task ToggleThemeAsync() => ApplicationState.ToggleTheme();
 
+  private Task OnNavDrawerChangedAsync(LayoutHamburgerEventArgs args)
+  {
+    SyncedNavDrawerOpen = args.Opened;
+    if (args.Opened == ApplicationState.IsNavDrawerOpen)
+    {
+      return Task.CompletedTask;
+    }
+
+    return args.Opened
+      ? ApplicationState.OpenNavDrawer()
+      : ApplicationState.CloseNavDrawer();
+  }
+
+  private Task OnLayoutBreakpointEnterAsync(bool isMobile)
+  {
+    if (!isMobile && ApplicationState.IsNavDrawerOpen)
+    {
+      return ApplicationState.CloseNavDrawer();
+    }
+
+    return Task.CompletedTask;
+  }
+
+  protected override void OnInitialized()
+  {
+    base.OnInitialized();
+    NavigationManager.LocationChanged += OnLocationChanged;
+  }
+
+  private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
+  {
+    if (ApplicationState.IsNavDrawerOpen)
+    {
+      _ = InvokeAsync(() => ApplicationState.CloseNavDrawer());
+    }
+  }
+
   protected override async Task OnAfterRenderAsync(bool firstRender)
   {
-    if (!firstRender || !RendererInfo.IsInteractive || ShellNavLoaded)
+    if (!RendererInfo.IsInteractive)
     {
       return;
     }
 
-    ShellNavLoaded = true;
-    await ApplicationState.LoadShellNav();
+    if (firstRender)
+    {
+      if (!ShellNavLoaded)
+      {
+        ShellNavLoaded = true;
+        await ApplicationState.LoadShellNav();
+      }
+
+      if (ApplicationState.IsNavDrawerOpen)
+      {
+        await ApplicationState.CloseNavDrawer();
+      }
+    }
+
+    if (NavHamburger is not null && SyncedNavDrawerOpen != ApplicationState.IsNavDrawerOpen)
+    {
+      bool previousSynced = SyncedNavDrawerOpen;
+      bool shouldOpen = ApplicationState.IsNavDrawerOpen;
+      SyncedNavDrawerOpen = shouldOpen;
+      try
+      {
+        if (shouldOpen)
+        {
+          await NavHamburger.ShowAsync();
+        }
+        else
+        {
+          await NavHamburger.HideAsync();
+        }
+      }
+      catch (JSException)
+      {
+        // Restore the prior sync flag so the next render retries if the drawer element was not ready yet.
+        SyncedNavDrawerOpen = previousSynced;
+      }
+      catch (Exception exception) when (exception is JSDisconnectedException or InvalidOperationException)
+      {
+        // Ignore teardown races when the interactive circuit disconnects or the shell is disposed mid-navigation.
+      }
+    }
+  }
+
+  public override void Dispose()
+  {
+    NavigationManager.LocationChanged -= OnLocationChanged;
+    base.Dispose();
+    GC.SuppressFinalize(this);
   }
 
   private const string RenderModeAnchor = "twe-render-mode";
@@ -208,31 +311,57 @@
      authors, never on FluentLayout's root (Wall A). TimeWarpPage.razor.css anchors its
      ::deep rules for Fluent children on this div. *@
   <div class="@ShellClass">
-    <FluentLayout Class=@($"{Id} twe-shell__layout") MobileBreakdownWidth="880">
+    <FluentLayout Class=@($"{Id} twe-shell__layout")
+                  MobileBreakdownWidth="880"
+                  NavigationDeferredLoading="true"
+                  OnBreakpointEnter="OnLayoutBreakpointEnterAsync">
 
       @* No Height parameter here: with it, FluentLayoutItem swaps its default
          height: var(--layout-header-height) for a hard-coded inline height. The slot
          height comes from the --layout-header-height override in TimeWarpPage.razor.css. *@
       <FluentLayoutItem Area="LayoutArea.Header">
         <header class="twe-appbar">
+          @* Keep aria-expanded bound here so the attribute is initialized on first render and stays
+             in sync with ApplicationState.IsNavDrawerOpen (Fluent's HamburgerInitialize reads it on
+             click and only writes it on drawer toggle). Upstream FluentUI v5.1.0 gap: Fluent places
+             AdditionalAttributes and its own aria-expanded on the outer non-focusable wrapper div
+             rather than the inner fluent-button, with no trigger template/parameter to forward it. *@
+          <FluentLayoutHamburger @ref="NavHamburger"
+                                 Class="twe-appbar__menu"
+                                 IconTitle="Open navigation menu"
+                                 PanelHeader="@Brand.ProductName"
+                                 PanelPosition="DialogAlignment.Start"
+                                 PanelSize="DialogSize.Small"
+                                 OnOpened="OnNavDrawerChangedAsync"
+                                 aria-expanded="@(ApplicationState.IsNavDrawerOpen ? "true" : "false")"
+                                 data-qa="NavMenuButton" />
           <div class="twe-brand">
-            @* Horizontal lockup (icon + wordmark side by side; BrandOptions.LogoSrc) cut from the
-               stacked mark so the wordmark stays readable at bar height.
-               Explicit width/height reserve the box before styles apply (no first-paint
-               size flash). *@
-            <img class="twe-brand__logo"
-                 src="@Brand.LogoSrc"
-                 alt="@Brand.EffectiveLogoAlt"
-                 width="@Brand.LogoWidth"
-                 height="@Brand.LogoHeight"
-                 data-qa="BrandLogo" />
+            @* Horizontal lockup (icon + wordmark side by side; BrandOptions.LogoSrc) on wide
+               screens; <source> swaps to BrandOptions.Icon192Src below 880px so the mark fits
+               a 360px header. Explicit width/height reserve the desktop box before styles apply. *@
+            <picture class="twe-brand__picture">
+              <source media="(max-width: 879px)" srcset="@Brand.Icon192Src" />
+              <img class="twe-brand__logo"
+                   src="@Brand.LogoSrc"
+                   alt="@Brand.EffectiveLogoAlt"
+                   width="@Brand.LogoWidth"
+                   height="@Brand.LogoHeight"
+                   data-qa="BrandLogo" />
+            </picture>
           </div>
           @if (SearchMode == ShellSearchMode.Palette)
           {
             <div class="twe-appbar__search" @attributes=CommandPaletteTrigger>
-              <FluentTextInput Placeholder="Search pages and commands" Width="100%" ReadOnly="true" aria-label="Search pages and commands (Ctrl-K)">
+              <FluentTextInput Class="twe-appbar__search-field" Placeholder="Search pages and commands" Width="100%" ReadOnly="true" aria-label="Search pages and commands (Ctrl-K)">
                 <EndTemplate><span class="search-end">Ctrl-K</span></EndTemplate>
               </FluentTextInput>
+              <FluentButton Class="twe-appbar__search-button"
+                            Appearance="ButtonAppearance.Subtle"
+                            IconOnly="true"
+                            IconStart="@(new Icons.Regular.Size20.Search())"
+                            Title="Search pages and commands"
+                            aria-label="Search pages and commands"
+                            data-qa="SearchButton" />
             </div>
           }
           else if (SearchMode == ShellSearchMode.Custom && Search is not null)
@@ -240,8 +369,9 @@
             <div class="twe-appbar__search">@Search</div>
           }
           <div class="twe-appbar__actions">
-            <FluentButton Appearance="ButtonAppearance.Subtle" data-qa="AskAiButton" OnClick="OpenAskPanelAsync">@AgentSurfaceState.AskLabel</FluentButton>
-            <FluentButton Appearance="ButtonAppearance.Subtle"
+            <FluentButton Class="twe-appbar__ask" Appearance="ButtonAppearance.Subtle" data-qa="AskAiButton" OnClick="OpenAskPanelAsync">@AgentSurfaceState.AskLabel</FluentButton>
+            <FluentButton Class="twe-appbar__theme"
+                          Appearance="ButtonAppearance.Subtle"
                           data-qa="ThemeToggle"
                           Title="Switch light or dark theme"
                           aria-label="Switch light or dark theme"
