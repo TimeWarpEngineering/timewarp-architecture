@@ -105,9 +105,9 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
 
 Captured from the in-process Playwright host (`HostGraphFactory.CreateWebAsync`, no Aspire AppHost):
 
-- [evidence/home-360-header.png](evidence/home-360-header.png) — 360px single-row header (menu button, brand icon mark, search icon button with no "Ctrl-K", Ask Akili, profile menu trigger)
+- [evidence/time-warp-page.png](evidence/time-warp-page.png) — `TimeWarpPage.razor`: 360px single-row header (menu button, brand icon mark, search icon button with no "Ctrl-K", Ask Akili, signed-in profile menu trigger)
 - [evidence/home-360-drawer.png](evidence/home-360-drawer.png) — 360px FluentUI v5 navigation drawer open with `NavMenu` destinations, pinned `ShellUserCard`, and backdrop strip
-- [evidence/counter-360-profile-menu.png](evidence/counter-360-profile-menu.png) — 360px `/Counter` after drawer navigation (drawer closed) with profile menu open showing `Profile`, `Settings`, `Switch theme`, and `Sign out`
+- [evidence/profile.png](evidence/profile.png) — `Profile.razor`: 360px `/Counter` after drawer navigation (drawer closed) with profile menu open showing `Profile`, `Settings`, `Switch theme`, and `Sign out`
 - [evidence/home-1280.png](evidence/home-1280.png) — 1280px desktop shell unchanged (240px sidebar, width toggle, horizontal logo lockup, Ctrl-K search field, desktop theme toggle, profile menu)
 - Index: [evidence/readme.md](evidence/readme.md)
 
@@ -134,6 +134,8 @@ Captured from the in-process Playwright host (`HostGraphFactory.CreateWebAsync`,
 
 - Created: 1b3df116-dfdf-4057-8b87-e407247d6cd9 (2026-12-01)
 - Implemented: 5a0ef017-24a5-4fa2-80c0-fa4b6113f734 (2026-12-01) — added FluentLayoutHamburger drawer + ApplicationState nav-drawer actions, 360px phone header with BrandOptions.Icon192Src and search icon button, moved narrow-screen theme toggle into Profile menu, updated Design region and `skills/tw-blazor-layout/SKILL.md`, added render and Playwright tests, captured evidence screenshots via in-process host (no Aspire AppHost), and passed build, tests, skill lint, and repo audit.
+- Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-01T14:19:31Z
+- Evidence pass: 4eeb4370-d6a9-4521-bd4b-a481f2841d77 (2026-12-01) — renamed and re-captured evidence screenshots (`evidence/time-warp-page.png`, `evidence/profile.png`, `evidence/home-360-drawer.png`, `evidence/home-1280.png`) via `narrow-shell-playwright-tests.cs` (waited for signed-in profile avatar on the 360px header shot) so each touched `.razor` file matches the evidence gate filenames, updated `evidence/readme.md` and `## Results`, and re-verified build, Playwright tests, and `ganda repo audit`.
 
 ## Notes
 

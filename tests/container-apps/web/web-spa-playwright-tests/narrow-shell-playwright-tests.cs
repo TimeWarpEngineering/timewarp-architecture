@@ -51,6 +51,7 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     await GotoAsync(page, "/");
     await WaitInteractiveAsync(page);
     await WaitMobileLayoutReadyAsync(page);
+    await WaitProfileLoadedAsync(page);
 
     HeaderLayout header = await MeasurePhoneHeaderAsync(page);
     Console.WriteLine($"[552 phone-360] {header}");
@@ -91,7 +92,7 @@ public partial class NarrowShell_Given_PhoneAndDesktop
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
-      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("phone-360-header.png")
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("time-warp-page.png")
     });
 
     // Search icon button opens the command palette and Escape closes it.
@@ -128,7 +129,7 @@ public partial class NarrowShell_Given_PhoneAndDesktop
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
-      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("phone-360-drawer-open.png")
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("home-360-drawer.png")
     });
 
     // Escape closes the drawer and returns focus to the menu button.
@@ -176,7 +177,7 @@ public partial class NarrowShell_Given_PhoneAndDesktop
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
-      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("phone-360-profile-menu.png")
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("profile.png")
     });
 
     // Theme toggle inside the profile menu switches dark mode on.
@@ -235,7 +236,7 @@ public partial class NarrowShell_Given_PhoneAndDesktop
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
-      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("desktop-1280-shell.png")
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("home-1280.png")
     });
 
     _ = graph;
@@ -276,6 +277,14 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     page.WaitForFunctionAsync
     (
       "() => { const layout = document.querySelector('.fluent-layout'); const menu = document.querySelector('[data-qa=NavMenuButton]'); return layout && layout.hasAttribute('mobile') && menu && getComputedStyle(menu).display !== 'none'; }",
+      null,
+      new PageWaitForFunctionOptions { Timeout = 30_000 }
+    );
+
+  private static Task WaitProfileLoadedAsync(IPage page) =>
+    page.WaitForFunctionAsync
+    (
+      "() => { const name = document.querySelector('.profile-persona__name'); const img = document.querySelector('[data-qa=ProfileMenuTrigger] fluent-avatar img'); return Boolean(name && name.textContent && name.textContent.trim().length > 0 && (!img || (img.complete && img.naturalWidth > 0))); }",
       null,
       new PageWaitForFunctionOptions { Timeout = 30_000 }
     );
