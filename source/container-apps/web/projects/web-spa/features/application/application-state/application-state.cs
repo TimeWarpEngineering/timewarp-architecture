@@ -11,6 +11,8 @@
 // The product name and the logo are BrandOptions. This store does not keep a second copy.
 // HasShellNavChoice false means the nav follows the breakpoint. IsMenuExpanded is the explicit
 // choice once ToggleMenu or LoadShellNav has one: true is the full column, false is the rail.
+// IsNavDrawerOpen tracks the narrow-screen (< 880px) FluentLayoutHamburger navigation drawer
+// independently of IsMenuExpanded, HasShellNavChoice, and twe.shellNav.
 // IsAssemblyInfoCopied is the version dialog's Copy confirmation (CopyAssemblyInfo).
 #endregion
 
@@ -44,6 +46,12 @@ public sealed partial class ApplicationState : State<ApplicationState>
   public bool HasShellNavChoice { get; private set; }
 
   /// <summary>
+  /// Gets a value indicating whether the narrow-screen navigation drawer is open.
+  /// Independent of the desktop full/rail choice (<see cref="IsMenuExpanded"/> and <c>twe.shellNav</c>).
+  /// </summary>
+  public bool IsNavDrawerOpen { get; private set; }
+
+  /// <summary>
   /// Gets the version of the assembly containing this state type.
   /// </summary>
   public string? Version => GetType().Assembly.GetName().Version?.ToString();
@@ -57,6 +65,7 @@ public sealed partial class ApplicationState : State<ApplicationState>
   {
     IsMenuExpanded = true;
     HasShellNavChoice = false;
+    IsNavDrawerOpen = false;
     IsAssemblyInfoCopied = false;
   }
 }

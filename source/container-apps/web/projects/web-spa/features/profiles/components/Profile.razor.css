@@ -20,3 +20,23 @@
   inset-inline-start: auto;
   inset-inline-end: anchor(end);
 }
+
+/* Theme toggle lives in the desktop app bar from 880px up and moves into this menu below 880px. */
+@media (min-width: 880px) {
+  .twe-profile ::deep .twe-profile__theme {
+    display: none;
+  }
+}
+
+@media (max-width: 879px) {
+  .profile-persona {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .profile-persona ::deep .profile-persona__name {
+    display: none;
+  }
+}

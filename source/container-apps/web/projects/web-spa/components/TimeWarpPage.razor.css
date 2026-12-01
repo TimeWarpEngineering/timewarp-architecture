@@ -85,6 +85,7 @@
    of the bar whatever the two sides contain. Their content differs before Fluent's web
    components upgrade (no avatar image yet), and the search box must not move when they do. */
 .twe-appbar__search { flex: 0 1 520px; width: 520px; }
+.twe-appbar__search ::deep .twe-appbar__search-button { display: none; }
 .twe-appbar__actions {
   flex: 1 1 0;
   min-width: max-content;
@@ -115,7 +116,129 @@
 }
 
 .twe-brand { flex: 1 1 0; min-width: max-content; display: flex; align-items: center; padding: 0 6px; }
+.twe-brand__picture { display: block; flex: none; }
 .twe-brand__logo { height: var(--twe-logo-height); width: auto; flex: none; display: block; }
+
+/* FluentLayoutHamburger menu trigger and modal drawer (narrow screens below 880px).
+   Fluent hard-codes --colorNeutralForegroundOnBrand inline on the button because its default
+   header is brand-filled; our app bar is paper, so override to --twe-ink. Touch targets stay
+   at least 44x44 CSS pixels. */
+.twe-shell ::deep .twe-appbar__menu {
+  margin: 0;
+  flex: none;
+  color: var(--twe-ink);
+  fill: var(--twe-ink);
+}
+.twe-shell ::deep .twe-appbar__menu:hover {
+  background-color: transparent;
+}
+.twe-shell ::deep .twe-appbar__menu > fluent-button {
+  color: var(--twe-ink) !important;
+  min-width: 44px;
+  min-height: 44px;
+}
+.twe-shell ::deep fluent-drawer[hamburger] {
+  position: fixed;
+  --dialog-bg-color: var(--twe-paper-2);
+}
+/* Before Fluent's script defines fluent-drawer (prerender, JavaScript off) the element is an
+   unknown inline container whose close button would paint inside .twe-appbar and shift the logo. */
+.twe-shell ::deep fluent-drawer[hamburger]:not(:defined) {
+  display: none;
+}
+.twe-shell ::deep fluent-drawer[hamburger]::part(dialog) {
+  width: min(280px, 85vw);
+  max-width: min(280px, 85vw);
+  background: var(--twe-paper-2);
+  color: var(--twe-ink);
+}
+.twe-shell ::deep fluent-drawer[hamburger] fluent-drawer-body {
+  padding: 0;
+  grid-template-rows: min-content minmax(0, 1fr) min-content;
+  background: var(--twe-paper-2);
+  color: var(--twe-ink);
+}
+.twe-shell ::deep fluent-drawer[hamburger] fluent-drawer-body::part(header) {
+  padding: var(--twe-space-2) var(--twe-space-2) var(--twe-space-2) var(--twe-space-3);
+  border-bottom: 1px solid var(--twe-rule);
+  font-size: var(--twe-text-section-title);
+  font-weight: 600;
+  color: var(--twe-ink);
+}
+.twe-shell ::deep fluent-drawer[hamburger] fluent-drawer-body::part(content) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.twe-shell ::deep fluent-drawer[hamburger] fluent-drawer-body > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.twe-shell ::deep fluent-drawer[hamburger] fluent-drawer-body > fluent-button[slot=close] {
+  color: var(--twe-ink);
+  min-width: 44px;
+  min-height: 44px;
+}
+.twe-shell ::deep fluent-drawer[hamburger] .twe-nav-column {
+  border-right: none;
+}
+
+@media (max-width: 879px) {
+  .twe-appbar {
+    padding: 0 6px;
+    gap: 4px;
+  }
+
+  .twe-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 2px;
+  }
+
+  .twe-brand__logo {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+  }
+
+  .twe-appbar__search {
+    flex: none;
+    width: auto;
+  }
+
+  .twe-appbar__search ::deep .twe-appbar__search-field,
+  .twe-appbar__search ::deep fluent-field:not(:defined) {
+    display: none;
+  }
+
+  .twe-appbar__search ::deep .twe-appbar__search-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .twe-appbar__actions {
+    flex: none;
+    min-width: 0;
+    gap: 4px;
+    padding-inline-end: 0;
+  }
+
+  .twe-appbar__actions ::deep .twe-appbar__ask {
+    min-width: 44px;
+    min-height: 44px;
+    max-width: 140px;
+  }
+
+  .twe-appbar__actions ::deep .twe-appbar__theme {
+    display: none;
+  }
+}
 
 /* The nav column owns the rule and the paper fill, including the pinned user card and the
    width toggle. FluentNav is NavMenu's root (a child component), so it is reached from the

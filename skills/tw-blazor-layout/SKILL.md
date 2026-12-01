@@ -167,9 +167,17 @@ Concrete instance of the pattern in this repo:
   the body is parsed, so a reload does not paint the full column and then snap. From 1280px up
   the nav defaults to 240px; from 880px through 1279px it defaults to the 68px rail
   (`--twe-shell-rail-width`). The preference overrides that default at both widths. Below 880px
-  the drawer is unchanged and the toggle is hidden. The rail rules are one set, selected by
-  `--twe-nav-rail`. The breakpoint and the preference both set that variable; they do not copy
-  the rules. 880 and 1279 stay in `tokens.css` because media queries cannot read the width
+  the width toggle is hidden and a `FluentLayoutHamburger` button at the left edge of the app bar
+  opens the existing `NavMenu` (including pinned bottom groups and `ShellUserCard`) in FluentUI v5's
+  modal drawer (`NavigationDeferredLoading="true"` keeps one `NavMenu` instance in the DOM). Opening
+  and closing dispatch `ApplicationState.OpenNavDrawer` / `CloseNavDrawer` without changing
+  `twe.shellNav`, and navigation or widening past 880px closes the drawer. Below 880px the app bar
+  swaps the brand logo to `BrandOptions.Icon192Src` via `<picture>`, collapses the read-only Ctrl-K
+  search field into an icon-only search button that opens the same palette, moves the theme toggle
+  into the profile menu (signed in and signed out), and keeps header touch targets at least 44×44 CSS
+  pixels so menu, logo mark, search, Ask, and profile fit 360px in one row. The rail rules are one
+  set, selected by `--twe-nav-rail`. The breakpoint and the preference both set that variable; they
+  do not copy the rules. 880 and 1279 stay in `tokens.css` because media queries cannot read the width
   tokens. There is no category
   gate; a category shows when one of its pages is permitted. The Ctrl-K palette, Ask's `navigate`
   and `site_map` tools, and WebMCP read the same list, so a new menu page is one `[Page]` edit.

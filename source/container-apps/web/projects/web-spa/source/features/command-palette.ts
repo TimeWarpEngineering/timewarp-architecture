@@ -38,10 +38,16 @@ export function Register(host: CommandPaletteHost, triggerSelector: string, inpu
   let restoring = false;
   const trigger = document.querySelector<HTMLElement>(triggerSelector);
 
-  const open = (): void => {
+  const open = (fallbackTarget?: EventTarget | null): void => {
     if (returnFocusTo === null || !returnFocusTo.isConnected) {
       const active = document.activeElement;
-      returnFocusTo = active instanceof HTMLElement && active !== document.body ? active : null;
+      if (active instanceof HTMLElement && active !== document.body) {
+        returnFocusTo = active;
+      } else if (fallbackTarget instanceof HTMLElement && fallbackTarget !== document.body) {
+        returnFocusTo = fallbackTarget;
+      } else {
+        returnFocusTo = null;
+      }
     }
 
     // The .NET side may already be disposed (page navigated away before Dispose ran).
@@ -70,10 +76,20 @@ export function Register(host: CommandPaletteHost, triggerSelector: string, inpu
     }
   };
 
-  const onTrigger = (): void => {
-    if (!restoring) {
-      open();
+  const onTrigger = (event: Event): void => {
+    if (restoring) {
+      return;
     }
+
+    // The narrow-screen search control is a button: tabbing onto it focuses the button without
+    // hijacking keyboard navigation; clicking or pressing Enter/Space fires click and opens it.
+    if (event.type === "focusin"
+      && event.target instanceof Element
+      && event.target.closest("fluent-button, button") !== null) {
+      return;
+    }
+
+    open(event.target);
   };
 
   const onClaim = (event: Event): void => {
