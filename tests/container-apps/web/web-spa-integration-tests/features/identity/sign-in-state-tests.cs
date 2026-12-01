@@ -450,9 +450,17 @@ public class SignInActions_Should_
       object? result = identifier switch
       {
         "import" => this,
-        "CreateCredential" => """{"credentialId":"cid","clientDataJson":"cdj","attestationObject":"att"}""",
-        "GetCredential" =>
-          """{"credentialId":"cid","clientDataJson":"cdj","authenticatorData":"ad","signature":"sig","userHandle":null}""",
+        "CreateCredential" => new TimeWarp.Architecture.Services.WebAuthnJsModule.BrowserCeremonyResult
+        {
+          Ok = true,
+          CredentialJson = """{"credentialId":"cid","clientDataJson":"cdj","attestationObject":"att"}"""
+        },
+        "GetCredential" => new TimeWarp.Architecture.Services.WebAuthnJsModule.BrowserCeremonyResult
+        {
+          Ok = true,
+          CredentialJson =
+            """{"credentialId":"cid","clientDataJson":"cdj","authenticatorData":"ad","signature":"sig","userHandle":null}"""
+        },
         "SendJson" => script.Reply((string)args![0]!, (string)args[1]!),
         _ => default(TValue)
       };
