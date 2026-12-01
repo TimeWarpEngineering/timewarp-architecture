@@ -89,6 +89,8 @@ new look and leave them alone if they do:
 - Implemented: 0fc4d923-488c-4415-b027-4714c9f5aaef (2026-12-01)
 - Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-01T12:59:18Z
 - Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-01T13:08:49Z
+- Review oracle: tw-implementation-review, round 1, effort 3, roster general, reviewer Claude Code (claude-opus-5-5), session id not exposed to the oracle, turn cap 200. Disposition accepted-exceptions (0 open; M1 nit wontfix) — 2026-12-01
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 06c918bf-69a9-4943-b3f5-4dc72e1eef73, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-01T13:11:34Z
 
 ## Results
 
@@ -138,6 +140,19 @@ new look and leave them alone if they do:
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/checkbox-field-playwright-tests.cs` — passed (1/1; 31.2s)
 - `./bin/dev lint-skills` — passed (11/11 skills, eval.yaml valid)
 - `ganda repo audit` — passed (43 passed, 0 failed, 1 warning: `vscode-window-icon`)
+
+### Review
+
+- **Rounds:** 1. **Effort:** 3 (by-diff, 1672 lines). **Roster:** general.
+- **Final counts:** bug 0, suggestion 0, nit 1. Open 0, fixed 0, wontfix 1.
+- **Disposition:** `accepted-exceptions`. M1 (nit): the `/DesignSystem/forms` card copy in `FormsSample.razor` does not name `CheckboxField`. Wontfix because the adjacent Checkboxes entry, `tw-blazor`, and TWA0052 already carry the rule.
+- **Screenshots reviewed:** all six under `evidence/`. They are judged in `review/round-1/merged.md` `## Evidence`.
+- **Gates:** the reviewer ran no gates and no targeted command. The implementer's recorded gates above cover the change.
+- **Paths:** [review/review-framework.md](review/review-framework.md), [review/round-1/general.md](review/round-1/general.md), [review/round-1/merged.md](review/round-1/merged.md), [review/disposition.md](review/disposition.md)
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
