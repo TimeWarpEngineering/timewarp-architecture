@@ -1,0 +1,82 @@
+/* Accepted tenant field (task 549). Native wrappers are the isolation anchors.
+   Fluent hosts are child-component roots, so isolation never stamps them (Wall A).
+   A direct ::deep child reaches fluent-field and fluent-button. The text input
+   is slotted inside fluent-field, so the fill rule is one more child step.
+   Gaps are --twe-space-* tokens. The 16rem flex basis is the input's minimum
+   before the button wraps; it is a control size, not a spacing step
+   (the scale is 4, 8, 12, 24, 48). */
+.authentication-tenants {
+  display: flex;
+  flex-direction: column;
+  gap: var(--twe-space-3);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.authentication-tenants__entry,
+.authentication-tenants__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--twe-space-3);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* FluentTextInput's root is fluent-field (the text input is slotted inside it).
+   Width is not set on the component, so this rule owns the host box. */
+.authentication-tenants__entry ::deep > fluent-field {
+  flex: 1 1 16rem;
+  width: auto;
+  max-width: 100%;
+  min-width: min(100%, 16rem);
+  box-sizing: border-box;
+}
+
+.authentication-tenants__entry ::deep > fluent-field > fluent-text-input {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.authentication-tenants__entry ::deep > fluent-field:not(:defined) {
+  display: block;
+  min-height: calc(var(--twe-space-6) + var(--twe-space-2));
+}
+
+.authentication-tenants__entry ::deep > fluent-button,
+.authentication-tenants__item ::deep > fluent-button {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.authentication-tenants__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--twe-space-2);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.authentication-tenants__list:not(:has(> li)) {
+  display: none;
+}
+
+.authentication-tenants__item > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.authentication-tenants__help {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

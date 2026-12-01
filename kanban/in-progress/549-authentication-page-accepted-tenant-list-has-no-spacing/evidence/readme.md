@@ -1,0 +1,2 @@
+- evidence/admin-authentication.png route /Admin/Authentication principal layout fixture look at the domain input beside Look up, the tenant id beside Add tenant id, and the gap before Remove
+- evidence/admin-authentication-narrow.png route /Admin/Authentication principal layout fixture look at the accepted tenant rows stacked on a narrow viewport without overflowing

@@ -14,6 +14,8 @@
 // Tenant line and drift banner stay outside the form and read the stored response.
 // Task 234: FormSection / FormGrid / FormField / FormActions; FluentSelect for
 // PasskeyPromptMode; no page-local twe-settings CSS.
+// Task 549: the accepted-tenant field is the one page-local stylesheet
+// (AuthenticationPage.razor.css). FluentStack's gap is an inline pixel length.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.SiteSettings;

@@ -29,18 +29,72 @@ wrapper. The page has no `AuthenticationPage.razor.css`.
   tool before choosing between `FluentStack` and plain CSS.
 - Keep every existing `data-qa` attribute, the handlers, and the disabled behavior unchanged.
 
+## Goal (implementer restatement)
+
+The Accepted tenant list on `/Admin/Authentication` is one form field whose domain input, Look up
+button, tenant id input, Add tenant id button, tenant list, error, and help text sit on top of
+each other with no gap. Those controls should read as two rows — domain beside Look up, tenant id
+beside Add tenant id — with each input filling the leftover width and each button staying its
+natural width. The same spacing tokens the rest of the forms use should separate the two rows,
+the list, the error, and the help text. Each listed tenant stays on one line with its Remove
+button, vertically centered, with a gap and no bullet or list indent, and the rows wrap instead
+of overflowing when the viewport is narrow. The existing `data-qa` hooks, click handlers, and
+disabled rules stay as they are. Layout lives in `AuthenticationPage.razor.css` (native wrappers
+plus targeted `::deep` for the Fluent hosts), not in a `<style>` block or an inline `style`.
+
 ## Checklist
 
-- [ ] Add layout wrappers and isolated CSS for the accepted tenant field
-- [ ] Entry rows: input and button side by side, with a gap between rows
-- [ ] Tenant list rows: no bullet, aligned, gap before "Remove"
-- [ ] Existing page tests for `AuthenticationPage` still pass
-- [ ] `dev build` is 0 warnings and 0 errors
-- [ ] Screenshot of the field at desktop and narrow width in `## Results`
+- [x] Add layout wrappers and isolated CSS for the accepted tenant field
+- [x] Entry rows: input and button side by side, with a gap between rows
+- [x] Tenant list rows: no bullet, aligned, gap before "Remove"
+- [x] Existing page tests for `AuthenticationPage` still pass
+- [x] `dev build` is 0 warnings and 0 errors
+- [x] Screenshot of the field at desktop and narrow width in `## Results`
 
 ## Session
 
 - Created: 1b3df116-dfdf-4057-8b87-e407247d6cd9 (2026-12-01)
+- `fluentui-mcp` is not available in this session. FluentUI Blazor 5.1.0's FluentStack writes
+  `column-gap` / `row-gap` as inline lengths (`AddMissingPx`), FluentGrid.Spacing is 0–10 times
+  4px, and FluentSpacer takes a length string. None of those take a `--twe-space-*` token, and
+  none grow the input while the button stays content-sized, so the field uses native flex rows.
+
+## Results
+
+The accepted-tenant field is two native rows plus the list, the error, and the help text, spaced
+with `--twe-space-3` (and `--twe-space-2` between list rows). `AuthenticationPage.razor.css`
+anchors on those elements and uses `::deep` for `fluent-field` and `fluent-button`. The text
+inputs no longer set `Width`, because FluentTextInput writes that into an inline style on
+`fluent-field` and the button would drop to the next line. `data-qa`, the handlers, and
+`TenantEditorsDisabled` are unchanged.
+
+Screenshots are a static render of that compiled CSS with Fluent's own elements (the task forbids
+the Aspire AppHost). At 1280px the domain input sits beside Look up and the tenant id beside
+Add tenant id, with a 12px gap, and each list row centers the tenant text with Remove. At 390px
+the rows stack and the document does not scroll sideways.
+
+- [admin-authentication.png](evidence/admin-authentication.png)
+- [admin-authentication-narrow.png](evidence/admin-authentication-narrow.png)
+- [evidence/readme.md](evidence/readme.md)
+
+### How to validate
+
+Smoke: Sign in as a principal who can edit site settings and open `/Admin/Authentication`. The
+Accepted tenant list shows the domain input beside Look up and the tenant id input beside
+Add tenant id, then the tenant rows, then the help text, with space between each. Add a tenant
+id and confirm its row has the text and Remove together, with no bullet.
+
+Expect: The input fills the leftover width and the button stays content-sized. Narrow the window
+until a row no longer fits; the input and button stack and the page does not scroll sideways.
+Restricted mode still enables the editors, and Any Entra tenant still disables them. The
+`data-qa` names are the same.
+
+- `./bin/dev build` — passed, 0 warnings and 0 errors.
+- `tests/container-apps/web/web-spa-integration-tests/features/admin/admin-authentication-page-tests.cs` — not a standalone runfile (no `#if !JARIBU_MULTI`); `./bin/dev test --no-build` ran `AuthenticationPage_Should_`; passed (3).
+- `tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` — not a standalone runfile; `./bin/dev test --no-build` ran `AuthenticationDraft_Should_`; passed (7).
+- `tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-tenant-lookup-tests.cs` — not a standalone runfile; `./bin/dev test --no-build` ran `ResolveEntraTenant_Action_Should_`; passed (4).
+- `tests/container-apps/web/web-spa-integration-tests/features/admin/assistant-settings-placement-render-tests.cs` — not a standalone runfile; `./bin/dev test --no-build` ran `AssistantSettingsPlacement_Should_`; passed (2). CI runs these with the integration project.
+- `ganda repo audit` — passed, 43 passed, 0 failed, 1 warning (`vscode-window-icon`, already present).
 
 ## Notes
 
