@@ -22,8 +22,15 @@
   bar; SaveFailed only decides whether to reload the command. The drift banner is static
   Warning guidance and stays inline (task 247).
   Layout is FormSection / FormGrid / FormField / FormActions. Passkey prompt is
-  FluentSelect (no native select, no page-local CSS). FormActions sits after FormSection
+  FluentSelect (no native select). FormActions sits after FormSection
   (hairline above Cancel and Save), matching Profile / RoleForm.
+  The accepted-tenant field is the exception: its controls are not one stacked child each.
+  AuthenticationPage.razor.css lays them out. FluentUI 5.1 FluentStack writes column-gap and
+  row-gap as inline lengths (AddMissingPx turns a number into pixels), FluentGrid.Spacing is
+  0–10 times 4px, and FluentSpacer takes a length string. None of those take a --twe-space-*
+  token, and none grow the input while the button stays content-sized, so the field uses
+  native flex rows instead of FluentStack. Width is omitted on the two text inputs: FluentTextInput
+  writes Width into an inline style, which would take the whole row and drop the button.
   The assistant name is not on this page. Admin → AI owns it through UpdateAssistantName, so this
   save does not round-trip the name. Whose xAI key Ask uses is UpdateXaiByokMode on that same
   page, so this save does not round-trip the mode either.
@@ -395,57 +402,61 @@
               <ValidationMessage For="@(() => Details.EntraTenantAcceptanceMode)" />
             </FormField>
             <FormField Label="Accepted tenant list" Field="@nameof(ISiteSettingsDetails.EntraAcceptedTenants)">
-              <FluentTextInput @bind-Value="DomainDraft"
-                               AriaLabel="Customer domain"
-                               Placeholder="contoso.com"
-                               Disabled=@TenantEditorsDisabled
-                               Width="100%"
-                               data-qa="AcceptedTenantDomain" />
-              <FluentButton Type=ButtonType.Button
-                            Appearance=ButtonAppearance.Outline
-                            Disabled=@TenantEditorsDisabled
-                            OnClick=LookUpAsync
-                            data-qa="AcceptedTenantLookup">
-                Look up
-              </FluentButton>
-              <FluentTextInput @bind-Value="GuidDraft"
-                               AriaLabel="Known tenant id"
-                               Placeholder="Tenant id"
-                               Disabled=@TenantEditorsDisabled
-                               Width="100%"
-                               data-qa="AcceptedTenantGuid" />
-              <FluentButton Type=ButtonType.Button
-                            Appearance=ButtonAppearance.Outline
-                            Disabled=@TenantEditorsDisabled
-                            OnClick=AddTenant
-                            data-qa="AcceptedTenantAdd">
-                Add tenant id
-              </FluentButton>
-              <ul data-qa="AcceptedTenants">
-                @foreach (EntraAcceptedTenant tenant in Command.EntraAcceptedTenants)
+              <div class="authentication-tenants">
+                <div class="authentication-tenants__entry">
+                  <FluentTextInput @bind-Value="DomainDraft"
+                                   AriaLabel="Customer domain"
+                                   Placeholder="contoso.com"
+                                   Disabled=@TenantEditorsDisabled
+                                   data-qa="AcceptedTenantDomain" />
+                  <FluentButton Type=ButtonType.Button
+                                Appearance=ButtonAppearance.Outline
+                                Disabled=@TenantEditorsDisabled
+                                OnClick=LookUpAsync
+                                data-qa="AcceptedTenantLookup">
+                    Look up
+                  </FluentButton>
+                </div>
+                <div class="authentication-tenants__entry">
+                  <FluentTextInput @bind-Value="GuidDraft"
+                                   AriaLabel="Known tenant id"
+                                   Placeholder="Tenant id"
+                                   Disabled=@TenantEditorsDisabled
+                                   data-qa="AcceptedTenantGuid" />
+                  <FluentButton Type=ButtonType.Button
+                                Appearance=ButtonAppearance.Outline
+                                Disabled=@TenantEditorsDisabled
+                                OnClick=AddTenant
+                                data-qa="AcceptedTenantAdd">
+                    Add tenant id
+                  </FluentButton>
+                </div>
+                <ul class="authentication-tenants__list" data-qa="AcceptedTenants">
+                  @foreach (EntraAcceptedTenant tenant in Command.EntraAcceptedTenants)
+                  {
+                    <li class="authentication-tenants__item" data-qa="AcceptedTenant">
+                      <span>@FormatAcceptedTenant(tenant)</span>
+                      <FluentButton Type=ButtonType.Button
+                                    Appearance=ButtonAppearance.Subtle
+                                    Disabled=@TenantEditorsDisabled
+                                    OnClick="@(() => RemoveTenant(tenant.TenantId))"
+                                    data-qa="AcceptedTenantRemove">
+                        Remove
+                      </FluentButton>
+                    </li>
+                  }
+                </ul>
+                @if (TenantsMessage is not null)
                 {
-                  <li data-qa="AcceptedTenant">
-                    <span>@FormatAcceptedTenant(tenant)</span>
-                    <FluentButton Type=ButtonType.Button
-                                  Appearance=ButtonAppearance.Subtle
-                                  Disabled=@TenantEditorsDisabled
-                                  OnClick="@(() => RemoveTenant(tenant.TenantId))"
-                                  data-qa="AcceptedTenantRemove">
-                      Remove
-                    </FluentButton>
-                  </li>
+                  <span data-qa="AcceptedTenantsError">@TenantsMessage</span>
                 }
-              </ul>
-              @if (TenantsMessage is not null)
-              {
-                <span data-qa="AcceptedTenantsError">@TenantsMessage</span>
-              }
-              <p data-qa="TenantAcceptanceHelp">
-                Look up the customer's primary domain. The server stores that domain with the tenant id.
-                A known tenant id can still be added by hand and is shown without a domain.
-                Restricted mode refuses any tenant that is not listed. Any Entra tenant accepts every non-empty tenant id that completes sign-in.
-                Personal Microsoft accounts are included only when the app registration allows them and Authentication:Entra:TenantId is common (or consumers).
-              </p>
+                <p class="authentication-tenants__help" data-qa="TenantAcceptanceHelp">
+                  Look up the customer's primary domain. The server stores that domain with the tenant id.
+                  A known tenant id can still be added by hand and is shown without a domain.
+                  Restricted mode refuses any tenant that is not listed. Any Entra tenant accepts every non-empty tenant id that completes sign-in.
+                  Personal Microsoft accounts are included only when the app registration allows them and Authentication:Entra:TenantId is common (or consumers).
+                </p>
+              </div>
             </FormField>
             <FormField Label="Passkey prompt" Field="@nameof(ISiteSettingsDetails.PasskeyPromptMode)">
               <FluentSelect TOption="PasskeyPromptMode" TValue="PasskeyPromptMode"
