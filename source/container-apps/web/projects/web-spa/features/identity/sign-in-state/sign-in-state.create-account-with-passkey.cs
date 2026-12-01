@@ -11,6 +11,9 @@
 // Task 350: the ReturnPath navigation is forceLoad. The session cookie was issued to the browser
 // (PasskeyCeremonyClient completes through the browser), but an InteractiveServer circuit keeps the
 // principal it started with; a full load starts a request (and circuit) that carries the cookie.
+// Task 551: a typed browser failure (PasskeyCeremonyFailure) routes through
+// PasskeyCeremonyFailureReporting to tag the action span, emit one warning log, and publish the
+// plain-language notification for the DOMException name.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -39,7 +42,8 @@ partial class SignInState
       IStore store,
       PasskeyCeremonyClient ceremony,
       NavigationManager navigationManager,
-      IPublisher<ClientPipeline> publisher
+      IPublisher<ClientPipeline> publisher,
+      ILogger<Handler> logger
     ) : BaseHandler<Action>(store)
     {
       internal const string PostCreateDestination = "/Settings";
@@ -47,41 +51,47 @@ partial class SignInState
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         SignInState.CeremonyFailed = false;
-        try
-        {
-          OneOf<CompletePasskeyRegistration.Response, SharedProblemDetails> result =
-            await ceremony.RegisterAsync(cancellationToken);
+        OneOf<CompletePasskeyRegistration.Response, SharedProblemDetails, PasskeyCeremonyFailure> result =
+          await ceremony.RegisterAsync(cancellationToken);
 
-          if (result.IsT1)
-          {
-            SignInState.CeremonyFailed = true;
-            await publisher.Publish(new ProblemDetailsNotification(result.AsT1), cancellationToken);
-            return;
-          }
-
-          CompletePasskeyRegistration.Response response = result.AsT0;
-          SignInState.IsAuthenticated = true;
-          SignInState.LastRegisteredCredentialId = response.CredentialId.Value;
-          SignInState.LastRegisteredProviderLabel = response.ProviderLabel;
-
-          if (action.ReturnPath.Length > 0)
-          {
-            string destination = LoginPage.GetSafeReturnUrl(action.ReturnPath);
-            navigationManager.NavigateTo(destination == "/" ? PostCreateDestination : destination, forceLoad: true);
-            return;
-          }
-
-          await publisher.Publish
-          (
-            new OutcomeNotification(MessageBarIntent.Success, "Passkey registered.", $"PrincipalId: {response.PrincipalId}"),
-            cancellationToken
-          );
-        }
-        catch (JSException jsException)
+        if (result.IsT1)
         {
           SignInState.CeremonyFailed = true;
-          await publisher.Publish(CeremonyFailure(jsException), cancellationToken);
+          await publisher.Publish(new ProblemDetailsNotification(result.AsT1), cancellationToken);
+          return;
         }
+
+        if (result.IsT2)
+        {
+          SignInState.CeremonyFailed = true;
+          await PasskeyCeremonyFailureReporting.ReportAsync
+          (
+            PasskeyCeremonyKind.CreateAccount,
+            result.AsT2,
+            logger,
+            publisher,
+            cancellationToken
+          );
+          return;
+        }
+
+        CompletePasskeyRegistration.Response response = result.AsT0;
+        SignInState.IsAuthenticated = true;
+        SignInState.LastRegisteredCredentialId = response.CredentialId.Value;
+        SignInState.LastRegisteredProviderLabel = response.ProviderLabel;
+
+        if (action.ReturnPath.Length > 0)
+        {
+          string destination = LoginPage.GetSafeReturnUrl(action.ReturnPath);
+          navigationManager.NavigateTo(destination == "/" ? PostCreateDestination : destination, forceLoad: true);
+          return;
+        }
+
+        await publisher.Publish
+        (
+          new OutcomeNotification(MessageBarIntent.Success, "Passkey registered.", $"PrincipalId: {response.PrincipalId}"),
+          cancellationToken
+        );
       }
     }
   }

@@ -10,10 +10,10 @@
 //   3. HTTP AddPasskey (authenticated attach)
 // Both HTTP legs go through IWebServerApiService inside this ActionSet (not the page, not a
 // ceremony client GetResponse for Settings). Outcomes go to the shell region: API Fail
-// publishes ProblemDetailsNotification, a JSException publishes an Error OutcomeNotification,
-// success publishes "Passkey created." (handlers never dispatch actions — TWS0002). CeremonyFailed
-// is the page-facing flag; callers sequence FetchCredentials only when it is false so Fetch
-// cannot mask the failure. Task 169 + 247.
+// publishes ProblemDetailsNotification, a typed browser failure (PasskeyCeremonyFailure) routes
+// through PasskeyCeremonyFailureReporting (task 551), and success publishes "Passkey created."
+// (handlers never dispatch actions — TWS0002). CeremonyFailed is the page-facing flag; callers
+// sequence FetchCredentials only when it is false so Fetch cannot mask the failure. Task 169 + 247.
 // Task 248-001: the browser JSON also carries authenticatorAttachment + transports (registration
 // context hints, forwarded verbatim); success records PendingNicknameCredentialId with the
 // response's ProviderLabel as the prefill so the UI can prompt "name this passkey". Ownership defaults
@@ -61,90 +61,94 @@ partial class CredentialsState
       private readonly IWebServerApiService ApiService;
       private readonly IJSRuntime JsRuntime;
       private readonly IPublisher<ClientPipeline> Publisher;
+      private readonly ILogger<Handler> Logger;
 
       public Handler
       (
         IStore store,
         IWebServerApiService apiService,
         IJSRuntime jsRuntime,
-        IPublisher<ClientPipeline> publisher
+        IPublisher<ClientPipeline> publisher,
+        ILogger<Handler> logger
       ) : base(store)
       {
         ApiService = apiService;
         JsRuntime = jsRuntime;
         Publisher = publisher;
+        Logger = logger;
       }
 
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         CredentialsState.CeremonyFailed = false;
 
-        try
-        {
-          OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> startResult =
-            await ApiService.GetResponse<StartPasskeyRegistration.Response>(
-              new StartPasskeyRegistration.Command { ForCurrentAccount = true },
-              cancellationToken);
-
-          if (!startResult.IsT0)
-          {
-            await FailAsync(ToProblem(startResult), cancellationToken);
-            return;
-          }
-
-          string credentialJson =
-            await WebAuthnJsModule.CreateCredentialAsync(
-              JsRuntime,
-              startResult.AsT0.OptionsJson,
-              preferHybrid: false,
-              cancellationToken);
-
-          using var document = JsonDocument.Parse(credentialJson);
-          JsonElement root = document.RootElement;
-
-          AddPasskey.Command completeCommand = new()
-          {
-            CredentialId = root.GetProperty("credentialId").GetString()!,
-            ClientDataJson = root.GetProperty("clientDataJson").GetString()!,
-            AttestationObject = root.GetProperty("attestationObject").GetString()!,
-            Nickname = action.Nickname,
-            AuthenticatorAttachment = ReadOptionalString(root, "authenticatorAttachment"),
-            Transports = ReadOptionalStrings(root, "transports")
-          };
-
-          OneOf<AddPasskey.Response, FileResponse, SharedProblemDetails> completeResult =
-            await ApiService.GetResponse<AddPasskey.Response>(completeCommand, cancellationToken);
-
-          if (!completeResult.IsT0)
-          {
-            await FailAsync(ToProblem(completeResult), cancellationToken);
-            return;
-          }
-
-          CredentialsState.LastAddedCredentialId = completeResult.AsT0.CredentialId.Value;
-          CredentialsState.PendingNicknameCredentialId = completeResult.AsT0.CredentialId.Value;
-          CredentialsState.PendingNicknameDefault = completeResult.AsT0.ProviderLabel;
-          CredentialsState.PendingNicknameOwnedByPrompt = false; // the list owns it unless the prompt claims it
-          await Publisher.Publish
+        OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> startResult =
+          await ApiService.GetResponse<StartPasskeyRegistration.Response>
           (
-            new OutcomeNotification(MessageBarIntent.Success, "Passkey created."),
+            new StartPasskeyRegistration.Command { ForCurrentAccount = true },
             cancellationToken
           );
+
+        if (!startResult.IsT0)
+        {
+          await FailAsync(ToProblem(startResult), cancellationToken);
+          return;
         }
-        catch (JSException jsException)
+
+        OneOf<string, PasskeyCeremonyFailure> credentialResult =
+          await WebAuthnJsModule.CreateCredentialAsync
+          (
+            JsRuntime,
+            startResult.AsT0.OptionsJson,
+            preferHybrid: false,
+            cancellationToken
+          );
+
+        if (credentialResult.IsT1)
         {
           CredentialsState.CeremonyFailed = true;
-          await Publisher.Publish
+          await PasskeyCeremonyFailureReporting.ReportAsync
           (
-            new OutcomeNotification
-            (
-              MessageBarIntent.Error,
-              "The browser could not complete the passkey ceremony",
-              jsException.Message
-            ),
+            PasskeyCeremonyKind.AddPasskey,
+            credentialResult.AsT1,
+            Logger,
+            Publisher,
             cancellationToken
           );
+          return;
         }
+
+        using var document = JsonDocument.Parse(credentialResult.AsT0);
+        JsonElement root = document.RootElement;
+
+        AddPasskey.Command completeCommand = new()
+        {
+          CredentialId = root.GetProperty("credentialId").GetString()!,
+          ClientDataJson = root.GetProperty("clientDataJson").GetString()!,
+          AttestationObject = root.GetProperty("attestationObject").GetString()!,
+          Nickname = action.Nickname,
+          AuthenticatorAttachment = ReadOptionalString(root, "authenticatorAttachment"),
+          Transports = ReadOptionalStrings(root, "transports")
+        };
+
+        OneOf<AddPasskey.Response, FileResponse, SharedProblemDetails> completeResult =
+          await ApiService.GetResponse<AddPasskey.Response>(completeCommand, cancellationToken);
+
+        if (!completeResult.IsT0)
+        {
+          await FailAsync(ToProblem(completeResult), cancellationToken);
+          return;
+        }
+
+        CredentialsState.LastAddedCredentialId = completeResult.AsT0.CredentialId.Value;
+        CredentialsState.PendingNicknameCredentialId = completeResult.AsT0.CredentialId.Value;
+        CredentialsState.PendingNicknameDefault = completeResult.AsT0.ProviderLabel;
+        CredentialsState.PendingNicknameOwnedByPrompt = false; // the list owns it unless the prompt claims it
+        await Publisher.Publish
+        (
+          new OutcomeNotification(MessageBarIntent.Success, "Passkey created."),
+          cancellationToken
+        );
       }
 
       private async Task FailAsync(SharedProblemDetails problem, CancellationToken cancellationToken)
@@ -177,8 +181,10 @@ partial class CredentialsState
         return values.Count == 0 ? null : values;
       }
 
-      private static SharedProblemDetails ToProblem<TResponse>(
-        OneOf<TResponse, FileResponse, SharedProblemDetails> result)
+      private static SharedProblemDetails ToProblem<TResponse>
+      (
+        OneOf<TResponse, FileResponse, SharedProblemDetails> result
+      )
         where TResponse : class =>
         result.IsT2
           ? result.AsT2

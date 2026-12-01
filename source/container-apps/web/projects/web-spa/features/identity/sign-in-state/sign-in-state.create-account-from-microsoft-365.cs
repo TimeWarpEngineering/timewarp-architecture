@@ -50,10 +50,19 @@ partial class SignInState
           SignInState.IsAuthenticated = true;
           navigationManager.NavigateTo(LoginPage.GetSafeReturnUrl(result.AsT0.Destination), forceLoad: true);
         }
-        catch (JSException jsException)
+        catch (JSException)
         {
           SignInState.CeremonyFailed = true;
-          await publisher.Publish(CeremonyFailure(jsException), cancellationToken);
+          await publisher.Publish
+          (
+            new OutcomeNotification
+            (
+              MessageBarIntent.Error,
+              "The browser could not complete the sign-in request",
+              "The browser could not finish signing in. Check your connection and try again."
+            ),
+            cancellationToken
+          );
         }
       }
     }

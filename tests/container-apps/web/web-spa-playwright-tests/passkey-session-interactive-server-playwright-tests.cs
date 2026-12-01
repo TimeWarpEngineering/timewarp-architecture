@@ -1,6 +1,7 @@
 #region Purpose
-// Browser proof for task 350: passkey Create account and Sign in under InteractiveServer leave the
-// browser holding the identity-session cookie, and an [Authorize] page then loads.
+// Browser proof for passkey ceremonies under InteractiveServer: Create account and Sign in leave
+// the browser holding the identity-session cookie (task 350), and Sign in with an empty virtual
+// authenticator shows the plain-language "no passkey on this device" warning bar on /Login (task 551).
 #endregion
 
 #region Design
@@ -27,6 +28,7 @@ namespace PasskeySessionInteractiveServerPlaywright_;
 
 using Microsoft.Extensions.Options;
 using TimeWarp.Architecture.Configuration;
+using TimeWarp.Architecture.Features.Identity;
 
 public class PasskeySession_Given_InteractiveServer
 {
@@ -72,6 +74,34 @@ public class PasskeySession_Given_InteractiveServer
     });
 
     await session.AssertSignedInAsync("sign-in");
+  }
+
+  public static async Task SignIn_Given_VirtualAuthenticatorWithNoCredential_Should_ShowNoPasskeyMessageOnLogin()
+  {
+    await using Session session = await Session.StartAsync();
+
+    await session.GoToLoginAsync();
+    await session.Page.Locator("[data-qa=ContinueWithPasskey]").ClickAsync();
+
+    ILocator messageBars = session.Page.Locator("[data-qa=MessageBars]");
+    await messageBars.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+
+    await session.Page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<PasskeySession_Given_InteractiveServer>("login-no-passkey.png"),
+    });
+
+    new Uri(session.Page.Url).AbsolutePath.ShouldBe("/Login");
+    string barText = await messageBars.InnerTextAsync();
+    barText.ShouldContain(PasskeyCeremonyFailureReporting.NoPasskeyOnDeviceTitle);
+    barText.ShouldContain(PasskeyCeremonyFailureReporting.NoPasskeyOnDeviceBody);
+    barText.ShouldNotContain("w3.org/TR/webauthn");
+    barText.ShouldNotContain("The operation either timed out");
+    barText.ShouldNotContain("undefined", Case.Insensitive);
+
+    string? intent = await messageBars.Locator("fluent-message-bar").First.GetAttributeAsync("intent");
+    intent.ShouldBe("warning");
+    session.AssertNoUnhandledComponentError();
   }
 
   private static Task<HostGraph> CreateInteractiveServerHostAsync() =>
@@ -178,6 +208,11 @@ public class PasskeySession_Given_InteractiveServer
       }
 
       new Uri(Page.Url).AbsolutePath.ShouldBe("/Settings", $"{flow}: /Settings did not load signed in");
+      AssertNoUnhandledComponentError();
+    }
+
+    public void AssertNoUnhandledComponentError()
+    {
       string log = string.Join('\n', Console);
       log.ShouldNotContain("Unhandled exception rendering component");
     }

@@ -36,6 +36,8 @@
 // include client-device+hybrid soft hints for the default path).
 // Task 169: credential management HTTP (GetCredentials / AddPasskey / RevokeCredential) lives on
 // CredentialsState ActionSets — not this client. Settings must not call ApiService via ceremony.
+// Task 551: browser ceremony failures return PasskeyCeremonyFailure as the third OneOf branch so
+// every state action maps DOMException.name to notifications and telemetry in one place.
 // [SideEffectService] (task 265): components never call this directly — TWA0026; action handlers do.
 #endregion
 
@@ -71,28 +73,39 @@ public sealed class PasskeyCeremonyClient
     JsonSerializerOptions = jsonSerializerOptions.Value;
   }
 
-  public async Task<OneOf<CompletePasskeyRegistration.Response, SharedProblemDetails>> RegisterAsync(
+  public async Task<OneOf<CompletePasskeyRegistration.Response, SharedProblemDetails, PasskeyCeremonyFailure>> RegisterAsync
+  (
     CancellationToken cancellationToken,
-    bool preferHybrid = false)
+    bool preferHybrid = false
+  )
   {
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> startResult =
-      await ApiService.GetResponse<StartPasskeyRegistration.Response>(
+      await ApiService.GetResponse<StartPasskeyRegistration.Response>
+      (
         new StartPasskeyRegistration.Command(),
-        cancellationToken);
+        cancellationToken
+      );
 
     if (!startResult.IsT0)
     {
       return ToProblem(startResult);
     }
 
-    string credentialJson =
-      await WebAuthnJsModule.CreateCredentialAsync(
+    OneOf<string, PasskeyCeremonyFailure> credentialResult =
+      await WebAuthnJsModule.CreateCredentialAsync
+      (
         JsRuntime,
         startResult.AsT0.OptionsJson,
         preferHybrid,
-        cancellationToken);
+        cancellationToken
+      );
 
-    using var document = JsonDocument.Parse(credentialJson);
+    if (credentialResult.IsT1)
+    {
+      return credentialResult.AsT1;
+    }
+
+    using var document = JsonDocument.Parse(credentialResult.AsT0);
     JsonElement root = document.RootElement;
 
     CompletePasskeyRegistration.Command completeCommand = new()
@@ -116,28 +129,39 @@ public sealed class PasskeyCeremonyClient
     return ToProblem(completeResult);
   }
 
-  public async Task<OneOf<CompletePasskeyAuthentication.Response, SharedProblemDetails>> AuthenticateAsync(
+  public async Task<OneOf<CompletePasskeyAuthentication.Response, SharedProblemDetails, PasskeyCeremonyFailure>> AuthenticateAsync
+  (
     CancellationToken cancellationToken,
-    bool preferHybrid = false)
+    bool preferHybrid = false
+  )
   {
     OneOf<StartPasskeyAuthentication.Response, FileResponse, SharedProblemDetails> startResult =
-      await ApiService.GetResponse<StartPasskeyAuthentication.Response>(
+      await ApiService.GetResponse<StartPasskeyAuthentication.Response>
+      (
         new StartPasskeyAuthentication.Command(),
-        cancellationToken);
+        cancellationToken
+      );
 
     if (!startResult.IsT0)
     {
       return ToProblem(startResult);
     }
 
-    string assertionJson =
-      await WebAuthnJsModule.GetCredentialAsync(
+    OneOf<string, PasskeyCeremonyFailure> assertionResult =
+      await WebAuthnJsModule.GetCredentialAsync
+      (
         JsRuntime,
         startResult.AsT0.OptionsJson,
         preferHybrid,
-        cancellationToken);
+        cancellationToken
+      );
 
-    using var document = JsonDocument.Parse(assertionJson);
+    if (assertionResult.IsT1)
+    {
+      return assertionResult.AsT1;
+    }
+
+    using var document = JsonDocument.Parse(assertionResult.AsT0);
     JsonElement root = document.RootElement;
 
     CompletePasskeyAuthentication.Command completeCommand = new()
@@ -164,28 +188,39 @@ public sealed class PasskeyCeremonyClient
     return ToProblem(completeResult);
   }
 
-  public async Task<OneOf<CompleteEntraBootstrapExisting.Response, SharedProblemDetails>> CompleteEntraChoiceExistingAsync(
+  public async Task<OneOf<CompleteEntraBootstrapExisting.Response, SharedProblemDetails, PasskeyCeremonyFailure>> CompleteEntraChoiceExistingAsync
+  (
     CancellationToken cancellationToken,
-    bool preferHybrid = false)
+    bool preferHybrid = false
+  )
   {
     OneOf<StartPasskeyAuthentication.Response, FileResponse, SharedProblemDetails> startResult =
-      await ApiService.GetResponse<StartPasskeyAuthentication.Response>(
+      await ApiService.GetResponse<StartPasskeyAuthentication.Response>
+      (
         new StartPasskeyAuthentication.Command(),
-        cancellationToken);
+        cancellationToken
+      );
 
     if (!startResult.IsT0)
     {
       return ToProblem(startResult);
     }
 
-    string assertionJson =
-      await WebAuthnJsModule.GetCredentialAsync(
+    OneOf<string, PasskeyCeremonyFailure> assertionResult =
+      await WebAuthnJsModule.GetCredentialAsync
+      (
         JsRuntime,
         startResult.AsT0.OptionsJson,
         preferHybrid,
-        cancellationToken);
+        cancellationToken
+      );
 
-    using var document = JsonDocument.Parse(assertionJson);
+    if (assertionResult.IsT1)
+    {
+      return assertionResult.AsT1;
+    }
+
+    using var document = JsonDocument.Parse(assertionResult.AsT0);
     JsonElement root = document.RootElement;
 
     CompleteEntraBootstrapExisting.Command completeCommand = new()

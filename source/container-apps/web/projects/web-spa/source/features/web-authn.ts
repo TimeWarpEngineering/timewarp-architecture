@@ -21,6 +21,10 @@
 // It is a raw transport (method, url, body in; status, content type, body out): the C# side
 // (BrowserFetchHttpMessageHandler under HttpApiService) owns routes, serialization and problem
 // mapping, so this file holds no route strings or contract shapes. Bodies are never logged.
+// Task 551: CreateCredential and GetCredential return a typed WebAuthnCeremonyResult instead of
+// rejecting into Blazor's JSException wrapper (which glues error.message + "\n" + error.stack and
+// appends "undefined" when a DOMException has no stack). Failures carry only error.name and
+// error.message — never stack — so .NET maps each DOMException name cleanly.
 // #endregion
 
 function base64UrlToBuffer(value: string): ArrayBuffer {
@@ -73,70 +77,156 @@ function applyHybridPreference<T extends { hints?: string[] }>(options: T, prefe
   return { ...options, hints: ["hybrid"] };
 }
 
+export interface WebAuthnCeremonyResult {
+  ok: boolean;
+  credentialJson: string | null;
+  name: string | null;
+  message: string | null;
+}
+
+function toCeremonyFailure(error: unknown): WebAuthnCeremonyResult {
+  if (error !== null && typeof error === "object") {
+    const record = error as { name?: unknown; message?: unknown };
+    const name = typeof record.name === "string" && record.name.length > 0 ? record.name : "UnknownError";
+    const message = typeof record.message === "string" ? record.message : "";
+    return {
+      ok: false,
+      credentialJson: null,
+      name,
+      message,
+    };
+  }
+
+  return {
+    ok: false,
+    credentialJson: null,
+    name: "UnknownError",
+    message: typeof error === "string" ? error : "",
+  };
+}
+
 export function IsSupported(): boolean {
   return typeof window.PublicKeyCredential !== "undefined";
 }
 
-// Returns a JSON string: { credentialId, clientDataJson, attestationObject,
-// authenticatorAttachment, transports } — matching CompletePasskeyRegistration.Command /
-// AddPasskey.Command field names. authenticatorAttachment is null when the browser does not
-// report it; transports is null when getTransports() is unavailable (task 248-001: both are
-// display-only registration-context hints, reduced server-side).
+// Returns a typed WebAuthnCeremonyResult. On success, credentialJson is a JSON string:
+// { credentialId, clientDataJson, attestationObject, authenticatorAttachment, transports } —
+// matching CompletePasskeyRegistration.Command / AddPasskey.Command field names.
+// authenticatorAttachment is null when the browser does not report it; transports is null when
+// getTransports() is unavailable (task 248-001: both are display-only registration-context hints,
+// reduced server-side). On failure, returns { ok: false, credentialJson: null, name, message }
+// without stack so .NET maps DOMException.name directly.
 // preferHybrid: optional; when true, sets hints: ["hybrid"] for cross-device focused UI.
 export async function CreateCredential(
   optionsJson: string,
   preferHybrid: boolean = false,
-): Promise<string> {
-  const options: CreationOptionsJson = applyHybridPreference(JSON.parse(optionsJson), preferHybrid);
+): Promise<WebAuthnCeremonyResult> {
+  try {
+    if (typeof window.PublicKeyCredential === "undefined" || !navigator.credentials) {
+      return {
+        ok: false,
+        credentialJson: null,
+        name: "NotSupportedError",
+        message: "WebAuthn is not supported in this browser.",
+      };
+    }
 
-  const publicKey = {
-    ...options,
-    challenge: base64UrlToBuffer(options.challenge),
-    user: {
-      ...options.user,
-      id: base64UrlToBuffer(options.user.id),
-    },
-  } as unknown as PublicKeyCredentialCreationOptions;
+    const options: CreationOptionsJson = applyHybridPreference(JSON.parse(optionsJson), preferHybrid);
 
-  const credential = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential;
-  const response = credential.response as AuthenticatorAttestationResponse;
-  const transports =
-    typeof response.getTransports === "function" ? response.getTransports() : null;
+    const publicKey = {
+      ...options,
+      challenge: base64UrlToBuffer(options.challenge),
+      user: {
+        ...options.user,
+        id: base64UrlToBuffer(options.user.id),
+      },
+    } as unknown as PublicKeyCredentialCreationOptions;
 
-  return JSON.stringify({
-    credentialId: bufferToBase64Url(credential.rawId),
-    clientDataJson: bufferToBase64Url(response.clientDataJSON),
-    attestationObject: bufferToBase64Url(response.attestationObject),
-    authenticatorAttachment: credential.authenticatorAttachment ?? null,
-    transports: transports,
-  });
+    const credential = (await navigator.credentials.create({ publicKey })) as PublicKeyCredential | null;
+    if (!credential) {
+      return {
+        ok: false,
+        credentialJson: null,
+        name: "NotAllowedError",
+        message: "No credential was returned by the browser.",
+      };
+    }
+
+    const response = credential.response as AuthenticatorAttestationResponse;
+    const transports =
+      typeof response.getTransports === "function" ? response.getTransports() : null;
+
+    return {
+      ok: true,
+      credentialJson: JSON.stringify({
+        credentialId: bufferToBase64Url(credential.rawId),
+        clientDataJson: bufferToBase64Url(response.clientDataJSON),
+        attestationObject: bufferToBase64Url(response.attestationObject),
+        authenticatorAttachment: credential.authenticatorAttachment ?? null,
+        transports: transports,
+      }),
+      name: null,
+      message: null,
+    };
+  } catch (error: unknown) {
+    return toCeremonyFailure(error);
+  }
 }
 
-// Returns a JSON string: { credentialId, clientDataJson, authenticatorData, signature,
-// userHandle } — matching CompletePasskeyAuthentication.Command's field names. userHandle is
-// null when the authenticator did not return one.
+// Returns a typed WebAuthnCeremonyResult. On success, credentialJson is a JSON string:
+// { credentialId, clientDataJson, authenticatorData, signature, userHandle } — matching
+// CompletePasskeyAuthentication.Command's field names. userHandle is null when the authenticator
+// did not return one. On failure, returns { ok: false, credentialJson: null, name, message }
+// without stack so .NET maps DOMException.name directly.
 // preferHybrid: optional; when true, sets hints: ["hybrid"] for "Passkeys from a nearby device".
 export async function GetCredential(
   optionsJson: string,
   preferHybrid: boolean = false,
-): Promise<string> {
-  const options: RequestOptionsJson = applyHybridPreference(JSON.parse(optionsJson), preferHybrid);
+): Promise<WebAuthnCeremonyResult> {
+  try {
+    if (typeof window.PublicKeyCredential === "undefined" || !navigator.credentials) {
+      return {
+        ok: false,
+        credentialJson: null,
+        name: "NotSupportedError",
+        message: "WebAuthn is not supported in this browser.",
+      };
+    }
 
-  const publicKey = {
-    ...options,
-    challenge: base64UrlToBuffer(options.challenge),
-  } as unknown as PublicKeyCredentialRequestOptions;
+    const options: RequestOptionsJson = applyHybridPreference(JSON.parse(optionsJson), preferHybrid);
 
-  const credential = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential;
-  const response = credential.response as AuthenticatorAssertionResponse;
+    const publicKey = {
+      ...options,
+      challenge: base64UrlToBuffer(options.challenge),
+    } as unknown as PublicKeyCredentialRequestOptions;
 
-  return JSON.stringify({
-    credentialId: bufferToBase64Url(credential.rawId),
-    clientDataJson: bufferToBase64Url(response.clientDataJSON),
-    authenticatorData: bufferToBase64Url(response.authenticatorData),
-    signature: bufferToBase64Url(response.signature),
-    userHandle: response.userHandle ? bufferToBase64Url(response.userHandle) : null,
-  });
+    const credential = (await navigator.credentials.get({ publicKey })) as PublicKeyCredential | null;
+    if (!credential) {
+      return {
+        ok: false,
+        credentialJson: null,
+        name: "NotAllowedError",
+        message: "No credential was returned by the browser.",
+      };
+    }
+
+    const response = credential.response as AuthenticatorAssertionResponse;
+
+    return {
+      ok: true,
+      credentialJson: JSON.stringify({
+        credentialId: bufferToBase64Url(credential.rawId),
+        clientDataJson: bufferToBase64Url(response.clientDataJSON),
+        authenticatorData: bufferToBase64Url(response.authenticatorData),
+        signature: bufferToBase64Url(response.signature),
+        userHandle: response.userHandle ? bufferToBase64Url(response.userHandle) : null,
+      }),
+      name: null,
+      message: null,
+    };
+  } catch (error: unknown) {
+    return toCeremonyFailure(error);
+  }
 }
 
 // Returns a JSON string: { status, contentType, body } — the response for
