@@ -86,6 +86,8 @@ What the code does today, under `source/container-apps/web/projects/web-spa/`:
 - Created: 1b3df116-dfdf-4057-8b87-e407247d6cd9 (2026-12-01)
 - Implemented: f2ebcc8c-15df-4aad-a435-4ed2b1674aa4 (2026-12-01) — typed WebAuthn ceremony results, plain-language failure mapping, span attribute + single warning log, unit/integration/Playwright tests, and `/Login` evidence screenshot via in-proc host (did not run Aspire AppHost).
 - Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-01T13:53:15Z
+- Review oracle: reviewer-claude (claude, model claude-opus-5-5), session id not exposed in print mode, turn cap 200, round 1, effort 3, roster general — disposition clean (0 findings) — 2026-12-01
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 518083a3-54e1-45a4-bc7c-6d6bc87e3967, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-01T13:55:33Z
 
 ## Results
 
@@ -106,10 +108,25 @@ What the code does today, under `source/container-apps/web/projects/web-spa/`:
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/passkey-session-interactive-server-playwright-tests.cs` — passed (3/3 succeeded, 0 failed; includes virtual authenticator with no credential on `/Login`)
 - `ganda repo audit` — pass (43 passed, 0 failed, 1 warning: pre-existing `vscode-window-icon`)
 
+### Review disposition
+
+- Rounds: 1. Roster: general (effort 3, by-diff budget; reviewer-claude, claude-opus-5-5).
+- Final counts: bug 0, suggestion 0, nit 0. All statuses: 0 open, 0 fixed, 0 wontfix.
+- Disposition: **clean**. No issues raised. The implementer restatement matches the task (no misread).
+- Evidence viewed: `evidence/login.png`.
+- Paths: [review/review-framework.md](review/review-framework.md),
+  [review/round-1/general.md](review/round-1/general.md),
+  [review/round-1/merged.md](review/round-1/merged.md),
+  [review/disposition.md](review/disposition.md).
+
 ### How to validate
 
 - **Smoke:** Run `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/identity/passkey-ceremony-failure-tests.cs` and `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/passkey-session-interactive-server-playwright-tests.cs`, or click "Sign in with a passkey" on `/Login` in a browser with no passkey for this site and dismiss/fail the browser prompt.
 - **Expect:** All automated tests pass (5/5 failure-mapping + span/log tests and 3/3 Playwright tests). On `/Login`, a yellow `Warning` message bar appears titled "No passkey on this device" with plain-language guidance to use the device/password manager holding the passkey or check the phone's passkey provider, with no WebAuthn spec URL and no trailing `undefined`. The `SignInWithPasskey` action `Activity` span carries `webauthn.error.name = NotAllowedError` and `webauthn.ceremony = sign-in`, and one warning log records `Passkey sign-in ceremony failed in browser with NotAllowedError.` without logging challenge, credential ID, or user handle.
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
