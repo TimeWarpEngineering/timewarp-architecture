@@ -65,8 +65,23 @@ plus targeted `::deep` for the Fluent hosts), not in a `<style>` block or an inl
   worktree already held the pinned ingress ports. The page was captured at
   `http://localhost:18080/Admin/Authentication` signed in as Member.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-01T11:32:54Z
+- Review oracle: claude (claude-opus-5-5), session id not exposed, effort 2, roster general,
+  turn cap 120. Round 1, disposition clean — 2026-12-01.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 1bd366ba-f00b-4ad1-9e75-7fc63a7890c8, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-01T11:34:55Z
 
 ## Results
+
+### Review disposition
+
+- Rounds: 1. Effort 2, reviewer roster: general.
+- Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix).
+- Disposition: **clean**. No findings were raised. Both evidence screenshots were viewed, and
+  the layout matches the requirements at 1280px and 390px.
+- Process note: the evidence capture ran an isolated AppHost even though the task Notes say not
+  to run the AppHost in the worker. Check that it was stopped.
+- Paths: [review-framework.md](review/review-framework.md),
+  [round-1/merged.md](review/round-1/merged.md), [disposition.md](review/disposition.md).
+
 
 The accepted-tenant field is two native rows plus the list, the error, and the help text, spaced
 with `--twe-space-3` (and `--twe-space-2` between list rows). `AuthenticationPage.razor.css`
@@ -104,6 +119,10 @@ Restricted mode still enables the editors, and Any Entra tenant still disables t
 - `tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-tenant-lookup-tests.cs` — not a standalone runfile; `./bin/dev test --no-build` ran `ResolveEntraTenant_Action_Should_`; passed (4).
 - `tests/container-apps/web/web-spa-integration-tests/features/admin/assistant-settings-placement-render-tests.cs` — not a standalone runfile; `./bin/dev test --no-build` ran `AssistantSettingsPlacement_Should_`; passed (2). CI runs these with the integration project.
 - `ganda repo audit` — passed, 43 passed, 0 failed, 1 warning (`vscode-window-icon`, already present).
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
