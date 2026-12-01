@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1252
-- Effort: 3
+- Lines changed: 366
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Scope — task 552
 
@@ -31,3 +31,13 @@
   command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2 scope
+
+**Date:** 2026-12-01
+**Diff scope:** fix delta since round 1, `git diff cb50529e0..HEAD` (commits c11aa54b4, c2cfd732b):
+`PageTitleBar.razor.css`, `TimeWarpPage.razor`, `TimeWarpPage.razor.css`,
+`narrow-shell-playwright-tests.cs`, refreshed evidence screenshots, plus the updated `## Results` record.
+**Effort:** 2 (budget by diff), roster axes: general
+**Reviewer roster:** general (reviewer-claude, Opus 5.5)
+**Brief:** re-verify round-1 M1–M4 and scan the fix delta for new defects.

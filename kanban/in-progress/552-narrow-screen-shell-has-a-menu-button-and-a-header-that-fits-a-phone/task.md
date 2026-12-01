@@ -135,7 +135,13 @@ Captured from the in-process Playwright host (`HostGraphFactory.CreateWebAsync`,
   2 suggestion, 2 nit, all open. M1: the hamburger's `aria-expanded` is on Fluent's wrapper `div`,
   not the focusable button. M2: the 360px page title is clipped. M3: an empty catch in the
   drawer sync. M4: the drawer title inset. A fix pass is needed. No disposition yet.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (2026-12-01): general reviewer (effort 2, reviewer-claude, Opus 5.5) on the fix delta
+  `cb50529e0..HEAD`. M1–M4 all fixed; no new findings.
+- Final counts: bug 0; suggestion 0 open / 2 fixed / 0 wontfix; nit 0 open / 2 fixed / 0 wontfix.
+- **Disposition: clean** (2 rounds, 0 open, no wontfix). Open question for Steven, not blocking:
+  whether to file the upstream FluentUI `aria-expanded` issue (M1).
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+  `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ### How to validate
 
@@ -153,11 +159,13 @@ Captured from the in-process Playwright host (`HostGraphFactory.CreateWebAsync`,
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 08e625a5-e769-41c1-940e-37cd5362cdd4, max-turns 200, artifacts general.md, merged.md — 2026-12-01T14:33:01Z
 - Fix pass (round 2): e7eaeae1-fe17-4bd0-95d7-b4bac5350cf9 (2026-12-01) — addressed M1–M4 from `review/round-1/merged.md`: documented upstream FluentUI v5.1.0 wrapper-div `aria-expanded` gap in `TimeWarpPage.razor` Design region, markup comment, Playwright test, and `## Results` (M1); added `overflow-wrap: anywhere` to `PageTitleBar.razor.css` and 360px Playwright check (M2); replaced empty drawer-sync catch with commented teardown catch + `JSException` `SyncedNavDrawerOpen` retry reset (M3); fixed drawer horizontal scroll on close-button focus (`border-box`, `grid-template-columns: minmax(0, 1fr)`, `overflow: hidden`, `min(306px, 85vw)`) and aligned drawer title inset to `NavMenu` item icons (`TitleLeft = 19`, `HomeIconLeft = 19`, `DialogScrollLeft = 0`) with Playwright assertions (M4); refreshed evidence screenshots and verified build, tests, and `ganda repo audit`.
 - Evidence pass (round 2): 95465738-bdc5-440b-9d1e-315d057cafb4 (2026-12-01) — added `evidence/page-title-bar.png` capture to `narrow-shell-playwright-tests.cs` for `PageTitleBar.razor.css`, saved and visually verified the 360px screenshot, added its `evidence/readme.md` entry and `## Results` link, and verified `./bin/dev build`, `narrow-shell-playwright-tests.cs`, and `ganda repo audit`.
+- Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-01T15:05:58Z
+- Review round 2: reviewer-claude (Claude Code, Opus 5.5), session id not exposed to the oracle, effort 2, max-turns 120, artifacts `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`; disposition clean. 2026-12-01
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4
-
+- Round 2: Done
 ## Notes
 
 Reported by Steven 2026-12-01 with a phone screenshot: "notice on mobile no nav menu at all".
