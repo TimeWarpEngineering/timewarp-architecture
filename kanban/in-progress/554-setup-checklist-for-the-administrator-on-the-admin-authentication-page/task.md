@@ -149,6 +149,6 @@ Recorded before the round-1 fix pass, at commit fd713aedc. The fix delta does no
 
 ## Parked
 
-2026-12-02 at merge: PR #739 CI still pending after wait timeout; refusing merge.
+2026-12-02 at merge: Repo audit has blocking failures at /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-554-setup-checklist-for-the-administrator-on-the-admin; refusing merge. - kanban-landed: 1 live claim kitchen(s) differ from origin-home - KitchenNotLanded: 554: kanban/in-progress/554-setup-checklist-for-the-administrator-on-the-admin-authentication-page/task.md Pass --skip-audit to override (emergency only).
 
 No failing command output.
