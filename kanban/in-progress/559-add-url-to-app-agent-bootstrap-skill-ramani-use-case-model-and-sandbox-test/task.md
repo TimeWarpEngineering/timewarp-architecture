@@ -53,6 +53,7 @@ Done when those artifacts are on the task branch, the gates below have been run,
 - Implementation: 359000 (2026-12-02)
 - The sandbox's first git commit followed an inherited git dir and committed the claim worktree. That commit was reset back to `f96b6ac09` before any push. Git commands in the sandbox now pin `GIT_DIR` to the generated app.
 - Removed the new test project's `NoWarn` list. The reads that CA1849 flagged now use `File.ReadAllTextAsync`.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T15:17:44Z
 
 ## Results
 
