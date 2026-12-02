@@ -90,6 +90,7 @@ Jaribu and Shouldly, integration over the real handlers and store (no mocks of f
 - Implement oracle: implemented in the claim worktree (2026-12-02). Evidence used an isolated AppHost at http://localhost:19080, signed in as the first passkey account (chrome chip Member, Admin navigation visible). The AppHost was stopped after the screenshots.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T03:34:29Z
 - Evidence pass: captured `evidence/login-page.png`, `evidence/sign-in-choices.png`, and `evidence/authentication-page.png` with playwright-cli against this worktree's web-server (http://localhost:43615). Anonymous `/Login` shows Create account. The first passkey account (chip Member, Administrator role, Admin navigation) sees the checked Allow new passkey accounts checkbox in its own section. The isolated AppHost was stopped after the shots.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T03:49:21Z
 
 ## Results
 
