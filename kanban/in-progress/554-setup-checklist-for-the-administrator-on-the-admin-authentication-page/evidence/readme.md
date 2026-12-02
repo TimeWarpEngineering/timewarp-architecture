@@ -1,0 +1,1 @@
+- evidence/admin-authentication.png route /Admin/Authentication principal administrator (first passkey account) look at the setup checklist card above the sign-in form, with the sentence "Anyone can create an account with a passkey." and the button "This is intended"

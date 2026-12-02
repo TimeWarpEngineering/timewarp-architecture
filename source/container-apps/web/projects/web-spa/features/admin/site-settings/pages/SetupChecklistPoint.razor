@@ -1,0 +1,11 @@
+@namespace TimeWarp.Architecture.Features.Admin.SiteSettings
+
+@code {
+  [Parameter, EditorRequired]
+  public string Text { get; set; } = "";
+
+  [Parameter, EditorRequired]
+  public string Anchor { get; set; } = "";
+}
+
+<a class="authentication-setup__text twe-type-body" href="#@Anchor">@Text</a>

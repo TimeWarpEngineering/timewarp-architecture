@@ -80,3 +80,57 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Setup checklist (task 554). The section is native, so isolation stamps it.
+   The button is a Fluent root: the item row is the anchor and ::deep reaches it. */
+.authentication-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--twe-space-3);
+  margin: 0 0 var(--twe-space-6);
+  padding: var(--twe-space-6);
+  border: 1px solid color-mix(in srgb, var(--twe-ink) 16%, var(--twe-paper));
+  border-radius: var(--twe-radius);
+  background: var(--twe-paper-2);
+  min-width: 0;
+}
+
+.authentication-setup__title {
+  margin: 0;
+}
+
+.authentication-setup__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--twe-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.authentication-setup__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--twe-space-3);
+  min-width: 0;
+}
+
+/* The sentence is the root of SetupChecklistPoint, so isolation does not stamp it. */
+.authentication-setup__item ::deep > .authentication-setup__text {
+  flex: 1 1 16rem;
+  min-width: 0;
+  color: var(--twe-link);
+  overflow-wrap: anywhere;
+}
+
+.authentication-setup__item ::deep > fluent-button {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.authentication-setup__item ::deep > fluent-button:not(:defined) {
+  display: inline-block;
+  min-height: var(--twe-space-6);
+}

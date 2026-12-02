@@ -9,6 +9,9 @@
 // yet (42P01) and returns Unavailable (503).
 // Configuration tenant fields come from bound EntraAuthenticationOptions. ConfigurationEnabled
 // reports whether SignInOptions lists Microsoft365. CrossSliceReference on Handler.
+// The same read evaluates the authentication setup checklist. A stored intended id whose
+// condition is false is dropped on this read, and that write advances Version. The response
+// lists only the rows still showing.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -54,6 +57,26 @@ public sealed class GetSiteSettings
         return SiteSettingsProblems.Unavailable();
       }
 
+      bool microsoft365Configured = SignInOptions.Value.Lists(SignInMethod.Microsoft365);
+      List<string> stillIntended = AuthenticationSetupChecklist.IntendedStillInEffect(
+        settings.AuthenticationSetupIntendedItemIds,
+        settings,
+        microsoft365Configured);
+      if (!stillIntended.SequenceEqual(settings.AuthenticationSetupIntendedItemIds))
+      {
+        settings.ReplaceAuthenticationSetupIntended(stillIntended);
+        try
+        {
+          await SiteSettingsStore.UpdateAsync(settings, cancellationToken).ConfigureAwait(false);
+        }
+        catch (ConcurrencyConflictException)
+        {
+          // Another writer advanced the row. The checklist below is computed from the re-read.
+        }
+
+        settings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? settings;
+      }
+
       return ToResponse(settings, Options.Value, SignInOptions.Value);
     }
 
@@ -81,7 +104,10 @@ public sealed class GetSiteSettings
         entraTenantAcceptanceMode: settings.EntraTenantAcceptanceMode,
         entraAcceptedTenants: [.. settings.EntraAcceptedTenants],
         xaiByokMode: settings.XaiByokMode,
-        allowNewPasskeyAccounts: settings.AllowNewPasskeyAccounts);
+        allowNewPasskeyAccounts: settings.AllowNewPasskeyAccounts,
+        setupChecklist: AuthenticationSetupChecklist.Visible(
+          settings,
+          signInOptions.Lists(SignInMethod.Microsoft365)));
     }
   }
 }

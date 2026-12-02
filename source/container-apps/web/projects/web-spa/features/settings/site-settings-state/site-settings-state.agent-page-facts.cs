@@ -6,7 +6,8 @@
 // UpdateSiteSettings replaces the authentication policy and carries a Version token, so the agent
 // must echo those fields and the version. It does not send assistantName. UpdateAssistantName
 // sends assistantName and the same version. UpdateXaiByokMode sends xaiByokMode and the same
-// version. UpdateSiteSettings also sends allowNewPasskeyAccounts. The host key lives on
+// version. UpdateSiteSettings also sends allowNewPasskeyAccounts. setupChecklist is the
+// rows still showing on Admin → Authentication. The host key lives on
 // XaiApiKeyState, so this snapshot does not carry it. hasSnapshot
 // is false until fetch has stored a GetSiteSettings.Response. A missing response writes null
 // facts rather than the type's defaults. Both pages that declare an action on this state see
@@ -28,6 +29,7 @@ partial class SiteSettingsState : IAgentPageFacts
     GetSiteSettings.Response? settings = SiteSettings;
     document["hasSnapshot"] = settings is not null;
     JsonArray tenants = [];
+    JsonArray setupChecklist = [];
     if (settings is not null)
     {
       foreach (EntraAcceptedTenant tenant in settings.EntraAcceptedTenants)
@@ -38,6 +40,18 @@ partial class SiteSettingsState : IAgentPageFacts
           {
             ["tenantId"] = tenant.TenantId.ToString("D"),
             ["domain"] = tenant.Domain,
+          }
+        );
+      }
+
+      foreach (AuthenticationSetupChecklistItem item in settings.SetupChecklist)
+      {
+        setupChecklist.Add
+        (
+          new JsonObject
+          {
+            ["id"] = item.Id,
+            ["text"] = item.Text,
           }
         );
       }
@@ -53,6 +67,7 @@ partial class SiteSettingsState : IAgentPageFacts
       ["xaiByokMode"] = settings?.XaiByokMode.ToString(),
       ["entraTenantAcceptanceMode"] = settings?.EntraTenantAcceptanceMode.ToString(),
       ["entraAcceptedTenants"] = tenants,
+      ["setupChecklist"] = setupChecklist,
       ["version"] = null,
     };
     if (settings is not null)

@@ -28,6 +28,10 @@
 // not rewrite it. The admin page is the only writer. Turning it off needs a signed-in
 // administrator, who already has an account, so the switch cannot lock the site out. No
 // extra lockout guard.
+// Task 554: AuthenticationSetupIntendedItemIds is the set of setup-checklist item ids an
+// administrator has marked intended. The identity type stores the ids only. The settings
+// feature decides which ids are in effect and drops an id whose condition is false, so a
+// later return of that condition shows the item again. Reseed does not rewrite the set.
 // Do not fold PublicOrigin / client id / secret / authority tenant into this type.
 #endregion
 
@@ -35,8 +39,9 @@ namespace TimeWarp.Identity;
 
 /// <summary>
 /// Singleton runtime admin policy for Entra offer/bootstrap, accepted tenants, the post-Entra
-/// passkey prompt, whether a new account may be created with a passkey, the assistant's display
-/// name, and whose xAI key Ask uses below the host key.
+/// passkey prompt, whether a new account may be created with a passkey, which setup-checklist
+/// items an administrator has marked intended, the assistant's display name, and whose xAI key
+/// Ask uses below the host key.
 /// </summary>
 public sealed class SiteSettings : Entity<SiteSettingsId>
 {
@@ -57,6 +62,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     bool entraTenantAcceptanceInitialized,
     XaiByokMode xaiByokMode,
     bool allowNewPasskeyAccounts,
+    IReadOnlyList<string> authenticationSetupIntendedItemIds,
     long version)
     : base(id, version)
   {
@@ -69,6 +75,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EntraTenantAcceptanceInitialized = entraTenantAcceptanceInitialized;
     XaiByokMode = xaiByokMode;
     AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
+    AuthenticationSetupIntendedItemIds = authenticationSetupIntendedItemIds;
   }
 
   /// <summary>Whether Entra sign-in is offered at runtime (separate from configured client secrets).</summary>
@@ -108,6 +115,12 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
   public bool AllowNewPasskeyAccounts { get; private set; }
 
   /// <summary>
+  /// Setup-checklist item ids an administrator has marked intended.
+  /// Empty until someone marks one. The settings feature drops an id whose condition is false.
+  /// </summary>
+  public IReadOnlyList<string> AuthenticationSetupIntendedItemIds { get; private set; }
+
+  /// <summary>
   /// Creates the singleton row at version 0 with the given policy (defaults: Entra off, Soft prompt,
   /// assistant Akili, restricted tenant list empty and already initialized).
   /// </summary>
@@ -120,7 +133,8 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     IEnumerable<EntraAcceptedTenant>? entraAcceptedTenants = null,
     bool entraTenantAcceptanceInitialized = true,
     XaiByokMode xaiByokMode = XaiByokMode.Allow,
-    bool allowNewPasskeyAccounts = true)
+    bool allowNewPasskeyAccounts = true,
+    IEnumerable<string>? authenticationSetupIntendedItemIds = null)
   {
     EnsurePasskeyPromptMode(passkeyPromptMode);
     EnsureTenantAcceptanceMode(entraTenantAcceptanceMode);
@@ -136,6 +150,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       entraTenantAcceptanceInitialized,
       xaiByokMode,
       allowNewPasskeyAccounts,
+      NormalizeIntendedItemIds(authenticationSetupIntendedItemIds),
       version: 0);
   }
 
@@ -154,6 +169,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       EntraTenantAcceptanceInitialized,
       XaiByokMode,
       AllowNewPasskeyAccounts,
+      AuthenticationSetupIntendedItemIds.ToArray(),
       version);
 
   /// <summary>
@@ -224,6 +240,13 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
   public void SetAllowNewPasskeyAccounts(bool allowNewPasskeyAccounts) =>
     AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
 
+  /// <summary>
+  /// Replaces the intended setup-checklist ids. Blank entries are dropped. Comparison is ordinal.
+  /// The stored order is sorted so two equal sets compare equal.
+  /// </summary>
+  public void ReplaceAuthenticationSetupIntended(IEnumerable<string>? itemIds) =>
+    AuthenticationSetupIntendedItemIds = NormalizeIntendedItemIds(itemIds);
+
   /// <summary>Sets whose key Ask uses below the host key.</summary>
   public void SetXaiByokMode(XaiByokMode xaiByokMode)
   {
@@ -285,6 +308,33 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       throw new ArgumentException(error, nameof(tenants));
     }
 
+    return normalized;
+  }
+
+  private static List<string> NormalizeIntendedItemIds(IEnumerable<string>? itemIds)
+  {
+    if (itemIds is null)
+    {
+      return [];
+    }
+
+    HashSet<string> seen = new(StringComparer.Ordinal);
+    List<string> normalized = [];
+    foreach (string itemId in itemIds)
+    {
+      if (string.IsNullOrWhiteSpace(itemId))
+      {
+        continue;
+      }
+
+      string trimmed = itemId.Trim();
+      if (seen.Add(trimmed))
+      {
+        normalized.Add(trimmed);
+      }
+    }
+
+    normalized.Sort(StringComparer.Ordinal);
     return normalized;
   }
 }

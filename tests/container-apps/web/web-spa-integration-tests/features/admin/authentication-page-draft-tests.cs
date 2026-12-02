@@ -54,6 +54,7 @@ public class AuthenticationDraft_Should_
     html.ShouldContain("data-entra-allow-bootstrap=\"false\"");
     html.ShouldContain("data-qa=\"AuthenticationCancel\"");
     html.ShouldContain(AuthenticationPage.FormatAcceptedTenant(new EntraAcceptedTenant(TenantId, "contoso.com")));
+    html.ShouldNotContain("data-qa=\"AuthenticationSetupChecklist\"");
     scope.Store.GetState<SiteSettingsState>().SiteSettings.ShouldNotBeNull().EntraAcceptedTenants
       .ShouldBe([new EntraAcceptedTenant(TenantId, "contoso.com")]);
   }
@@ -197,10 +198,46 @@ public class AuthenticationDraft_Should_
     scope.Store.GetState<SiteSettingsState>().SiteSettings.ShouldNotBeNull().Version.ShouldBe(8);
   }
 
+  public static async Task Renders_The_Setup_Checklist_When_Items_Are_Present()
+  {
+    AuthenticationSetupChecklistItem item = new(
+      "new-passkey-accounts-open",
+      "Anyone can create an account with a passkey.",
+      "setup-allow-new-passkey-accounts");
+    ScriptedWebServer server = new()
+    {
+      Settings = Settings(version: 4, checklist: [item]),
+    };
+    using DraftSpa spa = new(server);
+    using SpaTestScope scope = SpaTestScope.Create(spa);
+
+    string html = await RenderAsync(scope);
+
+    html.ShouldContain("data-qa=\"AuthenticationSetupChecklist\"");
+    html.ShouldContain("data-setup-item=\"new-passkey-accounts-open\"");
+    html.ShouldContain("Anyone can create an account with a passkey.");
+    html.ShouldContain("href=\"#setup-allow-new-passkey-accounts\"");
+    html.ShouldContain("This is intended");
+    html.ShouldContain("id=\"setup-allow-new-passkey-accounts\"");
+  }
+
+  public static async Task Omits_The_Setup_Checklist_When_No_Items_Remain()
+  {
+    ScriptedWebServer server = new() { Settings = Settings(version: 4, checklist: []) };
+    using DraftSpa spa = new(server);
+    using SpaTestScope scope = SpaTestScope.Create(spa);
+
+    string html = await RenderAsync(scope);
+
+    html.ShouldNotContain("data-qa=\"AuthenticationSetupChecklist\"");
+    html.ShouldNotContain("This is intended");
+  }
+
   private static GetSiteSettings.Response Settings
   (
     long version,
-    List<EntraAcceptedTenant>? tenants = null
+    List<EntraAcceptedTenant>? tenants = null,
+    List<AuthenticationSetupChecklistItem>? checklist = null
   ) =>
     new(
       entraSignInEnabled: true,
@@ -208,7 +245,8 @@ public class AuthenticationDraft_Should_
       passkeyPromptMode: PasskeyPromptMode.Soft,
       assistantName: "Akili",
       version: version,
-      entraAcceptedTenants: tenants);
+      entraAcceptedTenants: tenants,
+      setupChecklist: checklist);
 
   private static UpdateSiteSettings.Response Saved(bool signIn, bool bootstrap, long version) =>
     new(

@@ -1,5 +1,11 @@
 # Setup checklist for the administrator on the admin authentication page
 
+## Goal (implementer restatement)
+
+The first administrator should see, on `/Admin/Authentication`, which sign-in choices are still open. I will put a checklist card above the existing settings form. The server computes the rows from the live site settings and from whether Microsoft 365 is listed as a sign-in method. The first five rows are: anyone can create an account with a passkey; Microsoft 365 is wired up but nobody can use it; Microsoft 365 is offered but every sign-in is refused until an organization is accepted; anyone in an accepted Microsoft 365 organization can create an account; a Microsoft 365 account from any organization can sign in. Each row is one plain sentence, with no setting names, and a link to the control that changes it. A row leaves when that state is no longer true, or when the administrator marks it intended. The mark is a stable item id stored on the site-settings row. It hides the row only while the same state remains; when the state goes away the mark is dropped, so the row comes back if the state returns. When no rows remain, the card is not rendered. The list rides the existing site-settings read (`settings.read`). Marking is its own command (`settings.write`) and a TimeWarp.State action. One catalog entry — id, condition, sentence, and the control's anchor — adds a later row without a page change. `auth.md` mentions the checklist in "Configured vs enabled". The new column is a TimeWarp.Identity change, so the migration, the package version, and the platform pins land together.
+
+Acceptance: each row appears only while its condition holds; marking it intended removes it; clearing that condition and bringing it back shows the row again; a caller without `settings.read` gets no checklist and a caller without `settings.write` cannot mark; the page shows the card when rows exist and omits it when none do.
+
 ## Description
 
 The first account on a fresh deployment becomes administrator and then has to work out for
@@ -53,13 +59,13 @@ Jaribu and Shouldly, integration over the real handlers and store:
 
 ## Checklist
 
-- [ ] Item catalog and evaluation on the server
-- [ ] "Intended" marks stored on site settings (migration if needed)
-- [ ] Query and command contracts, handlers
-- [ ] Card on `/Admin/Authentication`, state actions, CSS
-- [ ] Tests above
-- [ ] `auth.md`
-- [ ] `dev build`, `dev template-smoke`, `ganda repo audit`; version and pins if the package changed
+- [x] Item catalog and evaluation on the server
+- [x] "Intended" marks stored on site settings (migration if needed)
+- [x] Query and command contracts, handlers
+- [x] Card on `/Admin/Authentication`, state actions, CSS
+- [x] Tests above
+- [x] `auth.md`
+- [x] `dev build`, `dev template-smoke`, `ganda repo audit`; version and pins if the package changed
 
 ## Notes
 
@@ -74,6 +80,34 @@ Jaribu and Shouldly, integration over the real handlers and store:
 
 - 553
 
+## Results
+
+The checklist is one catalog on the server. A row shows while its condition holds and its id is not stored on the site-settings row. Get and Update drop stored ids whose conditions are false, so a returning state shows the row again. Marking intended is `PUT api/settings/authentication-setup/{ItemId}/intended` and needs `settings.write`. The card is the stored list on `/Admin/Authentication`. It is omitted when that list is empty.
+
+`SiteSettings.AuthenticationSetupIntendedItemIds` is a jsonb column (`AddSiteSettingsAuthenticationSetupIntended`). TimeWarp.Identity and the platform pins are `2.0.0-beta.36`. `TimeWarp.Contracts` stays `2.0.0-beta.35`.
+
+A roleless human is still Member, and Member has `settings.read`. The denied caller is a later account on a role that grants `profile.read` only. The first registration stays the bootstrap administrator, so that test registers a throwaway account first.
+
+Screenshot: [evidence/admin-authentication.png](evidence/admin-authentication.png). The master worktree's AppHost already holds the Aspire resource port 22124, so this capture is the in-process web host after the first passkey account (administrator) opened `/Admin/Authentication`.
+
+### How to validate
+
+Smoke: create the first passkey account, open `/Admin/Authentication`, and read the card above the form. Click "This is intended". The card leaves. Turn new passkey accounts back on. The sentence returns.
+
+Expect: the card names who can get in, in one sentence, and points at the control. It is absent when nothing is left to decide. There is no empty "all done" card.
+
+- `./bin/dev build` — passed (0 warnings, 0 errors), including the migration.
+- `./bin/dev test source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs` — passed, 11 tests. Standalone runfile.
+- `./bin/dev test source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs` — passed. Standalone runfile.
+- `./bin/dev test source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs` — passed. Standalone runfile.
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` — passed, 9 tests. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the project.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/settings/authentication-setup-checklist-endpoint-tests.cs` — passed, 3 tests, after the denied caller was given a role without `settings.read`. Not a standalone runfile; CI runs the project.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/identity-model-mapping-tests.cs` — passed, 6 tests. Not a standalone runfile; CI runs the project.
+- `./bin/dev check-version` — passed. Source `2.0.0-beta.36` is two prerelease increments ahead of published `2.0.0-beta.34` (beta.35 was not released). Exit 0, safe to release.
+- `ganda repo audit` — passed, 43 checks, 0 failed. Warning: `vscode-window-icon` (pre-existing, not a failure).
+- `./bin/dev template-smoke` — succeeded. Generated Jaribu aggregators 518/518, 9/9, and 18/18.
+
 ## Session
 
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
+- Implemented the checklist, the identity column, and the page card (2026-12-02). The new runfile does not copy the neighbour `NoWarn` list; the test names have no underscores so CA1707 does not fire.

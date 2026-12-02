@@ -66,7 +66,8 @@ partial class SiteSettingsState
           passkeyPromptMode: response.PasskeyPromptMode,
           entraTenantAcceptanceMode: response.EntraTenantAcceptanceMode,
           entraAcceptedTenants: response.EntraAcceptedTenants,
-          allowNewPasskeyAccounts: response.AllowNewPasskeyAccounts
+          allowNewPasskeyAccounts: response.AllowNewPasskeyAccounts,
+          setupChecklist: response.SetupChecklist
         );
         await Publisher.Publish
         (

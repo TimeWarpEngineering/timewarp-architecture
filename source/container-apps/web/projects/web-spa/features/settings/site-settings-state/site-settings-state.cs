@@ -14,6 +14,9 @@
 // advances once per completed lookup so the page applies each result once. SaveFailed,
 // AssistantNameSaveFailed, and XaiByokModeSaveFailed are the page-facing flags for those writes.
 // Labels read AgentSurfaceState.AssistantName from the public query, not this snapshot.
+// SetupChecklist rides the fetched response. UpdateSiteSettings and
+// MarkAuthenticationSetupIntended replace it, because a save or a mark changes which rows
+// still show. Other revises keep the list already on the snapshot.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -80,7 +83,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     PasskeyPromptMode? passkeyPromptMode = null,
     EntraTenantAcceptanceMode? entraTenantAcceptanceMode = null,
     IReadOnlyList<EntraAcceptedTenant>? entraAcceptedTenants = null,
-    bool? allowNewPasskeyAccounts = null
+    bool? allowNewPasskeyAccounts = null,
+    IReadOnlyList<AuthenticationSetupChecklistItem>? setupChecklist = null
   )
   {
     if (SiteSettings is not { } current)
@@ -106,7 +110,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       entraTenantAcceptanceMode ?? current.EntraTenantAcceptanceMode,
       tenants,
       xaiByokMode ?? current.XaiByokMode,
-      allowNewPasskeyAccounts ?? current.AllowNewPasskeyAccounts
+      allowNewPasskeyAccounts ?? current.AllowNewPasskeyAccounts,
+      setupChecklist is null ? [.. current.SetupChecklist] : [.. setupChecklist]
     );
   }
 }

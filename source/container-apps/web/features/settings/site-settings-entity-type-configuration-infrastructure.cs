@@ -17,6 +17,9 @@
 // row that already exists stays open until an administrator turns it off. The sentinel is
 // true as well: false is a stored value. Without that sentinel the CLR default false counts
 // as unset, and an insert of false is written as the column default.
+// AuthenticationSetupIntendedItemIds (task 554) is a required jsonb string array. The column
+// default is an empty array, so a row that already exists has no intended marks. The CLR
+// unset value is null, and the property is never null, so an empty list is stored as empty.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Infrastructure;
@@ -64,11 +67,25 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
       .IsRequired()
       .HasDefaultValue(true)
       .HasSentinel(true);
+    builder.Property(settings => settings.AuthenticationSetupIntendedItemIds)
+      .HasColumnType("jsonb")
+      .IsRequired()
+      .HasDefaultValueSql("'[]'::jsonb")
+      .HasConversion(IntendedItemIdConverter, IntendedItemIdComparer);
 
     builder.Property(settings => settings.Version)
       .IsConcurrencyToken()
       .UsePropertyAccessMode(PropertyAccessMode.Property);
   }
+
+  private static readonly ValueConverter<IReadOnlyList<string>, string> IntendedItemIdConverter = new(
+    ids => IntendedItemIdsToJson(ids),
+    json => IntendedItemIdsFromJson(json));
+
+  private static readonly ValueComparer<IReadOnlyList<string>> IntendedItemIdComparer = new(
+    (left, right) => ItemIdsEqual(left, right),
+    ids => ItemIdsHash(ids),
+    ids => ids.ToArray());
 
   private static readonly ValueConverter<IReadOnlyList<EntraAcceptedTenant>, string> AcceptedTenantConverter = new(
     tenants => EntraTenantIds.ToJson(tenants),
@@ -110,6 +127,53 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
     foreach (EntraAcceptedTenant tenant in tenants)
     {
       hash.Add(tenant);
+    }
+
+    return hash.ToHashCode();
+  }
+
+  private static string IntendedItemIdsToJson(IReadOnlyList<string> ids) =>
+    JsonSerializer.Serialize(ids);
+
+  private static List<string> IntendedItemIdsFromJson(string json)
+  {
+    if (string.IsNullOrWhiteSpace(json))
+    {
+      return [];
+    }
+
+    return JsonSerializer.Deserialize<List<string>>(json) ?? [];
+  }
+
+  private static bool ItemIdsEqual(IReadOnlyList<string>? left, IReadOnlyList<string>? right)
+  {
+    if (ReferenceEquals(left, right))
+    {
+      return true;
+    }
+
+    if (left is null || right is null || left.Count != right.Count)
+    {
+      return false;
+    }
+
+    for (int index = 0; index < left.Count; index++)
+    {
+      if (!string.Equals(left[index], right[index], StringComparison.Ordinal))
+      {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  private static int ItemIdsHash(IReadOnlyList<string> ids)
+  {
+    HashCode hash = new();
+    foreach (string id in ids)
+    {
+      hash.Add(id, StringComparer.Ordinal);
     }
 
     return hash.ToHashCode();

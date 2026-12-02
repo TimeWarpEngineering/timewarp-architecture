@@ -37,6 +37,9 @@
   Allow new passkey accounts is its own section, not inside Microsoft 365. Turning it off
   cannot lock the site out: only a signed-in administrator can save, and that person already
   has an account.
+  The setup checklist is the server's SetupChecklist, above the form. Each row's sentence
+  links to the control anchor the server sent. "This is intended" dispatches
+  MarkAuthenticationSetupIntended. An empty list renders no card.
   The form sits in FormPrefillScope for UpdateSiteSettings, so Prefill.SiteSettings.UpdateSiteSettings
   drafts the ISiteSettingsDetails fields (never Version) and each FormField shows the Agent
   badge. The tenant entry drafts and lookups stay page-local and are not drafted.
@@ -347,6 +350,12 @@
 
   private void HandleCancel() => AcceptFromStore(force: true);
 
+  private async Task MarkIntendedAsync(string itemId)
+  {
+    await NoSubSiteSettingsState.MarkAuthenticationSetupIntended(
+      new MarkAuthenticationSetupIntended.Command { ItemId = itemId });
+  }
+
   private async Task HandleValidSubmit()
   {
     await NoSubSiteSettingsState.UpdateSiteSettings(Command);
@@ -358,6 +367,28 @@
 }
 
 <TimeWarpPage Title="Authentication">
+  @if (SiteSettingsState.SiteSettings?.SetupChecklist is { Count: > 0 } setupItems)
+  {
+    <section class="authentication-setup" data-qa="AuthenticationSetupChecklist" aria-label="Setup checklist">
+      <h2 class="authentication-setup__title twe-type-section-title">Setup checklist</h2>
+      <ul class="authentication-setup__list">
+        @foreach (AuthenticationSetupChecklistItem item in setupItems)
+        {
+          <li class="authentication-setup__item" data-qa="AuthenticationSetupItem" data-setup-item="@item.Id">
+            <SetupChecklistPoint Text="@item.Text" Anchor="@item.Anchor" />
+            <FluentButton Type="ButtonType.Button"
+                          Appearance="ButtonAppearance.Outline"
+                          Disabled="@IsBusy"
+                          OnClick="@(() => MarkIntendedAsync(item.Id))"
+                          data-qa="AuthenticationSetupIntended">
+              This is intended
+            </FluentButton>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <p data-qa="ConfigurationTenant">
     App registration tenant: @SiteSettingsState.ConfigurationTenantLabel
   </p>
@@ -388,12 +419,14 @@
             <CheckboxField @bind-Value=Details.EntraSignInEnabled
                            Label="Offer Microsoft 365 sign-in"
                            Field="@nameof(ISiteSettingsDetails.EntraSignInEnabled)"
-                           Disabled=@IsBusy />
+                           Disabled=@IsBusy
+                           id="setup-offer-microsoft-365" />
             <CheckboxField @bind-Value=Details.EntraAllowBootstrap
                            Label="Allow first-time Microsoft 365 bootstrap"
                            Field="@nameof(ISiteSettingsDetails.EntraAllowBootstrap)"
-                           Disabled=@IsBusy />
-            <FormField Label="Accepted tenants" Field="@nameof(ISiteSettingsDetails.EntraTenantAcceptanceMode)">
+                           Disabled=@IsBusy
+                           id="setup-allow-bootstrap" />
+            <FormField Label="Accepted tenants" Field="@nameof(ISiteSettingsDetails.EntraTenantAcceptanceMode)" id="setup-tenant-mode">
               <FluentSelect TOption="EntraTenantAcceptanceMode" TValue="EntraTenantAcceptanceMode"
                             Items="@TenantAcceptanceModes"
                             OptionText="@TenantAcceptanceLabel"
@@ -404,7 +437,7 @@
                             data-qa="TenantAcceptanceMode" />
               <ValidationMessage For="@(() => Details.EntraTenantAcceptanceMode)" />
             </FormField>
-            <FormField Label="Accepted tenant list" Field="@nameof(ISiteSettingsDetails.EntraAcceptedTenants)">
+            <FormField Label="Accepted tenant list" Field="@nameof(ISiteSettingsDetails.EntraAcceptedTenants)" id="setup-accepted-tenants">
               <div class="authentication-tenants">
                 <div class="authentication-tenants__entry">
                   <FluentTextInput @bind-Value="DomainDraft"
@@ -481,6 +514,7 @@
                            Label="Allow new passkey accounts"
                            Field="@nameof(ISiteSettingsDetails.AllowNewPasskeyAccounts)"
                            Disabled=@IsBusy
+                           id="setup-allow-new-passkey-accounts"
                            data-qa="AllowNewPasskeyAccounts" />
           </FormGrid>
         </FormSection>
