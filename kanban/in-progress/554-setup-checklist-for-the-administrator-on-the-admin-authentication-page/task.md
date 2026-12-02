@@ -118,3 +118,4 @@ Expect: the card names who can get in, in one sentence, and points at the contro
 - The commit attest failed `runfile-executable` on `mark-authentication-setup-intended-tests.cs` (shebang, mode 644). Set the executable bit.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T09:26:58Z
 - Evidence gate: captured `authentication-page.png` and `setup-checklist-point.png` with playwright-cli against the isolated AppHost (web-server `http://localhost:43883`). No product file changed, so the build, test, and audit gates were not run again.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T09:35:37Z
