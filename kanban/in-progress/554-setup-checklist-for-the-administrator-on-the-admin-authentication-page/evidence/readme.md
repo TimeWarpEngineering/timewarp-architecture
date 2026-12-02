@@ -1,0 +1,3 @@
+- evidence/authentication-page.png route /Admin/Authentication principal administrator (first passkey account) look at the Authentication page: the checklist shows only "Anyone can create an account with a passkey." while Offer Microsoft 365 sign-in is unchecked and Allow first-time Microsoft 365 bootstrap is checked
+- evidence/setup-checklist-point.png route /Admin/Authentication principal administrator (first passkey account) look at the checklist sentence, still a link, beside This is intended
+- evidence/admin-authentication.png route /Admin/Authentication principal administrator (first passkey account) look at the setup checklist card above the sign-in form, with the sentence "Anyone can create an account with a passkey." and the button "This is intended"
