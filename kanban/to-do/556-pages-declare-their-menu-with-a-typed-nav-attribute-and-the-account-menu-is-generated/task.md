@@ -126,3 +126,11 @@ what changed and why in `## Results`.
 Do not run this worktree's Aspire AppHost. Worktree AppHosts share user secrets, and a worker
 run rewrote the local postgres password before. Use the page-test host or a Playwright test
 file. If the evidence gate needs a running app, stop and say so in `## Notes`.
+
+## Resume note
+
+2026-12-02
+
+```text
+Do not walk 556 alone. Steven asked on 2026-12-02 for 556, 557 and 558 to run as one set. Launch with: ganda task work-set --ids 556,557,558 --into feature/typed-nav-placements --profile implementer-antigravity --model gemini-4-neon-high --review-profile reviewer-claude. No --no-merge: the launch request authorizes the final merge of the master PR. Detach and wait on the pid as the global prefs describe.
+```
