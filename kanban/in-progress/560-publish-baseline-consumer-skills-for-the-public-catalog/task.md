@@ -71,6 +71,7 @@ Done when `./bin/dev lint-skills` exits 0 and the version stays put unless `./bi
 - Created: 360066 (2026-12-02)
 - Filed from timewarp-flow task 235. The flow session did not implement this task.
 - Implementation (2026-12-02): copied the five skills, applied the consumer edits, and added the smoke rows. `tw-architecture-start` is not in `requiredSkillFiles` on this branch. `./bin/dev check-version` left the version at `2.0.0-beta.36` (published latest is `2.0.0-beta.34`). `ganda repo audit` reports `KitchenNotLanded` for task 559's live claim; this walk does not land that kitchen.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T14:45:20Z
 
 ## Results
 
