@@ -139,6 +139,7 @@ what changed and why in `## Results`.
 - Review round 1: review oracle (Claude Code, Claude Opus 5.5), effort 3, roster general, turn cap 200. It found 7 open findings (1 bug, 4 suggestions, 2 nits), recorded in `review/round-1/merged.md`. Fix pass requested for M1–M7. No disposition yet. (2026-12-02)
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d086330f-3521-407a-8d08-d74188b322c3, max-turns 200, artifacts general.md, merged.md — 2026-12-02T04:27:39Z
 - Review round 1 fix pass: a27a6e93-f853-4122-9e58-cb2fd3f37be6 (2026-12-02) — addressed all open findings M1–M7: restored desktop outside-click menu dismissal and updated Design/Purpose regions in `narrow-shell-playwright-tests.cs` (M1, M6); resolved `NavPlacement` member names dynamically from `[NavGroupIn]`'s enum symbol with distinct TWE020 text for undefined enum values (M2); restored deleted rationale in `PageSourceGenerator` Design region (M3); added const `Description` + const `[Nav]` `Order` registry test (M4); ran `template-smoke --matrix`, fixed pre-existing missing `!postgres` exclude for `feedback-list-dirty-tests.cs` in `.template.config/template.json`, and re-verified `SmokeNoPostgres` green (M5); added capture disclosures to `evidence/readme.md` (M7).
+- Review round 2: review oracle (Claude Code, Claude Opus 5.5), effort 2, roster general, turn cap 120, session id not exposed to the oracle. It re-verified M1–M7 as fixed against `c617e71e5` and opened all 22 evidence screenshots. It raised one new nit (M8: the evidence disclosure list is incomplete) and marked it wontfix. Disposition: accepted-exceptions, 0 open. (2026-12-02)
 
 ## Results
 
@@ -168,6 +169,10 @@ what changed and why in `## Results`.
   - **M4:** Added `Should_Read_Description_And_Nav_Order_From_Constants` in `page-source-generator-registry-tests.cs`.
   - **M5:** Ran `./bin/dev template-smoke --matrix`; 6 of 7 variants (`SmokeDefault`, `SmokeNoApi`, `SmokeNoWeb`, `SmokeNoGrpc`, `SmokeNoYarp`, `SmokeWebOnly`) passed immediately, and `SmokeNoPostgres` uncovered a pre-existing missing `!postgres` exclude in `.template.config/template.json` for `tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs`. Added that exclude and re-verified `./bin/dev template-smoke --variant SmokeNoPostgres` green.
   - **M7:** Added capture disclosures to `evidence/readme.md` (no `api`/`grpc` backends in the in-proc host, async load state on some per-page captures, and `nav-menu.png` scroll position).
+- **Review disposition:** `accepted-exceptions`, 2 rounds, roster general (round 1 at effort 3, round 2 at effort 2), final open count 0.
+  - Final counts: bug 1 fixed; suggestion 4 fixed; nit 2 fixed and 1 wontfix.
+  - Wontfix M8 (nit): the `evidence/readme.md` list of captures taken before async loads finished is incomplete; six more captures show the profile not yet loaded. The manifest is a kitchen artifact and does not ship, and its claim holds for all 22 captures: menu placement and the active nav state had already rendered. Decided by the review oracle, round 2.
+  - Artifacts: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/merged.md` (final ledger), `review/disposition.md`.
 
 ### Evidence
 
@@ -224,7 +229,7 @@ what changed and why in `## Results`.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
-
+- Round 2: Done
 ## Notes
 
 Do not run this worktree's Aspire AppHost. Worktree AppHosts share user secrets, and a worker
