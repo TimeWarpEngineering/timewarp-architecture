@@ -146,3 +146,9 @@ Recorded before the round-1 fix pass, at commit fd713aedc. The fix delta does no
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 84751fa2-cfde-4d65-bb76-6879f873ce57, max-turns 200, artifacts general.md, merged.md — 2026-12-02T09:39:24Z
 - Fix pass for review round 1 (2026-12-02): M1 page-path href, M2 offer gate on the bootstrap and any-organization rows, M3 required SignInOptions, M4 flex-only page rule. Recaptured the two evidence shots against the isolated AppHost (web-server `http://localhost:36849`). Ingress did not start; the SPA was served by web-server.
 - Review round 2 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 2, roster general, scope d165e2b66. M1–M4 verified fixed. N1 nit (fix pass dropped earlier gate lines from `## Results`) was fixed by the reviewer in the kitchen, with the lines restored from fd713aedc. Disposition `clean`, 0 open. No gates run and no targeted command. Viewed evidence/authentication-page.png and evidence/setup-checklist-point.png. See `review/round-2/merged.md` and `review/disposition.md`.
+
+## Parked
+
+2026-12-02 at merge: Repo audit has blocking failures at /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-554-setup-checklist-for-the-administrator-on-the-admin; refusing merge. - kanban-landed: 1 live claim kitchen(s) differ from origin-home - KitchenNotLanded: 554: kanban/in-progress/554-setup-checklist-for-the-administrator-on-the-admin-authentication-page/task.md Pass --skip-audit to override (emergency only).
+
+No failing command output.
