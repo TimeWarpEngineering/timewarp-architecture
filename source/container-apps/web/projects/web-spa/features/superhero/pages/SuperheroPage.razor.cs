@@ -9,6 +9,7 @@
 
 namespace TimeWarp.Architecture.Features.Superheros;
 
-[Page("/Superheros", Policy = PermissionIds.DeveloperAccess, Navigable = true, Description = "Sample superhero list.", NavGroup = "Demos", NavOrder = 230)]
+[Page("/Superheros", Policy = PermissionIds.DeveloperAccess, Navigable = true, Description = "Sample superhero list.")]
+[Nav(NavGroup.Demos, Order = 3)]
 [Authorize(Policy = PermissionIds.DeveloperAccess)]
 partial class SuperheroPage;

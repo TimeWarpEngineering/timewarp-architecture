@@ -29,7 +29,10 @@
 // Query/Command plus Response, no public parameterless request constructor, a name a hand-written member already
 // uses), a DraftRequests type that is not a listed contract, or missing web-spa infrastructure (IBaseAction,
 // DefaultApiHandler, the API service, IConfirmationService for a [Destructive] contract). Fail-closed per contract.
-// Severity: generation-contract violations (TWE002/003/007/008/009/010/011/015, TWE005/006) are Errors so a broken
+// TWE016–TWE020 are the typed [Nav] placement contract (task 556): [Nav] requires [Page(..., Navigable = true)]
+// (TWE016) on a static primary route (TWE017), unique Order per group across pages (TWE018), at most one [Nav]
+// per group on one page (TWE019), and a valid [NavGroupIn]-annotated enum member plus constant int Order (TWE020).
+// Severity: generation-contract violations (TWE002/003/007/008/009/010/011/015/016/017/018/019/020, TWE005/006) are Errors so a broken
 // endpoint/page/id fails the build; SG* are Warnings (resilience / missing deps / log).
 #endregion
 
@@ -100,6 +103,51 @@ internal static class DiagnosticDescriptors
     DiagnosticSeverity.Error,
     isEnabledByDefault: true,
     description: "Each [ContractState] contract needs one nested Query or Command with a public parameterless constructor and a nested Response, and no hand-written member of the same name on the state. DraftRequests lists only contracts of the attribute.");
+
+  public static readonly DiagnosticDescriptor PageNavRequiresNavigable = new(
+    id: "TWE016",
+    title: "[Nav] requires [Page(..., Navigable = true)]",
+    messageFormat: "[Nav] on '{0}' requires [Page(..., Navigable = true)]; add Navigable = true to [Page] or remove [Nav]",
+    category: "Page",
+    DiagnosticSeverity.Error,
+    isEnabledByDefault: true,
+    description: "Fail-closed: only navigable pages can appear in a navigation menu. Set Navigable = true on [Page] or remove [Nav].");
+
+  public static readonly DiagnosticDescriptor PageNavParameterizedRoute = new(
+    id: "TWE017",
+    title: "[Nav] cannot list a parameterized primary route",
+    messageFormat: "[Nav] on '{0}' cannot list parameterized primary route '{1}'; remove [Nav] or move the route parameter to an alias route",
+    category: "Page",
+    DiagnosticSeverity.Error,
+    isEnabledByDefault: true,
+    description: "Fail-closed: a menu entry must navigate without route arguments. Remove [Nav] or make the primary route static and put parameters on an alias route.");
+
+  public static readonly DiagnosticDescriptor PageNavDuplicateOrder = new(
+    id: "TWE018",
+    title: "Duplicate [Nav] Order within a navigation group",
+    messageFormat: "[Nav] on '{0}' uses Order {1} in group '{2}', which is also used by '{3}'; assign a distinct Order within '{2}'",
+    category: "Page",
+    DiagnosticSeverity.Error,
+    isEnabledByDefault: true,
+    description: "Fail-closed: every page in a navigation group must declare a unique Order so menu order is deterministic.");
+
+  public static readonly DiagnosticDescriptor PageNavDuplicateGroup = new(
+    id: "TWE019",
+    title: "Duplicate [Nav] group on one page",
+    messageFormat: "[Nav] on '{0}' declares group '{1}' more than once; remove the duplicate [Nav] attribute",
+    category: "Page",
+    DiagnosticSeverity.Error,
+    isEnabledByDefault: true,
+    description: "Fail-closed: a page may carry multiple [Nav] attributes for different groups, but at most one per group.");
+
+  public static readonly DiagnosticDescriptor PageNavInvalidDeclaration = new(
+    id: "TWE020",
+    title: "Invalid [Nav] declaration",
+    messageFormat: "[Nav] on '{0}' {1}; pass an enum member annotated with [NavGroupIn(NavPlacement.…)] and a compile-time int Order",
+    category: "Page",
+    DiagnosticSeverity.Error,
+    isEnabledByDefault: true,
+    description: "Fail-closed: [Nav] requires a typed enum member marked with [NavGroupIn(NavPlacement.…)] and an optional compile-time int Order.");
 
   public static readonly DiagnosticDescriptor TypedIdInvalidShape = new(
     id: "TWE006",

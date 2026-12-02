@@ -17,6 +17,7 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks;
 
-[Page("/AgentLinks", Policy = PermissionIds.AgentLinkManageSelf, Navigable = true, Description = "Manage agent links for the signed-in person.", NavOrder = 30)]
+[Page("/AgentLinks", Policy = PermissionIds.AgentLinkManageSelf, Navigable = true, Description = "Manage agent links for the signed-in person.")]
+[Nav(NavGroup.Account, Order = 3)]
 [Authorize(Policy = PermissionIds.AgentLinkManageSelf)]
 partial class AgentLinksPage;
