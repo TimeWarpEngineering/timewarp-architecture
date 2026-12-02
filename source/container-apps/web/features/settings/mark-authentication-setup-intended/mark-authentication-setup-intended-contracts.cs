@@ -4,8 +4,8 @@
 
 #region Design
 // SettingsWrite, same gate as UpdateSiteSettings. The item id is the route. A retry marks the
-// same id, so the command is IIdempotentCommand. The handler ignores an id that is not on the
-// checklist right now (unknown, or its condition is false). The response is the checklist still
+// same id, so the command is IIdempotentCommand. An unknown id, or one whose condition is false,
+// gets 400 (NotOnChecklist) and leaves the row unchanged. The response is the checklist still
 // showing, plus the new concurrency token, so the open authentication form can keep its version.
 // Who marked the item is not stored.
 #endregion

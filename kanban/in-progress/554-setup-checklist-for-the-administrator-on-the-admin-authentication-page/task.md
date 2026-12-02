@@ -71,6 +71,7 @@ Jaribu and Shouldly, integration over the real handlers and store:
 
 - Round 1: open M1, M2, M3, M4. Fix pass applied on this id. See `review/round-1/merged.md`.
 - Round 2: Done
+- Round 3: open N2. Fix pass applied on this id (comment only). See `review/round-3/merged.md`.
 ## Notes
 
 - Source: Steven 2026-12-02, "have the first account admin go through a procedure so that it has
@@ -133,12 +134,18 @@ CI on PR #739 failed `web-spa-integration-tests`: `Enumerate_Expected_Names` did
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/action-catalog-tests.cs` — passed, 10 tests (`ActionCatalog_.ActionCatalog_Should`). Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the project.
 - `ganda repo audit` — passed, 44 checks, 0 failed.
 
+Fix pass for review round 3. N2 was a comment. `MarkAuthenticationSetupIntended` Design said the handler ignores an id that is not on the checklist. The handler returns 400 `NotOnChecklist` and leaves the row unchanged, which the problems Design and the runfile already say. The contract Design now says the same: an unknown id, or one whose condition is false, gets 400 (`NotOnChecklist`) and leaves the row unchanged. No page file changed, so the existing evidence still shows the card.
+
+- `./bin/dev build` — passed (0 warnings, 0 errors).
+- `./bin/dev test source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs` — passed, 11 tests. Standalone runfile (`#if !JARIBU_MULTI`).
+- `ganda repo audit` — passed, 44 checks, 0 failed, 0 warnings.
+
 ### Review disposition
 
-- Rounds: 2. Roster: general only (round 1 effort 3, round 2 effort 2).
-- Final counts (round 2): bug 0 open / 2 fixed / 0 wontfix; suggestion 0 / 0 / 0; nit 0 open / 3 fixed / 0 wontfix.
-- Disposition: `clean`. M1–M4 were fixed by the fix pass. N1 was a gap in the record, and the reviewer fixed it in the kitchen by restoring the earlier gate lines above. No product file changed.
-- Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Rounds: 3. Roster: general only (round 1 effort 3, round 2 effort 2, round 3 effort 3).
+- Counts (round 3): bug 0 open / 2 fixed / 0 wontfix; suggestion 0 / 0 / 0; nit 1 open / 3 fixed / 0 wontfix.
+- Disposition: pending the next round. Round 2 closed `clean`. After the CI fix, round 3 raised N2 (nit). This fix pass corrected the Mark contract Design region so it says 400 `NotOnChecklist` and an unchanged row. The CI roster fix (`76ec0d559`) is correct and has no finding.
+- Paths: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -154,6 +161,9 @@ CI on PR #739 failed `web-spa-integration-tests`: `Enumerate_Expected_Names` did
 - Review round 2 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 2, roster general, scope d165e2b66. M1–M4 verified fixed. N1 nit (fix pass dropped earlier gate lines from `## Results`) was fixed by the reviewer in the kitchen, with the lines restored from fd713aedc. Disposition `clean`, 0 open. No gates run and no targeted command. Viewed evidence/authentication-page.png and evidence/setup-checklist-point.png. See `review/round-2/merged.md` and `review/disposition.md`.
 - CI fix (2026-12-02): PR #739 `ci (integration)` run 46856596900 failed `web-spa-integration-tests` (`Enumerate_Expected_Names`). `SiteSettings.MarkAuthenticationSetupIntended` is a catalog action and was missing from the expected roster. https://github.com/TimeWarpEngineering/timewarp-architecture/pull/739
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T13:28:14Z
+- Review round 3 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 3, roster general, scope `d165e2b66..0fea71bea` plus a new pass over the branch diff. The CI roster fix `76ec0d559` is correct. M1–M4 and N1 are still fixed. 1 open: N2 nit (the Mark contract's Design region says an id not on the checklist is ignored, but the handler returns 400 `NotOnChecklist`). Fix pass requested. No gates run and no targeted command. Viewed evidence/authentication-page.png and evidence/setup-checklist-point.png. See `review/round-3/merged.md`.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2b857c76-c35a-44b3-ac02-f807095101b7, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-02T13:30:51Z
+- Fix pass for review round 3 (2026-12-02): N2 comment only. The Mark contract Design region now says an unknown id, or one whose condition is false, gets 400 (`NotOnChecklist`) and leaves the row unchanged. Build, the mark-intended runfile (11 tests), and `ganda repo audit` (44 checks) passed. No page file changed.
 
 ## Parked
 
