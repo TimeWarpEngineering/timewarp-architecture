@@ -23,6 +23,11 @@ TWE009 | Page | Error | [Page] Navigable = true requires a static route and a li
 TWE010 | Page | Error | [Page] routes of one page that are the same Blazor route (primary, additional, or hand-written [Route]); no page surface generated
 TWE011 | Page | Error | Conflicting [Page] route declaration: stacked [Page], non-literal additional route, or token type disagreeing with the primary route
 TWE015 | ContractState | Error | ContractStateSourceGenerator: a [ContractState] contract cannot become an action set (shape, name clash, DraftRequests, or missing web-spa infrastructure)
+TWE016 | Page | Error | [Nav] on a [Page] that is not Navigable = true
+TWE017 | Page | Error | [Nav] on a [Page] whose primary route has a parameter
+TWE018 | Page | Error | Two [Page] classes declare the same [Nav] Order within one navigation group
+TWE019 | Page | Error | One [Page] class declares the same [Nav] group more than once
+TWE020 | Page | Error | [Nav] group or Order argument is invalid (group must be an enum member annotated with [NavGroupIn], Order must be a compile-time int constant)
 SG001 | SourceGenerator | Warning | Shared source-generator log (resilience backstop)
 SG002 | SourceGenerator | Warning | EnableApiEndpointGeneration true but FastEndpoints / BaseFastEndpoint missing
 SG010 | SourceGenerator | Warning | TypedId BCL surface generation failed (resilience backstop, names the type)

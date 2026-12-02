@@ -5,6 +5,7 @@
 
 namespace TimeWarp.Architecture.Features.Developer;
 
-[Page("/Developer/Claims", Policy = PermissionIds.DeveloperClaimsRead, Navigable = true, Description = "Developer view of the signed-in person's AuthenticationState claims.", NavGroup = "Developer", NavOrder = 340)]
+[Page("/Developer/Claims", Policy = PermissionIds.DeveloperClaimsRead, Navigable = true, Description = "Developer view of the signed-in person's AuthenticationState claims.")]
+[Nav(NavGroup.Developer, Order = 4)]
 [Authorize(Policy = PermissionIds.DeveloperClaimsRead)]
 partial class ClaimsPage;

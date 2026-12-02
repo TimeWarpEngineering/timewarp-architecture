@@ -42,6 +42,7 @@
     <Using Include="Shouldly" />
     <Using Include="TimeWarp.Jaribu" />
     <Using Include="TimeWarp.Jaribu.TestRunner" Static="true" />
+    <Using Include="$(TwArchitectureAttributesNamespace)" />
   </ItemGroup>
   <ItemGroup>
     <!-- Task 319: the one closed-box run-mode AppHost boot (ephemeral postgres + dynamic ingress). -->

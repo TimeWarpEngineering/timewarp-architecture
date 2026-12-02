@@ -6,25 +6,29 @@
 @attribute [DirectComponentSideEffect("matchMedia chooses the icon rail so a nav link's title tooltip is set only while the label is clipped. The watch is presentational and has no store state. Each FluentNavItem keeps a real Href: FluentNav matches the active item on it, and a menu entry keeps middle-click and open in new tab.")]
 
 @code {
-  // Purpose: Primary navigation for the app shell (rendered in TimeWarpPage's Navigation area).
-  // Design: Rendered from NavigationDestinations (task 300): the generated PageRegistry
-  // ([Page(Navigable = true)]) filtered by each page's own Policy for the signed-in principal,
-  // in NavOrder. The same list is the Ctrl-K palette's pages and the agent's navigate and
-  // site_map destinations, so the menu cannot drift from them. A page whose [Page] templates
-  // include a route parameter uses NavLinkMatch.Prefix (NavigationMatch, from the registry),
-  // so a design system part keeps that item active and its group open. A plain route stays
-  // exact. A path under an item's Url + "/" opens that category without activating the item,
-  // so Admin stays open on a role, principal, or feedback detail. A page's [Page] NavGroup
-  // names its FluentNavCategory; consecutive pages with the same group share one category and
-  // "" is the top level. NavPlacement.Bottom renders that group in a second nav pinned to the
-  // bottom of this menu, and only when a permitted page uses Bottom. This template's pages stay Top,
-  // so that second nav is absent here. FluentNavCategory must be a direct child of FluentNav,
-  // so the pin is a second nav rather than a wrapper. There is no category gate: Admin, Demos
-  // and Developer show when one of their pages is permitted. Template flags need no markup here:
-  // a page excluded by a flag (api's Weather, grpc's Superheros) is not compiled, so it is not
-  // in the registry. Login is not a registry page (the profile menu and the palette's Sign in
-  // row reach it). The External category is plain links to other sites, not app pages, and it
-  // follows the top groups in the primary nav.
+  // Purpose: Primary navigation for the app shell (rendered in TimeWarpPage's Navigation area and its narrow-screen drawer).
+  // Design: Rendered from NavigationDestinations.GroupsForAsync (task 300, evolved in task 556):
+  // this menu asks the generated PageRegistry only for NavPlacement.Sidebar (top) and
+  // NavPlacement.SidebarBottom (pinned lower nav), filtered by each page's Policy for the current
+  // principal. Group declaration order and headings come from the app-owned NavGroup enum
+  // ([NavGroupIn]); page order within each group comes from [Nav(NavGroup.X, Order = n)]. A group
+  // with Title == "" (NavGroup.Main) renders flat at the top of the sidebar with no category
+  // header; named groups render as FluentNavCategory. Pages placed in NavPlacement.Account (Profile,
+  // Settings, Agent links, Feedback) render in Profile.razor instead of here, while remaining in
+  // PageRegistry.All for Ctrl-K and the agent's navigate and site_map tools.
+  // A page whose [Page] templates include a route parameter uses NavLinkMatch.Prefix
+  // (NavigationMatch, from the registry), so a design system part keeps that item active and its
+  // group open. A plain route stays exact. A path under an item's Url + "/" opens that category
+  // without activating the item, so Admin stays open on a role, principal, or feedback detail.
+  // NavPlacement.SidebarBottom renders in a second nav pinned to the bottom of this menu, and only
+  // when a permitted page uses SidebarBottom. This template's pages stay in Sidebar or Account, so
+  // that second nav is absent here. FluentNavCategory must be a direct child of FluentNav, so the
+  // pin is a second nav rather than a wrapper. There is no category gate: Admin, Demos and
+  // Developer show when one of their pages is permitted. Template flags need no markup here: a
+  // page excluded by a flag (api's Weather, grpc's Superheros) is not compiled, so it is not in
+  // the registry and an empty group renders nothing. Login is not a registry page (the profile
+  // menu and the palette's Sign in row reach it). The External category is plain links to other
+  // sites, not app pages, and it follows the top groups in the primary nav.
   // Task 506: menu items are the one place an app link stays a FluentNavItem Href. TWA0050
   // reports Href in component markup; the opt-out above names why the menu keeps real anchors
   // (active-item Match and middle-click). The same pages are reachable as State actions through
@@ -33,17 +37,16 @@
   // Link text stays in the tree (clipped, not display:none). The title tooltip is set only while
   // the column is the rail (the 880–1279 default, or data-twe-nav="rail"), so a full-width label
   // is not repeated. shell-rail watch returns a handle for this menu, and DisposeAsync stops that
-  // handle only. Destinations are re-read
-  // only when the cascaded authentication state task is replaced (sign-in and sign-out), not on
-  // every parent render.
+  // handle only. Destinations are re-read only when the cascaded authentication state task is
+  // replaced (sign-in and sign-out), not on every parent render.
 
   [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
 
   [Inject] private IAuthorizationService AuthorizationService { get; set; } = null!;
 
-  private List<(string Group, List<PageRegistryEntry> Pages)> TopGroups = [];
+  private IReadOnlyList<PageNavGroup> TopGroups = [];
 
-  private List<(string Group, List<PageRegistryEntry> Pages)> BottomGroups = [];
+  private IReadOnlyList<PageNavGroup> BottomGroups = [];
 
   private Task<AuthenticationState>? LoadedAuthenticationState;
 
@@ -71,15 +74,9 @@
     ClaimsPrincipal user = AuthenticationState is null
       ? new ClaimsPrincipal(new ClaimsIdentity())
       : (await AuthenticationState).User;
-    List<(string Group, List<PageRegistryEntry> Pages)> top = [];
-    List<(string Group, List<PageRegistryEntry> Pages)> bottom = [];
-    foreach (PageRegistryEntry destination in await NavigationDestinations.ForAsync(user, AuthorizationService))
-    {
-      AddTo(destination.NavPlacement == NavPlacement.Bottom ? bottom : top, destination);
-    }
 
-    TopGroups = top;
-    BottomGroups = bottom;
+    TopGroups = await NavigationDestinations.GroupsForAsync(user, AuthorizationService, NavPlacement.Sidebar);
+    BottomGroups = await NavigationDestinations.GroupsForAsync(user, AuthorizationService, NavPlacement.SidebarBottom);
   }
 
   protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -166,20 +163,6 @@
     RailHost = null;
   }
 
-  private static void AddTo
-  (
-    List<(string Group, List<PageRegistryEntry> Pages)> groups,
-    PageRegistryEntry destination
-  )
-  {
-    if (groups.Count == 0 || !string.Equals(groups[^1].Group, destination.NavGroup, StringComparison.Ordinal))
-    {
-      groups.Add((destination.NavGroup, []));
-    }
-
-    groups[^1].Pages.Add(destination);
-  }
-
   private bool CategoryOwnsPath(IEnumerable<PageRegistryEntry> pages) =>
     NavigationMatch.ContainsChildPath(pages, NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
 
@@ -192,23 +175,23 @@
     }
   </text>;
 
-  private RenderFragment Groups(List<(string Group, List<PageRegistryEntry> Pages)> groups) => @<text>
-    @foreach ((string group, List<PageRegistryEntry> pages) in groups)
+  private RenderFragment Groups(IReadOnlyList<PageNavGroup> groups) => @<text>
+    @foreach (PageNavGroup group in groups)
     {
-      if (group.Length == 0)
+      if (group.Title.Length == 0)
       {
-        @Items(pages)
+        @Items(group.Pages)
       }
-      else if (CategoryOwnsPath(pages))
+      else if (CategoryOwnsPath(group.Pages))
       {
-        <FluentNavCategory Title=@group Class="twe-nav__category" Expanded="true">
-          @Items(pages)
+        <FluentNavCategory Title=@group.Title Class="twe-nav__category" Expanded="true">
+          @Items(group.Pages)
         </FluentNavCategory>
       }
       else
       {
-        <FluentNavCategory Title=@group Class="twe-nav__category">
-          @Items(pages)
+        <FluentNavCategory Title=@group.Title Class="twe-nav__category">
+          @Items(group.Pages)
         </FluentNavCategory>
       }
     }

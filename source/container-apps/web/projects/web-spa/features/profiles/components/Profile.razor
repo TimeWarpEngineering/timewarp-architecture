@@ -1,26 +1,71 @@
 @namespace TimeWarp.Architecture.Features.Profiles
 @inherits BaseComponent
 
+@*
+  Purpose: App-bar account menu trigger and dropdown for signed-in account pages plus session/theme actions.
+
+  Design: Task 556 — page links come from NavigationDestinations.ForPlacementAsync(..., NavPlacement.Account),
+  policy-filtered and ordered by [Nav(NavGroup.Account, Order = n)] (Profile, Settings, Agent links,
+  Feedback in this template), rendered above the hand-written action items. Each page's Title and
+  NavIcon come from its own declaration via PageRegistryEntry, so this component never hardcodes
+  account page routes or icons. Signed out, no registry pages are rendered — only the hand-written
+  Switch theme (narrow screens) and Sign-in actions.
+  Entries navigate via RouteState.ChangeRoute (TimeWarp.State action, matching TWA0050) rather than
+  real anchors: FluentMenuItem is a menu command without active-item matching, so it needs no Href
+  and no TWA0050 opt-out. Switch theme, Sign out, and Sign-in stay hand-written because they are
+  actions, not pages.
+  V5 removed FluentPersona — compose FluentAvatar + label as the menu trigger. The trigger lives
+  INSIDE FluentMenu via slot="trigger" so the web component wires click-to-open itself. Styles are
+  in Profile.razor.css (task 290, 552): the native .twe-profile root anchors ::deep for
+  fluent-menu-list and hides .twe-profile__theme from 880px up (where the desktop app bar hosts the
+  theme toggle). Account destinations are re-read only when the cascaded AuthenticationState task
+  changes (sign-in / sign-out), matching NavMenu.
+*@
+
 @code {
+  [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+  private IReadOnlyList<PageRegistryEntry> AccountDestinations = [];
+
+  private Task<AuthenticationState>? LoadedAuthenticationState;
+
+  private bool Loaded;
+
   private async Task HandleSignIn()
   {
     // Passkey-first human CTA (task 104-016). Entra/MSAL remains a non-default path (104-021).
     await NoSubRouteState.ChangeRoute(newRoute: LoginPage.GetPageUrl());
   }
+
   private async Task HandleSignOut()
   {
     // UX actions go through TimeWarp.State — see ProfileState.SignOutActionSet.
     await ProfileState.SignOut();
   }
-  private async Task HandleYourProfile()
-  {
-    await NoSubRouteState.ChangeRoute(newRoute: ProfilePage.GetPageUrl());
-  }
-  private async Task HandleSettings()
-  {
-    await NoSubRouteState.ChangeRoute(newRoute: SettingsPage.GetPageUrl());
-  }
+
+  private Task HandleNavigateAsync(string route) => NoSubRouteState.ChangeRoute(newRoute: route);
+
   private Task HandleToggleTheme() => ApplicationState.ToggleTheme();
+
+  protected override async Task OnParametersSetAsync()
+  {
+    await base.OnParametersSetAsync();
+    if (Loaded && ReferenceEquals(LoadedAuthenticationState, AuthenticationState))
+    {
+      return;
+    }
+
+    Loaded = true;
+    LoadedAuthenticationState = AuthenticationState;
+    ClaimsPrincipal user = AuthenticationState is null
+      ? new ClaimsPrincipal(new ClaimsIdentity())
+      : (await AuthenticationState).User;
+
+    AccountDestinations = user.Identity?.IsAuthenticated == true
+      ? await NavigationDestinations.ForPlacementAsync(user, AuthorizationService, NavPlacement.Account)
+      : [];
+  }
+
   protected override async Task OnInitializedAsync()
   {
     // During server prerender the WASM HttpClient (BaseAddress from HostEnvironment) does not
@@ -34,12 +79,6 @@
   }
 }
 
-@* V5 removed FluentPersona — compose FluentAvatar + label as the menu trigger.
-   The trigger lives INSIDE FluentMenu via slot="trigger" so the web component wires
-   the click-to-open itself (the external Trigger=<id> attribute did not render in rc.3).
-   Styles are in Profile.razor.css (task 290). The native .twe-profile root anchors the ::deep
-   rule for fluent-menu-list, which isolation cannot stamp (Wall A). Nothing here is
-   per-instance, so no inline style= and no generated CSS. *@
 <div class="twe-profile">
   <FluentMenu>
     <div slot="@FluentSlot.Trigger"
@@ -54,8 +93,10 @@
     <FluentMenuList>
       <AuthorizeView>
         <Authorized>
-          <FluentMenuItem OnClick=@HandleYourProfile IconStart="@(new Icons.Regular.Size20.Person())">Profile</FluentMenuItem>
-          <FluentMenuItem OnClick=@HandleSettings IconStart="@(new Icons.Regular.Size20.Settings())">Settings</FluentMenuItem>
+          @foreach (PageRegistryEntry destination in AccountDestinations)
+          {
+            <FluentMenuItem OnClick="@(() => HandleNavigateAsync(destination.Url))" IconStart="@destination.NavIcon">@destination.Title</FluentMenuItem>
+          }
           <FluentMenuItem Class="twe-profile__theme" OnClick=@HandleToggleTheme IconStart="@(new Icons.Regular.Size20.DarkTheme())" data-qa="ProfileThemeToggle">Switch theme</FluentMenuItem>
           <FluentMenuItem OnClick=@HandleSignOut IconStart="@(new Icons.Regular.Size20.SignOut())">Sign out</FluentMenuItem>
         </Authorized>

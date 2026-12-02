@@ -23,6 +23,7 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
 
-[Page("/Admin/Principals", Policy = PermissionIds.AdminPrincipalsRead, Navigable = true, Description = "List principals an administrator can inspect.", NavGroup = "Admin", NavOrder = 120)]
+[Page("/Admin/Principals", Policy = PermissionIds.AdminPrincipalsRead, Navigable = true, Description = "List principals an administrator can inspect.")]
+[Nav(NavGroup.Admin, Order = 2)]
 [Authorize(Policy = PermissionIds.AdminPrincipalsRead)]
 partial class PrincipalsPage;

@@ -12,6 +12,7 @@
 
 namespace TimeWarp.Architecture.Features.Chat;
 
-[Page("/Chat", Policy = PermissionIds.DeveloperAccess, Navigable = true, Description = "Developer chat demo.", NavGroup = "Demos", NavOrder = 240)]
+[Page("/Chat", Policy = PermissionIds.DeveloperAccess, Navigable = true, Description = "Developer chat demo.")]
+[Nav(NavGroup.Demos, Order = 4)]
 [Authorize(Policy = PermissionIds.DeveloperAccess)]
 partial class ChatPage;

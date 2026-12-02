@@ -1,5 +1,17 @@
 # Pages declare their menu with a typed Nav attribute and the account menu is generated
 
+## Goal (implementer restatement)
+
+Decouple navigation destination eligibility (`[Page(Navigable = true)]`) from menu placement (`[Nav(NavGroup.X, Order = n)]`) so one app-owned `NavGroup` enum declares all menu groups, their fixed `NavPlacement` (`Sidebar`, `SidebarBottom`, `Account`), their display headings, and their order, while `PageSourceGenerator` emits a placement-aware `PageRegistry` and enforces build errors for invalid `[Nav]` usage. Migrate every navigable page to `[Nav]`, move Profile, Settings, Agent links, and Feedback (in that order) from the sidebar into the generated `Account` menu in `Profile.razor` while keeping Ctrl-K and agent `navigate`/`site_map` covering all navigable pages, update tests, Design regions, and `tw-blazor-layout`, and capture 1280px and 360px evidence screenshots.
+
+**Acceptance criteria:**
+- `NavPlacement` (`Sidebar`, `SidebarBottom`, `Account`), `[NavGroupIn(placement, Title = ...)]`, and `[Nav(group, Order = n)]` live in `TimeWarp.Architecture.Attributes`; `NavGroup`, `NavOrder`, and `NavPlacement` are removed from `[Page]` and `PageNavPlacementReader` is removed.
+- App-owned `NavGroup` enum declares `Main` (flat sidebar), `Account` (account menu), `Admin`, `Demos`, `Developer` (sidebar) in declaration order.
+- Generator emits `PageRegistry` with declared `NavPlacements` / `NavGroups` / `ForPlacement(...)` and fails the build with diagnostic errors naming the fix for: `[Nav]` on a non-`Navigable` page, `[Nav]` on a parameterized primary route, duplicate `Order` within a group, and duplicate group on one page (plus malformed `[Nav]` arguments); empty groups are legal and render nothing.
+- `NavMenu.razor` renders `Sidebar` and `SidebarBottom` groups from the registry (keeping policy filtering, active/child-path matching, rail tooltips, External links, and narrow-screen drawer behavior); `Profile.razor` renders `Account` pages in `Order` via `RouteState.ChangeRoute` using each page's `NavIcon` above hand-written Switch theme / Sign out / Sign-in actions, showing only hand-written entries when signed out.
+- Profile, Settings, Agent links, and Feedback appear in that order in the account menu, are absent from the sidebar and drawer, and remain in Ctrl-K and the agent `navigate` / `site_map` tools.
+- Source generator tests, SPA integration/render tests, Playwright tests, Design regions, and `skills/tw-blazor-layout/SKILL.md` are updated; version/pins are bumped if `dev check-version` requires it; `dev build`, targeted tests, `dev template-smoke`, `ganda repo audit`, and 1280px/360px evidence screenshots all pass.
+
 ## Description
 
 The sidebar is generated and the account menu is hand-written, so the same page shows in both.
@@ -107,19 +119,72 @@ what changed and why in `## Results`.
 
 ## Checklist
 
-- [ ] `[Nav]`, app-owned `NavGroup`, and `NavPlacement` with Account; nav properties gone from `[Page]`
-- [ ] Build errors for the four misuse cases, each with a generator test
-- [ ] Every page moved to `[Nav]`; sidebar order and groups unchanged apart from the four moved pages
-- [ ] Account menu generated from the registry; Profile, Settings, Agent links, Feedback in that order
-- [ ] Those four are gone from the sidebar and the drawer and still in Ctrl-K and the agent site map
-- [ ] Render or Playwright tests: signed in and signed out account menu, sidebar contents
-- [ ] Design regions and `tw-blazor-layout` updated
-- [ ] `dev build` 0 warnings 0 errors, `dev template-smoke`, `dev check-version`, `ganda repo audit`
-- [ ] Evidence screenshots: sidebar and open account menu at 1280px and at 360px
+- [x] `[Nav]`, app-owned `NavGroup`, and `NavPlacement` with Account; nav properties gone from `[Page]`
+- [x] Build errors for the four misuse cases, each with a generator test
+- [x] Every page moved to `[Nav]`; sidebar order and groups unchanged apart from the four moved pages
+- [x] Account menu generated from the registry; Profile, Settings, Agent links, Feedback in that order
+- [x] Those four are gone from the sidebar and the drawer and still in Ctrl-K and the agent site map
+- [x] Render or Playwright tests: signed in and signed out account menu, sidebar contents
+- [x] Design regions and `tw-blazor-layout` updated
+- [x] `dev build` 0 warnings 0 errors, `dev template-smoke`, `dev check-version`, `ganda repo audit`
+- [x] Evidence screenshots: sidebar and open account menu at 1280px and at 360px
 
 ## Session
 
 - Created: 1b3df116-dfdf-4057-8b87-e407247d6cd9 (2026-12-02)
+- Implemented: ee3f8d3b-a0e1-4662-8c2e-c55c1b7d4894 (2026-12-02) — typed `[Nav]` / `[NavGroupIn]` / `NavPlacement` attributes, `PageSourceGenerator` + `TWE016`–`TWE020`, `NavGroup` enum, `NavMenu` + generated `Profile.razor` account menu, version bump to `2.0.0-beta.35`, tests, Design regions, `tw-blazor-layout`, and evidence screenshots; ran `ganda repo audit --fix` (landed task 553 kitchen + `.vscode/settings.json`).
+
+## Results
+
+### Summary of changes and design notes
+
+- **Attributes & fixed placement (`TimeWarp.Architecture.Attributes`):**
+  - Added public `NavPlacement` (`Sidebar = 0`, `SidebarBottom = 1`, `Account = 2`), `[NavGroupIn(NavPlacement placement, Title = ...)]`, and `[Nav(object group, Order = n)]` (`AllowMultiple = true`).
+  - Why `TimeWarp.Architecture.Attributes` instead of generated internal types: every assembly (`web-spa`, integration tests, generated apps) shares one public `NavPlacement` enum with no internal duplicate collisions, and Roslyn binds `[Nav]` and `[NavGroupIn]` semantically (removing the unbound-syntax `PageNavPlacementReader` workaround).
+  - Why `Title = ""` on `NavGroup.Main`: `NavGroupInAttribute.Title` defaults to `null` (enum member name) and accepts an explicit empty string `""` for flat groups rendered without a category header, keeping the generator and `NavMenu` free of hardcoded group names.
+  - Why `NavAttribute(object group)`: C# attribute constructors cannot take `System.Enum` directly; `object` accepts any app-owned enum value (`NavGroup.Admin`) and `PageNavCollector` validates semantically that the argument is an enum field carrying `[NavGroupIn]`.
+  - Removed `NavGroup`, `NavOrder`, and `NavPlacement` from `[Page]` and deleted `page-nav-placement-reader.cs`.
+- **Generator (`PageSourceGenerator`, `PageCollector`, `PageNavCollector`, `PageEmitter`, `PageModel`):**
+  - Emits `PageNavPlacement`, `PageNavGroup`, `PageRegistryEntry.NavPlacements`, `PageRegistry.NavGroups`, and `PageRegistry.ForPlacement(NavPlacement)`. Empty groups are omitted without error.
+  - Added fail-closed Error diagnostics in `AnalyzerReleases.Unshipped.md` / `DiagnosticDescriptors`: `TWE016` (`[Nav]` on non-`Navigable` page), `TWE017` (`[Nav]` on parameterized primary route), `TWE018` (duplicate `Order` in one group), `TWE019` (same group twice on one page), and `TWE020` (malformed `[Nav]` group/Order).
+- **Menus & pages (`web-spa`):**
+  - Added app-owned `features/application/navigation/nav-group.cs` (`Main`, `Account`, `Admin`, `Demos`, `Developer`).
+  - Migrated all 19 navigable pages from `[Page(..., NavGroup/NavOrder)]` to `[Nav(NavGroup.X, Order = n)]`; moved `ProfilePage` (1), `SettingsPage` (2), `AgentLinksPage` (3), and `FeedbackListPage` (4) to `NavGroup.Account`.
+  - Updated `NavigationDestinations` with `GroupsForAsync` and `ForPlacementAsync`, `NavMenu.razor` to query `NavPlacement.Sidebar` and `NavPlacement.SidebarBottom`, `Profile.razor` to render `NavPlacement.Account` above hand-written actions (`Switch theme`, `Sign out`, `Sign-in`) using each page's `NavIcon`, and `AgentSiteMap` to read `NavPlacements[0].GroupTitle`.
+  - Account-menu navigation decision: `Profile.razor` keeps `FluentMenuItem OnClick` dispatching `RouteState.ChangeRoute(destination.Url)` (a TimeWarp.State action, matching `HandleYourProfile` and TWA0050) rather than real anchors because `FluentMenuItem` is a menu action with no active-item matching.
+- **Version & docs:**
+  - Bumped `<Version>` and platform package pins from `2.0.0-beta.34` to `2.0.0-beta.35` (`source/Directory.Build.props`, `timewarp-templates/Directory.Build.props`, `Directory.Packages.props`).
+  - Updated Design regions in `NavMenu.razor`, `Profile.razor`, `navigation-destinations.cs`, `agent-site-map.cs`, `TimeWarpPage.razor`, `NavMenu.razor.css`, `mixins/page-attribute.md`, all page generator files, and `skills/tw-blazor-layout/SKILL.md`.
+
+### Evidence
+
+- [evidence/home-1280.png](evidence/home-1280.png) — `/` at 1280×800 (signed-in developer+admin): flat `Home` + `Admin`/`Demos`/`Developer`/`External` in sidebar without the four account pages, and open account menu showing `Profile`, `Settings`, `Agent links`, `Feedback`, `Sign out` with page icons (desktop theme toggle remains in app bar).
+- [evidence/home-360-drawer.png](evidence/home-360-drawer.png) — `/` at 360×800 (signed-in developer+admin): narrow-screen navigation drawer showing the same sidebar list without the four account pages.
+- [evidence/counter-360-account-menu.png](evidence/counter-360-account-menu.png) — `/Counter` at 360×800 (signed-in developer+admin): open account menu showing `Profile`, `Settings`, `Agent links`, `Feedback`, `Switch theme` (task 552 narrow placement), `Sign out` with zero clipping.
+- [evidence/readme.md](evidence/readme.md) — evidence manifest.
+
+### Gates
+
+- `./bin/dev build` — passed (0 warnings, 0 errors; client-name scan passed).
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-registry-tests.cs` — passed (14/14).
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-nav-tests.cs` — passed (5/5: TWE016, TWE017, TWE018, TWE019, TWE020).
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-cache-tests.cs` — passed (1/1).
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-core-tests.cs` — passed (8/8).
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-multi-route-tests.cs` — passed (12/12).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs` — passed (10/10).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs` — passed (7/7).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/command-palette-tests.cs` — passed (46/46).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/components/narrow-shell-render-tests.cs` — passed (3/3).
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` — passed (2/2; real Chromium at 360px and 1280px).
+- `./bin/dev lint-skills` — passed (11/11 skills + eval.yaml).
+- `./bin/dev check-version` — passed (`2.0.0-beta.35` is 1 prerelease increment ahead of published `2.0.0-beta.34`).
+- `./bin/dev template-smoke` — passed (`SmokeDefault` built 0 warnings / 0 errors; co-located and 531 Jaribu aggregator tests passed).
+- `ganda repo audit --fix` — passed (44 passed, 0 failed, 0 warnings; fixed pre-existing `kanban-landed` for task 553 and `.vscode/settings.json`).
+
+### How to validate
+
+- **Smoke:** Run `./bin/dev build`, then `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-nav-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` (in-proc host, no Aspire AppHost).
+- **Expect:** Build passes with 0 warnings / 0 errors; all generator diagnostic tests (`TWE016`–`TWE020`) pass; `NavMenu` renders only `Sidebar` groups (`Home`, `Admin`, `Demos`, `Developer`, `External`) while `Profile` renders `Profile`, `Settings`, `Agent links`, `Feedback` in order above `Switch theme`/`Sign out` when signed in and only `Switch theme`/`Sign-in` when signed out; Ctrl-K and agent `site_map`/`navigate` still list all navigable pages across both placements.
 
 ## Notes
 

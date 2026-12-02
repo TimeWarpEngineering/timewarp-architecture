@@ -14,7 +14,8 @@
 namespace TimeWarp.Architecture.Features.Admin.Ai;
 
 /// <summary>Admin page for the site xAI API key, whose key Ask uses, and the assistant name.</summary>
-[Page("/Admin/AI", Policy = PermissionIds.SettingsWrite, Navigable = true, Description = "Set the site xAI API key, whose key Ask uses, and the assistant name.", NavGroup = "Admin", NavOrder = 150, AgentActions = [typeof(SiteSettingsState.UpdateAssistantNameActionSet.Action), typeof(SiteSettingsState.UpdateXaiByokModeActionSet.Action)])]
+[Page("/Admin/AI", Policy = PermissionIds.SettingsWrite, Navigable = true, Description = "Set the site xAI API key, whose key Ask uses, and the assistant name.", AgentActions = [typeof(SiteSettingsState.UpdateAssistantNameActionSet.Action), typeof(SiteSettingsState.UpdateXaiByokModeActionSet.Action)])]
+[Nav(NavGroup.Admin, Order = 5)]
 [Authorize(Policy = PermissionIds.SettingsWrite)]
 [CrossSliceReference(typeof(SiteSettingsState), "Admin AI renames the assistant and sets whose xAI key Ask uses, both stored on the Settings slice site-settings singleton.")]
 partial class AiPage;

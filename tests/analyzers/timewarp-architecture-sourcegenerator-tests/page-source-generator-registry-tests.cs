@@ -1,6 +1,6 @@
 #region Purpose
-// Verifies PageRegistry (task 239-001): Navigable = true opt-in, static routes only (TWE009), policy
-// carried, navigation placement, descriptions, and agent actions.
+// Verifies PageRegistry (tasks 239-001, 556): Navigable = true opt-in, typed [Nav(NavGroup.X, Order = n)]
+// placements, enum declaration group order, build errors (TWE009, TWE016–TWE020), descriptions, and agent actions.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -8,6 +8,7 @@ namespace TimeWarp.Architecture.SourceGenerator.Tests;
 using Microsoft.CodeAnalysis;
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.PageSourceGeneratorTestFixture;
 
@@ -39,17 +40,36 @@ public class PageSourceGenerator_Registry_Tests
     string registry = RegistryOf(generated);
     registry.ShouldContain(
       "new(typeof(global::Test.Pages.CounterPage), \"/Counter\", global::Test.Pages.CounterPage.GetPageUrl(), "
-      + "global::Test.Pages.CounterPage.Title, global::Test.Pages.CounterPage.NavIcon, global::Test.Pages.CounterPage.Policy, \"\", \"\", 0) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
+      + "global::Test.Pages.CounterPage.Title, global::Test.Pages.CounterPage.NavIcon, global::Test.Pages.CounterPage.Policy, \"\") "
+      + "{ NavPlacements = [], RouteTemplates = [\"/Counter\"] },");
     registry.ShouldContain("new(typeof(global::Test.Pages.SettingsPage), \"/settings\"");
     registry.ShouldNotContain("LoginPage");
     registry.ShouldNotContain("LogoutPage");
-    // Equal NavOrder (0), so ordinal route sort: "/Counter" before "/settings".
+    // Unplaced navigable pages sort by ordinal route: "/Counter" before "/settings".
     registry.IndexOf("CounterPage", StringComparison.Ordinal)
       .ShouldBeLessThan(registry.IndexOf("SettingsPage", StringComparison.Ordinal));
 
     generated.ShouldContain("partial class CounterPage : INavigableComponent, IStaticRoute, INavigationDestination");
     generated.ShouldContain("partial class LoginPage : INavigableComponent, IStaticRoute\n");
     generated.ShouldContain("partial class LogoutPage : INavigableComponent, IStaticRoute\n");
+    return Task.CompletedTask;
+  }
+
+  public static Task Should_Remove_Old_Nav_Properties_From_PageAttribute()
+  {
+    (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""
+      namespace Test.Pages;
+      [Page("/Counter", Navigable = true)]
+      public partial class CounterPage { }
+      """);
+
+    diagnostics.ShouldBeEmpty();
+    int attrEnd = generated.IndexOf("public static class PageRegistry", StringComparison.Ordinal);
+    string attrSurface = generated.Substring(0, attrEnd);
+    attrSurface.ShouldNotContain("public string NavGroup");
+    attrSurface.ShouldNotContain("public int NavOrder");
+    attrSurface.ShouldNotContain("internal enum NavPlacement");
+    attrSurface.ShouldNotContain("public NavPlacement NavPlacement");
     return Task.CompletedTask;
   }
 
@@ -67,151 +87,155 @@ public class PageSourceGenerator_Registry_Tests
     return Task.CompletedTask;
   }
 
-  public static Task Should_Sort_The_Registry_By_NavOrder_And_Emit_NavGroup()
+  public static Task Should_Order_NavGroups_By_Enum_Declaration_Order_And_Items_By_Group_Order()
   {
     (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""
       namespace Test.Pages;
-      [Page("/Alpha", Navigable = true, NavGroup = "Admin", NavOrder = 200)]
-      public partial class AlphaPage { }
-      [Page("/Zulu", Navigable = true, NavOrder = 10)]
-      public partial class ZuluPage { }
+      using TimeWarp.Architecture.Attributes;
+
+      public enum NavGroup
+      {
+        [NavGroupIn(NavPlacement.Sidebar, Title = "")] Main,
+        [NavGroupIn(NavPlacement.Account)] Account,
+        [NavGroupIn(NavPlacement.Sidebar, Title = "Administration")] Admin,
+        [NavGroupIn(NavPlacement.Sidebar)] EmptyGroup,
+        [NavGroupIn(NavPlacement.SidebarBottom)] Pinned,
+      }
+
+      [Page("/Admin/Users", Navigable = true)]
+      [Nav(NavGroup.Admin, Order = 2)]
+      public partial class UsersPage { }
+
+      [Page("/Admin/Roles", Navigable = true)]
+      [Nav(NavGroup.Admin, Order = 1)]
+      public partial class RolesPage { }
+
+      [Page("/Profile", Navigable = true)]
+      [Nav(NavGroup.Account, Order = 1)]
+      public partial class ProfilePage { }
+
+      [Page("/", Navigable = true)]
+      [Nav(NavGroup.Main, Order = 1)]
+      public partial class HomePage { }
+
+      [Page("/Support", Navigable = true)]
+      [Nav(NavGroup.Pinned, Order = 1)]
+      public partial class SupportPage { }
       """);
 
     diagnostics.ShouldBeEmpty();
-    generated.ShouldContain("public string NavGroup { get; set; }");
-    generated.ShouldContain("public int NavOrder { get; set; }");
     string registry = RegistryOf(generated);
-    registry.ShouldContain("global::Test.Pages.AlphaPage.Policy, \"\", \"Admin\", 200) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.ZuluPage.Policy, \"\", \"\", 10) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
-    // NavOrder wins over the route: "/Zulu" (10) before "/Alpha" (200).
-    registry.IndexOf("ZuluPage", StringComparison.Ordinal)
-      .ShouldBeLessThan(registry.IndexOf("AlphaPage", StringComparison.Ordinal));
+
+    // Groups follow enum declaration order (Main=0, Account=1, Admin=2, Pinned=4); EmptyGroup is omitted cleanly.
+    string groupsSection = registry.Substring(registry.IndexOf("NavGroups", StringComparison.Ordinal));
+    groupsSection.ShouldNotContain("EmptyGroup");
+
+    const string mainGroup = "new(global::TimeWarp.Architecture.Attributes.NavPlacement.Sidebar, \"Main\", \"\", 0, [All[0]])";
+    const string accountGroup = "new(global::TimeWarp.Architecture.Attributes.NavPlacement.Account, \"Account\", \"Account\", 1, [All[1]])";
+    const string adminGroup = "new(global::TimeWarp.Architecture.Attributes.NavPlacement.Sidebar, \"Admin\", \"Administration\", 2, [All[2], All[3]])";
+    const string pinnedGroup = "new(global::TimeWarp.Architecture.Attributes.NavPlacement.SidebarBottom, \"Pinned\", \"Pinned\", 4, [All[4]])";
+
+    groupsSection.ShouldContain(mainGroup);
+    groupsSection.ShouldContain(accountGroup);
+    groupsSection.ShouldContain(adminGroup);
+    groupsSection.ShouldContain(pinnedGroup);
+
+    groupsSection.IndexOf(mainGroup, StringComparison.Ordinal)
+      .ShouldBeLessThan(groupsSection.IndexOf(accountGroup, StringComparison.Ordinal));
+    groupsSection.IndexOf(accountGroup, StringComparison.Ordinal)
+      .ShouldBeLessThan(groupsSection.IndexOf(adminGroup, StringComparison.Ordinal));
+    groupsSection.IndexOf(adminGroup, StringComparison.Ordinal)
+      .ShouldBeLessThan(groupsSection.IndexOf(pinnedGroup, StringComparison.Ordinal));
+
+    // Within Admin, RolesPage (Order = 1) precedes UsersPage (Order = 2).
+    registry.IndexOf("RolesPage", StringComparison.Ordinal)
+      .ShouldBeLessThan(registry.IndexOf("UsersPage", StringComparison.Ordinal));
+
+    // ForPlacement helper is emitted.
+    registry.ShouldContain("ForPlacement(global::TimeWarp.Architecture.Attributes.NavPlacement placement)");
     return Task.CompletedTask;
   }
 
-  public static Task Should_Read_NavGroup_And_Description_From_Constants()
+  public static Task Should_Allow_Navigable_Page_With_No_Nav_Attribute()
   {
     (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""
       namespace Test.Pages;
-      public static class Groups { public const string Admin = "Admin"; public const string About = "Admin page."; }
-      [Page("/Alpha", Navigable = true, NavGroup = Groups.Admin, Description = Groups.About, NavOrder = 200)]
-      public partial class AlphaPage { }
-      """);
+      using TimeWarp.Architecture.Attributes;
 
-    diagnostics.ShouldBeEmpty();
-    RegistryOf(generated).ShouldContain("global::Test.Pages.AlphaPage.Policy, \"Admin page.\", \"Admin\", 200) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
-    return Task.CompletedTask;
-  }
-
-  public static Task Should_Emit_NavPlacement_Bottom_From_The_Member_Name()
-  {
-    (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""
-      namespace Test.Pages
+      public enum NavGroup
       {
-        [Page("/Alpha", Navigable = true, NavGroup = "Developer", NavOrder = 310, NavPlacement = TimeWarp.Architecture.NavPlacement.Bottom)]
-        public partial class AlphaPage { }
-        [Page("/Home", Navigable = true, NavOrder = 10, NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top)]
-        public partial class HomePage { }
+        [NavGroupIn(NavPlacement.Sidebar, Title = "")] Main,
       }
-      """);
 
-    diagnostics.ShouldBeEmpty();
-    generated.ShouldContain("public NavPlacement NavPlacement { get; set; }");
-    string registry = RegistryOf(generated);
-    registry.ShouldContain("global::Test.Pages.AlphaPage.Policy, \"\", \"Developer\", 310) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Bottom, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.HomePage.Policy, \"\", \"\", 10) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
-    return Task.CompletedTask;
-  }
+      [Page("/", Navigable = true)]
+      [Nav(NavGroup.Main, Order = 1)]
+      public partial class HomePage { }
 
-  public static Task Should_Emit_NavPlacement_Bottom_From_A_Compile_Time_Constant()
-  {
-    // The enum is not declared here. An app does not have it in the generator's compilation.
-    (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""
-      namespace Test.Pages
-      {
-        using static TimeWarp.Architecture.NavPlacement;
-        public static class Placements
-        {
-          public const TimeWarp.Architecture.NavPlacement Pin = TimeWarp.Architecture.NavPlacement.Bottom;
-          public const TimeWarp.Architecture.NavPlacement Also = Pin;
-          public const int One = 1;
-        }
-        [Page("/Const", Navigable = true, NavGroup = "Developer", NavOrder = 310, NavPlacement = Placements.Pin)]
-        public partial class ConstPage { }
-        [Page("/Chain", Navigable = true, NavOrder = 11, NavPlacement = Placements.Also)]
-        public partial class ChainPage { }
-        [Page("/Static", Navigable = true, NavOrder = 10, NavPlacement = Bottom)]
-        public partial class StaticPage { }
-        [Page("/Cast", Navigable = true, NavOrder = 20, NavPlacement = (TimeWarp.Architecture.NavPlacement)1)]
-        public partial class CastPage { }
-        [Page("/CastConst", Navigable = true, NavOrder = 21, NavPlacement = (TimeWarp.Architecture.NavPlacement)Placements.One)]
-        public partial class CastConstPage { }
-        [Page("/Literal", Navigable = true, NavOrder = 22, NavPlacement = 1)]
-        public partial class LiteralPage { }
-      }
+      [Page("/Hidden", Navigable = true, Description = "Palette and agent only.")]
+      public partial class HiddenPage { }
       """);
 
     diagnostics.ShouldBeEmpty();
     string registry = RegistryOf(generated);
-    registry.ShouldContain("global::Test.Pages.ConstPage.Policy, \"\", \"Developer\", 310) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Bottom, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.ChainPage.Policy, \"\", \"\", 11) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Bottom, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.StaticPage.Policy, \"\", \"\", 10) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Bottom, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.CastPage.Policy, \"\", \"\", 20) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Bottom, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.CastConstPage.Policy, \"\", \"\", 21) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Bottom, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.LiteralPage.Policy, \"\", \"\", 22) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Bottom, RouteTemplates = [");
+    registry.ShouldContain("typeof(global::Test.Pages.HiddenPage)");
+    registry.ShouldContain("\"Palette and agent only.\") { NavPlacements = [], RouteTemplates = [\"/Hidden\"] }");
+
+    string groupsSection = registry.Substring(registry.IndexOf("NavGroups", StringComparison.Ordinal));
+    groupsSection.ShouldContain("[All[0]]");
+    groupsSection.ShouldNotContain("All[1]");
     return Task.CompletedTask;
   }
 
-  public static Task Should_Emit_NavPlacement_Bottom_When_The_Generated_Enum_Is_Unbound()
+  public static Task Should_Allow_Multiple_Nav_Attributes_In_Different_Groups_On_One_Page()
   {
     (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""
-      namespace Test.Pages
+      namespace Test.Pages;
+      using TimeWarp.Architecture.Attributes;
+
+      public enum NavGroup
       {
-        [Page("/Alpha", Navigable = true, NavGroup = "Developer", NavOrder = 310, NavPlacement = NavPlacement.Bottom)]
-        public partial class AlphaPage { }
-        [Page("/Home", Navigable = true, NavOrder = 10, NavPlacement = Bottom)]
-        public partial class HomePage { }
+        [NavGroupIn(NavPlacement.Account)] Account,
+        [NavGroupIn(NavPlacement.Sidebar)] Admin,
       }
+
+      [Page("/Shared", Navigable = true)]
+      [Nav(NavGroup.Account, Order = 1)]
+      [Nav(NavGroup.Admin, Order = 1)]
+      public partial class SharedPage { }
       """);
 
     diagnostics.ShouldBeEmpty();
     string registry = RegistryOf(generated);
-    registry.ShouldContain("global::Test.Pages.AlphaPage.Policy, \"\", \"Developer\", 310) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Bottom, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.HomePage.Policy, \"\", \"\", 10) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Bottom, RouteTemplates = [");
+    // Listed once in PageRegistry.All with both placements, and referenced by both groups.
+    string allSection = registry.Substring(0, registry.IndexOf("NavGroups", StringComparison.Ordinal));
+    allSection.Split("typeof(global::Test.Pages.SharedPage)").Length.ShouldBe(2);
+    allSection.ShouldContain("NavPlacement.Account, \"Account\", \"Account\", 0, 1");
+    allSection.ShouldContain("NavPlacement.Sidebar, \"Admin\", \"Admin\", 1, 1");
+
+    string groupsSection = registry.Substring(registry.IndexOf("NavGroups", StringComparison.Ordinal));
+    groupsSection.ShouldContain("new(global::TimeWarp.Architecture.Attributes.NavPlacement.Account, \"Account\", \"Account\", 0, [All[0]])");
+    groupsSection.ShouldContain("new(global::TimeWarp.Architecture.Attributes.NavPlacement.Sidebar, \"Admin\", \"Admin\", 1, [All[0]])");
     return Task.CompletedTask;
   }
 
-  public static Task Should_Keep_NavPlacement_Top_For_Any_Value_Other_Than_Bottom()
+  public static Task Should_Allow_Parameterized_Alias_On_Static_Nav_Page()
   {
-    // The enum is not declared here. A known value other than 1, and a foreign Bottom name, stay Top.
     (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""
-      namespace Test.Pages
+      namespace Test.Pages;
+      using TimeWarp.Architecture.Attributes;
+
+      public enum NavGroup
       {
-        public static class Placements
-        {
-          public const TimeWarp.Architecture.NavPlacement Pin = TimeWarp.Architecture.NavPlacement.Top;
-          public const int Two = 2;
-        }
-        [Page("/TopMember", Navigable = true, NavGroup = "Developer", NavOrder = 310, NavPlacement = TimeWarp.Architecture.NavPlacement.Top)]
-        public partial class TopMemberPage { }
-        [Page("/TopConst", Navigable = true, NavOrder = 11, NavPlacement = Placements.Pin)]
-        public partial class TopConstPage { }
-        [Page("/CastZero", Navigable = true, NavOrder = 12, NavPlacement = (TimeWarp.Architecture.NavPlacement)0)]
-        public partial class CastZeroPage { }
-        [Page("/CastTwo", Navigable = true, NavOrder = 13, NavPlacement = (TimeWarp.Architecture.NavPlacement)Placements.Two)]
-        public partial class CastTwoPage { }
-        [Page("/Foreign", Navigable = true, NavOrder = 14, NavPlacement = Foo.Bottom)]
-        public partial class ForeignPage { }
+        [NavGroupIn(NavPlacement.Sidebar)] Developer,
       }
+
+      [Page("/DesignSystem", "/DesignSystem/{Part}", Navigable = true)]
+      [Nav(NavGroup.Developer, Order = 1)]
+      public partial class DesignSystemPage { }
       """);
 
     diagnostics.ShouldBeEmpty();
-    string registry = RegistryOf(generated);
-    registry.ShouldContain("global::Test.Pages.TopMemberPage.Policy, \"\", \"Developer\", 310) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.TopConstPage.Policy, \"\", \"\", 11) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.CastZeroPage.Policy, \"\", \"\", 12) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.CastTwoPage.Policy, \"\", \"\", 13) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
-    registry.ShouldContain("global::Test.Pages.ForeignPage.Policy, \"\", \"\", 14) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
+    RegistryOf(generated).ShouldContain("RouteTemplates = [\"/DesignSystem\", \"/DesignSystem/{Part}\"]");
     return Task.CompletedTask;
   }
 
@@ -272,7 +296,7 @@ public class PageSourceGenerator_Registry_Tests
 
     diagnostics.ShouldBeEmpty();
     RegistryOf(generated).ShouldContain("""
-      "Line one.\nSay \"hi\" \\ done.", "", 0) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [
+      "Line one.\nSay \"hi\" \\ done.") { NavPlacements = [], RouteTemplates = [
       """.Trim());
     return Task.CompletedTask;
   }
@@ -291,7 +315,7 @@ public class PageSourceGenerator_Registry_Tests
 
     // The entry reads the page's generated Policy member, which is the const expression.
     generated.ShouldContain("public static string Policy { get; } = Policies.SettingsEdit;");
-    RegistryOf(generated).ShouldContain("global::Test.Pages.SettingsPage.Policy, \"\", \"\", 0) { NavPlacement = global::TimeWarp.Architecture.NavPlacement.Top, RouteTemplates = [");
+    RegistryOf(generated).ShouldContain("global::Test.Pages.SettingsPage.Policy, \"\") { NavPlacements = [], RouteTemplates = [");
     return Task.CompletedTask;
   }
 
@@ -308,7 +332,7 @@ public class PageSourceGenerator_Registry_Tests
     // Run() concatenates driver + per-generator diagnostics, so the one report appears twice.
     Diagnostic twe009 = diagnostics.First(d => d.Id == "TWE009");
     twe009.Severity.ShouldBe(DiagnosticSeverity.Error);
-    twe009.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("TodoItemPage");
+    twe009.GetMessage(CultureInfo.InvariantCulture).ShouldContain("TodoItemPage");
     RegistryOf(generated).ShouldNotContain("TodoItemPage)");
     RegistryOf(generated).ShouldContain("typeof(global::Test.Pages.TodoItemsPage)");
     // The page surface itself still generates (only registry membership is refused).

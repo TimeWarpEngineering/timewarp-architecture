@@ -1,12 +1,12 @@
 #region Purpose
 // Collector for PageSourceGenerator: reads one [Page] class declaration (syntax plus semantic
-// model) into a location-free PageModel, including TWE005/009/010/011 judgments.
+// model) into a location-free PageModel, including TWE005/009/010/011 judgments and delegating
+// [Nav] placements to PageNavCollector.
 #endregion
 
 #region Design
-// Generation keys off attribute syntax, not the attribute's compile-time values (see the
-// PageSourceGenerator Design region for the Policy, Navigable and multi-route rules).
-// NavPlacement is read by PageNavPlacementReader because the generated enum is not bound here.
+// [Page] routing, Policy, and Navigable key off attribute syntax (see PageSourceGenerator Design).
+// Typed [Nav(group, Order = n)] collection and cross-page Order validation live in PageNavCollector.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -27,11 +27,14 @@ internal static partial class PageCollector
 
   internal static PageModel? GetPage(ClassDeclarationSyntax cls, SemanticModel semanticModel)
   {
+    AttributeSyntax[] allAttributes =
+    [
+      .. cls.AttributeLists.SelectMany(static l => l.Attributes),
+    ];
+
     AttributeSyntax[] pageAttributes =
     [
-      .. cls.AttributeLists
-        .SelectMany(static l => l.Attributes)
-        .Where(static a => StripAttribute(a.Name.ToString()) == AttributeName),
+      .. allAttributes.Where(static a => StripAttribute(a.Name.ToString()) == AttributeName),
     ];
 
     AttributeSyntax? attr = pageAttributes.FirstOrDefault();
@@ -39,17 +42,14 @@ internal static partial class PageCollector
 
     string className = cls.Identifier.Text;
     string? route = null;
-    var additionalRoutes = new List<(string Route, SyntaxNode Node)>();
-    var errors = new List<PageDiagnostic>();
+    List<(string Route, SyntaxNode Node)> additionalRoutes = [];
+    List<PageDiagnostic> errors = [];
     string? policyExpression = null;
     bool policyArgumentPresent = false;
     bool navigableRequested = false;
     ExpressionSyntax? invalidNavigable = null;
     string description = "";
-    string navGroup = "";
-    int navOrder = 0;
-    bool navPinBottom = false;
-    var agentActions = new List<string>();
+    List<string> agentActions = [];
 
     foreach (AttributeArgumentSyntax arg in attr.ArgumentList.Arguments)
     {
@@ -77,26 +77,6 @@ internal static partial class PageCollector
       {
         if (semanticModel.GetConstantValue(arg.Expression) is { HasValue: true, Value: string text })
           description = text;
-        continue;
-      }
-
-      if (argName == "NavGroup")
-      {
-        if (semanticModel.GetConstantValue(arg.Expression) is { HasValue: true, Value: string group })
-          navGroup = group;
-        continue;
-      }
-
-      if (argName == "NavOrder")
-      {
-        if (semanticModel.GetConstantValue(arg.Expression) is { HasValue: true, Value: int order })
-          navOrder = order;
-        continue;
-      }
-
-      if (argName == "NavPlacement")
-      {
-        navPinBottom = PageNavPlacementReader.IsNavPinBottom(semanticModel, arg.Expression);
         continue;
       }
 
@@ -157,9 +137,9 @@ internal static partial class PageCollector
     if (ns is null && errors.Count == 0) return null;
 
     PageParsedRoute primary = ParseRoute(route, knownParameters: null, out _);
-    var seen = new Dictionary<string, string>(StringComparer.Ordinal) { [primary.ShapeKey] = route };
-    var additionalAttributes = new List<string>();
-    var parameters = new List<(string Type, string Name)>(primary.Parameters);
+    Dictionary<string, string> seen = new(StringComparer.Ordinal) { [primary.ShapeKey] = route };
+    List<string> additionalAttributes = [];
+    List<(string Type, string Name)> parameters = [.. primary.Parameters];
 
     foreach ((string additional, SyntaxNode node) in additionalRoutes)
     {
@@ -191,9 +171,7 @@ internal static partial class PageCollector
 
     // A hand-written [Route] on the same declaration that repeats a [Page] route is the same
     // ambiguous-route bug; distinct hand-written aliases stay legal (the pre-096 workaround).
-    foreach (AttributeSyntax routeAttr in cls.AttributeLists
-      .SelectMany(static l => l.Attributes)
-      .Where(static a => StripAttribute(a.Name.ToString()) == "Route"))
+    foreach (AttributeSyntax routeAttr in allAttributes.Where(static a => StripAttribute(a.Name.ToString()) == "Route"))
     {
       if (routeAttr.ArgumentList?.Arguments.FirstOrDefault()?.Expression is LiteralExpressionSyntax { Token.Value: string handWritten }
         && seen.ContainsKey(ParseRoute(handWritten, primary.Parameters, out _).ShapeKey))
@@ -225,11 +203,14 @@ internal static partial class PageCollector
 
     bool navigable = navigableRequested && navigableDiagnostic is null;
 
+    (ImmutableArray<PageNavModel> navPlacements, ImmutableArray<PageDiagnostic> navDiagnostics) =
+      PageNavCollector.ReadNavAttributes(allAttributes, semanticModel, className, route, primary.Parameters.Count > 0, navigable);
+
     return new PageModel(
       ns, className, hint, primary.RouteAttribute, [.. additionalAttributes], signature, primary.Format, [.. parameters], policy,
       Errors: [], RouteTemplate: route, Navigable: navigable, NavigableDiagnostic: navigableDiagnostic,
       Description: description, RouteTemplates: [route, .. additionalRoutes.Select(static r => r.Route)],
-      NavGroup: navGroup, NavOrder: navOrder, NavPinBottom: navPinBottom, AgentActions: [.. agentActions]);
+      NavPlacements: navPlacements, NavDiagnostics: navDiagnostics, AgentActions: [.. agentActions]);
   }
 
   /// <summary>
@@ -239,10 +220,10 @@ internal static partial class PageCollector
   private static PageParsedRoute ParseRoute(string route, List<(string Type, string Name)>? knownParameters, out string? conflict)
   {
     conflict = null;
-    var result = new PageParsedRoute();
-    var urlSegments = new List<string>();
-    var formatParts = new List<string>();
-    var keyParts = new List<string>();
+    PageParsedRoute result = new();
+    List<string> urlSegments = [];
+    List<string> formatParts = [];
+    List<string> keyParts = [];
 
     foreach (string segment in route.Split('/'))
     {
@@ -323,7 +304,7 @@ internal static partial class PageCollector
     };
   }
 
-  private static string StripAttribute(string name)
+  internal static string StripAttribute(string name)
   {
     int dot = name.LastIndexOf('.', StringComparison.Ordinal);
     if (dot >= 0) name = name.Substring(dot + 1);

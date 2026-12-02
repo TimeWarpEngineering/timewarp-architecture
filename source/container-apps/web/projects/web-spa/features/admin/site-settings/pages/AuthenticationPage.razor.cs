@@ -6,7 +6,7 @@
 // Task 225: site Entra policy and passkey prompt belong under Admin, not personal /Settings.
 // Policy = settings.write (same as UpdateSiteSettings). settings.read stays self-service for
 // /Settings and GetSiteSettings. Not moved into admin.* — see PermissionIds Design (task 225).
-// The menu lists it under Admin (NavGroup) for principals with settings.write. SiteSettingsState
+// The menu lists it under NavGroup.Admin ([Nav(NavGroup.Admin, Order = 4)]) for principals with settings.write. SiteSettingsState
 // is the Settings slice. The agent may run UpdateSiteSettings here (AgentActions).
 // The assistant name is Admin → AI (UpdateAssistantName), not this page.
 // Task 231: policy fields bind ISiteSettingsDetails via EditForm + FluentButton submit
@@ -20,7 +20,8 @@
 
 namespace TimeWarp.Architecture.Features.Admin.SiteSettings;
 
-[Page("/Admin/Authentication", Policy = PermissionIds.SettingsWrite, Navigable = true, Description = "Site authentication settings, including the passkey prompt.", NavGroup = "Admin", NavOrder = 140, AgentActions = [typeof(SiteSettingsState.UpdateSiteSettingsActionSet.Action)])]
+[Page("/Admin/Authentication", Policy = PermissionIds.SettingsWrite, Navigable = true, Description = "Site authentication settings, including the passkey prompt.", AgentActions = [typeof(SiteSettingsState.UpdateSiteSettingsActionSet.Action)])]
+[Nav(NavGroup.Admin, Order = 4)]
 [Authorize(Policy = PermissionIds.SettingsWrite)]
 [CrossSliceReference(typeof(SiteSettingsState), "Admin Authentication edits the Settings slice site-settings singleton.")]
 partial class AuthenticationPage;

@@ -39,8 +39,7 @@ namespace TimeWarp.Architecture.Features.DesignSystem;
   "/DesignSystem/{Part}",
   Policy = PermissionIds.DeveloperAccess,
   Navigable = true,
-  Description = "Visual design system for template components.",
-  NavGroup = "Developer",
-  NavOrder = 310)]
+  Description = "Visual design system for template components.")]
+[Nav(NavGroup.Developer, Order = 1)]
 [Authorize(Policy = PermissionIds.DeveloperAccess)]
 partial class DesignSystemPage;

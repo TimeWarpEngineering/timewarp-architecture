@@ -5,11 +5,12 @@
 #endregion
 
 #region Design
-// Task 300: Ask and WebMCP know the whole app, not only the page on screen. Menu rows come
-// from NavigationDestinations, the policy-filtered PageRegistry that NavMenu and Ctrl-K read, so
-// site_map lists the menu's pages for this principal, in menu order, plus the palette's
-// Sign in row while signed out. Each menu row is the [Page] declaration's title, URL, NavGroup,
-// icon name and Description; nothing about a page is written anywhere else. Task 446: the palette's
+// Task 300 / 556: Ask and WebMCP know the whole app, not only the page on screen. Destination rows
+// come from NavigationDestinations.ForAsync (the policy-filtered PageRegistry.All that Ctrl-K reads),
+// so site_map lists every navigable page for this principal across all placements (sidebar, account,
+// and unplaced navigable pages), plus the palette's Sign in row while signed out. Each row uses the
+// page's Title, URL, first [Nav] group title (or "" if flat/unplaced), icon name, and [Page] Description;
+// nothing about a page is written anywhere else. Task 446: the palette's
 // deep links (CommandPaletteRoster.DeepLinks, the design-system parts) follow, in the palette's
 // order, each with its parent page url, so Ask finds what Ctrl-K finds. A part is only listed
 // when its page is. Task 537: a static route from PageRegistry.ActionScopes that is not already
@@ -79,10 +80,11 @@ public static class AgentSiteMap
     List<Destination> deepLinks = [];
     foreach (PageRegistryEntry page in await NavigationDestinations.ForAsync(user, authorizationService))
     {
-      destinations.Add(new Destination(page.Title, page.Url, page.NavGroup, page.NavIcon?.Name, page.Description));
+      string group = page.NavPlacements.Count > 0 ? page.NavPlacements[0].GroupTitle : "";
+      destinations.Add(new Destination(page.Title, page.Url, group, page.NavIcon?.Name, page.Description));
       foreach (CommandPaletteRoster.PageDeepLink link in CommandPaletteRoster.DeepLinks(page))
       {
-        deepLinks.Add(new Destination(link.Title, link.Route, page.NavGroup, Icon: null, link.Description, page.Url));
+        deepLinks.Add(new Destination(link.Title, link.Route, group, Icon: null, link.Description, page.Url));
       }
     }
 

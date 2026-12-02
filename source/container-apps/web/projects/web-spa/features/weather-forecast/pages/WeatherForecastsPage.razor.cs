@@ -8,6 +8,7 @@
 
 namespace TimeWarp.Architecture.Features.WeatherForecasts;
 
-[Page("/WeatherForecasts", Policy = PermissionIds.DeveloperAccess, Navigable = true, Description = "Sample weather forecast list.", NavGroup = "Demos", NavOrder = 220)]
+[Page("/WeatherForecasts", Policy = PermissionIds.DeveloperAccess, Navigable = true, Description = "Sample weather forecast list.")]
+[Nav(NavGroup.Demos, Order = 2)]
 [Authorize(Policy = PermissionIds.DeveloperAccess)]
 partial class WeatherForecastsPage;
