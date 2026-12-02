@@ -99,6 +99,7 @@ Jaribu and Shouldly, integration over the real handlers and store (no mocks of f
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 95552018-a93c-423d-a526-216ee7783806, max-turns 200, artifacts general.md, merged.md — 2026-12-02T03:52:11Z
 - Fix pass for review round 1: `AllowNewPasskeyAccounts` uses sentinel true so an insert of false is stored as false. The SignInChoices design comment has one space. Duplicate `evidence/login.png` and `evidence/admin-authentication.png` are removed. The evidence gate still has `login-page.png`, `sign-in-choices.png`, and `authentication-page.png`. The razor edit is a comment, so those shots were not retaken.
 - Review oracle round 2: claude (claude-opus-5-5), effort 1, roster general, turn cap 80, session id not exposed (2026-12-02). M1–M3 fixed, no new findings, disposition clean. Artifacts `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+- Installed ganda changed during this walk: was 11776 bytes 7c5a5b4d704348972d35ff360fb3d439736f3f7589efbfde2fa4d7fdf51ed141; now 11776 bytes 26ce29669d43fe67654f3f0798d82652ce4959cdef12fd5571a7ffd9da943217
 
 ## Results
 
