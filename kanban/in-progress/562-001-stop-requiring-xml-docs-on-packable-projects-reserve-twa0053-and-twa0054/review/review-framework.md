@@ -2,21 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 157
+- Lines changed: 190
 - Effort: 1
 - TCB hits: none
 - Roster axes: general
 - Turn cap: 80 (--max-turns; cursor uncapped)
-
-# Review framework — task 562-001
-
-**Date:** 2026-12-03
-**Host task:** kanban/in-progress/562-001-stop-requiring-xml-docs-on-packable-projects-reserve-twa0053-and-twa0054/
-**Diff scope:** branch `task/562-001-stop-requiring-xml-docs-on-packable-projects` vs `master` (commit 04a5d12fd; product files `Directory.Build.props`, `Directory.Build.targets`, `source/foundation/Directory.Build.props`, convention-analyzer `AnalyzerReleases.Unshipped.md`)
-**Plan / brief:** silence CS1591 on every project, keep `GenerateDocumentationFile` on for IDE0005, reserve TWA0053/TWA0054 and set next free id TWA0055
-**Effort:** 1 (general only)
-**Reviewer roster:** general
-**Session IDs:** review oracle Claude Code (claude-opus-5-5), headless ganda task work
 
 ## Ground rules
 
