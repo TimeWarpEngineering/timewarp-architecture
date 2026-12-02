@@ -88,7 +88,11 @@ The checklist is one catalog on the server. A row shows while its condition hold
 
 A roleless human is still Member, and Member has `settings.read`. The denied caller is a later account on a role that grants `profile.read` only. The first registration stays the bootstrap administrator, so that test registers a throwaway account first.
 
-Screenshot: [evidence/admin-authentication.png](evidence/admin-authentication.png). The master worktree's AppHost already holds the Aspire resource port 22124, so this capture is the in-process web host after the first passkey account (administrator) opened `/Admin/Authentication`.
+Screenshots from the isolated AppHost (`aspire start --isolated`), after the first passkey account (administrator) opened `/Admin/Authentication`:
+
+- [evidence/authentication-page.png](evidence/authentication-page.png) — the page, checklist above the form.
+- [evidence/setup-checklist-point.png](evidence/setup-checklist-point.png) — each point: one sentence, the control it links to, and "This is intended".
+- [evidence/admin-authentication.png](evidence/admin-authentication.png) — the earlier in-process capture of the same card. The master worktree's AppHost already holds port 22124.
 
 ### How to validate
 
@@ -112,3 +116,5 @@ Expect: the card names who can get in, in one sentence, and points at the contro
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
 - Implemented the checklist, the identity column, and the page card (2026-12-02). The new runfile does not copy the neighbour `NoWarn` list; the test names have no underscores so CA1707 does not fire.
 - The commit attest failed `runfile-executable` on `mark-authentication-setup-intended-tests.cs` (shebang, mode 644). Set the executable bit.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T09:26:58Z
+- Evidence gate: captured `authentication-page.png` and `setup-checklist-point.png` with playwright-cli against the isolated AppHost (web-server `http://localhost:43883`). No product file changed, so the build, test, and audit gates were not run again.

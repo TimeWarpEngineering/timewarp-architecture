@@ -1,1 +1,3 @@
+- evidence/authentication-page.png route /Admin/Authentication principal administrator (first passkey account) look at the Authentication page, with the setup checklist card above the Microsoft 365 sign-in form
+- evidence/setup-checklist-point.png route /Admin/Authentication principal administrator (first passkey account) look at each checklist point: one sentence on who can get in, linked to the control that changes it, beside This is intended
 - evidence/admin-authentication.png route /Admin/Authentication principal administrator (first passkey account) look at the setup checklist card above the sign-in form, with the sentence "Anyone can create an account with a passkey." and the button "This is intended"
