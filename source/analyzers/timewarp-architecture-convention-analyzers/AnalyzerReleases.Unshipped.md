@@ -8,9 +8,10 @@
 ; slices, Aspire, the template, FluentUI page structure, a TimeWarp domain base type) stays
 ; here. A rule that checks only C# file or name shape belongs in TimeWarp.SourceGenerators.
 ; TimeWarp.SourceGenerators 1.0.0-beta.13 reports the generic style rules with the same IDs:
-; TWA0004, TWA0023, and TWA0038. Do not reuse those IDs here. IDs stay TWA*.
-; Next free id: TWA0053 (across this project and timewarp-architecture-analyzers).
-; History: task 486. Task 489-001 took TWA0047–TWA0049. Task 506 took TWA0050. Task 458-010 took TWA0051. Task 550 took TWA0052.
+; TWA0004, TWA0023, and TWA0038. TimeWarp.SourceGenerators reports TWA0053 and TWA0054
+; (comment rules, timewarp-source-generators task 048). Do not reuse those IDs here. IDs stay TWA*.
+; Next free id: TWA0055 (across this project and timewarp-architecture-analyzers).
+; History: task 486. Task 489-001 took TWA0047–TWA0049. Task 506 took TWA0050. Task 458-010 took TWA0051. Task 550 took TWA0052. Task 562-001 reserved TWA0053 and TWA0054.
 
 ### New Rules
 
