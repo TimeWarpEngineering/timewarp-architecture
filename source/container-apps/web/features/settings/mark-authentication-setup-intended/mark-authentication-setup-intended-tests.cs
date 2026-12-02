@@ -92,25 +92,59 @@ namespace TimeWarp.Architecture.Features.Settings
       (await Read(store, microsoft365: false)).ShouldBeEmpty();
     }
 
-    public static async Task BootstrapShowsOnlyWhileAnyoneInAnAcceptedOrganizationCanCreateAnAccount()
+    public static async Task BootstrapShowsOnlyWhileSignInIsOfferedAndAnyoneCanCreateAnAccount()
     {
-      InMemorySiteSettingsStore store = await Seed(SiteSettings.Create(entraAllowBootstrap: true, allowNewPasskeyAccounts: false));
+      var tenant = Guid.Parse("00000000-0000-0000-0000-000000000001");
+      InMemorySiteSettingsStore store = await Seed(
+        SiteSettings.Create(entraAllowBootstrap: true, allowNewPasskeyAccounts: false));
+      (await Read(store, microsoft365: false)).ShouldBeEmpty();
+
+      await Save(
+        store,
+        microsoft365: false,
+        entra: true,
+        bootstrap: true,
+        passkey: false,
+        tenants: [EntraAcceptedTenant.IdOnly(tenant)],
+        version: 0);
       (await Read(store, microsoft365: false)).Select(row => row.Id).ShouldBe([BootstrapOpen]);
 
-      await Save(store, microsoft365: false, bootstrap: false, passkey: false, version: 0);
+      await Save(
+        store,
+        microsoft365: false,
+        entra: false,
+        bootstrap: true,
+        passkey: false,
+        tenants: [EntraAcceptedTenant.IdOnly(tenant)],
+        version: 1);
       (await Read(store, microsoft365: false)).ShouldBeEmpty();
     }
 
-    public static async Task AnyOrganizationShowsOnlyWhileThatModeIsSelected()
+    public static async Task AnyOrganizationShowsOnlyWhileSignInIsOfferedAndThatModeIsSelected()
     {
       InMemorySiteSettingsStore store = await Seed(
         SiteSettings.Create(
           entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
           allowNewPasskeyAccounts: false));
+      (await Read(store, microsoft365: false)).ShouldBeEmpty();
+
+      await Save(
+        store,
+        microsoft365: false,
+        entra: true,
+        passkey: false,
+        mode: EntraTenantAcceptanceMode.Any,
+        version: 0);
       (await Read(store, microsoft365: false)).Select(row => row.Id).ShouldBe([AnyTenant]);
 
-      await Save(store, microsoft365: false, passkey: false, version: 0);
-      (await Read(store, microsoft365: false)).ShouldBeEmpty();
+      await Save(
+        store,
+        microsoft365: false,
+        entra: true,
+        passkey: false,
+        mode: EntraTenantAcceptanceMode.Restricted,
+        version: 1);
+      (await Read(store, microsoft365: false)).Select(row => row.Id).ShouldBe([OfferedNoTenant]);
     }
 
     public static async Task MarkingIntendedHidesTheRowUntilTheConditionReturns()

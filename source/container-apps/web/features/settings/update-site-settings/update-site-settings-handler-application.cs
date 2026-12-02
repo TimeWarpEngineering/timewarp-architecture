@@ -13,7 +13,10 @@
 // cannot clear an administrator's choice.
 // The same write drops setup-checklist ids whose conditions are no longer true, so a state
 // that goes away and later returns shows its row again. SignInOptions says whether Microsoft
-// 365 is listed. Concurrent Update throws ConcurrencyConflictException → same 409.
+// 365 is listed. The options are required: a missing registration is a host defect, and a
+// default SignInOptions would drop the configured-not-offered mark with no error.
+// Concurrent Update throws ConcurrencyConflictException → same 409.
+// why: task 554, review round 1 M3
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -33,10 +36,11 @@ public sealed class UpdateSiteSettings
     private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly SignInOptions SignInOptions;
 
-    public Handler(ISiteSettingsStore siteSettingsStore, IOptions<SignInOptions>? signInOptions = null)
+    public Handler(ISiteSettingsStore siteSettingsStore, IOptions<SignInOptions> signInOptions)
     {
+      ArgumentNullException.ThrowIfNull(signInOptions);
       SiteSettingsStore = siteSettingsStore;
-      SignInOptions = signInOptions?.Value ?? new SignInOptions();
+      SignInOptions = signInOptions.Value;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(

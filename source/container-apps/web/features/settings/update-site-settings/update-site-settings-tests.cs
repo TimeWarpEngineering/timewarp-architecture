@@ -225,7 +225,8 @@ namespace TimeWarp.Architecture.Features.Settings
             Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey] }),
             NullLogger<SiteSettingsSeeder>.Instance),
           isDevelopment: false,
-          NullLogger<SeedOnReadSiteSettingsStore>.Instance));
+          NullLogger<SeedOnReadSiteSettingsStore>.Instance),
+        PasskeySignIn());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -254,7 +255,7 @@ namespace TimeWarp.Architecture.Features.Settings
       current!.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
       await store.UpdateAsync(current);
 
-      UpdateHandler handler = new(store);
+      UpdateHandler handler = new(store, PasskeySignIn());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -276,7 +277,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       InMemorySiteSettingsStore store = new();
       await store.AddAsync(SiteSettings.Create());
-      UpdateHandler handler = new(store);
+      UpdateHandler handler = new(store, PasskeySignIn());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -300,7 +301,7 @@ namespace TimeWarp.Architecture.Features.Settings
       created.RenameAssistant("Zawadi");
       created.SetXaiByokMode(XaiByokMode.Required);
       await store.AddAsync(created);
-      UpdateHandler handler = new(store);
+      UpdateHandler handler = new(store, PasskeySignIn());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -321,7 +322,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       InMemorySiteSettingsStore store = new();
       await store.AddAsync(SiteSettings.Create());
-      UpdateHandler handler = new(store);
+      UpdateHandler handler = new(store, PasskeySignIn());
       OneOf<Response, SharedProblemDetails> closed = await handler.Handle(
         new Command
         {
@@ -355,7 +356,7 @@ namespace TimeWarp.Architecture.Features.Settings
       await store.AddAsync(SiteSettings.Create());
       Guid first = Guid.Parse("00000000-0000-0000-0000-000000000001");
       Guid second = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
-      UpdateHandler handler = new(store);
+      UpdateHandler handler = new(store, PasskeySignIn());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -381,5 +382,8 @@ namespace TimeWarp.Architecture.Features.Settings
       stored.EntraTenantAcceptanceInitialized.ShouldBeTrue();
       stored.AssistantName.ShouldBe(AssistantNameRules.Default);
     }
+
+    private static IOptions<SignInOptions> PasskeySignIn() =>
+      Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey] });
   }
 }

@@ -216,7 +216,7 @@ public class AuthenticationDraft_Should_
     html.ShouldContain("data-qa=\"AuthenticationSetupChecklist\"");
     html.ShouldContain("data-setup-item=\"new-passkey-accounts-open\"");
     html.ShouldContain("Anyone can create an account with a passkey.");
-    html.ShouldContain("href=\"#setup-allow-new-passkey-accounts\"");
+    html.ShouldContain("href=\"Admin/Authentication#setup-allow-new-passkey-accounts\"");
     html.ShouldContain("This is intended");
     html.ShouldContain("id=\"setup-allow-new-passkey-accounts\"");
   }

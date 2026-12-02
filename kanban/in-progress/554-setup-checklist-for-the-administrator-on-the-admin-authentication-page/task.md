@@ -2,9 +2,9 @@
 
 ## Goal (implementer restatement)
 
-The first administrator should see, on `/Admin/Authentication`, which sign-in choices are still open. I will put a checklist card above the existing settings form. The server computes the rows from the live site settings and from whether Microsoft 365 is listed as a sign-in method. The first five rows are: anyone can create an account with a passkey; Microsoft 365 is wired up but nobody can use it; Microsoft 365 is offered but every sign-in is refused until an organization is accepted; anyone in an accepted Microsoft 365 organization can create an account; a Microsoft 365 account from any organization can sign in. Each row is one plain sentence, with no setting names, and a link to the control that changes it. A row leaves when that state is no longer true, or when the administrator marks it intended. The mark is a stable item id stored on the site-settings row. It hides the row only while the same state remains; when the state goes away the mark is dropped, so the row comes back if the state returns. When no rows remain, the card is not rendered. The list rides the existing site-settings read (`settings.read`). Marking is its own command (`settings.write`) and a TimeWarp.State action. One catalog entry — id, condition, sentence, and the control's anchor — adds a later row without a page change. `auth.md` mentions the checklist in "Configured vs enabled". The new column is a TimeWarp.Identity change, so the migration, the package version, and the platform pins land together.
+On `/Admin/Authentication`, the first administrator sees which sign-in choices are still open. The checklist is a card above the existing settings form, not a separate page and not a wizard. The server builds the rows from the live site settings and from whether Microsoft 365 is listed as a sign-in method. The five rows are: anyone can create an account with a passkey; Microsoft 365 is wired up but nobody can use it; Microsoft 365 is offered but every sign-in is refused until an organization is accepted; anyone in an accepted Microsoft 365 organization can create an account; a Microsoft 365 account from any organization can sign in. Each row is one sentence about who can get in, with no setting names, and a link to the control that changes that state. A row leaves when its condition is no longer true, or when the administrator marks that state intended. The mark is a stable item id on the site-settings row. It hides the row only while that same condition remains; when the condition goes away the mark is dropped, so the row returns if the state comes back. When no rows remain, the card is not rendered. The list is part of the existing site-settings read (`settings.read`). Marking is its own command (`settings.write`) and a TimeWarp.State action. A later row is one catalog entry (id, condition, sentence, anchor) and does not require a page change. `auth.md` mentions the checklist under "Configured vs enabled". The intended-mark column is a TimeWarp.Identity change, so the migration, the package version, and the platform pins land together.
 
-Acceptance: each row appears only while its condition holds; marking it intended removes it; clearing that condition and bringing it back shows the row again; a caller without `settings.read` gets no checklist and a caller without `settings.write` cannot mark; the page shows the card when rows exist and omits it when none do.
+Acceptance: a row is present only while its condition holds, and absent otherwise; marking it intended removes it; clearing that condition and restoring it shows the row again; a caller without `settings.read` gets no checklist and a caller without `settings.write` cannot mark; the page shows the card when rows exist and omits it when none do.
 
 ## Description
 
@@ -67,6 +67,10 @@ Jaribu and Shouldly, integration over the real handlers and store:
 - [x] `auth.md`
 - [x] `dev build`, `dev template-smoke`, `ganda repo audit`; version and pins if the package changed
 
+## Review
+
+- Round 1: open M1, M2, M3, M4. Fix pass applied on this id. See `review/round-1/merged.md`.
+
 ## Notes
 
 - Source: Steven 2026-12-02, "have the first account admin go through a procedure so that it has
@@ -94,22 +98,26 @@ Screenshots from the isolated AppHost (`aspire start --isolated`), after the fir
 - [evidence/setup-checklist-point.png](evidence/setup-checklist-point.png) — each point: one sentence, the control it links to, and "This is intended".
 - [evidence/admin-authentication.png](evidence/admin-authentication.png) — the earlier in-process capture of the same card. The master worktree's AppHost already holds port 22124.
 
+Fix pass for review round 1. The checklist sentence href is the page path plus the fragment (`Admin/Authentication#id`). `<base href="/">` resolves a bare `#id` to `/#id`, and `blazor.web.js` 11.0.0 treats the different pathname as a route change. A click on the live page stayed on `/Admin/Authentication` and scrolled to the control.
+
+The bootstrap row and the any-organization row also require `EntraSignInEnabled`. That is narrower than the task list, which names only `EntraAllowBootstrap` and the Any mode. The sentences say a Microsoft 365 account can sign in or create an account, and those claims are false while Microsoft 365 sign-in is not offered. On the captured page, bootstrap was checked, Offer Microsoft 365 sign-in was unchecked, and the only row was the passkey sentence.
+
+`UpdateSiteSettings.Handler` takes `IOptions<SignInOptions>` as a required argument. The page rule for the sentence keeps only the flex sizing; color and wrapping stay on `SetupChecklistPoint`.
+
+- [evidence/authentication-page.png](evidence/authentication-page.png) route `/Admin/Authentication`, recaptured after the fix.
+- [evidence/setup-checklist-point.png](evidence/setup-checklist-point.png) route `/Admin/Authentication`, the sentence still styled as a link.
+
 ### How to validate
 
-Smoke: create the first passkey account, open `/Admin/Authentication`, and read the card above the form. Click "This is intended". The card leaves. Turn new passkey accounts back on. The sentence returns.
+Smoke: create the first passkey account, open `/Admin/Authentication`, and read the card above the form. The sentence is a link whose href is `Admin/Authentication#setup-allow-new-passkey-accounts`. Click it. The address stays on `/Admin/Authentication` and the passkey control comes into view. With Offer Microsoft 365 sign-in unchecked, the card does not say that anyone in an accepted organization can create an account, even when Allow first-time Microsoft 365 bootstrap is checked. Click "This is intended". The card leaves. Turn new passkey accounts back on. The sentence returns.
 
-Expect: the card names who can get in, in one sentence, and points at the control. It is absent when nothing is left to decide. There is no empty "all done" card.
+Expect: the card names who can get in, in one sentence, and the link scrolls to the control on this page. Microsoft 365 sentences appear only while Microsoft 365 sign-in is offered. The card is absent when nothing is left to decide. There is no empty "all done" card.
 
-- `./bin/dev build` — passed (0 warnings, 0 errors), including the migration.
-- `./bin/dev test source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs` — passed, 11 tests. Standalone runfile.
-- `./bin/dev test source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs` — passed. Standalone runfile.
-- `./bin/dev test source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs` — passed. Standalone runfile.
+- `./bin/dev build` — passed (0 warnings, 0 errors).
+- `./bin/dev test source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs` — passed, 11 tests. Standalone runfile. The first run failed `IDE0007` on an explicit `Guid`; the retry after `var` passed.
+- `./bin/dev test source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs` — passed, 14 tests. Standalone runfile.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` — passed, 9 tests. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the project.
-- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/settings/authentication-setup-checklist-endpoint-tests.cs` — passed, 3 tests, after the denied caller was given a role without `settings.read`. Not a standalone runfile; CI runs the project.
-- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/identity-model-mapping-tests.cs` — passed, 6 tests. Not a standalone runfile; CI runs the project.
-- `./bin/dev check-version` — passed. Source `2.0.0-beta.36` is two prerelease increments ahead of published `2.0.0-beta.34` (beta.35 was not released). Exit 0, safe to release.
 - `ganda repo audit` — passed, 43 checks, 0 failed. Warning: `vscode-window-icon` (pre-existing, not a failure).
-- `./bin/dev template-smoke` — succeeded. Generated Jaribu aggregators 518/518, 9/9, and 18/18.
 
 ## Session
 
@@ -119,3 +127,6 @@ Expect: the card names who can get in, in one sentence, and points at the contro
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T09:26:58Z
 - Evidence gate: captured `authentication-page.png` and `setup-checklist-point.png` with playwright-cli against the isolated AppHost (web-server `http://localhost:43883`). No product file changed, so the build, test, and audit gates were not run again.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T09:35:37Z
+- Review round 1 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 3, roster general. 4 open: M1 bug (the checklist link `href="#anchor"` resolves against `<base href="/">` and goes to Home), M2 bug (the bootstrap and any-organization rows show while Microsoft 365 is not offered), M3 nit, M4 nit. Fix pass requested. See `review/round-1/merged.md`. Viewed evidence/authentication-page.png and evidence/setup-checklist-point.png.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 84751fa2-cfde-4d65-bb76-6879f873ce57, max-turns 200, artifacts general.md, merged.md — 2026-12-02T09:39:24Z
+- Fix pass for review round 1 (2026-12-02): M1 page-path href, M2 offer gate on the bootstrap and any-organization rows, M3 required SignInOptions, M4 flex-only page rule. Recaptured the two evidence shots against the isolated AppHost (web-server `http://localhost:36849`). Ingress did not start; the SPA was served by web-server.

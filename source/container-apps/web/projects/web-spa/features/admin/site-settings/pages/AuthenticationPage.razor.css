@@ -117,12 +117,10 @@
   min-width: 0;
 }
 
-/* The sentence is the root of SetupChecklistPoint, so isolation does not stamp it. */
+/* The sentence is the root of SetupChecklistPoint, so isolation does not stamp it.
+   Color and wrapping live on that component. This rule only sizes the flex item. */
 .authentication-setup__item ::deep > .authentication-setup__text {
   flex: 1 1 16rem;
-  min-width: 0;
-  color: var(--twe-link);
-  overflow-wrap: anywhere;
 }
 
 .authentication-setup__item ::deep > fluent-button {

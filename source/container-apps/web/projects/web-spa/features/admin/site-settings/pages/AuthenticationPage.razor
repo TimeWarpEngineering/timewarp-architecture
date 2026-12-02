@@ -375,7 +375,7 @@
         @foreach (AuthenticationSetupChecklistItem item in setupItems)
         {
           <li class="authentication-setup__item" data-qa="AuthenticationSetupItem" data-setup-item="@item.Id">
-            <SetupChecklistPoint Text="@item.Text" Anchor="@item.Anchor" />
+            <SetupChecklistPoint Text="@item.Text" Anchor="@item.Anchor" PagePath="@GetPageUrl()" />
             <FluentButton Type="ButtonType.Button"
                           Appearance="ButtonAppearance.Outline"
                           Disabled="@IsBusy"

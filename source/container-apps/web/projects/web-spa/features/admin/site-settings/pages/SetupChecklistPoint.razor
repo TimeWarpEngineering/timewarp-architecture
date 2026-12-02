@@ -6,6 +6,11 @@
 
   [Parameter, EditorRequired]
   public string Anchor { get; set; } = "";
+
+  [Parameter, EditorRequired]
+  public string PagePath { get; set; } = "";
+
+  private string Href => $"{PagePath.TrimStart('/')}#{Anchor}";
 }
 
-<a class="authentication-setup__text twe-type-body" href="#@Anchor">@Text</a>
+<a class="authentication-setup__text twe-type-body" href="@Href">@Text</a>

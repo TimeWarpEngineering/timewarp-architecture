@@ -10,6 +10,11 @@
 // entry in Catalog (id, sentence, anchor, condition). The page renders the evaluated list
 // and does not switch on the id. Anchor values are element ids on AuthenticationPage.
 // Sentences name who can get in. They do not name settings.
+// The bootstrap row and the any-organization row also require EntraSignInEnabled. Each
+// sentence says a Microsoft 365 account can sign in or create an account, which is false
+// while sign-in is not offered. The offer flag is part of the condition, beside the
+// bootstrap flag or the Any mode.
+// why: task 554, review round 1 M2
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -50,12 +55,13 @@ public static class AuthenticationSetupChecklist
       "microsoft-365-bootstrap-open",
       "Anyone in an accepted Microsoft 365 organization can create an account.",
       "setup-allow-bootstrap",
-      static (settings, _) => settings.EntraAllowBootstrap),
+      static (settings, _) => settings.EntraSignInEnabled && settings.EntraAllowBootstrap),
     new(
       "any-microsoft-365-tenant",
       "A Microsoft 365 account from any organization can sign in.",
       "setup-tenant-mode",
-      static (settings, _) => settings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any),
+      static (settings, _) =>
+        settings.EntraSignInEnabled && settings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any),
   ];
 
   /// <summary>Every catalog row, in catalog order, whether or not its condition holds.</summary>
