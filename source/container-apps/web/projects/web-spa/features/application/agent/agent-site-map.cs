@@ -8,7 +8,7 @@
 // Task 300 / 556: Ask and WebMCP know the whole app, not only the page on screen. Destination rows
 // come from NavigationDestinations.ForAsync (the policy-filtered PageRegistry.All that Ctrl-K reads),
 // so site_map lists every navigable page for this principal across all placements (sidebar, account,
-// and unplaced navigable pages), plus the palette's Sign in row while signed out. Each row uses the
+// footer, and unplaced navigable pages), plus the palette's Sign in row while signed out. Each row uses the
 // page's Title, URL, first [Nav] group title (or "" if flat/unplaced), icon name, and [Page] Description;
 // nothing about a page is written anywhere else. Task 446: the palette's
 // deep links (CommandPaletteRoster.DeepLinks, the design-system parts) follow, in the palette's

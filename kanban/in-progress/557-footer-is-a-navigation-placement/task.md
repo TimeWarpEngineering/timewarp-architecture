@@ -1,5 +1,18 @@
 # Footer is a navigation placement
 
+## Goal (implementer restatement)
+
+Extend the typed navigation placement model from task 556 so the app shell footer in `TimeWarpPage.razor` is a registry-driven navigation placement (`NavPlacement.Footer` / `NavGroup.Footer`). Add `NavPlacement.Footer` to `TimeWarp.Architecture.Attributes`, add `NavGroup.Footer` in `web-spa`, give `FeedbackListPage` a second `[Nav(NavGroup.Footer, Order = 1)]` attribute while keeping it in `NavGroup.Account`, and render permitted footer destinations in `Order` inside `<footer class="twe-footer">` using `NavigationDestinations.ForPlacementAsync` and `RouteLink` (dispatches `RouteState.ChangeRoute`, matching task 556's TimeWarp.State navigation form with no TWA0050 opt-out). When a principal may open no footer pages, omit the link row while keeping the render mode badge in its left corner; at 360px wide, wrap footer links without horizontal scroll or covering page content using isolated CSS and role tokens only. Update Design regions, `skills/tw-blazor-layout/SKILL.md`, generator/integration/Playwright tests, and capture 1280px and 360px evidence screenshots.
+
+**Acceptance criteria:**
+- `NavPlacement.Footer` exists in `TimeWarp.Architecture.Attributes` and `NavGroup.Footer` uses `[NavGroupIn(NavPlacement.Footer)]` in `web-spa/features/application/navigation/nav-group.cs`.
+- `FeedbackListPage` declares both `[Nav(NavGroup.Account, Order = 4)]` and `[Nav(NavGroup.Footer, Order = 1)]`, appearing in both the account menu and the footer (and staying out of the sidebar). Task 558 has not landed yet, so Site map is left to 558.
+- `TimeWarpPage.razor` queries `NavigationDestinations.ForPlacementAsync(user, AuthorizationService, NavPlacement.Footer)` (policy-filtered, ordered, re-read when `AuthenticationState` changes) and renders a `<nav>` row of `<RouteLink>` items (no hand-written footer links; left-click dispatches `RouteState.ChangeRoute`, matching task 556's action-based navigation form without TWA0050 opt-out).
+- When `FooterDestinations` is empty (signed out or lacking permission), no footer link `<nav>` is rendered and the render mode badge keeps its place.
+- Styles live in `TimeWarpPage.razor.css` using role and spacing tokens only (`tw-blazor-css-strategy`); at 360px wide the footer wraps cleanly with zero horizontal scroll and does not cover page content (and the wrap choice is documented in `## Results`).
+- `TimeWarpPage.razor` Design region, `nav-placement.cs` / `navigation-destinations.cs` Design regions, and `skills/tw-blazor-layout/SKILL.md` are updated.
+- Source generator, integration/render, and Playwright tests verify signed-in, signed-out, 360px, and 1280px behavior; `./bin/dev build`, targeted tests, `./bin/dev template-smoke`, `./bin/dev check-version`, `./bin/dev lint-skills`, `ganda repo audit`, and 1280px/360px evidence screenshots all pass.
+
 ## Depends on
 
 - 556
@@ -34,17 +47,64 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
 
 ## Checklist
 
-- [ ] `NavPlacement.Footer` and `NavGroup.Footer`
-- [ ] Footer renders its placement from the registry
-- [ ] Feedback listed in the footer and still in the account menu
-- [ ] Render or Playwright tests: signed in, signed out, 360px and 1280px
-- [ ] Design region and `tw-blazor-layout` updated
-- [ ] `dev build` 0 warnings 0 errors, `dev template-smoke`, `dev check-version`, `ganda repo audit`
-- [ ] Evidence screenshots of the footer at 1280px and 360px
+- [x] `NavPlacement.Footer` and `NavGroup.Footer`
+- [x] Footer renders its placement from the registry
+- [x] Feedback listed in the footer and still in the account menu
+- [x] Render or Playwright tests: signed in, signed out, 360px and 1280px
+- [x] Design region and `tw-blazor-layout` updated
+- [x] `dev build` 0 warnings 0 errors, `dev template-smoke`, `dev check-version`, `ganda repo audit`
+- [x] Evidence screenshots of the footer at 1280px and 360px
 
 ## Session
 
 - Created: 1b3df116-dfdf-4057-8b87-e407247d6cd9 (2026-12-02)
+- Implemented: 882a3733-30ff-4c28-aa18-9909c462e847 (2026-12-02) — added `NavPlacement.Footer` and `NavGroup.Footer`, added `[Nav(NavGroup.Footer, Order = 1)]` to `FeedbackListPage` (keeping `NavGroup.Account`), rendered policy-filtered footer `RouteLink`s in `TimeWarpPage.razor` with wrapping isolated CSS using role tokens, updated Design regions and `skills/tw-blazor-layout/SKILL.md`, added generator/render/Playwright tests, verified `SmokeDefault` + `SmokeNoPostgres`, and captured 1280px/360px evidence screenshots.
+
+## Results
+
+### Summary of changes and design notes
+
+- **Placement & group declaration:**
+  - Added `NavPlacement.Footer = 3` to `source/analyzers/timewarp-architecture-attributes/nav-placement.cs` (consumed dynamically by `PageNavCollector` / `PageEmitter` with no generator edits needed).
+  - Added `NavGroup.Footer` (`[NavGroupIn(NavPlacement.Footer)]`) to `source/container-apps/web/projects/web-spa/features/application/navigation/nav-group.cs`.
+  - Added `[Nav(NavGroup.Footer, Order = 1)]` alongside `[Nav(NavGroup.Account, Order = 4)]` on `FeedbackListPage.razor.cs` so Feedback renders in both the account menu and the footer while staying out of the sidebar. Task 558 has not landed yet, so Site map membership is left to 558.
+- **Shell footer rendering (`components/TimeWarpPage.razor` & `TimeWarpPage.razor.css`):**
+  - `TimeWarpPage` reads `NavigationDestinations.ForPlacementAsync(user, AuthorizationService, NavPlacement.Footer)` in `OnParametersSetAsync` whenever the cascaded `AuthenticationState` task changes (matching `NavMenu` and `Profile`, without gating on `IsAuthenticated` so anonymous footer pages such as task 558's Site map work automatically).
+  - Footer navigation form: renders a semantic `<nav class="twe-footer__nav" aria-label="Footer">` of `<RouteLink>` items (`components/RouteLink.razor`) in declared `Order`. Left-clicking a `RouteLink` dispatches `RouteState.ChangeRoute`, keeping the same TimeWarp.State action navigation form task 556 chose for the account menu (with no TWA0050 `[DirectComponentSideEffect]` opt-out) while preserving text-link semantics and static prerender `href`s.
+  - When a principal may open none of the footer's pages (signed out, lacking `feedback.file.self`, or `!postgres` builds), `<nav class="twe-footer__nav">` is omitted and the render mode badge keeps its left corner.
+  - **Narrow viewport choice (360px):** footer links **wrap** (rather than hiding below 880px) so mobile users retain direct access to footer destinations such as Feedback and future Site map. `.twe-footer__nav` is a `flex-wrap: wrap; min-width: 0` container inside `.twe-footer` (`flex-wrap: wrap`), and `.fluent-layout-item[area=footer]` uses `height: auto !important; min-height: var(--twe-footer-height)` inside `FluentLayout`'s `grid-template-rows: auto 1fr auto` grid so wrapped rows grow the footer cleanly without horizontal scrolling or covering page content. All colors and spacing use role/neutral/spacing tokens only (`--twe-link`, `--twe-link-hover`, `--twe-focus-ring`, `--twe-rule`, `--twe-space-*`).
+- **Docs & Design regions:**
+  - Updated `TimeWarpPage.razor` Design region, `nav-placement.cs`, `navigation-destinations.cs`, `agent-site-map.cs`, and `skills/tw-blazor-layout/SKILL.md`.
+
+### Evidence
+
+- [evidence/footer-1280-signed-in.png](evidence/footer-1280-signed-in.png) — `/` at 1280×800 (signed-in developer+admin): render mode badge on left followed by registry-driven `Feedback` link and version button on right, exact 44px footer height, zero overflow.
+- [evidence/footer-1280-signed-out.png](evidence/footer-1280-signed-out.png) — `/` at 1280×800 (anonymous signed-out): footer link row omitted, render mode badge keeps its left corner.
+- [evidence/footer-360-signed-in.png](evidence/footer-360-signed-in.png) — `/` at 360×800 (signed-in developer+admin): render mode badge and `Feedback` link fit cleanly with zero horizontal scroll (`scrollWidth = 360`) and zero content overlap (`contentBottom = 749 <= footerTop = 749`).
+- [evidence/footer-360-signed-out.png](evidence/footer-360-signed-out.png) — `/` at 360×800 (anonymous signed-out): footer link row omitted, render mode badge keeps its left corner (`modeLeft = 20`) with zero horizontal overflow.
+- [evidence/feedback-1280.png](evidence/feedback-1280.png) — `/Feedback` at 1280×800 (signed-in developer+admin): reached by clicking the footer `Feedback` `RouteLink` (`RouteState.ChangeRoute`).
+- [evidence/readme.md](evidence/readme.md) — evidence manifest.
+
+### Gates
+
+- `./bin/dev build` — passed (0 warnings, 0 errors; client-name scan passed).
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-registry-tests.cs` — passed (16/16).
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-nav-tests.cs` — passed (6/6).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs` — passed (10/10).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/components/narrow-shell-render-tests.cs` — passed (4/4).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/configuration/brand-options-tests.cs` — passed (10/10).
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` — passed (2/2; real Chromium at 360px and 1280px, signed in and signed out, footer link click navigation to `/Feedback`).
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/render-mode-footer-playwright-tests.cs` — passed (2/2; Static/Server/WebAssembly light & dark).
+- `./bin/dev lint-skills` — passed (11/11 skills + `eval.yaml`).
+- `./bin/dev check-version` — passed (`2.0.0-beta.35` is 1 prerelease increment ahead of published `2.0.0-beta.34`).
+- `./bin/dev template-smoke` — passed (`SmokeDefault`, 0 warnings / 0 errors).
+- `./bin/dev template-smoke --variant SmokeNoPostgres` — passed (`SmokeNoPostgres`, 0 warnings / 0 errors; empty `NavGroup.Footer` handled cleanly).
+- `ganda repo audit` — passed (43 passed, 0 failed, 1 warning: pre-existing `vscode-window-icon`).
+
+### How to validate
+
+- **Smoke:** Run `./bin/dev build`, then `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-registry-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs tests/container-apps/web/web-spa-integration-tests/components/narrow-shell-render-tests.cs tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` (in-proc host, no Aspire AppHost).
+- **Expect:** Build passes with 0 warnings / 0 errors; `PageRegistry.ForPlacement(NavPlacement.Footer)` emits `NavGroup.Footer` with `FeedbackListPage` (while `FeedbackListPage` also remains in `NavGroup.Account`); signed-in principals with `feedback.file.self` see `<nav aria-label="Footer">` with the `Feedback` `RouteLink` (clicking navigates via `RouteState.ChangeRoute` to `/Feedback`) at both 1280px and 360px with zero horizontal overflow and no content overlap; signed-out principals and principals lacking `feedback.file.self` see no footer link row while the render mode badge keeps its left corner.
 
 ## Notes
 

@@ -34,4 +34,8 @@ public enum NavGroup
   /// <summary>Developer and diagnostic pages.</summary>
   [NavGroupIn(NavPlacement.Sidebar)]
   Developer,
+
+  /// <summary>Shell footer links rendered in TimeWarpPage.razor.</summary>
+  [NavGroupIn(NavPlacement.Footer)]
+  Footer,
 }

@@ -30,5 +30,6 @@ namespace TimeWarp.Architecture.Features.Feedback;
 
 [Page("/Feedback", Policy = PermissionIds.FeedbackFileSelf, Navigable = true, Description = "File feedback and review the filings you submitted.", AgentActions = [typeof(FeedbackState.SubmitFeedbackActionSet.Action), typeof(FeedbackState.ListMyFeedbackActionSet.Action), typeof(FeedbackState.OpenFeedbackActionSet.Action)])]
 [Nav(NavGroup.Account, Order = 4)]
+[Nav(NavGroup.Footer, Order = 1)]
 [Authorize(Policy = PermissionIds.FeedbackFileSelf)]
 partial class FeedbackListPage;

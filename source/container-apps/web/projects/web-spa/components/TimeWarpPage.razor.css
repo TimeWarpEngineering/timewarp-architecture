@@ -65,7 +65,12 @@
   background-color: var(--twe-primary);
 }
 .twe-shell ::deep .fluent-layout-item[area=footer] {
+  display: flex;
+  align-items: stretch;
   background-color: var(--twe-secondary);
+  height: auto !important;
+  min-height: var(--twe-footer-height);
+  box-sizing: border-box;
 }
 
 .twe-appbar {
@@ -363,9 +368,11 @@
 .twe-footer {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: var(--twe-space-1) var(--twe-space-3);
   width: 100%;
-  height: 100%;
+  min-width: 0;
+  min-height: 100%;
   padding: 0 16px;
   box-sizing: border-box;
   border-top: 3px solid var(--twe-highlight-text);
@@ -374,10 +381,60 @@
   font-size: var(--twe-text-helper);
 }
 
+/* Registry-driven footer navigation (task 557). Links wrap inside the flex nav so narrow
+   viewports never scroll sideways; area=footer grows from min-height --twe-footer-height in
+   FluentLayout's auto/1fr/auto grid so wrapped links never cover page content. Anchored ::deep
+   reaches RouteLink's child anchor (Wall A). */
+.twe-footer__nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: var(--twe-space-1) var(--twe-space-3);
+  padding-inline-start: var(--twe-space-3);
+  border-left: 1px solid var(--twe-rule);
+}
+.twe-footer__nav ::deep .twe-footer__link {
+  color: var(--twe-link);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 2px 0;
+  border-radius: 2px;
+}
+.twe-footer__nav ::deep .twe-footer__link:hover {
+  color: var(--twe-link-hover);
+  text-decoration: underline;
+}
+.twe-footer__nav ::deep .twe-footer__link:focus-visible {
+  outline: 2px solid var(--twe-focus-ring);
+  outline-offset: 2px;
+}
+
+.twe-footer ::deep .twe-footer__version {
+  flex: none;
+  white-space: nowrap;
+  min-height: 24px;
+  padding-block: 0;
+}
+
+@media (max-width: 879px) {
+  .twe-footer {
+    padding: var(--twe-space-1) var(--twe-space-3);
+    gap: var(--twe-space-1) var(--twe-space-2);
+  }
+
+  .twe-footer__nav {
+    padding-inline-start: var(--twe-space-2);
+    gap: var(--twe-space-1) var(--twe-space-2);
+  }
+}
+
 /* Render-mode icon (task 510): muted like the old text, sized to the 16px icon so the spinner
    and version button keep their places. The fade runs only on interactive renders, when @key
    swaps the slot for a new mode (Static to Server, Server to WebAssembly). */
 .twe-footer__mode {
+  flex: none;
   display: inline-flex;
   align-items: center;
   color: var(--twe-muted);

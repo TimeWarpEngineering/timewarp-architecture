@@ -1,6 +1,7 @@
 #region Purpose
-// Render and state proof for task 552: narrow-screen menu button, BrandOptions icon source,
-// mobile search button, profile-menu theme toggle, and nav drawer state actions.
+// Render and state proof for tasks 552 and 557: narrow-screen menu button, BrandOptions icon source,
+// mobile search button, profile-menu theme toggle, nav drawer state actions, and policy-filtered
+// footer placement links in TimeWarpPage.
 #endregion
 
 #region Design
@@ -17,10 +18,12 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.Web.HtmlRendering;
 using Microsoft.Extensions.Logging;
 using TimeWarp.Architecture;
 using TimeWarp.Architecture.Components;
 using TimeWarp.Architecture.Configuration;
+using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Applications;
 
 [TestTag("Unit")]
@@ -77,6 +80,50 @@ public sealed class NarrowShell_Should_
     html.ShouldNotContain("data-qa=\"SearchButton\"");
   }
 
+  public static async Task Render_Footer_Links_Only_For_Permitted_Principals_And_Keep_RenderMode_Badge()
+  {
+    ClaimsPrincipal signedInWithFeedback = new(new ClaimsIdentity(
+      [
+        new Claim("sub", Guid.NewGuid().ToString()),
+        new Claim(PermissionIds.ClaimType, PermissionIds.FeedbackFileSelf),
+      ],
+      authenticationType: "test"));
+
+    ClaimsPrincipal signedInWithoutFeedback = new(new ClaimsIdentity(
+      [
+        new Claim("sub", Guid.NewGuid().ToString()),
+        new Claim(PermissionIds.ClaimType, PermissionIds.DeveloperAccess),
+      ],
+      authenticationType: "test"));
+
+    Dictionary<string, object> pageParameters = new()
+    {
+      ["Title"] = "Home",
+      ["ChildContent"] = (RenderFragment)(builder => builder.AddContent(0, "Page body"))
+    };
+
+    string signedInHtml = await RenderAsync(pageParameters, user: signedInWithFeedback);
+    signedInHtml.ShouldContain("data-qa=\"RenderMode\"");
+#if postgres
+    signedInHtml.ShouldContain("data-qa=\"FooterNav\"");
+    signedInHtml.ShouldContain("aria-label=\"Footer\"");
+    signedInHtml.ShouldContain("href=\"/Feedback\"");
+    signedInHtml.ShouldContain("data-qa=\"FooterLink\">Feedback</a>");
+#else
+    signedInHtml.ShouldNotContain("data-qa=\"FooterNav\"");
+#endif
+
+    string withoutPermissionHtml = await RenderAsync(pageParameters, user: signedInWithoutFeedback);
+    withoutPermissionHtml.ShouldContain("data-qa=\"RenderMode\"");
+    withoutPermissionHtml.ShouldNotContain("data-qa=\"FooterNav\"");
+    withoutPermissionHtml.ShouldNotContain("data-qa=\"FooterLink\"");
+
+    string signedOutHtml = await RenderAsync(pageParameters, user: null);
+    signedOutHtml.ShouldContain("data-qa=\"RenderMode\"");
+    signedOutHtml.ShouldNotContain("data-qa=\"FooterNav\"");
+    signedOutHtml.ShouldNotContain("data-qa=\"FooterLink\"");
+  }
+
   public static async Task Open_And_Close_Nav_Drawer_Without_Changing_Desktop_Shell_Nav_Choice()
   {
     await using ServiceProvider provider = StaticRenderHost.CreateServices(new BrandOptions(), user: null).BuildServiceProvider();
@@ -115,7 +162,9 @@ public sealed class NarrowShell_Should_
       {
         ["PageParameters"] = parameters
       };
-      return (await renderer.RenderComponentAsync<ShellHost>(ParameterView.FromDictionary(hostParameters))).ToHtmlString();
+      HtmlRootComponent root = await renderer.RenderComponentAsync<ShellHost>(ParameterView.FromDictionary(hostParameters));
+      await root.QuiescenceTask;
+      return root.ToHtmlString();
     });
     return WebUtility.HtmlDecode(html);
   }

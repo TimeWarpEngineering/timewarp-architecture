@@ -111,6 +111,74 @@ internal static class NarrowShellLayoutMetrics
     return metrics;
   }
 
+  internal static async Task<FooterLayout> MeasureFooterAsync(IPage page)
+  {
+    JsonElement raw = await page.EvaluateAsync<JsonElement>(
+      """
+      () => {
+        const footerArea = document.querySelector('.fluent-layout-item[area=footer]');
+        const contentArea = document.querySelector('.fluent-layout-item[area=content]');
+        const footer = document.querySelector('.twe-footer');
+        const mode = document.querySelector('[data-qa=RenderMode]');
+        const nav = document.querySelector('[data-qa=FooterNav]');
+        const links = Array.from(document.querySelectorAll('[data-qa=FooterLink]'));
+        const areaRect = footerArea ? footerArea.getBoundingClientRect() : null;
+        const contentRect = contentArea ? contentArea.getBoundingClientRect() : null;
+        const modeRect = mode ? mode.getBoundingClientRect() : null;
+        const linkBoxes = links.map(a => {
+          const r = a.getBoundingClientRect();
+          return {
+            text: (a.textContent || '').trim(),
+            href: a.getAttribute('href') || '',
+            left: Math.round(r.left),
+            right: Math.round(r.right),
+            top: Math.round(r.top),
+            bottom: Math.round(r.bottom),
+          };
+        });
+        return {
+          documentScrollWidth: document.documentElement.scrollWidth,
+          footerScrollWidth: footer ? footer.scrollWidth : -1,
+          footerClientWidth: footer ? footer.clientWidth : -1,
+          footerTop: areaRect ? Math.round(areaRect.top) : -1,
+          footerBottom: areaRect ? Math.round(areaRect.bottom) : -1,
+          contentBottom: contentRect ? Math.round(contentRect.bottom) : -1,
+          modeLeft: modeRect ? Math.round(modeRect.left) : -1,
+          modeWidth: modeRect ? Math.round(modeRect.width) : 0,
+          modeHeight: modeRect ? Math.round(modeRect.height) : 0,
+          hasNav: nav !== null,
+          navFlexWrap: nav ? getComputedStyle(nav).flexWrap : '',
+          links: linkBoxes,
+        };
+      }
+      """);
+    FooterLayout? layout = raw.Deserialize<FooterLayout>(JsonOptions);
+    layout.ShouldNotBeNull();
+    return layout;
+  }
+
+  internal sealed record FooterLinkBox(
+    string Text,
+    string Href,
+    int Left,
+    int Right,
+    int Top,
+    int Bottom);
+
+  internal sealed record FooterLayout(
+    int DocumentScrollWidth,
+    int FooterScrollWidth,
+    int FooterClientWidth,
+    int FooterTop,
+    int FooterBottom,
+    int ContentBottom,
+    int ModeLeft,
+    int ModeWidth,
+    int ModeHeight,
+    bool HasNav,
+    string NavFlexWrap,
+    FooterLinkBox[] Links);
+
   internal sealed record DrawerHeaderMetrics(
     int DialogScrollLeft,
     int DialogRight,

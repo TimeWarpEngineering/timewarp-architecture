@@ -88,6 +88,15 @@ public partial class Destinations_Should_
     string[] accountMenu = await ProfileMenuItemsAsync(services, user);
     accountMenu.ShouldBe(expectedAccountMenu, because);
 
+    // NavPlacement.Footer is policy-filtered from the same registry query.
+    string[] footerDestinations = [.. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Footer)).Select(static page => page.Url)];
+    bool canFileFeedback = signedIn && permissions!.Contains(PermissionIds.FeedbackFileSelf, StringComparer.Ordinal);
+#if postgres
+    footerDestinations.ShouldBe(canFileFeedback ? ["/Feedback"] : [], because);
+#else
+    footerDestinations.ShouldBeEmpty(because);
+#endif
+
     IReadOnlyList<CommandPaletteRow> rows = await CommandPaletteRoster.BuildAsync(user, authorization, PageRegistry.All, catalog.Entries, "/");
     string[] palette = [.. rows.Where(static row => row.Kind == CommandPaletteRowKind.Page).Select(static row => row.Target)];
     string signIn = CommandPaletteRoster.SignInRow("/").Target;

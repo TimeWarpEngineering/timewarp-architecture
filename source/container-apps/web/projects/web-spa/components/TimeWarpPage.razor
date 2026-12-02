@@ -102,11 +102,27 @@
   Task 510: the footer's left corner is the render mode as a muted 16px icon (RenderModeBadge),
   not the RendererInfo.Name word. The words are in a tooltip and the aria-label. data-mode
   carries the name for tests. Every mode is normal under Auto, so there is no status colour.
+  Task 557: the footer is a navigation placement (NavPlacement.Footer). OnParametersSetAsync
+  reads NavigationDestinations.ForPlacementAsync(user, AuthorizationService, NavPlacement.Footer)
+  whenever the cascaded AuthenticationState task changes (matching NavMenu and Profile, without
+  gating on IsAuthenticated so anonymous footer pages such as Site map work automatically).
+  Permitted pages render in declared Order inside a semantic <nav aria-label="Footer"> as
+  RouteLinks so clicks dispatch RouteState.ChangeRoute (matching task 556's action-based
+  navigation form with no TWA0050 opt-out). When the principal may open no footer pages, the
+  nav is omitted and the render mode badge keeps its place. At 360px wide, footer links wrap
+  inside the flex nav while area=footer grows from min-height var(--twe-footer-height) in
+  FluentLayout's auto/1fr/auto grid, so the footer neither scrolls sideways nor covers content.
 *@
 
 @code {
+  [CascadingParameter] private Task<AuthenticationState>? AuthenticationState { get; set; }
+
   [Inject] private IOptions<BrandOptions> BrandOptionsAccessor { get; set; } = null!;
   [Inject] private NavigationManager NavigationManager { get; set; } = null!;
+
+  private IReadOnlyList<PageRegistryEntry> FooterDestinations = [];
+  private Task<AuthenticationState>? LoadedAuthenticationState;
+  private bool FooterDestinationsLoaded;
 
   private BrandOptions Brand => BrandOptionsAccessor.Value;
 
@@ -168,6 +184,23 @@
   {
     base.OnInitialized();
     NavigationManager.LocationChanged += OnLocationChanged;
+  }
+
+  protected override async Task OnParametersSetAsync()
+  {
+    await base.OnParametersSetAsync();
+    if (FooterDestinationsLoaded && ReferenceEquals(LoadedAuthenticationState, AuthenticationState))
+    {
+      return;
+    }
+
+    FooterDestinationsLoaded = true;
+    LoadedAuthenticationState = AuthenticationState;
+    ClaimsPrincipal user = AuthenticationState is null
+      ? new ClaimsPrincipal(new ClaimsIdentity())
+      : (await AuthenticationState).User;
+
+    FooterDestinations = await NavigationDestinations.ForPlacementAsync(user, AuthorizationService, NavPlacement.Footer);
   }
 
   private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
@@ -481,10 +514,19 @@
               </div>
             </FluentTooltip>
           }
+          @if (FooterDestinations.Count > 0)
+          {
+            <nav class="twe-footer__nav" aria-label="Footer" data-qa="FooterNav">
+              @foreach (PageRegistryEntry destination in FooterDestinations)
+              {
+                <RouteLink class="twe-footer__link" Route="@destination.Url" data-qa="FooterLink">@destination.Title</RouteLink>
+              }
+            </nav>
+          }
           <FluentSpacer />
           <FluentSpinner Visible=@ActionTrackingState.IsActive Size="SpinnerSize.Tiny" />
           <FluentSpacer />
-          <FluentButton Appearance="ButtonAppearance.Transparent" @onclick=ShowAssemblyInfoModalAsync>@ApplicationState.Version</FluentButton>
+          <FluentButton Class="twe-footer__version" Appearance="ButtonAppearance.Transparent" @onclick=ShowAssemblyInfoModalAsync>@ApplicationState.Version</FluentButton>
         </footer>
       </FluentLayoutItem>
 
