@@ -30,6 +30,7 @@
 namespace TimeWarp.Architecture.Features.Identity;
 
 // Technical ceremony demo — product CTA is /Login. Nav + route gated to Developer (147-001).
-[Page("/Passkeys", Policy = PermissionIds.DeveloperAccess, Navigable = true, Description = "Developer view of the signed-in person's passkeys.", NavGroup = "Demos", NavOrder = 250, AgentActions = [typeof(CredentialsState.FetchCredentialsActionSet.Action), typeof(CredentialsState.RevokeCredentialActionSet.Action), typeof(CredentialsState.RenameCredentialActionSet.Action)])]
+[Page("/Passkeys", Policy = PermissionIds.DeveloperAccess, Navigable = true, Description = "Developer view of the signed-in person's passkeys.", AgentActions = [typeof(CredentialsState.FetchCredentialsActionSet.Action), typeof(CredentialsState.RevokeCredentialActionSet.Action), typeof(CredentialsState.RenameCredentialActionSet.Action)])]
+[Nav(NavGroup.Demos, Order = 5)]
 [Authorize(Policy = PermissionIds.DeveloperAccess)]
 partial class PasskeysPage;

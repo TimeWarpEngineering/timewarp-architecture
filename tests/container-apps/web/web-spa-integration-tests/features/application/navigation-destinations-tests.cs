@@ -1,38 +1,42 @@
 #region Purpose
-// Task 300: the navigation menu, the Ctrl-K palette, and the agent's navigate and site_map tools
-// agree for every principal, and no second hand-written page list reappears. Task 537: site_map
-// and navigate also list permitted static action pages that the menu does not show.
+// Tasks 300 / 537 / 556 / 557 / 558: the sidebar (NavMenu), the account menu (Profile), the shell
+// footer (TimeWarpPage), the Site map page (SiteMapGroups / SiteMapPage), the Ctrl-K palette, and
+// the agent's navigate and site_map tools agree for every principal from one generated
+// PageRegistry, and no second hand-written page list reappears.
 #endregion
 
 #region Design
 // C-create in-proc SPA ServiceProvider per principal (the palette tests' container shape), no
 // Aspire. Four principals: administrator (every permission), plain user (the self-service
-// permissions a signed-in person gets), developer, and anonymous. For each, NavMenu is rendered
-// with HtmlRenderer under the principal's cascaded authentication state and its internal hrefs
-// are read; they must equal NavigationDestinations and the palette's Page rows (less Sign in),
-// in the same order. The navigate enum and site_map rows on Home are that list, then every
-// static PageRegistry.ActionScopes route that is not already listed and whose policy authorizes
-// this principal (task 537; those pages stay off the nav rail and the palette), then one row per
-// design-system part when the principal may open the design system (task 446). Part rows and
-// action pages are not menu items. Each site_map part row names /DesignSystem as its parent.
-// The navigate description stays under the chat contract's tool-description cap and the Ask
-// summary keeps the parts line under SiteMapCap.
-// Signed out, Sign in is the one extra row on the palette, navigate and site_map, as on Ctrl-K.
-// Every registry page the principal may not open, a static action page whose policy does not
-// authorize, a part url when the design system is not permitted, Login while signed in, and an
-// unknown url are refused by navigate.
-// Each principal's set is also pinned: anonymous sees only Home, the plain user exactly Home,
-// Settings, Profile, AgentLinks and Feedback, the developer no Admin page and no Settings, and the
-// administrator every registry page, so a filter that lets everything through fails.
-// The guard reads the agent sources (agent/** and page-agent-context.cs): outside comments, no
-// string literal may start with a route ("/Letter"), and no typeof(...Page), nameof(...Page) or
-// XPage.GetPageUrl/Title/NavIcon/Policy read may appear, so page knowledge stays on [Page] and
-// the generated registry. The registry itself is checked for strictly increasing NavOrder, for
-// each NavGroup being one contiguous run (else NavMenu draws the category twice), and for
-// AgentActions that name catalog actions. The discovery document publishes a route row only for
-// actions whose visibility includes Agent, under the catalog name. WebMCP sections of llms.txt,
-// auth.md, and the discovery skill may cite a catalog tool, a short tool id, or a Pascal route
-// only when that name is in the document. Backtick words tools, status, and stub are prose.
+// permissions a signed-in person gets), developer, and anonymous. For each:
+// - NavMenu is rendered with HtmlRenderer under the principal's cascaded authentication state and
+//   its internal hrefs must equal NavigationDestinations.ForPlacementAsync(Sidebar + SidebarBottom)
+//   and must exclude the four Account pages (/Profile, /Settings, /AgentLinks, /Feedback).
+// - Profile is rendered with HtmlRenderer under the same auth state and its menu items must equal
+//   NavigationDestinations.ForPlacementAsync(Account) above the hand-written Switch theme / Sign out
+//   actions when signed in, and only Switch theme / Sign-in when signed out.
+// - NavigationDestinations.ForPlacementAsync(Footer) returns /Feedback (for principals with
+//   FeedbackFileSelf when postgres is enabled) and /SiteMap (anonymous).
+// - SiteMapGroups.ForAsync groups the exact NavigationDestinations.ForAsync entries for the
+//   same principal (task 558).
+// - The Ctrl-K palette's Page rows (less Sign in) must equal NavigationDestinations.ForAsync (all
+//   navigable pages across placements), in the same order.
+// - The navigate enum and site_map rows on Home are that list, then every static
+//   PageRegistry.ActionScopes route not already listed and permitted (task 537), then one row per
+//   design-system part when permitted (task 446).
+// Signed out, Sign in is the one extra row on the palette, navigate and site_map.
+// Every registry page the principal may not open, unauthorized action page, unpermitted part url,
+// Login while signed in, and unknown url are refused by navigate.
+// Each principal's set is pinned: anonymous sees Home and Site map; plain user sees Home, Profile,
+// Settings, AgentLinks, Feedback (when postgres), and Site map (with only Home in the sidebar and
+// the account pages in the account menu); developer sees no Admin page and no Settings;
+// administrator sees every registry page.
+// The guard reads agent sources (agent/** and page-agent-context.cs) to ensure no hand-written
+// route literals or page type/member references reappear.
+// The registry test checks typed [Nav] rules: NavGroups match NavGroup enum declaration order and
+// placements, Main renders flat (Title == "") with only HomePage, Account has Profile/Settings/
+// AgentLinks/Feedback in that exact order, every group has strictly increasing unique Order values,
+// no page repeats a group, and ActionScopes / WebMcpDiscoveryCatalog agree with the catalog.
 #endregion
 
 namespace NavigationDestinations_;
@@ -73,9 +77,9 @@ public partial class Destinations_Should_
   {
     string[] destinations = await AssertSameDestinationsAsync(PlainUser, "PlainUser");
 #if postgres
-    destinations.ShouldBe(["/", "/Settings", "/Profile", "/AgentLinks", "/Feedback"]);
+    destinations.ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/Feedback", "/SiteMap"]);
 #else
-    destinations.ShouldBe(["/", "/Settings", "/Profile", "/AgentLinks"]);
+    destinations.ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/SiteMap"]);
 #endif
   }
 
@@ -89,7 +93,7 @@ public partial class Destinations_Should_
 
   public static async Task Keep_External_In_The_Primary_Nav()
   {
-    PageRegistry.All.ShouldAllBe(static entry => entry.NavPlacement.ToString() == "Top");
+    PageRegistry.ForPlacement(NavPlacement.SidebarBottom).ShouldBeEmpty();
 
     using DestinationSpa anonymous = new(null);
     string signedOut = await MenuHtmlAsync(anonymous.ServiceProvider, anonymous.User);
@@ -109,7 +113,7 @@ public partial class Destinations_Should_
   public static async Task Match_Across_Menu_Palette_And_Agent_For_Anonymous()
   {
     string[] destinations = await AssertSameDestinationsAsync(null, "Anonymous");
-    destinations.ShouldBe(["/"]);
+    destinations.ShouldBe(["/", "/SiteMap"]);
   }
 
   public static async Task Include_Every_Off_Page_Offer_In_The_Site_Map_For_An_Administrator()
@@ -216,62 +220,64 @@ public partial class Destinations_Should_
       }
     }
 
-    offenders.ShouldBeEmpty("Page routes and page types belong on [Page] (NavGroup, NavOrder, Description, AgentActions), not in agent code.");
+    offenders.ShouldBeEmpty("Page routes and page types belong on [Page] and [Nav], not in agent code.");
     return Task.CompletedTask;
   }
 
-  public static async Task Order_The_Registry_By_NavOrder_And_Name_Catalog_Actions()
+  public static async Task Arrange_NavGroups_By_Enum_Order_And_Item_Order_And_Name_Catalog_Actions()
   {
-    int previous = int.MinValue;
-    foreach (PageRegistryEntry entry in PageRegistry.All)
-    {
-      entry.NavOrder.ShouldBeGreaterThan(previous, entry.PageType.Name);
-      previous = entry.NavOrder;
-    }
+    PageRegistry.NavGroups.Select(static g => g.Name).ShouldBe(Enum.GetNames<NavGroup>());
 
-    // Top-level ("") pages draw no category header, so only named groups must be contiguous.
-    HashSet<string> closed = [];
-    string? current = null;
-    foreach (PageRegistryEntry entry in PageRegistry.All)
+    int previousGroupOrder = -1;
+    foreach (PageNavGroup group in PageRegistry.NavGroups)
     {
-      if (entry.NavGroup != current)
+      group.Order.ShouldBeGreaterThan(previousGroupOrder, group.Name);
+      previousGroupOrder = group.Order;
+      group.Pages.ShouldNotBeEmpty(group.Name);
+
+      int previousItemOrder = int.MinValue;
+      foreach (PageRegistryEntry entry in group.Pages)
       {
-        if (current is { Length: > 0 })
-        {
-          closed.Add(current);
-        }
-
-        closed.ShouldNotContain(entry.NavGroup, $"{entry.PageType.Name}: NavOrder splits the {entry.NavGroup} menu category");
-        current = entry.NavGroup;
+        PageNavPlacement placement = entry.NavPlacements.Single(p => p.GroupName == group.Name);
+        placement.Placement.ShouldBe(group.Placement, entry.PageType.Name);
+        placement.GroupTitle.ShouldBe(group.Title, entry.PageType.Name);
+        placement.Order.ShouldBeGreaterThan(previousItemOrder, $"{group.Name}/{entry.PageType.Name}");
+        previousItemOrder = placement.Order;
       }
     }
 
-    // One named group uses one band. Bottom is the pinned nav. This registry keeps every group on Top.
-    // Compare the name: this suite references two assemblies that each emit NavPlacement.
-    Dictionary<string, string> placementByGroup = [];
+    PageNavGroup main = PageRegistry.NavGroups.Single(static g => g.Name == nameof(NavGroup.Main));
+    main.Placement.ShouldBe(NavPlacement.Sidebar);
+    main.Title.ShouldBe("");
+    main.Pages.Select(static p => p.Url).ShouldBe(["/"]);
+
+    PageNavGroup account = PageRegistry.NavGroups.Single(static g => g.Name == nameof(NavGroup.Account));
+    account.Placement.ShouldBe(NavPlacement.Account);
+    account.Title.ShouldBe("Account");
+    account.Pages.Select(static p => p.Url).ShouldBe(AccountRoutes);
+    account.Pages.ShouldAllBe(static p => p.NavIcon != null);
+
+    PageNavGroup footer = PageRegistry.NavGroups.Single(static g => g.Name == nameof(NavGroup.Footer));
+    footer.Placement.ShouldBe(NavPlacement.Footer);
+    footer.Title.ShouldBe("Resources");
+#if postgres
+    footer.Pages.Select(static p => p.Url).ShouldBe(["/Feedback", "/SiteMap"]);
+#else
+    footer.Pages.Select(static p => p.Url).ShouldBe(["/SiteMap"]);
+#endif
+
+    PageRegistry.ForPlacement(NavPlacement.Sidebar).Select(static g => g.Name)
+      .ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Admin), nameof(NavGroup.Demos), nameof(NavGroup.Developer)]);
+    PageRegistry.ForPlacement(NavPlacement.Account).Select(static g => g.Name)
+      .ShouldBe([nameof(NavGroup.Account)]);
+    PageRegistry.ForPlacement(NavPlacement.Footer).Select(static g => g.Name)
+      .ShouldBe([nameof(NavGroup.Footer)]);
+    PageRegistry.ForPlacement(NavPlacement.SidebarBottom).ShouldBeEmpty();
+
     foreach (PageRegistryEntry entry in PageRegistry.All)
     {
-      string placement = entry.NavPlacement.ToString();
-      if (entry.NavGroup.Length == 0)
-      {
-        placement.ShouldBe("Top", entry.PageType.Name);
-        continue;
-      }
-
-      if (placementByGroup.TryGetValue(entry.NavGroup, out string? seen))
-      {
-        placement.ShouldBe(seen, $"{entry.PageType.Name}: {entry.NavGroup} mixes Top and Bottom");
-      }
-      else
-      {
-        placementByGroup[entry.NavGroup] = placement;
-      }
+      entry.NavPlacements.Select(static p => p.GroupName).ShouldBeUnique(entry.PageType.Name);
     }
-
-    placementByGroup["Developer"].ShouldBe("Top");
-    placementByGroup["Admin"].ShouldBe("Top");
-    placementByGroup["Demos"].ShouldBe("Top");
-    placementByGroup.Values.ShouldAllBe(static placement => placement == "Top");
 
     using DestinationSpa spa = new(null);
     IActionCatalog catalog = spa.ServiceProvider.GetRequiredService<IActionCatalog>();

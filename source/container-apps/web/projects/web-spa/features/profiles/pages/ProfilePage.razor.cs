@@ -18,6 +18,7 @@
 
 namespace TimeWarp.Architecture.Features.Profiles;
 
-[Page("/Profile", Policy = PermissionIds.ProfileRead, Navigable = true, Description = "View and replace the signed-in person's profile.", NavOrder = 25, AgentActions = [typeof(ProfileState.UpdateProfileActionSet.Action)])]
+[Page("/Profile", Policy = PermissionIds.ProfileRead, Navigable = true, Description = "View and replace the signed-in person's profile.", AgentActions = [typeof(ProfileState.UpdateProfileActionSet.Action)])]
+[Nav(NavGroup.Account, Order = 1)]
 [Authorize(Policy = PermissionIds.ProfileRead)]
 partial class ProfilePage;

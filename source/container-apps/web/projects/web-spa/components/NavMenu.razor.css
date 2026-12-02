@@ -2,7 +2,7 @@
    user card. FluentNav's own rule is flex: 1 1 0% and overflow-y: auto, which
    would scroll and shrink each nav. flex: none and overflow: visible keep each
    nav at its content size, so this menu scrolls as one list. The pin
-   (twe-nav--pin) renders only for NavPlacement.Bottom groups and sits on the
+   (twe-nav--pin) renders only for NavPlacement.SidebarBottom groups and sits on the
    bottom edge when the column is taller than the links. External stays in the
    primary nav. FluentNavCategory must stay a direct child of FluentNav, so the
    pin is a second nav rather than a wrapper.

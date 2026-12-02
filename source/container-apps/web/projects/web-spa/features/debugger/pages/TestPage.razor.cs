@@ -10,6 +10,7 @@
 
 namespace TimeWarp.Architecture.Features.Debugger;
 
-[Page("/Debugger/Test", Policy = PermissionIds.DeveloperAccess, Navigable = true, Description = "Debugger page for exercising template actions.", NavGroup = "Developer", NavOrder = 320)]
+[Page("/Debugger/Test", Policy = PermissionIds.DeveloperAccess, Navigable = true, Description = "Debugger page for exercising template actions.")]
+[Nav(NavGroup.Developer, Order = 2)]
 [Authorize(Policy = PermissionIds.DeveloperAccess)]
 partial class TestPage;

@@ -55,7 +55,8 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-[Page("/Settings", Policy = PermissionIds.SettingsRead, Navigable = true, Description = "Manage passkeys and linked accounts for the signed-in person.", NavOrder = 20, AgentActions = [typeof(CredentialsState.FetchCredentialsActionSet.Action), typeof(CredentialsState.AddPasskeyActionSet.Action), typeof(CredentialsState.AddExistingPasskeyActionSet.Action), typeof(CredentialsState.RevokeCredentialActionSet.Action), typeof(CredentialsState.RenameCredentialActionSet.Action), typeof(CredentialsState.LinkMicrosoft365ActionSet.Action)])]
+[Page("/Settings", Policy = PermissionIds.SettingsRead, Navigable = true, Description = "Manage passkeys and linked accounts for the signed-in person.", AgentActions = [typeof(CredentialsState.FetchCredentialsActionSet.Action), typeof(CredentialsState.AddPasskeyActionSet.Action), typeof(CredentialsState.AddExistingPasskeyActionSet.Action), typeof(CredentialsState.RevokeCredentialActionSet.Action), typeof(CredentialsState.RenameCredentialActionSet.Action), typeof(CredentialsState.LinkMicrosoft365ActionSet.Action)])]
+[Nav(NavGroup.Account, Order = 2)]
 [Authorize(Policy = PermissionIds.SettingsRead)]
 [CrossSliceReference(typeof(CredentialsState), "Settings is Applications chrome; credentials list/create/revoke live on Identity CredentialsState.")]
 [CrossSliceReference(typeof(CredentialList), "Settings composes the Identity credential list; Applications owns the page chrome.")]

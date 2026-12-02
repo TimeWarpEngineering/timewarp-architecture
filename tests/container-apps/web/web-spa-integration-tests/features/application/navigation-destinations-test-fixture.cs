@@ -4,6 +4,7 @@
 
 namespace NavigationDestinations_;
 
+using System.Net;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -20,11 +21,21 @@ using TimeWarp.Architecture.Components;
 using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.AgentChats;
 using TimeWarp.Architecture.Features.DesignSystem;
+using TimeWarp.Architecture.Features.Profiles;
 using TimeWarp.Architecture.Web.Spa;
 
 [TestTag("Unit")]
 public partial class Destinations_Should_
 {
+  private static readonly string[] AccountRoutes =
+  [
+    "/Profile",
+    "/Settings",
+    "/AgentLinks",
+#if postgres
+    "/Feedback",
+#endif
+  ];
 
   private static string WebMcpSection(string markdown)
   {
@@ -53,8 +64,43 @@ public partial class Destinations_Should_
     destinations.Count(static url => string.Equals(url, "/DesignSystem", StringComparison.OrdinalIgnoreCase))
       .ShouldBeLessThanOrEqualTo(1, because);
 
+    // NavMenu renders Sidebar + SidebarBottom placements only (never Account pages).
+    string[] expectedSidebar =
+    [
+      .. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Sidebar)).Select(static page => page.Url),
+      .. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.SidebarBottom)).Select(static page => page.Url),
+    ];
     string[] menu = await MenuHrefsAsync(services, user);
-    menu.ShouldBe(destinations, because);
+    menu.ShouldBe(expectedSidebar, because);
+    foreach (string accountRoute in AccountRoutes)
+    {
+      menu.ShouldNotContain(accountRoute, $"{because} sidebar must not list account page {accountRoute}");
+    }
+
+    // Profile.razor renders Account placement pages (when signed in) above hand-written actions.
+    string[] expectedAccountMenu = signedIn
+      ? [
+          .. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Account)).Select(static page => page.Title),
+          "Switch theme",
+          "Sign out",
+        ]
+      : ["Switch theme", "Sign-in"];
+    string[] accountMenu = await ProfileMenuItemsAsync(services, user);
+    accountMenu.ShouldBe(expectedAccountMenu, because);
+
+    // NavPlacement.Footer is policy-filtered from the same registry query.
+    string[] footerDestinations = [.. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Footer)).Select(static page => page.Url)];
+    bool canFileFeedback = signedIn && permissions!.Contains(PermissionIds.FeedbackFileSelf, StringComparer.Ordinal);
+#if postgres
+    footerDestinations.ShouldBe(canFileFeedback ? ["/Feedback", "/SiteMap"] : ["/SiteMap"], because);
+#else
+    footerDestinations.ShouldBe(["/SiteMap"], because);
+#endif
+
+    // SiteMapPage groups the exact same NavigationDestinations.ForAsync entries.
+    IReadOnlyList<SiteMapGroup> siteMapGroups = await SiteMapGroups.ForAsync(user, authorization);
+    siteMapGroups.SelectMany(static group => group.Pages).Select(static page => page.Url)
+      .ShouldBe(destinations, because);
 
     IReadOnlyList<CommandPaletteRow> rows = await CommandPaletteRoster.BuildAsync(user, authorization, PageRegistry.All, catalog.Entries, "/");
     string[] palette = [.. rows.Where(static row => row.Kind == CommandPaletteRowKind.Page).Select(static row => row.Target)];
@@ -157,7 +203,7 @@ public partial class Destinations_Should_
       result.Error.ShouldBe(AgentNavigate.Refusal, $"{because} {url}");
     }
 
-    Console.WriteLine($"DESTINATIONS-PROOF {because} menu={string.Join(",", menu)}");
+    Console.WriteLine($"DESTINATIONS-PROOF {because} sidebar={string.Join(",", menu)} account={string.Join(",", accountMenu)}");
     return destinations;
   }
 
@@ -213,6 +259,47 @@ public partial class Destinations_Should_
     });
   }
 
+  private static async Task<string[]> ProfileMenuItemsAsync(IServiceProvider services, ClaimsPrincipal user)
+  {
+    string html = await ProfileHtmlAsync(services, user);
+    List<string> labels = [];
+    foreach (Match match in MenuItem().Matches(html))
+    {
+      string inner = SvgElement().Replace(match.Groups[1].Value, "");
+      string text = WebUtility.HtmlDecode(HtmlTag().Replace(inner, "")).Trim();
+      if (text.Length > 0)
+      {
+        labels.Add(text);
+      }
+    }
+
+    return [.. labels];
+  }
+
+  private static async Task<string> ProfileHtmlAsync(IServiceProvider services, ClaimsPrincipal user)
+  {
+    await using HtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
+    RenderFragment profile = builder =>
+    {
+      builder.OpenComponent<Profile>(0);
+      builder.CloseComponent();
+    };
+    ParameterView parameters = ParameterView.FromDictionary
+    (
+      new Dictionary<string, object?>
+      {
+        [nameof(CascadingValue<>.Value)] = Task.FromResult(new AuthenticationState(user)),
+        [nameof(CascadingValue<>.ChildContent)] = profile,
+      }
+    );
+    return await renderer.Dispatcher.InvokeAsync(async () =>
+    {
+      HtmlRootComponent root = await renderer.RenderComponentAsync<CascadingValue<Task<AuthenticationState>>>(parameters);
+      await root.QuiescenceTask;
+      return root.ToHtmlString();
+    });
+  }
+
   private static void AssertExternalFollowsHome(string html)
   {
     string primary = PrimaryNav(html);
@@ -249,6 +336,15 @@ public partial class Destinations_Should_
 
   [GeneratedRegex("href=\"([^\"]*)\"")]
   private static partial Regex Href();
+
+  [GeneratedRegex("<fluent-menu-item\\b[^>]*>(.*?)</fluent-menu-item>", RegexOptions.Singleline)]
+  private static partial Regex MenuItem();
+
+  [GeneratedRegex("<svg\\b.*?</svg>", RegexOptions.Singleline)]
+  private static partial Regex SvgElement();
+
+  [GeneratedRegex("<[^>]+>")]
+  private static partial Regex HtmlTag();
 
   [GeneratedRegex("""(?<![\w])"/[A-Za-z]""")]
   private static partial Regex RouteLiteral();

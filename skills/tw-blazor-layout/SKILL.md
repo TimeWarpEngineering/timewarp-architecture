@@ -150,17 +150,39 @@ Concrete instance of the pattern in this repo:
   one is the *styling* (`TimeWarpPage.razor.css`, anchored on the native `.twe-shell` root).
 - **Slice boundary:** chrome/shell lives **outside** SliceRoot (e.g. `…Components`); product
   pages and state live in product slice namespaces (`…Features.<Id>`). See skill `tw-slice-isolation`.
-- **Navigation registry:** `[Page("/route", Policy = …, Navigable = true, Description = "…",
-  NavGroup = "Admin", NavOrder = 140)]` lists a static-route page in the generated
-  `PageRegistry.All` (`PageRegistryEntry`: type, route template, URL, title, icon, policy,
-  description, menu group, menu order), sorted by `NavOrder`, and adds `INavigationDestination`.
-  `components/NavMenu.razor` has no page links of its own: it renders
-  `NavigationDestinations.ForAsync` (the registry filtered by each page's own `Policy`) and starts
-  a `FluentNavCategory` whenever `NavGroup` changes (`""` is the top level). `NavPlacement` is
-  `Top` (default) or `Bottom`. `Bottom` renders that group in a second `FluentNav`
-  (`twe-nav--pin`, `margin-top: auto`) only when a permitted page uses Bottom. External links
-  stay in the primary nav, after the top groups. `.twe-nav-menu` is the one scroll container;
-  each `FluentNav` is `flex: none` and `overflow: visible`, so the menu scrolls as one list.
+- **Navigation registry:** `[Page("/route", Policy = …, Navigable = true, Description = "…")]` lists a
+  static-route page in the generated `PageRegistry.All` (`PageRegistryEntry`: type, route template,
+  URL, title, icon, policy, description, `NavPlacements`, `RouteTemplates`) and adds
+  `INavigationDestination`. `Navigable = true` keeps one meaning: Ctrl-K, Ask's `navigate` and
+  `site_map`, WebMCP, and `NavigationDestinations.ForAsync` may open the page. A `Navigable` page
+  with no `[Nav]` is legal and sits in no menu.
+  Menu membership is declared separately with `[Nav(NavGroup.Admin, Order = 1)]` (multiple `[Nav]`
+  attributes allowed, at most one per group). The application owns `NavGroup`
+  (`features/application/navigation/nav-group.cs`), where each enum member carries
+  `[NavGroupIn(NavPlacement.Sidebar | SidebarBottom | Account | Footer, Title = …)]` (`Title = ""`
+  renders a flat group with no heading, as `NavGroup.Main` does; omitted `Title` defaults to the
+  member name).
+  Enum declaration order is group order within each placement; `Order` is group-local.
+  `PageRegistry.NavGroups` and `PageRegistry.ForPlacement(NavPlacement)` expose declared groups
+  with at least one page (empty groups render nothing and are not errors).
+  `components/NavMenu.razor` has no app-page links of its own: it renders
+  `NavigationDestinations.GroupsForAsync` for `NavPlacement.Sidebar` (top) and
+  `NavPlacement.SidebarBottom` (second pinned `FluentNav`, `twe-nav--pin`, `margin-top: auto`,
+  omitted when empty). External links stay in the primary nav after the top groups.
+  `features/profiles/components/Profile.razor` renders `NavigationDestinations.ForPlacementAsync`
+  for `NavPlacement.Account` (Profile, Settings, Agent links, Feedback in that order), using each
+  page's `NavIcon` and dispatching `RouteState.ChangeRoute`, above its hand-written actions
+  (Switch theme, Sign out, Sign-in); signed out, it shows only the hand-written actions.
+  `components/TimeWarpPage.razor`'s shell footer renders `NavigationDestinations.ForPlacementAsync`
+  for `NavPlacement.Footer` (starting with Feedback, which carries both `NavGroup.Account` and
+  `NavGroup.Footer`) as a `<nav aria-label="Footer">` row of `RouteLink` items that dispatch
+  `RouteState.ChangeRoute` (matching the account menu's action-based navigation form). When the
+  principal may open no footer pages, the link row is omitted and the render mode badge keeps its
+  left corner. Below 880px the links wrap inside the flex nav while `area=footer` grows from
+  `min-height: var(--twe-footer-height)` in `FluentLayout`'s grid, preventing horizontal overflow
+  and content overlap.
+  `.twe-nav-menu` is the one scroll container; each `FluentNav` is `flex: none` and
+  `overflow: visible`, so the menu scrolls as one list.
   The signed-in user card sits under the menu. A button under that card dispatches a state
   action that collapses the column to the icon rail and expands it again. The choice is a
   per-browser preference (`twe.shellNav`). A blocking head script sets `data-twe-nav` before
@@ -178,10 +200,11 @@ Concrete instance of the pattern in this repo:
   pixels so menu, logo mark, search, Ask, and profile fit 360px in one row. The rail rules are one
   set, selected by `--twe-nav-rail`. The breakpoint and the preference both set that variable; they
   do not copy the rules. 880 and 1279 stay in `tokens.css` because media queries cannot read the width
-  tokens. There is no category
-  gate; a category shows when one of its pages is permitted. The Ctrl-K palette, Ask's `navigate`
-  and `site_map` tools, and WebMCP read the same list, so a new menu page is one `[Page]` edit.
-  `Navigable = true` on a parameterized route (or a non-literal value) is **TWE009**.
+  tokens. There is no category gate; a category shows when one of its pages is permitted.
+  Build errors: `Navigable = true` on a parameterized route or non-literal value is **TWE009**;
+  `[Nav]` on a non-`Navigable` page is **TWE016**; `[Nav]` on a parameterized primary route is
+  **TWE017**; duplicate `Order` within one group is **TWE018**; duplicate group on one page is
+  **TWE019**; a group missing `[NavGroupIn]` or non-constant `Order` is **TWE020**.
 - **Multi-route (multi-tab) pages:** one `[Page]` takes the primary route first and alias routes
   after it — `[Page("/clients", "/clients/revenue", "/clients/me-close", Policy = …)]`. The
   generator emits one `[Route]` per path. The **primary** route owns `GetPageUrl`, `IStaticRoute`,

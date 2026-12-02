@@ -1,7 +1,11 @@
 #region Purpose
-// Browser proof for task 552: below 880px the app shell shows a menu button that opens NavMenu
-// in FluentUI v5's modal drawer and a 360px header that fits in one row with 44x44 touch targets,
-// while 1280px keeps the full desktop sidebar and header unchanged.
+// Browser proof for tasks 552, 556, and 557: below 880px the app shell shows a menu button that
+// opens NavMenu in FluentUI v5's modal drawer and a 360px header that fits in one row with 44x44
+// touch targets, while 1280px keeps the full desktop sidebar and header unchanged; in both
+// viewports NavMenu omits the Account-placement pages (Profile, Settings, Agent links, Feedback),
+// the Profile account menu renders those generated entries in declared Order above hand-written
+// actions, and the shell footer renders NavPlacement.Footer links (Feedback when signed in with
+// permission, omitted when signed out) with no horizontal scroll or content overlap.
 #endregion
 
 #region Design
@@ -12,30 +16,43 @@
 // and profile menu trigger — all inside 0..360 with >= 44x44 touch targets; verifies CommandPalette
 // opens from the search button; opens the FluentLayoutHamburger drawer and checks wrapper
 // aria-expanded (FluentUI v5.1.0 exposes aria-expanded on the outer wrapper div, not the inner
-// fluent-button), focus entry, NavMenu + ShellUserCard visibility, twe.shellNav untouched, Escape
+// fluent-button), focus entry, NavMenu + ShellUserCard visibility, absence of the four Account
+// pages (Profile, Settings, Agent links, Feedback) from the drawer, twe.shellNav untouched, Escape
 // close + focus return, backdrop tap close + focus return, and navigation close (/counter); opens
-// the profile menu and verifies Profile, Settings, Switch theme (and toggling dark mode), and Sign out.
-// Also verifies signed-out 360x800 keeps Sign-in and Switch theme reachable.
-// At 1280x800: verifies the 240px desktop sidebar, full horizontal lockup, Ctrl-K search field,
-// desktop ThemeToggle, and hidden mobile controls.
+// the profile menu and verifies generated Account entries in Order (Profile, Settings, Agent links,
+// plus Feedback when postgres is enabled) above Switch theme (and toggling dark mode) and Sign out.
+// Also verifies signed-out 360x800 shows only hand-written Switch theme and Sign-in in the account menu
+// and omits the footer link row while keeping the render mode badge in its left corner.
+// At 1280x800: verifies the 240px desktop sidebar (showing Home and omitting the four Account
+// pages), full horizontal lockup, Ctrl-K search field, desktop ThemeToggle, hidden mobile controls,
+// open account menu order (Profile, Settings, Agent links, plus Feedback when postgres is enabled,
+// above Sign out with Switch theme hidden), outside-click dismissal of the desktop account menu,
+// navigation via RouteState.ChangeRoute when clicking Agent links, and (task 557) the footer
+// NavPlacement.Footer link row (Feedback when signed in with postgres, omitted when signed out,
+// clicking Feedback navigates via RouteState.ChangeRoute, render mode badge keeps its place,
+// zero horizontal overflow and no overlap with page content at both 360px and 1280px).
 // Screenshots go to test output via PlaywrightScreenshot.PathFor.
 #endregion
 
 namespace NarrowShellPlaywright_;
 
-using System.Text.Json;
 using System.Text.RegularExpressions;
 using DesignSystemCatalogPlaywright_;
 using FeedbackAttachmentPlaywright_;
 using Microsoft.Extensions.Options;
 using TimeWarp.Architecture.Configuration;
+using static NarrowShellPlaywright_.NarrowShellLayoutMetrics;
 
 public partial class NarrowShell_Given_PhoneAndDesktop
 {
-  private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-
   [GeneratedRegex("/Counter$", RegexOptions.IgnoreCase)]
   private static partial Regex CounterRoute();
+
+  [GeneratedRegex("/AgentLinks$", RegexOptions.IgnoreCase)]
+  private static partial Regex AgentLinksRoute();
+
+  [GeneratedRegex("/Feedback$", RegexOptions.IgnoreCase)]
+  private static partial Regex FeedbackRoute();
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<NarrowShell_Given_PhoneAndDesktop>();
@@ -96,6 +113,29 @@ public partial class NarrowShell_Given_PhoneAndDesktop
       "() => { const h1 = document.querySelector('h1.twe-page__title'); if (!h1) return false; const r = h1.getBoundingClientRect(); return r.right <= 360 && h1.scrollWidth <= h1.clientWidth + 1; }");
     titleFits.ShouldBeTrue("360px page title should wrap inside the viewport without clipping");
 
+    // Tasks 557 / 558: 360px signed-in footer renders NavPlacement.Footer links without horizontal overflow or covering content.
+    FooterLayout phoneFooter = await MeasureFooterAsync(page);
+    Console.WriteLine($"[557 phone-360 signed-in footer] {phoneFooter}");
+    phoneFooter.DocumentScrollWidth.ShouldBeLessThanOrEqualTo(360, "360px page with footer links has horizontal overflow");
+    phoneFooter.FooterScrollWidth.ShouldBeLessThanOrEqualTo(phoneFooter.FooterClientWidth + 1, "360px footer should not scroll sideways");
+    phoneFooter.ContentBottom.ShouldBeLessThanOrEqualTo(phoneFooter.FooterTop + 1, "360px footer must not cover page content");
+    phoneFooter.ModeWidth.ShouldBeGreaterThan(0, "render mode badge should remain visible");
+    phoneFooter.HasNav.ShouldBeTrue("signed-in principal should see footer nav");
+    phoneFooter.NavFlexWrap.ShouldBe("wrap", "footer links should wrap cleanly on narrow screens");
+#if postgres
+    phoneFooter.Links.Select(static l => l.Text).ShouldBe(["Feedback", "Site map"]);
+    phoneFooter.Links.Select(static l => l.Href).ShouldBe(["/Feedback", "/SiteMap"]);
+#else
+    phoneFooter.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
+    phoneFooter.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
+#endif
+    phoneFooter.Links.ShouldAllBe(static l => l.Left >= 0 && l.Right <= 360, "footer links must stay inside 360px");
+
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("footer-360-signed-in.png")
+    });
+
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
       Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("time-warp-page.png")
@@ -128,9 +168,14 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     (await IsFocusInsideDrawerAsync(page)).ShouldBeTrue("focus should move into the drawer on open");
     (await page.EvaluateAsync<string?>("() => localStorage.getItem('twe.shellNav')")).ShouldBeNull("drawer must not touch twe.shellNav");
 
-    // Drawer shows the same NavMenu destinations (including Demos -> Counter) and the signed-in user card.
+    // Drawer shows the same NavMenu destinations (including Demos -> Counter) and the signed-in user card,
+    // and omits the four Account pages (Profile, Settings, Agent links, Feedback).
     ILocator drawer = page.Locator("fluent-drawer[hamburger]");
     await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Home", Exact = true })).ToBeVisibleAsync();
+    await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Profile", Exact = true })).ToHaveCountAsync(0);
+    await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true })).ToHaveCountAsync(0);
+    await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Agent links", Exact = true })).ToHaveCountAsync(0);
+    await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Feedback", Exact = true })).ToHaveCountAsync(0);
     await Assertions.Expect(drawer.Locator("[data-qa=ShellUserCard]")).ToBeVisibleAsync();
     // Expand Demos category if collapsed so Counter is visible, or use a top-level signed-in page.
     ILocator demosCategory = drawer.GetByRole(AriaRole.Button, new() { Name = "Demos", Exact = true });
@@ -188,14 +233,26 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     await WaitDrawerStateAsync(page, open: false);
     await Assertions.Expect(page.Locator("[data-qa=NavMenuButton]")).ToHaveAttributeAsync("aria-expanded", "false");
 
-    // Open the profile menu at 360px: Profile, Settings, Switch theme, Sign out are visible.
+    // Open the profile menu at 360px: generated Account pages (Profile, Settings, Agent links, Feedback)
+    // appear in that order above Switch theme and Sign out.
     ILocator profileTrigger = page.Locator("[data-qa=ProfileMenuTrigger]");
     await profileTrigger.ClickAsync();
     ILocator profileMenuList = page.Locator(".twe-profile fluent-menu-list");
     await Assertions.Expect(profileMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Profile", Exact = true })).ToBeVisibleAsync();
     await Assertions.Expect(profileMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Settings", Exact = true })).ToBeVisibleAsync();
+    await Assertions.Expect(profileMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Agent links", Exact = true })).ToBeVisibleAsync();
+#if postgres
+    await Assertions.Expect(profileMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Feedback", Exact = true })).ToBeVisibleAsync();
+#endif
     await Assertions.Expect(profileMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Switch theme", Exact = true })).ToBeVisibleAsync();
     await Assertions.Expect(profileMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Sign out", Exact = true })).ToBeVisibleAsync();
+
+    string[] visiblePhoneItems = await VisibleMenuItemLabelsAsync(profileMenuList);
+#if postgres
+    visiblePhoneItems.ShouldBe(["Profile", "Settings", "Agent links", "Feedback", "Switch theme", "Sign out"]);
+#else
+    visiblePhoneItems.ShouldBe(["Profile", "Settings", "Agent links", "Switch theme", "Sign out"]);
+#endif
 
     double menuRight = await profileMenuList.EvaluateAsync<double>("el => el.getBoundingClientRect().right");
     double menuLeft = await profileMenuList.EvaluateAsync<double>("el => el.getBoundingClientRect().left");
@@ -214,17 +271,34 @@ public partial class NarrowShell_Given_PhoneAndDesktop
       null,
       new PageWaitForFunctionOptions { Timeout = 15_000 });
 
-    // Signed-out 360px context keeps Sign-in and Switch theme reachable.
+    // Signed-out 360px context keeps only hand-written Switch theme and Sign-in in the account menu,
+    // and shows only the public Site map footer link while keeping the render mode badge in its place.
     await using IBrowserContext signedOut = await NewContextAsync(browser, 360, 800);
     IPage signedOutPage = await signedOut.NewPageAsync();
     await GotoAsync(signedOutPage, "/");
     await WaitInteractiveAsync(signedOutPage);
     await WaitMobileLayoutReadyAsync(signedOutPage);
-    (await signedOutPage.EvaluateAsync<int>("() => document.documentElement.scrollWidth")).ShouldBeLessThanOrEqualTo(360);
+    FooterLayout signedOutPhoneFooter = await MeasureFooterAsync(signedOutPage);
+    Console.WriteLine($"[557 phone-360 signed-out footer] {signedOutPhoneFooter}");
+    signedOutPhoneFooter.DocumentScrollWidth.ShouldBeLessThanOrEqualTo(360);
+    signedOutPhoneFooter.FooterScrollWidth.ShouldBeLessThanOrEqualTo(signedOutPhoneFooter.FooterClientWidth + 1);
+    signedOutPhoneFooter.ContentBottom.ShouldBeLessThanOrEqualTo(signedOutPhoneFooter.FooterTop + 1);
+    signedOutPhoneFooter.HasNav.ShouldBeTrue("signed-out principal should see public footer nav");
+    signedOutPhoneFooter.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
+    signedOutPhoneFooter.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
+    signedOutPhoneFooter.ModeWidth.ShouldBeGreaterThan(0, "render mode badge keeps its place when signed out");
+    Math.Abs(signedOutPhoneFooter.ModeLeft - phoneFooter.ModeLeft).ShouldBeLessThanOrEqualTo(2, "render mode badge keeps its horizontal position");
+
+    await signedOutPage.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("footer-360-signed-out.png")
+    });
+
     await signedOutPage.Locator("[data-qa=ProfileMenuTrigger]").ClickAsync();
     ILocator signedOutMenu = signedOutPage.Locator(".twe-profile fluent-menu-list");
     await Assertions.Expect(signedOutMenu.GetByRole(AriaRole.Menuitem, new() { Name = "Sign-in", Exact = true })).ToBeVisibleAsync();
     await Assertions.Expect(signedOutMenu.GetByRole(AriaRole.Menuitem, new() { Name = "Switch theme", Exact = true })).ToBeVisibleAsync();
+    (await VisibleMenuItemLabelsAsync(signedOutMenu)).ShouldBe(["Switch theme", "Sign-in"]);
 
     _ = graph;
   }
@@ -253,17 +327,104 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     string logoSrc = await page.EvaluateAsync<string>("() => document.querySelector('[data-qa=BrandLogo]').currentSrc");
     logoSrc.ShouldContain("timewarp-horizontal.svg", Case.Insensitive, "desktop should render the horizontal lockup");
 
-    // Profile menu at 1280px keeps desktop theme toggle out of the menu.
-    await page.Locator("[data-qa=ProfileMenuTrigger]").ClickAsync();
-    ILocator desktopMenuList = page.Locator(".twe-profile fluent-menu-list");
-    await Assertions.Expect(desktopMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Profile", Exact = true })).ToBeVisibleAsync();
-    await Assertions.Expect(page.Locator("[data-qa=ProfileThemeToggle]")).ToBeHiddenAsync();
-    await page.Locator("h1").ClickAsync();
-    await Assertions.Expect(desktopMenuList).ToBeHiddenAsync();
+    // Sidebar lists Home + sidebar categories and omits the four Account pages.
+    ILocator sidebar = page.Locator(".fluent-layout-item[area=nav]");
+    await Assertions.Expect(sidebar.GetByRole(AriaRole.Link, new() { Name = "Home", Exact = true })).ToBeVisibleAsync();
+    await Assertions.Expect(sidebar.GetByRole(AriaRole.Link, new() { Name = "Profile", Exact = true })).ToHaveCountAsync(0);
+    await Assertions.Expect(sidebar.GetByRole(AriaRole.Link, new() { Name = "Settings", Exact = true })).ToHaveCountAsync(0);
+    await Assertions.Expect(sidebar.GetByRole(AriaRole.Link, new() { Name = "Agent links", Exact = true })).ToHaveCountAsync(0);
+    await Assertions.Expect(sidebar.GetByRole(AriaRole.Link, new() { Name = "Feedback", Exact = true })).ToHaveCountAsync(0);
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
       Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("home-1280.png")
+    });
+
+    // Profile menu at 1280px lists the generated Account pages in order above Sign out and hides Switch theme.
+    await WaitProfileLoadedAsync(page);
+
+    // Tasks 557 / 558: 1280px signed-in footer renders NavPlacement.Footer links and keeps render mode badge on the left.
+    FooterLayout desktopFooter = await MeasureFooterAsync(page);
+    Console.WriteLine($"[557 desktop-1280 signed-in footer] {desktopFooter}");
+    desktopFooter.FooterScrollWidth.ShouldBeLessThanOrEqualTo(desktopFooter.FooterClientWidth + 1);
+    desktopFooter.ContentBottom.ShouldBeLessThanOrEqualTo(desktopFooter.FooterTop + 1);
+    desktopFooter.ModeWidth.ShouldBeGreaterThan(0);
+    desktopFooter.HasNav.ShouldBeTrue("signed-in principal should see footer nav");
+#if postgres
+    desktopFooter.Links.Select(static l => l.Text).ShouldBe(["Feedback", "Site map"]);
+    desktopFooter.Links.Select(static l => l.Href).ShouldBe(["/Feedback", "/SiteMap"]);
+#else
+    desktopFooter.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
+    desktopFooter.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
+#endif
+
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("footer-1280-signed-in.png")
+    });
+
+    await page.Locator("[data-qa=ProfileMenuTrigger]").ClickAsync();
+    ILocator desktopMenuList = page.Locator(".twe-profile fluent-menu-list");
+    await Assertions.Expect(desktopMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Profile", Exact = true })).ToBeVisibleAsync();
+    await Assertions.Expect(desktopMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Settings", Exact = true })).ToBeVisibleAsync();
+    await Assertions.Expect(desktopMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Agent links", Exact = true })).ToBeVisibleAsync();
+#if postgres
+    await Assertions.Expect(desktopMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Feedback", Exact = true })).ToBeVisibleAsync();
+#endif
+    await Assertions.Expect(page.Locator("[data-qa=ProfileThemeToggle]")).ToBeHiddenAsync();
+    string[] visibleDesktopItems = await VisibleMenuItemLabelsAsync(desktopMenuList);
+#if postgres
+    visibleDesktopItems.ShouldBe(["Profile", "Settings", "Agent links", "Feedback", "Sign out"]);
+#else
+    visibleDesktopItems.ShouldBe(["Profile", "Settings", "Agent links", "Sign out"]);
+#endif
+
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("home-1280-account-menu.png")
+    });
+
+    // Outside click dismisses the desktop account menu.
+    await page.Locator("h1").ClickAsync();
+    await Assertions.Expect(desktopMenuList).ToBeHiddenAsync();
+
+    // Reopen and click a generated Account menu entry; navigates via RouteState.ChangeRoute.
+    await page.Locator("[data-qa=ProfileMenuTrigger]").ClickAsync();
+    await Assertions.Expect(desktopMenuList).ToBeVisibleAsync();
+    await desktopMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Agent links", Exact = true }).ClickAsync();
+    await Assertions.Expect(page).ToHaveURLAsync(AgentLinksRoute());
+    await WaitInteractiveAsync(page);
+
+#if postgres
+    // Task 557: Clicking a footer RouteLink navigates via RouteState.ChangeRoute.
+    ILocator footerFeedbackLink = page.Locator("[data-qa=FooterNav]").GetByRole(AriaRole.Link, new() { Name = "Feedback", Exact = true });
+    await Assertions.Expect(footerFeedbackLink).ToBeVisibleAsync();
+    await footerFeedbackLink.ClickAsync();
+    await Assertions.Expect(page).ToHaveURLAsync(FeedbackRoute());
+    await WaitInteractiveAsync(page);
+    await WaitProfileLoadedAsync(page);
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("feedback-1280.png")
+    });
+
+#endif
+    // Tasks 557 / 558: Signed-out 1280px shows only public footer links (Site map) while keeping the render mode badge in its place.
+    await using IBrowserContext desktopSignedOut = await NewContextAsync(browser, 1280, 800);
+    IPage desktopSignedOutPage = await desktopSignedOut.NewPageAsync();
+    await GotoAsync(desktopSignedOutPage, "/");
+    await WaitInteractiveAsync(desktopSignedOutPage);
+    FooterLayout signedOutDesktopFooter = await MeasureFooterAsync(desktopSignedOutPage);
+    Console.WriteLine($"[557 desktop-1280 signed-out footer] {signedOutDesktopFooter}");
+    signedOutDesktopFooter.HasNav.ShouldBeTrue("signed-out desktop principal should see public footer nav");
+    signedOutDesktopFooter.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
+    signedOutDesktopFooter.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
+    signedOutDesktopFooter.ModeWidth.ShouldBeGreaterThan(0);
+    Math.Abs(signedOutDesktopFooter.ModeLeft - desktopFooter.ModeLeft).ShouldBeLessThanOrEqualTo(2, "render mode badge keeps its horizontal position");
+
+    await desktopSignedOutPage.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("footer-1280-signed-out.png")
     });
 
     _ = graph;
@@ -291,185 +452,4 @@ public partial class NarrowShell_Given_PhoneAndDesktop
       new Uri(new Uri(InProcTestPorts.WebHostUrl), path).ToString(),
       new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = 120_000 }
     );
-
-  private static Task WaitInteractiveAsync(IPage page) =>
-    page.WaitForFunctionAsync
-    (
-      "() => { const e = document.querySelector('[data-qa=RenderMode]'); return e && e.dataset.mode !== 'Static'; }",
-      null,
-      new PageWaitForFunctionOptions { Timeout = 120_000 }
-    );
-
-  private static Task WaitMobileLayoutReadyAsync(IPage page) =>
-    page.WaitForFunctionAsync
-    (
-      "() => { const layout = document.querySelector('.fluent-layout'); const menu = document.querySelector('[data-qa=NavMenuButton]'); return layout && layout.hasAttribute('mobile') && menu && getComputedStyle(menu).display !== 'none'; }",
-      null,
-      new PageWaitForFunctionOptions { Timeout = 30_000 }
-    );
-
-  private static Task WaitProfileLoadedAsync(IPage page) =>
-    page.WaitForFunctionAsync
-    (
-      "() => { const name = document.querySelector('.profile-persona__name'); const img = document.querySelector('[data-qa=ProfileMenuTrigger] fluent-avatar img'); return Boolean(name && name.textContent && name.textContent.trim().length > 0 && (!img || (img.complete && img.naturalWidth > 0))); }",
-      null,
-      new PageWaitForFunctionOptions { Timeout = 30_000 }
-    );
-
-  private static Task WaitDrawerStateAsync(IPage page, bool open) =>
-    page.WaitForFunctionAsync
-    (
-      open
-        ? "() => { const d = document.querySelector('fluent-drawer[hamburger]'); return d && d.shadowRoot && d.shadowRoot.querySelector('dialog[open]') !== null; }"
-        : "() => { const d = document.querySelector('fluent-drawer[hamburger]'); return !d || !d.shadowRoot || d.shadowRoot.querySelector('dialog[open]') === null; }",
-      null,
-      new PageWaitForFunctionOptions { Timeout = 15_000 }
-    );
-
-  private static Task<bool> IsFocusInsideDrawerAsync(IPage page) =>
-    page.EvaluateAsync<bool>(
-      "() => { const d = document.querySelector('fluent-drawer[hamburger]'); const a = document.activeElement; return Boolean(d && a && (a === d || d.contains(a))); }");
-
-  private static Task<bool> IsFocusOnHamburgerAsync(IPage page) =>
-    page.EvaluateAsync<bool>(
-      "() => { const h = document.querySelector('[data-qa=NavMenuButton]'); const a = document.activeElement; return Boolean(h && a && (a === h || h.contains(a))); }");
-
-  private static async Task<HeaderLayout> MeasurePhoneHeaderAsync(IPage page)
-  {
-    JsonElement raw = await page.EvaluateAsync<JsonElement>(
-      """
-      () => {
-        const isVisible = el => {
-          if (!el) return false;
-          const style = getComputedStyle(el);
-          if (style.display === 'none' || style.visibility === 'hidden') return false;
-          const r = el.getBoundingClientRect();
-          return r.width > 0 && r.height > 0;
-        };
-        const box = el => {
-          if (!el) return { left: -1, right: -1, top: -1, bottom: -1, width: 0, height: 0 };
-          const r = el.getBoundingClientRect();
-          return {
-            left: Math.round(r.left),
-            right: Math.round(r.right),
-            top: Math.round(r.top),
-            bottom: Math.round(r.bottom),
-            width: Math.round(r.width),
-            height: Math.round(r.height),
-          };
-        };
-        const appBar = document.querySelector('.twe-appbar');
-        const menu = document.querySelector('[data-qa=NavMenuButton] fluent-button') || document.querySelector('[data-qa=NavMenuButton]');
-        const logo = document.querySelector('[data-qa=BrandLogo]');
-        const searchField = document.querySelector('.twe-appbar__search-field');
-        const searchButton = document.querySelector('[data-qa=SearchButton]');
-        const ask = document.querySelector('[data-qa=AskAiButton]');
-        const desktopTheme = document.querySelector('[data-qa=ThemeToggle]');
-        const profile = document.querySelector('[data-qa=ProfileMenuTrigger]');
-        const appBarBox = box(appBar);
-        const menuBox = box(menu);
-        const logoBox = box(logo);
-        const searchButtonBox = box(searchButton);
-        const askBox = box(ask);
-        const profileBox = box(profile);
-        return {
-          scrollWidth: document.documentElement.scrollWidth,
-          appBarTop: appBarBox.top,
-          appBarBottom: appBarBox.bottom,
-          menuVisible: isVisible(menu),
-          menuLeft: menuBox.left,
-          menuRight: menuBox.right,
-          menuTop: menuBox.top,
-          menuWidth: menuBox.width,
-          menuHeight: menuBox.height,
-          logoVisible: isVisible(logo),
-          logoCurrentSrc: logo ? (logo.currentSrc || logo.getAttribute('src') || '') : '',
-          logoWidth: logoBox.width,
-          logoRight: logoBox.right,
-          searchFieldVisible: isVisible(searchField),
-          searchButtonVisible: isVisible(searchButton),
-          searchButtonWidth: searchButtonBox.width,
-          searchButtonHeight: searchButtonBox.height,
-          searchButtonRight: searchButtonBox.right,
-          askVisible: isVisible(ask),
-          askWidth: askBox.width,
-          askHeight: askBox.height,
-          askRight: askBox.right,
-          desktopThemeVisible: isVisible(desktopTheme),
-          profileVisible: isVisible(profile),
-          profileWidth: profileBox.width,
-          profileHeight: profileBox.height,
-          profileRight: profileBox.right,
-          profileBottom: profileBox.bottom,
-          visibleHeaderText: appBar ? appBar.innerText : '',
-        };
-      }
-      """);
-    HeaderLayout? layout = raw.Deserialize<HeaderLayout>(JsonOptions);
-    layout.ShouldNotBeNull();
-    return layout;
-  }
-
-  private static async Task<DrawerHeaderMetrics> MeasureDrawerHeaderAsync(IPage page)
-  {
-    JsonElement raw = await page.EvaluateAsync<JsonElement>(
-      """
-      () => {
-        const d = document.querySelector('fluent-drawer[hamburger]');
-        const dialog = d?.shadowRoot?.querySelector('dialog');
-        const body = d?.querySelector('fluent-drawer-body');
-        const title = body?.querySelector('span[slot=title]');
-        const closeBtn = body?.querySelector('fluent-button[slot=close]');
-        const homeIcon = d?.querySelector('.fluent-navitem svg');
-        return {
-          dialogScrollLeft: dialog ? Math.round(dialog.scrollLeft) : -1,
-          dialogRight: dialog ? Math.round(dialog.getBoundingClientRect().right) : -1,
-          titleLeft: title ? Math.round(title.getBoundingClientRect().left) : -1,
-          homeIconLeft: homeIcon ? Math.round(homeIcon.getBoundingClientRect().left) : -1,
-          closeRight: closeBtn ? Math.round(closeBtn.getBoundingClientRect().right) : -1,
-        };
-      }
-      """);
-    DrawerHeaderMetrics? metrics = raw.Deserialize<DrawerHeaderMetrics>(JsonOptions);
-    metrics.ShouldNotBeNull();
-    return metrics;
-  }
-
-  private sealed record DrawerHeaderMetrics(
-    int DialogScrollLeft,
-    int DialogRight,
-    int TitleLeft,
-    int HomeIconLeft,
-    int CloseRight);
-
-  private sealed record HeaderLayout(
-    int ScrollWidth,
-    int AppBarTop,
-    int AppBarBottom,
-    bool MenuVisible,
-    int MenuLeft,
-    int MenuRight,
-    int MenuTop,
-    int MenuWidth,
-    int MenuHeight,
-    bool LogoVisible,
-    string LogoCurrentSrc,
-    int LogoWidth,
-    int LogoRight,
-    bool SearchFieldVisible,
-    bool SearchButtonVisible,
-    int SearchButtonWidth,
-    int SearchButtonHeight,
-    int SearchButtonRight,
-    bool AskVisible,
-    int AskWidth,
-    int AskHeight,
-    int AskRight,
-    bool DesktopThemeVisible,
-    bool ProfileVisible,
-    int ProfileWidth,
-    int ProfileHeight,
-    int ProfileRight,
-    int ProfileBottom,
-    string VisibleHeaderText);
 }

@@ -25,11 +25,19 @@ public class PageSourceGenerator_Cache_Tests
       {
         CSharpSyntaxTree.ParseText("""
           namespace Test.Pages;
+          using TimeWarp.Architecture.Attributes;
+          public enum NavGroup
+          {
+            [NavGroupIn(NavPlacement.Sidebar, Title = "")] Main,
+            [NavGroupIn(NavPlacement.Sidebar)] Demos,
+          }
           [Page("/Counter", Navigable = true)]
+          [Nav(NavGroup.Demos, Order = 1)]
           public partial class CounterPage { }
           [Page("/todoitems/{TodoItemId:Guid}", Navigable = true)]
           public partial class TodoItemPage { }
           [Page("/clients", "/clients/revenue", "/clients/{ClientId}/revenue", Navigable = true)]
+          [Nav(NavGroup.Main, Order = 1)]
           public partial class ClientsPage { }
           [Page("/a", "/A")]
           public partial class DuplicatePage { }
@@ -37,7 +45,7 @@ public class PageSourceGenerator_Cache_Tests
           public partial class TabsPage { }
           """),
       },
-      new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
+      DefaultReferences,
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
     GeneratorDriver driver = CSharpGeneratorDriver.Create(
