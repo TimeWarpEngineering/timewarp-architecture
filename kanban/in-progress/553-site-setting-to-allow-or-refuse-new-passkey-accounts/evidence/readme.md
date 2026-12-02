@@ -1,2 +1,5 @@
+- evidence/login-page.png route /Login principal anonymous look at Sign in with a passkey and Create account while new passkey accounts are allowed
+- evidence/sign-in-choices.png route /Login principal anonymous look at Sign in with a passkey and Create account on the sign-in choices
+- evidence/authentication-page.png route /Admin/Authentication principal administrator look at the Passkey accounts section and the checked Allow new passkey accounts checkbox outside the Microsoft 365 section
 - evidence/login.png route /Login principal anonymous look at Sign in with a passkey and Create account while new passkey accounts are allowed
 - evidence/admin-authentication.png route /Admin/Authentication principal Member look at the Passkey accounts section and the checked Allow new passkey accounts checkbox

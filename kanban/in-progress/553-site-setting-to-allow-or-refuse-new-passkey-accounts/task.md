@@ -88,13 +88,16 @@ Jaribu and Shouldly, integration over the real handlers and store (no mocks of f
 
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
 - Implement oracle: implemented in the claim worktree (2026-12-02). Evidence used an isolated AppHost at http://localhost:19080, signed in as the first passkey account (chrome chip Member, Admin navigation visible). The AppHost was stopped after the screenshots.
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T03:34:29Z
+- Evidence pass: captured `evidence/login-page.png`, `evidence/sign-in-choices.png`, and `evidence/authentication-page.png` with playwright-cli against this worktree's web-server (http://localhost:43615). Anonymous `/Login` shows Create account. The first passkey account (chip Member, Administrator role, Admin navigation) sees the checked Allow new passkey accounts checkbox in its own section. The isolated AppHost was stopped after the shots.
 
 ## Results
 
 `AllowNewPasskeyAccounts` lives on the site-settings row, default true, with a postgres column default of true. There is no configuration key. `dev entra reseed` still calls `ReplacePolicy` and does not write this flag. `/Admin/Authentication` shows "Allow new passkey accounts" in its own Passkey accounts section. When the flag is off, `StartPasskeyRegistration` with `ForCurrentAccount = false` and `CompletePasskeyRegistration` return 403 "Registration closed" (`https://timewarp.software/problems/passkey-registration-closed`). A missing settings row still allows registration. `ForCurrentAccount`, passkey sign-in, and add-existing are unchanged. The unlisted-Passkey gate still returns sign-in-method-disabled and runs first. `GET api/identity/sign-in-methods` includes `allowNewPasskeyAccounts`, and the login page hides Create account when it is false. Omitted update JSON stays open because the command property initializes to true. Turning the switch off needs a signed-in administrator, so it cannot lock the site out. Package version and platform pins are `2.0.0-beta.35`.
 
-- [login.png](evidence/login.png)
-- [admin-authentication.png](evidence/admin-authentication.png)
+- [evidence/login-page.png](evidence/login-page.png) route `/Login` — anonymous sign-in card with Sign in with a passkey and Create account
+- [evidence/sign-in-choices.png](evidence/sign-in-choices.png) route `/Login` — the sign-in choices component with those same actions
+- [evidence/authentication-page.png](evidence/authentication-page.png) route `/Admin/Authentication` — Passkey accounts section and the checked Allow new passkey accounts checkbox, outside Microsoft 365
 - [evidence/readme.md](evidence/readme.md)
 
 ### How to validate
