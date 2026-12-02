@@ -1,0 +1,65 @@
+/* SiteMapPage — isolated CSS with role, neutral, type, and spacing tokens only (skills/tw-blazor-css-strategy). */
+.twe-sitemap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--twe-space-6);
+}
+
+.twe-sitemap__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.twe-sitemap__item {
+  padding: var(--twe-space-3) 0;
+  border-bottom: 1px solid var(--twe-rule);
+}
+
+.twe-sitemap__item:first-child {
+  padding-top: 0;
+}
+
+.twe-sitemap__item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.twe-sitemap__header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--twe-space-1) var(--twe-space-3);
+}
+
+/* Anchored ::deep reaches RouteLink's child anchor (Wall A). */
+.twe-sitemap__header ::deep .twe-sitemap__link {
+  color: var(--twe-link);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 2px;
+}
+
+.twe-sitemap__header ::deep .twe-sitemap__link:hover {
+  color: var(--twe-link-hover);
+  text-decoration: underline;
+}
+
+.twe-sitemap__header ::deep .twe-sitemap__link:focus-visible {
+  outline: 2px solid var(--twe-focus-ring);
+  outline-offset: 2px;
+}
+
+.twe-sitemap__route {
+  font-family: var(--twe-font-mono);
+  font-size: var(--twe-text-helper);
+  color: var(--twe-muted);
+  overflow-wrap: anywhere;
+}
+
+.twe-sitemap__description {
+  margin: var(--twe-space-1) 0 0;
+  color: var(--twe-ink-2);
+  font-size: var(--twe-text-body);
+  line-height: 1.55;
+}

@@ -92,10 +92,15 @@ public partial class Destinations_Should_
     string[] footerDestinations = [.. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Footer)).Select(static page => page.Url)];
     bool canFileFeedback = signedIn && permissions!.Contains(PermissionIds.FeedbackFileSelf, StringComparer.Ordinal);
 #if postgres
-    footerDestinations.ShouldBe(canFileFeedback ? ["/Feedback"] : [], because);
+    footerDestinations.ShouldBe(canFileFeedback ? ["/Feedback", "/SiteMap"] : ["/SiteMap"], because);
 #else
-    footerDestinations.ShouldBeEmpty(because);
+    footerDestinations.ShouldBe(["/SiteMap"], because);
 #endif
+
+    // SiteMapPage groups the exact same NavigationDestinations.ForAsync entries.
+    IReadOnlyList<SiteMapGroup> siteMapGroups = await SiteMapGroups.ForAsync(user, authorization);
+    siteMapGroups.SelectMany(static group => group.Pages).Select(static page => page.Url)
+      .ShouldBe(destinations, because);
 
     IReadOnlyList<CommandPaletteRow> rows = await CommandPaletteRoster.BuildAsync(user, authorization, PageRegistry.All, catalog.Entries, "/");
     string[] palette = [.. rows.Where(static row => row.Kind == CommandPaletteRowKind.Page).Select(static row => row.Target)];
