@@ -60,6 +60,7 @@ Done when those artifacts are on the task branch, the gates have been recorded, 
 - Review oracle round 1: Claude Code (claude-opus-5-5), effort 3, roster general, session id not exposed in print mode, turn cap 200 — 2026-12-02. 4 open (2 suggestion, 2 nit), 0 bugs; fix pass requested for M1–M4.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 788d00d1-2219-4eb1-8662-9285a69d4e8d, max-turns 200, artifacts general.md, merged.md — 2026-12-02T15:21:05Z
 - Fix pass (implement-fix-2): M1–M4. SDK text is read from `SdkVersion`, `SdkFeatureBand` (derived), and `SdkInstallCommand`. Skill step 1 names the template pin before any `global.json` exists and the generated app's file after step 4. Sandbox ids are `sdk-probe` and `brand-product-name`, and the Design region states what each proves. `ArchitectureStartRepo` is the shared root walk. CA1305 and CA1307 on the first build were fixed in that same code. `ganda repo audit --fix` landed task 562's kitchen so `kanban-landed` matches origin-home. — 2026-12-02
+- Review oracle round 2: Claude Code (claude-opus-5-5), effort 2, roster general, session id not exposed in print mode, turn cap 120 — 2026-12-02. M1–M4 verified fixed, 0 new findings; disposition clean.
 
 ## Results
 
@@ -81,7 +82,12 @@ Expect: every scenario id on `ArchitectureStartUseCases.Maps` is reached. `sdk-p
 ### Review
 
 - Round 1 (effort 3, roster general): 0 bug, 2 suggestion, 2 nit. Fix pass implemented M1–M4.
-  Ledger: `review/round-1/merged.md`. Framework: `review/review-framework.md`. Round 2 is the host's next node.
+- Round 2 (effort 2, roster general): re-verified M1–M4 on the fix delta `ae13bb464` and the
+  recorded post-fix gates; all four fixed, no new findings. No gate or targeted command was run
+  by review.
+- Final counts: bug 0; suggestion 2 fixed; nit 2 fixed; 0 open, 0 wontfix.
+- **Disposition: clean** (2 rounds). Paths: `review/review-framework.md`,
+  `review/round-2/merged.md` (last ledger), `review/disposition.md`.
 
 ## Learnings
 
@@ -95,8 +101,8 @@ Expect: every scenario id on `ArchitectureStartUseCases.Maps` is reached. `sdk-p
 
 ## Review
 
-- Round 1: fix pass implemented M1, M2, M3, M4. Round 2 has not run.
-
+- Round 1: fix pass implemented M1, M2, M3, M4.
+- Round 2: Done
 ## Notes
 
 - Companion tasks across sibling repositories:
