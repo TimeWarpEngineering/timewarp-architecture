@@ -1,11 +1,13 @@
 <Project>
-  <!-- CS1591 (task 177): missing XML comment on publicly visible members.
-       Packable projects keep CS1591 as a warning (TreatWarningsAsErrors → fail).
-       Everyone else adds 1591 to NoWarn. Must live here: root Directory.Build.props runs
-       before child props/csproj set IsPackable=true. Both modes are documented next to
-       the NoWarn list in Directory.Build.props. -->
+  <!-- CS1591: missing XML comment on a publicly visible member.
+       Silenced on every project (task 562-001). A comment is allowed only inside a file's
+       Purpose, Design, or Open Questions region, so a missing /// is not a build failure
+       on a packable project or anywhere else. GenerateDocumentationFile stays on so
+       IDE0005 runs during build (Roslyn #41640). This group stays in Directory.Build.targets
+       because root Directory.Build.props runs before child props and csproj files set
+       IsPackable. Task 177 kept CS1591 when IsPackable was true. -->
   <PropertyGroup Label="PackableXmlDocs">
-    <NoWarn Condition="'$(IsPackable)' != 'true'">$(NoWarn);1591</NoWarn>
+    <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
 
   <!--
