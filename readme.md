@@ -36,8 +36,8 @@ nuget.org). The agent walkthrough is
 
 Prerequisites:
 
-- .NET SDK from `global.json` (11.0, `rollForward` `latestFeature`). A missing SDK:
-  `dotnetup sdk install` with the `version` in `global.json`.
+- .NET SDK `11.0.100` (`global.json`, `rollForward` `latestFeature`). Any installed `11.0.` SDK
+  satisfies that pin. A missing SDK: `dotnetup sdk install 11.0.100`.
 - `git init` and an initial commit before `dev`. The dev CLI finds the repo with `Git.FindRoot()`.
 - Aspire CLI matching `<AspireVersion>` in `Directory.Packages.props`, then `aspire setup`.
 - Docker or Podman when the app runs containers.

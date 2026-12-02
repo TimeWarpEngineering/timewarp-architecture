@@ -2,6 +2,11 @@
 // Locks the bootstrap skill and the root readme to the install facts the use case model names.
 #endregion
 
+#region Design
+// SDK pin, feature band, and install command are read from ArchitectureStartUseCases, so a
+// global.json bump that updates SdkVersion fails here until the skill and the readme match.
+#endregion
+
 namespace ArchitectureStartDocuments_;
 
 public class Skill_Given_
@@ -11,13 +16,14 @@ public class Skill_Given_
 
   public static async Task Text_Should_StateTheBootstrapFlow()
   {
-    string skill = await File.ReadAllTextAsync(Path.Combine(RepoRoot(), "skills", "tw-architecture-start", "SKILL.md"));
+    string skill = await File.ReadAllTextAsync(Path.Combine(ArchitectureStartRepo.RepoRoot(), "skills", "tw-architecture-start", "SKILL.md"));
     string[] phrases =
     [
       "https://timewarp.software/architecture/start/",
       "global.json",
-      "11.0.100",
-      "dotnetup sdk install",
+      ArchitectureStartUseCases.SdkVersion,
+      $"`{ArchitectureStartUseCases.SdkFeatureBand}`",
+      ArchitectureStartUseCases.SdkInstallCommand,
       "git init",
       "Git.FindRoot()",
       "AspireVersion",
@@ -53,18 +59,6 @@ public class Skill_Given_
       skill.ShouldContain(phrase);
     }
   }
-
-  private static string RepoRoot()
-  {
-    string? root = AppContext.BaseDirectory;
-    while (root is not null && !File.Exists(Path.Combine(root, "timewarp-architecture.slnx")))
-    {
-      root = Path.GetDirectoryName(root);
-    }
-
-    root.ShouldNotBeNull();
-    return root;
-  }
 }
 
 public class Readme_Given_
@@ -74,12 +68,17 @@ public class Readme_Given_
 
   public static async Task InstallSection_Should_NameThePrereleaseTemplate()
   {
-    string readme = await File.ReadAllTextAsync(Path.Combine(RepoRoot(), "readme.md"));
-    readme.ShouldContain("badge/dotnet-11.0-blue");
+    string readme = await File.ReadAllTextAsync(Path.Combine(ArchitectureStartRepo.RepoRoot(), "readme.md"));
+    string band = ArchitectureStartUseCases.SdkFeatureBand.TrimEnd('.');
+    readme.ShouldContain($"badge/dotnet-{band}-blue");
     readme.ShouldNotContain("badge/dotnet-10.0-blue");
     readme.ShouldNotContain("dotnet new --install");
     string[] phrases =
     [
+      ArchitectureStartUseCases.SdkVersion,
+      $"`{ArchitectureStartUseCases.SdkFeatureBand}`",
+      ArchitectureStartUseCases.SdkInstallCommand,
+      "global.json",
       "dotnet new install TimeWarp.Architecture --prerelease",
       "1.0.15",
       "--api",
@@ -97,17 +96,5 @@ public class Readme_Given_
     {
       readme.ShouldContain(phrase);
     }
-  }
-
-  private static string RepoRoot()
-  {
-    string? root = AppContext.BaseDirectory;
-    while (root is not null && !File.Exists(Path.Combine(root, "timewarp-architecture.slnx")))
-    {
-      root = Path.GetDirectoryName(root);
-    }
-
-    root.ShouldNotBeNull();
-    return root;
   }
 }

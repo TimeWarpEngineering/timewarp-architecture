@@ -10,8 +10,10 @@
 // SkillMap is the link from each use case to the skill directory under skills/ and to the sandbox
 // scenario id. PeleDiagram is UseCaseDiagram.Emit of this model, so the checked-in diagram cannot
 // name a use case the model does not.
-// SdkVersion is the global.json pin. SdkFeatureBand is the latestFeature roll-forward: any 11.0 SDK
-// satisfies 11.0.100. The install command is what the bootstrap skill runs when none is present.
+// SdkVersion is the global.json pin. SdkFeatureBand is that pin's major.minor prefix with the
+// trailing dot, so latestFeature roll-forward cannot name a different band. The install command
+// is what the bootstrap skill runs when none is present. InstallSdk's sandbox id is sdk-probe:
+// the runfile confirms a live SDK in that band. The missing-SDK decision is SdkIsInstalled.
 #endregion
 
 namespace TimeWarp.Architecture.Bootstrap;
@@ -27,7 +29,13 @@ public static class ArchitectureStartUseCases
   public const string ShellAgent = "ShellAgent";
   public const string CreateApp = "CreateApp";
   public const string SdkVersion = "11.0.100";
-  public const string SdkFeatureBand = "11.0.";
+
+  /// <summary>
+  /// Major.minor prefix of <see cref="SdkVersion"/>, including the trailing dot.
+  /// <c>latestFeature</c> roll-forward treats any SDK in this band as satisfying the pin.
+  /// </summary>
+  public static string SdkFeatureBand => FeatureBand(SdkVersion);
+
   public const string DiagramRelativePath = "skills/tw-architecture-start/use-case-diagram.mmd";
 
   public const string BootstrapSkill = "tw-architecture-start";
@@ -111,6 +119,23 @@ public static class ArchitectureStartUseCases
     return false;
   }
 
+  private static string FeatureBand(string sdkVersion)
+  {
+    ArgumentException.ThrowIfNullOrEmpty(sdkVersion);
+    int firstDot = sdkVersion.IndexOf('.', StringComparison.Ordinal);
+    int secondDot = firstDot < 0
+      ? -1
+      : sdkVersion.IndexOf('.', firstDot + 1, StringComparison.Ordinal);
+    if (secondDot < 0)
+    {
+      throw new ArgumentException(
+        $"SDK version '{sdkVersion}' has no major.minor feature band.",
+        nameof(sdkVersion));
+    }
+
+    return sdkVersion[..(secondDot + 1)];
+  }
+
   /// <summary>Every use case, the skill directories it points at, and the sandbox scenario id.</summary>
   public static IReadOnlyList<SkillMap> Maps { get; } =
   [
@@ -119,10 +144,10 @@ public static class ArchitectureStartUseCases
     new("GenerateApp", "dotnet-new", [BootstrapSkill]),
     new("InitGit", "git-commit", [BootstrapSkill]),
     new("InstallDevCli", "dev-self-install", [BootstrapSkill]),
-    new("InstallSdk", "dotnetup-when-sdk-missing", [BootstrapSkill]),
+    new("InstallSdk", "sdk-probe", [BootstrapSkill]),
     new("ChooseFlags", "feature-flags", [BootstrapSkill]),
     new("WireSkills", "local-skills", [BootstrapSkill]),
-    new("RebrandApp", "brand-options", [BrandSkill]),
+    new("RebrandApp", "brand-product-name", [BrandSkill]),
     new("RemoveDemoSlices", "demo-slice-targets", [SliceSkill]),
     new("AddFirstSlice", "first-slice-skills", [PlacementSkill, ContractsSkill, AggregateSkill, BlazorSkill]),
     new("VerifyApp", "proof-gates", [BootstrapSkill]),

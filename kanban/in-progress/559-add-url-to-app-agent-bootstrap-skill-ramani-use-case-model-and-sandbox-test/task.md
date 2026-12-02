@@ -36,16 +36,19 @@ Today the template and platform packages restore publicly from `nuget.org` and s
 - [x] Update root `readme.md` (SDK badge, prerelease `dotnet new install`, flags, prerequisites, link to `https://timewarp.software/architecture/start/`)
 - [x] Add clean-sandbox test exercising the bootstrap use case scenarios
 - [x] Run proof gates: `dev build`, `dev lint-skills`, `dev template-smoke`, and the new Ramani + sandbox tests
+- [x] Review round 1: SDK phrases and the feature band come from `SdkVersion`; step 1 names the template pin before install and the generated `global.json` after step 4; the sandbox states what `sdk-probe` and `brand-product-name` prove; both document test files share one repo-root helper
 
 ## Goal (implementer restatement)
 
-A person in any coding harness pastes `https://timewarp.software/architecture/start/` and asks for an app by name and description. This repo has to answer that request with three things that stay in agreement:
+A person pastes `https://timewarp.software/architecture/start/` into a coding harness and asks for an app by name and description. This repository answers with a use case model, a packed skill, a readme, and a sandbox, and those four name the same SDK pin.
 
-1. A UML use case model (`TimeWarp.Ramani.UseCases`) of that creation flow: Human and ShellAgent, one subject, the always-on includes (template install, `dotnet new`, git commit, dev CLI install), and conditional extends for a missing .NET 11 SDK (`dotnetup`), template flags, skills wiring, rebranding, demo removal, the first feature slice, and proof gates. Each use case names the skill that owns it, and the model emits one Pele `usecase-beta` diagram. A Jaribu test checks the model (`DefinitionValidator`, `UseCaseTrace.Available`, `UseCaseTrace.Play`) and checks every use case and extend maps to a sandbox scenario.
-2. An agent skill at `skills/tw-architecture-start/SKILL.md` that packs into generated apps and walks the same flow, plus a root `readme.md` whose SDK badge, prerelease install, flags, prerequisites, and start-page link match that skill. The skill must pass `dev lint-skills`.
-3. A clean-sandbox Jaribu runfile that starts with no template installed, runs install / `dotnet new` / `git init` + commit / `dev self-install`, checks the adaptation targets (flags, local `./skills/`, brand, demo slices, first-slice skills), and runs the generated-app build and tests. The model test's scenario ids are the ones that runfile executes.
+Acceptance:
 
-Done when those artifacts are on the task branch, the gates below have been run, and the branch is pushed. This walk does not merge.
+1. `ArchitectureStartUseCases` is the Ramani model: Human and ShellAgent, subject AppFactory, CreateApp with the four always-on includes (template install, generation, the git commit `Git.FindRoot()` needs, dev CLI install) and the seven conditional extends (missing SDK, flags, skills, rebrand, demo removal, first slice, proof). Each use case names its skill and a sandbox scenario id. `SdkVersion` is the only SDK pin; `SdkFeatureBand` is that version's major.minor prefix; `SdkInstallCommand` is built from the pin. The checked-in Pele diagram equals `UseCaseDiagram.Emit`. Jaribu checks `DefinitionValidator`, `UseCaseTrace.Available`, `UseCaseTrace.Play`, and that every use case and extend has a scenario id.
+2. `skills/tw-architecture-start/SKILL.md` walks that flow and packs with the template. Before the template exists, step 1 states the template SDK pin for `dotnet --list-sdks`. After generation, the agent re-reads the generated app's `global.json`. The skill and the root readme include `SdkVersion`, the feature band, and `SdkInstallCommand`, so a pin bump that updates the constant fails the document test until both texts move. `dev lint-skills` passes.
+3. The clean-sandbox runfile starts from an empty template cache, installs the packed template, generates NorthwindTraders, commits inside that app, and runs self-install plus the proof gates in the template-smoke app. Scenario `sdk-probe` only confirms the live SDK is in the feature band. The missing-SDK branch is `SdkProbe_Given_`, because a runfile cannot start with no SDK. Scenario `brand-product-name` proves the `sourceName` rewrite set `BrandOptions.ProductName` and that the key can be edited. The sandbox Design region states both limits. The two document test files share one internal repo-root helper.
+
+Done when those artifacts are on the task branch, the gates have been recorded, and the branch is pushed. This walk does not merge.
 
 ## Session
 
@@ -54,6 +57,9 @@ Done when those artifacts are on the task branch, the gates below have been run,
 - The sandbox's first git commit followed an inherited git dir and committed the claim worktree. That commit was reset back to `f96b6ac09` before any push. Git commands in the sandbox now pin `GIT_DIR` to the generated app.
 - Removed the new test project's `NoWarn` list. The reads that CA1849 flagged now use `File.ReadAllTextAsync`.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T15:17:44Z
+- Review oracle round 1: Claude Code (claude-opus-5-5), effort 3, roster general, session id not exposed in print mode, turn cap 200 — 2026-12-02. 4 open (2 suggestion, 2 nit), 0 bugs; fix pass requested for M1–M4.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 788d00d1-2219-4eb1-8662-9285a69d4e8d, max-turns 200, artifacts general.md, merged.md — 2026-12-02T15:21:05Z
+- Fix pass (implement-fix-2): M1–M4. SDK text is read from `SdkVersion`, `SdkFeatureBand` (derived), and `SdkInstallCommand`. Skill step 1 names the template pin before any `global.json` exists and the generated app's file after step 4. Sandbox ids are `sdk-probe` and `brand-product-name`, and the Design region states what each proves. `ArchitectureStartRepo` is the shared root walk. CA1305 and CA1307 on the first build were fixed in that same code. `ganda repo audit --fix` landed task 562's kitchen so `kanban-landed` matches origin-home. — 2026-12-02
 
 ## Results
 
@@ -63,13 +69,33 @@ The URL-to-app flow is a Ramani model, a packed skill, a readme that matches it,
 
 Smoke: from a clean `HOME`, pack `timewarp-architecture-template`, `dotnet new install` that nupkg, generate `NorthwindTraders` with `--grpc false`, commit, then `dev template-smoke` and `dev self-install` plus `dev test --project timewarp-testing` in `artifacts/template-smoke/work/SmokeDefault`.
 
-Expect: every scenario id on `ArchitectureStartUseCases.Maps` is reached, `template-smoke` exits 0 (generated `dev build` and the generated test suites), `bin/dev` exists, and `timewarp-testing` passes. The checked-in Pele diagram matches `UseCaseDiagram.Emit`.
+Expect: every scenario id on `ArchitectureStartUseCases.Maps` is reached. `sdk-probe` passes because the live SDK is in the derived feature band; the missing-SDK branch is `SdkProbe_Given_`. `brand-product-name` passes because `sourceName` rewrote `ProductName` to `NorthwindTraders` and the key can be edited. `template-smoke` exits 0, `bin/dev` exists, and `timewarp-testing` passes. The skill and the readme contain `SdkVersion`, the backticked feature band, and `SdkInstallCommand`. The checked-in Pele diagram matches `UseCaseDiagram.Emit`.
 
 - `./bin/dev build` — passed (0 warnings, 0 errors)
-- `./bin/dev test tests/tools/architecture-start-tests/architecture-start-use-cases-tests.cs tests/tools/architecture-start-tests/architecture-start-documents-tests.cs` — passed (10 tests: model, skill map, Pele diagram, SDK probe, skill text, readme)
-- `dotnet run --file tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs -c Release` — passed (1 test, 373s). This runfile is standalone (`#if !JARIBU_MULTI`). It includes `dev template-smoke` (SUCCEEDED) and `dev test --project timewarp-testing` (passed). `dev test --group fast` in the generated app aborts the test host with PAL_SEHException on assemblies the smoke tier just passed, so the suite proof is the smoke tier.
+- `./bin/dev test tests/tools/architecture-start-tests/architecture-start-use-cases-tests.cs` — passed (8 tests: model, traces, extensions, skill map, Pele diagram, SDK probe). Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the project in the fast group. Same invocation as the documents file.
+- `./bin/dev test tests/tools/architecture-start-tests/architecture-start-documents-tests.cs` — passed (2 tests: skill text, readme). Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the project in the fast group. Same invocation as the use-cases file.
+- `dotnet run --file tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs -c Release` — passed (1 test, 406s). Standalone (`#if !JARIBU_MULTI`). Includes `dev template-smoke` (SUCCEEDED) and `dev test --project timewarp-testing` (passed). The support file is `#:include`d by this runfile.
 - `./bin/dev lint-skills` — passed (12 skills, including `tw-architecture-start`)
-- `ganda repo audit --fix` — passed (44 passed, 0 failed). The fix landed task 560's kitchen onto origin-home so the live claim matches. Analyzer suppressions were already clean.
+- `ganda repo audit` — failed once (`kanban-landed`: task 562's kitchen differed from origin-home). `ganda repo audit --fix` — passed (44 passed, 0 failed). The fix landed that kitchen.
+
+### Review
+
+- Round 1 (effort 3, roster general): 0 bug, 2 suggestion, 2 nit. Fix pass implemented M1–M4.
+  Ledger: `review/round-1/merged.md`. Framework: `review/review-framework.md`. Round 2 is the host's next node.
+
+## Learnings
+
+- Misread (minor, review round 1): Requirement 4 asks the sandbox to exercise the bootstrap flow,
+  including `dev self-install`, `dev build`, `dev test`, and "custom app adaptation checks", from
+  a clean environment. The restatement narrowed that to "checks the adaptation targets", and the
+  implementation checks that the targets exist (slice folders, skill files) and runs self-install
+  and the proof gates in the template-smoke app under the machine `HOME`. The Design region gives
+  the reason (unpublished platform pins), and review accepted it, but the restatement did not say
+  that the narrowing was a change from the task.
+
+## Review
+
+- Round 1: fix pass implemented M1, M2, M3, M4. Round 2 has not run.
 
 ## Notes
 

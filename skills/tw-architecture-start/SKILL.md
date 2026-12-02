@@ -15,8 +15,9 @@ Do the steps in order. A step that already holds is a check, not a repeat instal
 
 ## 1. .NET SDK
 
-`global.json` at the template root pins the SDK (`11.0.100`, `rollForward` `latestFeature`).
-Any installed `11.0` SDK satisfies that pin.
+The template pins SDK `11.0.100` with `rollForward` `latestFeature`. Any installed SDK in the
+`11.0.` feature band satisfies that pin. Check that before the template is installed; there is
+no `global.json` on disk yet.
 
 ```bash
 dotnet --list-sdks
@@ -28,8 +29,10 @@ When no line starts with `11.0.`, install that SDK:
 dotnetup sdk install 11.0.100
 ```
 
-`dotnetup` is the user-level .NET installer. Use the `version` value from `global.json` when it
-differs from the command above.
+`dotnetup` is the user-level .NET installer.
+
+After step 4, read the generated app's `global.json`. Install its `version` when it differs
+from `11.0.100`.
 
 ## 2. Other prerequisites
 

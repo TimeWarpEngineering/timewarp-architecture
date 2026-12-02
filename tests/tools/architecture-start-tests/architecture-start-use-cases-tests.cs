@@ -119,7 +119,7 @@ public class SkillMap_Given_
 
   public static Task MappedSkills_Should_ExistUnderSkills()
   {
-    string root = Repo.RepoRoot();
+    string root = ArchitectureStartRepo.RepoRoot();
     foreach (string skill in ArchitectureStartUseCases.Maps.SelectMany(map => map.Skills).Distinct(StringComparer.Ordinal))
     {
       string path = Path.Combine(root, "skills", skill, "SKILL.md");
@@ -144,7 +144,7 @@ public class PeleDiagram_Given_
     emitted.ShouldContain("..> : include");
     emitted.ShouldContain("..> : extend");
 
-    string path = Path.Combine(Repo.RepoRoot(), ArchitectureStartUseCases.DiagramRelativePath);
+    string path = Path.Combine(ArchitectureStartRepo.RepoRoot(), ArchitectureStartUseCases.DiagramRelativePath);
     string checkedIn = (await File.ReadAllTextAsync(path)).Replace("\r\n", "\n", StringComparison.Ordinal);
     checkedIn.ShouldBe(emitted);
   }
@@ -157,33 +157,24 @@ public class SdkProbe_Given_
 
   public static async Task Pin_Should_MatchGlobalJson()
   {
-    string globalJson = await File.ReadAllTextAsync(Path.Combine(Repo.RepoRoot(), "global.json"));
+    string globalJson = await File.ReadAllTextAsync(Path.Combine(ArchitectureStartRepo.RepoRoot(), "global.json"));
     globalJson.ShouldContain($"\"version\": \"{ArchitectureStartUseCases.SdkVersion}\"");
     globalJson.ShouldContain("\"rollForward\": \"latestFeature\"");
   }
 
   public static Task MissingFeatureBand_Should_NeedDotnetup()
   {
+    string band = ArchitectureStartUseCases.SdkFeatureBand;
+    string outside = $"9{band}100 [/usr/share/dotnet/sdk]";
+    string exact = $"{ArchitectureStartUseCases.SdkVersion} [/usr/share/dotnet/sdk]";
+    string sameBand = $"{band}200 [/usr/share/dotnet/sdk]";
+
     ArchitectureStartUseCases.SdkIsInstalled([]).ShouldBeFalse();
-    ArchitectureStartUseCases.SdkIsInstalled(["10.0.100 [/usr/share/dotnet/sdk]"]).ShouldBeFalse();
-    ArchitectureStartUseCases.SdkIsInstalled(["11.0.100 [/usr/share/dotnet/sdk]"]).ShouldBeTrue();
-    ArchitectureStartUseCases.SdkIsInstalled(["11.0.200 [/usr/share/dotnet/sdk]"]).ShouldBeTrue();
+    ArchitectureStartUseCases.SdkIsInstalled([outside]).ShouldBeFalse();
+    ArchitectureStartUseCases.SdkIsInstalled([exact]).ShouldBeTrue();
+    ArchitectureStartUseCases.SdkIsInstalled([sameBand]).ShouldBeTrue();
+    band.ShouldEndWith(".");
     ArchitectureStartUseCases.SdkInstallCommand.ShouldBe($"dotnetup sdk install {ArchitectureStartUseCases.SdkVersion}");
     return Task.CompletedTask;
-  }
-}
-
-file static class Repo
-{
-  public static string RepoRoot()
-  {
-    string? root = AppContext.BaseDirectory;
-    while (root is not null && !File.Exists(Path.Combine(root, "timewarp-architecture.slnx")))
-    {
-      root = Path.GetDirectoryName(root);
-    }
-
-    root.ShouldNotBeNull();
-    return root;
   }
 }

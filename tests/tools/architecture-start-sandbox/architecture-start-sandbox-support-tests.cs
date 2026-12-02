@@ -13,6 +13,10 @@
 // (PAL_SEHException, exit 134) on assemblies that smoke just passed, so the sandbox exercises the
 // verb with `dev test --project timewarp-testing` and treats the smoke test tier as the suite proof.
 // Git commands pin GIT_DIR to the generated app. A parent GIT_DIR would otherwise commit the claim worktree.
+// sdk-probe confirms the live SDK is in SdkFeatureBand. A runfile cannot start without an SDK, so
+// the missing-SDK branch is SdkProbe_Given_ (SdkIsInstalled and SdkInstallCommand), not this pass.
+// brand-product-name proves sourceName rewrote BrandOptions.ProductName to the app name and that
+// the key stays editable.
 #endregion
 
 namespace TimeWarp.Architecture.Bootstrap;
@@ -159,22 +163,31 @@ public static class ArchitectureStartSandbox
         string brandPath = Path.Combine(app, "source", "container-apps", "web", "projects", "web-server", "appsettings.json");
         if (!File.Exists(brandPath))
         {
-          Fail("brand-options", "appsettings.json is missing");
+          Fail("brand-product-name", "appsettings.json is missing");
         }
         else
         {
-          string brand = (await File.ReadAllTextAsync(brandPath)).Replace(
-            "\"ProductName\": \"NorthwindTraders\"",
-            "\"ProductName\": \"Northwind Traders\"",
-            StringComparison.Ordinal);
-          await File.WriteAllTextAsync(brandPath, brand);
-          if ((await File.ReadAllTextAsync(brandPath)).Contains("\"ProductName\": \"Northwind Traders\"", StringComparison.Ordinal))
+          string brand = await File.ReadAllTextAsync(brandPath);
+          const string rewritten = "\"ProductName\": \"NorthwindTraders\"";
+          if (!brand.Contains(rewritten, StringComparison.Ordinal))
           {
-            Pass("brand-options");
+            Fail("brand-product-name", "sourceName did not rewrite ProductName to NorthwindTraders");
           }
           else
           {
-            Fail("brand-options", "ProductName was not NorthwindTraders after sourceName rewrite");
+            string edited = brand.Replace(
+              rewritten,
+              "\"ProductName\": \"Northwind Traders\"",
+              StringComparison.Ordinal);
+            await File.WriteAllTextAsync(brandPath, edited);
+            if ((await File.ReadAllTextAsync(brandPath)).Contains("\"ProductName\": \"Northwind Traders\"", StringComparison.Ordinal))
+            {
+              Pass("brand-product-name");
+            }
+            else
+            {
+              Fail("brand-product-name", "ProductName was not editable after the sourceName rewrite");
+            }
           }
         }
 
@@ -238,15 +251,13 @@ public static class ArchitectureStartSandbox
 
     string sdkList = (await DotNet.WithListSdks().CaptureAsync()).Stdout;
     bool installedSdk = ArchitectureStartUseCases.SdkIsInstalled(sdkList.Split('\n'));
-    bool missingNeedsInstall = !ArchitectureStartUseCases.SdkIsInstalled([])
-      && ArchitectureStartUseCases.SdkInstallCommand == "dotnetup sdk install 11.0.100";
-    if (installedSdk && missingNeedsInstall)
+    if (installedSdk)
     {
-      Pass("dotnetup-when-sdk-missing");
+      Pass("sdk-probe");
     }
     else
     {
-      Fail("dotnetup-when-sdk-missing", $"liveSdk={installedSdk} command={ArchitectureStartUseCases.SdkInstallCommand}");
+      Fail("sdk-probe", $"live SDK is outside {ArchitectureStartUseCases.SdkFeatureBand}");
     }
 
     int smoke = await DotNet.Run()
