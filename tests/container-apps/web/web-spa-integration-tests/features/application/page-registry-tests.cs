@@ -32,7 +32,7 @@ public class All_Should_
     string[] names = PageNames();
     foreach (string expected in new[]
     {
-      "HomePage", "SettingsPage", "AgentLinksPage", "ProfilePage", "SiteMapPage",
+      "HomePage", "SettingsPage", "AgentLinksPage", "ProfilePage",
       "RolesListPage", "PrincipalsPage", "AuthenticationPage",
 #if postgres
       "FeedbackAdminListPage",

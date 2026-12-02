@@ -52,6 +52,7 @@ public sealed partial class SiteMapPage_Should_
 
   public static async Task Render_Exact_NavigationDestinations_For_Administrator()
   {
+    PageRegistry.All.Single(static e => e.PageType.Name == "SiteMapPage").RouteTemplate.ShouldBe("/SiteMap");
     ClaimsPrincipal admin = PrincipalWith([.. PermissionIds.All]);
     (RenderedSiteMap rendered, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(admin);
 
