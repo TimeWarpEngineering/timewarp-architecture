@@ -63,6 +63,7 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
 - Review oracle round 1: Claude Opus 5.5 (ganda task work review node), effort 3, roster general, max-turns 200; session id not exposed. Opened M1–M3, fix pass requested (2026-12-02)
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a19925a7-6d28-42cb-a82e-dd3729b379a2, max-turns 200, artifacts general.md, merged.md — 2026-12-02T07:22:00Z
 - Fix pass (round 1 M1–M3): cc8fb11d-37ae-4a17-81b8-f29947db5c26 (2026-12-02) — addressed M1 (`NavGroup.Footer` now sets `Title = "Resources"` in `nav-group.cs`, `SiteMapGroups` falls back from blank `GroupTitle` to `UntitledGroupHeading = "General"` instead of `GroupName`), M2 (expanded `site-map-playwright-tests.cs` viewport height dynamically to 1280×2305 before capturing `site-map-page.png` so all six sections plus footer are visible and updated captions), and M3 (removed duplicated `WaitInteractiveAsync` and `WaitProfileLoadedAsync` in `site-map-playwright-tests.cs`, reusing `NarrowShellLayoutMetrics`). Re-ran `./bin/dev build`, `site-map-page-tests.cs`, `navigation-destinations-tests.cs`, `site-map-playwright-tests.cs`, and `ganda repo audit`.
+- Review oracle round 2: Claude Opus 5.5 (ganda task work review node), effort 2, roster general, max-turns 120; session id not exposed. Re-verified M1–M3 as fixed, no new findings, disposition clean (2026-12-02)
 
 ## Results
 
@@ -114,6 +115,14 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
   shows only Main and Account, but its caption lists six sections), and M3 (nit: duplicated
   Playwright wait helpers). Counts: 0 bug, 2 suggestion, 1 nit, all open. Disposition is pending a
   fix pass. Files: `review/review-framework.md` and `review/round-1/{general,merged}.md`.
+- Fix pass be169ee20 addressed M1–M3.
+- Round 2 (2026-12-02): effort 2, roster `general`. The round re-checked the fix delta
+  `eebb8bc4c..be169ee20` and both evidence screenshots. M1, M2, and M3 are fixed, and there are no
+  new findings.
+- **Final counts:** bug 0; suggestion 2 fixed; nit 1 fixed; 0 wontfix; 0 open.
+- **Disposition:** `clean`, after 2 rounds.
+- **Files:** `review/review-framework.md`, `review/round-2/merged.md` (the last merged round), and
+  `review/disposition.md`.
 
 ### How to validate
 
@@ -123,7 +132,7 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3
-
+- Round 2: Done
 ## Notes
 
 Do not run this worktree's Aspire AppHost. Worktree AppHosts share user secrets, and a worker
