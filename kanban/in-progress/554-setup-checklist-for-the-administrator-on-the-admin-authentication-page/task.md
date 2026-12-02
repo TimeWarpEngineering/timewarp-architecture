@@ -153,6 +153,7 @@ CI on PR #739 failed `web-spa-integration-tests`: `Enumerate_Expected_Names` did
 - Fix pass for review round 1 (2026-12-02): M1 page-path href, M2 offer gate on the bootstrap and any-organization rows, M3 required SignInOptions, M4 flex-only page rule. Recaptured the two evidence shots against the isolated AppHost (web-server `http://localhost:36849`). Ingress did not start; the SPA was served by web-server.
 - Review round 2 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 2, roster general, scope d165e2b66. M1–M4 verified fixed. N1 nit (fix pass dropped earlier gate lines from `## Results`) was fixed by the reviewer in the kitchen, with the lines restored from fd713aedc. Disposition `clean`, 0 open. No gates run and no targeted command. Viewed evidence/authentication-page.png and evidence/setup-checklist-point.png. See `review/round-2/merged.md` and `review/disposition.md`.
 - CI fix (2026-12-02): PR #739 `ci (integration)` run 46856596900 failed `web-spa-integration-tests` (`Enumerate_Expected_Names`). `SiteSettings.MarkAuthenticationSetupIntended` is a catalog action and was missing from the expected roster. https://github.com/TimeWarpEngineering/timewarp-architecture/pull/739
+- Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T13:28:14Z
 
 ## Parked
 
