@@ -482,8 +482,9 @@
         </FluentLayoutItem>
       }
 
-      @* Like the header: no Height parameter, so the item keeps its default
-         height: var(--layout-footer-height); TimeWarpPage.razor.css overrides the variable. *@
+      @* No Height parameter here: TimeWarpPage.razor.css sets area=footer to height: auto with
+         min-height: var(--twe-footer-height) (task 557) so wrapped footer links grow the row,
+         and still overrides --layout-footer-height for FluentLayout's own calculations. *@
       <FluentLayoutItem Area="LayoutArea.Footer">
         <footer class="twe-footer">
           @* Render mode as an icon (RenderModeBadge). @key replaces the slot when the name changes,

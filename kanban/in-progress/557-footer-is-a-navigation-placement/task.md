@@ -61,6 +61,9 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
 - Implemented: 882a3733-30ff-4c28-aa18-9909c462e847 (2026-12-02) — added `NavPlacement.Footer` and `NavGroup.Footer`, added `[Nav(NavGroup.Footer, Order = 1)]` to `FeedbackListPage` (keeping `NavGroup.Account`), rendered policy-filtered footer `RouteLink`s in `TimeWarpPage.razor` with wrapping isolated CSS using role tokens, updated Design regions and `skills/tw-blazor-layout/SKILL.md`, added generator/render/Playwright tests, verified `SmokeDefault` + `SmokeNoPostgres`, and captured 1280px/360px evidence screenshots.
 - Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T06:03:34Z
 - Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T06:08:10Z
+- Review oracle round 1: reviewer (Claude Code, claude-opus-5-5), effort 2, roster general, turn cap 120, session id not exposed in print mode — 2026-12-02. 1 open nit (M1); fix pass requested.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d5ee55ef-709f-434e-a31e-f9e13f0c4017, max-turns 120, artifacts general.md, merged.md — 2026-12-02T06:10:49Z
+- Fix pass (implement-fix-2): 77d4d9b9-a034-4160-999f-e26467aa9a8d (2026-12-02) — addressed round-1 finding M1 by updating the comment above `<FluentLayoutItem Area="LayoutArea.Footer">` in `TimeWarpPage.razor` to match `TimeWarpPage.razor.css` (`height: auto` with `min-height: var(--twe-footer-height)` and `--layout-footer-height` override for layout calculations); reran `./bin/dev build`, `narrow-shell-render-tests.cs`, and `ganda repo audit`.
 
 ## Results
 
@@ -102,11 +105,26 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
 - `./bin/dev template-smoke` — passed (`SmokeDefault`, 0 warnings / 0 errors).
 - `./bin/dev template-smoke --variant SmokeNoPostgres` — passed (`SmokeNoPostgres`, 0 warnings / 0 errors; empty `NavGroup.Footer` handled cleanly).
 - `ganda repo audit` — passed (43 passed, 0 failed, 1 warning: pre-existing `vscode-window-icon`).
+- Fix pass (M1) gates:
+  - `./bin/dev build` — passed (0 warnings, 0 errors; client-name scan passed).
+  - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/components/narrow-shell-render-tests.cs` — passed (4/4).
+  - `ganda repo audit` — passed (43 passed, 0 failed, 1 warning: pre-existing `vscode-window-icon`).
+
+### Review
+
+- Round 1 (effort 2, roster general): 0 bug, 0 suggestion, 1 nit. Status: 1 open.
+- M1 (nit, addressed in fix pass): updated the Razor comment above `<FluentLayoutItem Area="LayoutArea.Footer">` in `source/container-apps/web/projects/web-spa/components/TimeWarpPage.razor` (line 485) so it states that `TimeWarpPage.razor.css` sets `area=footer` to `height: auto` with `min-height: var(--twe-footer-height)` (task 557) for wrapped footer links while still overriding `--layout-footer-height` for `FluentLayout`'s own calculations. Ready for round 2 verification.
+- Disposition: pending round 2 verification.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
 ### How to validate
 
 - **Smoke:** Run `./bin/dev build`, then `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-registry-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs tests/container-apps/web/web-spa-integration-tests/components/narrow-shell-render-tests.cs tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` (in-proc host, no Aspire AppHost).
 - **Expect:** Build passes with 0 warnings / 0 errors; `PageRegistry.ForPlacement(NavPlacement.Footer)` emits `NavGroup.Footer` with `FeedbackListPage` (while `FeedbackListPage` also remains in `NavGroup.Account`); signed-in principals with `feedback.file.self` see `<nav aria-label="Footer">` with the `Feedback` `RouteLink` (clicking navigates via `RouteState.ChangeRoute` to `/Feedback`) at both 1280px and 360px with zero horizontal overflow and no content overlap; signed-out principals and principals lacking `feedback.file.self` see no footer link row while the render mode badge keeps its left corner.
+
+## Review
+
+- Round 1: Blocked — open M1
 
 ## Notes
 
