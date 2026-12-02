@@ -159,8 +159,9 @@ Concrete instance of the pattern in this repo:
   Menu membership is declared separately with `[Nav(NavGroup.Admin, Order = 1)]` (multiple `[Nav]`
   attributes allowed, at most one per group). The application owns `NavGroup`
   (`features/application/navigation/nav-group.cs`), where each enum member carries
-  `[NavGroupIn(NavPlacement.Sidebar | SidebarBottom | Account, Title = …)]` (`Title = ""` renders a
-  flat group with no heading, as `NavGroup.Main` does; omitted `Title` defaults to the member name).
+  `[NavGroupIn(NavPlacement.Sidebar | SidebarBottom | Account | Footer, Title = …)]` (`Title = ""`
+  renders a flat group with no heading, as `NavGroup.Main` does; omitted `Title` defaults to the
+  member name).
   Enum declaration order is group order within each placement; `Order` is group-local.
   `PageRegistry.NavGroups` and `PageRegistry.ForPlacement(NavPlacement)` expose declared groups
   with at least one page (empty groups render nothing and are not errors).
@@ -172,6 +173,14 @@ Concrete instance of the pattern in this repo:
   for `NavPlacement.Account` (Profile, Settings, Agent links, Feedback in that order), using each
   page's `NavIcon` and dispatching `RouteState.ChangeRoute`, above its hand-written actions
   (Switch theme, Sign out, Sign-in); signed out, it shows only the hand-written actions.
+  `components/TimeWarpPage.razor`'s shell footer renders `NavigationDestinations.ForPlacementAsync`
+  for `NavPlacement.Footer` (starting with Feedback, which carries both `NavGroup.Account` and
+  `NavGroup.Footer`) as a `<nav aria-label="Footer">` row of `RouteLink` items that dispatch
+  `RouteState.ChangeRoute` (matching the account menu's action-based navigation form). When the
+  principal may open no footer pages, the link row is omitted and the render mode badge keeps its
+  left corner. Below 880px the links wrap inside the flex nav while `area=footer` grows from
+  `min-height: var(--twe-footer-height)` in `FluentLayout`'s grid, preventing horizontal overflow
+  and content overlap.
   `.twe-nav-menu` is the one scroll container; each `FluentNav` is `flex: none` and
   `overflow: visible`, so the menu scrolls as one list.
   The signed-in user card sits under the menu. A button under that card dispatches a state

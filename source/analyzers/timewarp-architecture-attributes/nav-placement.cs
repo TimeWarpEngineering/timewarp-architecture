@@ -7,7 +7,7 @@
 // assembly — web-spa, integration tests, and future menu components — shares one public enum type
 // and Roslyn binds [NavGroupIn(NavPlacement.X)] with full semantic resolution.
 // Task 556 defines Sidebar, SidebarBottom (the pinned lower sidebar band), and Account; task 557
-// adds Footer.
+// adds Footer (the shell footer link row in TimeWarpPage.razor).
 #endregion
 
 namespace TimeWarp.Architecture.Attributes;
@@ -23,4 +23,7 @@ public enum NavPlacement
 
   /// <summary>Account menu triggered from the profile control.</summary>
   Account = 2,
+
+  /// <summary>Shell footer link row.</summary>
+  Footer = 3,
 }

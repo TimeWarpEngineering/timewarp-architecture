@@ -1,9 +1,11 @@
 #region Purpose
-// Browser proof for tasks 552 and 556: below 880px the app shell shows a menu button that opens
-// NavMenu in FluentUI v5's modal drawer and a 360px header that fits in one row with 44x44 touch
-// targets, while 1280px keeps the full desktop sidebar and header unchanged; in both viewports
-// NavMenu omits the Account-placement pages (Profile, Settings, Agent links, Feedback) and the
-// Profile account menu renders those generated entries in declared Order above hand-written actions.
+// Browser proof for tasks 552, 556, and 557: below 880px the app shell shows a menu button that
+// opens NavMenu in FluentUI v5's modal drawer and a 360px header that fits in one row with 44x44
+// touch targets, while 1280px keeps the full desktop sidebar and header unchanged; in both
+// viewports NavMenu omits the Account-placement pages (Profile, Settings, Agent links, Feedback),
+// the Profile account menu renders those generated entries in declared Order above hand-written
+// actions, and the shell footer renders NavPlacement.Footer links (Feedback when signed in with
+// permission, omitted when signed out) with no horizontal scroll or content overlap.
 #endregion
 
 #region Design
@@ -19,12 +21,16 @@
 // close + focus return, backdrop tap close + focus return, and navigation close (/counter); opens
 // the profile menu and verifies generated Account entries in Order (Profile, Settings, Agent links,
 // plus Feedback when postgres is enabled) above Switch theme (and toggling dark mode) and Sign out.
-// Also verifies signed-out 360x800 shows only hand-written Switch theme and Sign-in in the account menu.
+// Also verifies signed-out 360x800 shows only hand-written Switch theme and Sign-in in the account menu
+// and omits the footer link row while keeping the render mode badge in its left corner.
 // At 1280x800: verifies the 240px desktop sidebar (showing Home and omitting the four Account
 // pages), full horizontal lockup, Ctrl-K search field, desktop ThemeToggle, hidden mobile controls,
 // open account menu order (Profile, Settings, Agent links, plus Feedback when postgres is enabled,
 // above Sign out with Switch theme hidden), outside-click dismissal of the desktop account menu,
-// and navigation via RouteState.ChangeRoute when clicking Agent links.
+// navigation via RouteState.ChangeRoute when clicking Agent links, and (task 557) the footer
+// NavPlacement.Footer link row (Feedback when signed in with postgres, omitted when signed out,
+// clicking Feedback navigates via RouteState.ChangeRoute, render mode badge keeps its place,
+// zero horizontal overflow and no overlap with page content at both 360px and 1280px).
 // Screenshots go to test output via PlaywrightScreenshot.PathFor.
 #endregion
 
@@ -44,6 +50,9 @@ public partial class NarrowShell_Given_PhoneAndDesktop
 
   [GeneratedRegex("/AgentLinks$", RegexOptions.IgnoreCase)]
   private static partial Regex AgentLinksRoute();
+
+  [GeneratedRegex("/Feedback$", RegexOptions.IgnoreCase)]
+  private static partial Regex FeedbackRoute();
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<NarrowShell_Given_PhoneAndDesktop>();
@@ -103,6 +112,28 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     bool titleFits = await page.EvaluateAsync<bool>(
       "() => { const h1 = document.querySelector('h1.twe-page__title'); if (!h1) return false; const r = h1.getBoundingClientRect(); return r.right <= 360 && h1.scrollWidth <= h1.clientWidth + 1; }");
     titleFits.ShouldBeTrue("360px page title should wrap inside the viewport without clipping");
+
+    // Task 557: 360px signed-in footer renders NavPlacement.Footer links without horizontal overflow or covering content.
+    FooterLayout phoneFooter = await MeasureFooterAsync(page);
+    Console.WriteLine($"[557 phone-360 signed-in footer] {phoneFooter}");
+    phoneFooter.DocumentScrollWidth.ShouldBeLessThanOrEqualTo(360, "360px page with footer links has horizontal overflow");
+    phoneFooter.FooterScrollWidth.ShouldBeLessThanOrEqualTo(phoneFooter.FooterClientWidth + 1, "360px footer should not scroll sideways");
+    phoneFooter.ContentBottom.ShouldBeLessThanOrEqualTo(phoneFooter.FooterTop + 1, "360px footer must not cover page content");
+    phoneFooter.ModeWidth.ShouldBeGreaterThan(0, "render mode badge should remain visible");
+#if postgres
+    phoneFooter.HasNav.ShouldBeTrue("signed-in principal with feedback permission should see footer nav");
+    phoneFooter.NavFlexWrap.ShouldBe("wrap", "footer links should wrap cleanly on narrow screens");
+    phoneFooter.Links.Select(static l => l.Text).ShouldBe(["Feedback"]);
+    phoneFooter.Links.Select(static l => l.Href).ShouldBe(["/Feedback"]);
+    phoneFooter.Links.ShouldAllBe(static l => l.Left >= 0 && l.Right <= 360, "footer links must stay inside 360px");
+#else
+    phoneFooter.HasNav.ShouldBeFalse();
+#endif
+
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("footer-360-signed-in.png")
+    });
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
@@ -239,13 +270,28 @@ public partial class NarrowShell_Given_PhoneAndDesktop
       null,
       new PageWaitForFunctionOptions { Timeout = 15_000 });
 
-    // Signed-out 360px context keeps only hand-written Switch theme and Sign-in in the account menu.
+    // Signed-out 360px context keeps only hand-written Switch theme and Sign-in in the account menu,
+    // and omits the footer link row while keeping the render mode badge in its place.
     await using IBrowserContext signedOut = await NewContextAsync(browser, 360, 800);
     IPage signedOutPage = await signedOut.NewPageAsync();
     await GotoAsync(signedOutPage, "/");
     await WaitInteractiveAsync(signedOutPage);
     await WaitMobileLayoutReadyAsync(signedOutPage);
-    (await signedOutPage.EvaluateAsync<int>("() => document.documentElement.scrollWidth")).ShouldBeLessThanOrEqualTo(360);
+    FooterLayout signedOutPhoneFooter = await MeasureFooterAsync(signedOutPage);
+    Console.WriteLine($"[557 phone-360 signed-out footer] {signedOutPhoneFooter}");
+    signedOutPhoneFooter.DocumentScrollWidth.ShouldBeLessThanOrEqualTo(360);
+    signedOutPhoneFooter.FooterScrollWidth.ShouldBeLessThanOrEqualTo(signedOutPhoneFooter.FooterClientWidth + 1);
+    signedOutPhoneFooter.ContentBottom.ShouldBeLessThanOrEqualTo(signedOutPhoneFooter.FooterTop + 1);
+    signedOutPhoneFooter.HasNav.ShouldBeFalse("signed-out principal should see no footer link row");
+    signedOutPhoneFooter.Links.ShouldBeEmpty();
+    signedOutPhoneFooter.ModeWidth.ShouldBeGreaterThan(0, "render mode badge keeps its place when signed out");
+    Math.Abs(signedOutPhoneFooter.ModeLeft - phoneFooter.ModeLeft).ShouldBeLessThanOrEqualTo(2, "render mode badge keeps its horizontal position");
+
+    await signedOutPage.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("footer-360-signed-out.png")
+    });
+
     await signedOutPage.Locator("[data-qa=ProfileMenuTrigger]").ClickAsync();
     ILocator signedOutMenu = signedOutPage.Locator(".twe-profile fluent-menu-list");
     await Assertions.Expect(signedOutMenu.GetByRole(AriaRole.Menuitem, new() { Name = "Sign-in", Exact = true })).ToBeVisibleAsync();
@@ -294,6 +340,26 @@ public partial class NarrowShell_Given_PhoneAndDesktop
 
     // Profile menu at 1280px lists the generated Account pages in order above Sign out and hides Switch theme.
     await WaitProfileLoadedAsync(page);
+
+    // Task 557: 1280px signed-in footer renders NavPlacement.Footer links and keeps render mode badge on the left.
+    FooterLayout desktopFooter = await MeasureFooterAsync(page);
+    Console.WriteLine($"[557 desktop-1280 signed-in footer] {desktopFooter}");
+    desktopFooter.FooterScrollWidth.ShouldBeLessThanOrEqualTo(desktopFooter.FooterClientWidth + 1);
+    desktopFooter.ContentBottom.ShouldBeLessThanOrEqualTo(desktopFooter.FooterTop + 1);
+    desktopFooter.ModeWidth.ShouldBeGreaterThan(0);
+#if postgres
+    desktopFooter.HasNav.ShouldBeTrue("signed-in principal with feedback permission should see footer nav");
+    desktopFooter.Links.Select(static l => l.Text).ShouldBe(["Feedback"]);
+    desktopFooter.Links.Select(static l => l.Href).ShouldBe(["/Feedback"]);
+#else
+    desktopFooter.HasNav.ShouldBeFalse();
+#endif
+
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("footer-1280-signed-in.png")
+    });
+
     await page.Locator("[data-qa=ProfileMenuTrigger]").ClickAsync();
     ILocator desktopMenuList = page.Locator(".twe-profile fluent-menu-list");
     await Assertions.Expect(desktopMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Profile", Exact = true })).ToBeVisibleAsync();
@@ -325,6 +391,37 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     await desktopMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Agent links", Exact = true }).ClickAsync();
     await Assertions.Expect(page).ToHaveURLAsync(AgentLinksRoute());
     await WaitInteractiveAsync(page);
+
+#if postgres
+    // Task 557: Clicking a footer RouteLink navigates via RouteState.ChangeRoute.
+    ILocator footerFeedbackLink = page.Locator("[data-qa=FooterNav]").GetByRole(AriaRole.Link, new() { Name = "Feedback", Exact = true });
+    await Assertions.Expect(footerFeedbackLink).ToBeVisibleAsync();
+    await footerFeedbackLink.ClickAsync();
+    await Assertions.Expect(page).ToHaveURLAsync(FeedbackRoute());
+    await WaitInteractiveAsync(page);
+    await WaitProfileLoadedAsync(page);
+    await page.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("feedback-1280.png")
+    });
+
+#endif
+    // Task 557: Signed-out 1280px omits the footer link row while keeping the render mode badge in its place.
+    await using IBrowserContext desktopSignedOut = await NewContextAsync(browser, 1280, 800);
+    IPage desktopSignedOutPage = await desktopSignedOut.NewPageAsync();
+    await GotoAsync(desktopSignedOutPage, "/");
+    await WaitInteractiveAsync(desktopSignedOutPage);
+    FooterLayout signedOutDesktopFooter = await MeasureFooterAsync(desktopSignedOutPage);
+    Console.WriteLine($"[557 desktop-1280 signed-out footer] {signedOutDesktopFooter}");
+    signedOutDesktopFooter.HasNav.ShouldBeFalse("signed-out desktop principal should see no footer link row");
+    signedOutDesktopFooter.Links.ShouldBeEmpty();
+    signedOutDesktopFooter.ModeWidth.ShouldBeGreaterThan(0);
+    Math.Abs(signedOutDesktopFooter.ModeLeft - desktopFooter.ModeLeft).ShouldBeLessThanOrEqualTo(2, "render mode badge keeps its horizontal position");
+
+    await desktopSignedOutPage.ScreenshotAsync(new PageScreenshotOptions
+    {
+      Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("footer-1280-signed-out.png")
+    });
 
     _ = graph;
   }

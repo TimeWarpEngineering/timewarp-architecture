@@ -246,6 +246,41 @@ public class PageSourceGenerator_Registry_Tests
     return Task.CompletedTask;
   }
 
+  public static Task Should_Emit_Footer_Placement_Ordered_And_Shared_With_Account()
+  {
+    (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""
+      namespace Test.Pages;
+      using TimeWarp.Architecture.Attributes;
+
+      public enum NavGroup
+      {
+        [NavGroupIn(NavPlacement.Account)] Account,
+        [NavGroupIn(NavPlacement.Footer)] Footer,
+      }
+
+      [Page("/SiteMap", Navigable = true)]
+      [Nav(NavGroup.Footer, Order = 2)]
+      public partial class SiteMapPage { }
+
+      [Page("/Feedback", Navigable = true)]
+      [Nav(NavGroup.Account, Order = 4)]
+      [Nav(NavGroup.Footer, Order = 1)]
+      public partial class FeedbackPage { }
+      """);
+
+    diagnostics.ShouldBeEmpty();
+    string registry = RegistryOf(generated);
+    string allSection = registry.Substring(0, registry.IndexOf("NavGroups", StringComparison.Ordinal));
+    allSection.Split("typeof(global::Test.Pages.FeedbackPage)").Length.ShouldBe(2);
+    allSection.ShouldContain("NavPlacement.Account, \"Account\", \"Account\", 0, 4");
+    allSection.ShouldContain("NavPlacement.Footer, \"Footer\", \"Footer\", 1, 1");
+
+    string groupsSection = registry.Substring(registry.IndexOf("NavGroups", StringComparison.Ordinal));
+    groupsSection.ShouldContain("new(global::TimeWarp.Architecture.Attributes.NavPlacement.Account, \"Account\", \"Account\", 0, [All[0]])");
+    groupsSection.ShouldContain("new(global::TimeWarp.Architecture.Attributes.NavPlacement.Footer, \"Footer\", \"Footer\", 1, [All[0], All[1]])");
+    return Task.CompletedTask;
+  }
+
   public static Task Should_Allow_Parameterized_Alias_On_Static_Nav_Page()
   {
     (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""
