@@ -127,6 +127,12 @@ Recorded before the round-1 fix pass, at commit fd713aedc. The fix delta does no
 - `./bin/dev check-version` — passed. Source `2.0.0-beta.36` is two prerelease increments ahead of published `2.0.0-beta.34` (beta.35 was not released). Exit 0, safe to release.
 - `./bin/dev template-smoke` — succeeded. Generated Jaribu aggregators 518/518, 9/9, and 18/18.
 
+CI on PR #739 failed `web-spa-integration-tests`: `Enumerate_Expected_Names` did not list `SiteSettings.MarkAuthenticationSetupIntended`. The roster now includes that catalog action.
+
+- `./bin/dev build` — passed (0 warnings, 0 errors).
+- `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/action-catalog-tests.cs` — passed, 10 tests (`ActionCatalog_.ActionCatalog_Should`). Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the project.
+- `ganda repo audit` — passed, 44 checks, 0 failed.
+
 ### Review disposition
 
 - Rounds: 2. Roster: general only (round 1 effort 3, round 2 effort 2).
@@ -146,6 +152,7 @@ Recorded before the round-1 fix pass, at commit fd713aedc. The fix delta does no
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 84751fa2-cfde-4d65-bb76-6879f873ce57, max-turns 200, artifacts general.md, merged.md — 2026-12-02T09:39:24Z
 - Fix pass for review round 1 (2026-12-02): M1 page-path href, M2 offer gate on the bootstrap and any-organization rows, M3 required SignInOptions, M4 flex-only page rule. Recaptured the two evidence shots against the isolated AppHost (web-server `http://localhost:36849`). Ingress did not start; the SPA was served by web-server.
 - Review round 2 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 2, roster general, scope d165e2b66. M1–M4 verified fixed. N1 nit (fix pass dropped earlier gate lines from `## Results`) was fixed by the reviewer in the kitchen, with the lines restored from fd713aedc. Disposition `clean`, 0 open. No gates run and no targeted command. Viewed evidence/authentication-page.png and evidence/setup-checklist-point.png. See `review/round-2/merged.md` and `review/disposition.md`.
+- CI fix (2026-12-02): PR #739 `ci (integration)` run 46856596900 failed `web-spa-integration-tests` (`Enumerate_Expected_Names`). `SiteSettings.MarkAuthenticationSetupIntended` is a catalog action and was missing from the expected roster. https://github.com/TimeWarpEngineering/timewarp-architecture/pull/739
 
 ## Parked
 
