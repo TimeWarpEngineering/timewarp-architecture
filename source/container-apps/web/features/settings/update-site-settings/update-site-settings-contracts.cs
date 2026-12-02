@@ -12,7 +12,8 @@
 // The assistant name is UpdateAssistantName. The xAI key mode is UpdateXaiByokMode. This command
 // accepts neither. The response still echoes the stored name and mode so a policy save refreshes
 // the SPA copy. AllowNewPasskeyAccounts is on the command. Its initializer is true so an omitted
-// field leaves registration open.
+// field leaves registration open. The response also echoes SetupChecklist so a save that clears
+// a sign-in state removes that row without a second read.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -77,6 +78,9 @@ public static partial class UpdateSiteSettings
     /// <summary>Concurrency token; send back the value last read.</summary>
     public long Version { get; }
 
+    /// <summary>Authentication setup rows still worth a decision after this save.</summary>
+    public List<AuthenticationSetupChecklistItem> SetupChecklist { get; }
+
     public Response(
       bool entraSignInEnabled,
       bool entraAllowBootstrap,
@@ -86,7 +90,8 @@ public static partial class UpdateSiteSettings
       EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       List<EntraAcceptedTenant>? entraAcceptedTenants = null,
       XaiByokMode xaiByokMode = XaiByokMode.Allow,
-      bool allowNewPasskeyAccounts = true)
+      bool allowNewPasskeyAccounts = true,
+      List<AuthenticationSetupChecklistItem>? setupChecklist = null)
     {
       EntraSignInEnabled = entraSignInEnabled;
       EntraAllowBootstrap = entraAllowBootstrap;
@@ -97,6 +102,7 @@ public static partial class UpdateSiteSettings
       EntraAcceptedTenants = entraAcceptedTenants is null ? [] : [.. entraAcceptedTenants];
       XaiByokMode = xaiByokMode;
       AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
+      SetupChecklist = setupChecklist is null ? [] : [.. setupChecklist];
     }
   }
 

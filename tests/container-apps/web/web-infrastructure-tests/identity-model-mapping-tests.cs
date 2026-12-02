@@ -103,6 +103,16 @@ public class Map
     allow.Sentinel.ShouldBe(true);
   }
 
+  public static async Task AuthenticationSetupIntendedItemIds_is_required_jsonb()
+  {
+    await using PostgresDbContext db = CreateModelOnlyContext();
+
+    IEntityType entityType = db.Model.FindEntityType(typeof(SiteSettings)).ShouldNotBeNull();
+    IProperty marks = entityType.FindProperty(nameof(SiteSettings.AuthenticationSetupIntendedItemIds)).ShouldNotBeNull();
+    marks.IsNullable.ShouldBeFalse();
+    marks.GetColumnType().ShouldBe("jsonb");
+  }
+
   public static async Task Exposes_principals_and_credentials_dbsets()
   {
     await using PostgresDbContext db = CreateModelOnlyContext();

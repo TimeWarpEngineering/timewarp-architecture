@@ -142,6 +142,13 @@ into settings once; after that the admin page is the source of truth for those
 two. Disabling sign-in at runtime refuses **new** challenges (403 `Sign-in disabled`);
 existing Entra credentials and sessions stay.
 
+The same page shows a setup checklist above the form while a sign-in choice is still open.
+Each line says what that state means for who can get in and links to the control that changes
+it. The list is computed from the current settings. An administrator can mark a line "this is
+intended"; that mark stays on the site-settings row and the line stays off the list only while
+the same state remains. When the state goes away and later comes back, the line returns. When
+nothing is left, the checklist is not shown.
+
 **Tenant acceptance** is the same admin page, not `Authentication:Entra:TenantId`.
 That setting is only the OpenID Connect authority (`{instance}/{tenant}/v2.0`):
 a home-tenant GUID, `organizations` (work and school), or `common` (work, school,

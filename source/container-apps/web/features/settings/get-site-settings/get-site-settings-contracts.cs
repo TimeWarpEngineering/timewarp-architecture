@@ -16,6 +16,9 @@
 // Version. The name and the mode stay off ISiteSettingsDetails so an authentication save
 // cannot round-trip them. AllowNewPasskeyAccounts is on ISiteSettingsDetails, so this response
 // and UpdateSiteSettings both carry it. The constructor default is true.
+// SetupChecklist is the authentication setup rows still worth a decision (task 554). It is
+// computed, not part of ISiteSettingsDetails, so an authentication save does not round-trip it.
+// An empty list means the card is not shown.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -59,6 +62,9 @@ public static partial class GetSiteSettings
     /// <summary>Whether configuration allows Entra bootstrap sign-in.</summary>
     public bool ConfigurationAllowBootstrap { get; }
 
+    /// <summary>Authentication setup rows still worth a decision. Empty when the card stays hidden.</summary>
+    public List<AuthenticationSetupChecklistItem> SetupChecklist { get; }
+
     public Response(
       bool entraSignInEnabled,
       bool entraAllowBootstrap,
@@ -73,7 +79,8 @@ public static partial class GetSiteSettings
       EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       List<EntraAcceptedTenant>? entraAcceptedTenants = null,
       XaiByokMode xaiByokMode = XaiByokMode.Allow,
-      bool allowNewPasskeyAccounts = true)
+      bool allowNewPasskeyAccounts = true,
+      List<AuthenticationSetupChecklistItem>? setupChecklist = null)
     {
       EntraSignInEnabled = entraSignInEnabled;
       EntraAllowBootstrap = entraAllowBootstrap;
@@ -83,6 +90,7 @@ public static partial class GetSiteSettings
       EntraAcceptedTenants = entraAcceptedTenants is null ? [] : [.. entraAcceptedTenants];
       XaiByokMode = xaiByokMode;
       AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
+      SetupChecklist = setupChecklist is null ? [] : [.. setupChecklist];
       Version = version;
       ConfigurationTenantId = configurationTenantId;
       ConfigurationTenantDisplayName = configurationTenantDisplayName;

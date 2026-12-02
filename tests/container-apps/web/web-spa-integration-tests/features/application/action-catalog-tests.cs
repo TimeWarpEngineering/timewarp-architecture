@@ -48,6 +48,8 @@ public class ActionCatalog_Should
     "Role.OpenNewRole",
     "Role.UpdateRole",
     "Screenshot.CaptureScreenshot",
+    // Task 554: "This is intended" on the authentication checklist. Agents mark a row through it.
+    "SiteSettings.MarkAuthenticationSetupIntended",
     "SiteSettings.ResolveEntraTenant",
     "SiteSettings.UpdateAssistantName",
     "SiteSettings.UpdateSiteSettings",
