@@ -149,6 +149,47 @@ Recorded before the round-1 fix pass, at commit fd713aedc. The fix delta does no
 
 ## Parked
 
-2026-12-02 at merge: Repo audit has blocking failures at /home/steve/worktrees/github.com/TimeWarpEngineering/timewarp-architecture/task-554-setup-checklist-for-the-administrator-on-the-admin; refusing merge. - kanban-landed: 1 live claim kitchen(s) differ from origin-home - KitchenNotLanded: 554: kanban/in-progress/554-setup-checklist-for-the-administrator-on-the-admin-authentication-page/task.md Pass --skip-audit to override (emergency only).
+2026-12-02 at merge: PR #739 CI is red; refusing merge. check 'ci (integration)' (run 46856596900) concluded failure; check 'ci' (run 46856596900) concluded failure.
 
-No failing command output.
+```text
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5602836Z info: Microsoft.AspNetCore.Routing.EndpointMiddleware[1]
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5602990Z       Executed endpoint 'HTTP: GET /openapi/{documentName}.json'
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5603112Z info: Microsoft.AspNetCore.Hosting.Diagnostics[2]
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5603458Z       Request finished HTTP/1.1 GET http://localhost/openapi/v1.json - 200 - application/json;charset=utf-8 82.3522ms
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5604586Z ^[[m/home/runner/work/timewarp-architecture/timewarp-architecture/tests/container-apps/web/web-server-integration-tests/bin/Release/net11.0/web-server-integration-tests.dll (net11.0|x64) ^[[32mpassed^[[m [^[[32m+519^[[m/^[[31mx0^[[m/^[[33m?0^[[m] ^[[90m(1m 32s 924ms)^[[m
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5604595Z 
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5604703Z   In process file artifacts produced:
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5605111Z     - /home/runner/work/timewarp-architecture/timewarp-architecture/artifacts/coverage/web-server-integration-tests/coverage.cobertura.xml
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5605120Z 
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5605244Z ^[[32mTest run summary: Passed!
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5605338Z ^[[m  total: 519
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5605411Z   failed: 0
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5605509Z ^[[32m  succeeded: 519
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5605598Z ^[[m  skipped: 0
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5605684Z   duration: 1m 42s 297ms
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5605687Z 
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5605991Z Project                       Group        Result  Duration  Port base
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5606220Z api-jaribu-tests              integration  ^[[32mpassed^[[0m     18.3s  27500
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5606460Z api-server-integration-tests  integration  ^[[32mpassed^[[0m     45.0s  26000
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5606667Z aspire-tests                  integration  ^[[32mpassed^[[0m     61.7s  27500
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5606888Z web-infrastructure-tests      integration  ^[[32mpassed^[[0m     87.1s  29000
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5607100Z web-jaribu-tests              integration  ^[[32mpassed^[[0m     59.9s  30500
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5607325Z web-server-integration-tests  integration  ^[[32mpassed^[[0m    103.6s  26000
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5607555Z web-spa-integration-tests     integration  ^[[31mFAILED^[[0m     54.9s  29000
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5607798Z yarp-integration-tests        integration  ^[[32mpassed^[[0m     18.0s  30500
+ci (integration)	Run CI pipeline	2026-12-02T11:47:28.5607889Z 7 of 8 projects passed.
+ci (integration)	Run CI pipeline	2026-12-02T11:47:29.2877759Z ##[error]Process completed with exit code 1.
+ci	All CI groups passed	﻿2026-12-02T11:47:37.7441002Z ##[group]Run Write-Host "classify: $env:CLASSIFY_RESULT ci-group: $env:GROUP_RESULT pack-only: $env:PACK_RESULT"
+ci	All CI groups passed	2026-12-02T11:47:37.7444096Z ^[[36;1mWrite-Host "classify: $env:CLASSIFY_RESULT ci-group: $env:GROUP_RESULT pack-only: $env:PACK_RESULT"^[[0m
+ci	All CI groups passed	2026-12-02T11:47:37.7446611Z ^[[36;1mif ($env:CLASSIFY_RESULT -ne 'success') { exit 1 }^[[0m
+ci	All CI groups passed	2026-12-02T11:47:37.7448567Z ^[[36;1mif ($env:GROUP_RESULT -ne 'success' -and $env:GROUP_RESULT -ne 'skipped') { exit 1 }^[[0m
+ci	All CI groups passed	2026-12-02T11:47:37.7450872Z ^[[36;1mif ($env:PACK_RESULT -ne 'success' -and $env:PACK_RESULT -ne 'skipped') { exit 1 }^[[0m
+ci	All CI groups passed	2026-12-02T11:47:37.7479797Z shell: /usr/bin/pwsh -command ". '{0}'"
+ci	All CI groups passed	2026-12-02T11:47:37.7481399Z env:
+ci	All CI groups passed	2026-12-02T11:47:37.7482343Z   CLASSIFY_RESULT: success
+ci	All CI groups passed	2026-12-02T11:47:37.7483428Z   GROUP_RESULT: failure
+ci	All CI groups passed	2026-12-02T11:47:37.7484441Z   PACK_RESULT: skipped
+ci	All CI groups passed	2026-12-02T11:47:37.7485421Z ##[endgroup]
+ci	All CI groups passed	2026-12-02T11:47:41.3284464Z classify: success ci-group: failure pack-only: skipped
+ci	All CI groups passed	2026-12-02T11:47:41.4607007Z ##[error]Process completed with exit code 1.
+```
