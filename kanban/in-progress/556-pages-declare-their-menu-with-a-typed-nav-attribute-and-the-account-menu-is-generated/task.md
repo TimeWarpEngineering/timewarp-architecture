@@ -133,6 +133,8 @@ what changed and why in `## Results`.
 
 - Created: 1b3df116-dfdf-4057-8b87-e407247d6cd9 (2026-12-02)
 - Implemented: ee3f8d3b-a0e1-4662-8c2e-c55c1b7d4894 (2026-12-02) — typed `[Nav]` / `[NavGroupIn]` / `NavPlacement` attributes, `PageSourceGenerator` + `TWE016`–`TWE020`, `NavGroup` enum, `NavMenu` + generated `Profile.razor` account menu, version bump to `2.0.0-beta.35`, tests, Design regions, `tw-blazor-layout`, and evidence screenshots; ran `ganda repo audit --fix` (landed task 553 kitchen + `.vscode/settings.json`).
+- Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T04:11:26Z
+- Evidence pass: 14b355fa-3c4d-4ef5-af77-fe7d85b8395d (2026-12-02) — captured all 22 per-file Playwright screenshots from the in-process web host + Postgres (no Aspire AppHost), updated `evidence/readme.md` and `## Results`, and verified `ganda repo audit`.
 
 ## Results
 
@@ -161,6 +163,28 @@ what changed and why in `## Results`.
 - [evidence/home-1280.png](evidence/home-1280.png) — `/` at 1280×800 (signed-in developer+admin): flat `Home` + `Admin`/`Demos`/`Developer`/`External` in sidebar without the four account pages, and open account menu showing `Profile`, `Settings`, `Agent links`, `Feedback`, `Sign out` with page icons (desktop theme toggle remains in app bar).
 - [evidence/home-360-drawer.png](evidence/home-360-drawer.png) — `/` at 360×800 (signed-in developer+admin): narrow-screen navigation drawer showing the same sidebar list without the four account pages.
 - [evidence/counter-360-account-menu.png](evidence/counter-360-account-menu.png) — `/Counter` at 360×800 (signed-in developer+admin): open account menu showing `Profile`, `Settings`, `Agent links`, `Feedback`, `Switch theme` (task 552 narrow placement), `Sign out` with zero clipping.
+- [evidence/nav-menu.png](evidence/nav-menu.png) — `/` at 1280×800 (`NavMenu.razor`): expanded sidebar categories (`Admin`, `Demos`, `Developer`) without the four account pages.
+- [evidence/time-warp-page.png](evidence/time-warp-page.png) — `/` at 1280×800 (`TimeWarpPage.razor`): app shell layout with generated sidebar and app bar.
+- [evidence/profile.png](evidence/profile.png) — `/` at 1280×800 (`Profile.razor`): open account menu listing `Profile`, `Settings`, `Agent links`, `Feedback` in `Order` above `Sign out`.
+- [evidence/home-page.png](evidence/home-page.png) — `/` (`HomePage.razor.cs`): flat `NavGroup.Main` entry.
+- [evidence/ai-page.png](evidence/ai-page.png) — `/Admin/AI` (`AiPage.razor.cs`): `Admin` group expanded with `AI` active.
+- [evidence/feedback-admin-list-page.png](evidence/feedback-admin-list-page.png) — `/Admin/Feedback` (`FeedbackAdminListPage.razor.cs`): `Admin` group expanded with `Feedback review` active.
+- [evidence/principals-page.png](evidence/principals-page.png) — `/Admin/Principals` (`PrincipalsPage.razor.cs`): `Admin` group expanded with `Principals` active.
+- [evidence/roles-list-page.png](evidence/roles-list-page.png) — `/Admin/Roles` (`RolesListPage.razor.cs`): `Admin` group expanded with `Roles` active.
+- [evidence/authentication-page.png](evidence/authentication-page.png) — `/Admin/Authentication` (`AuthenticationPage.razor.cs`): `Admin` group expanded with `Authentication` active.
+- [evidence/agent-links-page.png](evidence/agent-links-page.png) — `/AgentLinks` (`AgentLinksPage.razor.cs`): `Account` placement page absent from sidebar.
+- [evidence/settings-page.png](evidence/settings-page.png) — `/Settings` (`SettingsPage.razor.cs`): `Account` placement page absent from sidebar.
+- [evidence/chat-page.png](evidence/chat-page.png) — `/Chat` (`ChatPage.razor.cs`): `Demos` group expanded with `Chat` active.
+- [evidence/counter-page.png](evidence/counter-page.png) — `/Counter` (`CounterPage.razor.cs`): `Demos` group expanded with `Counter` active.
+- [evidence/services-page.png](evidence/services-page.png) — `/Services` (`ServicesPage.razor.cs`): `Developer` group expanded with `Services` active.
+- [evidence/test-page.png](evidence/test-page.png) — `/Debugger/Test` (`TestPage.razor.cs`): `Developer` group expanded with `Test` active.
+- [evidence/design-system-page.png](evidence/design-system-page.png) — `/DesignSystem` (`DesignSystemPage.razor.cs`): `Developer` group expanded with `Design System` active.
+- [evidence/claims-page.png](evidence/claims-page.png) — `/Developer/Claims` (`ClaimsPage.razor.cs`): `Developer` group expanded with `Claims` active.
+- [evidence/feedback-list-page.png](evidence/feedback-list-page.png) — `/Feedback` (`FeedbackListPage.razor.cs`): `Account` placement page absent from sidebar.
+- [evidence/passkeys-page.png](evidence/passkeys-page.png) — `/Passkeys` (`PasskeysPage.razor.cs`): `Demos` group expanded with `Passkeys` active.
+- [evidence/profile-page.png](evidence/profile-page.png) — `/Profile` (`ProfilePage.razor.cs`): `Account` placement page absent from sidebar.
+- [evidence/superhero-page.png](evidence/superhero-page.png) — `/Superheros` (`SuperheroPage.razor.cs`): `Demos` group expanded with `Superhero` active.
+- [evidence/weather-forecasts-page.png](evidence/weather-forecasts-page.png) — `/WeatherForecasts` (`WeatherForecastsPage.razor.cs`): `Demos` group expanded with `Weather` active.
 - [evidence/readme.md](evidence/readme.md) — evidence manifest.
 
 ### Gates
