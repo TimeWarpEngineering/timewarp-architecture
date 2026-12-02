@@ -116,6 +116,7 @@ Test projects do not reference each other. They reference libraries and hosts. T
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-02)
 - Measurement: opt-outs lifted, counted, restored (2026-12-03). No product change.
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session dfda49e1-66b6-4728-bbec-7b10944e17ee, max-turns 500, Done — 2026-12-02T17:56:23Z
 
 ## Results
 
