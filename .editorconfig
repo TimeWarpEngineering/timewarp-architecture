@@ -297,9 +297,9 @@ dotnet_code_quality.null_check_validation_methods = NotNull
 # CA1308: Normalize strings to uppercase
 dotnet_diagnostic.ca1308.severity = none
 
-# XML documentation analyzers (Roslynator + compiler) — template policy (task 177).
-# Packable public surface carries real /// summaries (CS1591 warning when IsPackable=true).
-# Template/app/tests use #region Purpose/Design only; CS1591 stays NoWarn there.
+# XML documentation analyzers (Roslynator + compiler).
+# CS1591 is silenced on every project (task 562-001, XmlDocsSilenced in Directory.Build.targets).
+# A comment belongs in a file's Purpose, Design, or Open Questions region.
 # Completeness (RCS1141 add empty shells) + hollow cleanup (RCS1228) stay OFF — they fight
 # and produce empty <param></param>. Keep RCS1263: docs must match the signature when ///
 # is present.
