@@ -51,15 +51,20 @@ internal sealed class TemplateSmokeGeneratedContent
 
     string[] requiredSkillFiles =
     [
+      "tw-agent-context-regions/SKILL.md",
       "tw-aggregate-pattern/SKILL.md",
       "tw-blazor-css-strategy/SKILL.md",
       "tw-blazor-layout/SKILL.md",
       "tw-blazor/SKILL.md",
       "tw-brand/SKILL.md",
+      "tw-csharp/SKILL.md",
       "tw-deploy/SKILL.md",
+      "tw-dev-cli/SKILL.md",
       "tw-dotnet-diagnostics/SKILL.md",
       "tw-feature-placement/SKILL.md",
       "tw-mock-response-factory/SKILL.md",
+      "tw-playwright/SKILL.md",
+      "tw-runfiles/SKILL.md",
       "tw-slice-isolation/SKILL.md",
       "tw-web-api-contracts/SKILL.md",
     ];

@@ -48,18 +48,46 @@ Task 559 (in progress) may add `tw-architecture-start` to the same `requiredSkil
 
 `tw-agent-context-regions`, `tw-runfiles`, and `tw-playwright` passed vally `0.19.0` with no private-repo path. `tw-agent-context-regions` may mention the architecture template's Purpose analyzer (`TWPA0004`). That reference stays.
 
+## Goal (implementer restatement)
+
+Generated apps and the public catalog read `skills/` from this repository. Five skills those apps already follow — C# style and file names, Purpose and Design regions, the dev CLI, runfiles, and Playwright — exist only in private timewarp-flow, so the catalog cannot list them and `skills add` from timewarp.software cannot install them.
+
+Copy those five directories into this repo's `skills/`, with the consumer edits in this file, and require their `SKILL.md` files in the template smoke list, in alphabetical order beside the skills already there. Keep a `tw-architecture-start` row if it is already in that list. Leave timewarp-flow and timewarp-software unchanged, and do not copy `tw-csharp-15`, `tw-dotnet-inspect`, or `tw-ilspy-decompile`.
+
+The public C# skill stands alone for kebab-case file names, and it does not send readers to the private C# 15 skill. The public dev CLI skill's loop is self-install, then `./bin/dev build` and `./bin/dev test`. `build-ganda` stays a timewarp-ganda command. `self-install` and `dotnet publish` of `PublishAot=true` projects stay on the deploy path. Workflow scaffolding from ganda is optional; consumers keep `workflow.yml` and the YAML in the skill, and only timewarp-ganda runs `self-install` before its workflow handlers. Each of those edits carries `why: timewarp-flow task 235 (2026-12-02)`.
+
+Done when `./bin/dev lint-skills` exits 0 and the version stays put unless `./bin/dev check-version` says the source version is already published.
+
 ## Checklist
 
-- [ ] Copy the five skill directories from timewarp-flow `master`
-- [ ] Apply the consumer-scope edits and the `why:` notes
-- [ ] Add the five rows to `requiredSkillFiles`
-- [ ] `./bin/dev lint-skills` exits 0
-- [ ] Version bump only if this repo's version check requires it
+- [x] Copy the five skill directories from timewarp-flow `master`
+- [x] Apply the consumer-scope edits and the `why:` notes
+- [x] Add the five rows to `requiredSkillFiles`
+- [x] `./bin/dev lint-skills` exits 0
+- [x] Version bump only if this repo's version check requires it
 
 ## Session
 
 - Created: 360066 (2026-12-02)
 - Filed from timewarp-flow task 235. The flow session did not implement this task.
+- Implementation (2026-12-02): copied the five skills, applied the consumer edits, and added the smoke rows. `tw-architecture-start` is not in `requiredSkillFiles` on this branch. `./bin/dev check-version` left the version at `2.0.0-beta.36` (published latest is `2.0.0-beta.34`). `ganda repo audit` reports `KitchenNotLanded` for task 559's live claim; this walk does not land that kitchen.
+
+## Results
+
+The five baseline skills now live in this repo's `skills/` and in the template smoke list, with the consumer edits on `tw-csharp` and `tw-dev-cli`. `tw-agent-context-regions`, `tw-runfiles`, and `tw-playwright` are the flow copies. The package version stays `2.0.0-beta.36` because that version is not on nuget.org yet.
+
+### How to validate
+
+Smoke: `./bin/dev lint-skills`, and `dotnet run --file tools/dev-cli/dev.cs -- template-smoke` through the generated-app skill assert.
+
+Expect: vally `0.19.0` lints 16 skills with exit 0, including `tw-csharp` and `tw-dev-cli`. The smoke line is `Generated app contains skills/ (16 SKILL.md files; analysis/ excluded).` `tw-csharp` has no ADR link and does not name a private C# 15 skill. `tw-dev-cli` tells a consumer to self-install, then `./bin/dev build` and `./bin/dev test`. Confirmed on 2026-12-02.
+
+- `./bin/dev check-version` — exit 0. Source `2.0.0-beta.36` is two prerelease increments ahead of published `2.0.0-beta.34`. No version bump.
+- `./bin/dev lint-skills` — exit 0. vally `0.19.0`, 16 skills passed, `skills/tw-web-api-contracts/evals/eval.yaml` valid.
+- `./bin/dev build` — exit 0. Build completed successfully (112.1s), including the dev CLI runfile. Warnings are errors, so this is 0 warnings and 0 errors.
+- No test file covers `TemplateSmokeGeneratedContent`. CI runs `dev template-smoke` on the pull request.
+- `dotnet run --file tools/dev-cli/dev.cs -- template-smoke` — the skill assert passed (`16 SKILL.md files`). The command later exited 1 in the generated `timewarp-testing-tests` project with MSB3030 while the shared `2.0.0-smoke` NuGet cache was being replaced. A rebuild of that project afterward exited 0 (0 errors). The solution build inside the same smoke had already succeeded (`SmokeDefault OK`).
+- `ganda repo audit` — exit 1. 42 passed, 1 error, 1 warning. The error is `kanban-landed` / `KitchenNotLanded` for task 559's claim worktree, not this diff. The warning is `vscode-window-icon` (gitignored `.vscode/settings.json` missing), the same warning origin/master already has. This walk does not land task 559.
 
 ## Notes
 
