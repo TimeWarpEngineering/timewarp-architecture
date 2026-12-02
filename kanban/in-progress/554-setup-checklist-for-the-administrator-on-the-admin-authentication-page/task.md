@@ -72,6 +72,7 @@ Jaribu and Shouldly, integration over the real handlers and store:
 - Round 1: open M1, M2, M3, M4. Fix pass applied on this id. See `review/round-1/merged.md`.
 - Round 2: Done
 - Round 3: open N2. Fix pass applied on this id (comment only). See `review/round-3/merged.md`.
+- Round 4: Done
 ## Notes
 
 - Source: Steven 2026-12-02, "have the first account admin go through a procedure so that it has
@@ -142,10 +143,10 @@ Fix pass for review round 3. N2 was a comment. `MarkAuthenticationSetupIntended`
 
 ### Review disposition
 
-- Rounds: 3. Roster: general only (round 1 effort 3, round 2 effort 2, round 3 effort 3).
-- Counts (round 3): bug 0 open / 2 fixed / 0 wontfix; suggestion 0 / 0 / 0; nit 1 open / 3 fixed / 0 wontfix.
-- Disposition: pending the next round. Round 2 closed `clean`. After the CI fix, round 3 raised N2 (nit). This fix pass corrected the Mark contract Design region so it says 400 `NotOnChecklist` and an unchanged row. The CI roster fix (`76ec0d559`) is correct and has no finding.
-- Paths: `review/review-framework.md`, `review/round-3/merged.md`, `review/disposition.md`.
+- Rounds: 4. Roster: general only (round 1 effort 3, round 2 effort 2, round 3 effort 3, round 4 effort 1).
+- Final counts (round 4): bug 0 open / 2 fixed / 0 wontfix; suggestion 0 / 0 / 0; nit 0 open / 4 fixed / 0 wontfix.
+- Disposition: `clean`. M1–M4 were fixed in d165e2b66 and N1 in the kitchen (round 2). The CI roster fix (`76ec0d559`) is correct and has no finding. N2 (the Mark contract Design region said an unknown id is ignored) was fixed in 256c3bbfc, and round 4 verified it against the handler, the problems Design region, and the runfile.
+- Paths: `review/review-framework.md`, `review/round-4/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -164,6 +165,7 @@ Fix pass for review round 3. N2 was a comment. `MarkAuthenticationSetupIntended`
 - Review round 3 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 3, roster general, scope `d165e2b66..0fea71bea` plus a new pass over the branch diff. The CI roster fix `76ec0d559` is correct. M1–M4 and N1 are still fixed. 1 open: N2 nit (the Mark contract's Design region says an id not on the checklist is ignored, but the handler returns 400 `NotOnChecklist`). Fix pass requested. No gates run and no targeted command. Viewed evidence/authentication-page.png and evidence/setup-checklist-point.png. See `review/round-3/merged.md`.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 2b857c76-c35a-44b3-ac02-f807095101b7, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-02T13:30:51Z
 - Fix pass for review round 3 (2026-12-02): N2 comment only. The Mark contract Design region now says an unknown id, or one whose condition is false, gets 400 (`NotOnChecklist`) and leaves the row unchanged. Build, the mark-intended runfile (11 tests), and `ganda repo audit` (44 checks) passed. No page file changed.
+- Review round 4 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 1, roster general, scope `0fea71bea..256c3bbfc`. N2 verified fixed. No new findings. Disposition `clean`, 0 open. No gates run and no targeted command. Viewed evidence/authentication-page.png and evidence/setup-checklist-point.png. See `review/round-4/merged.md` and `review/disposition.md`.
 
 ## Parked
 

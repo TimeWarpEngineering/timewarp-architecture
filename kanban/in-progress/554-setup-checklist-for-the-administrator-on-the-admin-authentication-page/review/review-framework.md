@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 2508
-- Effort: 3
+- Lines changed: 131
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Scope — task 554
 
@@ -41,5 +41,13 @@
 **Date:** 2026-12-02
 **Diff scope:** CI-fix delta `d165e2b66..0fea71bea` (product change: `76ec0d559`, the action-catalog roster), plus a new effort-3 pass over the branch diff against the merge base (2508 lines)
 **Effort:** 3, roster general only (by-diff budget above)
+**Reviewer:** general (review oracle, claude-opus-5-5)
+**Evidence viewed:** evidence/authentication-page.png, evidence/setup-checklist-point.png
+
+## Round 4 scope
+
+**Date:** 2026-12-02
+**Diff scope:** fix delta `0fea71bea..256c3bbfc` (round-3 fix pass: N2 comment only), plus the updated `## Results`
+**Effort:** 1, roster general only (by-diff budget above: 131 lines, turn cap 80)
 **Reviewer:** general (review oracle, claude-opus-5-5)
 **Evidence viewed:** evidence/authentication-page.png, evidence/setup-checklist-point.png
