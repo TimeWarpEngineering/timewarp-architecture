@@ -259,7 +259,7 @@ public partial class Destinations_Should_
 
     PageNavGroup footer = PageRegistry.NavGroups.Single(static g => g.Name == nameof(NavGroup.Footer));
     footer.Placement.ShouldBe(NavPlacement.Footer);
-    footer.Title.ShouldBe("Footer");
+    footer.Title.ShouldBe("Resources");
 #if postgres
     footer.Pages.Select(static p => p.Url).ShouldBe(["/Feedback", "/SiteMap"]);
 #else

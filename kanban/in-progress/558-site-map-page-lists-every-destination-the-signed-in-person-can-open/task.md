@@ -60,13 +60,17 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
 - Evidence-gate pass: 2d8abefd-0f70-4025-85ac-c65a77441389 (2026-12-02) — moved the explicit `PageRegistry.All` `SiteMapPage` check from `page-registry-tests.cs` into `site-map-page-tests.cs` and reverted the redundant 1-word edit to `page-registry-tests.cs` (which `ganda`'s walk evidence gate false-positived as a page registry expecting `evidence/page-registry-tests.png`, while `page-registry-tests.cs` already covers `SiteMapPage` via `Include_Every_Navigation_Destination` and `Carry_Well_Formed_Static_Entries` and passes 7/7 unmodified). Re-ran `./bin/dev build`, `site-map-page-tests.cs`, `page-registry-tests.cs`, and `ganda repo audit`.
 - Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T07:19:28Z
 
+- Review oracle round 1: Claude Opus 5.5 (ganda task work review node), effort 3, roster general, max-turns 200; session id not exposed. Opened M1–M3, fix pass requested (2026-12-02)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session a19925a7-6d28-42cb-a82e-dd3729b379a2, max-turns 200, artifacts general.md, merged.md — 2026-12-02T07:22:00Z
+- Fix pass (round 1 M1–M3): cc8fb11d-37ae-4a17-81b8-f29947db5c26 (2026-12-02) — addressed M1 (`NavGroup.Footer` now sets `Title = "Resources"` in `nav-group.cs`, `SiteMapGroups` falls back from blank `GroupTitle` to `UntitledGroupHeading = "General"` instead of `GroupName`), M2 (expanded `site-map-playwright-tests.cs` viewport height dynamically to 1280×2305 before capturing `site-map-page.png` so all six sections plus footer are visible and updated captions), and M3 (removed duplicated `WaitInteractiveAsync` and `WaitProfileLoadedAsync` in `site-map-playwright-tests.cs`, reusing `NarrowShellLayoutMetrics`). Re-ran `./bin/dev build`, `site-map-page-tests.cs`, `navigation-destinations-tests.cs`, `site-map-playwright-tests.cs`, and `ganda repo audit`.
+
 ## Results
 
 ### Summary of changes and design notes
 
 - **Grouping helper (`features/application/navigation/site-map-groups.cs`):**
   - `SiteMapGroups.ForAsync(ClaimsPrincipal, IAuthorizationService)` delegates directly to `NavigationDestinations.ForAsync(user, authorizationService)` — the exact same policy-filtered `PageRegistry.All` source read by `CommandPaletteRoster` (Ctrl-K) and `AgentSiteMap` (agent `site_map` / `navigate`), with no new source generator output.
-  - `SiteMapGroups.Group(IEnumerable<PageRegistryEntry>)` places each entry once under its first `[Nav]` placement (`NavPlacements[0]`, matching `PageRegistry.All` and `AgentSiteMap`), orders placed groups by `NavGroup` declaration order (`GroupOrder`), orders pages within each group by `Order`, falls back to `GroupName` when `GroupTitle` is empty (`NavGroup.Main` → `"Main"`), omits empty groups, and places navigable pages with no `[Nav]` last under one `"Other"` heading ordered by route.
+  - `SiteMapGroups.Group(IEnumerable<PageRegistryEntry>)` places each entry once under its first `[Nav]` placement (`NavPlacements[0]`, matching `PageRegistry.All` and `AgentSiteMap`), orders placed groups by `NavGroup` declaration order (`GroupOrder`), orders pages within each group by `Order`, falls back to `UntitledGroupHeading` (`"General"`) when `GroupTitle` is empty (`NavGroup.Main` → `"General"`), omits empty groups, and places navigable pages with no `[Nav]` last under one `"Other"` heading ordered by route. `NavGroup.Footer` sets `[NavGroupIn(NavPlacement.Footer, Title = "Resources")]` so every section heading describes the pages rather than screen placement, with no new generator output.
 - **Site map page (`features/application/pages/SiteMapPage.razor`, `SiteMapPage.razor.cs`, `SiteMapPage.razor.css`):**
   - Placed in `features/application/pages/` (`TimeWarp.Architecture.Features.Applications`, platform tier per `tw-feature-placement` / `tw-slice-isolation`).
   - Declares `[Page("/SiteMap", Navigable = true, Description = "Every page you can open in this application, grouped by section.")]` (anonymous default policy so signed-out visitors see the public destinations) and `[Nav(NavGroup.Footer, Order = 2)]` (task 557 landed `NavPlacement.Footer` / `NavGroup.Footer`, after `FeedbackListPage` at `Order = 1`), keeping `/SiteMap` reachable from the shell footer both signed in and signed out while staying out of the sidebar and account menu.
@@ -79,8 +83,8 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
 
 ### Evidence
 
-- [evidence/site-map-page.png](evidence/site-map-page.png) — `/SiteMap` at 1280×800 (signed-in developer+admin): reached via the footer `Site map` link; breadcrumb `Home / Site map`, sections grouped in `NavGroup` declaration order (`Main`, `Account` with `Feedback` listed once, `Admin`, `Demos`, `Developer`, `Footer` with `Site map`), and footer links `Feedback` + `Site map`.
-- [evidence/site-map-page-signed-out.png](evidence/site-map-page-signed-out.png) — `/SiteMap` at 1280×800 (anonymous signed-out): reached via the footer `Site map` link; shows only the public destinations under `Main` (`Home`) and `Footer` (`Site map`), with the footer showing only `Site map`.
+- [evidence/site-map-page.png](evidence/site-map-page.png) — `/SiteMap` at 1280×2305 (signed-in developer+admin): reached via the footer `Site map` link; breadcrumb `Home / Site map`, all six sections visible in `NavGroup` declaration order with reader-facing headings (`General`, `Account` with `Feedback` listed once, `Admin`, `Demos`, `Developer`, `Resources` with `Site map`), and footer links `Feedback` + `Site map`.
+- [evidence/site-map-page-signed-out.png](evidence/site-map-page-signed-out.png) — `/SiteMap` at 1280×800 (anonymous signed-out): reached via the footer `Site map` link; shows only the public destinations under `General` (`Home`) and `Resources` (`Site map`), with the footer showing only `Site map`.
 - [evidence/readme.md](evidence/readme.md) — evidence manifest.
 
 ### Gates
@@ -94,14 +98,31 @@ Paths are under `source/container-apps/web/projects/web-spa/`.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/configuration/brand-options-tests.cs` — passed (10/10; MTP test project, not standalone runfile).
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/site-map-playwright-tests.cs` — passed (1/1; real Chromium signed-in and signed-out, in-proc host, no Aspire AppHost; MTP test project, not standalone runfile).
 - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` — passed (2/2; real Chromium at 360px and 1280px, signed-in and signed-out; MTP test project, not standalone runfile).
-- `./bin/dev template-smoke` — passed (`SmokeDefault`, 0 warnings / 0 errors).
-- `./bin/dev template-smoke --variant SmokeNoPostgres` — passed (`SmokeNoPostgres`, 0 warnings / 0 errors).
-- `ganda repo audit` — passed (43 passed, 0 failed, 1 warning: pre-existing `vscode-window-icon`).
+- `./bin/dev template-smoke` — passed (`SmokeDefault`, 0 warnings / 0 errors; initial implement pass).
+- `./bin/dev template-smoke --variant SmokeNoPostgres` — passed (`SmokeNoPostgres`, 0 warnings / 0 errors; initial implement pass).
+- Fix pass (M1–M3) gates:
+  - `./bin/dev build` — passed (0 warnings, 0 errors; client-name scan passed).
+  - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/site-map-page-tests.cs` — passed (5/5; MTP test project, not standalone runfile).
+  - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs` — passed (10/10; MTP test project, not standalone runfile).
+  - `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/site-map-playwright-tests.cs` — passed (1/1; real Chromium signed-in 1280×2305 full-page evidence and signed-out 1280×800, in-proc host, no Aspire AppHost; MTP test project, not standalone runfile).
+  - `ganda repo audit` — passed (43 passed, 0 failed, 1 warning: pre-existing `vscode-window-icon`).
+
+### Review
+
+- Round 1 (2026-12-02): effort 3, roster `general`. The open findings are M1 (suggestion: site map
+  headings "Main" and "Footer" are internal layout names), M2 (suggestion: the signed-in screenshot
+  shows only Main and Account, but its caption lists six sections), and M3 (nit: duplicated
+  Playwright wait helpers). Counts: 0 bug, 2 suggestion, 1 nit, all open. Disposition is pending a
+  fix pass. Files: `review/review-framework.md` and `review/round-1/{general,merged}.md`.
 
 ### How to validate
 
 - **Smoke:** Run `./bin/dev build`, then `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/site-map-page-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs tests/container-apps/web/web-spa-integration-tests/components/narrow-shell-render-tests.cs tests/container-apps/web/web-spa-playwright-tests/site-map-playwright-tests.cs` (in-proc host, no Aspire AppHost).
 - **Expect:** Build passes with 0 warnings / 0 errors; `/SiteMap` is reachable from the shell footer (`NavGroup.Footer`, `Order = 2`) both signed in and signed out; its rendered entries (routes, titles, descriptions) equal `NavigationDestinations.ForAsync` for administrator, plain user, developer, and signed-out principals; groups render in `NavGroup` declaration order then `Order` with multi-group pages (`Feedback`) listed once under their first group (`Account`) and unplaced navigable pages last under `"Other"`; clicking any entry navigates via `RouteState.ChangeRoute`.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3
 
 ## Notes
 

@@ -13,7 +13,8 @@
 // - Placed groups are ordered by NavGroup enum declaration order (PageNavPlacement.GroupOrder),
 //   and pages within each group by PageNavPlacement.Order (then RouteTemplate, then Title).
 // - A group with an empty GroupTitle (such as NavGroup.Main, which renders flat in NavMenu) uses
-//   its GroupName ("Main") as its section heading on /SiteMap so every section has a visible title.
+//   UntitledGroupHeading ("General") as its section heading on /SiteMap so every section has a
+//   reader-facing title rather than an internal layout or enum name.
 // - Navigable pages with no [Nav] attribute come last under one "Other" heading, ordered by route.
 // - Groups with no permitted pages for the current principal are omitted.
 #endregion
@@ -30,6 +31,9 @@ public sealed record SiteMapGroup(
 /// <summary>Builds ordered <see cref="SiteMapGroup"/> sections from <see cref="NavigationDestinations"/>.</summary>
 public static class SiteMapGroups
 {
+  /// <summary>Heading for a flat [NavGroupIn] group whose Title is empty (for example <see cref="NavGroup.Main"/>).</summary>
+  public const string UntitledGroupHeading = "General";
+
   /// <summary>Name and heading of the trailing group for navigable pages that declare no [Nav].</summary>
   public const string UnplacedHeading = "Other";
 
@@ -70,7 +74,7 @@ public static class SiteMapGroups
       (int GroupOrder, string GroupName) key = (first.GroupOrder, first.GroupName);
       if (!placed.TryGetValue(key, out GroupBucket? bucket))
       {
-        string heading = string.IsNullOrWhiteSpace(first.GroupTitle) ? first.GroupName : first.GroupTitle;
+        string heading = string.IsNullOrWhiteSpace(first.GroupTitle) ? UntitledGroupHeading : first.GroupTitle;
         bucket = new GroupBucket(first.GroupName, heading, first.GroupOrder);
         placed[key] = bucket;
       }

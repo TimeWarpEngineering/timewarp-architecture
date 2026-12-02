@@ -36,6 +36,6 @@ public enum NavGroup
   Developer,
 
   /// <summary>Shell footer links rendered in TimeWarpPage.razor.</summary>
-  [NavGroupIn(NavPlacement.Footer)]
+  [NavGroupIn(NavPlacement.Footer, Title = "Resources")]
   Footer,
 }

@@ -8,14 +8,16 @@
 #region Design
 // Uses the in-process web host (HostGraphFactory.CreateWebAsync) with InteractiveWebAssembly and
 // prerender on, matching narrow-shell-playwright-tests.cs (no Aspire AppHost).
-// Signed-in desktop (1280x800): signs in with a new passkey (bootstrapped Administrator) and grants
+// Signed-in desktop (1280px wide): signs in with a new passkey (bootstrapped Administrator) and grants
 // Developer so every NavGroup has permitted destinations, navigates from Home to /SiteMap by
 // clicking the footer "Site map" RouteLink, verifies group order (Main, Account, Admin, Demos,
-// Developer, Footer), verifies every PageRegistry.All destination appears once with title and
-// description (Feedback under Account only, Site map under Footer), captures site-map-page.png,
-// and clicks Counter to prove RouteState.ChangeRoute navigation.
+// Developer, Footer) and reader-facing headings (General, Account, Admin, Demos, Developer, Resources),
+// verifies every PageRegistry.All destination appears once with title and description (Feedback under
+// Account only, Site map under Resources), expands viewport height to fit the full scrolled shell
+// content so site-map-page.png captures every section plus the footer, and clicks Counter to prove
+// RouteState.ChangeRoute navigation.
 // Signed-out desktop (1280x800): opens Home anonymously, clicks the footer "Site map" RouteLink,
-// verifies only public destinations (Main: Home; Footer: Site map) render with titles and
+// verifies only public destinations (General: Home; Resources: Site map) render with titles and
 // descriptions, captures site-map-page-signed-out.png, and clicks Home to prove navigation.
 #endregion
 
@@ -28,6 +30,7 @@ using Microsoft.Extensions.Options;
 using TimeWarp.Architecture;
 using TimeWarp.Architecture.Configuration;
 using TimeWarp.Architecture.Features.Applications;
+using static NarrowShellPlaywright_.NarrowShellLayoutMetrics;
 
 public partial class SiteMap_Given_Principals
 {
@@ -69,6 +72,10 @@ public partial class SiteMap_Given_Principals
       "els => els.map(e => e.getAttribute('data-sitemap-group') ?? '')");
     signedInGroups.ShouldBe(Enum.GetNames<NavGroup>());
 
+    string[] signedInHeadings = await page.Locator("[data-qa=SiteMapGroup] h2").EvaluateAllAsync<string[]>(
+      "els => els.map(e => (e.textContent ?? '').trim())");
+    signedInHeadings.ShouldBe(["General", "Account", "Admin", "Demos", "Developer", "Resources"]);
+
     string[] signedInRoutes = await page.Locator("[data-qa=SiteMapEntry]").EvaluateAllAsync<string[]>(
       "els => els.map(e => e.getAttribute('data-route') ?? '')");
     signedInRoutes.ShouldBe([.. PageRegistry.All.Select(static entry => entry.Url)]);
@@ -87,11 +94,28 @@ public partial class SiteMap_Given_Principals
     int signedInScrollWidth = await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
     signedInScrollWidth.ShouldBeLessThanOrEqualTo(1280, "1280px Site map page should not overflow horizontally");
 
+    // Expand viewport height to the full inner-scrolled shell height so the screenshot captures all six sections and the footer.
+    int fullHeight = await page.EvaluateAsync<int>(
+      """
+      () => {
+        const header = document.querySelector('.fluent-layout-item[area=header]');
+        const content = document.querySelector('.fluent-layout-item[area=content]');
+        const footer = document.querySelector('.fluent-layout-item[area=footer]');
+        const headerHeight = header ? header.getBoundingClientRect().height : 0;
+        const contentHeight = content ? content.scrollHeight : document.documentElement.scrollHeight;
+        const footerHeight = footer ? footer.getBoundingClientRect().height : 0;
+        return Math.max(800, Math.ceil(headerHeight + contentHeight + footerHeight + 16));
+      }
+      """);
+    await page.SetViewportSizeAsync(1280, fullHeight);
+
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
       Path = PlaywrightScreenshot.PathFor<SiteMap_Given_Principals>("site-map-page.png"),
       FullPage = true,
     });
+
+    await page.SetViewportSizeAsync(1280, 800);
 
     // Clicking a destination link navigates via RouteState.ChangeRoute.
     await page.Locator("[data-qa=SiteMap]").GetByRole(AriaRole.Link, new() { Name = "Counter", Exact = true }).ClickAsync();
@@ -114,6 +138,10 @@ public partial class SiteMap_Given_Principals
     string[] signedOutGroups = await signedOutPage.Locator("[data-qa=SiteMapGroup]").EvaluateAllAsync<string[]>(
       "els => els.map(e => e.getAttribute('data-sitemap-group') ?? '')");
     signedOutGroups.ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Footer)]);
+
+    string[] signedOutHeadings = await signedOutPage.Locator("[data-qa=SiteMapGroup] h2").EvaluateAllAsync<string[]>(
+      "els => els.map(e => (e.textContent ?? '').trim())");
+    signedOutHeadings.ShouldBe(["General", "Resources"]);
 
     string[] signedOutRoutes = await signedOutPage.Locator("[data-qa=SiteMapEntry]").EvaluateAllAsync<string[]>(
       "els => els.map(e => e.getAttribute('data-route') ?? '')");
@@ -157,21 +185,5 @@ public partial class SiteMap_Given_Principals
     (
       new Uri(new Uri(InProcTestPorts.WebHostUrl), path).ToString(),
       new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = 120_000 }
-    );
-
-  private static Task WaitInteractiveAsync(IPage page) =>
-    page.WaitForFunctionAsync
-    (
-      "() => { const e = document.querySelector('[data-qa=RenderMode]'); return e && e.dataset.mode !== 'Static'; }",
-      null,
-      new PageWaitForFunctionOptions { Timeout = 120_000 }
-    );
-
-  private static Task WaitProfileLoadedAsync(IPage page) =>
-    page.WaitForFunctionAsync
-    (
-      "() => { const name = document.querySelector('.profile-persona__name'); const img = document.querySelector('[data-qa=ProfileMenuTrigger] fluent-avatar img'); return Boolean(name && name.textContent && name.textContent.trim().length > 0 && (!img || (img.complete && img.naturalWidth > 0))); }",
-      null,
-      new PageWaitForFunctionOptions { Timeout = 30_000 }
     );
 }

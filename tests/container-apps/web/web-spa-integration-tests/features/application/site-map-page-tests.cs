@@ -57,7 +57,7 @@ public sealed partial class SiteMapPage_Should_
     (RenderedSiteMap rendered, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(admin);
 
     rendered.Groups.Select(static g => g.Name).ShouldBe(Enum.GetNames<NavGroup>());
-    rendered.Groups.Select(static g => g.Heading).ShouldBe(["Main", "Account", "Admin", "Demos", "Developer", "Footer"]);
+    rendered.Groups.Select(static g => g.Heading).ShouldBe(["General", "Account", "Admin", "Demos", "Developer", "Resources"]);
     rendered.Entries.Select(static e => e.Route).ShouldBe([.. expected.Select(static p => p.Url)]);
     rendered.Entries.Select(static e => e.Route).ShouldBeUnique();
     rendered.Groups.ShouldNotContain(static g => g.Name == SiteMapGroups.UnplacedHeading);
@@ -106,7 +106,7 @@ public sealed partial class SiteMapPage_Should_
 
     expected.Select(static p => p.Url).ShouldBe(["/", "/SiteMap"]);
     rendered.Groups.Select(static g => g.Name).ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Footer)]);
-    rendered.Groups.Select(static g => g.Heading).ShouldBe(["Main", "Footer"]);
+    rendered.Groups.Select(static g => g.Heading).ShouldBe(["General", "Resources"]);
     rendered.Groups[0].Routes.ShouldBe(["/"]);
     rendered.Groups[1].Routes.ShouldBe(["/SiteMap"]);
   }
@@ -117,14 +117,14 @@ public sealed partial class SiteMapPage_Should_
     PageRegistryEntry unplacedA = new(typeof(string), "/Alpha", "/Alpha", "Alpha", null, "", "Hidden alpha page.");
     PageRegistryEntry footerSecond = new(typeof(int), "/SiteMap", "/SiteMap", "Site map", null, "", "Every page.")
     {
-      NavPlacements = [new(NavPlacement.Footer, "Footer", "Footer", GroupOrder: 5, Order: 2)],
+      NavPlacements = [new(NavPlacement.Footer, "Footer", "Resources", GroupOrder: 5, Order: 2)],
     };
     PageRegistryEntry multiGroup = new(typeof(long), "/Feedback", "/Feedback", "Feedback", null, "", "File feedback.")
     {
       NavPlacements =
       [
         new(NavPlacement.Account, "Account", "Account", GroupOrder: 1, Order: 4),
-        new(NavPlacement.Footer, "Footer", "Footer", GroupOrder: 5, Order: 1),
+        new(NavPlacement.Footer, "Footer", "Resources", GroupOrder: 5, Order: 1),
       ],
     };
     PageRegistryEntry accountFirst = new(typeof(short), "/Profile", "/Profile", "Profile", null, "", "View profile.")
@@ -141,7 +141,7 @@ public sealed partial class SiteMapPage_Should_
       [unplacedZ, footerSecond, multiGroup, unplacedA, accountFirst, flatMain, multiGroup]);
 
     groups.Select(static g => g.Name).ShouldBe(["Main", "Account", "Footer", SiteMapGroups.UnplacedHeading]);
-    groups.Select(static g => g.Heading).ShouldBe(["Main", "Account", "Footer", SiteMapGroups.UnplacedHeading]);
+    groups.Select(static g => g.Heading).ShouldBe([SiteMapGroups.UntitledGroupHeading, "Account", "Resources", SiteMapGroups.UnplacedHeading]);
     groups[0].Pages.Select(static p => p.Url).ShouldBe(["/"]);
     groups[1].Pages.Select(static p => p.Url).ShouldBe(["/Profile", "/Feedback"]);
     groups[2].Pages.Select(static p => p.Url).ShouldBe(["/SiteMap"]);
