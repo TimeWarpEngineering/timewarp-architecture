@@ -1,12 +1,11 @@
 <Project>
   <!-- CS1591: missing XML comment on a publicly visible member.
        Silenced on every project (task 562-001). A comment is allowed only inside a file's
-       Purpose, Design, or Open Questions region, so a missing /// is not a build failure
-       on a packable project or anywhere else. GenerateDocumentationFile stays on so
-       IDE0005 runs during build (Roslyn #41640). This group stays in Directory.Build.targets
-       because root Directory.Build.props runs before child props and csproj files set
-       IsPackable. Task 177 kept CS1591 when IsPackable was true. -->
-  <PropertyGroup Label="PackableXmlDocs">
+       Purpose, Design, or Open Questions region, so a missing /// is not a build failure.
+       GenerateDocumentationFile is on so IDE0005 runs during build (Roslyn #41640).
+       This group is in Directory.Build.targets because a targets file runs after every
+       child props and csproj, so a child that resets NoWarn cannot drop 1591. -->
+  <PropertyGroup Label="XmlDocsSilenced">
     <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
 
