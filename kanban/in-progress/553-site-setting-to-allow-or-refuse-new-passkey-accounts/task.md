@@ -75,8 +75,8 @@ Jaribu and Shouldly, integration over the real handlers and store (no mocks of f
 
 ## Review
 
-- Round 1: M1, M2, and M3 addressed in the fix pass. Round 2 is the host's next review.
-
+- Round 1: M1, M2, and M3 addressed in the fix pass.
+- Round 2: Done
 ## Notes
 
 - Source: Steven 2026-12-02, while preparing crunchit task 008 (staff-only portal). First account by
@@ -98,6 +98,7 @@ Jaribu and Shouldly, integration over the real handlers and store (no mocks of f
 - Review oracle round 1: claude (claude-opus-5-5), effort 3, roster general, turn cap 200, session id not exposed (2026-12-02). Findings: M1 suggestion, M2 and M3 nits, all open. Fix pass requested.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 95552018-a93c-423d-a526-216ee7783806, max-turns 200, artifacts general.md, merged.md — 2026-12-02T03:52:11Z
 - Fix pass for review round 1: `AllowNewPasskeyAccounts` uses sentinel true so an insert of false is stored as false. The SignInChoices design comment has one space. Duplicate `evidence/login.png` and `evidence/admin-authentication.png` are removed. The evidence gate still has `login-page.png`, `sign-in-choices.png`, and `authentication-page.png`. The razor edit is a comment, so those shots were not retaken.
+- Review oracle round 2: claude (claude-opus-5-5), effort 1, roster general, turn cap 80, session id not exposed (2026-12-02). M1–M3 fixed, no new findings, disposition clean. Artifacts `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Results
 
@@ -134,8 +135,10 @@ The ceremony tests use the real handlers and the software authenticator on the i
 
 ### Review
 
-- Round 1 (effort 3, roster general): 0 bug, 1 suggestion, 2 nit. The fix pass addressed all three. Round 2 has not run.
+- Disposition: **clean**. 2 rounds, roster general. Final counts: 0 bug, 1 suggestion fixed, 2 nit fixed, 0 open, 0 wontfix.
+- Round 1 (effort 3, roster general): 0 bug, 1 suggestion, 2 nit. The fix pass (34850e4d9) addressed all three.
+- Round 2 (effort 1, roster general): re-verified M1, M2, and M3 as fixed from the fix diff and the recorded test runs; no new findings. No gate was re-run.
 - M1: `AllowNewPasskeyAccounts` is `.HasDefaultValue(true).HasSentinel(true)`. The Design region records why. An EF insert of false reads back false. The model test asserts the default and the sentinel. The snapshot is unchanged because the sentinel is not a migration annotation.
 - M2: the SignInChoices design comment now has one space after "declaration order."
 - M3: removed `evidence/login.png` and `evidence/admin-authentication.png` and their readme lines. `## Results` has one link per remaining shot. Those three names are the ones the evidence gate derives from the changed razor files. The closed `/Login` shot stays optional; the render test covers that state.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.

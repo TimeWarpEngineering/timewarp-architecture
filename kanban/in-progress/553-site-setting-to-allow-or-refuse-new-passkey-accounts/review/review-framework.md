@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1617
-- Effort: 3
+- Lines changed: 178
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Scope
 
@@ -31,3 +31,10 @@
   command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2 scope
+
+- **Date:** 2026-12-02
+- **Diff scope:** round-1 fix delta, `git diff 1f27b34d8 34850e4d9` (commit 34850e4d9), plus the fix-pass record in `task.md`
+- **Effort:** 1 (by-diff budget above); roster general (review oracle, claude-opus-5-5)
+- **Session IDs:** review oracle session not exposed to the agent
