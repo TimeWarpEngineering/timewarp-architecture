@@ -1,4 +1,4 @@
-[![Dotnet](https://img.shields.io/badge/dotnet-10.0-blue)](https://dotnet.microsoft.com)
+[![Dotnet](https://img.shields.io/badge/dotnet-11.0-blue)](https://dotnet.microsoft.com)
 [![Stars](https://img.shields.io/github/stars/TimeWarpEngineering/timewarp-architecture?logo=github)](https://github.com/TimeWarpEngineering/timewarp-architecture)
 [![Discord](https://img.shields.io/discord/715274085940199487?logo=discord)](https://discord.gg/7F4bS2T)
 [![workflow](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/workflows/workflow.yml/badge.svg)](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/workflows/workflow.yml)
@@ -22,14 +22,33 @@ core for agents in this repo and is not packed into the template. Generated apps
 
 ### Installation
 
+The template is prerelease. Install that feed. Without `--prerelease`, `dotnet new install` takes
+the latest stable, `1.0.15` (`1.0.15+6.0.402`), which is the .NET 6 template.
+
 ```console
-dotnet new --install TimeWarp.Architecture
+dotnet new install TimeWarp.Architecture --prerelease
 ```
+
+Pin a repeatable install with `TimeWarp.Architecture::<version>` (a prerelease that exists on
+nuget.org). The agent walkthrough is
+[https://timewarp.software/architecture/start/](https://timewarp.software/architecture/start/)
+(`skills/tw-architecture-start`).
+
+Prerequisites:
+
+- .NET SDK `11.0.100` (`global.json`, `rollForward` `latestFeature`). Any installed `11.0.` SDK
+  satisfies that pin. A missing SDK: `dotnetup sdk install 11.0.100`.
+- `git init` and an initial commit before `dev`. The dev CLI finds the repo with `Git.FindRoot()`.
+- Aspire CLI matching `<AspireVersion>` in `Directory.Packages.props`, then `aspire setup`.
+- Docker or Podman when the app runs containers.
+- `dotnet dev-certs https --trust`
 
 ### Usage
 
+Flags default to true: `--api`, `--grpc`, `--web`, `--yarp`, `--postgres`.
+
 ```console
-dotnet new timewarp-architecture -n MyTimeWarpApp
+dotnet new timewarp-architecture -n MyTimeWarpApp --api true --grpc true --web true --yarp true --postgres true
 ```
 
 ### What a generated app contains

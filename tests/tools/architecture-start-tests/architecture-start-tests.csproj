@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Monorepo-only: template.json excludes this tree, and the slnx tests/tools folder is
+         inside a template false condition so a generated app does not list the project. -->
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TimeWarp.Jaribu.TestingPlatform" />
+    <PackageReference Include="TimeWarp.Ramani.UseCases" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+</Project>

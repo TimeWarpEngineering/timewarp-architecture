@@ -52,6 +52,7 @@ internal sealed class TemplateSmokeGeneratedContent
     string[] requiredSkillFiles =
     [
       "tw-aggregate-pattern/SKILL.md",
+      "tw-architecture-start/SKILL.md",
       "tw-blazor-css-strategy/SKILL.md",
       "tw-blazor-layout/SKILL.md",
       "tw-blazor/SKILL.md",
