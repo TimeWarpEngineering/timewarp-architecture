@@ -5,7 +5,8 @@
 #region Design
 // Passkey is included when it is listed. Microsoft365 uses EntraSignInOffer, the same rule
 // GetCredentials uses for CanLinkMicrosoft365 (task 282). The list is enum order: Passkey, then
-// Microsoft365.
+// Microsoft365. AllowNewPasskeyAccounts is copied from the site-settings row. A null row
+// (table not migrated) reports true so the first account can still be created.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -45,7 +46,8 @@ public sealed class GetSignInMethods
         methods.Add(SignInMethod.Microsoft365);
       }
 
-      return new Response(methods);
+      SiteSettings? settings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      return new Response(methods, settings?.AllowNewPasskeyAccounts ?? true);
     }
   }
 }

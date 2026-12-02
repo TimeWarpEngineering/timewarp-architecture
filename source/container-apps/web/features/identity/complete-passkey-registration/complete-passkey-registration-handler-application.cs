@@ -39,6 +39,8 @@
 // is deliberately left stale afterward.
 // Task 248-001: RegisteredWith is resolved from the command's browser hints plus
 // IRequestUserAgentAccessor; the response carries CredentialId + ProviderLabel for the nickname prompt.
+// AllowNewPasskeyAccounts off returns 403 Registration closed before the ceremony consumes the
+// challenge, so a ceremony started while the switch was on cannot finish while it is off.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -56,6 +58,7 @@ public sealed partial class CompletePasskeyRegistration
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IRequestUserAgentAccessor RequestUserAgentAccessor;
     private readonly IOptions<WebAuthnOptions> Options;
+    private readonly ISiteSettingsStore SiteSettingsStore;
 
     public Handler
     (
@@ -65,7 +68,8 @@ public sealed partial class CompletePasskeyRegistration
       IBrowserSessionService browserSessionService,
       IRequestHostAccessor requestHostAccessor,
       IRequestUserAgentAccessor requestUserAgentAccessor,
-      IOptions<WebAuthnOptions> options
+      IOptions<WebAuthnOptions> options,
+      ISiteSettingsStore siteSettingsStore
     )
     {
       PrincipalStore = principalStore;
@@ -75,10 +79,16 @@ public sealed partial class CompletePasskeyRegistration
       RequestHostAccessor = requestHostAccessor;
       RequestUserAgentAccessor = requestUserAgentAccessor;
       Options = options;
+      SiteSettingsStore = siteSettingsStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
+      if (await PasskeyRegistrationPolicy.ClosedProblemAsync(SiteSettingsStore, cancellationToken).ConfigureAwait(false) is { } closed)
+      {
+        return closed;
+      }
+
       // Select the RP ID FIRST — before decode/consume — so a disallowed host never burns a
       // challenge (task 104-031).
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =

@@ -96,6 +96,7 @@ public class SignInActions_Should_
     await scope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
     scope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBe(true);
     scope.Store.GetState<SignInState>().PasskeyOffered.ShouldBe(true);
+    scope.Store.GetState<SignInState>().AllowNewPasskeyAccounts.ShouldBeTrue();
 
     spa.Api.Answer<GetSignInMethods.Query>(_ => throw new HttpRequestException("BFF down"));
     await scope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
@@ -105,9 +106,10 @@ public class SignInActions_Should_
     scope.Store.GetState<SignInState>().OfferedMethodsFailed.ShouldBeTrue();
 
     spa.Api.Answer<GetSignInMethods.Query>(_ =>
-      new GetSignInMethods.Response([SignInMethod.Passkey]));
+      new GetSignInMethods.Response([SignInMethod.Passkey], allowNewPasskeyAccounts: false));
     await scope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
     scope.Store.GetState<SignInState>().OfferedMethodsFailed.ShouldBeFalse();
+    scope.Store.GetState<SignInState>().AllowNewPasskeyAccounts.ShouldBeFalse();
     scope.Store.GetState<SignInState>().PasskeyOffered.ShouldBe(true);
     scope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBe(false);
   }

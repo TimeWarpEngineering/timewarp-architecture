@@ -17,6 +17,8 @@
 // the mode so an authentication save cannot overwrite it. GetSiteSettings.Response implements
 // IAssistantNameDetails and IXaiByokModeDetails so those commands copy from the whole response.
 // UpdateSiteSettings.Response still echoes the stored name and the stored mode.
+// AllowNewPasskeyAccounts is on this shape. The property initializer is true so a writer that
+// omits the field does not close registration. The zero value of bool would.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -35,6 +37,8 @@ public interface ISiteSettingsDetails
   EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
   /// <summary>Tenants accepted when the acceptance mode is Restricted.</summary>
   List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; }
+  /// <summary>Whether a visitor may create a new account with a passkey.</summary>
+  bool AllowNewPasskeyAccounts { get; set; }
 }
 
 public sealed class SiteSettingsDetailsValidator : AbstractValidator<ISiteSettingsDetails>

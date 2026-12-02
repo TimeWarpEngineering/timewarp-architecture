@@ -212,6 +212,16 @@ public static class IdentityProblems
     Detail = "Microsoft 365 sign-in is not offered."
   };
 
+  public const string PasskeyRegistrationClosedType = "https://timewarp.software/problems/passkey-registration-closed";
+
+  public static SharedProblemDetails PasskeyRegistrationClosed() => new()
+  {
+    Type = PasskeyRegistrationClosedType,
+    Title = "Registration closed",
+    Status = 403,
+    Detail = "New passkey accounts are not being accepted."
+  };
+
   public const string SignInMethodDisabledType = "https://timewarp.software/problems/sign-in-method-disabled";
 
   public static SharedProblemDetails SignInMethodDisabled() => new()

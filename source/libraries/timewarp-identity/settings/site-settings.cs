@@ -24,6 +24,10 @@
 // then leaves admin edits alone.
 // Task 399: XaiByokMode is Allow unless an admin changes it. Reseed does not rewrite it.
 // The zero value is Allow so a writer that omits the field does not turn personal keys off.
+// Task 553: AllowNewPasskeyAccounts defaults true. It is not a configuration key and reseed does
+// not rewrite it. The admin page is the only writer. Turning it off needs a signed-in
+// administrator, who already has an account, so the switch cannot lock the site out. No
+// extra lockout guard.
 // Do not fold PublicOrigin / client id / secret / authority tenant into this type.
 #endregion
 
@@ -31,7 +35,8 @@ namespace TimeWarp.Identity;
 
 /// <summary>
 /// Singleton runtime admin policy for Entra offer/bootstrap, accepted tenants, the post-Entra
-/// passkey prompt, the assistant's display name, and whose xAI key Ask uses below the host key.
+/// passkey prompt, whether a new account may be created with a passkey, the assistant's display
+/// name, and whose xAI key Ask uses below the host key.
 /// </summary>
 public sealed class SiteSettings : Entity<SiteSettingsId>
 {
@@ -51,6 +56,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     IReadOnlyList<EntraAcceptedTenant> entraAcceptedTenants,
     bool entraTenantAcceptanceInitialized,
     XaiByokMode xaiByokMode,
+    bool allowNewPasskeyAccounts,
     long version)
     : base(id, version)
   {
@@ -62,6 +68,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EntraAcceptedTenants = entraAcceptedTenants;
     EntraTenantAcceptanceInitialized = entraTenantAcceptanceInitialized;
     XaiByokMode = xaiByokMode;
+    AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
   }
 
   /// <summary>Whether Entra sign-in is offered at runtime (separate from configured client secrets).</summary>
@@ -95,6 +102,12 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
   public XaiByokMode XaiByokMode { get; private set; }
 
   /// <summary>
+  /// Whether a visitor may create a new account with a passkey. Default true.
+  /// Signing in and adding a passkey to an existing account do not read this flag.
+  /// </summary>
+  public bool AllowNewPasskeyAccounts { get; private set; }
+
+  /// <summary>
   /// Creates the singleton row at version 0 with the given policy (defaults: Entra off, Soft prompt,
   /// assistant Akili, restricted tenant list empty and already initialized).
   /// </summary>
@@ -106,7 +119,8 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
     IEnumerable<EntraAcceptedTenant>? entraAcceptedTenants = null,
     bool entraTenantAcceptanceInitialized = true,
-    XaiByokMode xaiByokMode = XaiByokMode.Allow)
+    XaiByokMode xaiByokMode = XaiByokMode.Allow,
+    bool allowNewPasskeyAccounts = true)
   {
     EnsurePasskeyPromptMode(passkeyPromptMode);
     EnsureTenantAcceptanceMode(entraTenantAcceptanceMode);
@@ -121,6 +135,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       NormalizeAcceptedTenants(entraAcceptedTenants),
       entraTenantAcceptanceInitialized,
       xaiByokMode,
+      allowNewPasskeyAccounts,
       version: 0);
   }
 
@@ -138,6 +153,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       EntraAcceptedTenants.ToArray(),
       EntraTenantAcceptanceInitialized,
       XaiByokMode,
+      AllowNewPasskeyAccounts,
       version);
 
   /// <summary>
@@ -203,6 +219,10 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
   /// <summary>Renames the assistant; the name is trimmed and must pass <see cref="AssistantNameRules.IsValid"/>.</summary>
   public void RenameAssistant(string assistantName) =>
     AssistantName = NormalizeAssistantName(assistantName);
+
+  /// <summary>Sets whether a visitor may create a new account with a passkey.</summary>
+  public void SetAllowNewPasskeyAccounts(bool allowNewPasskeyAccounts) =>
+    AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
 
   /// <summary>Sets whose key Ask uses below the host key.</summary>
   public void SetXaiByokMode(XaiByokMode xaiByokMode)

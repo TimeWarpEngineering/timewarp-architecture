@@ -20,6 +20,9 @@
 // nothing. OfferedMethodsFailed is true only after a completed failure, so the login card can
 // say so. A failure leaves the list null, and the required-passkey gate stays off.
 // Microsoft365Offered and PasskeyOffered derive from that list.
+// AllowNewPasskeyAccounts starts true and is replaced by a successful read. The login card
+// hides create-account when it is false. A failed read does not clear it, because the card
+// paints no buttons while the list is null.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -54,6 +57,9 @@ public sealed partial class SignInState : State<SignInState>
   /// <summary>True after FetchOfferedSignInMethods fails. False before the first read and after a success.</summary>
   public bool OfferedMethodsFailed { get; private set; }
 
+  /// <summary>Whether the login page should offer creating a new account with a passkey.</summary>
+  public bool AllowNewPasskeyAccounts { get; private set; } = true;
+
   /// <summary>Whether a parked Microsoft 365 sign-in is still waiting for create / already-have; null until checked.</summary>
   public bool? Microsoft365ChoiceValid { get; private set; }
 
@@ -71,6 +77,7 @@ public sealed partial class SignInState : State<SignInState>
     IsAuthenticated = null;
     OfferedMethodList = null;
     OfferedMethodsFailed = false;
+    AllowNewPasskeyAccounts = true;
     Microsoft365ChoiceValid = null;
     CeremonyFailed = false;
     LastRegisteredCredentialId = null;

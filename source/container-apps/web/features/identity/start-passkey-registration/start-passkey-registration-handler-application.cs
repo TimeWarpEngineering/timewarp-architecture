@@ -26,6 +26,9 @@
 // RP-ID selection (task 104-031): the relying party is chosen per request from the request host via
 // WebAuthnRelyingPartySelection.Select, run BEFORE ChallengeStore.Issue so a host outside the
 // allowlist returns the 400 "Host not allowed" problem without issuing (and wasting) a challenge.
+// AllowNewPasskeyAccounts off refuses ForCurrentAccount false with 403 Registration closed before
+// a challenge is issued. ForCurrentAccount true does not read the flag. A missing settings row
+// allows the new account (the default is true).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -41,19 +44,22 @@ public sealed partial class StartPasskeyRegistration
     private readonly IBrowserSessionService BrowserSessionService;
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IOptions<WebAuthnOptions> Options;
+    private readonly ISiteSettingsStore SiteSettingsStore;
 
     public Handler
     (
       IWebAuthnChallengeStore challengeStore,
       IBrowserSessionService browserSessionService,
       IRequestHostAccessor requestHostAccessor,
-      IOptions<WebAuthnOptions> options
+      IOptions<WebAuthnOptions> options,
+      ISiteSettingsStore siteSettingsStore
     )
     {
       ChallengeStore = challengeStore;
       BrowserSessionService = browserSessionService;
       RequestHostAccessor = requestHostAccessor;
       Options = options;
+      SiteSettingsStore = siteSettingsStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
@@ -66,6 +72,10 @@ public sealed partial class StartPasskeyRegistration
         {
           return IdentityProblems.Unauthenticated();
         }
+      }
+      else if (await PasskeyRegistrationPolicy.ClosedProblemAsync(SiteSettingsStore, cancellationToken).ConfigureAwait(false) is { } closed)
+      {
+        return closed;
       }
 
       // Select the RP ID before issuing — a disallowed host must never burn a challenge (task 104-031).

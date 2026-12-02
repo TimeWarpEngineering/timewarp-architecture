@@ -8,7 +8,9 @@
 // the table is not migrated yet (Unavailable 503). Compare Command.Version to stored Version, 409
 // on mismatch. On match, ReplacePolicy and ReplaceEntraTenantAcceptance (task 306), then
 // UpdateAsync. The assistant name is UpdateAssistantName and the xAI key mode is
-// UpdateXaiByokMode; this handler leaves both stored.
+// UpdateXaiByokMode; this handler leaves both stored. AllowNewPasskeyAccounts is
+// SetAllowNewPasskeyAccounts on the same write. ReplacePolicy does not touch it, so reseed
+// cannot clear an administrator's choice.
 // Concurrent Update throws ConcurrencyConflictException → same 409.
 // Does not reference Identity.Application (TWA0009).
 #endregion
@@ -52,6 +54,7 @@ public sealed class UpdateSiteSettings
       settings.ReplaceEntraTenantAcceptance(
         command.EntraTenantAcceptanceMode,
         command.EntraAcceptedTenants);
+      settings.SetAllowNewPasskeyAccounts(command.AllowNewPasskeyAccounts);
 
       try
       {
@@ -76,5 +79,6 @@ public sealed class UpdateSiteSettings
       version: settings.Version,
       entraTenantAcceptanceMode: settings.EntraTenantAcceptanceMode,
       entraAcceptedTenants: [.. settings.EntraAcceptedTenants],
-      xaiByokMode: settings.XaiByokMode);
+      xaiByokMode: settings.XaiByokMode,
+      allowNewPasskeyAccounts: settings.AllowNewPasskeyAccounts);
 }

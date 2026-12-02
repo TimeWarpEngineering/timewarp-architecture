@@ -6,7 +6,8 @@
 // UpdateSiteSettings replaces the authentication policy and carries a Version token, so the agent
 // must echo those fields and the version. It does not send assistantName. UpdateAssistantName
 // sends assistantName and the same version. UpdateXaiByokMode sends xaiByokMode and the same
-// version. The host key lives on XaiApiKeyState, so this snapshot does not carry it. hasSnapshot
+// version. UpdateSiteSettings also sends allowNewPasskeyAccounts. The host key lives on
+// XaiApiKeyState, so this snapshot does not carry it. hasSnapshot
 // is false until fetch has stored a GetSiteSettings.Response. A missing response writes null
 // facts rather than the type's defaults. Both pages that declare an action on this state see
 // the same snapshot.
@@ -46,6 +47,7 @@ partial class SiteSettingsState : IAgentPageFacts
     {
       ["entraSignInEnabled"] = null,
       ["entraAllowBootstrap"] = null,
+      ["allowNewPasskeyAccounts"] = null,
       ["passkeyPromptMode"] = settings?.PasskeyPromptMode.ToString(),
       ["assistantName"] = settings?.AssistantName,
       ["xaiByokMode"] = settings?.XaiByokMode.ToString(),
@@ -57,6 +59,7 @@ partial class SiteSettingsState : IAgentPageFacts
     {
       siteSettings["entraSignInEnabled"] = JsonValue.Create(settings.EntraSignInEnabled);
       siteSettings["entraAllowBootstrap"] = JsonValue.Create(settings.EntraAllowBootstrap);
+      siteSettings["allowNewPasskeyAccounts"] = JsonValue.Create(settings.AllowNewPasskeyAccounts);
       siteSettings["version"] = JsonValue.Create(settings.Version);
     }
 

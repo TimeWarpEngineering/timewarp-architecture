@@ -79,7 +79,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     bool? entraAllowBootstrap = null,
     PasskeyPromptMode? passkeyPromptMode = null,
     EntraTenantAcceptanceMode? entraTenantAcceptanceMode = null,
-    IReadOnlyList<EntraAcceptedTenant>? entraAcceptedTenants = null
+    IReadOnlyList<EntraAcceptedTenant>? entraAcceptedTenants = null,
+    bool? allowNewPasskeyAccounts = null
   )
   {
     if (SiteSettings is not { } current)
@@ -104,7 +105,8 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
       current.ConfigurationAllowBootstrap,
       entraTenantAcceptanceMode ?? current.EntraTenantAcceptanceMode,
       tenants,
-      xaiByokMode ?? current.XaiByokMode
+      xaiByokMode ?? current.XaiByokMode,
+      allowNewPasskeyAccounts ?? current.AllowNewPasskeyAccounts
     );
   }
 }

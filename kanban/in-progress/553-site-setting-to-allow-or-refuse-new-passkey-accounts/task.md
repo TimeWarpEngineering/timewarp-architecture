@@ -1,5 +1,11 @@
 # Site setting to allow or refuse new passkey accounts
 
+## Goal (implementer restatement)
+
+A public site can let anyone create an account with a passkey. A staff-only site cannot: after the first administrator exists, a stranger who finds the URL must not be able to create another account. I will add `AllowNewPasskeyAccounts` on the site-settings row, defaulting to on, with no configuration key and no seeder overwrite. An administrator turns it off with a checkbox on `/Admin/Authentication` that uses the existing settings read and update and the same `settings.write` permission. When it is off, starting or finishing a new-account passkey registration returns 403 titled "Registration closed", including a ceremony that started while the switch was on. Signing in with an existing passkey, adding a passkey to the signed-in account, merging an existing passkey, and the Microsoft 365 choose page stay as they are. The login page reads the flag from `GET api/identity/sign-in-methods` and hides "Create account" so it does not offer a button the server will refuse. Turning the switch off cannot lock the site out, because only a signed-in administrator can change it. The identity package version and the matching platform pins move in the same commit.
+
+Acceptance: the column and property default to true and a migration fills existing rows; the admin checkbox is its own section; start and complete of a new account return 403 when the switch is off; `ForCurrentAccount` and passkey sign-in still succeed; the sign-in-methods response carries the flag and the login page hides create; the update contract round-trips the field; `auth.md` describes it beside the Microsoft 365 bootstrap section.
+
 ## Description
 
 The login page lets anyone create a new account with a passkey. A public app wants that. A
@@ -58,14 +64,14 @@ Jaribu and Shouldly, integration over the real handlers and store (no mocks of f
 
 ## Checklist
 
-- [ ] `AllowNewPasskeyAccounts` on `SiteSettings`, EF mapping, migration
-- [ ] Site-settings read and update contracts, handlers, SPA state
-- [ ] Checkbox on `/Admin/Authentication`
-- [ ] Server refusal in start and complete registration
-- [ ] `GetSignInMethods` flag and login page hides the path
-- [ ] Tests above
-- [ ] `auth.md`
-- [ ] Version and platform pins bumped; `dev build`, `dev template-smoke`, `ganda repo audit`
+- [x] `AllowNewPasskeyAccounts` on `SiteSettings`, EF mapping, migration
+- [x] Site-settings read and update contracts, handlers, SPA state
+- [x] Checkbox on `/Admin/Authentication`
+- [x] Server refusal in start and complete registration
+- [x] `GetSignInMethods` flag and login page hides the path
+- [x] Tests above
+- [x] `auth.md`
+- [x] Version and platform pins bumped; `dev build`, `dev template-smoke`, `ganda repo audit`
 
 ## Notes
 
@@ -81,3 +87,33 @@ Jaribu and Shouldly, integration over the real handlers and store (no mocks of f
 ## Session
 
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
+- Implement oracle: implemented in the claim worktree (2026-12-02). Evidence used an isolated AppHost at http://localhost:19080, signed in as the first passkey account (chrome chip Member, Admin navigation visible). The AppHost was stopped after the screenshots.
+
+## Results
+
+`AllowNewPasskeyAccounts` lives on the site-settings row, default true, with a postgres column default of true. There is no configuration key. `dev entra reseed` still calls `ReplacePolicy` and does not write this flag. `/Admin/Authentication` shows "Allow new passkey accounts" in its own Passkey accounts section. When the flag is off, `StartPasskeyRegistration` with `ForCurrentAccount = false` and `CompletePasskeyRegistration` return 403 "Registration closed" (`https://timewarp.software/problems/passkey-registration-closed`). A missing settings row still allows registration. `ForCurrentAccount`, passkey sign-in, and add-existing are unchanged. The unlisted-Passkey gate still returns sign-in-method-disabled and runs first. `GET api/identity/sign-in-methods` includes `allowNewPasskeyAccounts`, and the login page hides Create account when it is false. Omitted update JSON stays open because the command property initializes to true. Turning the switch off needs a signed-in administrator, so it cannot lock the site out. Package version and platform pins are `2.0.0-beta.35`.
+
+- [login.png](evidence/login.png)
+- [admin-authentication.png](evidence/admin-authentication.png)
+- [evidence/readme.md](evidence/readme.md)
+
+### How to validate
+
+Smoke: On a fresh site, open `/Login` and confirm "Create account" is beside "Sign in with a passkey". Sign in as an administrator, open `/Admin/Authentication`, and confirm the Passkey accounts section has "Allow new passkey accounts" checked, outside the Microsoft 365 section. Clear the checkbox, save, and reload `/Login`: Create account is gone and Sign in with a passkey remains. A new-account ceremony then returns 403 titled Registration closed. Signing in with the existing passkey, and Settings "Create a passkey" while signed in, still succeed.
+
+Expect: the checkbox round-trips through the site-settings update; `GET api/identity/sign-in-methods` reports `allowNewPasskeyAccounts` true then false; start and complete of a new account are 403 while the flag is off, including a ceremony that started while it was on.
+
+Automated:
+
+- `./bin/dev build` — passed, 0 warnings, 0 errors
+- `./bin/dev test source/container-apps/web/features/identity/get-sign-in-methods/get-sign-in-methods-tests.cs` — passed, 6 tests
+- `./bin/dev test source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs` — passed, 5 tests
+- `./bin/dev test source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs` — passed, 14 tests
+- `./bin/dev test source/container-apps/web/features/identity/site-settings-seeder-tests.cs` — passed, 8 tests
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/identity/allow-new-passkey-accounts-tests.cs` — passed, 7 tests. Not a standalone runfile (no `#if !JARIBU_MULTI`); this command ran the class, and CI runs the project
+- `./bin/dev test tests/libraries/timewarp-identity-tests/in-memory-site-settings-store-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-choices-render-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-state-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-relay-tests.cs` — 4 of 4 passed: `SiteSettingsStore_.InMemory_Given_`, `SignInChoicesRender_.SignInChoices_Should_`, `SignInState_.SignInActions_Should_`, `CatalogAgent_.CatalogAgent_Should`. None of these files is a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the projects
+- `./bin/dev check-version` — source `2.0.0-beta.35` is one prerelease ahead of NuGet `2.0.0-beta.34`
+- `./bin/dev template-smoke` — Template smoke SUCCEEDED (default variant)
+- `ganda repo audit` — 43 passed, 0 failed, 1 warning (`vscode-window-icon`)
+
+The ceremony tests use the real handlers and the software authenticator on the integration host. A hardware passkey in a browser was used only for the screenshots above.

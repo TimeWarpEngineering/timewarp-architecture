@@ -1,0 +1,2 @@
+- evidence/login.png route /Login principal anonymous look at Sign in with a passkey and Create account while new passkey accounts are allowed
+- evidence/admin-authentication.png route /Admin/Authentication principal Member look at the Passkey accounts section and the checked Allow new passkey accounts checkbox
