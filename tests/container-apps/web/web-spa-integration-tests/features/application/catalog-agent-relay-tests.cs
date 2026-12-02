@@ -78,6 +78,7 @@ public partial class CatalogAgent_Should
     record.GetProperty("entraTenantAcceptanceMode").GetString().ShouldBe(stored.EntraTenantAcceptanceMode.ToString());
     record.GetProperty("assistantName").GetString().ShouldBe(stored.AssistantName);
     record.GetProperty("xaiByokMode").GetString().ShouldBe(stored.XaiByokMode.ToString());
+    record.GetProperty("allowNewPasskeyAccounts").GetBoolean().ShouldBe(stored.AllowNewPasskeyAccounts);
   }
 
   public static Task Arguments_Render_As_Json_And_Empty_Payloads_Are_Omitted()

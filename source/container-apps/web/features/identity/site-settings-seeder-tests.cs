@@ -146,6 +146,7 @@ namespace TimeWarp.Architecture.Features.Identity.SiteSettingsSeederTests
       Guid kept = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
       seeded.ReplacePolicy(false, false, PasskeyPromptMode.Required);
       seeded.ReplaceEntraTenantAcceptance(EntraTenantAcceptanceMode.Any, [EntraAcceptedTenant.IdOnly(kept)]);
+      seeded.SetAllowNewPasskeyAccounts(false);
       await store.UpdateAsync(seeded);
 
       CapturingLogger logger = new();
@@ -163,6 +164,7 @@ namespace TimeWarp.Architecture.Features.Identity.SiteSettingsSeederTests
       after.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
       after.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Any);
       after.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(kept)]);
+      after.AllowNewPasskeyAccounts.ShouldBeFalse();
       logger.Messages.ShouldContain(message =>
         message.Contains("Overwrote EntraSignInEnabled", StringComparison.Ordinal));
     }

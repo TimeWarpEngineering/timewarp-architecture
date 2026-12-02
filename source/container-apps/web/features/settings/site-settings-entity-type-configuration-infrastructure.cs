@@ -13,6 +13,10 @@
 // assemblies. AssistantName (task 361) is a required varchar(AssistantNameRules.MaxLength); the
 // AddSiteSettingsAssistantName migration fills existing rows with Akili, and new rows get it from
 // SiteSettings.Create.
+// AllowNewPasskeyAccounts (task 553) is a required bool. The column default is true, so a
+// row that already exists stays open until an administrator turns it off. The sentinel is
+// true as well: false is a stored value. Without that sentinel the CLR default false counts
+// as unset, and an insert of false is written as the column default.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Infrastructure;
@@ -56,6 +60,10 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
     builder.Property(settings => settings.XaiByokMode)
       .IsRequired()
       .HasDefaultValue(XaiByokMode.Allow);
+    builder.Property(settings => settings.AllowNewPasskeyAccounts)
+      .IsRequired()
+      .HasDefaultValue(true)
+      .HasSentinel(true);
 
     builder.Property(settings => settings.Version)
       .IsConcurrencyToken()

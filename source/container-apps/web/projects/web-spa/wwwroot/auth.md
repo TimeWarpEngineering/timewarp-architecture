@@ -107,6 +107,28 @@ instead of 409 (the Entra sign-in is the proof). 409 remains for already-on-this
 and for merged/quarantined owners; a second Entra handle on a principal that already
 has one is 409 “Microsoft 365 already linked.”
 
+### New passkey accounts
+
+Site settings `AllowNewPasskeyAccounts` (default on) is the runtime switch for creating a
+**new** account with a passkey. It is not a configuration key, and `dev entra reseed` does not
+write it. An administrator turns it off on [/Admin/Authentication](/Admin/Authentication), in
+its own section, with `settings.write`.
+
+When it is off:
+
+- `POST /api/identity/passkey/register/options` with `forCurrentAccount` false returns **403**
+  titled `Registration closed`.
+- `POST /api/identity/passkey/register` returns the same **403**, including a ceremony that
+  started while the switch was on.
+- The login page reads `allowNewPasskeyAccounts` from `GET /api/identity/sign-in-methods` and
+  hides **Create account**.
+
+Signing in with an existing passkey, adding a passkey to the signed-in account
+(`forCurrentAccount` true), and merging an existing passkey are unchanged. The Microsoft 365
+choose page is governed by `EntraAllowBootstrap`, not by this switch. “Create a new account”
+there creates no passkey. Turning the switch off cannot lock the site out: only a signed-in
+administrator can change it, and that person already has an account.
+
 ### Configured vs enabled
 
 **Configured** (deploy-time, secret-bearing) stays in `Authentication:Entra:*`:

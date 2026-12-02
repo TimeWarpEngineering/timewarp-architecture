@@ -34,6 +34,9 @@
   The assistant name is not on this page. Admin → AI owns it through UpdateAssistantName, so this
   save does not round-trip the name. Whose xAI key Ask uses is UpdateXaiByokMode on that same
   page, so this save does not round-trip the mode either.
+  Allow new passkey accounts is its own section, not inside Microsoft 365. Turning it off
+  cannot lock the site out: only a signed-in administrator can save, and that person already
+  has an account.
   The form sits in FormPrefillScope for UpdateSiteSettings, so Prefill.SiteSettings.UpdateSiteSettings
   drafts the ISiteSettingsDetails fields (never Version) and each FormField shows the Agent
   badge. The tenant entry drafts and lookups stay page-local and are not drafted.
@@ -175,6 +178,7 @@
     && left.EntraAllowBootstrap == right.EntraAllowBootstrap
     && left.PasskeyPromptMode == right.PasskeyPromptMode
     && left.EntraTenantAcceptanceMode == right.EntraTenantAcceptanceMode
+    && left.AllowNewPasskeyAccounts == right.AllowNewPasskeyAccounts
     && SameTenants(left.EntraAcceptedTenants, right.EntraAcceptedTenants);
 
   private static List<EntraAcceptedTenant> WithoutTenant
@@ -275,6 +279,7 @@
     || Command.EntraAllowBootstrap != source.EntraAllowBootstrap
     || Command.PasskeyPromptMode != source.PasskeyPromptMode
     || Command.EntraTenantAcceptanceMode != source.EntraTenantAcceptanceMode
+    || Command.AllowNewPasskeyAccounts != source.AllowNewPasskeyAccounts
     || !SameTenants(Command.EntraAcceptedTenants, source.EntraAcceptedTenants)
     || Command.Version != source.Version;
 
@@ -468,6 +473,17 @@
             </FormField>
           </FormGrid>
         </FormSection>
+        <FormSection Title="Passkey accounts"
+                     Description="Visitors can create an account with a passkey only while this is on. Signing in with an existing passkey, and adding a passkey to an account that is already signed in, stay available."
+                     data-qa="PasskeyAccountSettings">
+          <FormGrid>
+            <CheckboxField @bind-Value=Details.AllowNewPasskeyAccounts
+                           Label="Allow new passkey accounts"
+                           Field="@nameof(ISiteSettingsDetails.AllowNewPasskeyAccounts)"
+                           Disabled=@IsBusy
+                           data-qa="AllowNewPasskeyAccounts" />
+          </FormGrid>
+        </FormSection>
         <FormActions>
           <FluentButton Type=ButtonType.Button
                         Appearance=ButtonAppearance.Subtle
@@ -491,5 +507,8 @@
     <FormSection Title="Microsoft 365 sign-in policy"
                  Description="Configuration still registers the Microsoft 365 scheme. These settings decide whether users may use it."
                  data-qa="AuthenticationSettings" />
+    <FormSection Title="Passkey accounts"
+                 Description="Visitors can create an account with a passkey only while this is on. Signing in with an existing passkey, and adding a passkey to an account that is already signed in, stay available."
+                 data-qa="PasskeyAccountSettings" />
   }
 </TimeWarpPage>

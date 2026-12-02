@@ -7,8 +7,9 @@
 // runtime. The component injects nothing. Buttons follow SignInMethod declaration order.
 // Null paints nothing. A completed failure shows the load-failed line and a retry.
 // An empty list is the work-account lead plus the unavailable line.
-// Passkey is primary and keeps account creation. Microsoft 365 is outline beside passkey and
-// primary when it is the only method.
+// Passkey is primary. Account creation stays while AllowNewPasskeyAccounts is true (the
+// parameter default) and is hidden when it is false. Microsoft 365 is outline beside passkey
+// and primary when it is the only method.
 #endregion
 
 namespace SignInChoicesRender_;
@@ -73,6 +74,15 @@ public class SignInChoices_Should_
     ButtonTag(html, "ContinueWithPasskey").ShouldContain("appearance=\"primary\"");
   }
 
+  public static async Task Render_Passkey_Without_New_Accounts()
+  {
+    string html = await RenderAsync([SignInMethod.Passkey], allowNewPasskeyAccounts: false);
+    html.ShouldContain("data-qa=\"ContinueWithPasskey\"");
+    html.ShouldContain("Sign in with a passkey");
+    html.ShouldNotContain("data-qa=\"CreatePasskey\"");
+    html.ShouldNotContain("Don't have an account?");
+  }
+
   public static async Task Render_Microsoft365_Only()
   {
     string html = await RenderAsync([SignInMethod.Microsoft365]);
@@ -103,12 +113,16 @@ public class SignInChoices_Should_
     }
   }
 
-  private static async Task<string> RenderAsync(IReadOnlyList<SignInMethod>? methods, bool loadFailed = false)
+  private static async Task<string> RenderAsync(
+    IReadOnlyList<SignInMethod>? methods,
+    bool loadFailed = false,
+    bool allowNewPasskeyAccounts = true)
   {
     Dictionary<string, object?> parameters = new()
     {
       ["Methods"] = methods,
-      ["LoadFailed"] = loadFailed
+      ["LoadFailed"] = loadFailed,
+      ["AllowNewPasskeyAccounts"] = allowNewPasskeyAccounts
     };
     await using ServiceProvider services = Services();
     await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);

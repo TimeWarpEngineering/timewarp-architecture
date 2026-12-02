@@ -93,6 +93,16 @@ public class Map
     entityType.GetNavigations().ShouldNotContain(n => n.Name == nameof(Credential.RegisteredWith));
   }
 
+  public static async Task AllowNewPasskeyAccounts_default_and_sentinel_are_true()
+  {
+    await using PostgresDbContext db = CreateModelOnlyContext();
+
+    IEntityType entityType = db.Model.FindEntityType(typeof(SiteSettings)).ShouldNotBeNull();
+    IProperty allow = entityType.FindProperty(nameof(SiteSettings.AllowNewPasskeyAccounts)).ShouldNotBeNull();
+    allow.GetDefaultValue().ShouldBe(true);
+    allow.Sentinel.ShouldBe(true);
+  }
+
   public static async Task Exposes_principals_and_credentials_dbsets()
   {
     await using PostgresDbContext db = CreateModelOnlyContext();

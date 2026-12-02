@@ -24,6 +24,7 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 namespace TimeWarp.Architecture.Features.Settings
 {
 
+  using System.Text.Json;
   using System.Threading.Tasks;
   using FluentValidation.Results;
   using Microsoft.Extensions.Logging.Abstractions;
@@ -162,6 +163,41 @@ namespace TimeWarp.Architecture.Features.Settings
       return Task.CompletedTask;
     }
 
+    public static Task AllowNewPasskeyAccounts_Should_RoundTrip_And_Omitted_Json_Stays_Open()
+    {
+      Command closed = new()
+      {
+        PasskeyPromptMode = PasskeyPromptMode.Soft,
+        AllowNewPasskeyAccounts = false,
+        Version = 2
+      };
+      string json = JsonSerializer.Serialize(closed, ContractSerializationDefaults.Options);
+      json.ShouldContain("\"allowNewPasskeyAccounts\":false");
+      Command? parsed = JsonSerializer.Deserialize<Command>(json, ContractSerializationDefaults.Options);
+      parsed.ShouldNotBeNull();
+      parsed.AllowNewPasskeyAccounts.ShouldBeFalse();
+
+      const string omitted = """{"entraSignInEnabled":true,"passkeyPromptMode":"Soft","version":1}""";
+      Command? open = JsonSerializer.Deserialize<Command>(omitted, ContractSerializationDefaults.Options);
+      open.ShouldNotBeNull();
+      open.AllowNewPasskeyAccounts.ShouldBeTrue();
+
+      Response saved = new(
+        entraSignInEnabled: true,
+        entraAllowBootstrap: false,
+        passkeyPromptMode: PasskeyPromptMode.Soft,
+        assistantName: "Akili",
+        version: 4,
+        allowNewPasskeyAccounts: false);
+      string responseJson = JsonSerializer.Serialize(saved, ContractSerializationDefaults.Options);
+      Response? response = JsonSerializer.Deserialize<Response>(responseJson, ContractSerializationDefaults.Options);
+      response.ShouldNotBeNull();
+      response.AllowNewPasskeyAccounts.ShouldBeFalse();
+      Command copied = Command.From(saved);
+      copied.AllowNewPasskeyAccounts.ShouldBeFalse();
+      return Task.CompletedTask;
+    }
+
     private static Command ValidCommand() =>
       new()
       {
@@ -203,6 +239,7 @@ namespace TimeWarp.Architecture.Features.Settings
       result.IsT0.ShouldBeTrue();
       result.AsT0.EntraSignInEnabled.ShouldBeTrue();
       result.AsT0.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
+      result.AsT0.AllowNewPasskeyAccounts.ShouldBeTrue();
       result.AsT0.Version.ShouldBe(1);
       SiteSettings? stored = await store.GetAsync();
       stored.ShouldNotBeNull();
@@ -278,6 +315,38 @@ namespace TimeWarp.Architecture.Features.Settings
       SiteSettings stored = (await store.GetAsync()).ShouldNotBeNull();
       stored.AssistantName.ShouldBe("Zawadi");
       stored.XaiByokMode.ShouldBe(XaiByokMode.Required);
+    }
+
+    public static async Task AllowNewPasskeyAccounts_Should_Persist()
+    {
+      InMemorySiteSettingsStore store = new();
+      await store.AddAsync(SiteSettings.Create());
+      UpdateHandler handler = new(store);
+      OneOf<Response, SharedProblemDetails> closed = await handler.Handle(
+        new Command
+        {
+          PasskeyPromptMode = PasskeyPromptMode.Soft,
+          AllowNewPasskeyAccounts = false,
+          Version = 0
+        },
+        default);
+
+      closed.IsT0.ShouldBeTrue();
+      closed.AsT0.AllowNewPasskeyAccounts.ShouldBeFalse();
+      SiteSettings stored = (await store.GetAsync()).ShouldNotBeNull();
+      stored.AllowNewPasskeyAccounts.ShouldBeFalse();
+
+      OneOf<Response, SharedProblemDetails> reopened = await handler.Handle(
+        new Command
+        {
+          PasskeyPromptMode = PasskeyPromptMode.Soft,
+          AllowNewPasskeyAccounts = true,
+          Version = stored.Version
+        },
+        default);
+      reopened.IsT0.ShouldBeTrue();
+      reopened.AsT0.AllowNewPasskeyAccounts.ShouldBeTrue();
+      (await store.GetAsync()).ShouldNotBeNull().AllowNewPasskeyAccounts.ShouldBeTrue();
     }
 
     public static async Task Any_Mode_Should_Persist_The_Accepted_List()

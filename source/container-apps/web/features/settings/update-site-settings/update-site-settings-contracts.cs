@@ -11,7 +11,8 @@
 // EntraAcceptedTenants are the trust policy on this command (id plus optional domain).
 // The assistant name is UpdateAssistantName. The xAI key mode is UpdateXaiByokMode. This command
 // accepts neither. The response still echoes the stored name and mode so a policy save refreshes
-// the SPA copy.
+// the SPA copy. AllowNewPasskeyAccounts is on the command. Its initializer is true so an omitted
+// field leaves registration open.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -35,6 +36,8 @@ public static partial class UpdateSiteSettings
     public PasskeyPromptMode PasskeyPromptMode { get; set; }
     public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
+    /// <summary>Whether a visitor may create a new account with a passkey. Omitted JSON stays true.</summary>
+    public bool AllowNewPasskeyAccounts { get; set; } = true;
     /// <summary>Concurrency token; send back the value last read.</summary>
     public long Version { get; set; }
 
@@ -69,6 +72,7 @@ public static partial class UpdateSiteSettings
     public string AssistantName { get; set; }
     public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
+    public bool AllowNewPasskeyAccounts { get; set; } = true;
     public XaiByokMode XaiByokMode { get; set; }
     /// <summary>Concurrency token; send back the value last read.</summary>
     public long Version { get; }
@@ -81,7 +85,8 @@ public static partial class UpdateSiteSettings
       long version,
       EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       List<EntraAcceptedTenant>? entraAcceptedTenants = null,
-      XaiByokMode xaiByokMode = XaiByokMode.Allow)
+      XaiByokMode xaiByokMode = XaiByokMode.Allow,
+      bool allowNewPasskeyAccounts = true)
     {
       EntraSignInEnabled = entraSignInEnabled;
       EntraAllowBootstrap = entraAllowBootstrap;
@@ -91,6 +96,7 @@ public static partial class UpdateSiteSettings
       EntraTenantAcceptanceMode = entraTenantAcceptanceMode;
       EntraAcceptedTenants = entraAcceptedTenants is null ? [] : [.. entraAcceptedTenants];
       XaiByokMode = xaiByokMode;
+      AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
     }
   }
 

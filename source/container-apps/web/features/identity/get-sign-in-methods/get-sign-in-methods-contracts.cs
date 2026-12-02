@@ -4,10 +4,12 @@
 
 #region Design
 // Anonymous on purpose — the login page has no session. Response is the offered method list
-// in enum order. Do not leak TenantId, AllowBootstrap, or PasskeyPromptMode. Passkey is offered
-// when it is listed. Microsoft365 is offered when it is listed AND site settings
-// EntraSignInEnabled is on, so the button never 404s and never shows when administrators
-// disabled sign-in at runtime.
+// in enum order plus AllowNewPasskeyAccounts, so the login page can hide create-account
+// without offering a button that returns 403. Do not leak TenantId, AllowBootstrap, or
+// PasskeyPromptMode. Passkey is offered when it is listed. Microsoft365 is offered when it
+// is listed AND site settings EntraSignInEnabled is on, so the button never 404s and never
+// shows when administrators disabled sign-in at runtime. A missing site-settings row reports
+// the flag as true, the same default as a fresh row.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -27,9 +29,13 @@ public static partial class GetSignInMethods
     /// <summary>The sign-in methods currently offered.</summary>
     public IReadOnlyList<SignInMethod> Methods { get; }
 
-    public Response(IReadOnlyList<SignInMethod> methods)
+    /// <summary>Whether the login page should offer creating a new account with a passkey.</summary>
+    public bool AllowNewPasskeyAccounts { get; }
+
+    public Response(IReadOnlyList<SignInMethod> methods, bool allowNewPasskeyAccounts = true)
     {
       Methods = methods;
+      AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
     }
   }
 

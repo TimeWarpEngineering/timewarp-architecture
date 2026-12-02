@@ -80,7 +80,8 @@ public sealed class GetSiteSettings
         configurationAllowBootstrap: configured.AllowBootstrap,
         entraTenantAcceptanceMode: settings.EntraTenantAcceptanceMode,
         entraAcceptedTenants: [.. settings.EntraAcceptedTenants],
-        xaiByokMode: settings.XaiByokMode);
+        xaiByokMode: settings.XaiByokMode,
+        allowNewPasskeyAccounts: settings.AllowNewPasskeyAccounts);
     }
   }
 }

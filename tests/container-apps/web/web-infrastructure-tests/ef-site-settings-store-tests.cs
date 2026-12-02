@@ -118,4 +118,19 @@ public class Round_Trip
     b!.ReplacePolicy(true, true, PasskeyPromptMode.Soft);
     await Should.ThrowAsync<ConcurrencyConflictException>(() => store.UpdateAsync(b));
   }
+
+  public static async Task Add_false_allow_new_passkey_accounts_reads_back_false()
+  {
+    if (!EfSiteSettingsStoreFactory.IsAvailable)
+    {
+      return;
+    }
+
+    ISiteSettingsStore store = EfSiteSettingsStoreFactory.CreateStore();
+    await store.AddAsync(SiteSettings.Create(allowNewPasskeyAccounts: false));
+
+    SiteSettings? found = await store.GetAsync();
+    found.ShouldNotBeNull();
+    found!.AllowNewPasskeyAccounts.ShouldBeFalse();
+  }
 }

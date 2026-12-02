@@ -33,6 +33,7 @@ public class InMemory_Given_
     found!.EntraSignInEnabled.ShouldBeTrue();
     found.EntraAllowBootstrap.ShouldBeTrue();
     found.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
+    found.AllowNewPasskeyAccounts.ShouldBeTrue();
     found.Version.ShouldBe(0);
     ReferenceEquals(found, created).ShouldBeFalse();
   }

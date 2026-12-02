@@ -42,14 +42,18 @@ namespace TimeWarp.Architecture.Features.Identity
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetSignInMethodsResponse_Given_>();
 
-    public static Task Json_Should_Expose_Only_The_Method_List()
+    public static Task Json_Should_Expose_The_Method_List_And_New_Account_Flag()
     {
-      Response response = new([SignInMethod.Passkey, SignInMethod.Microsoft365]);
+      Response response = new([SignInMethod.Passkey, SignInMethod.Microsoft365], allowNewPasskeyAccounts: false);
       string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      json.ShouldBe("""{"methods":["Passkey","Microsoft365"]}""");
+      json.ShouldBe("""{"methods":["Passkey","Microsoft365"],"allowNewPasskeyAccounts":false}""");
       json.ShouldNotContain("tenant");
       json.ShouldNotContain("bootstrap");
       json.ShouldNotContain("prompt");
+      Response? parsed = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.Options);
+      parsed.ShouldNotBeNull();
+      parsed.AllowNewPasskeyAccounts.ShouldBeFalse();
+      parsed.Methods.ShouldBe([SignInMethod.Passkey, SignInMethod.Microsoft365]);
       return Task.CompletedTask;
     }
   }
@@ -101,11 +105,27 @@ namespace TimeWarp.Architecture.Features.Identity
           isDevelopment: false,
           NullLogger<SeedOnReadSiteSettingsStore>.Instance));
 
-      (await before.Handle(new Query(), default)).AsT0.Methods.ShouldBe([SignInMethod.Passkey]);
-      (await after.Handle(new Query(), default)).AsT0.Methods.ShouldBe([SignInMethod.Passkey, SignInMethod.Microsoft365]);
+      Response beforeResponse = (await before.Handle(new Query(), default)).AsT0;
+      beforeResponse.Methods.ShouldBe([SignInMethod.Passkey]);
+      beforeResponse.AllowNewPasskeyAccounts.ShouldBeTrue();
+      Response afterResponse = (await after.Handle(new Query(), default)).AsT0;
+      afterResponse.Methods.ShouldBe([SignInMethod.Passkey, SignInMethod.Microsoft365]);
+      afterResponse.AllowNewPasskeyAccounts.ShouldBeTrue();
       SiteSettings? seeded = await emptied.GetAsync();
       seeded.ShouldNotBeNull();
       seeded.EntraSignInEnabled.ShouldBeTrue();
+    }
+
+    public static async Task Closed_Registration_Should_Report_The_Flag()
+    {
+      InMemorySiteSettingsStore store = new();
+      await store.AddAsync(SiteSettings.Create(allowNewPasskeyAccounts: false));
+      MethodsHandler handler = new(
+        Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey] }),
+        store);
+      OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
+      result.AsT0.Methods.ShouldBe([SignInMethod.Passkey]);
+      result.AsT0.AllowNewPasskeyAccounts.ShouldBeFalse();
     }
 
     private static async Task<MethodsHandler> HandlerAsync(bool microsoft365Listed, bool settingsEnabled)

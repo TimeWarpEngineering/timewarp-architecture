@@ -5,9 +5,10 @@
 #region Design
 // OfferedMethods starts null. A successful read stores the list (possibly empty). A failure leaves
 // it null and sets OfferedMethodsFailed so the card can say the read failed, and the
-// required-passkey gate does not block. The server
-// remains the authority: passkey ceremonies 403 when Passkey is not listed, and the Entra challenge
-// 404s when Microsoft365 is not listed.
+// required-passkey gate does not block. A successful read also stores AllowNewPasskeyAccounts
+// so the login card can hide create-account. The server remains the authority: passkey
+// ceremonies 403 when Passkey is not listed, new-account registration 403s when the flag is
+// off, and the Entra challenge 404s when Microsoft365 is not listed.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -25,12 +26,16 @@ partial class SignInState
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        IReadOnlyList<SignInMethod>? methods = await LoadMethodsAsync(cancellationToken);
-        SignInState.OfferedMethodList = methods is null ? null : [.. methods];
-        SignInState.OfferedMethodsFailed = methods is null;
+        GetSignInMethods.Response? response = await LoadAsync(cancellationToken);
+        SignInState.OfferedMethodList = response is null ? null : [.. response.Methods];
+        SignInState.OfferedMethodsFailed = response is null;
+        if (response is not null)
+        {
+          SignInState.AllowNewPasskeyAccounts = response.AllowNewPasskeyAccounts;
+        }
       }
 
-      private async Task<IReadOnlyList<SignInMethod>?> LoadMethodsAsync(CancellationToken cancellationToken)
+      private async Task<GetSignInMethods.Response?> LoadAsync(CancellationToken cancellationToken)
       {
         try
         {
@@ -39,7 +44,7 @@ partial class SignInState
               new GetSignInMethods.Query(),
               cancellationToken);
           return result.TryPickT0(out GetSignInMethods.Response response, out _)
-            ? response.Methods
+            ? response
             : null;
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)

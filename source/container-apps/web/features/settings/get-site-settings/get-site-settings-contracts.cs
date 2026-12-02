@@ -14,7 +14,8 @@
 // Response also implements IAssistantNameDetails and IXaiByokModeDetails. Those commands'
 // generated From copies the one field from this whole response, and CopyBeyondDetails copies
 // Version. The name and the mode stay off ISiteSettingsDetails so an authentication save
-// cannot round-trip them.
+// cannot round-trip them. AllowNewPasskeyAccounts is on ISiteSettingsDetails, so this response
+// and UpdateSiteSettings both carry it. The constructor default is true.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings;
@@ -43,6 +44,7 @@ public static partial class GetSiteSettings
     public string AssistantName { get; set; }
     public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
+    public bool AllowNewPasskeyAccounts { get; set; } = true;
     public XaiByokMode XaiByokMode { get; set; }
     /// <summary>Concurrency token; send back the value last read.</summary>
     public long Version { get; }
@@ -70,7 +72,8 @@ public static partial class GetSiteSettings
       bool configurationAllowBootstrap = false,
       EntraTenantAcceptanceMode entraTenantAcceptanceMode = EntraTenantAcceptanceMode.Restricted,
       List<EntraAcceptedTenant>? entraAcceptedTenants = null,
-      XaiByokMode xaiByokMode = XaiByokMode.Allow)
+      XaiByokMode xaiByokMode = XaiByokMode.Allow,
+      bool allowNewPasskeyAccounts = true)
     {
       EntraSignInEnabled = entraSignInEnabled;
       EntraAllowBootstrap = entraAllowBootstrap;
@@ -79,6 +82,7 @@ public static partial class GetSiteSettings
       EntraTenantAcceptanceMode = entraTenantAcceptanceMode;
       EntraAcceptedTenants = entraAcceptedTenants is null ? [] : [.. entraAcceptedTenants];
       XaiByokMode = xaiByokMode;
+      AllowNewPasskeyAccounts = allowNewPasskeyAccounts;
       Version = version;
       ConfigurationTenantId = configurationTenantId;
       ConfigurationTenantDisplayName = configurationTenantDisplayName;
