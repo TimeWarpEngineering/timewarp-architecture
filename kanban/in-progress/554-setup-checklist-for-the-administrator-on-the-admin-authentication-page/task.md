@@ -111,3 +111,4 @@ Expect: the card names who can get in, in one sentence, and points at the contro
 
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
 - Implemented the checklist, the identity column, and the page card (2026-12-02). The new runfile does not copy the neighbour `NoWarn` list; the test names have no underscores so CA1707 does not fire.
+- The commit attest failed `runfile-executable` on `mark-authentication-setup-intended-tests.cs` (shebang, mode 644). Set the executable bit.
