@@ -1,0 +1,39 @@
+usecase-beta
+%% ArchitectureStart
+actor Human
+actor ShellAgent("Shell agent")
+systemBoundary AppFactory["URL-to-app"]
+  CreateApp("Create app from the start URL")
+  InstallTemplate("Install the template")
+  GenerateApp("Generate the app")
+  InitGit("Initialize git")
+  InstallDevCli("Install the dev CLI")
+  InstallSdk("Install the .NET SDK")
+  ChooseFlags("Choose template flags")
+  WireSkills("Wire skills into the harness")
+  RebrandApp("Rebrand the app")
+  RemoveDemoSlices("Remove demo slices")
+  AddFirstSlice("Scaffold the first feature slice")
+  VerifyApp("Run proof gates")
+end
+Human --> CreateApp
+ShellAgent --> CreateApp
+CreateApp ..> : include InstallTemplate
+CreateApp ..> : include GenerateApp
+CreateApp ..> : include InitGit
+CreateApp ..> : include InstallDevCli
+InstallSdk ..> : extend CreateApp
+ChooseFlags ..> : extend CreateApp
+WireSkills ..> : extend CreateApp
+RebrandApp ..> : extend CreateApp
+RemoveDemoSlices ..> : extend CreateApp
+AddFirstSlice ..> : extend CreateApp
+VerifyApp ..> : extend CreateApp
+note for CreateApp "extension points: SDK missing, template flags, skills wiring, rebrand, demo removal, first feature slice, verification"
+note for InstallSdk "condition: {.NET SDK from global.json is missing} extension point: SDK missing"
+note for ChooseFlags "condition: {the request names feature flags} extension point: template flags"
+note for WireSkills "condition: {the harness has no TimeWarp skills yet} extension point: skills wiring"
+note for RebrandApp "condition: {the product name or colors differ from the template} extension point: rebrand"
+note for RemoveDemoSlices "condition: {demo slices are not the product} extension point: demo removal"
+note for AddFirstSlice "condition: {the description names a first feature} extension point: first feature slice"
+note for VerifyApp "condition: {the app should be proven} extension point: verification"

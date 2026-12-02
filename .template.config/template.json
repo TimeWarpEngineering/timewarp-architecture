@@ -52,6 +52,8 @@
             "tools/dev-cli/services/template-smoke/**",
             "tools/dev-cli/services/workflow-path-classes.cs",
             "tests/tools/agent-identity-cli-tests/**",
+            "tests/tools/architecture-start-tests/**",
+            "tests/tools/architecture-start-sandbox/**",
             "tests/tools/dev-cli-tests/**",
             "source/foundation/**",
             "source/libraries/timewarp-modules/**",

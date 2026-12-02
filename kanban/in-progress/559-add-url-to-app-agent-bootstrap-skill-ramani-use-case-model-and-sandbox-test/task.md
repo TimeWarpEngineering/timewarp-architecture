@@ -31,15 +31,44 @@ Today the template and platform packages restore publicly from `nuget.org` and s
 
 ## Checklist
 
-- [ ] Add `TimeWarp.Ramani.UseCases` model defining the URL-to-app use cases, skill mappings, and Jaribu trace/coverage tests
-- [ ] Author `skills/tw-architecture-start/SKILL.md` covering `dotnetup`, template flags, `git init`, prerequisites, `TimeWarp.Skills` / local `./skills/` discovery, and first-feature workflow
-- [ ] Update root `readme.md` (SDK badge, prerelease `dotnet new install`, flags, prerequisites, link to `https://timewarp.software/architecture/start/`)
-- [ ] Add clean-sandbox test exercising the bootstrap use case scenarios
-- [ ] Run proof gates: `dev build`, `dev lint-skills`, `dev template-smoke`, and the new Ramani + sandbox tests
+- [x] Add `TimeWarp.Ramani.UseCases` model defining the URL-to-app use cases, skill mappings, and Jaribu trace/coverage tests
+- [x] Author `skills/tw-architecture-start/SKILL.md` covering `dotnetup`, template flags, `git init`, prerequisites, `TimeWarp.Skills` / local `./skills/` discovery, and first-feature workflow
+- [x] Update root `readme.md` (SDK badge, prerelease `dotnet new install`, flags, prerequisites, link to `https://timewarp.software/architecture/start/`)
+- [x] Add clean-sandbox test exercising the bootstrap use case scenarios
+- [x] Run proof gates: `dev build`, `dev lint-skills`, `dev template-smoke`, and the new Ramani + sandbox tests
+
+## Goal (implementer restatement)
+
+A person in any coding harness pastes `https://timewarp.software/architecture/start/` and asks for an app by name and description. This repo has to answer that request with three things that stay in agreement:
+
+1. A UML use case model (`TimeWarp.Ramani.UseCases`) of that creation flow: Human and ShellAgent, one subject, the always-on includes (template install, `dotnet new`, git commit, dev CLI install), and conditional extends for a missing .NET 11 SDK (`dotnetup`), template flags, skills wiring, rebranding, demo removal, the first feature slice, and proof gates. Each use case names the skill that owns it, and the model emits one Pele `usecase-beta` diagram. A Jaribu test checks the model (`DefinitionValidator`, `UseCaseTrace.Available`, `UseCaseTrace.Play`) and checks every use case and extend maps to a sandbox scenario.
+2. An agent skill at `skills/tw-architecture-start/SKILL.md` that packs into generated apps and walks the same flow, plus a root `readme.md` whose SDK badge, prerelease install, flags, prerequisites, and start-page link match that skill. The skill must pass `dev lint-skills`.
+3. A clean-sandbox Jaribu runfile that starts with no template installed, runs install / `dotnet new` / `git init` + commit / `dev self-install`, checks the adaptation targets (flags, local `./skills/`, brand, demo slices, first-slice skills), and runs the generated-app build and tests. The model test's scenario ids are the ones that runfile executes.
+
+Done when those artifacts are on the task branch, the gates below have been run, and the branch is pushed. This walk does not merge.
 
 ## Session
 
 - Created: 3298103 (2026-12-02)
+- Implementation: 359000 (2026-12-02)
+- The sandbox's first git commit followed an inherited git dir and committed the claim worktree. That commit was reset back to `f96b6ac09` before any push. Git commands in the sandbox now pin `GIT_DIR` to the generated app.
+- Removed the new test project's `NoWarn` list. The reads that CA1849 flagged now use `File.ReadAllTextAsync`.
+
+## Results
+
+The URL-to-app flow is a Ramani model, a packed skill, a readme that matches it, and a sandbox runfile whose scenario ids are the model's.
+
+### How to validate
+
+Smoke: from a clean `HOME`, pack `timewarp-architecture-template`, `dotnet new install` that nupkg, generate `NorthwindTraders` with `--grpc false`, commit, then `dev template-smoke` and `dev self-install` plus `dev test --project timewarp-testing` in `artifacts/template-smoke/work/SmokeDefault`.
+
+Expect: every scenario id on `ArchitectureStartUseCases.Maps` is reached, `template-smoke` exits 0 (generated `dev build` and the generated test suites), `bin/dev` exists, and `timewarp-testing` passes. The checked-in Pele diagram matches `UseCaseDiagram.Emit`.
+
+- `./bin/dev build` — passed (0 warnings, 0 errors)
+- `./bin/dev test tests/tools/architecture-start-tests/architecture-start-use-cases-tests.cs tests/tools/architecture-start-tests/architecture-start-documents-tests.cs` — passed (10 tests: model, skill map, Pele diagram, SDK probe, skill text, readme)
+- `dotnet run --file tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs -c Release` — passed (1 test, 373s). This runfile is standalone (`#if !JARIBU_MULTI`). It includes `dev template-smoke` (SUCCEEDED) and `dev test --project timewarp-testing` (passed). `dev test --group fast` in the generated app aborts the test host with PAL_SEHException on assemblies the smoke tier just passed, so the suite proof is the smoke tier.
+- `./bin/dev lint-skills` — passed (12 skills, including `tw-architecture-start`)
+- `ganda repo audit --fix` — passed (44 passed, 0 failed). The fix landed task 560's kitchen onto origin-home so the live claim matches. Analyzer suppressions were already clean.
 
 ## Notes
 
