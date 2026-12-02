@@ -14,6 +14,7 @@ namespace NarrowShellRender_;
 
 using System.Net;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Rendering;
@@ -104,24 +105,36 @@ public sealed class NarrowShell_Should_
 
     string signedInHtml = await RenderAsync(pageParameters, user: signedInWithFeedback);
     signedInHtml.ShouldContain("data-qa=\"RenderMode\"");
-#if postgres
     signedInHtml.ShouldContain("data-qa=\"FooterNav\"");
     signedInHtml.ShouldContain("aria-label=\"Footer\"");
+    signedInHtml.ShouldContain("href=\"/SiteMap\"");
+    signedInHtml.ShouldContain("data-qa=\"FooterLink\">Site map</a>");
+#if postgres
     signedInHtml.ShouldContain("href=\"/Feedback\"");
     signedInHtml.ShouldContain("data-qa=\"FooterLink\">Feedback</a>");
+    signedInHtml.IndexOf("href=\"/Feedback\"", StringComparison.Ordinal)
+      .ShouldBeLessThan(signedInHtml.IndexOf("href=\"/SiteMap\"", StringComparison.Ordinal));
 #else
-    signedInHtml.ShouldNotContain("data-qa=\"FooterNav\"");
+    signedInHtml.ShouldNotContain("href=\"/Feedback\"");
 #endif
 
     string withoutPermissionHtml = await RenderAsync(pageParameters, user: signedInWithoutFeedback);
     withoutPermissionHtml.ShouldContain("data-qa=\"RenderMode\"");
-    withoutPermissionHtml.ShouldNotContain("data-qa=\"FooterNav\"");
-    withoutPermissionHtml.ShouldNotContain("data-qa=\"FooterLink\"");
+    withoutPermissionHtml.ShouldContain("data-qa=\"FooterNav\"");
+    withoutPermissionHtml.ShouldContain("href=\"/SiteMap\"");
+    withoutPermissionHtml.ShouldNotContain("href=\"/Feedback\"");
 
     string signedOutHtml = await RenderAsync(pageParameters, user: null);
     signedOutHtml.ShouldContain("data-qa=\"RenderMode\"");
-    signedOutHtml.ShouldNotContain("data-qa=\"FooterNav\"");
-    signedOutHtml.ShouldNotContain("data-qa=\"FooterLink\"");
+    signedOutHtml.ShouldContain("data-qa=\"FooterNav\"");
+    signedOutHtml.ShouldContain("href=\"/SiteMap\"");
+    signedOutHtml.ShouldNotContain("href=\"/Feedback\"");
+
+    // When a principal may open none of the footer's pages, the link row is omitted and the badge stays.
+    string zeroFooterHtml = await RenderAsync(pageParameters, user: null, denyAllFooterPolicies: true);
+    zeroFooterHtml.ShouldContain("data-qa=\"RenderMode\"");
+    zeroFooterHtml.ShouldNotContain("data-qa=\"FooterNav\"");
+    zeroFooterHtml.ShouldNotContain("data-qa=\"FooterLink\"");
   }
 
   public static async Task Open_And_Close_Nav_Drawer_Without_Changing_Desktop_Shell_Nav_Choice()
@@ -151,10 +164,17 @@ public sealed class NarrowShell_Should_
   (
     Dictionary<string, object> parameters,
     BrandOptions? brand = null,
-    ClaimsPrincipal? user = null
+    ClaimsPrincipal? user = null,
+    bool denyAllFooterPolicies = false
   )
   {
-    await using ServiceProvider provider = StaticRenderHost.CreateServices(brand ?? new BrandOptions(), user).BuildServiceProvider();
+    ServiceCollection services = StaticRenderHost.CreateServices(brand ?? new BrandOptions(), user);
+    if (denyAllFooterPolicies)
+    {
+      services.AddScoped<IAuthorizationService, DenyAllAuthorizationService>();
+    }
+
+    await using ServiceProvider provider = services.BuildServiceProvider();
     await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
     string html = await renderer.Dispatcher.InvokeAsync(async () =>
     {
@@ -167,6 +187,15 @@ public sealed class NarrowShell_Should_
       return root.ToHtmlString();
     });
     return WebUtility.HtmlDecode(html);
+  }
+
+  private sealed class DenyAllAuthorizationService : IAuthorizationService
+  {
+    public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object? resource, IEnumerable<IAuthorizationRequirement> requirements) =>
+      Task.FromResult(AuthorizationResult.Failed());
+
+    public Task<AuthorizationResult> AuthorizeAsync(ClaimsPrincipal user, object? resource, string policyName) =>
+      Task.FromResult(AuthorizationResult.Failed());
   }
 
   private sealed class ShellHost : ComponentBase

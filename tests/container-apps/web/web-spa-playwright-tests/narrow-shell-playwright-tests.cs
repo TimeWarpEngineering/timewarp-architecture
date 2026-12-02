@@ -113,22 +113,23 @@ public partial class NarrowShell_Given_PhoneAndDesktop
       "() => { const h1 = document.querySelector('h1.twe-page__title'); if (!h1) return false; const r = h1.getBoundingClientRect(); return r.right <= 360 && h1.scrollWidth <= h1.clientWidth + 1; }");
     titleFits.ShouldBeTrue("360px page title should wrap inside the viewport without clipping");
 
-    // Task 557: 360px signed-in footer renders NavPlacement.Footer links without horizontal overflow or covering content.
+    // Tasks 557 / 558: 360px signed-in footer renders NavPlacement.Footer links without horizontal overflow or covering content.
     FooterLayout phoneFooter = await MeasureFooterAsync(page);
     Console.WriteLine($"[557 phone-360 signed-in footer] {phoneFooter}");
     phoneFooter.DocumentScrollWidth.ShouldBeLessThanOrEqualTo(360, "360px page with footer links has horizontal overflow");
     phoneFooter.FooterScrollWidth.ShouldBeLessThanOrEqualTo(phoneFooter.FooterClientWidth + 1, "360px footer should not scroll sideways");
     phoneFooter.ContentBottom.ShouldBeLessThanOrEqualTo(phoneFooter.FooterTop + 1, "360px footer must not cover page content");
     phoneFooter.ModeWidth.ShouldBeGreaterThan(0, "render mode badge should remain visible");
-#if postgres
-    phoneFooter.HasNav.ShouldBeTrue("signed-in principal with feedback permission should see footer nav");
+    phoneFooter.HasNav.ShouldBeTrue("signed-in principal should see footer nav");
     phoneFooter.NavFlexWrap.ShouldBe("wrap", "footer links should wrap cleanly on narrow screens");
-    phoneFooter.Links.Select(static l => l.Text).ShouldBe(["Feedback"]);
-    phoneFooter.Links.Select(static l => l.Href).ShouldBe(["/Feedback"]);
-    phoneFooter.Links.ShouldAllBe(static l => l.Left >= 0 && l.Right <= 360, "footer links must stay inside 360px");
+#if postgres
+    phoneFooter.Links.Select(static l => l.Text).ShouldBe(["Feedback", "Site map"]);
+    phoneFooter.Links.Select(static l => l.Href).ShouldBe(["/Feedback", "/SiteMap"]);
 #else
-    phoneFooter.HasNav.ShouldBeFalse();
+    phoneFooter.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
+    phoneFooter.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
 #endif
+    phoneFooter.Links.ShouldAllBe(static l => l.Left >= 0 && l.Right <= 360, "footer links must stay inside 360px");
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
@@ -271,7 +272,7 @@ public partial class NarrowShell_Given_PhoneAndDesktop
       new PageWaitForFunctionOptions { Timeout = 15_000 });
 
     // Signed-out 360px context keeps only hand-written Switch theme and Sign-in in the account menu,
-    // and omits the footer link row while keeping the render mode badge in its place.
+    // and shows only the public Site map footer link while keeping the render mode badge in its place.
     await using IBrowserContext signedOut = await NewContextAsync(browser, 360, 800);
     IPage signedOutPage = await signedOut.NewPageAsync();
     await GotoAsync(signedOutPage, "/");
@@ -282,8 +283,9 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     signedOutPhoneFooter.DocumentScrollWidth.ShouldBeLessThanOrEqualTo(360);
     signedOutPhoneFooter.FooterScrollWidth.ShouldBeLessThanOrEqualTo(signedOutPhoneFooter.FooterClientWidth + 1);
     signedOutPhoneFooter.ContentBottom.ShouldBeLessThanOrEqualTo(signedOutPhoneFooter.FooterTop + 1);
-    signedOutPhoneFooter.HasNav.ShouldBeFalse("signed-out principal should see no footer link row");
-    signedOutPhoneFooter.Links.ShouldBeEmpty();
+    signedOutPhoneFooter.HasNav.ShouldBeTrue("signed-out principal should see public footer nav");
+    signedOutPhoneFooter.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
+    signedOutPhoneFooter.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
     signedOutPhoneFooter.ModeWidth.ShouldBeGreaterThan(0, "render mode badge keeps its place when signed out");
     Math.Abs(signedOutPhoneFooter.ModeLeft - phoneFooter.ModeLeft).ShouldBeLessThanOrEqualTo(2, "render mode badge keeps its horizontal position");
 
@@ -341,18 +343,19 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     // Profile menu at 1280px lists the generated Account pages in order above Sign out and hides Switch theme.
     await WaitProfileLoadedAsync(page);
 
-    // Task 557: 1280px signed-in footer renders NavPlacement.Footer links and keeps render mode badge on the left.
+    // Tasks 557 / 558: 1280px signed-in footer renders NavPlacement.Footer links and keeps render mode badge on the left.
     FooterLayout desktopFooter = await MeasureFooterAsync(page);
     Console.WriteLine($"[557 desktop-1280 signed-in footer] {desktopFooter}");
     desktopFooter.FooterScrollWidth.ShouldBeLessThanOrEqualTo(desktopFooter.FooterClientWidth + 1);
     desktopFooter.ContentBottom.ShouldBeLessThanOrEqualTo(desktopFooter.FooterTop + 1);
     desktopFooter.ModeWidth.ShouldBeGreaterThan(0);
+    desktopFooter.HasNav.ShouldBeTrue("signed-in principal should see footer nav");
 #if postgres
-    desktopFooter.HasNav.ShouldBeTrue("signed-in principal with feedback permission should see footer nav");
-    desktopFooter.Links.Select(static l => l.Text).ShouldBe(["Feedback"]);
-    desktopFooter.Links.Select(static l => l.Href).ShouldBe(["/Feedback"]);
+    desktopFooter.Links.Select(static l => l.Text).ShouldBe(["Feedback", "Site map"]);
+    desktopFooter.Links.Select(static l => l.Href).ShouldBe(["/Feedback", "/SiteMap"]);
 #else
-    desktopFooter.HasNav.ShouldBeFalse();
+    desktopFooter.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
+    desktopFooter.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
 #endif
 
     await page.ScreenshotAsync(new PageScreenshotOptions
@@ -406,15 +409,16 @@ public partial class NarrowShell_Given_PhoneAndDesktop
     });
 
 #endif
-    // Task 557: Signed-out 1280px omits the footer link row while keeping the render mode badge in its place.
+    // Tasks 557 / 558: Signed-out 1280px shows only public footer links (Site map) while keeping the render mode badge in its place.
     await using IBrowserContext desktopSignedOut = await NewContextAsync(browser, 1280, 800);
     IPage desktopSignedOutPage = await desktopSignedOut.NewPageAsync();
     await GotoAsync(desktopSignedOutPage, "/");
     await WaitInteractiveAsync(desktopSignedOutPage);
     FooterLayout signedOutDesktopFooter = await MeasureFooterAsync(desktopSignedOutPage);
     Console.WriteLine($"[557 desktop-1280 signed-out footer] {signedOutDesktopFooter}");
-    signedOutDesktopFooter.HasNav.ShouldBeFalse("signed-out desktop principal should see no footer link row");
-    signedOutDesktopFooter.Links.ShouldBeEmpty();
+    signedOutDesktopFooter.HasNav.ShouldBeTrue("signed-out desktop principal should see public footer nav");
+    signedOutDesktopFooter.Links.Select(static l => l.Text).ShouldBe(["Site map"]);
+    signedOutDesktopFooter.Links.Select(static l => l.Href).ShouldBe(["/SiteMap"]);
     signedOutDesktopFooter.ModeWidth.ShouldBeGreaterThan(0);
     Math.Abs(signedOutDesktopFooter.ModeLeft - desktopFooter.ModeLeft).ShouldBeLessThanOrEqualTo(2, "render mode badge keeps its horizontal position");
 
@@ -425,10 +429,6 @@ public partial class NarrowShell_Given_PhoneAndDesktop
 
     _ = graph;
   }
-
-  private static Task<string[]> VisibleMenuItemLabelsAsync(ILocator menuList) =>
-    menuList.EvaluateAsync<string[]>(
-      "el => Array.from(el.querySelectorAll('fluent-menu-item')).filter(i => getComputedStyle(i).display !== 'none').map(i => i.textContent.trim())");
 
   private static Task<HostGraph> CreateHostAsync() =>
     HostGraphFactory.CreateWebAsync(services =>
@@ -452,46 +452,4 @@ public partial class NarrowShell_Given_PhoneAndDesktop
       new Uri(new Uri(InProcTestPorts.WebHostUrl), path).ToString(),
       new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = 120_000 }
     );
-
-  private static Task WaitInteractiveAsync(IPage page) =>
-    page.WaitForFunctionAsync
-    (
-      "() => { const e = document.querySelector('[data-qa=RenderMode]'); return e && e.dataset.mode !== 'Static'; }",
-      null,
-      new PageWaitForFunctionOptions { Timeout = 120_000 }
-    );
-
-  private static Task WaitMobileLayoutReadyAsync(IPage page) =>
-    page.WaitForFunctionAsync
-    (
-      "() => { const layout = document.querySelector('.fluent-layout'); const menu = document.querySelector('[data-qa=NavMenuButton]'); return layout && layout.hasAttribute('mobile') && menu && getComputedStyle(menu).display !== 'none'; }",
-      null,
-      new PageWaitForFunctionOptions { Timeout = 30_000 }
-    );
-
-  private static Task WaitProfileLoadedAsync(IPage page) =>
-    page.WaitForFunctionAsync
-    (
-      "() => { const name = document.querySelector('.profile-persona__name'); const img = document.querySelector('[data-qa=ProfileMenuTrigger] fluent-avatar img'); return Boolean(name && name.textContent && name.textContent.trim().length > 0 && (!img || (img.complete && img.naturalWidth > 0))); }",
-      null,
-      new PageWaitForFunctionOptions { Timeout = 30_000 }
-    );
-
-  private static Task WaitDrawerStateAsync(IPage page, bool open) =>
-    page.WaitForFunctionAsync
-    (
-      open
-        ? "() => { const d = document.querySelector('fluent-drawer[hamburger]'); return d && d.shadowRoot && d.shadowRoot.querySelector('dialog[open]') !== null; }"
-        : "() => { const d = document.querySelector('fluent-drawer[hamburger]'); return !d || !d.shadowRoot || d.shadowRoot.querySelector('dialog[open]') === null; }",
-      null,
-      new PageWaitForFunctionOptions { Timeout = 15_000 }
-    );
-
-  private static Task<bool> IsFocusInsideDrawerAsync(IPage page) =>
-    page.EvaluateAsync<bool>(
-      "() => { const d = document.querySelector('fluent-drawer[hamburger]'); const a = document.activeElement; return Boolean(d && a && (a === d || d.contains(a))); }");
-
-  private static Task<bool> IsFocusOnHamburgerAsync(IPage page) =>
-    page.EvaluateAsync<bool>(
-      "() => { const h = document.querySelector('[data-qa=NavMenuButton]'); const a = document.activeElement; return Boolean(h && a && (a === h || h.contains(a))); }");
 }

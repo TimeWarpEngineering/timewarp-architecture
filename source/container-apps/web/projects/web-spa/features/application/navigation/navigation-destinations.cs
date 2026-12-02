@@ -3,10 +3,11 @@
 #endregion
 
 #region Design
-// One policy filter for every surface that lists pages (task 300, evolved in tasks 556 and 557).
+// One policy filter for every surface that lists pages (task 300, evolved in tasks 556, 557, and 558).
 // - ForAsync filters PageRegistry.All ([Page(Navigable = true)]): CommandPaletteRoster turns it
-//   into Ctrl-K Page rows, and the agent's navigate and site_map tools read it, regardless of
-//   whether a page appears in any menu or which placement it belongs to.
+//   into Ctrl-K Page rows, the agent's navigate and site_map tools read it, and SiteMapPage
+//   (via SiteMapGroups) renders it for humans, regardless of whether a page appears in any menu
+//   or which placement it belongs to.
 // - GroupsForAsync and ForPlacementAsync filter PageRegistry.ForPlacement(placement) (declared via
 //   [Nav(NavGroup.X, Order = n)]): NavMenu renders NavPlacement.Sidebar and NavPlacement.SidebarBottom,
 //   Profile.razor renders NavPlacement.Account, and TimeWarpPage.razor renders NavPlacement.Footer.

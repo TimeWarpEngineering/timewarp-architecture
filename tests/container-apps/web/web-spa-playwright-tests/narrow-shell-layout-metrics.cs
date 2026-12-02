@@ -157,6 +157,52 @@ internal static class NarrowShellLayoutMetrics
     return layout;
   }
 
+  internal static Task<string[]> VisibleMenuItemLabelsAsync(ILocator menuList) =>
+    menuList.EvaluateAsync<string[]>(
+      "el => Array.from(el.querySelectorAll('fluent-menu-item')).filter(i => getComputedStyle(i).display !== 'none').map(i => i.textContent.trim())");
+
+  internal static Task WaitInteractiveAsync(IPage page) =>
+    page.WaitForFunctionAsync
+    (
+      "() => { const e = document.querySelector('[data-qa=RenderMode]'); return e && e.dataset.mode !== 'Static'; }",
+      null,
+      new PageWaitForFunctionOptions { Timeout = 120_000 }
+    );
+
+  internal static Task WaitMobileLayoutReadyAsync(IPage page) =>
+    page.WaitForFunctionAsync
+    (
+      "() => { const layout = document.querySelector('.fluent-layout'); const menu = document.querySelector('[data-qa=NavMenuButton]'); return layout && layout.hasAttribute('mobile') && menu && getComputedStyle(menu).display !== 'none'; }",
+      null,
+      new PageWaitForFunctionOptions { Timeout = 30_000 }
+    );
+
+  internal static Task WaitProfileLoadedAsync(IPage page) =>
+    page.WaitForFunctionAsync
+    (
+      "() => { const name = document.querySelector('.profile-persona__name'); const img = document.querySelector('[data-qa=ProfileMenuTrigger] fluent-avatar img'); return Boolean(name && name.textContent && name.textContent.trim().length > 0 && (!img || (img.complete && img.naturalWidth > 0))); }",
+      null,
+      new PageWaitForFunctionOptions { Timeout = 30_000 }
+    );
+
+  internal static Task WaitDrawerStateAsync(IPage page, bool open) =>
+    page.WaitForFunctionAsync
+    (
+      open
+        ? "() => { const d = document.querySelector('fluent-drawer[hamburger]'); return d && d.shadowRoot && d.shadowRoot.querySelector('dialog[open]') !== null; }"
+        : "() => { const d = document.querySelector('fluent-drawer[hamburger]'); return !d || !d.shadowRoot || d.shadowRoot.querySelector('dialog[open]') === null; }",
+      null,
+      new PageWaitForFunctionOptions { Timeout = 15_000 }
+    );
+
+  internal static Task<bool> IsFocusInsideDrawerAsync(IPage page) =>
+    page.EvaluateAsync<bool>(
+      "() => { const d = document.querySelector('fluent-drawer[hamburger]'); const a = document.activeElement; return Boolean(d && a && (a === d || d.contains(a))); }");
+
+  internal static Task<bool> IsFocusOnHamburgerAsync(IPage page) =>
+    page.EvaluateAsync<bool>(
+      "() => { const h = document.querySelector('[data-qa=NavMenuButton]'); const a = document.activeElement; return Boolean(h && a && (a === h || h.contains(a))); }");
+
   internal sealed record FooterLinkBox(
     string Text,
     string Href,

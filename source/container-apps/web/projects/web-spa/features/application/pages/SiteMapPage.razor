@@ -1,0 +1,71 @@
+@namespace TimeWarp.Architecture.Features.Applications
+@inherits BaseComponent
+
+@*
+  Purpose: Human-readable site map of every NavigationDestinations entry the current principal may open.
+
+  Design: Task 558. Reads SiteMapGroups.ForAsync(user, AuthorizationService), which delegates directly
+  to NavigationDestinations.ForAsync — the same policy-filtered PageRegistry.All source used by Ctrl-K
+  (CommandPaletteRoster) and the agent site_map tool (AgentSiteMap). Each group renders in a shared
+  Section card; each destination renders its Title via RouteLink (left-click dispatches
+  RouteState.ChangeRoute with no TWA0050 opt-out), its route, and its [Page] Description. Re-reads
+  only when the cascaded AuthenticationState task changes (sign-in or sign-out).
+*@
+
+@code {
+  public static string Title => "Site map";
+  public static Icon? NavIcon => new Icons.Regular.Size20.Map();
+
+  [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+  private IReadOnlyList<SiteMapGroup> Groups = [];
+
+  private Task<AuthenticationState>? LoadedAuthenticationState;
+
+  private bool Loaded;
+
+  protected override async Task OnParametersSetAsync()
+  {
+    await base.OnParametersSetAsync();
+    if (Loaded && ReferenceEquals(LoadedAuthenticationState, AuthenticationStateTask))
+    {
+      return;
+    }
+
+    Loaded = true;
+    LoadedAuthenticationState = AuthenticationStateTask;
+    ClaimsPrincipal user = AuthenticationStateTask is null
+      ? new ClaimsPrincipal(new ClaimsIdentity())
+      : (await AuthenticationStateTask).User;
+
+    Groups = await SiteMapGroups.ForAsync(user, AuthorizationService);
+  }
+}
+
+<TimeWarpPage Title="@Title">
+  <Description>Every page you can open, grouped by section.</Description>
+  <ChildContent>
+    <div class="twe-sitemap" data-qa="SiteMap">
+      @foreach (SiteMapGroup group in Groups)
+      {
+        <Section Title="@group.Heading" data-qa="SiteMapGroup" data-sitemap-group="@group.Name">
+          <ul class="twe-sitemap__list">
+            @foreach (PageRegistryEntry destination in group.Pages)
+            {
+              <li class="twe-sitemap__item" data-qa="SiteMapEntry" data-route="@destination.Url">
+                <div class="twe-sitemap__header">
+                  <RouteLink class="twe-sitemap__link" Route="@destination.Url" data-qa="SiteMapLink">@destination.Title</RouteLink>
+                  <span class="twe-sitemap__route">@destination.Url</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(destination.Description))
+                {
+                  <p class="twe-sitemap__description">@destination.Description</p>
+                }
+              </li>
+            }
+          </ul>
+        </Section>
+      }
+    </div>
+  </ChildContent>
+</TimeWarpPage>

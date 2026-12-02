@@ -1,7 +1,8 @@
 #region Purpose
-// Tasks 300 / 537 / 556 / 557: the sidebar (NavMenu), the account menu (Profile), the shell
-// footer (TimeWarpPage), the Ctrl-K palette, and the agent's navigate and site_map tools agree
-// for every principal from one generated PageRegistry, and no second hand-written page list reappears.
+// Tasks 300 / 537 / 556 / 557 / 558: the sidebar (NavMenu), the account menu (Profile), the shell
+// footer (TimeWarpPage), the Site map page (SiteMapGroups / SiteMapPage), the Ctrl-K palette, and
+// the agent's navigate and site_map tools agree for every principal from one generated
+// PageRegistry, and no second hand-written page list reappears.
 #endregion
 
 #region Design
@@ -14,8 +15,10 @@
 // - Profile is rendered with HtmlRenderer under the same auth state and its menu items must equal
 //   NavigationDestinations.ForPlacementAsync(Account) above the hand-written Switch theme / Sign out
 //   actions when signed in, and only Switch theme / Sign-in when signed out.
-// - NavigationDestinations.ForPlacementAsync(Footer) returns /Feedback only for principals with
-//   FeedbackFileSelf (when postgres is enabled) and is empty otherwise.
+// - NavigationDestinations.ForPlacementAsync(Footer) returns /Feedback (for principals with
+//   FeedbackFileSelf when postgres is enabled) and /SiteMap (anonymous).
+// - SiteMapGroups.ForAsync groups the exact NavigationDestinations.ForAsync entries for the
+//   same principal (task 558).
 // - The Ctrl-K palette's Page rows (less Sign in) must equal NavigationDestinations.ForAsync (all
 //   navigable pages across placements), in the same order.
 // - The navigate enum and site_map rows on Home are that list, then every static
@@ -24,9 +27,10 @@
 // Signed out, Sign in is the one extra row on the palette, navigate and site_map.
 // Every registry page the principal may not open, unauthorized action page, unpermitted part url,
 // Login while signed in, and unknown url are refused by navigate.
-// Each principal's set is pinned: anonymous sees only Home; plain user sees Home, Profile,
-// Settings, AgentLinks, and Feedback (with only Home in the sidebar and those four in the account
-// menu); developer sees no Admin page and no Settings; administrator sees every registry page.
+// Each principal's set is pinned: anonymous sees Home and Site map; plain user sees Home, Profile,
+// Settings, AgentLinks, Feedback (when postgres), and Site map (with only Home in the sidebar and
+// the account pages in the account menu); developer sees no Admin page and no Settings;
+// administrator sees every registry page.
 // The guard reads agent sources (agent/** and page-agent-context.cs) to ensure no hand-written
 // route literals or page type/member references reappear.
 // The registry test checks typed [Nav] rules: NavGroups match NavGroup enum declaration order and
@@ -73,9 +77,9 @@ public partial class Destinations_Should_
   {
     string[] destinations = await AssertSameDestinationsAsync(PlainUser, "PlainUser");
 #if postgres
-    destinations.ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/Feedback"]);
+    destinations.ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/Feedback", "/SiteMap"]);
 #else
-    destinations.ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks"]);
+    destinations.ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/SiteMap"]);
 #endif
   }
 
@@ -109,7 +113,7 @@ public partial class Destinations_Should_
   public static async Task Match_Across_Menu_Palette_And_Agent_For_Anonymous()
   {
     string[] destinations = await AssertSameDestinationsAsync(null, "Anonymous");
-    destinations.ShouldBe(["/"]);
+    destinations.ShouldBe(["/", "/SiteMap"]);
   }
 
   public static async Task Include_Every_Off_Page_Offer_In_The_Site_Map_For_An_Administrator()
@@ -222,12 +226,7 @@ public partial class Destinations_Should_
 
   public static async Task Arrange_NavGroups_By_Enum_Order_And_Item_Order_And_Name_Catalog_Actions()
   {
-#if postgres
-    string[] expectedGroups = Enum.GetNames<NavGroup>();
-#else
-    string[] expectedGroups = [.. Enum.GetNames<NavGroup>().Where(static name => name != nameof(NavGroup.Footer))];
-#endif
-    PageRegistry.NavGroups.Select(static g => g.Name).ShouldBe(expectedGroups);
+    PageRegistry.NavGroups.Select(static g => g.Name).ShouldBe(Enum.GetNames<NavGroup>());
 
     int previousGroupOrder = -1;
     foreach (PageNavGroup group in PageRegistry.NavGroups)
@@ -258,23 +257,21 @@ public partial class Destinations_Should_
     account.Pages.Select(static p => p.Url).ShouldBe(AccountRoutes);
     account.Pages.ShouldAllBe(static p => p.NavIcon != null);
 
-#if postgres
     PageNavGroup footer = PageRegistry.NavGroups.Single(static g => g.Name == nameof(NavGroup.Footer));
     footer.Placement.ShouldBe(NavPlacement.Footer);
-    footer.Title.ShouldBe("Footer");
-    footer.Pages.Select(static p => p.Url).ShouldBe(["/Feedback"]);
-
+    footer.Title.ShouldBe("Resources");
+#if postgres
+    footer.Pages.Select(static p => p.Url).ShouldBe(["/Feedback", "/SiteMap"]);
+#else
+    footer.Pages.Select(static p => p.Url).ShouldBe(["/SiteMap"]);
 #endif
+
     PageRegistry.ForPlacement(NavPlacement.Sidebar).Select(static g => g.Name)
       .ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Admin), nameof(NavGroup.Demos), nameof(NavGroup.Developer)]);
     PageRegistry.ForPlacement(NavPlacement.Account).Select(static g => g.Name)
       .ShouldBe([nameof(NavGroup.Account)]);
-#if postgres
     PageRegistry.ForPlacement(NavPlacement.Footer).Select(static g => g.Name)
       .ShouldBe([nameof(NavGroup.Footer)]);
-#else
-    PageRegistry.ForPlacement(NavPlacement.Footer).ShouldBeEmpty();
-#endif
     PageRegistry.ForPlacement(NavPlacement.SidebarBottom).ShouldBeEmpty();
 
     foreach (PageRegistryEntry entry in PageRegistry.All)
