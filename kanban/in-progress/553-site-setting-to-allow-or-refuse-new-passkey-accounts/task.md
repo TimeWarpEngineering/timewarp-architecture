@@ -4,7 +4,7 @@
 
 A public site can let anyone create an account with a passkey. A staff-only site cannot: after the first administrator exists, a stranger who finds the URL must not be able to create another account. I will add `AllowNewPasskeyAccounts` on the site-settings row, defaulting to on, with no configuration key and no seeder overwrite. An administrator turns it off with a checkbox on `/Admin/Authentication` that uses the existing settings read and update and the same `settings.write` permission. When it is off, starting or finishing a new-account passkey registration returns 403 titled "Registration closed", including a ceremony that started while the switch was on. Signing in with an existing passkey, adding a passkey to the signed-in account, merging an existing passkey, and the Microsoft 365 choose page stay as they are. The login page reads the flag from `GET api/identity/sign-in-methods` and hides "Create account" so it does not offer a button the server will refuse. Turning the switch off cannot lock the site out, because only a signed-in administrator can change it. The identity package version and the matching platform pins move in the same commit.
 
-Acceptance: the column and property default to true and a migration fills existing rows; the admin checkbox is its own section; start and complete of a new account return 403 when the switch is off; `ForCurrentAccount` and passkey sign-in still succeed; the sign-in-methods response carries the flag and the login page hides create; the update contract round-trips the field; `auth.md` describes it beside the Microsoft 365 bootstrap section.
+Acceptance: the column and property default to true and a migration fills existing rows; the admin checkbox is its own section; start and complete of a new account return 403 when the switch is off; `ForCurrentAccount` and passkey sign-in still succeed; the sign-in-methods response carries the flag and the login page hides create; the update contract round-trips the field; `auth.md` describes it beside the Microsoft 365 bootstrap section. An insert that sets the flag false is stored as false: the column default stays true, and the EF sentinel is true so the CLR default is not treated as unset. The sign-in choices design comment uses one space after the sentence, and the kitchen keeps one screenshot of each page.
 
 ## Description
 
@@ -73,6 +73,10 @@ Jaribu and Shouldly, integration over the real handlers and store (no mocks of f
 - [x] `auth.md`
 - [x] Version and platform pins bumped; `dev build`, `dev template-smoke`, `ganda repo audit`
 
+## Review
+
+- Round 1: M1, M2, and M3 addressed in the fix pass. Round 2 is the host's next review.
+
 ## Notes
 
 - Source: Steven 2026-12-02, while preparing crunchit task 008 (staff-only portal). First account by
@@ -91,10 +95,13 @@ Jaribu and Shouldly, integration over the real handlers and store (no mocks of f
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T03:34:29Z
 - Evidence pass: captured `evidence/login-page.png`, `evidence/sign-in-choices.png`, and `evidence/authentication-page.png` with playwright-cli against this worktree's web-server (http://localhost:43615). Anonymous `/Login` shows Create account. The first passkey account (chip Member, Administrator role, Admin navigation) sees the checked Allow new passkey accounts checkbox in its own section. The isolated AppHost was stopped after the shots.
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T03:49:21Z
+- Review oracle round 1: claude (claude-opus-5-5), effort 3, roster general, turn cap 200, session id not exposed (2026-12-02). Findings: M1 suggestion, M2 and M3 nits, all open. Fix pass requested.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 95552018-a93c-423d-a526-216ee7783806, max-turns 200, artifacts general.md, merged.md — 2026-12-02T03:52:11Z
+- Fix pass for review round 1: `AllowNewPasskeyAccounts` uses sentinel true so an insert of false is stored as false. The SignInChoices design comment has one space. Duplicate `evidence/login.png` and `evidence/admin-authentication.png` are removed. The evidence gate still has `login-page.png`, `sign-in-choices.png`, and `authentication-page.png`. The razor edit is a comment, so those shots were not retaken.
 
 ## Results
 
-`AllowNewPasskeyAccounts` lives on the site-settings row, default true, with a postgres column default of true. There is no configuration key. `dev entra reseed` still calls `ReplacePolicy` and does not write this flag. `/Admin/Authentication` shows "Allow new passkey accounts" in its own Passkey accounts section. When the flag is off, `StartPasskeyRegistration` with `ForCurrentAccount = false` and `CompletePasskeyRegistration` return 403 "Registration closed" (`https://timewarp.software/problems/passkey-registration-closed`). A missing settings row still allows registration. `ForCurrentAccount`, passkey sign-in, and add-existing are unchanged. The unlisted-Passkey gate still returns sign-in-method-disabled and runs first. `GET api/identity/sign-in-methods` includes `allowNewPasskeyAccounts`, and the login page hides Create account when it is false. Omitted update JSON stays open because the command property initializes to true. Turning the switch off needs a signed-in administrator, so it cannot lock the site out. Package version and platform pins are `2.0.0-beta.35`.
+`AllowNewPasskeyAccounts` lives on the site-settings row, default true, with a postgres column default of true and an EF sentinel of true, so an insert of false is stored as false. There is no configuration key. The sentinel is not a store annotation: `migrations has-pending-model-changes` reports no model change, and the existing migration is unchanged. `dev entra reseed` still calls `ReplacePolicy` and does not write this flag. `/Admin/Authentication` shows "Allow new passkey accounts" in its own Passkey accounts section. When the flag is off, `StartPasskeyRegistration` with `ForCurrentAccount = false` and `CompletePasskeyRegistration` return 403 "Registration closed" (`https://timewarp.software/problems/passkey-registration-closed`). A missing settings row still allows registration. `ForCurrentAccount`, passkey sign-in, and add-existing are unchanged. The unlisted-Passkey gate still returns sign-in-method-disabled and runs first. `GET api/identity/sign-in-methods` includes `allowNewPasskeyAccounts`, and the login page hides Create account when it is false. Omitted update JSON stays open because the command property initializes to true. Turning the switch off needs a signed-in administrator, so it cannot lock the site out. Package version and platform pins are `2.0.0-beta.35`.
 
 - [evidence/login-page.png](evidence/login-page.png) route `/Login` — anonymous sign-in card with Sign in with a passkey and Create account
 - [evidence/sign-in-choices.png](evidence/sign-in-choices.png) route `/Login` — the sign-in choices component with those same actions
@@ -109,7 +116,7 @@ Expect: the checkbox round-trips through the site-settings update; `GET api/iden
 
 Automated:
 
-- `./bin/dev build` — passed, 0 warnings, 0 errors
+- `./bin/dev build` — passed (fix pass, 143.7s; warnings are errors)
 - `./bin/dev test source/container-apps/web/features/identity/get-sign-in-methods/get-sign-in-methods-tests.cs` — passed, 6 tests
 - `./bin/dev test source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs` — passed, 5 tests
 - `./bin/dev test source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs` — passed, 14 tests
@@ -118,6 +125,17 @@ Automated:
 - `./bin/dev test tests/libraries/timewarp-identity-tests/in-memory-site-settings-store-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-choices-render-tests.cs tests/container-apps/web/web-spa-integration-tests/features/identity/sign-in-state-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-relay-tests.cs` — 4 of 4 passed: `SiteSettingsStore_.InMemory_Given_`, `SignInChoicesRender_.SignInChoices_Should_`, `SignInState_.SignInActions_Should_`, `CatalogAgent_.CatalogAgent_Should`. None of these files is a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the projects
 - `./bin/dev check-version` — source `2.0.0-beta.35` is one prerelease ahead of NuGet `2.0.0-beta.34`
 - `./bin/dev template-smoke` — Template smoke SUCCEEDED (default variant)
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/identity-model-mapping-tests.cs` — passed, 5 tests (`Identity_Model_Mapping_.Map`), including `AllowNewPasskeyAccounts_default_and_sentinel_are_true`. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the project
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/ef-site-settings-store-tests.cs` — passed, 2 tests (`SiteSettingsStore_.Ef.Round_Trip`), including an insert of `AllowNewPasskeyAccounts` false that reads back false on Postgres. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the project
+- `dotnet tool run dotnet-ef migrations has-pending-model-changes --project source/container-apps/web/projects/web-infrastructure/web-infrastructure.csproj --startup-project source/container-apps/web/projects/web-server/web-server.csproj --context PostgresDbContext` — no model change since the last migration
 - `ganda repo audit` — 43 passed, 0 failed, 1 warning (`vscode-window-icon`)
 
 The ceremony tests use the real handlers and the software authenticator on the integration host. A hardware passkey in a browser was used only for the screenshots above.
+
+### Review
+
+- Round 1 (effort 3, roster general): 0 bug, 1 suggestion, 2 nit. The fix pass addressed all three. Round 2 has not run.
+- M1: `AllowNewPasskeyAccounts` is `.HasDefaultValue(true).HasSentinel(true)`. The Design region records why. An EF insert of false reads back false. The model test asserts the default and the sentinel. The snapshot is unchanged because the sentinel is not a migration annotation.
+- M2: the SignInChoices design comment now has one space after "declaration order."
+- M3: removed `evidence/login.png` and `evidence/admin-authentication.png` and their readme lines. `## Results` has one link per remaining shot. Those three names are the ones the evidence gate derives from the changed razor files. The closed `/Login` shot stays optional; the render test covers that state.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
