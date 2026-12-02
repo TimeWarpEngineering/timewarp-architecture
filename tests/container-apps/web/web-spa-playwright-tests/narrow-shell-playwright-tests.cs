@@ -1,7 +1,9 @@
 #region Purpose
-// Browser proof for task 552: below 880px the app shell shows a menu button that opens NavMenu
-// in FluentUI v5's modal drawer and a 360px header that fits in one row with 44x44 touch targets,
-// while 1280px keeps the full desktop sidebar and header unchanged.
+// Browser proof for tasks 552 and 556: below 880px the app shell shows a menu button that opens
+// NavMenu in FluentUI v5's modal drawer and a 360px header that fits in one row with 44x44 touch
+// targets, while 1280px keeps the full desktop sidebar and header unchanged; in both viewports
+// NavMenu omits the Account-placement pages (Profile, Settings, Agent links, Feedback) and the
+// Profile account menu renders those generated entries in declared Order above hand-written actions.
 #endregion
 
 #region Design
@@ -12,12 +14,17 @@
 // and profile menu trigger — all inside 0..360 with >= 44x44 touch targets; verifies CommandPalette
 // opens from the search button; opens the FluentLayoutHamburger drawer and checks wrapper
 // aria-expanded (FluentUI v5.1.0 exposes aria-expanded on the outer wrapper div, not the inner
-// fluent-button), focus entry, NavMenu + ShellUserCard visibility, twe.shellNav untouched, Escape
+// fluent-button), focus entry, NavMenu + ShellUserCard visibility, absence of the four Account
+// pages (Profile, Settings, Agent links, Feedback) from the drawer, twe.shellNav untouched, Escape
 // close + focus return, backdrop tap close + focus return, and navigation close (/counter); opens
-// the profile menu and verifies Profile, Settings, Switch theme (and toggling dark mode), and Sign out.
-// Also verifies signed-out 360x800 keeps Sign-in and Switch theme reachable.
-// At 1280x800: verifies the 240px desktop sidebar, full horizontal lockup, Ctrl-K search field,
-// desktop ThemeToggle, and hidden mobile controls.
+// the profile menu and verifies generated Account entries in Order (Profile, Settings, Agent links,
+// plus Feedback when postgres is enabled) above Switch theme (and toggling dark mode) and Sign out.
+// Also verifies signed-out 360x800 shows only hand-written Switch theme and Sign-in in the account menu.
+// At 1280x800: verifies the 240px desktop sidebar (showing Home and omitting the four Account
+// pages), full horizontal lockup, Ctrl-K search field, desktop ThemeToggle, hidden mobile controls,
+// open account menu order (Profile, Settings, Agent links, plus Feedback when postgres is enabled,
+// above Sign out with Switch theme hidden), outside-click dismissal of the desktop account menu,
+// and navigation via RouteState.ChangeRoute when clicking Agent links.
 // Screenshots go to test output via PlaywrightScreenshot.PathFor.
 #endregion
 
@@ -308,7 +315,13 @@ public partial class NarrowShell_Given_PhoneAndDesktop
       Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("home-1280-account-menu.png")
     });
 
-    // Clicking a generated Account menu entry navigates via RouteState.ChangeRoute.
+    // Outside click dismisses the desktop account menu.
+    await page.Locator("h1").ClickAsync();
+    await Assertions.Expect(desktopMenuList).ToBeHiddenAsync();
+
+    // Reopen and click a generated Account menu entry; navigates via RouteState.ChangeRoute.
+    await page.Locator("[data-qa=ProfileMenuTrigger]").ClickAsync();
+    await Assertions.Expect(desktopMenuList).ToBeVisibleAsync();
     await desktopMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Agent links", Exact = true }).ClickAsync();
     await Assertions.Expect(page).ToHaveURLAsync(AgentLinksRoute());
     await WaitInteractiveAsync(page);

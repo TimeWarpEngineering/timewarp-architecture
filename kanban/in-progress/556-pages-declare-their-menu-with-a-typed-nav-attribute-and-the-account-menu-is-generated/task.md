@@ -136,6 +136,9 @@ what changed and why in `## Results`.
 - Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T04:11:26Z
 - Evidence pass: 14b355fa-3c4d-4ef5-af77-fe7d85b8395d (2026-12-02) — captured all 22 per-file Playwright screenshots from the in-process web host + Postgres (no Aspire AppHost), updated `evidence/readme.md` and `## Results`, and verified `ganda repo audit`.
 - Implement oracle: implemented by implementer-antigravity (antigravity, vendor google, model gemini-4-neon-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-02T04:22:25Z
+- Review round 1: review oracle (Claude Code, Claude Opus 5.5), effort 3, roster general, turn cap 200. It found 7 open findings (1 bug, 4 suggestions, 2 nits), recorded in `review/round-1/merged.md`. Fix pass requested for M1–M7. No disposition yet. (2026-12-02)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session d086330f-3521-407a-8d08-d74188b322c3, max-turns 200, artifacts general.md, merged.md — 2026-12-02T04:27:39Z
+- Review round 1 fix pass: a27a6e93-f853-4122-9e58-cb2fd3f37be6 (2026-12-02) — addressed all open findings M1–M7: restored desktop outside-click menu dismissal and updated Design/Purpose regions in `narrow-shell-playwright-tests.cs` (M1, M6); resolved `NavPlacement` member names dynamically from `[NavGroupIn]`'s enum symbol with distinct TWE020 text for undefined enum values (M2); restored deleted rationale in `PageSourceGenerator` Design region (M3); added const `Description` + const `[Nav]` `Order` registry test (M4); ran `template-smoke --matrix`, fixed pre-existing missing `!postgres` exclude for `feedback-list-dirty-tests.cs` in `.template.config/template.json`, and re-verified `SmokeNoPostgres` green (M5); added capture disclosures to `evidence/readme.md` (M7).
 
 ## Results
 
@@ -158,6 +161,13 @@ what changed and why in `## Results`.
 - **Version & docs:**
   - Bumped `<Version>` and platform package pins from `2.0.0-beta.34` to `2.0.0-beta.35` (`source/Directory.Build.props`, `timewarp-templates/Directory.Build.props`, `Directory.Packages.props`).
   - Updated Design regions in `NavMenu.razor`, `Profile.razor`, `navigation-destinations.cs`, `agent-site-map.cs`, `TimeWarpPage.razor`, `NavMenu.razor.css`, `mixins/page-attribute.md`, all page generator files, and `skills/tw-blazor-layout/SKILL.md`.
+- **Review round 1 fix pass (M1–M7):**
+  - **M1 / M6:** Restored the 1280px outside-click account menu dismissal check (`h1` click -> menu hidden -> reopen -> click `Agent links`) and updated the Purpose and Design regions in `narrow-shell-playwright-tests.cs` to cover task 556 assertions.
+  - **M2:** Replaced the hardcoded `0..2` `NavPlacement` check in `PageNavCollector` and `PlacementLiteral` switch in `PageEmitter` with member lookup against `[NavGroupIn]`'s `NavPlacement` enum symbol (`PageNavModel.PlacementMemberName`), giving undefined `NavPlacement` values a distinct TWE020 message (`undefined NavPlacement value N`) and making future enum members (such as task 557's `Footer`) work without generator changes. Added a generator test in `page-source-generator-nav-tests.cs`.
+  - **M3:** Restored the deleted rationale in `PageSourceGenerator`'s Design region (why stacked `[Page]` was rejected, alias-only `[Parameter]` props, TWE010 shape-normalization rules, `AgentActions` semantic resolution / task 537 metadata, and why held `Diagnostic`/`Location` breaks incremental caching).
+  - **M4:** Added `Should_Read_Description_And_Nav_Order_From_Constants` in `page-source-generator-registry-tests.cs`.
+  - **M5:** Ran `./bin/dev template-smoke --matrix`; 6 of 7 variants (`SmokeDefault`, `SmokeNoApi`, `SmokeNoWeb`, `SmokeNoGrpc`, `SmokeNoYarp`, `SmokeWebOnly`) passed immediately, and `SmokeNoPostgres` uncovered a pre-existing missing `!postgres` exclude in `.template.config/template.json` for `tests/container-apps/web/web-spa-integration-tests/features/feedback/feedback-list-dirty-tests.cs`. Added that exclude and re-verified `./bin/dev template-smoke --variant SmokeNoPostgres` green.
+  - **M7:** Added capture disclosures to `evidence/readme.md` (no `api`/`grpc` backends in the in-proc host, async load state on some per-page captures, and `nav-menu.png` scroll position).
 
 ### Evidence
 
@@ -191,8 +201,8 @@ what changed and why in `## Results`.
 ### Gates
 
 - `./bin/dev build` — passed (0 warnings, 0 errors; client-name scan passed).
-- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-registry-tests.cs` — passed (14/14).
-- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-nav-tests.cs` — passed (5/5: TWE016, TWE017, TWE018, TWE019, TWE020).
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-registry-tests.cs` — passed (15/15).
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-nav-tests.cs` — passed (6/6: TWE016, TWE017, TWE018, TWE019, TWE020 missing/non-enum and undefined `NavPlacement`).
 - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-cache-tests.cs` — passed (1/1).
 - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-core-tests.cs` — passed (8/8).
 - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-multi-route-tests.cs` — passed (12/12).
@@ -200,16 +210,20 @@ what changed and why in `## Results`.
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/page-registry-tests.cs` — passed (7/7).
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/command-palette-tests.cs` — passed (46/46).
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/components/narrow-shell-render-tests.cs` — passed (3/3).
-- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` — passed (2/2; real Chromium at 360px and 1280px).
+- `./bin/dev test tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` — passed (2/2; real Chromium at 360px and 1280px, including restored desktop outside-click menu dismissal and Agent links navigation).
 - `./bin/dev lint-skills` — passed (11/11 skills + eval.yaml).
 - `./bin/dev check-version` — passed (`2.0.0-beta.35` is 1 prerelease increment ahead of published `2.0.0-beta.34`).
-- `./bin/dev template-smoke` — passed (`SmokeDefault` built 0 warnings / 0 errors; co-located and 531 Jaribu aggregator tests passed).
-- `ganda repo audit --fix` — passed (44 passed, 0 failed, 0 warnings; fixed pre-existing `kanban-landed` for task 553 and `.vscode/settings.json`).
+- `./bin/dev template-smoke --matrix` — `SmokeDefault`, `SmokeNoApi`, `SmokeNoWeb`, `SmokeNoGrpc`, `SmokeNoYarp`, and `SmokeWebOnly` passed; `SmokeNoPostgres` flagged pre-existing missing `!postgres` exclude for `feedback-list-dirty-tests.cs` in `.template.config/template.json`, fixed and re-verified with `./bin/dev template-smoke --variant SmokeNoPostgres` (passed: 0 warnings / 0 errors; 410/410 `web-jaribu-tests`, 9/9 `api-jaribu-tests`, 18/18 `timewarp-testing-tests`).
+- `ganda repo audit` — passed (44 passed, 0 failed, 0 warnings).
 
 ### How to validate
 
 - **Smoke:** Run `./bin/dev build`, then `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/page-source-generator-nav-tests.cs tests/container-apps/web/web-spa-integration-tests/features/application/navigation-destinations-tests.cs tests/container-apps/web/web-spa-playwright-tests/narrow-shell-playwright-tests.cs` (in-proc host, no Aspire AppHost).
 - **Expect:** Build passes with 0 warnings / 0 errors; all generator diagnostic tests (`TWE016`–`TWE020`) pass; `NavMenu` renders only `Sidebar` groups (`Home`, `Admin`, `Demos`, `Developer`, `External`) while `Profile` renders `Profile`, `Settings`, `Agent links`, `Feedback` in order above `Switch theme`/`Sign out` when signed in and only `Switch theme`/`Sign-in` when signed out; Ctrl-K and agent `site_map`/`navigate` still list all navigable pages across both placements.
+
+## Review
+
+- Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7
 
 ## Notes
 

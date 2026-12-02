@@ -143,7 +143,7 @@ internal static class PageEmitter
         if (navIndex > 0) sb.Append(", ");
         PageNavModel nav = page.NavPlacements[navIndex];
         sb.Append("new(")
-          .Append(PlacementLiteral(nav.Placement)).Append(", ")
+          .Append(NavPlacementType).Append('.').Append(nav.PlacementMemberName).Append(", ")
           .Append(CSharpString(nav.GroupName)).Append(", ")
           .Append(CSharpString(nav.GroupTitle)).Append(", ")
           .Append(nav.GroupOrder.ToString(CultureInfo.InvariantCulture)).Append(", ")
@@ -190,7 +190,7 @@ internal static class PageEmitter
         .Select(static item => "All[" + item.PageIndex.ToString(CultureInfo.InvariantCulture) + "]");
 
       sb.Append("      new(")
-        .Append(PlacementLiteral(first.Placement)).Append(", ")
+        .Append(NavPlacementType).Append('.').Append(first.PlacementMemberName).Append(", ")
         .Append(CSharpString(first.GroupName)).Append(", ")
         .Append(CSharpString(first.GroupTitle)).Append(", ")
         .Append(first.GroupOrder.ToString(CultureInfo.InvariantCulture)).Append(", [")
@@ -259,14 +259,6 @@ internal static class PageEmitter
     sb.Append("    }\n}\n");
     return sb.ToString();
   }
-
-  private static string PlacementLiteral(int placement) => placement switch
-  {
-    0 => NavPlacementType + ".Sidebar",
-    1 => NavPlacementType + ".SidebarBottom",
-    2 => NavPlacementType + ".Account",
-    _ => NavPlacementType + ".Sidebar",
-  };
 
   // Roslyn's own literal formatter escapes quotes, backslashes, and control characters such as
   // a newline, so any constant Description compiles in the registry. A non-constant expression

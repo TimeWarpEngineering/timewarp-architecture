@@ -44,20 +44,40 @@
 //   that merely carry the generator never need INavigableComponent's Icon type.
 // Multi-route pages (task 096) — one [Page] with params additional routes, not stacked [Page]:
 // - [Page("/clients", "/clients/revenue", "/clients/me-close")]. The first argument is the
-//   PRIMARY route; the rest are ADDITIONAL routes. Stacked [Page] is TWE011.
+//   PRIMARY route; the rest are ADDITIONAL routes. Stacked [Page] was rejected because each copy
+//   could carry its own Policy/Navigable, so "which declaration owns the page" would need a rule;
+//   one attribute keeps route + policy + opt-in in one place (same reason Navigable is a property).
+//   AllowMultiple = false makes the language enforce it; TWE011 adds the teaching message.
 // - Primary owns the page surface: GetPageUrl, IStaticRoute, RouteTemplate, PageRegistry, and the
-//   TWE009 / TWE017 static-route judgments. Additional routes are emitted as [Route] aliases only
-//   so a parameterized alias on a static navigable page (e.g. /DesignSystem/{Part}) is fine.
+//   TWE009 / TWE017 static-route judgments. Additional routes are emitted as [Route] aliases only —
+//   never registry rows, never URL helpers — so a parameterized alias on a static navigable page
+//   (e.g. /DesignSystem/{Part}) is fine.
 // - PageRegistryEntry.RouteTemplates is init-only and lists every [Page] template, including
-//   parameterized aliases. Nav match reads it.
-// - Policy (TWE005) is per page, not per route. Shared alias tokens inherit type when untyped and
-//   must agree when typed (else TWE011). Duplicate Blazor route shapes are TWE010.
+//   parameterized aliases. Nav match reads it. It is not a second registry row and not a URL
+//   helper. The positional RouteTemplate stays the static primary.
+// - Policy (TWE005) is per page, not per route: every route of the page is the same component.
+// - An alias token named like an earlier route's token inherits its type when untyped ({ClientId}
+//   after {ClientId:string}) and must agree when typed (else TWE011) — also between two aliases,
+//   since the token gets one [Parameter] property. An alias-only token still gets that property,
+//   since Blazor fails to bind a route value with no matching property.
+// - TWE010: two routes of one page that Blazor treats as the same route (case-insensitive,
+//   token-name-free shape), including a hand-written [Route] repeating a [Page] route. Distinct
+//   hand-written [Route] aliases stay legal (the pre-096 workaround still compiles). Shape
+//   normalization covers the {name} / {name:type} tokens RouteParam recognizes; catch-all ({*x}),
+//   optional ({id?}) and parameterized-constraint tokens are not [Page] route grammar (no
+//   [Parameter] is generated for them) and compare as literal text.
 // - Errors (TWE005/010/011) are fail-closed: reported, and no page surface is emitted.
 // - AgentActions (typeof list) names the catalog actions the agent may execute while this page is
-//   on screen. Every page that declares any (navigable or not, parameterized or not) is a
-//   PageRegistry.ActionScopes row with all its route templates, Policy, Title, and Description.
+//   on screen. Types are resolved with the semantic model and emitted fully qualified, so the
+//   generated file needs none of the page file's usings. Every page that declares any (navigable
+//   or not, parameterized or not) is a PageRegistry.ActionScopes row with all its route templates,
+//   so the agent matches the current path to its page without a hand-written route list.
+//   Each row also carries that page's Policy, Title, and Description (task 537) so site_map can
+//   list a static action page that is not a menu row, and authorize it the same way as the menu.
 // Incremental caching: PageModel is a value-equatable record (arrays by sequence) holding
-// location-free PageDiagnostic and PageNavModel values; Diagnostics are built in RegisterSourceOutput.
+// location-free PageDiagnostic and PageNavModel values; the Diagnostic is built in RegisterSourceOutput.
+// A held Diagnostic/Location pins old SyntaxTrees and never compares equal, which made every edit
+// re-run every step — and pages.Collect() would keep all of them alive in one cached array.
 // Layout: this class only wires the pipeline. PageCollector builds PageModel (page-model.cs),
 // PageNavCollector reads [Nav] placements and checks cross-page Order conflicts, and PageEmitter
 // renders all source text.

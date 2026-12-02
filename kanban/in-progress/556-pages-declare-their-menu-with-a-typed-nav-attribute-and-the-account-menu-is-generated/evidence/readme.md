@@ -2,6 +2,11 @@
 
 Captured from the in-process web host + Postgres via Playwright headless Chromium (no Aspire AppHost run, per task `## Notes`).
 
+**Capture disclosures:**
+- The in-process web host runs without the `api` or `grpc` backend services, so `weather-forecasts-page.png` and `superhero-page.png` show their expected backend-unavailable error banners.
+- Several per-page captures (`principals-page.png`, `roles-list-page.png`, `counter-page.png`, `settings-page.png`, `profile-page.png`) were taken before async profile or table loads settled; menu placement and active nav state were already rendered and verified.
+- `nav-menu.png` is scrolled to show the expanded `Admin`, `Demos`, and `Developer` categories (`Home` at the top and the lower `Developer` / `External` items are shown in `time-warp-page.png` and `home-page.png`).
+
 - evidence/home-1280.png route / principal signed-in developer+admin look at 1280px sidebar (flat Home, Admin, Demos, Developer, External without the four account pages) and open account menu (Profile, Settings, Agent links, Feedback with page icons above Sign out; theme toggle stays in desktop header)
 - evidence/home-360-drawer.png route / principal signed-in developer+admin look at 360px mobile navigation drawer showing the same sidebar list (flat Home, Admin, Demos expanded, Developer, External) without Profile, Settings, Agent links, or Feedback
 - evidence/counter-360-account-menu.png route /Counter principal signed-in developer+admin look at 360px open account menu listing Profile, Settings, Agent links, Feedback in Order with page NavIcons above Switch theme (552 narrow placement) and Sign out with zero viewport clipping

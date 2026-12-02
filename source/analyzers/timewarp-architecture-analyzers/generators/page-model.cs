@@ -24,7 +24,7 @@ internal sealed record PageNavModel(
   string GroupName,
   string GroupTitle,
   int GroupOrder,
-  int Placement,
+  string PlacementMemberName,
   int Order,
   string FilePath,
   TextSpan Span,

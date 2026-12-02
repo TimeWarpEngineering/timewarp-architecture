@@ -7,7 +7,10 @@
 // Extracted from PageCollector to keep route collection and typed menu-placement collection in
 // separate cohesive types. NavAttribute, NavGroupInAttribute, and NavPlacement live in
 // TimeWarp.Architecture.Attributes, so Roslyn binds the enum member and its [NavGroupIn]
-// attribute semantically. Group declaration order is read from the enum's field declaration order.
+// attribute semantically. Placement member names are validated and read directly from the
+// [NavGroupIn] constructor argument's NavPlacement enum symbol (never hardcoded numeric ranges),
+// so new NavPlacement members such as Footer work without generator changes. Group declaration
+// order is read from the enum's field declaration order.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -113,14 +116,32 @@ internal static class PageNavCollector
 
       AttributeData? groupInAttr = groupField.GetAttributes().FirstOrDefault(static a =>
         a.AttributeClass?.ToDisplayString() == NavGroupInMetadataName);
-      if (groupInAttr is null
-        || groupInAttr.ConstructorArguments.Length == 0
-        || groupInAttr.ConstructorArguments[0].Value is not int placementValue
-        || placementValue is < 0 or > 2)
+      if (groupInAttr is null || groupInAttr.ConstructorArguments.Length == 0)
       {
         diagnostics.Add(PageDiagnostic.From(
           DiagnosticDescriptors.PageNavInvalidDeclaration, groupArg.Expression, className,
           $"references '{groupField.ContainingType.Name}.{groupField.Name}', which is missing [NavGroupIn(NavPlacement.…)]"));
+        continue;
+      }
+
+      TypedConstant placementArg = groupInAttr.ConstructorArguments[0];
+      if (placementArg.Type is not INamedTypeSymbol { TypeKind: TypeKind.Enum } placementEnumType
+        || placementArg.Value is not int placementValue)
+      {
+        diagnostics.Add(PageDiagnostic.From(
+          DiagnosticDescriptors.PageNavInvalidDeclaration, groupArg.Expression, className,
+          $"references '{groupField.ContainingType.Name}.{groupField.Name}', which is missing [NavGroupIn(NavPlacement.…)]"));
+        continue;
+      }
+
+      IFieldSymbol? placementMember = placementEnumType.GetMembers()
+        .OfType<IFieldSymbol>()
+        .FirstOrDefault(field => field.HasConstantValue && field.ConstantValue is int value && value == placementValue);
+      if (placementMember is null)
+      {
+        diagnostics.Add(PageDiagnostic.From(
+          DiagnosticDescriptors.PageNavInvalidDeclaration, groupArg.Expression, className,
+          $"references '{groupField.ContainingType.Name}.{groupField.Name}' with undefined {placementEnumType.Name} value {placementValue.ToString(CultureInfo.InvariantCulture)}"));
         continue;
       }
 
@@ -165,7 +186,7 @@ internal static class PageNavCollector
         groupField.Name,
         groupTitle,
         groupOrder,
-        placementValue,
+        placementMember.Name,
         order,
         line.Path,
         navAttr.Span,

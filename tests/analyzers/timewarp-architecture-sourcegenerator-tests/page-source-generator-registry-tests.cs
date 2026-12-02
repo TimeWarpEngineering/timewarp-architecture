@@ -87,6 +87,34 @@ public class PageSourceGenerator_Registry_Tests
     return Task.CompletedTask;
   }
 
+  public static Task Should_Read_Description_And_Nav_Order_From_Constants()
+  {
+    (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""
+      namespace Test.Pages;
+      using TimeWarp.Architecture.Attributes;
+
+      public enum NavGroup
+      {
+        [NavGroupIn(NavPlacement.Sidebar)] Admin,
+      }
+
+      public static class PageMetadata
+      {
+        public const string About = "Admin page.";
+        public const int Order = 200;
+      }
+
+      [Page("/Alpha", Navigable = true, Description = PageMetadata.About)]
+      [Nav(NavGroup.Admin, Order = PageMetadata.Order)]
+      public partial class AlphaPage { }
+      """);
+
+    diagnostics.ShouldBeEmpty();
+    string registry = RegistryOf(generated);
+    registry.ShouldContain("global::Test.Pages.AlphaPage.Policy, \"Admin page.\") { NavPlacements = [new(global::TimeWarp.Architecture.Attributes.NavPlacement.Sidebar, \"Admin\", \"Admin\", 0, 200)], RouteTemplates = [\"/Alpha\"] }");
+    return Task.CompletedTask;
+  }
+
   public static Task Should_Order_NavGroups_By_Enum_Declaration_Order_And_Items_By_Group_Order()
   {
     (string generated, ImmutableArray<Diagnostic> diagnostics) = Run("""

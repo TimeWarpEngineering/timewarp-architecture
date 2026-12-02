@@ -164,4 +164,29 @@ public class PageSourceGenerator_Nav_Tests
     twe020.ShouldContain(static d => d.GetMessage(CultureInfo.InvariantCulture).Contains("OtherPage", StringComparison.Ordinal));
     return Task.CompletedTask;
   }
+
+  public static Task Should_Report_TWE020_With_Distinct_Message_For_Undefined_NavPlacement_Value()
+  {
+    (string _, ImmutableArray<Diagnostic> diagnostics) = Run("""
+      namespace Test.Pages;
+      using TimeWarp.Architecture.Attributes;
+
+      public enum NavGroup
+      {
+        [NavGroupIn((NavPlacement)99)] BadPlacement,
+      }
+
+      [Page("/Bad", Navigable = true)]
+      [Nav(NavGroup.BadPlacement, Order = 1)]
+      public partial class BadPlacementPage { }
+      """);
+
+    Diagnostic twe020 = diagnostics.First(static d => d.Id == "TWE020");
+    twe020.Severity.ShouldBe(DiagnosticSeverity.Error);
+    string message = twe020.GetMessage(CultureInfo.InvariantCulture);
+    message.ShouldContain("BadPlacementPage");
+    message.ShouldContain("undefined NavPlacement value 99");
+    message.ShouldNotContain("missing [NavGroupIn");
+    return Task.CompletedTask;
+  }
 }
