@@ -26,9 +26,8 @@ ship in every app. Removing one is `tw-slice-isolation`.
   `IIdempotentCommand<…>` over `OneOf<Response, SharedProblemDetails>`. New contracts add `[Operation]` from
   the `TimeWarp.Contracts` package. Its pin in `Directory.Packages.props` is its own version line
   (TWA0035 suggests it; `tw-web-api-contracts`).
-- Purpose regions are analyzer **TWA0004** (every source file; generated code is exempt). The
-  cross-repo skill's id **TWPA0004** is wrong for this repo. Maintenance rule:
-  `tw-agent-context-regions`.
+- Purpose regions are analyzer **TWA0004** (every source file; generated code is exempt).
+  `tw-agent-context-regions` uses that id. Maintenance rule: that skill.
 - When two things must agree, generate one from the other or add a build check.
 - Work that changes this repo is a kanban task (`tw-kanban`). Do not hand-number task files.
 

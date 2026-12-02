@@ -106,8 +106,11 @@ The `workflow` command drives CI/CD. The GitHub Actions `workflow.yml` is a thin
 pipeline logic is C#. It is **mode-aware** (auto-detected from `GITHUB_EVENT_NAME`): PR/merge run
 `clean → build → test`, while a **release** runs `clean → build → pack → push` with **no test gate**
 (a release publishes as long as it builds). Publishing uses OIDC Trusted Publishing — no stored API
-key. The `workflow` command is per-repo (not a shared endpoint), while the `workflow.yml` baseline is
-owned/scaffolded by `ganda repo audit`.
+key. The `workflow` command is per-repo (not a shared endpoint). Consumers keep the filename
+`workflow.yml` and the YAML in [workflow.md](workflow.md). Scaffolding that file with
+`ganda repo audit` is optional org tooling; consumers do not need ganda.
+
+why: timewarp-architecture task 560 review M2 (2026-12-02)
 
 See **[workflow.md](workflow.md)** for the full convention (mode table, OIDC YAML, implementation
 notes, reference repos).

@@ -61,7 +61,9 @@ in both directions; instead, trivial files (assembly markers, global usings, dea
 files) satisfy the rule with one honest line ("Marker type providing a typed reference to this
 assembly.", "Commented-out entity sketch kept as reference."). Only **generated code** is exempt.
 `Design` is judgment: add it where decisions exist, never manufacture it. The
-timewarp-architecture template enforces Purpose presence at build time (**TWPA0004**).
+timewarp-architecture template enforces Purpose presence at build time (**TWA0004**).
+
+why: timewarp-architecture task 560 review M1 (2026-12-02)
 
 ## Open Questions format
 

@@ -76,15 +76,14 @@ The package IDs being published must have Trusted Publishing configured on nuget
   `./bin/dev` — so the pipeline runs in a clean CI checkout with no pre-installed binary.
   That in-process call is the CI pipeline. An agent running build or test still uses `./bin/dev`.
   The `timewarp-ganda` repository runs `self-install` first, as an end-to-end test of its scaffold.
-  Other repositories invoke the workflow step handlers in-process.
-
-why: timewarp-flow task 235 (2026-12-02)
 - **Pack/push with Amuru**: `DotNet.Pack(proj).WithConfiguration("Release").WithOutput(dir)` then
   `DotNet.NuGet().Push(glob).WithApiKey(key).WithSource(...).WithSkipDuplicate()`. `--skip-duplicate`
   makes re-runs idempotent (only a not-yet-published version actually pushes).
 - **Mode enum** `Pr | Merge | Release`; stop the pipeline on the first step that sets a non-zero
   `Environment.ExitCode`.
 - Upload `artifacts/packages/*.nupkg` as a build artifact (`if: always()`).
+
+why: timewarp-flow task 235 (2026-12-02)
 
 ## Reference implementations
 
@@ -96,4 +95,3 @@ why: timewarp-flow task 235 (2026-12-02)
 ## Related
 
 - Shared endpoints + per-repo config: see `SKILL.md` and `TimeWarp.Nuru.DevCli`.
-- Unified/extended `ci` command (release-asset upload via `gh release upload`): ganda task 097.
