@@ -2,11 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 2049
-- Effort: 3
+- Lines changed: 349
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
 ## Scope — task 554
 
@@ -27,3 +27,11 @@
 - No full build, full test run, audit, or hooks; one targeted command may check one suspected bug and is named in the finding
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
+
+## Round 2 scope
+
+**Date:** 2026-12-02
+**Diff scope:** fix delta `fd713aedc..d165e2b66` (round-1 fix pass), plus the updated `## Results` and the recaptured evidence
+**Effort:** 2, roster general only (by-diff budget above)
+**Reviewer:** general (review oracle, claude-opus-5-5)
+**Evidence viewed:** evidence/authentication-page.png, evidence/setup-checklist-point.png

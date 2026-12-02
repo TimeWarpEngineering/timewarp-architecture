@@ -70,7 +70,7 @@ Jaribu and Shouldly, integration over the real handlers and store:
 ## Review
 
 - Round 1: open M1, M2, M3, M4. Fix pass applied on this id. See `review/round-1/merged.md`.
-
+- Round 2: Done
 ## Notes
 
 - Source: Steven 2026-12-02, "have the first account admin go through a procedure so that it has
@@ -119,6 +119,21 @@ Expect: the card names who can get in, in one sentence, and the link scrolls to 
 - `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/admin/authentication-page-draft-tests.cs` — passed, 9 tests. Not a standalone runfile (no `#if !JARIBU_MULTI`); CI runs the project.
 - `ganda repo audit` — passed, 43 checks, 0 failed. Warning: `vscode-window-icon` (pre-existing, not a failure).
 
+Recorded before the round-1 fix pass, at commit fd713aedc. The fix delta does not touch these areas. Restored by the round-2 review (N1):
+
+- `./bin/dev test source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs` — passed. Standalone runfile.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/features/settings/authentication-setup-checklist-endpoint-tests.cs` — passed, 3 tests, after the denied caller was given a role without `settings.read`. Not a standalone runfile; CI runs the project.
+- `./bin/dev test tests/container-apps/web/web-infrastructure-tests/identity-model-mapping-tests.cs` — passed, 6 tests. Not a standalone runfile; CI runs the project.
+- `./bin/dev check-version` — passed. Source `2.0.0-beta.36` is two prerelease increments ahead of published `2.0.0-beta.34` (beta.35 was not released). Exit 0, safe to release.
+- `./bin/dev template-smoke` — succeeded. Generated Jaribu aggregators 518/518, 9/9, and 18/18.
+
+### Review disposition
+
+- Rounds: 2. Roster: general only (round 1 effort 3, round 2 effort 2).
+- Final counts (round 2): bug 0 open / 2 fixed / 0 wontfix; suggestion 0 / 0 / 0; nit 0 open / 3 fixed / 0 wontfix.
+- Disposition: `clean`. M1–M4 were fixed by the fix pass. N1 was a gap in the record, and the reviewer fixed it in the kitchen by restoring the earlier gate lines above. No product file changed.
+- Paths: `review/review-framework.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: e88c2717-b6a6-4937-98b3-0bb332150619 (2026-12-02)
@@ -130,3 +145,4 @@ Expect: the card names who can get in, in one sentence, and the link scrolls to 
 - Review round 1 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 3, roster general. 4 open: M1 bug (the checklist link `href="#anchor"` resolves against `<base href="/">` and goes to Home), M2 bug (the bootstrap and any-organization rows show while Microsoft 365 is not offered), M3 nit, M4 nit. Fix pass requested. See `review/round-1/merged.md`. Viewed evidence/authentication-page.png and evidence/setup-checklist-point.png.
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 84751fa2-cfde-4d65-bb76-6879f873ce57, max-turns 200, artifacts general.md, merged.md — 2026-12-02T09:39:24Z
 - Fix pass for review round 1 (2026-12-02): M1 page-path href, M2 offer gate on the bootstrap and any-organization rows, M3 required SignInOptions, M4 flex-only page rule. Recaptured the two evidence shots against the isolated AppHost (web-server `http://localhost:36849`). Ingress did not start; the SPA was served by web-server.
+- Review round 2 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 2, roster general, scope d165e2b66. M1–M4 verified fixed. N1 nit (fix pass dropped earlier gate lines from `## Results`) was fixed by the reviewer in the kitchen, with the lines restored from fd713aedc. Disposition `clean`, 0 open. No gates run and no targeted command. Viewed evidence/authentication-page.png and evidence/setup-checklist-point.png. See `review/round-2/merged.md` and `review/disposition.md`.
