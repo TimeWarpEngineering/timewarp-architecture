@@ -79,6 +79,7 @@ Review round 1 is part of done. The public Purpose skill names **TWA0004**, and 
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 13251085-d58c-4a97-a5cd-98ede259ab5a, max-turns 200, artifacts general.md, merged.md — 2026-12-02T14:47:31Z
 - Fix pass (2026-12-02): M1 names TWA0004 in `tw-agent-context-regions` and `AGENTS.md` no longer calls that id wrong. M2 matches the workflow.yml wording in `workflow.md`. M3 moves the why under the command-notes list and drops the repeated in-process sentence. M4 drops the private task 097 bullet. `ganda repo audit` still fails `KitchenNotLanded` for task 559. That walk (pid 359000) is alive and owns the kitchen, so this id does not land it.
 - Fix pass 2 (2026-12-02): M1–M4 are already on `ebc223e72`. No further product edit. Task 559 is unclaimed and its kitchen is in `done` on origin/master (walk pid 359000 is dead), so that park is clear. `kanban-landed` passes.
+- Review round 2 (2026-12-02): review oracle (claude, model claude-opus-5-5), effort 2 (237 lines by diff), roster general, turn cap 120. Session id not exposed to the oracle. Reviewed the fix delta `7737ce39b..HEAD`. M1–M4 fixed, no new findings. Disposition: clean.
 
 ## Results
 
@@ -110,11 +111,13 @@ Fix pass 2 for review round 1 (2026-12-02). No product change: M1–M4 are alrea
 - No test file was added or edited. The committed fix is skill markdown and `AGENTS.md`. No production type changed, so there is no covering test file to run. CI runs `dev template-smoke` and `dev lint-skills` on the pull request. `./bin/dev lint-skills` already exited 0 on this commit (recorded above).
 - `ganda repo audit` — exit 0. Reused the recorded pass for the tree and ran the kanban checks: 5 passed, 0 failed, 0 warnings, glossary-stale skipped. `kanban-landed` passed (live claim kitchens match origin-home).
 
+Review disposition: **clean**. Two rounds, roster general (round 1 effort 3, round 2 effort 2). Final counts: bug 1 fixed, suggestion 1 fixed, nit 2 fixed; 0 open, 0 wontfix. Round 2 checked the fix delta and found no new defects. Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
+
 ## Review
 
 - Round 1: open M1, M2, M3, M4. The first fix pass applied them on `ebc223e72`.
-- Fix pass 2 confirmed those four findings are in that commit. Review round 2 has not run.
-
+- Fix pass 2 confirmed those four findings are in that commit.
+- Round 2: Done
 ## Notes
 
 - Do not edit `source/data/catalog-overrides.json` in timewarp-software. Architecture is already scanned.
