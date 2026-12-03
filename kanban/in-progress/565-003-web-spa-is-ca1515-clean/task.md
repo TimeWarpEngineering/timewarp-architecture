@@ -58,7 +58,12 @@ Acceptance: the counts and mechanisms are in the notes; web-spa reports no CA151
 
 web-spa no longer suppresses CA1515 for the project. 133 of the 539 reports are now internal. The other 406 stay public for the mechanisms in Notes. The existing InternalsVisibleTo friends are unchanged.
 
-`LoginPage.razor` and `FilterBar.razor` changed only the accessibility of `GetSafeReturnUrl`, `OnSearchChanged`, and `OnSearchKeyDown`. No screenshot: the master worktree's Aspire AppHost already holds ports 22124, 63611, and 63621, and a web-server started on another port does not render (it retries `web-server:443`).
+`LoginPage.razor` and `FilterBar.razor` changed only the accessibility of `GetSafeReturnUrl`, `OnSearchChanged`, and `OnSearchKeyDown`. Both pages still render.
+
+- [evidence/login-page.png](evidence/login-page.png) route `/Login` principal anonymous look at the Sign in card, Sign in with a passkey, and Create account
+- [evidence/filter-bar.png](evidence/filter-bar.png) route `/Admin/Feedback` principal administrator look at the Filter toolbar: search titles, status, kind, severity, and Show closed
+
+Captured with playwright-cli against this worktree's isolated AppHost (web-server `http://localhost:42913`). Ingress had already finished; the SPA was served by web-server. The first passkey account (chip Member, Administrator role) opened Feedback review. No product file changed on this evidence pass, so the build, test, and audit gates were not run again.
 
 ### How to validate
 
@@ -110,3 +115,5 @@ The project `NoWarn` for CA1515 is removed. What remains public is opted out per
 ## Session
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-03)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 908927d0-3611-440f-b8e3-dd70df36fcf2, max-turns 500, Done — 2026-12-03T07:33:18Z
+- Evidence pass: captured `evidence/login-page.png` and `evidence/filter-bar.png` with playwright-cli against this worktree's isolated AppHost (web-server `http://localhost:42913`). Anonymous `/Login` shows Sign in with a passkey and Create account. The first passkey account (chip Member, Administrator role) sees the Filter toolbar on `/Admin/Feedback`. Ingress had already finished. The AppHost was stopped after the shots.
