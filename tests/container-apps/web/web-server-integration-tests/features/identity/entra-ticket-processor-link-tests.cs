@@ -1,6 +1,6 @@
 #region Purpose
 // Host-free coverage for EntraTicketProcessor link mode: merge of a foreign owner, revoked-handle and
-// foreign-tenant refusals, already-linked 409s, and the preferred_username AccountHint (task 250).
+// foreign-tenant refusals, already-linked 409s, and the preferred_username AccountHint.
 #endregion
 
 #region Design

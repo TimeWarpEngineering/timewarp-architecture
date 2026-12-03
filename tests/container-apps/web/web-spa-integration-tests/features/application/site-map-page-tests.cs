@@ -1,5 +1,5 @@
 #region Purpose
-// Render and unit proof for task 558: /SiteMap renders every NavigationDestinations entry the
+// Render and unit proof: /SiteMap renders every NavigationDestinations entry the
 // current principal may open (admin, plain user, developer, signed out), grouped by NavGroup
 // declaration order then Order, with multi-group pages listed once under their first group and
 // unplaced navigable pages last under one "Other" heading.
@@ -12,6 +12,7 @@
 // the same principal and IAuthorizationService. Also unit-tests SiteMapGroups.Group with synthetic
 // unsorted entries covering enum declaration order, item Order, blank GroupTitle fallback, multi-
 // group deduplication (first placement wins), and trailing unplaced ("Other") pages.
+// Group_By_NavGroup_Order_Item_Order_First_Group_Only_And_Unplaced_Last: Pass deliberately scrambled order plus a duplicate entry.
 #endregion
 
 namespace SiteMapPage_;
@@ -63,7 +64,6 @@ internal sealed partial class SiteMapPage_Should_
     rendered.Groups.ShouldNotContain(static g => g.Name == SiteMapGroups.UnplacedHeading);
 
 #if postgres
-    // FeedbackListPage belongs to Account (first) and Footer (second): listed once under Account.
     rendered.Groups.Single(static g => g.Name == nameof(NavGroup.Account)).Routes.ShouldContain("/Feedback");
     rendered.Groups.Single(static g => g.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
 #else
@@ -136,7 +136,6 @@ internal sealed partial class SiteMapPage_Should_
       NavPlacements = [new(NavPlacement.Sidebar, "Main", "", GroupOrder: 0, Order: 1)],
     };
 
-    // Pass deliberately scrambled order plus a duplicate entry.
     IReadOnlyList<SiteMapGroup> groups = SiteMapGroups.Group(
       [unplacedZ, footerSecond, multiGroup, unplacedA, accountFirst, flatMain, multiGroup]);
 
@@ -147,7 +146,6 @@ internal sealed partial class SiteMapPage_Should_
     groups[2].Pages.Select(static p => p.Url).ShouldBe(["/SiteMap"]);
     groups[3].Pages.Select(static p => p.Url).ShouldBe(["/Alpha", "/Zeta"]);
 
-    // Every unique destination appears once across all groups.
     groups.SelectMany(static g => g.Pages).Select(static p => p.Url).ShouldBeUnique();
     return Task.CompletedTask;
   }

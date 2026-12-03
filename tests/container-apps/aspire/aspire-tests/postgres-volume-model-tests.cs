@@ -1,5 +1,5 @@
 #region Purpose
-// AppHost model inspection (task 266): the Postgres data volume keeps WithDataVolume's identity
+// AppHost model inspection: the Postgres data volume keeps WithDataVolume's identity
 // under WithVolume(env:), and Postgres:UseDataVolume=false still yields no volume.
 #endregion
 

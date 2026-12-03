@@ -21,32 +21,28 @@
 // problem. Empty or non-JSON error bodies synthesize SharedProblemDetails from the status:
 // 401 Unauthorized, 403 Forbidden, otherwise Unhandled Error (cookie challenges return
 // empty 401/403; mapping them as Unhandled Error made Profile Save look like a crash).
+// GetHttpResponseMessage: Relative-or-absolute so contract routes ("/api/…") resolve against
+// HttpClient.BaseAddress.
+// GetHttpResponseMessage: Head and Options have no sender here. NotSupportedException matches the
+// discard, which is what these verbs threw before IDE0072 required them to be named.
+// HandleProblemResponse: Body was not RFC 7807 JSON — synthesize a problem from the status code.
+// SynthesizeProblemFromStatus: Numeric switch: HttpStatusCode names every IANA code, and undefined
+// values exist too. Only 401 and 403 have their own problem; every other code shares the discard
+// body. IDE0072's fixer would throw NotImplementedException for those codes and break clients.
 #endregion
 
 namespace TimeWarp.Foundation;
 
 using System.Net.Http.Headers;
 
-/// <summary>
-/// HTTP transport implementation of <see cref="IApiService"/>.
-/// Compose from SPA and test clients rather than duplicating verb/route/problem logic.
-/// </summary>
 public sealed class HttpApiService : IApiService
 {
-  /// <summary>Title of the problem synthesized for a non-problem failure body other than 401/403.</summary>
   public const string UnhandledErrorTitle = "Unhandled Error";
 
   private readonly HttpClient HttpClient;
   private readonly JsonSerializerOptions JsonSerializerOptions;
   private readonly Func<CancellationToken, Task<string?>>? AcquireBearerTokenAsync;
 
-  /// <summary>Constructs an HTTP-backed <see cref="IApiService"/> for the contract seam.</summary>
-  /// <param name="httpClient">Client used for all requests (caller owns lifetime).</param>
-  /// <param name="jsonSerializerOptions">Contract-seam serializer options.</param>
-  /// <param name="acquireBearerTokenAsync">
-  /// Optional per-request bearer acquisition. When non-null, invoked before each send;
-  /// a non-null returned string is set as the Bearer header on the client.
-  /// </param>
   public HttpApiService
   (
     HttpClient httpClient,
@@ -59,7 +55,6 @@ public sealed class HttpApiService : IApiService
     AcquireBearerTokenAsync = acquireBearerTokenAsync;
   }
 
-  /// <inheritdoc />
   public async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
     IApiRequest request,
@@ -71,7 +66,6 @@ public sealed class HttpApiService : IApiService
       HttpResponseMessage httpResponseMessage =
         await GetHttpResponseMessage(request, cancellationToken).ConfigureAwait(false);
 
-      // 204 is a 2xx success, so check it before IsSuccessStatusCode — empty body is not a DTO.
       if (httpResponseMessage.StatusCode == HttpStatusCode.NoContent)
       {
         return new SharedProblemDetails
@@ -91,20 +85,18 @@ public sealed class HttpApiService : IApiService
       return new SharedProblemDetails
       {
         Title = "Operation Cancelled",
-        Status = 499, // "Client Closed Request"
+        Status = 499,
         Detail = "The request was cancelled."
       };
     }
   }
 
-  /// <summary>Send the contract's request and return the raw response (status/body assertions, SPA internals).</summary>
   public async Task<HttpResponseMessage> GetHttpResponseMessage
   (
     IApiRequest apiRequest,
     CancellationToken cancellationToken
   )
   {
-    // Relative-or-absolute so contract routes ("/api/…") resolve against HttpClient.BaseAddress.
     Uri route = new(PrepareRoute(apiRequest), UriKind.RelativeOrAbsolute);
     await ApplyBearerTokenAsync(cancellationToken).ConfigureAwait(false);
     if (apiRequest is IFileUploadRequest fileUpload
@@ -122,8 +114,6 @@ public sealed class HttpApiService : IApiService
       HttpVerb.Post => await HttpClient.PostAsync(route, httpContent, cancellationToken).ConfigureAwait(false),
       HttpVerb.Put => await HttpClient.PutAsync(route, httpContent, cancellationToken).ConfigureAwait(false),
       HttpVerb.Patch => await HttpClient.PatchAsync(route, httpContent, cancellationToken).ConfigureAwait(false),
-      // Head and Options have no sender here. NotSupportedException matches the discard, which is
-      // what these verbs threw before IDE0072 required them to be named.
       HttpVerb.Head or HttpVerb.Options => throw new NotSupportedException($"HttpVerb: {apiRequest.GetHttpVerb()} is not supported."),
       var verb => throw new NotSupportedException($"HttpVerb: {verb} is not supported.")
     };
@@ -201,7 +191,6 @@ public sealed class HttpApiService : IApiService
     }
     catch (Exception exception) when (exception is JsonException or InvalidOperationException)
     {
-      // Body was not RFC 7807 JSON — synthesize a problem from the status code.
       return SynthesizeProblemFromStatus(httpResponseMessage.StatusCode);
     }
   }
@@ -209,9 +198,6 @@ public sealed class HttpApiService : IApiService
   private static SharedProblemDetails SynthesizeProblemFromStatus(HttpStatusCode statusCode)
   {
     int status = (int)statusCode;
-    // Numeric switch: HttpStatusCode names every IANA code, and undefined values exist too.
-    // Only 401 and 403 have their own problem; every other code shares the discard body.
-    // IDE0072's fixer would throw NotImplementedException for those codes and break clients.
     return status switch
     {
       (int)HttpStatusCode.Unauthorized => new SharedProblemDetails
@@ -238,8 +224,6 @@ public sealed class HttpApiService : IApiService
   private static string PrepareRoute(IApiRequest apiRequest) =>
     apiRequest.GetHttpVerb() switch
     {
-      // GET and DELETE carry no body, so the query string is their only data channel
-      // besides route parameters.
       HttpVerb.Get or HttpVerb.Delete =>
         (apiRequest as IQueryStringRouteProvider)?.GetRouteWithQueryString() ?? apiRequest.GetRoute(),
       HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch or HttpVerb.Head or HttpVerb.Options =>

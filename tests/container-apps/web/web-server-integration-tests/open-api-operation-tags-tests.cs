@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 441: the generator emits Description.WithTags from the namespace leaf, but hand-written
+// The generator emits Description.WithTags from the namespace leaf, but hand-written
 // endpoints set their own tag, and five shipped without one. Scanning the whole document catches
 // the next hand-written endpoint that forgets. A tiny FastEndpoints host discovers every endpoint
 // type in the web-server assembly. It does not boot the mediator graph; OpenAPI reads Configure() only.

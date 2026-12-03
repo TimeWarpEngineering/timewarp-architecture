@@ -9,13 +9,13 @@ using System.Net.Sockets;
 
 #region Design
 // Replaces the implicit Fixie DI graph (AddSingleton hosts + ctor injection) with explicit
-// Create* methods (task 145-002 / findings §3 C-create). Each call constructs NEW hosts —
+// Create* methods. Each call constructs NEW hosts —
 // never process-static, never refcounted. Ordering:
-//   Api-only: Api (InProcTestPorts.ApiPort)
-//   Web-only: Web https + http (InProcTestPorts.WebPort / WebHttpPort)
-//   Web+Api:  Api first (BFF HttpClient bases → ApiHostUrl), then Web
-//   Web+Yarp: Web, then Yarp (task 120 standalone gateway smoke; no Api)
-//   Full:     Api, Web, then Yarp (Yarp depends on the others for DI identity only)
+// Api-only: Api (InProcTestPorts.ApiPort)
+// Web-only: Web https + http (InProcTestPorts.WebPort / WebHttpPort)
+// Web+Api: Api first (BFF HttpClient bases → ApiHostUrl), then Web
+// Web+Yarp: Web, then Yarp
+// Full: Api, Web, then Yarp (Yarp depends on the others for DI identity only)
 // Ports come from InProcTestPorts (TIMEWARP_TEST_PORT_BASE, else a per-checkout derived base).
 // Port preflight fails with a teaching error (port, base provenance, override variable) so
 // parallel/leaked hosts are obvious; it never moves a port, because child processes must agree.
@@ -23,13 +23,13 @@ using System.Net.Sockets;
 // (Web already registers MockAccessTokenProvider).
 // Host constructors start Kestrel synchronously; async methods still use await for dispose
 // rollback and a consistent SetupOnce await shape.
-// Per-family conditional-compilation guards (task 145-002 R2-1 fix follow-up, template-smoke SmokeNoApi regression):
+// Per-family conditional-compilation guards:
 // same reasoning as HostGraph — this file ships unconditionally, so each Create* method that
 // names a family-specific type must be guarded to the family combination it needs.
 // EnsureYarpPortsAreFree is web && yarp: its only callers (CreateWebApiYarpAsync,
 // CreateWebYarpAsync) need web, so a yarp-only guard leaves it unused under --web false (RCS1213).
 // Each guarded block opens with its own blank line so stripped regions never leave two (IDE2000).
-// CreateWebAsync (task 145-004 R2-1): added because web-server-integration-tests' 19 classes
+// CreateWebAsync: added because web-server-integration-tests' 19 classes
 // (21 call sites) all call CreateWebWithApiAsync but NONE of them actually touch Graph.Api or
 // any Api-backed HttpClient (verified: zero `.Api` references, zero HttpClient/ApiServiceName
 // usage in the handlers under test — admin/roles, analytics/track-event, hello, identity are
@@ -41,15 +41,12 @@ using System.Net.Sockets;
 // Web-only host instead of failing to compile (CS0117 x21) — this preserves current behavior
 // when api is present (still boots both, matching the reviewed/shipped topology) while adding
 // the web-only compile+run coverage the Fixie-era suite always had.
+// EnsurePortIsFree: No IPv6 loopback on this host, so nothing can hold the port there.
 #endregion
 
-/// <summary>
-/// Explicit ordered construction of in-proc test hosts for C-create Jaribu SetupOnce usage.
-/// </summary>
 public static class HostGraphFactory
 {
 #if(api)
-  /// <summary>Api.Server only (<see cref="InProcTestPorts.ApiPort"/>).</summary>
   public static async Task<HostGraph> CreateApiAsync(Action<IServiceCollection>? configureApi = null)
   {
     EnsurePortIsFree(ApiTestServerApplication.ApiPort, "Api.Server (ApiTestServerApplication)");
@@ -60,11 +57,6 @@ public static class HostGraphFactory
 #endif
 #if(web)
 
-  /// <summary>
-  /// Web.Server only (<see cref="InProcTestPorts.WebPort"/>). Used when the api family is absent —
-  /// see web-server-integration-tests call sites' api-flag-guarded branch (task 145-004 R2-1:
-  /// SmokeNoApi regression) — and by any class that genuinely doesn't need a live Api host.
-  /// </summary>
   public static async Task<HostGraph> CreateWebAsync
   (
     Action<IServiceCollection>? configureWeb = null,
@@ -79,10 +71,6 @@ public static class HostGraphFactory
 #endif
 #if(web && api)
 
-  /// <summary>
-  /// Api then Web (<see cref="InProcTestPorts"/>). Web's built-in wiring includes
-  /// MockAccessTokenProvider and HttpClient base addresses for BFF → Api.
-  /// </summary>
   public static async Task<HostGraph> CreateWebWithApiAsync
   (
     Action<IServiceCollection>? configureApi = null,
@@ -92,7 +80,6 @@ public static class HostGraphFactory
     EnsurePortIsFree(ApiTestServerApplication.ApiPort, "Api.Server (ApiTestServerApplication)");
     EnsureWebPortsAreFree();
 
-    // Api first: Web BFF clients default to InProcTestPorts.ApiHostUrl.
     ApiTestServerApplication api = new(configureApi);
     try
     {
@@ -109,7 +96,6 @@ public static class HostGraphFactory
 #endif
 #if(web && api && yarp)
 
-  /// <summary>Api, Web, then Yarp (<see cref="InProcTestPorts"/>).</summary>
   public static async Task<HostGraph> CreateWebApiYarpAsync
   (
     Action<IServiceCollection>? configureApi = null,
@@ -141,10 +127,6 @@ public static class HostGraphFactory
 #endif
 #if(web && yarp)
 
-  /// <summary>
-  /// Web then Yarp (<see cref="InProcTestPorts"/>). No Api host — standalone gateway smoke for
-  /// generated Web.Server /api carve-outs (task 120).
-  /// </summary>
   public static async Task<HostGraph> CreateWebYarpAsync
   (
     Action<IServiceCollection>? configureWeb = null,
@@ -185,14 +167,6 @@ public static class HostGraphFactory
   }
 #endif
 
-  /// <summary>
-  /// Fails if an in-proc test port is already bound — usually another suite, a leaked host, or a
-  /// concurrent checkout whose derived base landed on the same slot. <c>dev test</c> runs projects
-  /// in parallel and gives each running project its own <see cref="InProcTestPorts"/> base; set
-  /// <see cref="InProcTestPorts.EnvironmentVariableName"/> to move this process to another base.
-  /// Checks IPv4 and IPv6 loopback: Kestrel binds <c>localhost</c> on both (task 372). A host whose
-  /// IPv6 loopback cannot be bound at all (IPv6 disabled in a container) skips the IPv6 check.
-  /// </summary>
   public static void EnsurePortIsFree(int port, string hostLabel)
   {
     EnsurePortIsFree(IPAddress.Loopback, port, hostLabel, required: true);
@@ -210,7 +184,6 @@ public static class HostGraphFactory
     }
     catch (SocketException exception) when (!required && exception.SocketErrorCode == SocketError.AddressNotAvailable)
     {
-      // No IPv6 loopback on this host, so nothing can hold the port there.
     }
     catch (SocketException exception)
     {
@@ -218,7 +191,6 @@ public static class HostGraphFactory
     }
   }
 
-  /// <summary>The collision error text; <paramref name="baseDescription"/> is <see cref="InProcTestPorts.Describe()"/>.</summary>
   public static string PortInUseMessage(int port, string hostLabel, string baseDescription) =>
     $"In-proc test port {port} for {hostLabel} is already in use ({baseDescription}). " +
     "Stop the other process (or finish its CleanUpOnce/DisposeAsync), or set " +

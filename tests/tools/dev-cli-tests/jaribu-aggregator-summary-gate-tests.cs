@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace JaribuAggregatorSummaryGate_;
 
 internal class Decide_Given_

@@ -2,7 +2,7 @@
 // Host-free coverage that LinkPreview prefers SiteMetadata.BaseUrl, then the forwarded public
 // origin, then the request, that the page path drops the query, that an unresolvable origin
 // yields no tags instead of throwing, and that the image, site name, title, and image alt come
-// from BrandOptions unless SiteMetadata names them (task 513).
+// from BrandOptions unless SiteMetadata names them.
 #endregion
 
 namespace LinkPreview_;

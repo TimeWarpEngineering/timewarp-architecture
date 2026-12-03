@@ -1,5 +1,5 @@
 #region Purpose
-// NavigationHistory keeps every visited address newest first, without RouteState's truncation (task 521).
+// NavigationHistory keeps every visited address newest first, without RouteState's truncation.
 #endregion
 
 #region Design

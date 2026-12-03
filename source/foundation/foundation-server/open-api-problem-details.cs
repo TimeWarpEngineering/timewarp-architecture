@@ -39,9 +39,6 @@ namespace TimeWarp.Foundation;
 using Microsoft.OpenApi;
 using TimeWarp.Foundation.Features;
 
-/// <summary>
-/// One problem details component for every <c>application/problem+json</c> response.
-/// </summary>
 public static class OpenApiProblemDetails
 {
   private const string SchemaIdKey = "x-schema-id";
@@ -56,9 +53,6 @@ public static class OpenApiProblemDetails
     typeof(HttpValidationProblemDetails)
   ];
 
-  /// <summary>
-  /// Registers the schema, validation 400, and document check transformers.
-  /// </summary>
   internal static void Register(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
@@ -66,18 +60,12 @@ public static class OpenApiProblemDetails
     openApiOptions.AddOperationTransformer(DocumentValidationAsync);
   }
 
-  /// <summary>
-  /// Registers the document check. Call after every transformer that writes problem responses.
-  /// </summary>
   internal static void RegisterDocumentCheck(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
     openApiOptions.AddDocumentTransformer(CheckDocumentAsync);
   }
 
-  /// <summary>
-  /// A <c>$ref</c> to the SharedProblemDetails component, registering the component when it is not there yet.
-  /// </summary>
   public static async Task<IOpenApiSchema> ReferenceAsync
   (
     OpenApiOperationTransformerContext context,
@@ -101,9 +89,6 @@ public static class OpenApiProblemDetails
     return new OpenApiSchemaReference(id, document);
   }
 
-  /// <summary>
-  /// Sets the problem+json content of <paramref name="response"/> to <paramref name="schema"/>.
-  /// </summary>
   public static void SetContent(OpenApiResponse response, IOpenApiSchema schema)
   {
     ArgumentNullException.ThrowIfNull(response);
@@ -298,9 +283,6 @@ public static class OpenApiProblemDetails
     }
   }
 
-  /// <summary>
-  /// Adds every component id <paramref name="schema"/> references, not counting a reference to <paramref name="selfId"/>.
-  /// </summary>
   internal static void CollectReferences(IOpenApiSchema? schema, HashSet<string> referenced, string? selfId)
   {
     if (schema is OpenApiSchemaReference reference)
@@ -335,9 +317,6 @@ public static class OpenApiProblemDetails
     }
   }
 
-  /// <summary>
-  /// True when <paramref name="schema"/> is a <c>$ref</c> to <paramref name="sharedId"/>, or an allOf whose first member is.
-  /// </summary>
   private static bool References(IOpenApiSchema? schema, string? sharedId) =>
     schema switch
     {

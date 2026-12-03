@@ -1,5 +1,5 @@
 #region Purpose
-// Task 292 review M1/M2: the Ask transcript survives a rebuilt agent, and the model gets the history.
+// Review M1/M2: the Ask transcript survives a rebuilt agent, and the model gets the history.
 #endregion
 
 #region Design

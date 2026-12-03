@@ -11,6 +11,8 @@
 // [NavGroupIn] constructor argument's NavPlacement enum symbol (never hardcoded numeric ranges),
 // so new NavPlacement members such as Footer work without generator changes. Group declaration
 // order is read from the enum's field declaration order.
+// IsNavAttribute: Unbound (for example when the attribute assembly is absent) still matches by
+// simple name so syntax diagnostics remain clear rather than silently disappearing.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -19,7 +21,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-/// <summary>Collects [Nav] placements from [Page] classes and checks cross-page Order conflicts.</summary>
 internal static class PageNavCollector
 {
   private const string NavAttributeName = "Nav";
@@ -196,7 +197,6 @@ internal static class PageNavCollector
     return ([.. placements], [.. diagnostics]);
   }
 
-  /// <summary>Reports TWE018 for every pair of pages that share a group and Order.</summary>
   internal static ImmutableArray<PageDiagnostic> FindDuplicateNavOrders(ImmutableArray<PageModel> pages)
   {
     Dictionary<(string GroupType, string GroupName, int Order), List<(PageModel Page, PageNavModel Nav)>> buckets = [];
@@ -285,8 +285,6 @@ internal static class PageNavCollector
         .Any(static candidate => candidate.ContainingType.ToDisplayString() == NavAttributeMetadataName);
     }
 
-    // Unbound (for example when the attribute assembly is absent) still matches by simple name so
-    // syntax diagnostics remain clear rather than silently disappearing.
     return true;
   }
 

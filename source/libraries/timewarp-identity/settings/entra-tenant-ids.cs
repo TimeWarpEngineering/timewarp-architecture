@@ -22,26 +22,16 @@
 
 namespace TimeWarp.Identity;
 
-/// <summary>Accepted Entra tenants for <see cref="SiteSettings"/>.</summary>
 public static class EntraTenantIds
 {
-  /// <summary>Upper bound stored on one site-settings row.</summary>
   public const int MaxAcceptedCount = 32;
 
-  /// <summary>Longest accepted domain, in characters, after trim.</summary>
   public const int MaxDomainLength = 253;
 
-  /// <summary>
-  /// Microsoft Account personal-tenant id (<c>consumers</c>).
-  /// </summary>
   public static readonly Guid Consumers = Guid.Parse("9188040d-6c67-4c5b-b112-36a304b66dad");
 
   private static readonly JsonSerializerOptions EntryJsonOptions = new(JsonSerializerDefaults.Web);
 
-  /// <summary>
-  /// Collapses duplicates by tenant id, rejects <see cref="Guid.Empty"/>, normalizes domains, and sorts.
-  /// A null sequence is an empty list.
-  /// </summary>
   public static bool TryNormalize(
     IEnumerable<EntraAcceptedTenant>? tenants,
     out IReadOnlyList<EntraAcceptedTenant> normalized,
@@ -106,10 +96,6 @@ public static class EntraTenantIds
     return true;
   }
 
-  /// <summary>
-  /// Trims and lowercases a domain. Whitespace is a null domain and succeeds.
-  /// A non-null result is a domain name.
-  /// </summary>
   public static bool TryNormalizeDomain(string? domain, out string? normalized)
   {
     normalized = null;
@@ -128,10 +114,6 @@ public static class EntraTenantIds
     return true;
   }
 
-  /// <summary>
-  /// Parses a textarea or comma-separated list of tenant ids.
-  /// Blank text is an empty list. Domains are not parsed here.
-  /// </summary>
   public static bool TryParse(string? text, out IReadOnlyList<Guid> tenantIds, out string? error)
   {
     if (string.IsNullOrWhiteSpace(text))
@@ -167,17 +149,12 @@ public static class EntraTenantIds
     return true;
   }
 
-  /// <summary>JSON array of accepted tenants for the jsonb column.</summary>
   public static string ToJson(IReadOnlyList<EntraAcceptedTenant>? tenants)
   {
     IReadOnlyList<EntraAcceptedTenant> entries = tenants ?? [];
     return JsonSerializer.Serialize(entries, EntryJsonOptions);
   }
 
-  /// <summary>
-  /// Reads a jsonb accepted-tenant array. The old GUID-array shape and unreadable JSON
-  /// become an empty list.
-  /// </summary>
   public static IReadOnlyList<EntraAcceptedTenant> FromJson(string? json)
   {
     if (string.IsNullOrWhiteSpace(json))

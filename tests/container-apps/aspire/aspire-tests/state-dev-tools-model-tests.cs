@@ -1,6 +1,6 @@
 #region Purpose
-// AppHost model inspection (task 335-001): run mode adds the TimeWarp.State DevTools inspector and
-// points web-server at it; a publish model carries neither. Task 335-002: with the ingress on, the
+// AppHost model inspection: run mode adds the TimeWarp.State DevTools inspector and
+// points web-server at it; a publish model carries neither. With the ingress on, the
 // inspector's CORS list also names the ingress origins the browser loads the SPA from.
 #endregion
 
@@ -13,7 +13,7 @@
 // the facts assert there is no inspector at all. The resource is timewarp-devtools, the package default,
 // and the dashboard link is TimeWarp DevTools. The publish-output half lives in the compose,
 // kubernetes and aca suites (Publish_Should_HaveNoStateDevTools).
-// Task 335-002: the inspector's TimeWarp__State__DevTools__CorsOrigins value is an unresolved
+// The inspector's TimeWarp__State__DevTools__CorsOrigins value is an unresolved
 // ReferenceExpression; the fact checks its value providers are the ingress https and http endpoints.
 // With yarp off there is no ingress origin to add, and the variable is absent.
 #endregion
@@ -41,7 +41,6 @@ internal class StateDevToolsModel_Given_
     IResource? webServer = appHost.Resources.SingleOrDefault(resource => resource.Name == WebServerResourceName);
     if (webServer is null)
     {
-      // web off: no TimeWarp.State app to inspect.
       appHost.Resources.ShouldNotContain(resource => resource.Name == DevToolsResourceName);
       return;
     }
@@ -67,7 +66,6 @@ internal class StateDevToolsModel_Given_
       .SingleOrDefault(resource => resource.Name == DevToolsResourceName);
     if (devTools is null)
     {
-      // web off: no inspector.
       return;
     }
 
@@ -75,7 +73,6 @@ internal class StateDevToolsModel_Given_
     IResource? ingress = appHost.Resources.SingleOrDefault(resource => resource.Name == IngressResourceName);
     if (ingress is null)
     {
-      // yarp off: the browser loads the SPA from web-server, whose origins the package adds.
       environment.ShouldNotContainKey(CorsOriginsVariable);
       return;
     }

@@ -11,6 +11,7 @@
 // Names-only JSON is embedded as a resource (icons omitted — Settings uses text labels).
 // Lookup is case-insensitive on the UUID string; Guid construction is avoided because WebAuthn
 // AAGUIDs are big-endian UUID layout, not .NET mixed-endian Guid bytes.
+// LoadMap: Resource name may vary with root namespace; fall back to ends-with search.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -19,16 +20,10 @@ using System.Collections.Frozen;
 using System.Reflection;
 using System.Text.Json;
 
-/// <summary>
-/// Maps WebAuthn authenticator AAGUID bytes to human-readable passkey provider names for UI labels.
-/// </summary>
 public static class PasskeyProviderNames
 {
   private static readonly Lazy<FrozenDictionary<string, string>> Map = new(LoadMap);
 
-  /// <summary>
-  /// Resolves a 16-byte AAGUID to a provider display name, or null when unknown / all-zero.
-  /// </summary>
   public static string? TryResolve(ReadOnlySpan<byte> aaguid)
   {
     if (aaguid.Length != 16 || IsAllZero(aaguid))
@@ -40,9 +35,6 @@ public static class PasskeyProviderNames
     return Map.Value.TryGetValue(key, out string? name) ? name : null;
   }
 
-  /// <summary>
-  /// Resolves a 16-byte AAGUID array to a provider display name, or null when null, unknown, or all-zero.
-  /// </summary>
   public static string? TryResolve(byte[]? aaguid) =>
     aaguid is null ? null : TryResolve(aaguid.AsSpan());
 
@@ -59,10 +51,8 @@ public static class PasskeyProviderNames
     return true;
   }
 
-  /// <summary>Formats 16 big-endian AAGUID bytes as lowercase UUID with dashes.</summary>
   internal static string FormatAaguid(ReadOnlySpan<byte> aaguid)
   {
-    // 8-4-4-4-12 hex
     return string.Create(36, aaguid, static (dest, src) =>
     {
       WriteHex(dest, 0, src[0]);
@@ -102,7 +92,6 @@ public static class PasskeyProviderNames
     Assembly assembly = typeof(PasskeyProviderNames).Assembly;
     const string resourceName = "TimeWarp.Identity.ceremonies.webauthn.passkey-provider-aaguids.json";
 
-    // Resource name may vary with root namespace; fall back to ends-with search.
     Stream? stream = assembly.GetManifestResourceStream(resourceName);
     if (stream is null)
     {
@@ -128,7 +117,6 @@ public static class PasskeyProviderNames
         return FrozenDictionary<string, string>.Empty;
       }
 
-      // Normalize keys to lowercase for lookup.
       return dict.ToDictionary(
           static kv => kv.Key.ToLowerInvariant(),
           static kv => kv.Value,

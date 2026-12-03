@@ -6,7 +6,7 @@
 #region Design
 // Both injected attributes are INTERNAL: each compilation running the generator gets its own copy, so
 // nothing is exported and two generator-running assemblies referencing each other cannot collide
-// (a public copy caused CS0436 at every [TypedId] usage site — proven by probe, 104-027 review).
+// (a public copy caused CS0436 at every [TypedId] usage site — proven by probe, review).
 // Roslyn reads attribute *applications* from referenced-assembly metadata regardless of the attribute
 // class's accessibility, so the EF pass still sees [TypedId] on referenced internal-attributed types.
 // Matching is by simple name so each assembly's copy is equivalent.
@@ -22,23 +22,22 @@
 // skipped id would still compile as a contract property and serialize fail-open as {} — the exact
 // defect this generator exists to close.
 // The nested JsonConverter is public (EditorBrowsable Never) so System.Text.Json source generation can
-// use it from a JsonSerializerContext in any assembly. A private converter made the context skip the id
-// (SYSLIB1220 / SYSLIB1030, task 484). The TypeConverter stays private: only TypeDescriptor reads it.
+// use it from a JsonSerializerContext in any assembly. A private converter made the context skip the id (SYSLIB1220 / SYSLIB1030).
+// The TypeConverter stays private: only TypeDescriptor reads it.
 // Record-struct equality stays compiler-synthesized — do not emit Equals/GetHashCode/==/!=.
 // Comparison operators (< <= > >=) are emitted for CA1036 once IComparable is implemented.
 // Layout: this class only wires the pipeline. TypedIdCollector builds the models in
 // typed-id-model.cs, and TypedIdEmitter renders all source text.
+// Initialize: CA1031: source generators must be resilient
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using System;
 
-/// <summary>Source generator that emits the typed-id BCL surface and EF ValueConverters for [TypedId] structs.</summary>
 [Generator]
 public sealed class TypedIdSourceGenerator : IIncrementalGenerator
 {
-  /// <summary>Registers incremental generator steps for [TypedId] BCL and EF converter emission.</summary>
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     context.RegisterPostInitializationOutput(static ctx =>
@@ -64,7 +63,7 @@ public sealed class TypedIdSourceGenerator : IIncrementalGenerator
       {
         TypedIdEmitter.EmitEf(spc, model);
       }
-      catch (Exception ex) // CA1031: source generators must be resilient
+      catch (Exception ex)
       {
         spc.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.TypedIdEfGeneratorError, Location.None, ex.Message));
       }

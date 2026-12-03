@@ -1,5 +1,9 @@
 #region Purpose
-// SiteSettings.AssistantName (task 361): default Akili, rename trims, invalid names throw, rename survives the store.
+// SiteSettings.AssistantName: default Akili, rename trims, invalid names throw, rename survives the store.
+#endregion
+
+#region Design
+// Rename_Should_Reject_Lone_Surrogate: A lone surrogate cannot be an [Input] argument: attribute strings are stored as UTF-8 and the surrogate becomes U+FFFD, so the string is built here.
 #endregion
 
 namespace SiteSettingsAssistantName_;
@@ -43,8 +47,6 @@ internal class SiteSettings_Given_
     return Task.CompletedTask;
   }
 
-  // A lone surrogate cannot be an [Input] argument: attribute strings are stored as UTF-8 and the
-  // surrogate becomes U+FFFD, so the string is built here.
   public static Task Rename_Should_Reject_Lone_Surrogate()
   {
     SiteSettings settings = SiteSettings.Create();

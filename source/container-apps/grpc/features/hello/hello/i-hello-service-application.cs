@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Seam-interface pattern (task 129 ruling 6a, identity-host precedent): -application.cs beside
+// Seam-interface pattern: -application.cs beside
 // its -server.cs implementation (hello-service-server.cs), rather than -contracts.cs alongside
 // the DTOs. Safe here because IHelloService has no consumer outside the grpc family — unlike
 // ISuperheroService (see i-superhero-service-contracts.cs), nothing references it through a

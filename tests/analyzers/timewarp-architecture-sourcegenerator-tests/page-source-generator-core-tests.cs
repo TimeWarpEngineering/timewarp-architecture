@@ -1,5 +1,5 @@
 #region Purpose
-// Verifies PageSourceGenerator: [Page("/route")] routing + Policy pit-of-success (task 094).
+// Verifies PageSourceGenerator: [Page("/route")] routing + Policy pit-of-success.
 // Policy must be a const field reference (Policies.X); literals and nameof are TWE005 errors.
 #endregion
 
@@ -77,7 +77,6 @@ internal class PageSourceGenerator_Core_Tests
 
     diagnostics.Where(d => d.Id == "TWE005").ShouldBeEmpty();
     generated.ShouldContain("public static string Policy { get; } = Policies.SettingsEdit;");
-    // Emit expression passthrough — not identifier-glue Policies.{value}
     generated.ShouldNotContain("= Policies.\"settings.edit\"");
     generated.ShouldNotContain("= Policies.Anonymous;");
     return Task.CompletedTask;

@@ -1,6 +1,6 @@
 #region Purpose
 // End-to-end proof that the admin feedback endpoints require admin.feedback.read / .manage for human
-// sessions: anonymous, member, administrator, read-only, attachment download and owner display name (tasks 314, 336).
+// sessions: anonymous, member, administrator, read-only, attachment download and owner display name.
 #endregion
 
 #region Design
@@ -11,9 +11,9 @@
 // note). Read-without-manage shrinks the Administrator bundle to admin.feedback.read: list 200,
 // status change 403. Attachment download shrinks the
 // bundle to admin.access + admin.feedback.read with no feedback.file.self: the admin reads the
-// filer's attachment (200) while another Member gets 404, so the route never gates on the filer
+// filer's attachment 200 while another Member gets 404, so the route never gates on the filer
 // permission. The original bundle is restored in finally.
-// Task 336: an Administrator sees the filer's display name on the list row and the detail; an
+// An Administrator sees the filer's display name on the list row and the detail; an
 // Operator granted admin.access + admin.feedback.read without admin.profiles.read (the
 // reachable no-PII shape, as in principals-authorization-get-principal-tests) sees ids only.
 // Agent bearer tokens are in admin-feedback-authorization-agent-tests.

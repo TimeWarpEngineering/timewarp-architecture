@@ -9,9 +9,7 @@
 
 namespace TimeWarp.Foundation.Features;
 
-/// <summary>HTTP header names for <see cref="IFileUploadRequest"/>.</summary>
 public static class FileUploadHeaders
 {
-  /// <summary>Percent-encoded file name.</summary>
   public const string FileName = "X-File-Name";
 }

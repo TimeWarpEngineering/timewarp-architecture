@@ -1,8 +1,6 @@
 namespace TimeWarp.Architecture.Testing;
 #if(web)
 
-// global:: — TimeWarp.Architecture.Yarp is this repo's gateway namespace, not the YARP package.
-// Only the web-only YarpWebClusterHttpAddressFilter below uses it.
 using global::Yarp.ReverseProxy.Configuration;
 #endif
 
@@ -11,23 +9,20 @@ using global::Yarp.ReverseProxy.Configuration;
 #endregion
 
 #region Design
-// Development ReverseProxy config addresses Web.Server as http://_http.web-server (task 107).
+// Development ReverseProxy config addresses Web.Server as http://_http.web-server.
 // Aspire injects that named endpoint; this in-proc host has no DCP, so an IProxyConfigFilter
 // rewrites the Web.Server cluster destination to WebTestServerApplication.WebHttpUrl
 // (InProcTestPorts.WebHttpUrl) after LoadFromConfig. Generated LoadFromMemory routes still
-// target the config cluster id "Web.Server" — that cross-provider merge is the path task 120
+// target the config cluster id "Web.Server" — that cross-provider merge is the path
 // smokes. AddConfigurationServiceEndpointProvider remains for any remaining service-name
 // destinations (Api.Server / Grpc.Server).
 // Api is optional: CreateWebYarpAsync boots Web+Yarp only; CreateWebApiYarpAsync still passes both.
 // Listen URLs are InProcTestPorts.YarpHostUrl (https, base+1443) and YarpHttpUrl (http, the
 // next port). The http listener is how a trusted-proxy test proves X-Forwarded-Proto changed the
 // scheme: the https listener is already https, so it cannot show that the header supplied it.
+// YarpTestServerApplication: See ProjectContentRoot's Design region — resolves Yarp's own project directory via build-time metadata instead of Assembly.Location, which collides for consumers that also reference Web.Server / Api.Server.
 #endregion
 
-/// <summary>
-/// Used to launch the standalone YARP gateway.
-/// </summary>
-/// <remarks>One can override the configuration for testing by updating the <see cref="ConfigureServicesCallback"/></remarks>
 public class YarpTestServerApplication : TestServerApplication<Yarp.Server.Program>
 {
 #if(web)
@@ -39,9 +34,6 @@ public class YarpTestServerApplication : TestServerApplication<Yarp.Server.Progr
   internal static readonly int YarpPort = InProcTestPorts.YarpPort;
   internal static readonly int YarpHttpPort = InProcTestPorts.YarpHttpPort;
 
-  /// <param name="configureServices">
-  /// Optional extras after the built-in test wiring (C-create / <see cref="HostGraphFactory"/>).
-  /// </param>
   public YarpTestServerApplication
   (
 #if(web)
@@ -66,9 +58,6 @@ public class YarpTestServerApplication : TestServerApplication<Yarp.Server.Progr
         {
           ApplicationName = typeof(TimeWarp.Architecture.Yarp.Server.IAssemblyMarker).Assembly.GetName().Name,
           EnvironmentName = Environments.Development,
-          // See ProjectContentRoot's Design region (task 145-002 R2-1) — resolves Yarp's own
-          // project directory via build-time metadata instead of Assembly.Location, which
-          // collides for consumers that also reference Web.Server / Api.Server.
           ContentRootPath = ProjectContentRoot.Resolve(
             typeof(TimeWarp.Architecture.Yarp.Server.IAssemblyMarker).Assembly),
         },
@@ -90,8 +79,6 @@ public class YarpTestServerApplication : TestServerApplication<Yarp.Server.Progr
 
   protected static void ConfigureServicesCallback(IServiceCollection serviceCollection)
   {
-    // Add configuration-based endpoint provider for test environment URLs
-    // This allows us to map service names to literal URLs in appsettings.json
     serviceCollection.AddConfigurationServiceEndpointProvider();
 #if(web)
     serviceCollection.AddSingleton<IProxyConfigFilter, YarpWebClusterHttpAddressFilter>();
@@ -103,9 +90,6 @@ public class YarpTestServerApplication : TestServerApplication<Yarp.Server.Progr
 }
 
 #if(web)
-/// <summary>
-/// Pins the config-defined Web.Server cluster onto the in-proc HTTP listener (task 120).
-/// </summary>
 internal sealed class YarpWebClusterHttpAddressFilter : IProxyConfigFilter
 {
   public ValueTask<ClusterConfig> ConfigureClusterAsync(ClusterConfig cluster, CancellationToken cancellationToken)

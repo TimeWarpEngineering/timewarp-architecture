@@ -131,7 +131,6 @@ internal class Should_Require_The_Shared_TextArea
       """;
 
     CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> test = Test(source);
-    // The verifier matches the unmapped span; line 15 is the "Reply" argument #line maps to the .razor tag.
     test.ExpectedDiagnostics.Add(Flag("ReplyPage_razor.g.cs", 15, 7, 14));
     await test.RunAsync();
   }

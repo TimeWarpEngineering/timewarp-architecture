@@ -1,9 +1,7 @@
 #region Purpose
-// Round-trip tests for the identity feature contract GetAgentIdentity_Response (tasks 104-003,
-// 104-004, 104-005): the wire shape where serialization can actually diverge.
+// Round-trip tests for the identity feature contract GetAgentIdentity_Response: the wire shape where serialization can actually diverge.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace IdentityContracts_;
 
 using TimeWarp.Architecture.Features.Identity;
@@ -75,8 +73,6 @@ internal class GetAgentIdentity_Response_Should
 
   public static Task Accepts_Lowercase_Kind_String_Case_Insensitive_Read()
   {
-    // JsonStringEnumConverter deserializes case-insensitively; wire emission is still PascalCase
-    // ("Agent"). Fail-closed targets integers and unknown names, not case variants.
     const string json =
       """{"principalId":"019f6a8b-0000-7000-8000-000000000001","kind":"agent","trustTier":"Keyed","scopes":[]}""";
 

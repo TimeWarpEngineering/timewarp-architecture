@@ -1,5 +1,5 @@
 #region Purpose
-// Configuration semantics of the ingress TrustedProxy section (task 305): absent, empty, network-only
+// Configuration semantics of the ingress TrustedProxy section: absent, empty, network-only
 // and malformed values, read from JSON the way appsettings.json is.
 #endregion
 
@@ -18,9 +18,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using TimeWarp.Architecture.Yarp.Server;
 
-/// <summary>
-/// Which peers the ingress trusts for X-Forwarded-Proto and X-Forwarded-Host.
-/// </summary>
 [TestTag("Integration")]
 internal class TrustedProxy_Given_
 {

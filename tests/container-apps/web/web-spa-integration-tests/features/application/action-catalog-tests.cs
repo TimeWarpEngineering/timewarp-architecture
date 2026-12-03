@@ -4,10 +4,12 @@
 #endregion
 
 #region Design
-// Task 239-002. ExpectedNames is the full roster on purpose — adding or dropping a
+// ExpectedNames is the full roster on purpose — adding or dropping a
 // [CatalogAction] must be a deliberate edit here, not a silent palette/agent surface change.
 // Execution goes through ActionCatalogEntry.Execute (the path the Ctrl-K palette and agent tools
 // use), then re-reads CounterState via Store.GetState: dispatch replaces the state instance.
+// CleanUpOnce: Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
+// Execute_IncrementCounter_Through_Store: "5" is the string an agent tool supplies; the catalog converts it to int.
 #endregion
 
 namespace ActionCatalog_;
@@ -25,7 +27,6 @@ internal class ActionCatalog_Should
     "Counter.IncrementCounter",
     "Credentials.AddExistingPasskey",
     "Credentials.AddPasskey",
-    // Agent, parameterless: an agent reads the credential list and its availability flags.
     "Credentials.FetchCredentials",
     "Credentials.LinkMicrosoft365",
     "Credentials.RenameCredential",
@@ -33,22 +34,18 @@ internal class ActionCatalog_Should
 #if postgres
     "Feedback.ListMyFeedback",
     "Feedback.OpenFeedback",
-    // Human: the file picker and the paste hook both dispatch these.
     "Feedback.RemoveFeedbackAttachment",
     "Feedback.ReplyAsFiler",
     "Feedback.SubmitFeedback",
     "Feedback.UploadFeedbackAttachment",
 #endif
-    // Agent, required arguments: the Prefill tools store a draft through it (FormPrefill).
     "FormSuggestion.SetFormSuggestion",
     "Profile.SignOut",
     "Profile.UpdateProfile",
     "Role.CreateRole",
-    // Task 506: the Roles list's New Role button; Ctrl-K and Ask reach the form through it.
     "Role.OpenNewRole",
     "Role.UpdateRole",
     "Screenshot.CaptureScreenshot",
-    // Task 554: "This is intended" on the authentication checklist. Agents mark a row through it.
     "SiteSettings.MarkAuthenticationSetupIntended",
     "SiteSettings.ResolveEntraTenant",
     "SiteSettings.UpdateAssistantName",
@@ -67,7 +64,6 @@ internal class ActionCatalog_Should
 
   public static Task CleanUpOnce()
   {
-    // Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
     Session = null;
     Spa = null;
     return Task.CompletedTask;
@@ -100,7 +96,6 @@ internal class ActionCatalog_Should
     signOut.Visibility.ShouldBe(ActionVisibility.Human);
     signOut.DisplayName.ShouldBeNull("The generated \"Profile: Sign out\" reads right; no authored label.");
 
-    // Task 260: the Settings "Link Microsoft 365" button is this action; same gate as the page CTA.
     ActionCatalogEntry linkMicrosoft365 = actionCatalog.Find("Credentials.LinkMicrosoft365").ShouldNotBeNull();
     linkMicrosoft365.Permissions.ShouldBe([PermissionIds.CredentialManageSelf]);
     linkMicrosoft365.Visibility.ShouldBe(ActionVisibility.Human);
@@ -116,8 +111,6 @@ internal class ActionCatalog_Should
     }
 #endif
 
-    // Task 282: item actions need a credential id, so people reach them from the page's row buttons;
-    // the catalog exposes them to agents only (Ctrl-K lists navigation and parameter-free commands).
     foreach (string itemAction in new[] { "Credentials.RevokeCredential", "Credentials.RenameCredential" })
     {
       ActionCatalogEntry entry = actionCatalog.Find(itemAction).ShouldNotBeNull();
@@ -136,7 +129,6 @@ internal class ActionCatalog_Should
 
     scope.Store.GetState<CounterState>().Initialize(count: 10);
 
-    // "5" is the string form an agent tool would supply; the catalog converts it to int.
     await incrementCounter.Execute(scope.Store, ["5"], CancellationToken.None);
 
     scope.Store.GetState<CounterState>().Count.ShouldBe(15);

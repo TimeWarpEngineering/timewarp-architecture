@@ -1,12 +1,13 @@
-// EF fixture for the shared IPrincipalStore contract (task 104-032). Uses ephemeral Postgres
-// (env connection string or Testcontainers). Each CreateStore gets an independent database so
-// multi-store cases stay isolated. CI fails closed when neither Docker nor a connection string
-// is available (same spirit as Profile live tests); interactive hosts soft-skip via ShouldSkip.
-//
-// Jaribu only discovers public static Task methods on the registered type. The shared suite in
-// timewarp-testing is instance-based (abstract Factory + dual InMemory/EF fixtures). Concrete
-// classes compose the abstract suite and re-surface each case as a static that runs a fresh
-// instance (task 145-007). In-memory identity fixture uses the same wrapper pattern.
+#region Purpose
+// EF fixture for the shared IPrincipalStore contract over ephemeral Postgres.
+#endregion
+
+#region Design
+// CreateStore mints an independent database so multi-store cases stay isolated.
+// CI fails closed when neither Docker nor a connection string is available; an interactive
+// host soft-skips through ShouldSkip. Jaribu discovers static methods only, so each concrete
+// class re-surfaces an instance case as a static that runs a fresh instance.
+#endregion
 
 namespace PrincipalStoreContract_.Ef;
 
@@ -68,8 +69,6 @@ file sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
 
   private static void CreateDatabase(string adminConnectionString, string databaseName)
   {
-    // databaseName is always minted in CreateStore as "ef_principal_" + Guid.ToString("N").
-    // Postgres has no parameter binding for identifiers; suppress CA2100 after the format check.
     if (databaseName.Length != 45
         || !databaseName.StartsWith("ef_principal_", StringComparison.Ordinal)
         || !databaseName.AsSpan(13).ToString().All(static c => char.IsAsciiHexDigitLower(c)))
@@ -92,8 +91,6 @@ file static class EfFixture
   public static readonly EfPrincipalStoreFactory Factory = new();
   public static bool ShouldSkip() => !EfPrincipalStoreFactory.IsAvailable;
 }
-
-// Composition wrappers: Jaribu discovers statics only; abstract suite methods stay instance.
 
 internal class Principals
 {

@@ -1,9 +1,7 @@
 #region Purpose
-// Round-trip tests for the identity feature contract GetCurrentSession_Response (tasks 104-003,
-// 104-004, 104-005): the wire shape where serialization can actually diverge.
+// Round-trip tests for the identity feature contract GetCurrentSession_Response: the wire shape where serialization can actually diverge.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace IdentityContracts_;
 
 using TimeWarp.Architecture.Features;
@@ -30,7 +28,6 @@ internal class GetCurrentSession_Response_Should
     parsed.PrincipalId.ShouldBe(response.PrincipalId);
     parsed.RoleIds.ShouldBe(response.RoleIds);
     parsed.Permissions.ShouldBe(response.Permissions);
-    // Task 253: the account fingerprint travels and matches the principal it was derived from.
     parsed.AccountFingerprint.ShouldBe(PrincipalFingerprint.Compute(response.PrincipalId!.Value));
     parsed.AccountFingerprint.ShouldBe(response.AccountFingerprint);
     return Task.CompletedTask;

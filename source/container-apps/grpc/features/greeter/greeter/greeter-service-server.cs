@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Own product slice (task 129 ruling 6c): the proto-first demo's identity matches its .proto
+// Own product slice: the proto-first demo's identity matches its .proto
 // service, kept visibly distinct from the code-first hello/superhero demo style. Namespace
 // adopts the product-slice rule (…Features.Greeters, TWA0009 SliceRoot) even though the base
 // class (Greeter.GreeterBase) and message types (HelloRequest/HelloReply) remain in the

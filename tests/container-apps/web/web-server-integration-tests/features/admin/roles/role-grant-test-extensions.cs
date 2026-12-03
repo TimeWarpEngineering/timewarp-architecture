@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 473 retired the Set methods on IRolePermissionStore / IRoleAgentScopeStore: the Role
+// Retired the Set methods on IRolePermissionStore / IRoleAgentScopeStore: the Role
 // aggregate owns both sets. Integration tests that strip or restore a grant around a request
 // load the Role, call the full-replace setter, and save, so the server's own read ports see it.
 // Namespace is the Authorization global using, so call sites need no new using.

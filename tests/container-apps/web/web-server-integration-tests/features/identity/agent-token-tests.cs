@@ -7,7 +7,9 @@
 // Same per-class fixture-sharing / per-instance-random-key posture as Agent_Registration_Tests.cs —
 // see IntegrationSoftwareAgentKey's Design region.
 // No-enumeration-oracle assertions (unknown KeyId vs bad signature both fail identically) directly
-// exercise CompleteAgentTokenIssuance.Handler's documented posture (task 104-004 §5).
+// exercise CompleteAgentTokenIssuance.Handler's documented posture.
+// Stamps_Key_LastUsedAt_On_Issuance_And_Coalesces_Bearer_Validation: Issuance is per-ceremony (writes every time); per-request bearer validation is coalesced to one write per CredentialUsageRecorder.DefaultCoalesceInterval per key — two authenticated calls right after issuance must not advance the row's Version at all.
+// BadRequest_Given_Unknown_KeyId: Pins the no-enumeration-oracle equivalence: must be byte-identical to the bad-signature rejection below, not merely the same status code.
 #endregion
 
 namespace AgentToken_;
@@ -58,17 +60,12 @@ internal class Returns_
     result.IsT0.ShouldBeTrue("Token issuance should succeed.");
     result.AsT0.AccessToken.ShouldNotBeNullOrEmpty();
     result.AsT0.TokenType.ShouldBe("Bearer");
-    // 20 minutes: the test host's appsettings.json overrides AgentTokenOptions:TokenLifetimeMinutes
-    // (not the C# default of 15) — see AgentTokenOptionsBinding_ for why that override exists.
     result.AsT0.ExpiresInSeconds.ShouldBe(20 * 60);
     result.AsT0.Scopes.ShouldBe([AgentScopes.IdentityRead]);
   }
 
   public static async Task Stamps_Key_LastUsedAt_On_Issuance_And_Coalesces_Bearer_Validation()
   {
-    // Task 248-002: issuance is per-ceremony (writes every time); per-request bearer validation is
-    // coalesced to one write per CredentialUsageRecorder.DefaultCoalesceInterval per key — two
-    // authenticated calls right after issuance must not advance the row's Version at all.
     var key = new IntegrationSoftwareAgentKey();
     (string keyId, PrincipalId principalId) = await RegisterAgentKeyWithPrincipal(key);
     await AgentScopeApprovals.ApproveAsync(
@@ -98,7 +95,6 @@ internal class Returns_
     afterRequests.Version.ShouldBe(afterIssuance.Version, "bearer validation inside the interval performs no write");
     afterRequests.LastUsedAt.ShouldBe(afterIssuance.LastUsedAt);
 
-    // And the stamp reaches the list surface.
     string json = await (await client.GetAsync(query.GetRouteWithQueryString())).Content.ReadAsStringAsync();
     json.ShouldContain("\"lastUsedAt\":\"");
   }
@@ -106,7 +102,6 @@ internal class Returns_
   public static async Task BadRequest_Given_Unknown_KeyId()
   {
     var key = new IntegrationSoftwareAgentKey();
-    // Never registered — FindCredentialByHandleAsync must return null.
     string neverRegisteredKeyId = Base64Url.EncodeToString(key.KeyId);
 
     CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(key, neverRegisteredKeyId, [AgentScopes.IdentityRead]);
@@ -116,15 +111,11 @@ internal class Returns_
 
     result.IsT2.ShouldBeTrue("Issuance with an unregistered key should fail.");
     result.AsT2.Status.ShouldBe(400);
-    // Pins the no-enumeration-oracle equivalence (round-1 finding M5): must be byte-identical to
-    // the bad-signature rejection below, not merely the same status code.
     result.AsT2.Title.ShouldBe("Token issuance failed");
   }
 
   public static async Task BadRequest_Given_Bad_Signature_Identical_To_Unknown_KeyId()
   {
-    // No-enumeration-oracle: registered-but-bad-signature and never-registered must produce the
-    // SAME problem shape, not a distinguishable error.
     var key = new IntegrationSoftwareAgentKey();
     string keyId = await RegisterAgentKey(key);
 
@@ -167,11 +158,6 @@ internal class Returns_
 
   public static async Task ValidationError_Given_Null_Scopes()
   {
-    // Round-1 finding M1: a JSON body with "scopes": null must produce a clean 400 validation
-    // problem, not an unhandled 500 (FluentValidation's NotEmpty-then-Must cascade previously
-    // dereferenced a null Scopes list). ContractSerializationDefaults writes explicit nulls (no
-    // DefaultIgnoreCondition configured), so setting Scopes = null! here genuinely reaches the wire
-    // as literal "scopes":null, not an omitted property.
     var key = new IntegrationSoftwareAgentKey();
     string keyId = await RegisterAgentKey(key);
 
@@ -212,7 +198,6 @@ internal class Returns_
 
   public static async Task Forbidden_Given_Quarantined_Principal()
   {
-    // G3 (104-006): proof must succeed, then quarantine is the distinct 403 signal — not 400.
     var key = new IntegrationSoftwareAgentKey();
     (string keyId, PrincipalId principalId) = await RegisterAgentKeyWithPrincipal(key);
     await QuarantinePrincipal(principalId);

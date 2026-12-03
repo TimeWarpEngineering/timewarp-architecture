@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace CliJson_;
 
 internal class WhoAmI_Wire_Shape
@@ -10,7 +9,6 @@ internal class WhoAmI_Wire_Shape
   public static Task Deserializes_string_kind_and_trust_tier()
   {
     var json = new CliJson();
-    // Server STJ (ContractSerializationDefaults) emits enums as PascalCase strings.
     const string body = """
       {"principalId":"019f6a8b-0000-7000-8000-000000000001","kind":"Agent","trustTier":"Keyed","scopes":["identity:read"]}
       """;

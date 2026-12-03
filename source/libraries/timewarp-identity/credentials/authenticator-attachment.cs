@@ -5,23 +5,19 @@
 #region Design
 // Mirrors WebAuthn's AuthenticatorAttachment enumeration ("platform" / "cross-platform") plus Unknown
 // for agent keys, Entra accounts, and browsers that expose neither PublicKeyCredential
-// .authenticatorAttachment nor response transports. Stored as an int column (task 248-001); Unknown = 0
+// .authenticatorAttachment nor response transports. Stored as an int column; Unknown = 0
 // so an unmapped legacy row reads as Unknown, never as a guess.
+// The OpenAPI schema description is the Description attribute.
 #endregion
 
 namespace TimeWarp.Identity;
 
-/// <summary>
-/// Where the registering authenticator lives relative to the client device.
-/// </summary>
+[System.ComponentModel.Description("Where the registering authenticator lives relative to the client device.")]
 public enum AuthenticatorAttachment
 {
-  /// <summary>Not captured (agent keys, Entra accounts, or a browser that reported nothing).</summary>
   Unknown = 0,
 
-  /// <summary>Built into the registering device (Windows Hello, Touch ID, Android screen lock).</summary>
   Platform = 1,
 
-  /// <summary>Roaming authenticator — phone over hybrid/QR, security key over USB/NFC/BLE.</summary>
   CrossPlatform = 2
 }

@@ -1,4 +1,9 @@
-// ReSharper disable InconsistentNaming
+#region Design
+// Wrong_ceremony_type_fails: "webauthn.get" instead of "webauthn.create" — an authentication clientData replayed against the registration endpoint.
+// Weak_rsa_modulus_fails: Whose modulus is only 512 bits must be rejected — CoseKey.TryCreateVerifier's MinimumRsaModulusBits check, not RSA.ImportParameters (which would happily import it).
+// Fmt_packed_with_garbage_attStmt_is_accepted: Locks the template posture: attStmt is ignored regardless of what fmt an authenticator returns — a "packed" attestation with nonsense attStmt content must still verify, because this verifier never parses attStmt for any fmt.
+#endregion
+
 namespace WebAuthnRegistration_;
 
 internal class Verify
@@ -31,8 +36,6 @@ internal class Verify
   {
     var authenticator = new SoftwareAuthenticator();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    // "webauthn.get" instead of "webauthn.create" — an authentication clientData replayed against
-    // the registration endpoint.
     byte[] clientDataJson = SoftwareAuthenticator.BuildClientDataJson("webauthn.get", challenge, Origin);
     byte[] authenticatorData = authenticator.BuildAuthenticatorData(Rp.Id, includeAttestedCredentialData: true);
     byte[] attestationObject = SoftwareAuthenticator.BuildAttestationObject(authenticatorData);
@@ -80,7 +83,6 @@ internal class Verify
     var authenticator = new SoftwareAuthenticator();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] clientDataJson = SoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, Origin);
-    // authenticatorData built for a DIFFERENT rp id than Rp.Id — rpIdHash will not match.
     byte[] authenticatorData = authenticator.BuildAuthenticatorData("evil.example", includeAttestedCredentialData: true);
     byte[] attestationObject = SoftwareAuthenticator.BuildAttestationObject(authenticatorData);
 
@@ -111,8 +113,6 @@ internal class Verify
     var authenticator = new SoftwareAuthenticator();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] clientDataJson = SoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, Origin);
-    // AT flag clear — no attested credential data, as if an assertion authenticatorData were
-    // mistakenly submitted to registration.
     byte[] authenticatorData = authenticator.BuildAuthenticatorData(Rp.Id, includeAttestedCredentialData: false);
     byte[] attestationObject = SoftwareAuthenticator.BuildAttestationObject(authenticatorData);
 
@@ -131,8 +131,6 @@ internal class Verify
     byte[] authenticatorData = authenticator.BuildAuthenticatorData(Rp.Id, includeAttestedCredentialData: true);
     byte[] attestationObject = SoftwareAuthenticator.BuildAttestationObject(authenticatorData);
 
-    // The outer credentialId parameter (what a handler would decode from the contract's
-    // CredentialId field) disagrees with the credentialId embedded in authData.
     byte[] differentCredentialId = [9, 9, 9, 9];
 
     WebAuthnRegistrationResult result = WebAuthnRegistration.Verify(Rp, challenge, clientDataJson, attestationObject, differentCredentialId);
@@ -164,9 +162,6 @@ internal class Verify
 
   public static Task Weak_rsa_modulus_fails()
   {
-    // Round-1 finding M5: a structurally-valid RSA COSE key (kty=RSA, alg=RS256, parses fine) whose
-    // modulus is only 512 bits must be rejected — CoseKey.TryCreateVerifier's MinimumRsaModulusBits
-    // check, not RSA.ImportParameters (which would happily import it).
     var authenticator = new SoftwareAuthenticator();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] clientDataJson = SoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, Origin);
@@ -187,10 +182,6 @@ internal class Verify
 
   public static Task Empty_rsa_modulus_fails_without_throwing()
   {
-    // Round-2 finding M9: CoseKey.TryParse only null-checks the RSA modulus, so a zero-length `n`
-    // reaches TryCreateVerifier. Before the fix, GetModulusBitLength indexed modulus[0] on an empty
-    // array and threw IndexOutOfRangeException, uncaught by TryCreateVerifier's
-    // catch (CryptographicException) — an unhandled 500 on adversarial input. Must reject cleanly.
     var authenticator = new SoftwareAuthenticator();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] clientDataJson = SoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, Origin);
@@ -211,10 +202,6 @@ internal class Verify
 
   public static Task Empty_rsa_exponent_fails_without_throwing()
   {
-    // Sibling gap found auditing M9's neighborhood: a real, large-enough modulus but a zero-length
-    // exponent. On this platform RSA.ImportParameters throws IndexOutOfRangeException (not
-    // CryptographicException) for an empty Exponent — the same uncaught-exception class as M9,
-    // independently reachable. Must reject cleanly, never reach ImportParameters.
     var authenticator = new SoftwareAuthenticator();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] clientDataJson = SoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, Origin);
@@ -249,9 +236,6 @@ internal class Verify
 
   public static Task Fmt_packed_with_garbage_attStmt_is_accepted()
   {
-    // Locks the template posture: attStmt is ignored regardless of what fmt an authenticator
-    // returns — a "packed" attestation with nonsense attStmt content must still verify, because
-    // this verifier never parses attStmt for any fmt.
     var authenticator = new SoftwareAuthenticator();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] clientDataJson = SoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, Origin);

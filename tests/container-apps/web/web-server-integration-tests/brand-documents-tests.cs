@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 513 proof for the served documents. The in-proc web host gets a sample brand through
+// Proof for the served documents. The in-proc web host gets a sample brand through
 // PostConfigure<BrandOptions> (the same values an app's appsettings section would bind), then the
 // tests GET each document and search it for the template brand: TimeWarp, timewarp, the template
 // seed #55409c, and the template logo file name. The head check is the <head> element only: the

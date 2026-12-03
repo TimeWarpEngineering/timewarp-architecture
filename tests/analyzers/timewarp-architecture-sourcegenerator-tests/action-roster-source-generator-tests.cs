@@ -1,5 +1,5 @@
 #region Purpose
-// Verifies the ActionRoster generator (task 301): every nested *ActionSet.Action that implements
+// Verifies the ActionRoster generator: every nested *ActionSet.Action that implements
 // TimeWarp.Mediator.IAction is listed with no opt-in attribute; [CommandPaletteOptOut] reasons are
 // carried verbatim; only actions without a required constructor parameter get an Execute delegate.
 #endregion
@@ -80,7 +80,6 @@ internal class ActionRosterSourceGenerator_Tests
     }
     """;
 
-  // The second partial declaration of PartialReasonActionSet.Action, in its own file.
   private const string PartialSource = """
     namespace Test.Features.Applications
     {

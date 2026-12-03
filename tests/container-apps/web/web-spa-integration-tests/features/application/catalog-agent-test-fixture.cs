@@ -84,7 +84,6 @@ internal partial class CatalogAgent_Should
     );
   }
 
-  /// <summary>Scripted approval loop over the product's invoking client (test-only).</summary>
   private static async Task<string> RunAsync
   (
     IChatClient inner,

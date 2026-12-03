@@ -1,6 +1,6 @@
 #region Purpose
 // TWA0044–TWA0046: an SPA handler agrees with the contract it sends ([Destructive] and ConfirmAsync, [CatalogAction]
-// Permissions, a mock response factory). Task 483, the 464 Option A checks.
+// Permissions, a mock response factory).
 #endregion
 
 #region Design
@@ -149,7 +149,6 @@ internal class Should_Keep_Spa_Handlers_In_Agreement_With_Contracts
     return test;
   }
 
-  // flag: the diagnostic id expected on the handler's name, or null for a clean handler.
   private static string Handler(string request, string body = "", string api = "IWebServerApiService", string? flag = null) =>
     $$"""
     namespace App

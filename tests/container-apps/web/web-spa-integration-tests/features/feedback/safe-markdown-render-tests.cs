@@ -2,7 +2,7 @@
 // Render SafeMarkdown and FeedbackBody and prove the safety rules: no raw HTML, no script or
 // on* attributes, links only http(s) or app-relative, images only from the allow-list, and an
 // attachment shown inline is not listed again. An attachment whose file is no longer stored
-// (task 522) renders MissingFile in the body and the list, never an img or a link. The
+// renders MissingFile in the body and the list, never an img or a link. The
 // FeedbackBody tests compile only with the postgres flag, like the feedback slice.
 #endregion
 
@@ -11,7 +11,7 @@
 // handlers, so "onerror" in the output can only come from the markdown. Blazor always quotes an
 // attribute value, so the asserts look for ' onclick="' (a real attribute), while the escaped
 // text keeps &quot;.
-// The Ask parameters (task 380): HtmlRenderer drops handlers, so the app-link click is proven
+// The Ask parameters: HtmlRenderer drops handlers, so the app-link click is proven
 // with LinkClickRenderer, a bare Renderer that keeps the frames of the first render and
 // dispatches a real click to the onclick handler. Partial markdown is the streaming case: each
 // prefix of a reply must render without throwing.

@@ -5,7 +5,7 @@
 #region Design
 // Same host as the other WASM proofs: appsettings UseMock on the server, wwwroot UseMock left
 // false so the page calls the real API, over its own Postgres database (PostgresWebHost,
-// task 522: there is no in-memory feedback store). /Feedback is [Authorize] for
+// There is no in-memory feedback store). /Feedback is [Authorize] for
 // feedback.file.self. That gate reads the SPA authentication state, which comes from the
 // identity-session cookie. X-TimeWarp-Mock-Principal-Id authenticates server API calls only,
 // so a direct visit while signed out renders RedirectToLogin (no app bar). The test creates
@@ -13,19 +13,20 @@
 // /Feedback. A new account's role includes feedback.file.self. Shots go to test output
 // (PlaywrightScreenshot). Each test boots its own host (the admin proofs need a fresh one) and
 // opens its own context on the suite's shared browser (PlaywrightBrowserSession).
-// The admin list sort proof (task 327) files two items, opens /Admin/Feedback, clicks the
+// The admin list sort proof files two items, opens /Admin/Feedback, clicks the
 // Title header's sort button, and checks the rows re-order (server-side sort) and aria-sort
-// toggles ascending then descending. The owner proof (task 336) files one item as that
+// toggles ascending then descending. The owner proof files one item as that
 // Administrator, opens /Admin/Feedback, and checks the Owner cell links to
-// /Admin/Principals/{id} and shows the display name IProfileDirectory holds for that id, not the
-// raw id; following the link lands on the principal detail page. The permalink proof (task 353)
+// Admin/Principals/{id} and shows the display name IProfileDirectory holds for that id, not the
+// raw id; following the link lands on the principal detail page. The permalink proof
 // checks the pasted image renders once, inline in the safe-markdown body, and that attachments
-// the body references are not listed again under it. The narrow-grid proof (task 354) opens
-// /Admin/Feedback at 1280 with the Ask panel docked, then both admin grids at 640: header cells
+// the body references are not listed again under it. The narrow-grid proof opens
+// Admin/Feedback at 1280 with the Ask panel docked, then both admin grids at 640: header cells
 // never overlap, the primary column keeps its width and its link opens the item, and below the
 // grid's minimum the DataGridFrame scrolls while the page does not. The filter proof
-// (task 379-004) files a bug and a feature request, then uses the admin Kind select to
+// files a bug and a feature request, then uses the admin Kind select to
 // leave only the feature row, and the search box to leave only the bug row.
+// AdminListHeaderClick_Should_ReorderRows_And_ToggleDirection: Alpha is filed first, so the default newest-first order is Zulu, Alpha.
 #endregion
 
 namespace FeedbackAttachmentPlaywright_;
@@ -56,7 +57,6 @@ internal class FeedbackAttachmentAdmin_Given_Wasm
     page.PageError += (_, error) => console.Enqueue(error);
 
     await SignInWithNewPasskeyAsync(page, context);
-    // Alpha is filed first, so the default newest-first order is Zulu, Alpha.
     foreach (string title in new[] { "Alpha sort", "Zulu sort" })
     {
       await OpenFeedbackAsync(page, console);
@@ -232,14 +232,12 @@ internal class FeedbackAttachmentAdmin_Given_Wasm
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").PressAsync("Tab");
     await SubmitFeedbackAsync<FeedbackAttachmentAdmin_Given_Wasm>(page);
 
-    // The reported case: 1280 wide with the Ask panel docked beside the content.
     await OpenAdminGridAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, console, "/Admin/Feedback", "AdminFeedbackRow");
     await OpenAskPanelAsync(page);
     await AssertGridLayoutAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, "AdminFeedbackTable", "AdminFeedbackRow", "feedback-ask-open-1280");
     await page.Locator("[data-qa=AdminFeedbackRow]").First.ClickAsync();
     await page.WaitForURLAsync("**/Admin/Feedback/*", new PageWaitForURLOptions { Timeout = 30_000 });
 
-    // Narrow viewports: the grid keeps its minimum and scrolls inside its card.
     await page.SetViewportSizeAsync(640, 900);
     await OpenAdminGridAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, console, "/Admin/Feedback", "AdminFeedbackRow");
     await AssertGridLayoutAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, "AdminFeedbackTable", "AdminFeedbackRow", "feedback-640");

@@ -1,15 +1,17 @@
 #region Purpose
-// Task 248-001/248-002/250: the CredentialList row text rules — title, context line, fingerprint,
-// inline-rename prefill, last-used text, the revoke confirmation, and the no-repeat dedupe (250) —
+// 248-002/250: the CredentialList row text rules — title, context line, fingerprint,
+// inline-rename prefill, last-used text, the revoke confirmation, and the no-repeat dedupe 250 —
 // pinned host-free through CredentialRowPresenter.
 #endregion
 
 #region Design
 // Pure-function tests (no SPA host), same style as passkey-soft-prompt-tests. The presenter is the
 // single owner of the row's strings so the Razor markup stays declarative; these facts are what
-// "row content" means for this task. Dates use an explicit UTC offset so the created text is
+// "row content" means. Dates use an explicit UTC offset so the created text is
 // deterministic wherever the suite runs (the presenter formats local time; we assert the parts that
 // do not depend on the zone).
+// Context_Line_Drops_Provider_That_Repeats_The_Title: Un-renamed passkey with Unknown context: title is the provider, so the line is empty (row hides it).
+// Created_Text_Is_A_Local_Iso_Instant: Was "M/d/yyyy, h:mm:ss tt". The offset is the suite's zone, so the shape is pinned by pattern and the value by parsing it back to the same instant.
 #endregion
 
 namespace CredentialRowPresenter_;
@@ -47,17 +49,14 @@ internal class Row_Should_
 
   public static Task Context_Line_Drops_Provider_That_Repeats_The_Title()
   {
-    // Un-renamed passkey with Unknown context: title is the provider, so the line is empty (row hides it).
     CredentialSummary unrenamed = Summary(label: "Proton Pass", registeredWith: RegisteredWith.Unknown);
     CredentialRowPresenter.Title(unrenamed, "Passkey").ShouldBe("Proton Pass");
     CredentialRowPresenter.ContextLine(unrenamed, "Passkey").ShouldBe(string.Empty);
 
-    // Case-insensitive: a nickname equal to the provider still does not repeat it.
     CredentialSummary sameCase = Summary(nickname: "proton pass", label: "Proton Pass",
       registeredWith: new RegisteredWith(AuthenticatorAttachment.Platform, null, null));
     CredentialRowPresenter.ContextLine(sameCase, "Passkey").ShouldBe("Built-in");
 
-    // Un-renamed passkey WITH context keeps the context, drops only the repeated provider.
     CredentialSummary withContext = Summary(label: "1Password",
       registeredWith: new RegisteredWith(AuthenticatorAttachment.Platform, "Chrome", "Windows"));
     CredentialRowPresenter.ContextLine(withContext, "Passkey").ShouldBe("Built-in · Chrome on Windows");
@@ -128,8 +127,6 @@ internal class Row_Should_
 
   public static Task Created_Text_Is_A_Local_Iso_Instant()
   {
-    // Task 452: was "M/d/yyyy, h:mm:ss tt". The offset is the suite's zone, so the shape is
-    // pinned by pattern and the value by parsing it back to the same instant.
     CredentialSummary credential = Summary();
 
     string created = CredentialRowPresenter.CreatedText(credential);

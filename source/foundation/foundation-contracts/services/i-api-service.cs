@@ -17,13 +17,7 @@
 
 namespace TimeWarp.Foundation;
 
-/// <summary>
-/// Client abstraction every API handler uses to execute an <see cref="IApiRequest"/>.
-/// </summary>
 public interface IApiService
 {
-  /// <summary>
-  /// Sends <paramref name="request"/> and returns <typeparamref name="TResponse"/>, a <see cref="FileResponse"/> download, or <see cref="SharedProblemDetails"/>.
-  /// </summary>
   Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>(IApiRequest request, CancellationToken cancellationToken) where TResponse : class;
 }

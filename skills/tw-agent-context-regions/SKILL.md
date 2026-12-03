@@ -2,13 +2,16 @@
 name: tw-agent-context-regions
 description: >-
   **TIMEWARP SKILL** — embed and maintain per-file agent context in source files: Purpose, Design,
-  and Open Questions regions. Invoke when creating a non-trivial source file, editing a file that
-  has context regions, or asking/answering questions asynchronously in code.
+  and Open Questions regions, and where a comment goes. Invoke when creating a source file,
+  editing a file that has context regions, placing a comment, or asking/answering questions
+  asynchronously in code.
   WHEN: "Add Purpose and Design regions to this file", "Answer the open questions in this file",
-  "Record a design question for the maintainer", "Backfill context regions across a project".
+  "Record a design question for the maintainer", "Backfill context regions across a project",
+  "Where does this comment go?".
 when-to-use: >
   region Purpose, region Design, Open Questions, agent context, file context, design rationale,
-  backfill regions, answer question in code, Q&A in source
+  backfill regions, answer question in code, Q&A in source, where a comment goes, TWA0053,
+  TWA0054
 ---
 
 # Agent Context Regions
@@ -45,6 +48,21 @@ At the **top of the file**, before the namespace declaration:
 In languages without `#region`, use the same headers in comment blocks
 (`// #region Purpose … // #endregion` in TypeScript, `@* … *@` in razor).
 
+## Where a comment goes
+
+| The note | Where |
+| --- | --- |
+| What the file is for | Purpose |
+| Why the code is the way it is, including a constraint on one member | Design, naming the member |
+| A guard ("do not simplify this, it breaks X") | A test or an analyzer that fails when the code is simplified. Design only when a check is not practical |
+| Something undecided, including a TODO | Open Questions |
+| History, a task number, or "since N" | Nowhere. `git blame` leads to the commit, the pull request, and the task |
+| A restatement of the code | Nowhere. The names carry it |
+
+A comment outside Purpose, Design, and Open Questions is not allowed, and `///` is not an exception. **TWA0053** (TimeWarp.SourceGenerators) reports that comment. **TWA0054** reports a task number or since/until dating inside the regions. Both stay off until a repo turns them on.
+
+Text a tool consumes lives in an attribute. See `tw-csharp`.
+
 ## The maintenance rule
 
 **Regions are part of the change, not decoration.**
@@ -62,8 +80,6 @@ files) satisfy the rule with one honest line ("Marker type providing a typed ref
 assembly.", "Commented-out entity sketch kept as reference."). Only **generated code** is exempt.
 `Design` is judgment: add it where decisions exist, never manufacture it. The
 timewarp-architecture template enforces Purpose presence at build time (**TWA0004**).
-
-why: timewarp-architecture task 560 review M1 (2026-12-02)
 
 ## Open Questions format
 
@@ -98,4 +114,4 @@ cross-session continuity, non-blocking pair programming).
 
 ## Related skills
 
-- `tw-csharp` — formatting/naming conventions for the code around the regions
+- `tw-csharp` — formatting, naming, and the comment rule, including where tool-consumed text lives

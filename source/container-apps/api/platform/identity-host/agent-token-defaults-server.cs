@@ -11,7 +11,7 @@
 // second scheme cannot accidentally satisfy agent-scope policies.
 // DemoInvokePolicy is registered for parity with web (related scope policies) even though the
 // api sample endpoint only exercises IdentityReadPolicy.
-// Duplication note (task 104-030): the handler + defaults live under api/platform because
+// Duplication note: the handler + defaults live under api/platform because
 // web-server assemblies are not referenced by api-server (separate deployables). Behavior and
 // string constants track web's AgentTokenAuthenticationHandler / AgentTokenDefaults — change both
 // when changing claim types, scheme name, or policy names.
@@ -20,15 +20,11 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-using TimeWarp.Identity;
-
 internal static class AgentTokenDefaults
 {
   public const string Scheme = "agent-token";
   public const string ScopeClaimType = "timewarp:scope";
-  /// <summary>Same claim type web uses on IdentitySessionDefaults — principal id is one concept.</summary>
   public const string PrincipalIdClaimType = "timewarp:principal_id";
   public const string IdentityReadPolicy = "agent-scope:identity:read";
-  /// <summary>Bearer policy requiring <see cref="AgentScopes.DemoInvoke"/> (parity with web, 104-011).</summary>
   public const string DemoInvokePolicy = "agent-scope:demo:invoke";
 }

@@ -12,21 +12,20 @@
 // analyzers match opt-out attributes BY SIMPLE NAME and must not ProjectReference this assembly.
 // Do not wire this package repo-wide; consumers reference it where they opt out (typically
 // pages that are genuinely hosting their own outcome display, not the usual case).
+// PageLocalMessageBarAttribute: Declares that this Razor component deliberately renders its own
+// operation-outcome message bars. Suppresses TWA0025 only when the constructor reason is non-empty
+// and non-whitespace.
+// Reason: Why this component renders its own outcome message bars instead of dispatching through
+// NotificationState. Whitespace does not opt out of TWA0025.
 #endregion
 
 namespace TimeWarp.Architecture.Attributes;
 
-/// <summary>
-/// Declares that this Razor component deliberately renders its own operation-outcome message bars.
-/// Suppresses TWA0025 only when the constructor reason is non-empty and non-whitespace.
-/// </summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class PageLocalMessageBarAttribute : Attribute
 {
-  /// <summary>Why this component renders its own outcome message bars instead of dispatching through NotificationState. Whitespace does not opt out of TWA0025.</summary>
   public string Reason { get; }
 
-  /// <summary>Opts this component out of TWA0025 when <paramref name="reason"/> is non-empty.</summary>
   public PageLocalMessageBarAttribute(string reason)
   {
     Reason = reason;

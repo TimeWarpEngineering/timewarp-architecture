@@ -2,6 +2,10 @@
 // Command palette Enter, ranking, highlight, and shell-overlay tests.
 #endregion
 
+#region Design
+// Enter_On_Open_New_Role_Navigates_To_The_New_Role_Form: The Roles list's New Role button is this action, so the palette reaches the form too.
+#endregion
+
 namespace CommandPalette_;
 
 using Microsoft.AspNetCore.Authorization;
@@ -34,7 +38,6 @@ internal partial class CommandPalette_Should_
     navigationManager.Uri.ShouldBe("http://localhost/Login?returnUrl=%2FCounter");
   }
 
-  // Task 506: the Roles list's New Role button is this action, so the palette reaches the form too.
   public static async Task Enter_On_Open_New_Role_Navigates_To_The_New_Role_Form()
   {
     using PaletteSpa spa = new(Everything);
@@ -71,7 +74,6 @@ internal partial class CommandPalette_Should_
     CommandPaletteRanker.Rank(rows, "sett").Select(static row => row.Name)
       .ShouldBe(["Settings", "Site settings", "Unsettled", "Profile", "Setup tooling"]);
 
-    // Subsequence only: equal tier, so shorter name, then name.
     CommandPaletteRanker.Rank(rows, "stg").Select(static row => row.Name)
       .ShouldBe(["Settings", "Setup tooling", "Site settings"]);
 

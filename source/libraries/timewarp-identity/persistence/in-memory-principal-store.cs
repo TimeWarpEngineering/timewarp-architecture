@@ -5,10 +5,10 @@
 #region Design
 // No EF in this package: ConcurrentDictionary plus foundation-domain's Entity<TId>/EntityVersion are
 // the only dependencies — no third-party package. Uniqueness is principal id and (CredentialType,
-// handle content). Multi-credential per principal is allowed. Host EF lives in web-infrastructure
-// (EfPrincipalStore, task 104-032) and must match this store's CAS / Snapshot semantics exactly.
+// handle content). Multi-credential per principal is allowed. Host EF (EfPrincipalStore) lives in web-infrastructure
+// and must match this store's CAS / Snapshot semantics exactly.
 //
-// Snapshot-on-get (task 104-028, supersedes RFC D4 → A): Get*/Find*/List*/Add* all return or store
+// Snapshot-on-get: Get*/Find*/List*/Add* all return or store
 // `entity.Snapshot(version)` — a fresh copy, never the caller's or the store's own instance. This
 // replaced the original shared-reference model (every Get returned the SAME instance the store
 // held, so concurrent field mutations were invisible races masked by nothing ever comparing
@@ -24,7 +24,7 @@
 // port contract text lives on IPrincipalStore's Design region.
 //
 // WriteLock, and why ConcurrentDictionary.TryUpdate cannot serve as the version CAS: TryUpdate's
-// comparand match is Equals-based, and Entity<TId>'s equality (task 106) is exact-type + Id — it
+// comparand match is Equals-based, and Entity<TId>'s equality is exact-type + Id — it
 // does NOT compare Version. Every same-Id snapshot of the same entity type is "equal" to every
 // other one regardless of version, so `Principals.TryUpdate(id, newSnapshot, staleComparand)` would
 // ALWAYS succeed (the comparand always "matches"), silently defeating the very check it exists to
@@ -63,21 +63,21 @@
 // the pre-attach snapshot still conflicts correctly (their Version no longer matches once the tier
 // changes), which is the intended "silently demoting the tier" prevention.
 //
-// Clocks (D5, closed 104-006): this store does not inject TimeProvider — it persists entity stamps
+// Clocks: this store does not inject TimeProvider — it persists entity stamps
 // as written; ceremony challenge/token stores already take optional TimeProvider. Domain CreatedAt/
 // RevokedAt remain wall-clock with fuzzy tests; full TimeProvider on domain is not required for Wave 1.
 // D8 material type remains byte[] copy-on-get on Credential (Snapshot's ToArray copies plus the
 // getters' own ToArray copies mean a caller can never reach stored byte[] storage through any
 // public surface).
+// AddCredentialAsync: First-credential birth rule: Provisional → Keyed (even if quarantined)
+// UpdateCredentialAsync: Type and Handle are immutable — Update is for revoke (and similar)
+// persistence by Id only (RFC D7).
 #endregion
 
 namespace TimeWarp.Identity;
 
 using System.Collections.Concurrent;
 
-/// <summary>
-/// Process-local <see cref="IPrincipalStore"/> for tests and hosts before EF is wired.
-/// </summary>
 public sealed class InMemoryPrincipalStore : IPrincipalStore
 {
   private readonly ConcurrentDictionary<PrincipalId, Principal> Principals = new();
@@ -85,7 +85,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
   private readonly ConcurrentDictionary<HandleKey, CredentialId> HandleIndex = new();
   private readonly Lock WriteLock = new();
 
-  /// <inheritdoc />
   public Task AddPrincipalAsync(Principal principal, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(principal);
@@ -102,7 +101,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
   public Task<Principal?> GetPrincipalAsync(PrincipalId id, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
@@ -110,7 +108,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
     return Task.FromResult(stored?.Snapshot(stored.Version));
   }
 
-  /// <inheritdoc />
   public Task UpdatePrincipalAsync(Principal principal, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(principal);
@@ -134,7 +131,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
   public Task<IReadOnlyList<Principal>> ListPrincipalsAsync(CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
@@ -148,7 +144,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
     return Task.FromResult(list);
   }
 
-  /// <inheritdoc />
   public Task AddCredentialAsync(Credential credential, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(credential);
@@ -173,8 +168,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
         throw new InvalidOperationException($"Credential '{credential.Id}' already exists.");
       }
 
-      // First-credential birth rule: Provisional → Keyed (even if quarantined) — see Design region
-      // for why the Version bump is conditional on the tier actually changing.
       Principal candidate = storedPrincipal.Snapshot(EntityVersion.Next(storedPrincipal.Version));
       candidate.RecordCredentialAttached();
       if (candidate.TrustTier != storedPrincipal.TrustTier)
@@ -186,7 +179,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
   public Task<Credential?> GetCredentialAsync(CredentialId credentialId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
@@ -194,7 +186,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
     return Task.FromResult(stored?.Snapshot(stored.Version));
   }
 
-  /// <inheritdoc />
   public Task<Credential?> FindCredentialByHandleAsync(CredentialType type, byte[] handle, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(handle);
@@ -210,7 +201,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
     return Task.FromResult(stored?.Snapshot(stored.Version));
   }
 
-  /// <inheritdoc />
   public Task<IReadOnlyList<Credential>> ListCredentialsAsync(
     PrincipalId principalId,
     bool includeRevoked = false,
@@ -228,7 +218,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
     return Task.FromResult(list);
   }
 
-  /// <inheritdoc />
   public Task UpdateCredentialAsync(Credential credential, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(credential);
@@ -246,7 +235,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
         throw new ConcurrencyConflictException(typeof(Credential), credential.Id.ToString(), credential.Version, existing.Version);
       }
 
-      // Type and Handle are immutable — Update is for revoke (and similar) persistence by Id only (RFC D7).
       var existingKey = HandleKey.From(existing.Type, existing.Handle);
       var incomingKey = HandleKey.From(credential.Type, credential.Handle);
       if (!existingKey.Equals(incomingKey)
@@ -264,7 +252,6 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
   public Task MergePrincipalAsync(
     PrincipalId sourceId,
     PrincipalId targetId,

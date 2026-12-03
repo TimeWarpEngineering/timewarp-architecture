@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// SigNoz (task 417): Observability:SigNoz:Url is operator configuration (AppHost user secrets or
+// SigNoz: Observability:SigNoz:Url is operator configuration (AppHost user secrets or
 // Observability__SigNoz__Url), never a committed template value, because this file ships in every
 // generated app. An absolute https URL adds a run-mode external service named signoz. The dashboard
 // link text is "SigNoz" and the target is that URL. Unset or blank adds nothing. Any other value
@@ -12,16 +12,13 @@
 // never contain it. There is no HTTP health check: the resource is a link, and a probe would mark
 // it unhealthy when that host is unreachable from this machine. The link exports no telemetry.
 // Run-mode secondary OTLP export is SecondaryOtlpExport (secondary-otlp-export.cs).
+// AddExternalService already records the URL. A second WithUrl would add another link.
 #endregion
 
 namespace TimeWarp.Architecture.Aspire;
 
-/// <summary>The SigNoz external-service link on the Aspire dashboard (task 417).</summary>
 internal static class SigNozDashboardLink
 {
-  /// <summary>
-  /// Adds the link when the URL is set. Outside every template flag: every generated app can link it.
-  /// </summary>
   internal static void Add(IDistributedApplicationBuilder builder)
   {
     const string configurationKey = "Observability:SigNoz:Url";
@@ -48,7 +45,6 @@ internal static class SigNozDashboardLink
       return;
     }
 
-    // AddExternalService already records the URL. A second WithUrl would add another link.
     IResourceBuilder<ExternalServiceResource> signoz = builder.AddExternalService(resourceName, signozUri);
     ResourceUrlAnnotation dashboardLink = signoz.Resource.Annotations.OfType<ResourceUrlAnnotation>().Single();
     dashboardLink.DisplayText = displayText;

@@ -1,3 +1,7 @@
+#region Design
+// GeneratorTestHarness: Stub types compiled INTO the contract assembly. The real ApiEndpointAttribute is referenced from the attributes assembly. Note: the generator matches OpenApiTags by simple name "OpenApiTags", so the attribute type must be named exactly that (no "Attribute" suffix).
+#endregion
+
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using Microsoft.CodeAnalysis.CSharp;
@@ -6,23 +10,8 @@ using System;
 using System.IO;
 using System.Linq;
 
-/// <summary>
-/// <para>Shared harness for exercising the <see cref="FastEndpointSourceGenerator"/>.</para>
-/// <para>
-/// The generator scans <c>compilation.SourceModule.ReferencedAssemblySymbols</c> for types carrying
-/// <c>[ApiEndpoint]</c> (cross-assembly by design — see task 007: attributes live in contracts, the
-/// endpoint is generated in the server). So the contract MUST be compiled into a referenced assembly,
-/// not handed to the generator as source. The harness also supplies the stub types the generator now
-/// hard-requires in the compilation: <c>FastEndpoints.IEndpoint</c> and
-/// <c>TimeWarp.Foundation.Features.BaseFastEndpoint`2</c>, plus FQN-matched
-/// <c>TimeWarp.Foundation.Features.ApiRouteAttribute</c> / <c>HttpVerb</c> / <c>OpenApiTags</c>.
-/// </para>
-/// </summary>
 internal static class GeneratorTestHarness
 {
-  // Stub types compiled INTO the contract assembly. The real ApiEndpointAttribute is referenced from
-  // the attributes assembly. Note: the generator matches OpenApiTags by simple name "OpenApiTags",
-  // so the attribute type must be named exactly that (no "Attribute" suffix).
   public const string SupportStubs = """
     global using TimeWarp.Foundation.Features;
 
@@ -57,9 +46,6 @@ internal static class GeneratorTestHarness
     }
     """;
 
-  // FastEndpoints types belong on the HOST compilation only. Putting them in every contract
-  // assembly makes GetTypeByMetadataName return null (duplicate metadata names → SG002) as
-  // soon as two contracts are referenced.
   public const string HostSupportStubs = """
     namespace TimeWarp.Foundation.Features
     {
@@ -79,34 +65,15 @@ internal static class GeneratorTestHarness
       .Append(MetadataReference.CreateFromFile(typeof(ApiEndpointAttribute).Assembly.Location))
       .ToArray();
 
-  /// <summary>
-  /// Compiles the given contract source (plus the shared stubs) into a referenceable assembly,
-  /// carrying XML documentation so the generator can read summary/remarks cross-assembly.
-  /// Runs <see cref="FastEndpointSourceGenerator"/> so <c>[assembly: ApiEndpointsEmbedded]</c>
-  /// is stamped when the source declares <c>[ApiEndpoint]</c>.
-  /// </summary>
   public static MetadataReference CompileContractAssembly(string contractSource)
     => CompileContractAssembly(contractSource, "Test.Contracts");
 
-  /// <summary>
-  /// Compiles a contract assembly under an explicit name — host generators filter referenced
-  /// assemblies by AssemblyName (ApiEndpointContractAssemblies / IngressWebContractAssemblies).
-  /// </summary>
   public static MetadataReference CompileContractAssembly(string contractSource, string assemblyName)
     => CompileContractAssembly(contractSource, assemblyName, stampMarker: true);
 
-  /// <summary>
-  /// Compiles a contract assembly. Pass <paramref name="stampMarker"/> false to omit
-  /// <c>[assembly: ApiEndpointsEmbedded]</c> (unmarked-ref tests).
-  /// </summary>
   public static MetadataReference CompileContractAssembly(string contractSource, string assemblyName, bool stampMarker)
     => CompileContractAssembly(contractSource, assemblyName, stampMarker, attachDocumentation: true).Reference;
 
-  /// <summary>
-  /// Compiles a contract assembly and returns its documentation XML separately.
-  /// Pass <paramref name="attachDocumentation"/> false to imitate csc, which does not attach a
-  /// documentation provider to metadata references.
-  /// </summary>
   public static (MetadataReference Reference, string DocumentationXml) CompileContractAssembly(
     string contractSource,
     string assemblyName,
@@ -155,18 +122,9 @@ internal static class GeneratorTestHarness
     return (reference, documentationXml);
   }
 
-  /// <summary>
-  /// Runs the FastEndpoint generator against a compilation that references the contract assembly.
-  /// When enabled, <c>ApiEndpointContractAssemblies</c> defaults to <c>Test.Contracts</c>.
-  /// </summary>
   public static GeneratorDriverRunResult Run(MetadataReference contractReference, bool enabled)
     => Run([contractReference], enabled, enabled ? "Test.Contracts" : null);
 
-  /// <summary>
-  /// Runs the FastEndpoint generator against a host compilation that references the supplied
-  /// contract assemblies. <paramref name="contractAssemblies"/> is the
-  /// <c>ApiEndpointContractAssemblies</c> allow-list (null/empty when enabled reports TWE008).
-  /// </summary>
   public static GeneratorDriverRunResult Run(
     IEnumerable<MetadataReference> contractReferences,
     bool enabled,
@@ -205,12 +163,6 @@ internal static class GeneratorTestHarness
     return driver.RunGenerators(compilation).GetRunResult();
   }
 
-  /// <summary>
-  /// Runs the <see cref="IngressRoutePrefixGenerator"/> against a host compilation that references
-  /// the supplied contract assemblies, with the given build properties (short keys — the
-  /// "build_property." prefix is added here). The generator scans referenced assemblies for hosted
-  /// [ApiRoute] templates, so the contracts must be metadata references, not source.
-  /// </summary>
   public static GeneratorDriverRunResult RunIngress(
     IEnumerable<MetadataReference> contractReferences,
     IReadOnlyDictionary<string, string> buildProperties)

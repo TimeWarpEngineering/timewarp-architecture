@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof of the Ask panel's empty-state design (task 349): header, greeting, starter
+// Browser proof of the Ask panel's empty-state design: header, greeting, starter
 // cards, the privacy notice, and the composer, docked at 1280 and full-viewport at 800.
 #endregion
 
@@ -39,7 +39,6 @@ internal class AskPanelDesign_Given_Wasm
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
-      // The host locale can be en-us@posix, which .NET WASM rejects and never renders the shell.
       Locale = "en-US",
       ExtraHTTPHeaders = new Dictionary<string, string>
       {
@@ -55,7 +54,6 @@ internal class AskPanelDesign_Given_Wasm
     ILocator button = page.Locator("[data-qa=AskAiButton]");
     await button.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
 
-    // The button is interactive after the shell's first WebAssembly render. Retry until Ask opens.
     ILocator input = page.Locator(".twe-agent-ask .sc-ai-input__textarea");
     bool opened = false;
     for (int attempt = 0; attempt < 15 && !opened; attempt++)

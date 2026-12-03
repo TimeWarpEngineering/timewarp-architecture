@@ -1,6 +1,9 @@
+#region Design
+// PushContext returns this. The verifier interface requires the method, and the context string is unused.
+#endregion
+
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-// IVerifier adapter for Microsoft.CodeAnalysis.Testing under Jaribu (not a Fixie type).
 internal class RoslynTestVerifier : IVerifier
 {
   public void Empty<T>(string collectionName, IEnumerable<T> collection)
@@ -71,9 +74,8 @@ internal class RoslynTestVerifier : IVerifier
     }
   }
 
-  public IVerifier PushContext(string context) => this; // No operation. Context information is not used.
+  public IVerifier PushContext(string context) => this;
 
-  // ReSharper disable once UnusedMember.Global
   [SuppressMessage("Performance", "CA1822:Mark members as static")]
   public Task Verify(string actual, string expected, string? message = null, string? path = null, int? line = null, int? column = null)
   {

@@ -15,15 +15,8 @@
 
 namespace TimeWarp.Identity;
 
-/// <summary>
-/// Decides whether a URI host is a loopback host, where browsers allow plain http as a secure context.
-/// </summary>
 public static class LoopbackHost
 {
-  /// <summary>
-  /// True for <c>localhost</c> (any case), <c>127.0.0.1</c>, and <c>[::1]</c> (as <see cref="Uri.Host"/> returns it).
-  /// </summary>
-  /// <param name="host">The host component of an origin, for example <see cref="Uri.Host"/>.</param>
   public static bool IsLoopback(string? host) =>
     string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
     || string.Equals(host, "127.0.0.1", StringComparison.Ordinal)

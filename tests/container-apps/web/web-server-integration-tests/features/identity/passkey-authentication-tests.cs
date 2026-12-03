@@ -7,8 +7,8 @@
 #region Design
 // Same GetResponse-not-Send rationale as Passkey_Registration_Tests.cs — CompletePasskeyAuthentication
 // also issues a cookie via CookieBrowserSessionService, which requires a real HttpContext.
-// Same per-class fixture-sharing caveat as Passkey_Registration_Tests.cs's Design region (round-1
-// finding M6) also applies here: WebTestServerApplication/HttpClient/cookie-jar are shared across
+// Same per-class fixture-sharing caveat as Passkey_Registration_Tests.cs's Design region
+// also applies here: WebTestServerApplication/HttpClient/cookie-jar are shared across
 // every test method in this class, so the happy-path test below isolates its own session cookie
 // (GetCurrentSessionWithCookie) rather than relying on the shared client's ambient state.
 #endregion
@@ -74,8 +74,6 @@ internal class Returns_
     authenticateResponse.ShouldNotBeNull();
     authenticateResponse.PrincipalId.ShouldBe(registeredPrincipalId);
 
-    // Isolated cookie (see class Design region): proves THIS response's Set-Cookie actually
-    // authenticates, independent of the shared HttpClient's ambient cookie jar.
     GetCurrentSession.Response sessionResponse = await GetCurrentSessionWithCookie(setCookieValues!);
 
     sessionResponse.IsAuthenticated.ShouldBeTrue();
@@ -84,7 +82,6 @@ internal class Returns_
 
   public static async Task Stamps_Credential_LastUsedAt_Given_Valid_Authentication()
   {
-    // Task 248-002: a passkey sign-in is per-ceremony, so every successful assertion writes LastUsedAt.
     IntegrationSoftwareAuthenticator authenticator = new();
     PrincipalId principalId = await RegisterPasskey(authenticator);
     IPrincipalStore store = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
@@ -105,7 +102,6 @@ internal class Returns_
 
   public static async Task BadRequest_Given_Unknown_Credential()
   {
-    // Never registered — FindCredentialByHandleAsync must return null.
     IntegrationSoftwareAuthenticator authenticator = new();
     CompletePasskeyAuthentication.Command authenticateCommand = await BuildValidAuthenticateCommand(authenticator);
 
@@ -154,7 +150,6 @@ internal class Returns_
 
   public static async Task ValidationError_Given_Oversized_CredentialId()
   {
-    // Round-1 finding M4: CredentialId is now capped at 2KB on this command too.
     var command = new CompletePasskeyAuthentication.Command
     {
       CredentialId = new string('A', (2 * 1024) + 1),
@@ -169,7 +164,6 @@ internal class Returns_
 
   public static async Task Forbidden_Given_Quarantined_Principal()
   {
-    // G3 (104-006): crypto must succeed, then quarantine is the distinct 403 signal — not 400.
     IntegrationSoftwareAuthenticator authenticator = new();
     PrincipalId principalId = await RegisterPasskey(authenticator);
     await QuarantinePrincipal(principalId);
@@ -228,7 +222,6 @@ internal class Returns_
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
     string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    // Assertions carry no attested credential data — that block is registration-only.
     byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.get", challenge, origin);
     byte[] signature = authenticator.Sign(authenticatorData, clientDataJson);
@@ -249,8 +242,6 @@ internal class Returns_
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 
-  // Isolated-cookie GetCurrentSession call (see class Design region, round-1 finding M6) — see
-  // Passkey_Registration_Tests.cs's identical helper for the full rationale.
   private static async Task<GetCurrentSession.Response> GetCurrentSessionWithCookie(IEnumerable<string> setCookieValues)
   {
     string? sessionCookie = setCookieValues.FirstOrDefault

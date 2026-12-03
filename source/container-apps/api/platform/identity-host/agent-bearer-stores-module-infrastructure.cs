@@ -12,6 +12,7 @@
 // Dual-host / multi-instance production needs a shared store behind the same ports — the
 // authentication handler shape does not change. Integration tests seed principal + Issue
 // on this host. String enums go through ContractSerializationDefaults on both hosts.
+// ConfigureServices: Last-used stamps for bearer validation — same singleton shape as web.
 #endregion
 
 namespace TimeWarp.Architecture.Infrastructure;
@@ -27,7 +28,6 @@ public class AgentBearerStoresModule : IModule
   {
     serviceCollection.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
     serviceCollection.AddSingleton<IAgentTokenStore, InMemoryAgentTokenStore>();
-    // Last-used stamps for bearer validation (task 248-002) — same singleton shape as web.
     serviceCollection.AddSingleton<CredentialUsageRecorder>();
   }
 }

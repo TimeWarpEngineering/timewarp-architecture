@@ -1,5 +1,5 @@
 #region Purpose
-// AppHost model inspection (task 536-001): run mode forwards a secondary OTLP collector onto the
+// AppHost model inspection: run mode forwards a secondary OTLP collector onto the
 // declared project resources, and publish mode does not.
 #endregion
 

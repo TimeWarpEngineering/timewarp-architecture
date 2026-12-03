@@ -1,6 +1,6 @@
 #region Purpose
 // Host-free coverage for the last-used stamp on every Entra sign-in / link and the sync-hit account
-// hint refresh (tasks 250, 252).
+// hint refresh.
 #endregion
 
 #region Design
@@ -32,7 +32,6 @@ internal class LastUsed_Given_
     await principalStore.AddPrincipalAsync(owner);
     Guid objectId = Guid.NewGuid();
     byte[] handle = EntraAccountHandle.Encode(TrustedTenantId, objectId);
-    // A link made before task 250: provider label, no hint.
     await principalStore.AddCredentialAsync(
       Credential.Create(
         owner.Id,
@@ -56,7 +55,6 @@ internal class LastUsed_Given_
     refreshed!.AccountHint.ShouldBe("steve@contoso.com", "sign-in backfills a pre-250 link");
     long versionAfterRefresh = refreshed.Version;
 
-    // Same value again: the hint is unchanged; the only write is the last-used stamp.
     clock.Advance(TimeSpan.FromMinutes(1));
     (await processor.ProcessAsync(
       new EntraIdTokenClaims(TrustedTenantId, objectId, issuer, "Steven Cramer", "steve@contoso.com"),
@@ -66,7 +64,6 @@ internal class LastUsed_Given_
     (await principalStore.FindCredentialByHandleAsync(CredentialType.EntraAccount, handle))!
       .Version.ShouldBe(versionAfterRefresh + 1, "an unchanged hint adds no write beyond the stamp");
 
-    // Token without preferred_username: the stored hint is kept.
     clock.Advance(TimeSpan.FromMinutes(1));
     (await processor.ProcessAsync(
       new EntraIdTokenClaims(TrustedTenantId, objectId, issuer, "Steven Cramer"),
@@ -76,7 +73,6 @@ internal class LastUsed_Given_
     (await principalStore.FindCredentialByHandleAsync(CredentialType.EntraAccount, handle))!
       .AccountHint.ShouldBe("steve@contoso.com");
 
-    // UPN rename upstream: the next sign-in follows it.
     clock.Advance(TimeSpan.FromMinutes(1));
     (await processor.ProcessAsync(
       new EntraIdTokenClaims(TrustedTenantId, objectId, issuer, "Steven Cramer", "steven@contoso.com"),

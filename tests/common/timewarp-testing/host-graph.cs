@@ -5,10 +5,10 @@ namespace TimeWarp.Architecture.Testing;
 #endregion
 
 #region Design
-// Epic 145 / task 143 §6 C-create: no process-static sharing. HostGraphFactory always returns a
+// No process-static sharing. HostGraphFactory always returns a
 // fresh graph; the Jaribu class that called SetupOnce must DisposeAsync in CleanUpOnce.
 // Dispose order is Yarp → Web → Api so dependents shut down before dependencies.
-// Per-family conditional-compilation guards (task 145-002 R2-1 fix follow-up, template-smoke SmokeNoApi regression):
+// Per-family conditional-compilation guards:
 // this file ships unconditionally (it is not template-excluded like the Test*ServerApplication
 // files, since SOME combination of Api/Web/Yarp is always present), so each property/dispose
 // branch that names a family-specific type must be guarded — Test*ServerApplication.cs files are
@@ -18,9 +18,6 @@ namespace TimeWarp.Architecture.Testing;
 // unconditionally).
 #endregion
 
-/// <summary>
-/// Per-class-owned set of in-proc test hosts (fixed ports). Dispose after the class finishes.
-/// </summary>
 public sealed class HostGraph : IAsyncDisposable
 {
 #if(api)
@@ -35,7 +32,6 @@ public sealed class HostGraph : IAsyncDisposable
 
   public async ValueTask DisposeAsync()
   {
-    // Reverse of HostGraphFactory boot order (Yarp last to start → first to stop).
 #if(yarp)
     if (Yarp is not null)
       await Yarp.DisposeAsync().ConfigureAwait(false);

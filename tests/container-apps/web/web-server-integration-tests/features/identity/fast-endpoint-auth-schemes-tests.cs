@@ -3,20 +3,20 @@
 #endregion
 
 #region Design
-// Task 161: isolates FastEndpoints Policies() vs AuthSchemes() against ASP.NET Core
+// Isolates FastEndpoints Policies() vs AuthSchemes() against ASP.NET Core
 // PolicyEvaluator.AuthenticateAsync. A full web-server HostGraph cannot strip AuthenticationSchemes
 // off product contracts, so this boots a TestServer with four probe endpoints and two schemes:
 // default "cookies" (unused by the probe-header requests) and named "probe" (succeeds on X-Probe).
-// Proven (task 161):
+// Proven:
 // A. Policies-only + named policy AddAuthenticationSchemes("probe") — probe handler runs
-//    (Combine copies policy schemes; api-server GetAgentBearerIdentity lives this way).
+// (Combine copies policy schemes; api-server GetAgentBearerIdentity lives this way).
 // B. Policies-only + named policy with no schemes — probe does not run, 401 (post-182
-//    PermissionIds registration; PolicyEvaluator no-ops; only UseAuthentication's default
-//    scheme ran).
+// PermissionIds registration; PolicyEvaluator no-ops; only UseAuthentication's default
+// scheme ran).
 // C. AuthSchemes("probe") + Policies(...) against a no-scheme policy — probe runs (current
-//    web [EndpointAuthorize(AuthenticationSchemes)] emission).
+// web [EndpointAuthorize(AuthenticationSchemes)] emission).
 // ProbeAuthenticationHandler increments a counter at the top of HandleAuthenticateAsync (same
-// rigor as task 158's throw-in-handler instrumentation, durable). Authenticated probes return
+// rigor as throw-in-handler instrumentation, durable). Authenticated probes return
 // 204 NoContent (FE empty-response default) — tests assert IsSuccessStatusCode, not 200.
 #endregion
 

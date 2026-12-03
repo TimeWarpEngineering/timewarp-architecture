@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 543. The suite project is not a standalone Jaribu runfile. Dirty means the password
+// The suite project is not a standalone Jaribu runfile. Dirty means the password
 // field is non-empty. Clearing it, or a successful save that clears it, reports clean.
 // Disposal goes through the renderer, which calls DisposeAsync and not Dispose. That path
 // clears the key and releases the store subscription. UnsavedChangesState, the key-status

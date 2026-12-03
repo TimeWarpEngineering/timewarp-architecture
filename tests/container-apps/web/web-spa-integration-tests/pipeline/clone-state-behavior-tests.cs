@@ -1,11 +1,12 @@
 #region Purpose
 // StateTransactionBehavior clone-on-dispatch and rollback-on-exception via SPA mediator pipeline.
-// Migrated from dead SpaTestApplication<Yarp> to AspireSpaTestApplication (task 145-006).
+// Migrated from dead SpaTestApplication<Yarp> to AspireSpaTestApplication.
 #endregion
 
 #region Design
 // Guid/Count assertions re-fetch state after Send (instance may be replaced on dispatch).
 // Rollback keeps Guid equal to the pre-action snapshot when the exception path restores state.
+// CleanUpOnce: Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
 #endregion
 
 namespace CloneStateBehavior;
@@ -29,7 +30,6 @@ internal class Should
 
   public static Task CleanUpOnce()
   {
-    // Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
     Session = null;
     Spa = null;
     return Task.CompletedTask;
@@ -60,10 +60,8 @@ internal class Should
 
     await scope.Send(action);
 
-    // State was rolled back and thus Guid didn't change.
     scope.Store.GetState<CounterState>().Guid.ShouldBe(preActionGuid);
 
-    // ExceptionNotificationHandler records a message bar with no FluentUI provider in the tree.
     TimeWarp.Architecture.Features.NotificationState toast =
       scope.Store.GetState<TimeWarp.Architecture.Features.NotificationState>();
     toast.Messages.Count.ShouldBe(1);

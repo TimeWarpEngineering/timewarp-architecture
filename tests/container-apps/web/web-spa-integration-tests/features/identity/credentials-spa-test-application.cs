@@ -13,6 +13,7 @@
 // TimeWarp.State.Plus is included so [TrackAction] can resolve ActionTrackingState (same as
 // AspireSpaTestApplication). Scripted is a singleton so SpaTestScope sees the same instance
 // the handlers resolve.
+// CredentialsSpaTestApplication: Fully qualified: TimeWarp.Architecture.Services is a global using only when the api template flag is on; IWebServerApiService is the BFF client and exists without api.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Identity;
@@ -51,12 +52,8 @@ internal sealed class CredentialsSpaTestApplication : ISpaTestApplication, IDisp
     );
     services.AddTimeWarpStateBlazor();
 
-    // Plus notification handlers (LoadPersistentState) are linked into the generated
-    // mediator and require IPersistenceService when the pipeline resolves them.
     services.AddTimeWarpStatePersistence();
 
-    // Fully qualified: TimeWarp.Architecture.Services is a global using only when the api
-    // template flag is on; IWebServerApiService is the BFF client and exists without api.
     services.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(Scripted);
     services.AddScoped<AuthenticationStateProvider>(_ => new SignedInAuthenticationStateProvider());
 
@@ -74,7 +71,6 @@ internal sealed class CredentialsSpaTestApplication : ISpaTestApplication, IDisp
     }
   }
 
-  /// <summary>Always-authenticated principal with a Guid "sub" so ApiHandler does not drop actions.</summary>
   private sealed class SignedInAuthenticationStateProvider : AuthenticationStateProvider
   {
     private static readonly Guid UserId = Guid.NewGuid();
@@ -87,21 +83,10 @@ internal sealed class CredentialsSpaTestApplication : ISpaTestApplication, IDisp
   }
 }
 
-/// <summary>
-/// Scripted BFF client: GetCredentials answers with the current <see cref="Credentials"/> list and
-/// the availability flags the real server rule sets for it (task 282: Identity's
-/// <c>CredentialRules</c> over the active rows and <see cref="Microsoft365Offered"/>, so this script
-/// cannot drift from the server), unless <see cref="CanRevokeOverride"/> replaces the per-row
-/// CanRevoke answer — that lets a test make the server's flags contradict anything the client could
-/// count. RevokeCredential marks the named row revoked (IsActive=false) and RenameCredential sets its
-/// nickname, so the next GetCredentials reflects them — the same sequence the real server produces
-/// for an action → Fetch.
-/// </summary>
 internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Services.IWebServerApiService
 {
   public List<CredentialSummary> Credentials { get; } = [];
   public List<IApiRequest> Requests { get; } = [];
-  /// <summary>Replaces the server rule's CanRevoke answer for every active row when set.</summary>
   public bool? CanRevokeOverride { get; set; }
   public bool Microsoft365Offered { get; set; }
 
@@ -113,7 +98,6 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
     Microsoft365Offered = false;
   }
 
-  /// <summary>The GetCredentials response the scripted server makes for the current credentials.</summary>
   public Response List(bool includeRevoked)
   {
     CredentialSummary[] active = [.. Credentials.Where(static credential => credential.IsActive)];

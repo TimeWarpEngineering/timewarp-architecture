@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 513 review M1, skill tw-brand: a generated app rebrands through BrandOptions and image
+// Review M1, skill tw-brand: a generated app rebrands through BrandOptions and image
 // files only. Copy in a .razor file is neither, and sourceName does not rewrite a company name,
 // so "TimeWarp Enterprises" in markup survives every rebrand. Template-smoke scans wwwroot and
 // App.razor but not the other .razor files; this scans every .razor file of every web project.

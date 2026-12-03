@@ -21,10 +21,25 @@
 // already handles runtime binding; without the flag document generation throws).
 // The Program class stays public because timewarp-testing names Api.Server.Program
 // (WebApplicationHost<TProgram>). CA1515 is opted out on this file for that caller.
-// Agent bearer (task 104-030): named agent-token scheme + scope policies (parity with web-server),
+// Agent bearer: named agent-token scheme + scope policies (parity with web-server),
 // AgentBearerStoresModule for IAgentTokenStore/IPrincipalStore, pipeline
 // UseAuthentication → UseAuthorization → UseFastEndpoints. Ceremonies stay on web-server;
 // see Design region on agent-bearer-stores-module-infrastructure.cs.
+// ConfigureServices: AddValidatorsFromAssemblyContaining will register all public Validators as
+// scoped but will NOT register internals. This feature is utilized.
+// ConfigureServices: This will run all AbstractValidators in the FastEndpoints pipeline.
+// ConfigureServices: Endpoints come only from these assemblies. Auto-discovery would also scan
+// every loaded assembly, so an in-process test host picks up test stub endpoints → duplicate
+// routes.
+// ConfigureServices: Contact and license from repository metadata; root tags are declared without
+// descriptions.
+// ConfigureMiddleware: Auth before FastEndpoints so [EndpointAuthorize] policies see an
+// authenticated principal (same order as web-server: UseAuthentication → UseAuthorization →
+// UseFastEndpoints).
+// ConfigureMiddleware: Empty request DTOs (propertyless Query/Command + EmptyRequestBinder) are
+// first-class; FE.OpenApi otherwise throws when generating /openapi/*.json for those endpoints.
+// ConfigureSettings: Placeholder signature: settings wiring lands here when api-server gains
+// options binding.
 #endregion
 
 namespace TimeWarp.Architecture.Api.Server;
@@ -98,16 +113,12 @@ public class Program : IAspNetProgram
           .RequireClaim(AgentTokenDefaults.ScopeClaimType, AgentScopes.DemoInvoke)
       );
 
-    // AddValidatorsFromAssemblyContaining will register all public Validators as scoped but
-    // will NOT register internals. This feature is utilized.
     serviceCollection.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Api.Server.IAssemblyMarker>();
     serviceCollection.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Api.Contracts.IAssemblyMarker>();
 
     serviceCollection.AddFastEndpoints(options =>
     {
-      options.IncludeAbstractValidators = false; //This will run all AbstractValidators in the FastEndpoints pipeline.
-      // Endpoints come only from these assemblies. Auto-discovery would also scan every loaded
-      // assembly, so an in-process test host picks up test stub endpoints → duplicate routes.
+      options.IncludeAbstractValidators = false;
       options.DisableAutoDiscovery = true;
       options.Assemblies = new[]
       {
@@ -122,7 +133,6 @@ public class Program : IAspNetProgram
       ApiVersion,
       ApiTitle,
       AgentBearerPolicies.OpenApiBearer(),
-      // Contact and license from repository metadata; root tags are declared without descriptions.
       documentInfo: OpenApiDocumentInfo.FromAssembly(typeof(Program).Assembly, tagDescriptions: null)
     );
     serviceCollection.AddGeneratedMediator();
@@ -132,16 +142,12 @@ public class Program : IAspNetProgram
   {
     CommonServerModule.ConfigureMiddleware(webApplication);
 
-    // Auth before FastEndpoints so [EndpointAuthorize] policies see an authenticated principal
-    // (same order as web-server: UseAuthentication → UseAuthorization → UseFastEndpoints).
     webApplication.UseAuthentication();
     webApplication.UseAuthorization();
 
     webApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
-      // Empty request DTOs (propertyless Query/Command + EmptyRequestBinder) are first-class;
-      // FE.OpenApi otherwise throws when generating /openapi/*.json for those endpoints.
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
 
@@ -159,7 +165,6 @@ public class Program : IAspNetProgram
 
   private static void ConfigureSettings(IServiceCollection serviceCollection, IConfiguration configuration)
   {
-    // Placeholder signature: settings wiring lands here when api-server gains options binding.
     _ = serviceCollection;
     _ = configuration;
   }

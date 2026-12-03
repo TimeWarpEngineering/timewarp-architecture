@@ -1,6 +1,10 @@
 #region Purpose
-// Shared IPrincipalStore contract case group Principals (task 104-032 dual-fixture); inherited by the
+// Shared IPrincipalStore contract case group Principals; inherited by the
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
+#endregion
+
+#region Design
+// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
 #endregion
 
 namespace PrincipalStoreContract_;
@@ -11,7 +15,6 @@ public abstract class Principals
 {
   protected abstract IPrincipalStoreFactory Factory { get; }
 
-  /// <summary>Soft-skip hook for hosts without Postgres (CI must throw inside instead).</summary>
   protected virtual bool ShouldSkip() => false;
 
   public async Task Add_and_get_round_trips()

@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 111: contract Policy strings cannot reference server-layer constants (wrong dependency
+// contract Policy strings cannot reference server-layer constants (wrong dependency
 // direction), so without this check they agree only by comment. Fail-closed 401/403 catches
 // drift at runtime; this analyzer catches it at the server build.
 // Mechanism is an agreement check, not generation: web already has PermissionIds as the product
@@ -26,11 +26,9 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 
-/// <summary>Roslyn analyzer for TWA0024: a hosted [EndpointAuthorize] Policy must be registered by this server.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0024.</summary>
   public const string DiagnosticId = "TWA0024";
 
   private const string Category = "Design";
@@ -51,11 +49,9 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
       customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(UnregisteredPolicy);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0024.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

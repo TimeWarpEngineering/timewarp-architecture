@@ -1,6 +1,10 @@
 #region Purpose
-// Multi-route (task 096): [Page("/primary", "/alias", …)] emits one [Route] per path; the primary
+// Multi-route: [Page("/primary", "/alias", …)] emits one [Route] per path; the primary
 // owns GetPageUrl/registry/TWE009; duplicates are TWE010, conflicting declarations TWE011.
+#endregion
+
+#region Design
+// Should_Report_TWE010_For_Hand_Written_Route_Repeating_Page_Route_But_Allow_Distinct_Alias: Pre-096 workaround (hand-written distinct alias) still generates.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -32,10 +36,8 @@ internal class PageSourceGenerator_MultiRoute_Tests
     generated.ShouldContain("[Route(\"/clients\")]\n  [Route(\"/clients/revenue\")]\n  [Route(\"/clients/me-close\")]\n  partial class ClientsPage");
     generated.ShouldContain("partial class ClientsPage : INavigableComponent, IStaticRoute, INavigationDestination");
     generated.ShouldContain("public static string GetPageUrl() => global::System.FormattableString.Invariant($\"/clients\");");
-    // Policy is emitted once per page, not per route.
     generated.Split("public static string Policy").Length.ShouldBe(2);
     generated.ShouldContain("public static string Policy { get; } = Policies.ClientsRead;");
-    // Only the primary route is a registry row. Aliases stay on that row's init-only list.
     string registry = RegistryOf(generated);
     generated.ShouldContain("RouteTemplates { get; init; }");
     generated.ShouldNotContain("RouteTemplates { get; set; }");
@@ -76,7 +78,6 @@ internal class PageSourceGenerator_MultiRoute_Tests
     generated.ShouldContain("[Route(\"/clients/{ClientId}\")]\n  [Route(\"/clients/{ClientId}/revenue\")]\n  partial class ClientDetailPage : INavigableComponent\n");
     generated.ShouldContain("public static string GetPageUrl(string ClientId) => global::System.FormattableString.Invariant($\"/clients/{ClientId}\");");
     generated.Split("[Parameter] public string ClientId").Length.ShouldBe(2);
-    // Untyped alias token inherits the primary's Guid constraint.
     generated.ShouldContain("[Route(\"/orders/{OrderId:guid}\")]\n  [Route(\"/orders/{OrderId:guid}/lines\")]");
     generated.ShouldContain("public static string GetPageUrl(Guid OrderId)");
     return Task.CompletedTask;
@@ -91,7 +92,6 @@ internal class PageSourceGenerator_MultiRoute_Tests
       """);
 
     diagnostics.ShouldBeEmpty();
-    // The parameterized alias is still emitted, and its token still binds.
     generated.ShouldContain("[Route(\"/clients/{ClientId}/revenue\")]");
     generated.ShouldContain("[Parameter] public string ClientId { get; set; }");
     generated.ShouldContain("partial class ClientsPage : INavigableComponent, IStaticRoute, INavigationDestination");
@@ -132,7 +132,6 @@ internal class PageSourceGenerator_MultiRoute_Tests
       .. diagnostics.Where(d => d.Id == "TWE010")
         .Select(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture)),
     ];
-    // Exactly one report per offending page, naming the offending route text.
     messages.Length.ShouldBe(3);
     messages.Count(m => m.Contains("CaseDuplicatePage", StringComparison.Ordinal) && m.Contains("'/Clients'", StringComparison.Ordinal)).ShouldBe(1);
     messages.Count(m => m.Contains("TokenDuplicatePage", StringComparison.Ordinal) && m.Contains("'/clients/{Id}'", StringComparison.Ordinal)).ShouldBe(1);
@@ -158,7 +157,6 @@ internal class PageSourceGenerator_MultiRoute_Tests
 
     diagnostics.ShouldContain(d => d.Id == "TWE010" && d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("RepeatPage"));
     generated.ShouldNotContain("partial class RepeatPage");
-    // Pre-096 workaround (hand-written distinct alias) still generates.
     diagnostics.ShouldNotContain(d => d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("LegacyWorkaroundPage"));
     generated.ShouldContain("partial class LegacyWorkaroundPage : INavigableComponent, IStaticRoute");
     return Task.CompletedTask;

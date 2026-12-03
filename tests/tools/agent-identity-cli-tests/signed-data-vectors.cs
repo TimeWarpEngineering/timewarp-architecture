@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace AgentSigning_;
 
 internal class BuildSignedData_And_Sign
@@ -87,7 +86,6 @@ internal class BuildSignedData_And_Sign
     keyId.SequenceEqual(generated.KeyId).ShouldBeTrue();
     keyId.SequenceEqual(SHA256.HashData(generated.SpkiPublicKey)).ShouldBeTrue();
 
-    // Wire encoding is base64url (not standard base64).
     string b64url = AgentSigning.ToBase64Url(generated.KeyId);
     b64url.ShouldNotContain("+");
     b64url.ShouldNotContain("/");

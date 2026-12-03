@@ -22,11 +22,9 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Roslyn analyzer for TWA0028: Enumeration members must be declared as public static readonly fields.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class EnumerationMemberShapeAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0028.</summary>
   public const string DiagnosticId = "TWA0028";
 
   private const string Category = "Design";
@@ -45,10 +43,8 @@ public class EnumerationMemberShapeAnalyzer : DiagnosticAnalyzer
       description: "Enumeration.GetAll discovers members by reflecting over public static fields declared on the subclass. A static property or non-public field silently vanishes from lookups; a non-readonly field can be reassigned after the member cache captured it."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
-  /// <summary>Registers the named-type action that reports TWA0028.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -81,7 +77,6 @@ public class EnumerationMemberShapeAnalyzer : DiagnosticAnalyzer
     }
   }
 
-  // Null when the field already has the required shape.
   private static string? DescribeFieldShape(IFieldSymbol field)
   {
     bool isPublic = field.DeclaredAccessibility == Accessibility.Public;

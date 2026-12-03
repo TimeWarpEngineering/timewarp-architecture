@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 466: issuance accepts only identity:read until an admin approves more. Existing
+// Issuance accepts only identity:read until an admin approves more. Existing
 // agent-token tests name feedback, credential, and demo scopes, so they grant those on the
 // principal through this helper before they ask. identity:read is always approved and is
 // not stored. The helper merges with grants already stored so a second call does not drop
@@ -15,7 +15,6 @@ namespace TimeWarp.Architecture.Testing;
 using TimeWarp.Architecture.Authorization;
 using TimeWarp.Identity;
 
-/// <summary>Grants agent scopes on a principal for tests that issue a token.</summary>
 public static class AgentScopeApprovals
 {
   public static async Task ApproveAsync(

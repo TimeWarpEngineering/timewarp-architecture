@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 520. Migrate an empty database to the migration before AddFeedbackLastActivity (the
+// Migrate an empty database to the migration before AddFeedbackLastActivity (the
 // migrator creates the database), insert two items with raw SQL in that older shape, then
 // migrate to the latest. The current model maps every later column, so rows are read only after
 // the whole chain has run. A row with a thread takes its last entry's At; a row without one takes

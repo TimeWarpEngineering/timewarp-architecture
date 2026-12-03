@@ -9,7 +9,7 @@
 
 #region Design
 // Attributes are public in TimeWarp.Foundation.Features so ForAttributeWithMetadataName can key a
-// metadata name that does not vary with the generated app's RootNamespace (task 115 sourceName
+// metadata name that does not vary with the generated app's RootNamespace sourceName
 // rewrite leaves TimeWarp.Foundation.* intact) and a foreign ApiRouteAttribute cannot collide.
 // Discovery is one ForAttributeWithMetadataName per metadata name; the predicate requires a partial
 // class (records/structs are skipped). The pipeline is collected and merged into an
@@ -17,15 +17,15 @@
 // and one `{fqn}.g.cs` per type avoids AllowMultiple hint-name collisions. Extra same-kind
 // attributes on one type are ignored after the first successful ContractPart (first-wins) so that merged
 // file stays compilable; multi-route member APIs are out of scope.
-// Static templates emit `GetRoute() => RouteTemplate` (no interpolation). Parameterized templates
-// emit `GetRoute(...)` plus a parameterless `GetRoute()` that forwards to it so the format string
+// Static templates emit `GetRoute => RouteTemplate` (no interpolation). Parameterized templates
+// emit `GetRoute(...)` plus a parameterless `GetRoute` that forwards to it so the format string
 // is not duplicated. Generated member types use `global::System.Guid` / `global::System.DateTime`.
-// Task 458-008 removed `[AuthApiRequest]` (it emitted a `UserId` no hosted handler read) and
+// removed `[AuthApiRequest]` (it emitted a `UserId` no hosted handler read) and
 // `[OpenDataQueryParameters]` (it emitted paging members the only list handler ignored). Both
 // published query parameters on a handler's behalf; every query member is now declared by hand on
 // the contract, beside the handler that reads it.
 // Route tokens are `{Name}` or `{Name:constraint}`. The colon is the only delimiter that starts a
-// type/constraint token (task 053-003). An optional colon (`:?`) plus a required second `\w+` stole
+// type/constraint token. An optional colon (`:?`) plus a required second `\w+` stole
 // the last letter of identifiers that look like types (`{Date}` → Dat + e, `{LocationId}` → LocationI + d).
 // Recognized constraint tokens and the C# type they emit:
 //   guid → global::System.Guid; datetime → global::System.DateTime (GetRoute formats yyyy-MM-dd);
@@ -46,7 +46,7 @@
 // Group, title, and the two hints are metadata. They are not inserted into RouteTemplate or
 // GetRoute. Kind is not copied. The same type seen more than once keeps the first Operation part.
 // Each generated route member carries a one-line XML <summary> naming its route value (task
-// 458-005), so the OpenAPI path parameter FastEndpoints builds from it has a description.
+// ), so the OpenAPI path parameter FastEndpoints builds from it has a description.
 // Layout: this class only wires the pipeline. ContractsCollector builds the models in
 // contracts-model.cs, and ContractsEmitter renders all source text.
 #endregion

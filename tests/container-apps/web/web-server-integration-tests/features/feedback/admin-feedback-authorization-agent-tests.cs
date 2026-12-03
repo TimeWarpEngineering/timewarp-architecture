@@ -1,20 +1,20 @@
 #region Purpose
 // End-to-end proof of the admin feedback endpoints under agent bearer tokens: per-scope grants, the
-// four-scope workflow, and role-assigned agents not inheriting human grants (task 378).
+// four-scope workflow, and role-assigned agents not inheriting human grants.
 #endregion
 
 #region Design
 // Real HTTP, isolated clients, roles via IPrincipalRoleStore, as in the
 // principals-authorization-*-tests files. Human sessions are in admin-feedback-authorization-human-tests.
-// Task 378: a real agent bearer token is the only grant. feedback:read lists and is refused
+// A real agent bearer token is the only grant. feedback:read lists and is refused
 // the writes. Each write scope is refused the other writes and the list. Reply stays on the
 // human schemes, so an agent token is 401 even when it holds every feedback scope. A
 // principal who also holds Administrator is still evaluated as the agent token: a
 // feedback:note token cannot download, and a feedback:read token does not receive the
 // owner display name.
-// Task 520: the feedback:read token lists with ActivityFrom (no extra scope). A bound before the
+// The feedback:read token lists with ActivityFrom (no extra scope). A bound before the
 // filing returns the item with LastActivityAt; a bound an hour ahead does not.
-// Task 521: the same token reads AppVersion (the web-server assembly's informational version,
+// The same token reads AppVersion (the web-server assembly's informational version,
 // set by the server) and PagePath (sent by the filer) on the list item and the detail.
 // One token that holds all four feedback scopes lists Status = New, reads the item, sets
 // severity, adds a note, and moves status off New. The next Status = New list omits it.

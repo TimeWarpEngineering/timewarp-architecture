@@ -2,7 +2,10 @@
 // Gates the stale migration script handling and the preflight scopes.
 #endregion
 
-// ReSharper disable InconsistentNaming
+#region Design
+// SourceFolders_Should_ComeFromTheAppHostsSiblingApps: No postgres flag: no migrations folder, so the check is skipped.
+#endregion
+
 namespace DeployOperate_;
 
 internal class StaleScript_Given_
@@ -10,7 +13,6 @@ internal class StaleScript_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<StaleScript_Given_>();
 
-  // EF's idempotent script output for two migrations (Npgsql provider).
   private const string Script = """
     CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
         "MigrationId" character varying(150) NOT NULL,
@@ -125,7 +127,6 @@ internal class StaleScript_Given_
       File.WriteAllText(appHost, "");
       Directory.CreateDirectory(Path.Combine(root, "source", "container-apps", "web", "platform"));
 
-      // No postgres flag: no migrations folder, so the check is skipped.
       DeployStaleScript.FindSourceMigrationFolders(appHost, root).ShouldBeEmpty();
 
       string migrations = Path.Combine(root, "source", "container-apps", "web", DeployStaleScript.SourceMigrationsSubpath);

@@ -1,5 +1,5 @@
 #region Purpose
-// LoginPage.GetSafeReturnUrl open-redirect and redirect-loop guards (task 153).
+// LoginPage.GetSafeReturnUrl open-redirect and redirect-loop guards.
 #endregion
 
 #region Design
@@ -36,7 +36,6 @@ internal class GetSafeReturnUrl_Should
 
   public static Task Reject_absolute_and_protocol_relative_urls()
   {
-    // Open-redirect guard: nothing that can leave the origin may pass.
     LoginPage.GetSafeReturnUrl("https://evil.example/phish").ShouldBe("/");
     LoginPage.GetSafeReturnUrl("http://evil.example").ShouldBe("/");
     LoginPage.GetSafeReturnUrl("//evil.example/phish").ShouldBe("/");
@@ -48,7 +47,6 @@ internal class GetSafeReturnUrl_Should
 
   public static Task Reject_login_page_itself()
   {
-    // Redirect-loop guard — but only the exact /Login path, not pages that merely start with it.
     LoginPage.GetSafeReturnUrl("/Login").ShouldBe("/");
     LoginPage.GetSafeReturnUrl("/login").ShouldBe("/");
     LoginPage.GetSafeReturnUrl("/Login/").ShouldBe("/");

@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof for tasks 552, 556, and 557: below 880px the app shell shows a menu button that
+// Browser proof: below 880px the app shell shows a menu button that
 // opens NavMenu in FluentUI v5's modal drawer and a 360px header that fits in one row with 44x44
 // touch targets, while 1280px keeps the full desktop sidebar and header unchanged; in both
 // viewports NavMenu omits the Account-placement pages (Profile, Settings, Agent links, Feedback),
@@ -27,11 +27,12 @@
 // pages), full horizontal lockup, Ctrl-K search field, desktop ThemeToggle, hidden mobile controls,
 // open account menu order (Profile, Settings, Agent links, plus Feedback when postgres is enabled,
 // above Sign out with Switch theme hidden), outside-click dismissal of the desktop account menu,
-// navigation via RouteState.ChangeRoute when clicking Agent links, and (task 557) the footer
+// navigation via RouteState.ChangeRoute when clicking Agent links, and the footer
 // NavPlacement.Footer link row (Feedback when signed in with postgres, omitted when signed out,
 // clicking Feedback navigates via RouteState.ChangeRoute, render mode badge keeps its place,
 // zero horizontal overflow and no overlap with page content at both 360px and 1280px).
 // Screenshots go to test output via PlaywrightScreenshot.PathFor.
+// Phone_360px_Header_Drawer_And_ProfileMenu_Should_Work: M2: Page title wraps instead of clipping past the right edge of the 360px viewport.
 #endregion
 
 namespace NarrowShellPlaywright_;
@@ -104,16 +105,13 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     header.ProfileHeight.ShouldBeGreaterThanOrEqualTo(44, "profile touch target height");
     header.ProfileRight.ShouldBeLessThanOrEqualTo(360);
 
-    // One row: every control's vertical centre sits inside the app bar.
     header.MenuTop.ShouldBeGreaterThanOrEqualTo(header.AppBarTop - 1);
     header.ProfileBottom.ShouldBeLessThanOrEqualTo(header.AppBarBottom + 1);
 
-    // M2: Page title wraps instead of clipping past the right edge of the 360px viewport.
     bool titleFits = await page.EvaluateAsync<bool>(
       "() => { const h1 = document.querySelector('h1.twe-page__title'); if (!h1) return false; const r = h1.getBoundingClientRect(); return r.right <= 360 && h1.scrollWidth <= h1.clientWidth + 1; }");
     titleFits.ShouldBeTrue("360px page title should wrap inside the viewport without clipping");
 
-    // Tasks 557 / 558: 360px signed-in footer renders NavPlacement.Footer links without horizontal overflow or covering content.
     FooterLayout phoneFooter = await MeasureFooterAsync(page);
     Console.WriteLine($"[557 phone-360 signed-in footer] {phoneFooter}");
     phoneFooter.DocumentScrollWidth.ShouldBeLessThanOrEqualTo(360, "360px page with footer links has horizontal overflow");
@@ -147,7 +145,6 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
       Clip = new Clip { X = 0, Y = 0, Width = 360, Height = 260 },
     });
 
-    // Search icon button opens the command palette and Escape closes it.
     ILocator searchButton = page.GetByRole(AriaRole.Button, new() { Name = "Search pages and commands", Exact = true });
     await Assertions.Expect(searchButton).ToBeVisibleAsync();
     await searchButton.ClickAsync();
@@ -156,9 +153,6 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     await page.Keyboard.PressAsync("Escape");
     await Assertions.Expect(palette).ToBeHiddenAsync();
 
-    // Open navigation drawer via the accessible menu button.
-    // Upstream FluentUI v5.1.0 places aria-expanded on FluentLayoutHamburger's outer wrapper div
-    // ([data-qa=NavMenuButton]) rather than the inner fluent-button.
     ILocator hamburgerHost = page.Locator("[data-qa=NavMenuButton]");
     ILocator menuButton = hamburgerHost.GetByRole(AriaRole.Button, new() { Name = "Open navigation menu", Exact = true });
     await Assertions.Expect(hamburgerHost).ToHaveAttributeAsync("aria-expanded", "false");
@@ -168,8 +162,6 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     (await IsFocusInsideDrawerAsync(page)).ShouldBeTrue("focus should move into the drawer on open");
     (await page.EvaluateAsync<string?>("() => localStorage.getItem('twe.shellNav')")).ShouldBeNull("drawer must not touch twe.shellNav");
 
-    // Drawer shows the same NavMenu destinations (including Demos -> Counter) and the signed-in user card,
-    // and omits the four Account pages (Profile, Settings, Agent links, Feedback).
     ILocator drawer = page.Locator("fluent-drawer[hamburger]");
     await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Home", Exact = true })).ToBeVisibleAsync();
     await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Profile", Exact = true })).ToHaveCountAsync(0);
@@ -177,7 +169,6 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Agent links", Exact = true })).ToHaveCountAsync(0);
     await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Feedback", Exact = true })).ToHaveCountAsync(0);
     await Assertions.Expect(drawer.Locator("[data-qa=ShellUserCard]")).ToBeVisibleAsync();
-    // Expand Demos category if collapsed so Counter is visible, or use a top-level signed-in page.
     ILocator demosCategory = drawer.GetByRole(AriaRole.Button, new() { Name = "Demos", Exact = true });
     if (await demosCategory.CountAsync() > 0)
     {
@@ -186,13 +177,11 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
 
     await Assertions.Expect(drawer.GetByRole(AriaRole.Link, new() { Name = "Counter", Exact = true })).ToBeVisibleAsync();
 
-    // Wait for drawer and category chevron transitions to settle before measuring and capturing.
     await page.WaitForFunctionAsync(
       "() => { const d = document.querySelector('fluent-drawer[hamburger]'); return d && d.getAnimations({ subtree: true }).every(a => a.playState !== 'running'); }",
       null,
       new PageWaitForFunctionOptions { Timeout = 5_000 });
 
-    // M4: Drawer title aligns with nav item icons and stays inside the dialog without horizontal scroll.
     DrawerHeaderMetrics drawerMetrics = await MeasureDrawerHeaderAsync(page);
     Console.WriteLine($"[552 drawer-header] {drawerMetrics}");
     drawerMetrics.DialogScrollLeft.ShouldBe(0, "drawer dialog should not scroll horizontally");
@@ -204,13 +193,11 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
       Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("home-360-drawer.png")
     });
 
-    // Escape closes the drawer and returns focus to the menu button.
     await page.Keyboard.PressAsync("Escape");
     await WaitDrawerStateAsync(page, open: false);
     await Assertions.Expect(hamburgerHost).ToHaveAttributeAsync("aria-expanded", "false");
     (await IsFocusOnHamburgerAsync(page)).ShouldBeTrue("focus should return to the menu button after Escape");
 
-    // Open again and tap outside (backdrop on the right strip of the 360px viewport).
     await menuButton.ClickAsync();
     await WaitDrawerStateAsync(page, open: true);
     await page.Mouse.ClickAsync(340, 400);
@@ -218,7 +205,6 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     await Assertions.Expect(hamburgerHost).ToHaveAttributeAsync("aria-expanded", "false");
     (await IsFocusOnHamburgerAsync(page)).ShouldBeTrue("focus should return to the menu button after backdrop tap");
 
-    // Open again and choose a destination; route changes and drawer closes.
     await menuButton.ClickAsync();
     await WaitDrawerStateAsync(page, open: true);
     ILocator counterLink = drawer.GetByRole(AriaRole.Link, new() { Name = "Counter", Exact = true });
@@ -233,8 +219,6 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     await WaitDrawerStateAsync(page, open: false);
     await Assertions.Expect(page.Locator("[data-qa=NavMenuButton]")).ToHaveAttributeAsync("aria-expanded", "false");
 
-    // Open the profile menu at 360px: generated Account pages (Profile, Settings, Agent links, Feedback)
-    // appear in that order above Switch theme and Sign out.
     ILocator profileTrigger = page.Locator("[data-qa=ProfileMenuTrigger]");
     await profileTrigger.ClickAsync();
     ILocator profileMenuList = page.Locator(".twe-profile fluent-menu-list");
@@ -264,15 +248,12 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
       Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("profile.png")
     });
 
-    // Theme toggle inside the profile menu switches dark mode on.
     await profileMenuList.Locator("[data-qa=ProfileThemeToggle]").ClickAsync();
     await page.WaitForFunctionAsync(
       "() => document.body.getAttribute('data-theme') === 'dark'",
       null,
       new PageWaitForFunctionOptions { Timeout = 15_000 });
 
-    // Signed-out 360px context keeps only hand-written Switch theme and Sign-in in the account menu,
-    // and shows only the public Site map footer link while keeping the render mode badge in its place.
     await using IBrowserContext signedOut = await NewContextAsync(browser, 360, 800);
     IPage signedOutPage = await signedOut.NewPageAsync();
     await GotoAsync(signedOutPage, "/");
@@ -327,7 +308,6 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     string logoSrc = await page.EvaluateAsync<string>("() => document.querySelector('[data-qa=BrandLogo]').currentSrc");
     logoSrc.ShouldContain("timewarp-horizontal.svg", Case.Insensitive, "desktop should render the horizontal lockup");
 
-    // Sidebar lists Home + sidebar categories and omits the four Account pages.
     ILocator sidebar = page.Locator(".fluent-layout-item[area=nav]");
     await Assertions.Expect(sidebar.GetByRole(AriaRole.Link, new() { Name = "Home", Exact = true })).ToBeVisibleAsync();
     await Assertions.Expect(sidebar.GetByRole(AriaRole.Link, new() { Name = "Profile", Exact = true })).ToHaveCountAsync(0);
@@ -340,10 +320,8 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
       Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("home-1280.png")
     });
 
-    // Profile menu at 1280px lists the generated Account pages in order above Sign out and hides Switch theme.
     await WaitProfileLoadedAsync(page);
 
-    // Tasks 557 / 558: 1280px signed-in footer renders NavPlacement.Footer links and keeps render mode badge on the left.
     FooterLayout desktopFooter = await MeasureFooterAsync(page);
     Console.WriteLine($"[557 desktop-1280 signed-in footer] {desktopFooter}");
     desktopFooter.FooterScrollWidth.ShouldBeLessThanOrEqualTo(desktopFooter.FooterClientWidth + 1);
@@ -384,11 +362,9 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
       Path = PlaywrightScreenshot.PathFor<NarrowShell_Given_PhoneAndDesktop>("home-1280-account-menu.png")
     });
 
-    // Outside click dismisses the desktop account menu.
     await page.Locator("h1").ClickAsync();
     await Assertions.Expect(desktopMenuList).ToBeHiddenAsync();
 
-    // Reopen and click a generated Account menu entry; navigates via RouteState.ChangeRoute.
     await page.Locator("[data-qa=ProfileMenuTrigger]").ClickAsync();
     await Assertions.Expect(desktopMenuList).ToBeVisibleAsync();
     await desktopMenuList.GetByRole(AriaRole.Menuitem, new() { Name = "Agent links", Exact = true }).ClickAsync();
@@ -396,7 +372,6 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     await WaitInteractiveAsync(page);
 
 #if postgres
-    // Task 557: Clicking a footer RouteLink navigates via RouteState.ChangeRoute.
     ILocator footerFeedbackLink = page.Locator("[data-qa=FooterNav]").GetByRole(AriaRole.Link, new() { Name = "Feedback", Exact = true });
     await Assertions.Expect(footerFeedbackLink).ToBeVisibleAsync();
     await footerFeedbackLink.ClickAsync();
@@ -409,7 +384,6 @@ internal partial class NarrowShell_Given_PhoneAndDesktop
     });
 
 #endif
-    // Tasks 557 / 558: Signed-out 1280px shows only public footer links (Site map) while keeping the render mode badge in its place.
     await using IBrowserContext desktopSignedOut = await NewContextAsync(browser, 1280, 800);
     IPage desktopSignedOutPage = await desktopSignedOut.NewPageAsync();
     await GotoAsync(desktopSignedOutPage, "/");

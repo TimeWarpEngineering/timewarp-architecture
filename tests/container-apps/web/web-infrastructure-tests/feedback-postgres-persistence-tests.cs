@@ -1,3 +1,7 @@
+#region Design
+// TitlesAsync: Postgres uuid order is byte order, which differs from .NET Guid order, so the test reads the tiebreak from the store and only checks it is the same both times and both directions.
+#endregion
+
 namespace Feedback_Postgres_Persistence_;
 
 using Microsoft.Extensions.Logging.Abstractions;
@@ -16,15 +20,6 @@ using RemoveCommand = TimeWarp.Architecture.Features.Feedback.RemoveFeedbackAtta
 using UploadCommand = TimeWarp.Architecture.Features.Feedback.UploadFeedbackAttachment.Command;
 using UploadResponse = TimeWarp.Architecture.Features.Feedback.UploadFeedbackAttachment.Response;
 
-/// <summary>
-/// Live Postgres round-trip for a feedback filing, the attachment store's conditional link,
-/// unlink-by-item, and pending-expiry statements, and the triage paths of EfFeedbackStore (task 314):
-/// UpdateAsync inserting only new thread entries, a stale copy returning false, and a filtered,
-/// paged ListAllAsync, and its SQL sort before paging (task 327). Attachment bytes in Postgres
-/// (task 352): an upload read back through a fresh context, remove deleting the bytes, and a row
-/// whose bytes are gone downloading as a 404, not a 500. Prefers an explicit connection string, else an
-/// ephemeral Testcontainers Postgres. When neither is available the test is skipped, same as Profile.
-/// </summary>
 internal class Round_Trip
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
@@ -165,7 +160,6 @@ internal class Round_Trip
     await using PostgresDbContext db = await CreateContextAsync();
     await db.Database.MigrateAsync();
     EfFeedbackStore store = new(db);
-    // A private FiledAt window keeps rows from other tests and earlier runs out of the result.
     DateTimeOffset start = new DateTimeOffset(2090, 1, 1, 0, 0, 0, TimeSpan.Zero)
       .AddMinutes(System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 5_000_000) * 10);
     Guid owner = Guid.NewGuid();
@@ -209,7 +203,6 @@ internal class Round_Trip
     DateTimeOffset start = new DateTimeOffset(2091, 1, 1, 0, 0, 0, TimeSpan.Zero)
       .AddMinutes(System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 5_000_000) * 10);
     Guid owner = Guid.NewGuid();
-    // Capitalized ASCII titles order the same under any collation.
     FeedbackItem alpha = FeedbackItem.File(owner, FeedbackKind.Other, "Alpha", "Body", start.AddMinutes(2));
     FeedbackItem bravo = FeedbackItem.File(owner, FeedbackKind.BugReport, "Bravo", "Body", start.AddMinutes(3));
     FeedbackItem charlie = FeedbackItem.File(owner, FeedbackKind.Complaint, "Charlie", "Body", start.AddMinutes(1));
@@ -219,8 +212,6 @@ internal class Round_Trip
       await store.AddAsync(item);
     }
 
-    // Postgres uuid order is byte order, which differs from .NET Guid order, so the test reads
-    // the tiebreak from the store and only checks it is the same both times and both directions.
     async Task<string[]> TitlesAsync(FeedbackListSortColumn sortBy, bool descending, int skip = 0, int take = 10) =>
       [
         .. (await store.ListAllAsync(new FeedbackListFilter(
@@ -230,7 +221,6 @@ internal class Round_Trip
 
     (await TitlesAsync(FeedbackListSortColumn.Title, descending: false)).ShouldBe(["Alpha", "Bravo", "Charlie", "Charlie"]);
     (await TitlesAsync(FeedbackListSortColumn.Title, descending: true)).ShouldBe(["Charlie", "Charlie", "Bravo", "Alpha"]);
-    // Kind orders by its stored name: BugReport, Complaint, Other.
     (await TitlesAsync(FeedbackListSortColumn.Kind, descending: false)).ShouldBe(["Bravo", "Charlie", "Charlie", "Alpha"]);
     (await TitlesAsync(FeedbackListSortColumn.FiledAt, descending: false)).ShouldBe(["Charlie", "Charlie", "Alpha", "Bravo"]);
     (await TitlesAsync(FeedbackListSortColumn.Title, descending: false, skip: 2, take: 2)).ShouldBe(["Charlie", "Charlie"]);
@@ -332,7 +322,6 @@ internal class Round_Trip
     await using PostgresDbContext db = await CreateContextAsync();
     await db.Database.MigrateAsync();
     PrincipalId owner = PrincipalId.New();
-    // A row written while bytes were in memory: the host restarted and the bytes are gone.
     var orphan = FeedbackAttachment.Create(owner.Value, "pasted.png", "image/png", 10, DateTimeOffset.UtcNow);
     await new EfFeedbackAttachmentStore(db).AddAsync(orphan);
 

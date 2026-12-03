@@ -2,7 +2,6 @@
 // Tests for LoopbackHost.IsLoopback, the shared "http allowed only on loopback" predicate.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace LoopbackHost_;
 
 internal class IsLoopback

@@ -1,5 +1,11 @@
-// Build check for "two things must agree" (task 473): web-domain cannot reference web-contracts or
-// timewarp-identity, so RoleCatalog holds copies. This suite sees all three and fails on drift.
+#region Purpose
+// Fails when the RoleCatalog copies drift.
+#endregion
+
+#region Design
+// Copies: web-domain cannot reference web-contracts or timewarp-identity, so RoleCatalog holds
+// copies. This suite sees all three.
+#endregion
 
 namespace Role_Catalog_Agreement_;
 

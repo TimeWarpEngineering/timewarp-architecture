@@ -5,8 +5,8 @@
 #endregion
 
 #region Design
-// Task 260 adopted "every web-spa user interaction is a TimeWarp.State action, and components only
-// dispatch" (tw-blazor skill, "User interactions are actions"); task 265 makes it compiler-checked
+// adopted "every web-spa user interaction is a TimeWarp.State action, and components only
+// dispatch" (tw-blazor skill, "User interactions are actions"); makes it compiler-checked
 // per the standing "prefer analyzers over convention-by-memory" directive.
 //
 // Scope is EVERY member of a type deriving from Microsoft.AspNetCore.Components.ComponentBase,
@@ -19,14 +19,14 @@
 // Targets, matched on the receiver type (instance methods: ContainingType; classic extension
 // methods: the `this` parameter type, so JSRuntimeExtensions.InvokeVoidAsync and
 // HttpClientJsonExtensions.GetFromJsonAsync match their receivers):
-//   - NavigationManager (and subtypes): NavigateTo, NavigateToLogin, Refresh.
-//   - IJSRuntime / IJSObjectReference (and implementers): every member except Dispose/DisposeAsync.
-//   - TimeWarp.Foundation.IApiService and every interface/class that implements it
+// NavigationManager (and subtypes): NavigateTo, NavigateToLogin, Refresh.
+// IJSRuntime / IJSObjectReference (and implementers): every member except Dispose/DisposeAsync.
+// TimeWarp.Foundation.IApiService and every interface/class that implements it
 //     (IWebServerApiService, IApiServerApiService, decorators): every member.
-//   - System.Net.Http.HttpClient: Send*/Get*/Post*/Put*/Delete*/Patch* members.
-//   - Blazored ISessionStorageService / ILocalStorageService (async and sync): SetItem*,
+// System.Net.Http.HttpClient: Send*/Get*/Post*/Put*/Delete*/Patch* members.
+// Blazored ISessionStorageService / ILocalStorageService (async and sync): SetItem*,
 //     RemoveItem*, Clear* — reads stay legal (a component may read to render).
-//   - First-party services carrying [SideEffectService] (by simple name, on the declaring type,
+// First-party services carrying [SideEffectService] (by simple name, on the declaring type,
 //     the receiver type, or any base/interface of the receiver). Known gaps, accepted while every
 //     marked service declares its own members: a member inherited from an UNMARKED base and called
 //     through a marked derived type is not flagged (the receiver is the declaring type), and an
@@ -41,7 +41,7 @@
 // `OnClick=NavigationManager.Refresh` produces no Invocation at the reference site) — same reason
 // as TWA0022.
 //
-// Analyze() checks "inside a component" before the side-effect match: the component walk is a
+// Analyze checks "inside a component" before the side-effect match: the component walk is a
 // symbol-equality loop, while the target match compares display names, so almost every operation
 // in the compilation exits on the cheap check. Targets stay matched by full name (not resolved
 // symbols) because most are optional references in any given compilation.
@@ -57,22 +57,25 @@
 // does NOT opt out and is itself reported as TWA0027 on the attribute — a separate id so the
 // missing reason is visible even when the component has no remaining violation.
 //
-// TWA0050 (component-link-analyzer.cs, task 506) reads links in markup with the same gating,
+// TWA0050 reads links in markup with the same gating,
 // component scope, generated-code rule and opt-out, so those four helpers are internal here.
+// Initialize: Deliberately NOT GeneratedCodeAnalysisFlags.None — razor `@code` blocks live in
+// generated trees and are the primary target of this rule.
+// Analyze: Cheapest filter first: most operations in the compilation are not inside a component.
+// GetReceiverType: Unreduced classic extension method: the receiver is the `this` parameter.
+// HasOptOut: Accessor bodies: the attribute sits on the property / event, not the accessor.
+// IsExemptGeneratedCode: Razor/cshtml-generated trees carry user-authored @code — analyze them.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using Microsoft.CodeAnalysis.Operations;
 
-/// <summary>Roslyn analyzer for TWA0026 (components only dispatch actions) and TWA0027 (opt-out needs a reason).</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0026.</summary>
   public const string DiagnosticId = "TWA0026";
 
-  /// <summary>Diagnostic identifier TWA0027.</summary>
   public const string EmptyReasonDiagnosticId = "TWA0027";
 
   private const string BlazorWasmSdkProperty = "build_property.UsingMicrosoftNETSdkBlazorWebAssembly";
@@ -129,14 +132,10 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
       description: "The TWA0026 opt-out is a stated decision, not a silent override: the reason must be non-empty and non-whitespace."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule, EmptyReasonRule);
 
-  /// <summary>Registers operation and symbol actions that report TWA0026 / TWA0027.</summary>
   public override void Initialize(AnalysisContext context)
   {
-    // Deliberately NOT GeneratedCodeAnalysisFlags.None — razor `@code` blocks live in generated
-    // trees and are the primary target of this rule. See the Design region.
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static startContext =>
@@ -183,7 +182,6 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
 
   private static void Analyze(OperationAnalysisContext context, IMethodSymbol method, INamedTypeSymbol componentBase)
   {
-    // Cheapest filter first: most operations in the compilation are not inside a component.
     if (!IsInComponent(context.ContainingSymbol, componentBase)) return;
     INamedTypeSymbol? receiverType = GetReceiverType(method);
     if (receiverType is null) return;
@@ -197,7 +195,6 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
 
   private static INamedTypeSymbol? GetReceiverType(IMethodSymbol method)
   {
-    // Unreduced classic extension method: the receiver is the `this` parameter.
     if (method.IsExtensionMethod && method.ReducedFrom is null && method.Parameters.Length > 0)
     {
       return method.Parameters[0].Type as INamedTypeSymbol;
@@ -294,7 +291,6 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
 
       if (HasReasonedOptOut(current)) return true;
 
-      // Accessor bodies: the attribute sits on the property / event, not the accessor.
       if (current is IMethodSymbol { AssociatedSymbol: { } associated } && HasReasonedOptOut(associated))
         return true;
     }
@@ -332,7 +328,6 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
   {
     string path = context.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
 
-    // Razor/cshtml-generated trees carry user-authored @code — analyze them.
     if (IsRazorGeneratedPath(path)) return false;
 
     if (IsGeneratedPath(path)) return true;

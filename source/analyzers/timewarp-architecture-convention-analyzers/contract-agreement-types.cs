@@ -19,7 +19,7 @@
 //      (Value + HasValue) does not make Guid? agree with Guid. Unwrapping stops after two levels.
 //   3. Both sides are collections (IEnumerable<T>, not string) with compatible element types:
 //      List<string> agrees with IReadOnlyList<PermissionGrant> and with IEnumerable<string>.
-//   4. Both sides are enums with the same member names (task 475). Contracts must not reference
+// 4. Both sides are enums with the same member names. Contracts must not reference
 //      domain, so a wire enum mirrors the domain enum (FeedbackStatus in Features.Feedback and in
 //      Features.Feedback.Domain); the names are what travel. Values are not compared.
 //   5. Both sides are Nullable<T> of compatible T (FeedbackStatus? and the domain's FeedbackStatus?).
@@ -34,23 +34,22 @@
 // belongs to ContractAgreementProjection. Messages use the short type name unless both sides
 // print the same, which is the mirrored-type case; then they use the full name.
 // Contract members come from metadata or source alike; the analyzer only reads symbols, never
-// syntax or validator bodies (461 resolution: metadata is enough).
+// syntax or validator bodies. Metadata is enough.
+// ContractProperties walks the type and base types in the same assembly. Foundation bases
+// (BaseResponse, ListResponse) live in another assembly and are skipped.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Member lookup and type compatibility for ContractAgreementAnalyzer.</summary>
 internal static class ContractAgreementTypes
 {
   private const string KeyMemberName = "Id";
   private const string WrapperValueName = "Value";
   private const int MaxUnwrapDepth = 2;
 
-  /// <summary>Short type text for diagnostic messages.</summary>
   public static string Display(ITypeSymbol type) =>
     type.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);
 
-  /// <summary>Public instance properties of <paramref name="type"/> and its base types, most-derived first.</summary>
   public static Dictionary<string, IPropertySymbol> PublicProperties(INamedTypeSymbol type)
   {
     Dictionary<string, IPropertySymbol> properties = new(StringComparer.Ordinal);
@@ -65,10 +64,6 @@ internal static class ContractAgreementTypes
     return properties;
   }
 
-  /// <summary>
-  /// Public instance properties declared on <paramref name="type"/> and on base types in the same
-  /// assembly. Foundation bases (BaseResponse, ListResponse) live in another assembly and are skipped.
-  /// </summary>
   public static List<IPropertySymbol> ContractProperties(INamedTypeSymbol type)
   {
     List<IPropertySymbol> properties = [];
@@ -89,7 +84,6 @@ internal static class ContractAgreementTypes
     return properties;
   }
 
-  /// <summary>Properties an interface declares, including the interfaces it extends.</summary>
   public static List<IPropertySymbol> InterfaceProperties(INamedTypeSymbol contractInterface)
   {
     List<IPropertySymbol> properties = [];
@@ -108,7 +102,6 @@ internal static class ContractAgreementTypes
     return properties;
   }
 
-  /// <summary>Find the root member a contract member names: exact, or the "&lt;Root&gt;Id" key rule.</summary>
   public static IPropertySymbol? FindRootMember(
     INamedTypeSymbol root,
     Dictionary<string, IPropertySymbol> rootProperties,
@@ -120,13 +113,8 @@ internal static class ContractAgreementTypes
     return namesTheKey && rootProperties.TryGetValue(KeyMemberName, out IPropertySymbol? key) ? key : null;
   }
 
-  /// <summary>True when a contract type agrees with a root type (see Design).</summary>
   public static bool Compatible(ITypeSymbol contract, ITypeSymbol root) => Compatible(contract, root, depth: 0);
 
-  /// <summary>
-  /// True when a query-response type agrees with a root type it projects from: <see cref="Compatible(ITypeSymbol, ITypeSymbol)"/>,
-  /// or the contract widens the root's T to T? (read widening, see Design).
-  /// </summary>
   public static bool ReadCompatible(ITypeSymbol contract, ITypeSymbol root)
   {
     if (Compatible(contract, root)) return true;
@@ -142,7 +130,6 @@ internal static class ContractAgreementTypes
       && Compatible(contract.WithNullableAnnotation(NullableAnnotation.NotAnnotated), root);
   }
 
-  /// <summary>Null when <paramref name="member"/> agrees with the root member of its name, else why not.</summary>
   public static string? Disagreement(INamedTypeSymbol root, Dictionary<string, IPropertySymbol> rootProperties, IPropertySymbol member)
   {
     IPropertySymbol? rootMember = FindRootMember(root, rootProperties, member.Name);
@@ -151,11 +138,9 @@ internal static class ContractAgreementTypes
     return Compatible(member.Type, rootMember.Type) ? null : TypeMismatch(root, rootMember, member);
   }
 
-  /// <summary>Message for a contract member with no member of that name on <paramref name="root"/>.</summary>
   public static string MissingMember(INamedTypeSymbol root, string memberName) =>
     $"'{root.Name}' has no public member '{memberName}'; names match exactly, so rename the side that drifted";
 
-  /// <summary>Message for a contract member whose type does not agree with the root member's.</summary>
   public static string TypeMismatch(INamedTypeSymbol root, IPropertySymbol rootMember, IPropertySymbol member)
   {
     string rootType = Display(rootMember.Type);
@@ -172,13 +157,11 @@ internal static class ContractAgreementTypes
       : message;
   }
 
-  /// <summary>A class that can be projected member by member: not System, not string, not a collection.</summary>
   public static bool IsProjectableClass(ITypeSymbol type) =>
     type is INamedTypeSymbol { TypeKind: TypeKind.Class, SpecialType: SpecialType.None } named
     && !IsSystemType(named)
     && !TryGetElement(named, out _);
 
-  /// <summary>Element type of a collection (array or IEnumerable&lt;T&gt;); string is not a collection.</summary>
   public static bool TryGetElement(ITypeSymbol type, out ITypeSymbol element)
   {
     element = null!;

@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Endpoint summary order (task 458-005). The first non-empty source wins: [Operation(Description
+// Endpoint summary order. The first non-empty source wins: [Operation(Description
 // = ...)] on the nested Query/Command, then XML <summary> on that request, then XML <summary> on
 // the outer [ApiEndpoint] static class. With none of them the summary is empty and no s.Summary
 // line is emitted. The description is the XML summary and remarks that are not the summary.
@@ -12,6 +12,18 @@
 // OpenApiOperationNames (foundation-server) reads the generated OperationName constant.
 // The same text goes into the generated class's /// comment (XML-escaped) and into the
 // Summary(...) string literal (C#-escaped). The resolver joins wrapped lines into one line.
+// GenerateEndpointClass: FE Tags = endpoint-filter metadata only. OpenAPI/Scalar need
+// Description.WithTags.
+// GenerateEndpointClass: FE default RequestBinder TypeInit-fails on DTOs with zero public
+// properties.
+// GenerateEndpointClass: WithTags stays on its own Description call. A Produces(200, "Success")
+// chain binds "Success" as a media type and replaces FastEndpoints' OneOf 200 metadata.
+// BuildAuthConfiguration: Builds FastEndpoints Configure auth lines from
+// [EndpointAuthorize]/[EndpointAllowAnonymous] metadata. fail-closed default:
+// metadata.AllowAnonymous is true ONLY when [EndpointAllowAnonymous] was present (see
+// EndpointEmitModel.FromSymbol) — in that case emit AllowAnonymous. Otherwise: Policy →
+// Policies(...); Roles → Roles(...); Schemes → AuthSchemes(...); and if NONE of those were set this
+// method emits NOTHING — FE requires auth by default when AllowAnonymous is never called.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -19,7 +31,6 @@ namespace TimeWarp.Architecture.Analyzers;
 using System.Collections.Generic;
 using TimeWarp.Architecture.Analyzers.Models;
 
-/// <summary>Renders FastEndpointSourceGenerator output text from EndpointEmitModel values.</summary>
 internal static class FastEndpointEmitter
 {
   internal const string MarkerAttributeSource =
@@ -42,7 +53,6 @@ internal static class FastEndpointEmitter
 
   internal static string GenerateEndpointClass(EndpointEmitModel metadata)
   {
-    // FE Tags() = endpoint-filter metadata only. OpenAPI/Scalar need Description.WithTags.
     string tagArgs = metadata.Tags.Length > 0
       ? string.Join(", ", metadata.Tags.Select(static t => $"\"{t}\""))
       : string.Empty;
@@ -53,13 +63,10 @@ internal static class FastEndpointEmitter
 
     string auth = BuildAuthConfiguration(metadata);
 
-    // FE default RequestBinder TypeInit-fails on DTOs with zero public properties.
     string emptyBinder = metadata.IsEmptyRequest
       ? $"RequestBinder(new EmptyRequestBinder<{metadata.ClassName}.{metadata.RequestTypeName}>());"
       : "";
 
-    // WithTags stays on its own Description call. A Produces(200, "Success") chain binds
-    // "Success" as a media type and replaces FastEndpoints' OneOf 200 metadata.
     string summary = BuildOpenApiConfiguration(metadata, tagArgs);
 
     string requestType = metadata.RequestTypeName;
@@ -93,11 +100,6 @@ internal static class FastEndpointEmitter
              """;
   }
 
-  /// <summary>
-  /// Emits Summary/Description for OpenAPI. Response metadata stays on FastEndpoints' defaults
-  /// so a documented request does not replace the OneOf 200 schema. An anonymous reason is
-  /// appended to the description even when the request has no XML docs.
-  /// </summary>
   private static string BuildOpenApiConfiguration(EndpointEmitModel metadata, string tagArgs)
   {
     string openApiDescription = metadata.Description;
@@ -147,14 +149,6 @@ internal static class FastEndpointEmitter
     return summaryBlock;
   }
 
-  /// <summary>
-  /// Builds FastEndpoints Configure() auth lines from [EndpointAuthorize]/[EndpointAllowAnonymous]
-  /// metadata. Task 110 fail-closed default: metadata.AllowAnonymous is true ONLY when
-  /// [EndpointAllowAnonymous] was present (see EndpointEmitModel.FromSymbol) — in that case emit
-  /// AllowAnonymous(). Otherwise: Policy → Policies(...); Roles → Roles(...);
-  /// Schemes → AuthSchemes(...); and if NONE of those were set this method emits NOTHING —
-  /// FE requires auth by default when AllowAnonymous() is never called.
-  /// </summary>
   private static string BuildAuthConfiguration(EndpointEmitModel metadata)
   {
     if (metadata.AllowAnonymous)

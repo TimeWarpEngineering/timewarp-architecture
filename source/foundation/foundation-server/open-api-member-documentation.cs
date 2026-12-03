@@ -20,15 +20,10 @@ using System.Collections.Concurrent;
 using System.Xml;
 using System.Xml.Linq;
 
-/// <summary>Property XML summaries for OpenAPI parameter and schema descriptions.</summary>
 internal static class OpenApiMemberDocumentation
 {
   private static readonly ConcurrentDictionary<Assembly, IReadOnlyDictionary<string, string>> Summaries = new();
 
-  /// <summary>
-  /// The summary on <paramref name="property"/>'s own declaration, else on the same-named
-  /// property of an interface its declaring type implements. Null when neither has one.
-  /// </summary>
   internal static string? Summary(PropertyInfo property, bool includeOwn = true)
   {
     ArgumentNullException.ThrowIfNull(property);

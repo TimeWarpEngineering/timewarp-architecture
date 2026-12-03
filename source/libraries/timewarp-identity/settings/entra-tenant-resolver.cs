@@ -21,6 +21,11 @@
 // this type owns the Microsoft call. Register wires the named client, the memory cache, and
 // the singleton. The five-argument constructor is for tests that need a short timeout; DI
 // uses the three-argument constructor.
+// LookupAsync: Resilience handlers throw types this assembly does not reference. Caller
+// cancellation is excluded by the filter.
+// RemoveResilienceHandlers: Aspire AddStandardResilienceHandler adds ResilienceHandler through
+// ConfigureHttpClientDefaults. This library does not reference
+// Microsoft.Extensions.Http.Resilience, so the type is matched by name.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -29,16 +34,12 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-/// <summary>Domain to Entra tenant id, through the OpenID discovery issuer.</summary>
 public sealed class EntraTenantResolver
 {
-  /// <summary>Named <see cref="HttpClient"/> whose timeout is infinite.</summary>
   public const string HttpClientName = "entra-tenant-discovery";
 
-  /// <summary>Default per-lookup deadline.</summary>
   public static readonly TimeSpan DefaultLookupTimeout = TimeSpan.FromSeconds(10);
 
-  /// <summary>How long a found or not-found result stays in memory.</summary>
   public static readonly TimeSpan DefaultCacheDuration = TimeSpan.FromMinutes(10);
 
   private const int UnknownTenantErrorCode = 90002;
@@ -73,7 +74,6 @@ public sealed class EntraTenantResolver
   private readonly TimeSpan LookupTimeout;
   private readonly TimeSpan CacheDuration;
 
-  /// <summary>DI constructor. Uses <see cref="DefaultLookupTimeout"/> and <see cref="DefaultCacheDuration"/>.</summary>
   public EntraTenantResolver(
     IHttpClientFactory httpClientFactory,
     IMemoryCache cache,
@@ -82,7 +82,6 @@ public sealed class EntraTenantResolver
   {
   }
 
-  /// <summary>Test constructor. <paramref name="lookupTimeout"/> is the only HTTP deadline.</summary>
   public EntraTenantResolver(
     IHttpClientFactory httpClientFactory,
     IMemoryCache cache,
@@ -100,7 +99,6 @@ public sealed class EntraTenantResolver
     CacheDuration = cacheDuration;
   }
 
-  /// <summary>Adds the named client, the memory cache, and this singleton.</summary>
   public static void Register(IServiceCollection services)
   {
     ArgumentNullException.ThrowIfNull(services);
@@ -113,9 +111,6 @@ public sealed class EntraTenantResolver
     services.AddSingleton<EntraTenantResolver>();
   }
 
-  /// <summary>
-  /// Resolves <paramref name="domain"/>. A repeat of a found or not-found domain is served from cache.
-  /// </summary>
   public async Task<EntraTenantLookupResult> ResolveAsync(string? domain, CancellationToken cancellationToken)
   {
     if (!EntraTenantIds.TryNormalizeDomain(domain, out string? normalized) || normalized is null)
@@ -169,7 +164,6 @@ public sealed class EntraTenantResolver
       LogUnexpectedStatus(Logger, domain, status, null);
       return EntraTenantLookupResult.UnexpectedStatus(domain, status);
     }
-    // Resilience handlers throw types this assembly does not reference. Caller cancellation is excluded by the filter.
 #pragma warning disable CA1031
     catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 #pragma warning restore CA1031
@@ -253,8 +247,6 @@ public sealed class EntraTenantResolver
 
   private static string CacheKey(string domain) => "entra-tenant:" + domain;
 
-  // Aspire AddStandardResilienceHandler adds ResilienceHandler through ConfigureHttpClientDefaults.
-  // This library does not reference Microsoft.Extensions.Http.Resilience, so the type is matched by name.
   private static void RemoveResilienceHandlers(IList<DelegatingHandler> handlers)
   {
     for (int index = handlers.Count - 1; index >= 0; index--)

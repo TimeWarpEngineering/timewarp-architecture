@@ -6,7 +6,7 @@
 #region Design
 // Real HTTP through the ASP.NET pipeline (not in-process mediator). First passkey claims
 // Administrator so SettingsWrite is present; ForceMemberOnly strips it for the write-403 case.
-// Anonymous offered read is the offered method list only. Task 361: GetAssistantIdentity is anonymous and carries
+// Anonymous offered read is the offered method list only. GetAssistantIdentity is anonymous and carries
 // only name and avatar (the exact JSON property set); the rename test restores the name it read
 // first, in a finally, so test order and a failed assertion do not matter.
 #endregion
@@ -282,7 +282,6 @@ internal class Returns_
     using HttpClient anonymous = new() { BaseAddress = Web.HttpClient.BaseAddress };
     GetAssistantIdentity.Response before = await ReadIdentityAsync(anonymous);
 
-    // The host is shared by the class: restore the name read first even when an assertion fails.
     try
     {
       UpdateAssistantName.Response renamed = await PutAssistantNameAsync(client, "  Zawadi  ");

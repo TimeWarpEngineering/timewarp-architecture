@@ -1,6 +1,5 @@
 #region Purpose
-// Regression pin (applying 104-003's round-1 finding M1 lesson from day one, not after a review
-// catches it): AddFluentValidatedOptions binds configuration by the options TYPE NAME
+// AddFluentValidatedOptions binds configuration by the options TYPE NAME
 // ("AgentTokenOptions") absent a [ConfigurationKey] attribute. This test fails if the appsettings
 // section name ever drifts from that, because the test appsettings.json's
 // AgentTokenOptions:TokenLifetimeMinutes value (20) differs from AgentTokenOptions's C#

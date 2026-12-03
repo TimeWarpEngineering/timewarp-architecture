@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 513, skill tw-brand: /brand.css overrides role tokens only, so a component that reads
+// Skill tw-brand: /brand.css overrides role tokens only, so a component that reads
 // --twe-purple, --twe-blue, or --twe-green keeps the template color after a rebrand. This scans
 // features/ and components/ of every web project for var( followed by a hue token. tokens.css is
 // under wwwroot/, not scanned: its palette seeds the role defaults.
@@ -64,7 +64,6 @@ internal class BrandRoleTokens_Should_
     return Task.CompletedTask;
   }
 
-  /// <summary>True when a line has var( followed by a hue palette token.</summary>
   private static bool ReadsHuePalette(string line)
   {
     int start = 0;

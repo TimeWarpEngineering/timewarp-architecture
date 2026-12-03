@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 458-007: these hand-written FastEndpoints are documented, not excluded. FastEndpoints'
+// These hand-written FastEndpoints are documented, not excluded. FastEndpoints'
 // default 204 is gone; each operation carries the statuses, headers, parameters, and body the
 // handler uses. A tiny FastEndpoints host discovers the three real endpoint types; OpenAPI reads
 // Configure() only. The form field name comes from the host's AntiforgeryOptions, so the test

@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 542. These call NavigationListener.HandleLocationChangingAsync with a
+// These call NavigationListener.HandleLocationChangingAsync with a
 // LocationChangingContext. TestNavigationManager.NavigateToCore never notifies that handler,
 // so a route change through the stub is not the proof. The host is StaticRenderHost: no
 // Aspire boot. The thrown-prompt case replaces the OpenLeavePrompt handler with one that

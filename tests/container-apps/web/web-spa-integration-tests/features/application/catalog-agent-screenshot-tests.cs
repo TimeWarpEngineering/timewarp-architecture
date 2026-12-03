@@ -1,5 +1,5 @@
 #region Purpose
-// Task 303-001: the capture_screenshot WebMCP tool runs ScreenshotState.CaptureScreenshot, and the
+// The capture_screenshot WebMCP tool runs ScreenshotState.CaptureScreenshot, and the
 // picture travels to the model as image content, never as tool-result text.
 #endregion
 
@@ -160,15 +160,12 @@ internal partial class CatalogAgent_Should
     FeedbackAttachmentRules.CanonicalContentType(ScreenshotState.ContentType).ShouldBe(ScreenshotState.ContentType);
 #endif
     CompleteAgentChat.ImageMediaTypes.ShouldContain(ScreenshotState.ContentType);
-    // base64 of MaxBytes must fit the relay's per-image cap.
     ((ScreenshotState.MaxBytes + 2) / 3 * 4).ShouldBeLessThanOrEqualTo(CompleteAgentChat.MaxImageDataLength);
     return Task.CompletedTask;
   }
 
   public static Task Screenshot_File_Name_Is_An_Iso_Basic_Utc_Stamp()
   {
-    // Task 452: the attachment name carries the capture instant as ISO 8601 basic UTC, whatever
-    // offset the capture was taken in.
     DateTimeOffset capturedAt = new(2026, 10, 28, 8, 34, 56, TimeSpan.FromHours(-4));
     ScreenshotCapture capture = new(7, FakePng, 640, 480, "/Settings", selector: null, masked: 0, capturedAt);
 
@@ -205,7 +202,6 @@ internal partial class CatalogAgent_Should
     user.Contents.OfType<DataContent>().ShouldBeEmpty("the thread keeps the person's own message");
     new CompleteAgentChat.Validator().Validate(first).IsValid.ShouldBeTrue();
 
-    // The same turn's tool loop: the capture tool answered; its picture follows the tool turn.
     ChatMessage call = new(ChatRole.Assistant, [new FunctionCallContent("call-capture", CaptureTool, new Dictionary<string, object?>())]);
     ChatMessage result = new
     (
@@ -227,7 +223,6 @@ internal partial class CatalogAgent_Should
     second.Messages[0].Images.ShouldBeEmpty("the Ask screenshot was sent once");
     new CompleteAgentChat.Validator().Validate(second).IsValid.ShouldBeTrue();
 
-    // A later turn does not send the tool picture again.
     ChatMessage answer = new(ChatRole.Assistant, "It looks fine.");
     ChatMessage next = new(ChatRole.User, "Thanks");
     await client.GetResponseAsync([user, call, result, answer, next]);
@@ -242,9 +237,6 @@ internal partial class CatalogAgent_Should
     ScreenshotCapture capture = new(9, FakePng, 640, 480, "/Settings", selector: null, masked: 0, DateTimeOffset.UtcNow);
     using RelayChatClient client = new(api);
 
-    // One Ask turn: the person attached a screenshot, then the model captured twice (page, then
-    // element). AskScreenshotChatClient sits outside the tool loop, so every loop iteration hands
-    // the relay the person's message with the screenshot still on it.
     ChatMessage user = AskScreenshotChatClient.WithScreenshot([new ChatMessage(ChatRole.User, "What is wrong here?")], capture)
       .ShouldNotBeNull()
       .ShouldHaveSingleItem();
@@ -279,11 +271,8 @@ internal partial class CatalogAgent_Should
     );
   }
 
-  /// <summary>A tool result that carries a picture, as CatalogAgentFunctions returns for a capture.</summary>
   private sealed record PictureResult(string Summary, [property: JsonIgnore] DataContent? Image) : IToolResultImage;
 
-  /// <summary>Stands in for the browser: import returns a module whose capture and takeBytes answer the fixture.</summary>
-  /// <remarks>Both overloads read <see cref="CaptureExports"/>, a plain type, so no call here is to a JS runtime.</remarks>
   internal sealed class CaptureJsRuntime(ScreenshotJsModule.BrowserCapture capture) : IJSRuntime, IJSObjectReference
   {
     private readonly CaptureExports Exports = new(capture);
@@ -309,7 +298,6 @@ internal partial class CatalogAgent_Should
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
   }
 
-  /// <summary>What screenshot.js's capture and takeBytes answer, and what they were asked.</summary>
   private sealed class CaptureExports(ScreenshotJsModule.BrowserCapture capture)
   {
     public string? Selector { get; private set; }
@@ -348,7 +336,6 @@ internal partial class CatalogAgent_Should
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
   }
 
-  /// <summary>In-proc SPA: real catalog, WebMCP dispatcher, and store; signed in with every permission; the browser is <see cref="CaptureJsRuntime"/>.</summary>
   internal sealed class CaptureSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
@@ -382,7 +369,6 @@ internal partial class CatalogAgent_Should
       services.AddAuthorizationCore(TimeWarp.Architecture.PolicyRegistration.AddPolicies);
       ClaimsPrincipal user = User;
       services.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(user));
-      // An instance registration: the container does not own (or dispose) the stand-in browser.
       services.AddSingleton<IJSRuntime>(browser);
       services.AddScoped<NavigationManager, TestNavigationManager>();
       services.AddScoped<PageAgentRoute>();

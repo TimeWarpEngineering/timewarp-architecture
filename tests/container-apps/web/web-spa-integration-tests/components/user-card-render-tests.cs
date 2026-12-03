@@ -4,7 +4,7 @@
 
 #region Design
 // UserCard is a Tier-1 leaf. Avatar needs no services, so a bare ServiceCollection host is enough.
-// OnClick makes the root a button (task 506: no Href, TWA0050). No OnClick makes the root a div.
+// OnClick makes the root a button. No OnClick makes the root a div.
 // A blank Detail omits the detail line. Class and unmatched attributes land on that root. The component authors no style element.
 #endregion
 

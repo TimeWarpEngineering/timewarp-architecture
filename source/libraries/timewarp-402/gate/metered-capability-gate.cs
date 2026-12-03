@@ -3,16 +3,16 @@
 #endregion
 
 #region Design
-// Distinct from voluntary tip (104-009): this gate always bills a principal for a capability —
-// payment-as-product, not a tip jar. Policy (locked product decision 8 + 104-010/011/013):
+// Distinct from voluntary tip: this gate always bills a principal for a capability —
+// payment-as-product, not a tip jar. Policy (locked product decision 8 + /011/013):
 // 1. Parse options.Price → major units; fail → Unavailable misconfigured (503 never 402)
 // 2. If balance >= price → DebitAsync → Granted(funding=credit) — works even when payment is
 //    disabled (prepaid credit is already owned; free routes still never call this gate). Debit
 //    does not demote TrustTier (Funded is "has settled", not "has balance" — see
 //    SettlementFundingService).
 // 3. Else PaymentGate.EvaluateAsync:
-//    a. Unavailable → Unavailable (503)
-//    b. Challenge / Rejected → pass through (402)
+// a. Unavailable → Unavailable HTTP 503
+// b. Challenge / Rejected → pass through HTTP 402
 //    c. Settled → SettlementFundingService.ApplyAsync (credit + Funded promote) then DebitAsync
 //       → Granted(funding=payment, PAYMENT-RESPONSE header)
 // Credit-before-debit on settle keeps "ledger debit on every success" and reuses idempotent
@@ -28,14 +28,12 @@ namespace TimeWarp.X402;
 
 using TimeWarp.Identity;
 
-/// <summary>Orchestrates prepaid credit debit and optional x402 pay-for-use for one capability.</summary>
 public sealed class MeteredCapabilityGate
 {
   private readonly PaymentGate PaymentGate;
   private readonly ICreditLedger Ledger;
   private readonly SettlementFundingService SettlementFunding;
 
-  /// <summary>Creates a metered gate that debits prepaid credit or falls through to x402 payment.</summary>
   public MeteredCapabilityGate(
     PaymentGate paymentGate,
     ICreditLedger ledger,
@@ -46,10 +44,6 @@ public sealed class MeteredCapabilityGate
     SettlementFunding = settlementFunding ?? throw new ArgumentNullException(nameof(settlementFunding));
   }
 
-  /// <summary>
-  /// Evaluates whether <paramref name="principalId"/> may invoke a metered capability priced by
-  /// <paramref name="options"/>. Pass the raw <c>PAYMENT-SIGNATURE</c> header when present.
-  /// </summary>
   public async Task<MeteredCapabilityOutcome> EvaluateAsync(
     PrincipalId principalId,
     PaymentOptions options,

@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 484: TWS0013 makes the build list each state on StateJsonContext, but a listed state can still
+// TWS0013 makes the build list each state on StateJsonContext, but a listed state can still
 // throw at serialize time (an unsupported property type, a converter the context cannot reach). This
 // fact walks every concrete IState in the web-spa assembly, takes it from a real store (so Initialize
 // has run), and serializes it with the context alone, no reflection fallback. A state the context does

@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof for task 335-002: WebAssembly store actions reach a State DevTools inspector as
+// Browser proof: WebAssembly store actions reach a State DevTools inspector as
 // timewarp.state.runtime=wasm spans in a Debug build, and a Release build never asks for the inspector.
 #endregion
 
@@ -18,6 +18,8 @@
 // (the inspector's live row; ApplicationState's init is the first). Release: the browser
 // must not request the discovery route or any DevTools.Wasm asset, and nothing must arrive. Both
 // configurations check the discovery route itself.
+// Browser_Should_ExportWasmStoreSpans_OnlyInDebug: the Release branch waits the same window the
+// Debug branch waits, so a late exporter would still show up.
 #endregion
 
 namespace StateDevToolsWasmPlaywright_;
@@ -81,7 +83,6 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
       }
       else
       {
-        // Give a would-be exporter the same window the Debug branch waits in.
         await Task.Delay(TimeSpan.FromSeconds(5));
         requestUrls.ShouldNotContain(url => url.Contains(DiscoveryPath, StringComparison.Ordinal),
           "a Release WASM bundle asked for the DevTools inspector");
@@ -140,9 +141,6 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
       $"No span with {RuntimeAttribute}=wasm reached the inspector within {timeout}. Documents: {inspector.Documents.Count}");
   }
 
-  /// <summary>
-  /// Loopback stand-in for the State DevTools inspector's ingest route and its CORS policy.
-  /// </summary>
   private sealed class StandInInspector : IAsyncDisposable
   {
     private const string PolicyName = "ingest";

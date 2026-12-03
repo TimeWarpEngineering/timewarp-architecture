@@ -151,7 +151,6 @@ internal class EvaluateAsync
   {
     MockFacilitator facilitator = new();
     PaymentGate gate = new(facilitator);
-    // Valid Base64 that is not JSON.
     string notJson = Convert.ToBase64String(Encoding.UTF8.GetBytes("not-json{"));
 
     PaymentGateOutcome outcome = await gate.EvaluateAsync(ReadyOptions(), notJson);

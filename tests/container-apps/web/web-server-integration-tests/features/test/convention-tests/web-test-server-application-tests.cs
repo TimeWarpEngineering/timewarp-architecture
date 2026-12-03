@@ -27,9 +27,6 @@ internal class Should
     }
   }
 
-  /// <summary>
-  /// This will test that the injected Web can be created and disposed.
-  /// </summary>
   public static Task Start_Without_Exception()
   {
     true.ShouldBeTrue();

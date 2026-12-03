@@ -1,8 +1,7 @@
 #region Purpose
-// Gates `dev deploy migrate` (task 287) flow and refusal texts without a cluster, a container runtime or Azure.
+// Gates `dev deploy migrate` flow and refusal texts without a cluster, a container runtime or Azure.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
 internal class Migrate_Given_

@@ -1,8 +1,8 @@
 #region Purpose
-// End-to-end proof of task 104-005's RevokeCredential endpoint: both auth schemes can revoke their
+// End-to-end proof of RevokeCredential endpoint: both auth schemes can revoke their
 // OWN credentials, and every rejection branch documented on RevokeCredential.Handler's Design
-// region — IDOR (404, never 403), last-active-credential guard (409), already-revoked (409),
-// unauthenticated (401), and insufficient scope (403) — is real over HTTP, not just annotation.
+// region — IDOR (404, never 403), last-active-credential guard 409, already-revoked 409,
+// unauthenticated 401, and insufficient scope 403 — is real over HTTP, not just annotation.
 #endregion
 
 #region Design
@@ -12,6 +12,8 @@
 // the handler seam by RevokeCredential_ConcurrencyRetry_Tests.cs — a real HTTP race is
 // non-deterministic, so this file sticks to the single-actor rejection/success paths a real client
 // can trigger deterministically.
+// Ok_And_Reflected_Given_Own_Credential_Via_Cookie: A cookie principal starts with exactly one credential, and the last-active guard forbids revoking it — add a second so the revoke under test is legal.
+// Conflict_Given_Already_Revoked_Credential: Add a second credential so the FIRST revoke of it succeeds (not blocked by the last-credential guard), then attempt to revoke the SAME one again.
 #endregion
 
 namespace CredentialRevoke_;
@@ -86,8 +88,6 @@ internal class Returns_
     client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
     var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
 
-    // A cookie principal starts with exactly one credential, and the last-active guard forbids
-    // revoking it — add a second so the revoke under test is legal.
     (string credentialId, string clientDataJson, string attestationObject) =
       await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, sessionCookie: sessionCookie);
     var addCommand = new AddPasskey.Command
@@ -144,8 +144,6 @@ internal class Returns_
 
   public static async Task NotFound_Given_Another_Principals_Credential()
   {
-    // Load-bearing IDOR assertion: caller A must get the SAME 404 whether the id is unknown or
-    // belongs to a DIFFERENT principal — never 403 (see RevokeCredential.Handler's Design region).
     (PrincipalId _, string ownerCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
     using HttpClient ownerClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
@@ -181,7 +179,6 @@ internal class Returns_
 
     HttpResponseMessage response = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
 
-    // Same status as NotFound_Given_Another_Principals_Credential — no existence oracle.
     response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
   }
 
@@ -216,8 +213,6 @@ internal class Returns_
     client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
     var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
 
-    // Add a second credential so the FIRST revoke of it succeeds (not blocked by the last-credential
-    // guard), then attempt to revoke the SAME one again.
     (string credentialId, string clientDataJson, string attestationObject) =
       await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, sessionCookie: sessionCookie);
     var addCommand = new AddPasskey.Command

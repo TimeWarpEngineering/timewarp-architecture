@@ -1,6 +1,11 @@
 #region Purpose
 // Automated coverage for AggregateDbContext: SaveChanges (Version increment, child→root gap,
-// fail-closed missing Version) and the aggregate Version concurrency convention (task 121).
+// fail-closed missing Version) and the aggregate Version concurrency convention.
+#endregion
+
+#region Design
+// Child_only_mutation_marks_root_modified_and_increments_version: Mutate only the owned child — root scalar properties stay unchanged.
+// Config_only_root_without_dbset_gets_concurrency_token_and_access_mode: ConfigOnlyRoot has no DbSet<> property — it is only discovered via ApplyConfiguration, called AFTER base.OnModelCreating. This is exactly the ordering gap the old OnModelCreating-loop pin could miss; the model-finalizing convention always sees it.
 #endregion
 
 namespace AggregateDbContext_;
@@ -41,7 +46,6 @@ internal class SaveChanges_Hook
     db.SaveChanges();
     root.Version.ShouldBe(0);
 
-    // Mutate only the owned child — root scalar properties stay unchanged.
     root.RewriteFirstLine("first-rewritten");
     db.ChangeTracker.DetectChanges();
     EntityState rootStateBeforeSave = db.Entry(root).State;
@@ -161,7 +165,6 @@ internal class SaveChanges_Hook
   }
 }
 
-/// <summary>Test-local aggregate with owned children for the child→root gap.</summary>
 internal sealed class TestRoot : Entity<Guid>, IAggregateRoot
 {
   public TestRoot(Guid id, string name) : base(id)
@@ -208,7 +211,6 @@ internal sealed class TestLine
   public void Blank() => Text = string.Empty;
 }
 
-/// <summary>IAggregateRoot that deliberately omits Entity{TId}/Version for the fail-closed path.</summary>
 internal sealed class RootWithoutVersion : IAggregateRoot
 {
   public Guid Id { get; set; }
@@ -269,11 +271,6 @@ internal sealed class VersionlessDbContext : AggregateDbContext
   }
 }
 
-/// <summary>
-/// Coverage for AggregateVersionConvention (task 121): every mapped IAggregateRoot gets
-/// Version.IsConcurrencyToken + PropertyAccessMode.Property for free, with no host mapping call
-/// and regardless of how the entity type reached the model.
-/// </summary>
 internal class ConcurrencyConvention
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -295,9 +292,6 @@ internal class ConcurrencyConvention
   {
     await using ConfigOnlyDbContext db = CreateConfigOnlyDb();
 
-    // ConfigOnlyRoot has no DbSet<> property — it is only discovered via ApplyConfiguration,
-    // called AFTER base.OnModelCreating. This is exactly the ordering gap the old
-    // OnModelCreating-loop pin could miss; the model-finalizing convention always sees it.
     IEntityType entityType = db.Model.FindEntityType(typeof(ConfigOnlyRoot))
       .ShouldNotBeNull("ConfigOnlyRoot must be on the model via ApplyConfiguration alone");
 
@@ -323,7 +317,6 @@ internal class ConcurrencyConvention
   }
 }
 
-/// <summary>IAggregateRoot mapped with no explicit Version configuration at all.</summary>
 internal sealed class PlainRoot : Entity<Guid>, IAggregateRoot
 {
   public PlainRoot(Guid id, string name) : base(id)
@@ -331,7 +324,6 @@ internal sealed class PlainRoot : Entity<Guid>, IAggregateRoot
     Name = name;
   }
 
-  // private set required for EF constructor binding of 'name' → Name (RCS1170 false positive).
 #pragma warning disable RCS1170
   public string Name { get; private set; }
 #pragma warning restore RCS1170
@@ -345,11 +337,6 @@ internal sealed class PlainRoot : Entity<Guid>, IAggregateRoot
   }
 }
 
-/// <summary>
-/// HasKey is the only explicit mapping call — required so EF's constructor-binding convention can
-/// bind the base class's get-only Id property (an EF requirement independent of task 121). No
-/// IsConcurrencyToken/UsePropertyAccessMode call anywhere: proving those come from the convention.
-/// </summary>
 internal sealed class PlainRootDbContext : AggregateDbContext
 {
   public PlainRootDbContext(DbContextOptions<PlainRootDbContext> options) : base(options) { }
@@ -363,7 +350,6 @@ internal sealed class PlainRootDbContext : AggregateDbContext
   }
 }
 
-/// <summary>IAggregateRoot discovered ONLY via ApplyConfiguration — deliberately no DbSet property.</summary>
 internal sealed class ConfigOnlyRoot : Entity<Guid>, IAggregateRoot
 {
   public ConfigOnlyRoot(Guid id, string name) : base(id)
@@ -371,7 +357,6 @@ internal sealed class ConfigOnlyRoot : Entity<Guid>, IAggregateRoot
     Name = name;
   }
 
-  // private set required for EF constructor binding of 'name' → Name (RCS1170 false positive).
 #pragma warning disable RCS1170
   public string Name { get; private set; }
 #pragma warning restore RCS1170
@@ -401,8 +386,6 @@ internal sealed class ConfigOnlyDbContext : AggregateDbContext
   {
     base.OnModelCreating(modelBuilder);
 
-    // No DbSet<ConfigOnlyRoot> property on this context — ApplyConfiguration after base is the
-    // only path that adds it to the model, mirroring a config-only aggregate in a host context.
     modelBuilder.ApplyConfiguration(new ConfigOnlyRootConfiguration());
   }
 }

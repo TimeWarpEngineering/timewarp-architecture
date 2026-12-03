@@ -13,12 +13,8 @@ namespace TimeWarp.X402;
 
 using System.Globalization;
 
-/// <summary>Helpers for converting x402 price strings to ledger major units.</summary>
 public static class PaymentPrice
 {
-  /// <summary>
-  /// Parses <paramref name="price"/> into a positive major-unit amount (e.g. <c>"$0.10"</c> → 0.10m).
-  /// </summary>
   public static bool TryParseMajorUnits(string? price, out decimal amount)
   {
     amount = 0m;

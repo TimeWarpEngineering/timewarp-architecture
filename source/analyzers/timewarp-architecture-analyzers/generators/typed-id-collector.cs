@@ -2,6 +2,16 @@
 // Collector for TypedIdSourceGenerator: finds [TypedId] declarations in syntax, and builds the
 // EF-pass model from them plus [TypedId] types in marked referenced assemblies.
 #endregion
+#region Design
+// BuildEfModel: MSBuild passes the transitive reference closure to the compiler, so this covers
+// transitive references too. The marker filter keeps this from walking framework assemblies'
+// namespaces.
+// IsValidMetadataTypedId: IsRecord does not round-trip through metadata for record structs (they
+// compile to plain structs), so referenced-assembly ids are validated by the generated member shape
+// instead. A [TypedId] type in a successfully-built referenced assembly has that shape: TWE006
+// breaks invalid shapes at its own compile time, and a type that never ran the generator lacks
+// Value/From and fails here.
+#endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
@@ -9,7 +19,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-/// <summary>Builds TypedIdCandidate and TypedIdEfModel values for TypedIdSourceGenerator.</summary>
 internal static class TypedIdCollector
 {
   private const string AttributeSimpleName = "TypedId";
@@ -97,8 +106,6 @@ internal static class TypedIdCollector
         typedIds.Add(model);
     }
 
-    // MSBuild passes the transitive reference closure to the compiler, so this covers transitive
-    // references too. The marker filter keeps this from walking framework assemblies' namespaces.
     foreach (IAssemblySymbol assembly in compilation.SourceModule.ReferencedAssemblySymbols)
     {
       cancellationToken.ThrowIfCancellationRequested();
@@ -136,10 +143,6 @@ internal static class TypedIdCollector
     }
   }
 
-  // IsRecord does not round-trip through metadata for record structs (they compile to plain structs),
-  // so referenced-assembly ids are validated by the generated member shape instead. A [TypedId] type in
-  // a successfully-built referenced assembly has that shape: TWE006 breaks invalid shapes at its own
-  // compile time, and a type that never ran the generator lacks Value/From and fails here.
   private static bool IsValidMetadataTypedId(INamedTypeSymbol type) =>
     type is { TypeKind: TypeKind.Struct, IsGenericType: false }
     && type.GetMembers("Value").OfType<IPropertySymbol>().Any(static p => IsSystemGuid(p.Type))

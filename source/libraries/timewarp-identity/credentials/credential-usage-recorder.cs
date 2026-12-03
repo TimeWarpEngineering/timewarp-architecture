@@ -7,10 +7,10 @@
 #region Design
 // Callers: RecordAsync — CompletePasskeyAuthentication.Handler, CompleteAgentTokenIssuance.Handler,
 // EntraSignInStamp, which EntraTicketProcessor (sync-hit, already-linked bootstrap, bootstrap-create
-// winner) and EntraAccountLinker (link/attach/mint/merge) call (task 252 — the stamp applies the
+// winner) and EntraAccountLinker (link/attach/mint/merge) call — the stamp applies the
 // AccountHint refresh to the same snapshot first, so hint + stamp persist in this one write).
 // RecordCoalescedAsync — the web and api agent-token bearer authentication handlers.
-// Two write shapes (task 248-002). RecordAsync(store, credential) — the caller already holds the
+// Two write shapes. RecordAsync(store, credential) — the caller already holds the
 // verified snapshot (the ceremony handlers) — stamps and persists on EVERY call: a sign-in is
 // per-ceremony, so one write per ceremony is the correct cost. RecordCoalescedAsync(store,
 // credentialId) — the per-request bearer path — first claims a per-credential slot in a
@@ -44,20 +44,19 @@
 // Singleton-safe beside a scoped store: IPrincipalStore is a METHOD parameter, not a ctor
 // dependency, so the recorder is a process singleton (it owns the map) while EfPrincipalStore
 // stays scoped per request.
+// CredentialUsageRecorder: Persists after successful authentication — always for a ceremony, at
+// most once per per credential for per-request validation. A write that loses the version race is
+// dropped, never retried.
+// WriteAsync: Lost the version race — most likely to a concurrent revoke. Dropped, never retried
+// (Design region).
 #endregion
 
 namespace TimeWarp.Identity;
 
 using System.Collections.Concurrent;
 
-/// <summary>
-/// Persists <see cref="Credential.LastUsedAt"/> after successful authentication — always for a
-/// ceremony, at most once per <see cref="CoalesceInterval"/> per credential for per-request validation.
-/// A write that loses the version race is dropped, never retried.
-/// </summary>
 public sealed class CredentialUsageRecorder
 {
-  /// <summary>Per-request (bearer validation) writes are coalesced to at most one per credential per this interval.</summary>
   public static readonly TimeSpan DefaultCoalesceInterval = TimeSpan.FromMinutes(5);
 
   private const int PruneThreshold = 10_000;
@@ -65,7 +64,6 @@ public sealed class CredentialUsageRecorder
   private readonly ConcurrentDictionary<CredentialId, DateTimeOffset> LastWrites = new();
   private readonly TimeProvider TimeProvider;
 
-  /// <summary>Creates a recorder; tests pass a fake clock and a short interval.</summary>
   public CredentialUsageRecorder(TimeProvider? timeProvider = null, TimeSpan? coalesceInterval = null)
   {
     TimeSpan interval = coalesceInterval ?? DefaultCoalesceInterval;
@@ -75,13 +73,8 @@ public sealed class CredentialUsageRecorder
     CoalesceInterval = interval;
   }
 
-  /// <summary>Minimum spacing between two coalesced writes for the same credential.</summary>
   public TimeSpan CoalesceInterval { get; }
 
-  /// <summary>
-  /// Ceremony write: stamps the caller's verified snapshot and persists it now. Returns false when the
-  /// write was dropped (lost the version race, or the stamp did not advance).
-  /// </summary>
   public async Task<bool> RecordAsync(IPrincipalStore store, Credential credential, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(store);
@@ -94,10 +87,6 @@ public sealed class CredentialUsageRecorder
     return await WriteAsync(store, credential, now, cancellationToken).ConfigureAwait(false);
   }
 
-  /// <summary>
-  /// Per-request write: no-op (false) when this credential was written inside the interval;
-  /// otherwise Gets the row and persists a fresh stamp. A lost version race is dropped (false).
-  /// </summary>
   public async Task<bool> RecordCoalescedAsync(IPrincipalStore store, CredentialId credentialId, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(store);
@@ -133,7 +122,6 @@ public sealed class CredentialUsageRecorder
     }
     catch (ConcurrencyConflictException)
     {
-      // Lost the version race — most likely to a concurrent revoke. Dropped, never retried (Design region).
       return false;
     }
   }

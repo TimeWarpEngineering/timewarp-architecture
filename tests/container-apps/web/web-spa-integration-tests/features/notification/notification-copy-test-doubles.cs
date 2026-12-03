@@ -4,8 +4,8 @@
 #endregion
 
 #region Design
-// Shared by CopyMessage_Should_ (task 313, shell rows) and CopyMessageBar_Should_ (task 445,
-// page-local bars). The clipboard is an externality, so IJSRuntime is a recording fake
+// Shared by CopyMessage_Should_ (shell rows) and CopyMessageBar_Should_
+// (page-local bars). The clipboard is an externality, so IJSRuntime is a recording fake
 // (import → module → "WriteText"); throwing a JSException from the module stands in for a
 // denied clipboard, and a TaskCanceledException for a JS-interop timeout.
 // ClickRenderer records every element's onclick handler id and aria-label by data-qa, in render
@@ -76,9 +76,6 @@ internal sealed class AnonymousAuthenticationStateProvider : AuthenticationState
     Task.FromResult(new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity())));
 }
 
-// Reads full element frames (a first render, or an inserted subtree). From a diff it reads only
-// the aria-label values SetAttribute edits apply (UpdatedLabels).
-// Renderer and RenderBatch are RenderTree types (BL0006); this test double reads them on purpose.
 #pragma warning disable BL0006
 internal sealed class ClickRenderer : Renderer
 {
@@ -91,19 +88,14 @@ internal sealed class ClickRenderer : Renderer
 
   protected override RendererInfo RendererInfo { get; } = new("Test", isInteractive: false);
 
-  /// <summary>Latest onclick handler id per data-qa.</summary>
   public Dictionary<string, ulong> ClickHandlers { get; } = [];
 
-  /// <summary>Latest aria-label per data-qa.</summary>
   public Dictionary<string, string> Labels { get; } = [];
 
-  /// <summary>Every onclick handler id per data-qa, in render order.</summary>
   public Dictionary<string, List<ulong>> AllClickHandlers { get; } = [];
 
-  /// <summary>Every aria-label per data-qa, in render order.</summary>
   public Dictionary<string, List<string>> AllLabels { get; } = [];
 
-  /// <summary>aria-label values set by diff edits, in order.</summary>
   public List<string> UpdatedLabels { get; } = [];
 
   public Task RenderAsync<TComponent>(IDictionary<string, object?>? parameters = null) where TComponent : IComponent =>
@@ -216,7 +208,6 @@ internal sealed class RecordingJsRuntime : IJSRuntime
   public string? ImportedSpecifier { get; private set; }
   public RecordingModule Module { get; }
 
-  // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
   public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
     InvokeAsync<TValue>(identifier, CancellationToken.None, args);
@@ -235,7 +226,6 @@ internal sealed class RecordingJsRuntime : IJSRuntime
       return ValueTask.FromResult((TValue)(object)Module);
     }
 
-    // FluentUI components' own interop is not under test.
     return ValueTask.FromResult<TValue>(default!);
   }
 }
@@ -253,7 +243,6 @@ internal sealed class RecordingModule : IJSObjectReference
 
   public List<(string Export, string Text)> Calls { get; } = [];
 
-  // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
   public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
     InvokeAsync<TValue>(identifier, CancellationToken.None, args);

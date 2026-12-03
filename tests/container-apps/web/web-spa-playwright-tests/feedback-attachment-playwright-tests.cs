@@ -7,7 +7,7 @@
 #region Design
 // Same host as the other WASM proofs: appsettings UseMock on the server, wwwroot UseMock left
 // false so the page calls the real API, over its own Postgres database (PostgresWebHost,
-// task 522: there is no in-memory feedback store). /Feedback is [Authorize] for
+// There is no in-memory feedback store). /Feedback is [Authorize] for
 // feedback.file.self. That gate reads the SPA authentication state, which comes from the
 // identity-session cookie. X-TimeWarp-Mock-Principal-Id authenticates server API calls only,
 // so a direct visit while signed out renders RedirectToLogin (no app bar). The test creates
@@ -19,7 +19,7 @@
 // shadow part=root and input. The host element can be full width while the visible box stays
 // at the component's 18rem inline size, so a host BoundingBox check does not prove the fix.
 // The reply and note boxes have no Title beside them, so they measure part=root against the
-// content box of the element that holds the shared TextArea (task 326). The first passkey
+// content box of the element that holds the shared TextArea. The first passkey
 // account on a fresh host claims Administrator, so the same session opens /Admin/Feedback/{id}.
 #endregion
 
@@ -46,7 +46,6 @@ internal class FeedbackAttachment_Given_Wasm
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
-      // The host locale can be en-us@posix, which .NET WASM rejects and never renders the shell.
       Locale = "en-US",
     });
     IPage page = await context.NewPageAsync();
@@ -116,9 +115,6 @@ internal class FeedbackAttachment_Given_Wasm
       Timeout = 30_000,
     });
     await page.Locator("[data-qa=FeedbackPermalink]").ClickAsync();
-    // Task 353: the body is safe markdown. The composer wrote ![name](path) for both uploads:
-    // the pasted image renders once, inline; the text file renders as an inline link. Both are
-    // referenced inline, so neither is listed again under the body.
     await page.Locator("[data-qa=FeedbackItemBody] img").First.WaitForAsync(new LocatorWaitForOptions
     {
       Timeout = 30_000,

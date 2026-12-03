@@ -6,12 +6,12 @@
 #region Design
 // Deliberate duplication of tests/libraries/timewarp-identity-tests/ceremonies/infrastructure/
 // software-agent-key.cs rather than a shared reference — same rationale as
-// IntegrationSoftwareAuthenticator's Design region (104-003): that fixture is `internal` to a
+// IntegrationSoftwareAuthenticator's Design region: that fixture is `internal` to a
 // different assembly, and the alternative (exposing it publicly, or an InternalsVisibleTo just to
 // reach across the tests/ tree) would leak a test-only concern across an assembly boundary for a
 // small fixture.
-// KeyId is per-instance random from day one here (NOT a fixed constant) — 104-003's round-1 review
-// (finding M6) caught the passkey integration fixture using a fixed CredentialId and colliding
+// KeyId is per-instance random from day one here (NOT a fixed constant). The passkey
+// integration fixture used a fixed CredentialId and collided
 // across test methods within the same class, because WebTestServerApplication (and its in-memory
 // IPrincipalStore singleton) is constructed once in SetupOnce and SHARED across every test method in the
 // class, not fresh per method. Applying that lesson from day one: each `new IntegrationSoftwareAgentKey()`

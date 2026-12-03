@@ -1,5 +1,5 @@
 #region Purpose
-// Task 538: a route remount of AgentAsk must not cancel the live Ask turn.
+// A route remount of AgentAsk must not cancel the live Ask turn.
 #endregion
 
 #region Design
@@ -98,7 +98,6 @@ internal partial class AskAgentSession_Should_
 
     live.Status.ShouldBe(ConversationStatus.Idle);
     session.Thread.ShouldNotBeNull();
-    // The tool round and the reply each commit, so one user send is two thread turns.
     session.Thread.TurnCount.ShouldBe(2);
     IReadOnlyList<ChatResponseUpdate> committed = session.Thread.GetUpdates();
     committed.SelectMany(update => update.Contents).OfType<FunctionCallContent>()

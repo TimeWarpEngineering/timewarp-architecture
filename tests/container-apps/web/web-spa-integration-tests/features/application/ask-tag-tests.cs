@@ -1,12 +1,12 @@
 #region Purpose
-// Ask Tag (task 346): pick mode, composer chips, the semantic payload a message carries, the 345
+// Ask Tag: pick mode, composer chips, the semantic payload a message carries, the
 // resource mapping of a picked row, and the privacy rules on what can be attached.
 #endregion
 
 #region Design
 // C-create in-proc SPA ServiceProvider per test (no Aspire), like the @ reference tests: a
 // controllable principal decides which resource references survive. The browser is a FakeItEasy
-// IJSRuntime whose ask-tag.js module arms on Start (or when the test says, task 351) and answers
+// IJSRuntime whose ask-tag.js module arms on Start (or when the test says) and answers
 // from the test (a candidate's JSON, "" for a cancel, or a pending task the test completes after
 // CancelPick). Choose is driven directly for
 // the chip and payload rules. The chat client is exercised over a recording inner client, so the
@@ -14,6 +14,8 @@
 // a reference the user may not list, and AuthorizeView content the user cannot see is never
 // rendered, so the mark ask-tag.ts looks for is absent (Section rendered with HtmlRenderer).
 // The pointer and keyboard overlay is the Playwright Ask sign-in test.
+// Cancel_A_Pick_That_Is_Still_Arming: Cancel (or a location change) while Start is on its way names that pick, so the browser refuses or ends it, and the panel never says "picking" for it.
+// Send_A_Semantic_Payload_With_The_Message_And_Keep_It_In_Page_Context: Instructions are re-rendered per request on a clone, so the caller's options are untouched.
 #endregion
 
 namespace AskTag_;
@@ -68,7 +70,6 @@ internal partial class AskTag_Should_
 
   public static async Task Attach_Nothing_When_Pick_Mode_Is_Cancelled()
   {
-    // Esc in the browser: Pick answers "".
     using (TagSpa spa = new(Administrator, () => new ValueTask<string?>("")))
     using (SpaTestScope scope = SpaTestScope.Create(spa))
     {
@@ -78,7 +79,6 @@ internal partial class AskTag_Should_
       state.Attached.ShouldBeEmpty();
     }
 
-    // The panel's Cancel: an answer that arrives after CancelPick is stale and is dropped.
     TaskCompletionSource<string?> late = new();
     using (TagSpa spa = new(Administrator, () => new ValueTask<string?>(late.Task)))
     using (SpaTestScope scope = SpaTestScope.Create(spa))
@@ -96,7 +96,6 @@ internal partial class AskTag_Should_
 
   public static async Task Say_Picking_Only_Once_The_Browser_Has_Armed_The_Pick()
   {
-    // Task 351: the "picking" line means a click or key is caught, so it waits for Start.
     TaskCompletionSource<bool> start = new();
     TaskCompletionSource<string?> answer = new();
     using TagSpa spa = new(Administrator, () => new ValueTask<string?>(answer.Task), () => new ValueTask<bool>(start.Task));
@@ -119,8 +118,6 @@ internal partial class AskTag_Should_
 
   public static async Task Cancel_A_Pick_That_Is_Still_Arming()
   {
-    // Task 351: Cancel (or a location change) while Start is on its way names that pick, so the
-    // browser refuses or ends it, and the panel never says "picking" for it.
     TaskCompletionSource<bool> start = new();
     using TagSpa spa = new(Administrator, () => new ValueTask<string?>(RowJson(ListFeedback.ReferencePrefix)), () => new ValueTask<bool>(start.Task));
     using SpaTestScope scope = SpaTestScope.Create(spa);
@@ -131,7 +128,6 @@ internal partial class AskTag_Should_
     await scope.Send(new AskTagState.CancelPickActionSet.Action());
     spa.ModuleCalls("CancelPick").ShouldBe([token]);
 
-    // Start lands after the cancel and arms anyway (a reordered call): the stale pick disarms itself.
     start.SetResult(true);
     await pick;
     AskTagState state = scope.Store.GetState<AskTagState>();
@@ -149,7 +145,6 @@ internal partial class AskTag_Should_
 
     await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Your filings"), "/Feedback"));
     await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Error bar", "OriginMismatch"), "/Feedback"));
-    // The same element picked twice is kept once, newest last.
     await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Your filings"), "/Feedback"));
     AskTagState state = scope.Store.GetState<AskTagState>();
     state.Attached.Select(static tag => tag.ChipText).ShouldBe(["Error bar: OriginMismatch", "Card: Your filings"]);
@@ -158,7 +153,6 @@ internal partial class AskTag_Should_
     state = scope.Store.GetState<AskTagState>();
     state.Attached.ShouldHaveSingleItem().ChipText.ShouldBe("Card: Your filings");
 
-    // At most AttachedCap chips wait for a send; the oldest goes first.
     for (int index = 0; index < AskTagState.AttachedCap + 2; index++)
     {
       await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Card " + index), "/"));
@@ -168,7 +162,6 @@ internal partial class AskTag_Should_
     state.Attached.Count.ShouldBe(AskTagState.AttachedCap);
     state.Attached[^1].Label.ShouldBe("Card " + (AskTagState.AttachedCap + 1));
 
-    // New conversation: the chips belong to the old one.
     await scope.Send(new AgentSurfaceState.NewConversationActionSet.Action());
     int generation = scope.Store.GetState<AgentSurfaceState>().ConversationGeneration;
     scope.Store.GetState<AskTagState>().AttachedFor(generation).ShouldBeEmpty();
@@ -195,7 +188,6 @@ internal partial class AskTag_Should_
     tag.Text.ShouldStartWith("Dark theme broken Bug Open x");
     tag.Text.Length.ShouldBe(AskTagState.TextCap);
 
-    // The chat client appends the payload to a copy of the person's message and reports it sent.
     RecordingChatClient inner = new();
     int marked = 0;
     using AskTagChatClient client = new
@@ -215,7 +207,6 @@ internal partial class AskTag_Should_
     {
     }
 
-    // Instructions are re-rendered per request on a clone, so the caller's options are untouched.
     requested.Instructions.ShouldBe("stale");
     inner.Options.ShouldHaveSingleItem()!.Instructions.ShouldBe("instructions 0");
 
@@ -238,18 +229,15 @@ internal partial class AskTag_Should_
         .ShouldBe(["kind", "label", "text", "dataQa", "landmark", "route", "reference"]);
     }
 
-    // Sent once: the chips moved to Sent, so a tool round trip in the same turn adds nothing.
     AskTagState state = scope.Store.GetState<AskTagState>();
     state.Attached.ShouldBeEmpty();
     state.Sent.ShouldHaveSingleItem().ShouldBe(tag);
     ChatMessage toolResult = new(ChatRole.Tool, [new FunctionResultContent("call-1", "{}")]);
     await client.GetResponseAsync([typed, toolResult], requested);
     marked.ShouldBe(1);
-    // The next request sees the tag that was sent.
     inner.Options[^1]!.Instructions.ShouldBe("instructions 1");
     inner.Requests[^1][^1].ShouldBeSameAs(toolResult);
 
-    // page_context.tags keeps the sent tag for later turns, until New conversation.
     using (JsonDocument context = JsonDocument.Parse(PageAgentContext.Describe(scope.Store, Route)))
     {
       JsonElement entry = context.RootElement.GetProperty("tags").EnumerateArray().ShouldHaveSingleItem();
@@ -295,7 +283,6 @@ internal partial class AskTag_Should_
     state.Attached.ShouldHaveSingleItem();
     state.Sent.ShouldBeEmpty();
 
-    // Only the chips that went out move: one attached after the snapshot stays for the next message.
     AskTag first = state.Attached[0];
     await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Late"), "/Feedback"));
     await scope.Send(new AskTagState.MarkSentActionSet.Action([first.Id]));
@@ -309,7 +296,6 @@ internal partial class AskTag_Should_
     using TagSpa spa = new(Administrator);
     using SpaTestScope scope = SpaTestScope.Create(spa);
 
-    // The admin grid marks each row with the contract's own prefix.
     IReadOnlyDictionary<string, object> mark = AskTagMark.Resource
     (
       AskTagMark.FeedbackRowKind,
@@ -328,7 +314,6 @@ internal partial class AskTag_Should_
     reference.IdTypeName.ShouldBe(ResourceReferenceRegistry.Find(ListFeedback.ReferencePrefix)!.IdTypeName);
     reference.Label.ShouldBe("Dark theme broken");
 
-    // Every prefix a page marks rows with is a registered @ type.
     ResourceReferenceRegistry.Find(ListFeedback.ReferencePrefix).ShouldNotBeNull();
     ResourceReferenceRegistry.Find(ListMyFeedback.ReferencePrefix).ShouldNotBeNull();
   }
@@ -338,15 +323,12 @@ internal partial class AskTag_Should_
     using TagSpa spa = new(Member);
     using SpaTestScope scope = SpaTestScope.Create(spa);
 
-    // A member may not list admin feedback: the element is attached without the reference.
     await scope.Send(new AskTagState.ChooseActionSet.Action(Row("@feedback:" + FeedbackId), "/Feedback"));
     scope.Store.GetState<AskTagState>().Attached.ShouldHaveSingleItem().Reference.ShouldBeNull();
 
-    // Their own filings resolve.
     await scope.Send(new AskTagState.ChooseActionSet.Action(Row("@my-feedback:" + FeedbackId) with { Label = "Mine" }, "/Feedback"));
     scope.Store.GetState<AskTagState>().Attached[^1].Reference.ShouldNotBeNull().Token.ShouldBe("@my-feedback:" + FeedbackId);
 
-    // An unknown prefix, a malformed token, or an element with no kind is not trusted.
     await scope.Send(new AskTagState.ChooseActionSet.Action(Row("@nope:" + FeedbackId) with { Label = "Nope" }, "/"));
     await scope.Send(new AskTagState.ChooseActionSet.Action(Row("feedback " + FeedbackId) with { Label = "Bad" }, "/"));
     await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("   ", "No kind"), "/"));
@@ -356,7 +338,6 @@ internal partial class AskTag_Should_
     state.Attached.Single(static tag => tag.Label == "Bad").Reference.ShouldBeNull();
     state.Attached.ShouldNotContain(static tag => tag.Label == "No kind");
 
-    // A different principal never sees the previous user's chips.
     await scope.Send(new AskTagState.SessionChangedActionSet.Action(AskReferenceState.PrincipalIdOf(spa.User)));
     await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Kept"), "/"));
     await scope.Send(new AskTagState.SessionChangedActionSet.Action(AskReferenceState.PrincipalIdOf(spa.User)));

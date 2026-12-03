@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace EntraTenants_;
 
 internal class FormatTenantLine_Given_

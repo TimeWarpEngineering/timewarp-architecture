@@ -4,6 +4,12 @@
 // skill, and template outputs, and which ci-group legs run (with the ci green-key marker gate).
 #endregion
 
+#region Design
+// RepoBuildConfig_Should_SkipSkillPathsAndBuildTheSetupAction: The build rule is PullRequestBuildClassifier.RequiresBuild (TimeWarp.Nuru.DevCli content, not compiled into this project). This repo's half of that rule is .timewarp/dev.jsonc: the skill paths on.push.paths starts a run for must be non-build there, and the CI setup action must build.
+// Builds: A build rule like PullRequestBuildClassifier's: documentation/ and kanban/ do not build.
+// SkillsOnlyDiff_Should_RunFastOnly: ci is off for this diff because of the build rule; the legs say what ci-group would run.
+#endregion
+
 namespace WorkflowPathClasses_;
 
 using System.Text.Json;
@@ -49,7 +55,6 @@ internal class IsSkillPath_Given_
       "Directory.Packages.props",
       "tools/agent-identity-cli/program.cs",
       "documentation/developer/guides/release.md",
-      // Dev CLI edits that lint-skills does not run (task 534).
       "tools/dev-cli/services/release-packages.cs",
       "tools/dev-cli/endpoints/workflow-template-release.cs",
       "tools/dev-cli/endpoints/publish-all-command.cs",
@@ -202,9 +207,6 @@ internal class Classify_Given_
     return Task.CompletedTask;
   }
 
-  // The build rule is PullRequestBuildClassifier.RequiresBuild (TimeWarp.Nuru.DevCli content, not
-  // compiled into this project). This repo's half of that rule is .timewarp/dev.jsonc: the skill
-  // paths on.push.paths starts a run for must be non-build there, and the CI setup action must build.
   public static Task RepoBuildConfig_Should_SkipSkillPathsAndBuildTheSetupAction()
   {
     string path = Path.Combine(RepoRoot(), ".timewarp", "dev.jsonc");
@@ -247,7 +249,6 @@ internal class ClassifyCiLegs_Given_
   private static readonly string[] Fast = ["fast"];
   private static readonly string[] Every = ["fast", "integration", "publish"];
 
-  // A build rule like PullRequestBuildClassifier's: documentation/ and kanban/ do not build.
   private static bool Builds(IReadOnlyList<string> paths) =>
     paths.Any(path => !path.StartsWith("documentation/", StringComparison.Ordinal) && !path.StartsWith("kanban/", StringComparison.Ordinal) && !path.StartsWith("skills/", StringComparison.Ordinal));
 
@@ -342,7 +343,6 @@ internal class ClassifyCiLegs_Given_
 
   public static Task SkillsOnlyDiff_Should_RunFastOnly()
   {
-    // ci is off for this diff (the build rule); the legs say what ci-group would run.
     PullRequest("skills/tw-deploy/SKILL.md").Names.ShouldBe(Fast);
     return Task.CompletedTask;
   }

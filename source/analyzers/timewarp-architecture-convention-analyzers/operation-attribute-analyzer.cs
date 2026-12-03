@@ -4,8 +4,8 @@
 #endregion
 
 #region Design
-// Task 386: TimeWarp.Contracts gives a contract one name and description that HTTP, CLI, and MCP
-// hosts share. Task 458-005 raised the rule from info to warning (warnings are errors) once every
+// TimeWarp.Contracts gives a contract one name and description that HTTP, CLI, and MCP
+// hosts share. raised the rule from info to warning (warnings are errors) once every
 // hosted contract carried one: the OpenAPI operationId is the [Operation] name and the OpenAPI
 // summary is its Description, so a contract without either publishes an unnamed or
 // unsummarized operation. A missing, empty, or whitespace Description is reported like a missing
@@ -25,11 +25,9 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Roslyn analyzer for TWA0035: a hosted contract's request has no [Operation] or no Description.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class OperationAttributeAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0035 (hosted contract without [Operation] or its Description).</summary>
   public const string MissingOperationId = "TWA0035";
 
   private const string Category = "Design";
@@ -47,11 +45,9 @@ public class OperationAttributeAnalyzer : DiagnosticAnalyzer
       description: "TimeWarp.Contracts' [Operation] gives a request its transport-neutral name and description. The OpenAPI operationId is the name and the OpenAPI summary is the Description, and CLI and MCP hosts read both. A whitespace name or Description counts as missing."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(MissingOperation);
 
-  /// <summary>Registers the symbol action that reports TWA0035.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -79,7 +75,6 @@ public class OperationAttributeAnalyzer : DiagnosticAnalyzer
     context.ReportDiagnostic(Diagnostic.Create(MissingOperation, location, info.RequestType.ToDisplayString(), missing));
   }
 
-  /// <summary>Null when the request has a named [Operation] with a Description; else what is missing.</summary>
   private static string? MissingPart(INamedTypeSymbol requestType)
   {
     AttributeData? operation = requestType.GetAttributes().FirstOrDefault(static attr =>

@@ -3,6 +3,11 @@
 // feedback filing, edge-box measurement and passkey sign-in.
 #endregion
 
+#region Design
+// SubmitFeedbackAsync: The submit button is Disabled while any action is active, and blurring Details dispatches the composer-context action, so a click straight after typing can land on a disabled button and do nothing. Wait until the button has stayed enabled for 500ms, then click exactly once: a re-click could file a duplicate item and would hide a submit that really did nothing.
+// SignInWithNewPasskeyAsync: A platform authenticator that always verifies the user, so the passkey ceremony completes headless.
+#endregion
+
 namespace FeedbackAttachmentPlaywright_;
 
 internal static class FeedbackAttachmentTestFixture
@@ -27,7 +32,6 @@ internal static class FeedbackAttachmentTestFixture
     }
   }
 
-  // The Ask button is interactive after the shell's first WebAssembly render. Retry until Ask opens.
   internal static async Task OpenAskPanelAsync(IPage page)
   {
     ILocator button = page.Locator("[data-qa=AskAiButton]");
@@ -48,8 +52,6 @@ internal static class FeedbackAttachmentTestFixture
     throw new TimeoutException("The top-bar Ask button did not open the Ask panel.");
   }
 
-  // Header cells have width, never overlap, and clip anything wider than the cell. The primary
-  // column's cells keep a usable width (task 354: Title collapsed to zero and read "Kitld").
   internal static async Task AssertGridLayoutAsync<TTest>(IPage page, string gridQa, string rowQa, string shot)
   {
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath<TTest>($"admin-grid-{shot}.png"), FullPage = true });
@@ -93,7 +95,6 @@ internal static class FeedbackAttachmentTestFixture
     problems.ShouldBeEmpty($"{gridQa} at {shot}: {string.Join("; ", problems)}");
   }
 
-  // Below the grid's minimum total width the frame around it scrolls; the page does not.
   internal static async Task AssertGridScrollsAsync(IPage page, string gridQa)
   {
     int[] widths = await page.EvaluateAsync<int[]>(
@@ -118,10 +119,6 @@ internal static class FeedbackAttachmentTestFixture
     widths[4].ShouldBeLessThanOrEqualTo(widths[3] + 1, report);
   }
 
-  // The submit button is Disabled while any action is active, and blurring Details dispatches the
-  // composer-context action, so a click straight after typing can land on a disabled button and
-  // do nothing. Wait until the button has stayed enabled for 500ms, then click exactly once: a
-  // re-click could file a duplicate item and would hide a submit that really did nothing.
   internal static async Task<ILocator> SubmitFeedbackAsync<TTest>(IPage page)
   {
     await page.WaitForFunctionAsync(
@@ -184,8 +181,6 @@ internal static class FeedbackAttachmentTestFixture
     });
   }
 
-  // The field is the element holding the shared TextArea wrapper; its content box is the width
-  // the visible part=root must fill. A narrow box (18rem default) fails the right-edge check.
   internal static async Task AssertFillsFieldAsync(IPage page, string qa, string viewport)
   {
     const string fieldScript = """
@@ -320,7 +315,6 @@ internal static class FeedbackAttachmentTestFixture
 
   internal static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext context)
   {
-    // A platform authenticator that always verifies the user, so the passkey ceremony completes headless.
     ICDPSession cdp = await context.NewCDPSessionAsync(page);
     await cdp.SendAsync("WebAuthn.enable");
     await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>

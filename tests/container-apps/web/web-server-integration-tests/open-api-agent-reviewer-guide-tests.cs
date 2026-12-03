@@ -10,9 +10,9 @@
 // the contract remarks. The signing prefixes are read from AgentKeyProof so a copied
 // string that drifts fails here. Each scheme step's method and path are read from the
 // contract route, and that path must exist under paths in the same document. Each step's
-// operationId is the contract's generated OperationName (task 458-005), quoted in backticks,
+// operationId is the contract's generated OperationName, quoted in backticks,
 // and the operation at that path carries the same operationId.
-// Task 520: the list-feedback operation documents ActivityFrom and the LastActivityAt sort and
+// The list-feedback operation documents ActivityFrom and the LastActivityAt sort and
 // field. The document is searched as text for the names, so the test does not pin how the
 // generator lays out parameter and component schemas.
 #endregion

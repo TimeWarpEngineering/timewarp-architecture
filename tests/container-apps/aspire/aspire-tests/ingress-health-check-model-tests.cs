@@ -1,5 +1,5 @@
 #region Purpose
-// AppHost model inspection (task 377): the ingress HTTP health check probes
+// AppHost model inspection: the ingress HTTP health check probes
 // IngressPaths.WebServerAlivePath, never "/" (the prerendered SPA shell), in run and publish mode.
 #endregion
 
@@ -66,13 +66,11 @@ internal class IngressHealthCheck_Given_
     IResource? ingress = appHost.Resources.SingleOrDefault(resource => resource.Name == IngressResourceName);
     if (ingress is null)
     {
-      // yarp off: no ingress, nothing probes it.
       return;
     }
 
     string[] healthCheckKeys = [.. ingress.Annotations.OfType<HealthCheckAnnotation>().Select(annotation => annotation.Key)];
 
-    // "/" is the SPA catch-all: probing it prerenders the app and mints a State store per probe.
     healthCheckKeys.ShouldNotContain(key => key.Contains("_/_", StringComparison.Ordinal), "the ingress health check probes \"/\" again");
 
     if (appHost.Resources.Any(resource => resource.Name == WebServerResourceName))
@@ -81,7 +79,6 @@ internal class IngressHealthCheck_Given_
     }
     else
     {
-      // web off: no web-server route to probe, so no check is emitted.
       healthCheckKeys.ShouldBeEmpty();
     }
   }

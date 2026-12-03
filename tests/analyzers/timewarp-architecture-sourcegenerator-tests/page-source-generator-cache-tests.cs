@@ -76,7 +76,6 @@ internal class PageSourceGenerator_Cache_Tests
     run.Diagnostics.ShouldContain(static d => d.Id == "TWE009");
     run.Diagnostics.ShouldContain(static d => d.Id == "TWE010");
 
-    // Editing a multi-route page's alias string must invalidate its model and emit the new route.
     SyntaxTree original = compilation.SyntaxTrees.ToList()[0];
     SyntaxTree edited = original.WithChangedText(
       Microsoft.CodeAnalysis.Text.SourceText.From(original.ToString().Replace("\"/tabs/one\"", "\"/tabs/two\"", StringComparison.Ordinal)));

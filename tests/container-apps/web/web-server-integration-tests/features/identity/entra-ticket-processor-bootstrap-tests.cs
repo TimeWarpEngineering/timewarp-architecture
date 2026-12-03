@@ -1,6 +1,6 @@
 #region Purpose
 // Host-free coverage for EntraTicketProcessor bootstrap: unique-handle race recovery, issuer / tenant
-// refusals, choice-required, create, and the credential provider Label + preferred_username hint (task 250).
+// refusals, choice-required, create, and the credential provider Label + preferred_username hint.
 #endregion
 
 #region Design

@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 458-006. Schema export does not see FluentValidation, so commands published every member
+// Schema export does not see FluentValidation, so commands published every member
 // as optional. OpenApiValidatorRequired reads the validators FluentValidationBehavior runs. The
 // first host registers web-server's endpoints and its contract validators, as program.cs does,
 // so the document check runs over every operation; the document must still build. CreateRole
@@ -187,9 +187,6 @@ internal static class RequiredMembersHost
 {
   internal const string DocumentPath = "/openapi/v1.json";
 
-  /// <summary>
-  /// Web-server endpoints (or the one named) with web-server's contract validators registered.
-  /// </summary>
   internal static async Task<(WebApplication App, HttpClient Client)> StartAsync
   (
     string? endpointName,

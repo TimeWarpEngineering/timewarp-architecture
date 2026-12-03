@@ -1,5 +1,5 @@
 #region Purpose
-// Production-safety guard over the Azure Container Apps publish output (task 070-007): runs the
+// Production-safety guard over the Azure Container Apps publish output: runs the
 // AppHost's publish pipeline with Publish:Target=aca and inspects the generated Bicep.
 // One partial class across files: secrets/data facts in aca-publish-secrets-tests.cs, publish and
 // Bicep parsing in aca-publish-bicep-parsing.cs. One class keeps one publish per run.
@@ -17,36 +17,36 @@
 // `env: [ { name: '…' value|secretRef: … } ]`, `secrets: [ … ]`, `@secure() param …`). Arrays are
 // sliced by bracket matching outside quoted strings.
 // Rule set = the Compose/Kubernetes rules plus the two ACA-specific ones:
-//   - exactly one container app has external ingress: the YARP ingress, or web-server without the
-//     yarp flag (task 527; none at all when neither exists);
-//   - no Aspire dashboard: Aspire emits it as a managedEnvironments/dotNetComponents resource of
-//     componentType AspireDashboard on a public URL unless WithDashboard(false);
-//   - no mock auth; no app runs as Development/Testing (browser-log forwarding and the REPL are
-//     Development-only);
-//   - secrets: every secret-shaped env var reads a container-app secret (secretRef), every secret is a
-//     Key Vault reference or a @secure() parameter (never a literal), and every secret-shaped
-//     parameter is @secure() with no default;
-//   - Postgres is an Azure Database for PostgreSQL Flexible Server with password auth whose
-//     connection string web-server reads from Key Vault — never a postgres container app, and no
-//     Azure Files share (managedEnvironments/storages) anywhere;
-//   - the postgres-derived secrets are PINNED: web-server carries exactly the Key Vault-backed
-//     connection string plus the two copies Aspire's WithReference emits from the @secure() password
-//     parameter (postgres-db-password, postgres-db-uri), and no other app carries any. A new copy of
-//     the password is then a deliberate edit here, not a silent widening;
-//   - the Flexible Server firewall is PINNED to Aspire's single AllowAllAzureIps rule (0.0.0.0–0.0.0.0:
-//     any Azure-hosted IP, any tenant — the password is the barrier). Any other or wider rule in the
-//     published Bicep fails — including one declared in a loop or nested (a raw occurrence count of
-//     firewallRules / startIpAddress backs up the parsed declaration); the operator's migration rule is created and deleted by hand, never in code.
+// exactly one container app has external ingress: the YARP ingress, or web-server without the
+// yarp flag;
+// no Aspire dashboard: Aspire emits it as a managedEnvironments/dotNetComponents resource of
+// componentType AspireDashboard on a public URL unless WithDashboard(false);
+// no mock auth; no app runs as Development/Testing (browser-log forwarding and the REPL are
+// Development-only);
+// secrets: every secret-shaped env var reads a container-app secret (secretRef), every secret is a
+// Key Vault reference or a @secure() parameter (never a literal), and every secret-shaped
+// parameter is @secure() with no default;
+// Postgres is an Azure Database for PostgreSQL Flexible Server with password auth whose
+// connection string web-server reads from Key Vault — never a postgres container app, and no
+// Azure Files share (managedEnvironments/storages) anywhere;
+// the postgres-derived secrets are PINNED: web-server carries exactly the Key Vault-backed
+// connection string plus the two copies Aspire's WithReference emits from the @secure() password
+// parameter (postgres-db-password, postgres-db-uri), and no other app carries any. A new copy of
+// the password is then a deliberate edit here, not a silent widening;
+// the Flexible Server firewall is PINNED to Aspire's single AllowAllAzureIps rule (0.0.0.0–0.0.0.0:
+// any Azure-hosted IP, any tenant — the password is the barrier). Any other or wider rule in the
+// published Bicep fails — including one declared in a loop or nested (a raw occurrence count of
+// firewallRules / startIpAddress backs up the parsed declaration); the operator's migration rule is created and deleted by hand, never in code.
 // Ingress: each container app's `ingress: { … }` block is sliced and its `external` field read; an
 // ingress block without `external` fails rather than defaulting to internal.
 // Every rule is conditional on what the template flags emitted (no web/postgres → their rules skip).
 // The Flexible Server pin compiles only with web and postgres (postgres is declared inside the web
 // block). The ingress passkey-host fact compiles only with web and yarp; without yarp the web-server
 // passkey-host fact checks web-server's own host instead.
-// State DevTools (task 335-001) is run-mode only: no timewarp-devtools resource and no
-// TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Task 335-002: nor any inspector CORS
+// State DevTools is run-mode only: no timewarp-devtools resource and no
+// TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Nor any inspector CORS
 // variable (TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS, TimeWarp__State__DevTools__CorsOrigins).
-// SigNoz (task 417) is run-mode only: the in-proc publish passes Observability:SigNoz:Url, and the
+// SigNoz is run-mode only: the in-proc publish passes Observability:SigNoz:Url, and the
 // Bicep still does not name signoz. Without that argument the absence check would pass even if
 // the run-mode gate were removed.
 #endregion
@@ -104,7 +104,6 @@ internal partial class AcaPublish_Given_
 
   public static async Task Publish_Should_OnlyExposeTheIngressOutsideTheEnvironment()
   {
-    // Task 527: without the yarp flag there is no ingress app, and web-server is the public one.
     string? publicApp = ContainerApps.Any(app => app.Name == IngressApp) ? IngressApp
       : ContainerApps.Any(app => app.Name == WebServerApp) ? WebServerApp
       : null;
@@ -143,8 +142,6 @@ internal partial class AcaPublish_Given_
 
   public static async Task Publish_Should_HaveNoStateDevTools()
   {
-    // Task 335-001: the TimeWarp.State DevTools inspector is a run-mode-only resource.
-    // Literals: TimeWarp.State.DevTools.Hosting is absent with web off.
     foreach ((string module, string text) in Modules)
     {
       text.ShouldNotContain("timewarp-devtools", Case.Insensitive, $"{module} declares State DevTools");
@@ -158,8 +155,6 @@ internal partial class AcaPublish_Given_
 
   public static async Task Publish_Should_HaveNoSigNoz()
   {
-    // Task 417: PublishInProcAsync sets Observability:SigNoz:Url. The Bicep still does not name signoz.
-    // Task 536-001: the same publish is given Observability:SigNoz:OtlpEndpoint.
     foreach ((string module, string text) in Modules)
     {
       text.ShouldNotContain("signoz", Case.Insensitive, $"{module} declares SigNoz");
@@ -182,8 +177,6 @@ internal partial class AcaPublish_Given_
 
   public static async Task Publish_Should_NotRunAnyAppAsDevelopmentOrTesting()
   {
-    // Browser-log forwarding and the Postgres REPL are Development(/Testing)-only; a published app
-    // running as either environment would switch them back on.
     foreach (ContainerApp app in ContainerApps)
     {
       foreach (EnvironmentEntry entry in app.Environment.Where(entry => entry.Name is "ASPNETCORE_ENVIRONMENT" or "DOTNET_ENVIRONMENT"))
@@ -198,7 +191,6 @@ internal partial class AcaPublish_Given_
 
   public static async Task Publish_Should_NotLogBelowInformation()
   {
-    // Task 358: a published app never logs at Debug/Trace (EF Core SQL per query fills disks).
     foreach (ContainerApp app in ContainerApps)
     {
       foreach (EnvironmentEntry entry in app.Environment.Where(entry => entry.Name.StartsWith("Logging__LogLevel__", StringComparison.OrdinalIgnoreCase)))

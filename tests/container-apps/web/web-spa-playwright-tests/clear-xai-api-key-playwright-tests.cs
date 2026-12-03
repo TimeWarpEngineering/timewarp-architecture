@@ -220,7 +220,6 @@ internal class ClearXaiApiKey_Given_Wasm
     await page.Locator(".twe-appbar").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
   }
 
-  /// <summary>In-memory secret store so Admin → AI can save a key without Postgres.</summary>
   private sealed class MemoryProtectedSecretStore : IProtectedSecretStore
   {
     private readonly Dictionary<string, (string Plaintext, ProtectedSecretRecord Record)> Rows = [];

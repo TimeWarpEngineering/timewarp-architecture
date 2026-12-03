@@ -4,10 +4,11 @@ description: >-
   C# coding conventions for indentation, naming (type-stem identifiers; class-scope
   PascalCase / method-scope camelCase; no underscore), file naming (kebab-case with
   Blazor/MSBuild/ASP.NET exceptions and TW0001 enforcement), project/solution
-  layout, code organization, coding practices, XML docs, documentation prose,
-  and style enforcement. Use when writing or editing .cs files, project layout,
-  naming files and folders (including renames and path casing), writing project
-  documentation or XML docs, or when prose conflicts with analyzers.
+  layout, code organization, coding practices, comments (Purpose, Design, and
+  Open Questions only; tool text on attributes), documentation prose, and style
+  enforcement. Use when writing or editing .cs files, project layout, naming
+  files and folders (including renames and path casing), writing project
+  documentation, or when prose conflicts with analyzers.
 ---
 
 # C# Coding Rules
@@ -40,11 +41,9 @@ public class Example
 {
   private void Method(string param1, string param2)
   {
-    // Open and close on the same line: stays inline.
     List<int> small = [1, 2, 3];
     DoSomething(param1, param2);
 
-    // Multiline: each bracket on its own line.
     List<int> numbers =
     [
       1,
@@ -98,8 +97,9 @@ HttpClient BillingHttpClient;
 IFileSystem LocalFileSystem;
 ```
 
+Rejected, a second vocabulary:
+
 ```csharp
-// ✗ second vocabulary
 OriginHomeDiscovery Discovery;
 KanbanDependService Depends;
 HttpClient CatalogClient;
@@ -146,8 +146,6 @@ Multi-dot **partial** stems are fine when each segment is kebab: `application-st
 - Tooling wins over prose (see Enforcement below).
 - This skill is the rule for kebab-case file names. No other document is required to apply it.
 
-why: timewarp-flow task 235 (2026-12-02)
-
 ## Code organization
 
 - One public type per file (nested types OK)
@@ -181,33 +179,31 @@ why: timewarp-flow task 235 (2026-12-02)
 
 C# 15 feature notes are outside this skill. Style for those features stays the style in this skill.
 
-why: timewarp-flow task 235 (2026-12-02)
-
 ## Coding practices
 
 - Prefer `required` / constructor validation over fake defaults on non-nullable properties that must be validated; use `null!` only when the member is definitely assigned before use (e.g. framework-set)
 - Async methods: `Async` suffix; no sync-over-async (`.Wait()` / `.Result`)
 - Prefer specific exceptions; use `ArgumentNullException.ThrowIfNull` and `ArgumentException.ThrowIfNullOrEmpty`
 
-## XML documentation
+## Comments
 
-Public surface only:
+A comment is allowed only inside the file's Purpose, Design, or Open Questions region.
+`///` XML documentation is not an exception, on a packed library or anywhere else.
 
-- Present tense; no temporal language (same ban as Code Comments)
-- `summary` / `exception` when throwing; use `see cref` sparingly
-- Do not require XML on every private member
+Text a tool consumes (OpenAPI, CLI help, MCP tool lists) lives in an attribute, so there is one source of truth:
+
+- an operation: `[Operation]`
+- a contract property: `[Description]`
+
+Where each kind of note goes is `tw-agent-context-regions`.
+
+**TWA0053** (TimeWarp.SourceGenerators) reports a comment outside those regions. **TWA0054** reports a task number or since/until dating inside them. Both stay off until a repo turns them on.
 
 ## Documentation prose
 
-- Temporal language ban: see Code Comments (applies to docs too)
+- Present tense. No "currently", "now", or "at this time".
 - Fenced code blocks always declare a language
 - Single H1 per markdown document
-
-## Code Comments
-
-- NEVER use temporal comments like "currently", "now", "at this time"
-- Reference specific versions if needed: "As of version X.Y.Z..."
-- Focus on what the code does, not when it was written
 
 ## Enforcement (L2 pointer)
 
@@ -222,6 +218,7 @@ Public surface only:
 
 ## Agent Context Regions
 
-Non-trivial source files carry `#region Purpose` / `#region Design` (/ `#region Open Questions`)
-blocks; keep them reconciled with every edit. See the `tw-agent-context-regions` skill for formats,
-the maintenance rule, and the Q&A lifecycle.
+Source files carry `#region Purpose`, `#region Design`, and, while a question is open,
+`#region Open Questions`. Keep them reconciled with every edit. Comments live only there
+(see Comments). See `tw-agent-context-regions` for the formats, the maintenance rule,
+where a comment goes, and the Q&A lifecycle.

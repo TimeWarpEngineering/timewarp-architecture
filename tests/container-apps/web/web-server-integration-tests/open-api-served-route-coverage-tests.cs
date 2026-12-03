@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 458-007. WebServer_Given_ boots the real web-server host and walks its endpoint data
+// WebServer_Given_ boots the real web-server host and walks its endpoint data
 // source: a served route that is not an operation must be in x-timewarp-excluded-routes, unless
 // it is in a family the document description names as unlisted (OpenApiDiscoveryCoverage
 // UnlistedFamilies: Razor pages, static assets, Blazor framework routes, the document and Scalar,
@@ -169,7 +169,6 @@ internal class WebServer_Given_
     using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
     JsonElement root = document.RootElement;
 
-    // The document camel-cases route parameter names ({linkId}); the route keeps the DTO's ({LinkId}).
     Coverage coverage = new
     (
       new HashSet<string>(StringComparer.OrdinalIgnoreCase),
@@ -206,7 +205,6 @@ internal class WebServer_Given_
       || DevelopmentOnlyPaths.Contains(path, StringComparer.OrdinalIgnoreCase);
   }
 
-  // The static-file fallback ({**path:file}) serves files the asset manifest does not list.
   private static bool IsFileParameter(Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart parameter)
   {
     return parameter.ParameterPolicies.Any(static policy => string.Equals(policy.Content, "file", StringComparison.Ordinal));
@@ -214,7 +212,6 @@ internal class WebServer_Given_
 
   private static string Normalize(string rawText)
   {
-    // The document spells a route parameter without its constraint or optional marker.
     string[] segments = rawText.TrimStart('/').Split('/');
     for (int index = 0; index < segments.Length; index++)
     {

@@ -1,6 +1,10 @@
 #region Purpose
-// Verifies PageRegistry (tasks 239-001, 556): Navigable = true opt-in, typed [Nav(NavGroup.X, Order = n)]
+// Verifies PageRegistry: Navigable = true opt-in, typed [Nav(NavGroup.X, Order = n)]
 // placements, enum declaration group order, build errors (TWE009, TWE016–TWE020), descriptions, and agent actions.
+#endregion
+
+#region Design
+// Should_Report_TWE009_And_Exclude_Navigable_Parameterized_Route: Run concatenates driver + per-generator diagnostics, so the one report appears twice.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -45,7 +49,6 @@ internal class PageSourceGenerator_Registry_Tests
     registry.ShouldContain("new(typeof(global::Test.Pages.SettingsPage), \"/settings\"");
     registry.ShouldNotContain("LoginPage");
     registry.ShouldNotContain("LogoutPage");
-    // Unplaced navigable pages sort by ordinal route: "/Counter" before "/settings".
     registry.IndexOf("CounterPage", StringComparison.Ordinal)
       .ShouldBeLessThan(registry.IndexOf("SettingsPage", StringComparison.Ordinal));
 
@@ -154,7 +157,6 @@ internal class PageSourceGenerator_Registry_Tests
     diagnostics.ShouldBeEmpty();
     string registry = RegistryOf(generated);
 
-    // Groups follow enum declaration order (Main=0, Account=1, Admin=2, Pinned=4); EmptyGroup is omitted cleanly.
     string groupsSection = registry.Substring(registry.IndexOf("NavGroups", StringComparison.Ordinal));
     groupsSection.ShouldNotContain("EmptyGroup");
 
@@ -175,11 +177,9 @@ internal class PageSourceGenerator_Registry_Tests
     groupsSection.IndexOf(adminGroup, StringComparison.Ordinal)
       .ShouldBeLessThan(groupsSection.IndexOf(pinnedGroup, StringComparison.Ordinal));
 
-    // Within Admin, RolesPage (Order = 1) precedes UsersPage (Order = 2).
     registry.IndexOf("RolesPage", StringComparison.Ordinal)
       .ShouldBeLessThan(registry.IndexOf("UsersPage", StringComparison.Ordinal));
 
-    // ForPlacement helper is emitted.
     registry.ShouldContain("ForPlacement(global::TimeWarp.Architecture.Attributes.NavPlacement placement)");
     return Task.CompletedTask;
   }
@@ -234,7 +234,6 @@ internal class PageSourceGenerator_Registry_Tests
 
     diagnostics.ShouldBeEmpty();
     string registry = RegistryOf(generated);
-    // Listed once in PageRegistry.All with both placements, and referenced by both groups.
     string allSection = registry.Substring(0, registry.IndexOf("NavGroups", StringComparison.Ordinal));
     allSection.Split("typeof(global::Test.Pages.SharedPage)").Length.ShouldBe(2);
     allSection.ShouldContain("NavPlacement.Account, \"Account\", \"Account\", 0, 1");
@@ -338,7 +337,6 @@ internal class PageSourceGenerator_Registry_Tests
       "new(typeof(global::Test.Pages.CounterPage), [\"/Counter\", \"/Counter/{Amount:int}\"], "
       + "[typeof(global::Test.States.CounterState.IncrementActionSet.Action)]) "
       + "{ Policy = global::Test.Pages.CounterPage.Policy, Title = global::Test.Pages.CounterPage.Title, Description = \"Count.\" },");
-    // A page without AgentActions is not an action scope; a non-navigable page with them is.
     generated.ShouldContain("RouteTemplates { get; init; }");
     generated.ShouldNotContain("RouteTemplates { get; set; }");
     registry.ShouldNotContain("RouteTemplatesByPage");
@@ -376,7 +374,6 @@ internal class PageSourceGenerator_Registry_Tests
       public partial class SettingsPage { }
       """);
 
-    // The entry reads the page's generated Policy member, which is the const expression.
     generated.ShouldContain("public static string Policy { get; } = Policies.SettingsEdit;");
     RegistryOf(generated).ShouldContain("global::Test.Pages.SettingsPage.Policy, \"\") { NavPlacements = [], RouteTemplates = [");
     return Task.CompletedTask;
@@ -392,13 +389,11 @@ internal class PageSourceGenerator_Registry_Tests
       public partial class TodoItemsPage { }
       """);
 
-    // Run() concatenates driver + per-generator diagnostics, so the one report appears twice.
     Diagnostic twe009 = diagnostics.First(d => d.Id == "TWE009");
     twe009.Severity.ShouldBe(DiagnosticSeverity.Error);
     twe009.GetMessage(CultureInfo.InvariantCulture).ShouldContain("TodoItemPage");
     RegistryOf(generated).ShouldNotContain("TodoItemPage)");
     RegistryOf(generated).ShouldContain("typeof(global::Test.Pages.TodoItemsPage)");
-    // The page surface itself still generates (only registry membership is refused).
     generated.ShouldContain("public static string GetPageUrl(Guid TodoItemId)");
     generated.ShouldNotContain("partial class TodoItemPage : INavigableComponent, INavigationDestination");
     return Task.CompletedTask;

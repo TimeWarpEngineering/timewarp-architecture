@@ -9,6 +9,5 @@ global using Microsoft.Extensions.Logging;
 global using TimeWarp.Architecture.Api.Server;
 global using TimeWarp.Foundation;
 global using TimeWarp.Foundation.Behaviors;
-// Solution usings
 global using TimeWarp.Foundation.CorsPolicies;
 global using TimeWarp.Mediator;

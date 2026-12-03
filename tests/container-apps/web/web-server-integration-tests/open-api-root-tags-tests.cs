@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 458-011. The first host registers every web-server endpoint type, the public web routes,
+// The first host registers every web-server endpoint type, the public web routes,
 // and WebServerOpenApiTags.DocumentInfo(), as program.cs does, over the OpenAPI pipeline only (no
 // mediator graph). Root tags must equal the tags operations use, each with a description, and
 // every description in WebServerOpenApiTags must name a tag in use, so the map cannot go stale
@@ -160,9 +160,6 @@ internal static class RootTagsHost
 
   private static readonly string[] Methods = ["get", "put", "post", "delete", "patch", "head", "options", "trace"];
 
-  /// <summary>
-  /// Web-server endpoints (or the one named) over the OpenAPI pipeline with <paramref name="documentInfo"/>.
-  /// </summary>
   internal static async Task<(WebApplication App, HttpClient Client)> StartAsync
   (
     string? endpointName,

@@ -28,7 +28,6 @@ internal partial class CatalogAgent_Should
     AgentAskInstructions.Preface.ShouldNotContain("Drive this page only");
     AgentAskInstructions.Preface.ShouldNotContain("this page only");
 
-    // With a full site map the page copy gets what is left, and the whole stays under the cap.
     string siteMap = new('m', AgentAskInstructions.SiteMapCap);
     int cap = AgentAskInstructions.ContextCapFor("Akili", siteMap);
     cap.ShouldBeGreaterThanOrEqualTo(AgentAskInstructions.MinContextCap);
@@ -180,7 +179,6 @@ internal partial class CatalogAgent_Should
     route.PathOr(shell).ShouldBe("/Feedback");
     route.PathOr(stuck).ShouldBe("/Feedback");
 
-    // No observer runs on a focused-page hop. The observed manager's live path still wins.
     shell.NavigateTo("/Settings");
     route.PathOr(shell).ShouldBe("/Settings");
     route.PathOr(stuck).ShouldBe("/Settings");

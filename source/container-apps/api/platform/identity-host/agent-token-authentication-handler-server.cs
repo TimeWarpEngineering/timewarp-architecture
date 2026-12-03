@@ -11,12 +11,14 @@
 // Callers of IAgentTokenStore.Validate MUST re-read the principal for liveness (IAgentTokenStore
 // Design region) — this handler does that after a successful Validate, same as web.
 // Instance TokenWasPresented is safe: ASP.NET Core resolves a fresh handler per request.
-// Last-used (task 248-002): same coalesced CredentialUsageRecorder.RecordCoalescedAsync call as web
+// Last-used: same coalesced CredentialUsageRecorder.RecordCoalescedAsync call as web
 // after liveness — on this host's own IPrincipalStore. With per-process in-memory stores the key
 // row usually lives on web-server, so the Get returns null and the call is a no-op; behind a
 // shared durable store it stamps exactly like web.
 // Namespace is TimeWarp.Architecture.Api.Server (platform cluster, not Features.Identity).
 // Internal: Program registers the scheme against this handler. No other assembly names the class.
+// HandleAuthenticateAsync: Quarantine at validation time is a silent Fail -> 401
+// HandleAuthenticateAsync: Coalesced last-used stamp for the issuing agent key.
 #endregion
 
 namespace TimeWarp.Architecture.Api.Server;
@@ -80,11 +82,9 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     Principal? principal = await PrincipalStore.GetPrincipalAsync(grant.PrincipalId, Context.RequestAborted);
     if (principal?.IsActive != true)
     {
-      // Quarantine at validation time is a silent Fail -> 401 — see this class's Design region.
       return AuthenticateResult.Fail("Principal not found or inactive.");
     }
 
-    // Coalesced last-used stamp for the issuing agent key (task 248-002, Design region).
     await UsageRecorder.RecordCoalescedAsync(PrincipalStore, grant.CredentialId, Context.RequestAborted);
 
     List<Claim> claims = [new Claim(AgentTokenDefaults.PrincipalIdClaimType, grant.PrincipalId.Value.ToString())];

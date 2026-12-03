@@ -100,7 +100,6 @@ internal class Convert_Given_
     string previous = migrations[index - 1];
     await db.GetService<IMigrator>().MigrateAsync(previous);
 
-    // SingletonId is 6f1c2e90-2190-4006-8000-51ee77000001. The column is still the GUID array here.
     await db.Database.ExecuteSqlRawAsync(
       """
       INSERT INTO identity.site_settings (
@@ -125,8 +124,6 @@ internal class Convert_Given_
         0);
       """);
 
-    // Migrate to the latest, not to target: the current model also maps columns that later
-    // migrations add, so reading SiteSettings needs the whole chain.
     await db.GetService<IMigrator>().MigrateAsync();
 
     SiteSettings settings = await db.Set<SiteSettings>().SingleAsync();

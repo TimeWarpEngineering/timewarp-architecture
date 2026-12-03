@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 247 rules 2–4 through the real SPA pipeline (session-shared Aspire host, per-test
+// Rules 2–4 through the real SPA pipeline (session-shared Aspire host, per-test
 // SpaTestScope). Dedupe is exercised both ways a failure reaches the region: the page path
 // (ReportProblem action) and the handler path (ProblemDetailsNotification published on
 // IPublisher<ClientPipeline>) — the same problem must yield one bar. Navigation drives the
@@ -11,6 +11,7 @@
 // NavigationListener's LocationChanged hook is the thing under test, not a direct Clear.
 // Auto-dismiss is deterministic: ExpireMessages takes the clock value, so the test passes a
 // future instant instead of sleeping.
+// CleanUpOnce: Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
 #endregion
 
 namespace NotificationState_;
@@ -37,7 +38,6 @@ internal class Should
 
   public static Task CleanUpOnce()
   {
-    // Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
     Session = null;
     Spa = null;
     return Task.CompletedTask;
@@ -87,13 +87,10 @@ internal class Should
   {
     using SpaTestScope scope = SpaTestScope.Create(Spa!);
 
-    // Page path: component dispatches ReportProblem.
     await scope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
-    // Handler path: DefaultApiHandler.HandleError publishes ProblemDetailsNotification.
     IPublisher<ClientPipeline> publisher =
       scope.ServiceProvider.GetRequiredService<IPublisher<ClientPipeline>>();
     await publisher.Publish(new ProblemDetailsNotification(AlreadyOnThisAccount()));
-    // And the page again.
     await scope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
 
     NotificationState state = scope.Store.GetState<NotificationState>();
@@ -114,7 +111,6 @@ internal class Should
     state.Messages.Count.ShouldBe(MaxVisible + 2);
     state.VisibleMessages.Count.ShouldBe(MaxVisible);
     state.HiddenCount.ShouldBe(2);
-    // Newest stay visible; the oldest are the ones collapsed behind "+N more".
     state.VisibleMessages[^1].Title.ShouldBe($"Failure {MaxVisible + 2}");
     state.VisibleMessages[0].Title.ShouldBe("Failure 3");
   }
@@ -122,7 +118,6 @@ internal class Should
   public static async Task Clear_Errors_When_The_Route_Changes()
   {
     using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    // Resolving the listener is what Routes.razor's @inject does in the app.
     NavigationListener listener = scope.ServiceProvider.GetRequiredService<NavigationListener>();
 
     await scope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
@@ -150,11 +145,9 @@ internal class Should
     success.AutoDismissAt.Value.ShouldBeGreaterThanOrEqualTo(before + SuccessAutoDismissInterval);
     state.NextExpiry.ShouldBe(success.AutoDismissAt);
 
-    // Not yet due: nothing expires.
     await scope.Send(new ExpireMessagesActionSet.Action(DateTimeOffset.UtcNow));
     scope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(2);
 
-    // Past the interval: the Success bar goes, the Error bar stays until dismissed.
     await scope.Send
     (
       new ExpireMessagesActionSet.Action(success.AutoDismissAt.Value + TimeSpan.FromSeconds(1))

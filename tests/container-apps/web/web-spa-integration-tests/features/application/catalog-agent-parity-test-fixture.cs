@@ -110,7 +110,6 @@ internal partial class CatalogAgent_Should
     );
   }
 
-  /// <summary>Mid-day tomorrow (UTC): a credential issued then is valid now and far from any midnight.</summary>
   private static DateTimeOffset FutureNoon() =>
     new(DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(1).AddHours(12), TimeSpan.Zero);
 

@@ -1,12 +1,14 @@
 #region Purpose
 // Shared host factory, session / token minting and role seeding helpers for the principals authorization
-// test classes (task 182-002).
+// test classes.
 #endregion
 
 #region Design
 // C-create: each test class owns its HostGraph (CreateHostAsync in SetupOnce, DisposeAsync in
 // CleanUpOnce) and passes its WebTestServerApplication to the helpers that touch the host. The
 // fixture keeps no host state, so no host is shared across classes.
+// EnsureOnlyAdminsAsync: SetupOnce reuses one process and Mint leaves leftover Administrators,
+// so the helper demotes every principal except the listed admins.
 #endregion
 
 namespace PrincipalsAuthorization_;
@@ -25,10 +27,6 @@ using TimeWarp.Identity;
 
 internal static class PrincipalsAuthorizationFixture
 {
-  /// <summary>
-  /// Builds the host graph a test class owns for its lifetime (C-create): the class stores it in its
-  /// SetupOnce and disposes it in its CleanUpOnce.
-  /// </summary>
   public static Task<HostGraph> CreateHostAsync() =>
 #if(api)
     HostGraphFactory.CreateWebWithApiAsync();
@@ -105,11 +103,6 @@ internal static class PrincipalsAuthorizationFixture
     IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     await roleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
   }
-
-  /// <summary>
-  /// Host-graph isolation: demote every principal to Member except the listed admins.
-  /// Needed because SetupOnce reuses one process and Mint leaves leftover Administrators.
-  /// </summary>
 
   public static async Task EnsureOnlyAdminsAsync(
     IPrincipalRoleStore roleStore,

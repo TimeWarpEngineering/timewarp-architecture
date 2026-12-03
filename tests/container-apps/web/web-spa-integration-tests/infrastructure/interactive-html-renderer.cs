@@ -6,7 +6,6 @@
 // HtmlRenderer's static host reports RendererInfo.IsInteractive false, and pages that fetch in
 // OnInitializedAsync or OnParametersSetAsync skip that fetch when they are not interactive. This
 // subclass of StaticHtmlRenderer reports an interactive renderer, so the page loads its data.
-//
 // StaticHtmlRenderer never calls OnAfterRender or OnAfterRenderAsync. It cancels the display
 // update, so the after-render step of the component lifecycle does not run, even with this
 // RendererInfo. A page that reads state or applies a draft in OnAfterRenderAsync needs the test
@@ -27,7 +26,6 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.HtmlRendering.Infrastructure;
 using Microsoft.Extensions.Logging;
 
-/// <summary>Static HTML rendering with <see cref="RendererInfo.IsInteractive"/> set.</summary>
 internal sealed class InteractiveHtmlRenderer : StaticHtmlRenderer
 {
   private static readonly MethodInfo OnAfterRenderMethod = AfterRenderMethod("OnAfterRender");
@@ -40,10 +38,6 @@ internal sealed class InteractiveHtmlRenderer : StaticHtmlRenderer
 
   protected override RendererInfo RendererInfo { get; } = new("Test", isInteractive: true);
 
-  /// <summary>
-  /// Runs <c>OnAfterRender</c> and <c>OnAfterRenderAsync</c> on <paramref name="component"/>,
-  /// which <see cref="StaticHtmlRenderer"/> never calls.
-  /// </summary>
   public static async Task InvokeAfterRenderAsync(ComponentBase component, bool firstRender = false)
   {
     ArgumentNullException.ThrowIfNull(component);

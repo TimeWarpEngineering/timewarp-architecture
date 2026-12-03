@@ -1,5 +1,5 @@
 #region Purpose
-// Task 253 end-to-end: the WebAuthn user name every new passkey carries is
+// The WebAuthn user name every new passkey carries is
 // "TimeWarp account · <account fingerprint>" for the account it will belong to — a pre-allocated
 // principal for a new account, the signed-in principal for Settings "Create a passkey".
 #endregion
@@ -104,7 +104,6 @@ internal class Returns_
     secondName.ShouldBe(firstName);
     await AddPasskeyAsync(client, secondChallenge);
 
-    // Settings reads the same fingerprint off the session.
     GetCurrentSession.Response session = await GetSessionAsync(client);
     session.AccountFingerprint.ShouldBe(PrincipalFingerprint.Compute(principalId));
     PasskeyAccountName.Format(session.AccountFingerprint!).ShouldBe(expected);

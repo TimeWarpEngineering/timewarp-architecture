@@ -13,12 +13,8 @@ namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
 using System.Reflection;
 
-/// <summary>Checks that a state component released its store subscription.</summary>
 internal static class ComponentStateDisposal
 {
-  /// <summary>
-  /// Fails when <paramref name="component"/> still holds a live cancellation source.
-  /// </summary>
   public static void ShouldHaveReleasedStoreSubscription(object component)
   {
     ArgumentNullException.ThrowIfNull(component);

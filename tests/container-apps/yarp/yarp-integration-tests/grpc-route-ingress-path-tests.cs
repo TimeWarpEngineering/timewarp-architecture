@@ -5,7 +5,7 @@
 
 #region Design
 // The route stays in configuration (operators reshape routes without a rebuild — program.cs Design),
-// and JSON cannot reference a C# constant, so this test is the agreement check (task 312). It reads
+// and JSON cannot reference a C# constant, so this test is the agreement check. It reads
 // the yarp project's own appsettings.Development.json through the same configuration JSON provider
 // the host uses (comments allowed), located via ProjectContentRoot — the project's build-time
 // directory, not this test's output folder.

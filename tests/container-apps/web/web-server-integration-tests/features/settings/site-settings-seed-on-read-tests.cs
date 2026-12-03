@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 254: stands in for `dev db reset` while web-server keeps running. The test host registers a
+// Stands in for `dev db reset` while web-server keeps running. The test host registers a
 // keyed SeedOnReadSiteSettingsStore.InnerStoreKey store it can empty, so the production decorator
 // and hosted service run unchanged over it. The store starts with EntraAllowBootstrap true against
 // configuration false, so the boot seed must log the AllowBootstrap drift warning. Options are

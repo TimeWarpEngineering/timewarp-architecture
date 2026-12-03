@@ -1,5 +1,5 @@
 #region Purpose
-// Task 248-002: CredentialUsageRecorder — per-ceremony writes every time, per-request writes are
+// CredentialUsageRecorder — per-ceremony writes every time, per-request writes are
 // coalesced to one per interval per credential, and a write that loses the version race is dropped
 // (no exception, no retry) so a concurrent revoke always wins.
 #endregion
@@ -9,6 +9,7 @@
 // are exact instants, not sleeps. Writes are counted through Credential.Version — the store bumps it
 // by exactly one per successful Update (IPrincipalStore's Design region), so "one write" is
 // "Version advanced by one", which is the observable the hot-path requirement is about.
+// Drop_A_Write_That_Loses_The_Race_To_A_Revoke_Without_Throwing: Ordering A: the revoke lands first; the recorder still holds the pre-revoke snapshot.
 #endregion
 
 namespace CredentialUsageRecorder_;
@@ -67,7 +68,6 @@ internal class Record_Should_
     (InMemoryPrincipalStore store, Credential credential, ManualClock clock) = await SeedAsync();
     var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
 
-    // Token issuance (ceremony write) followed immediately by bearer use: one write, not two.
     await recorder.RecordAsync(store, (await store.GetCredentialAsync(credential.Id))!);
     clock.Now = T0.AddSeconds(1);
     (await recorder.RecordCoalescedAsync(store, credential.Id)).ShouldBeFalse();
@@ -88,7 +88,6 @@ internal class Record_Should_
 
   public static async Task Drop_A_Write_That_Loses_The_Race_To_A_Revoke_Without_Throwing()
   {
-    // Ordering A: the revoke lands first; the recorder still holds the pre-revoke snapshot.
     (InMemoryPrincipalStore store, Credential credential, ManualClock clock) = await SeedAsync();
     var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
     Credential staleSnapshot = (await store.GetCredentialAsync(credential.Id))!;
@@ -126,8 +125,6 @@ internal class Record_Should_
     var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
     Credential neverAdded = Credential.Create(credential.PrincipalId, CredentialType.Passkey, [42], [42]);
 
-    // "Does not exist" is InvalidOperationException, a distinct failure class from staleness — the
-    // recorder only swallows ConcurrencyConflictException (its Design region).
     await Should.ThrowAsync<InvalidOperationException>(() => recorder.RecordAsync(store, neverAdded));
   }
 

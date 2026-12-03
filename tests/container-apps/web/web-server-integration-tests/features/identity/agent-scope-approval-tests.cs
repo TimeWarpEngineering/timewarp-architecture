@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 466. Own host so a Developer role's agent scopes cannot leak into another class.
+// Own host so a Developer role's agent scopes cannot leak into another class.
 // A new agent has no effective role, so only identity:read succeeds even when Member
 // carries other scopes. Role coverage assigns Developer (a product role the effective
 // resolver keeps) and puts the feedback scopes on that role. Principal coverage writes

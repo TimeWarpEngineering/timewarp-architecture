@@ -1,5 +1,5 @@
 #region Purpose
-// Emits Command.From(I*Details) and a real Response.Clone() for edit-form contracts.
+// Emits Command.From(I*Details) and a real Response.Clone for edit-form contracts.
 #endregion
 
 #region Design
@@ -14,7 +14,7 @@
 // Clone is MemberwiseClone plus a fresh collection (and ICloneable reference) for every field
 // the snapshot must not share. Get-only and init-only auto-properties are written through
 // UnsafeAccessor on the backing field, so Guard in the constructor does not run again during a
-// state rollback. TimeWarp.State calls ICloneable.Clone() when that interface is present and
+// state rollback. TimeWarp.State calls ICloneable.Clone when that interface is present and
 // otherwise copies backing fields itself; once Clone exists, the generated method is the copy.
 #endregion
 
@@ -25,11 +25,9 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
 using System.Text;
 
-/// <summary>Generates details-interface copies for partial Command and Response contracts.</summary>
 [Generator]
 public sealed class DetailsCopyGenerator : IIncrementalGenerator
 {
-  /// <summary>Registers the syntax provider that emits one hint per contract type.</summary>
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValuesProvider<DetailsCopyOutput> outputs = context.SyntaxProvider

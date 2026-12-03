@@ -148,7 +148,6 @@ internal class FetchAndUpdate_Should_
     stored.Json.ShouldContain("Grace");
     stored.Id.ShouldNotBe(firstId);
 
-    // Clearing an older id leaves the newer draft; another form's draft is separate.
     await scope.Send(new FormSuggestionState.ClearFormSuggestionActionSet.Action(form, firstId));
     scope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull().Json.ShouldContain("Grace");
     await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action("Other.Form", """{"name":"x"}"""));
@@ -167,17 +166,14 @@ internal class FetchAndUpdate_Should_
     await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Ada"}"""));
     await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action("Other.Form", """{"name":"x"}"""));
 
-    // A re-read for the same principal keeps the drafts.
     await scope.Send(new FormSuggestionState.SessionChangedActionSet.Action("ada"));
     scope.Store.GetState<FormSuggestionState>().Suggestions.Count.ShouldBe(2);
 
-    // The listener's signed-out path sends an empty id: every draft goes.
     await scope.Send(new FormSuggestionState.SessionChangedActionSet.Action(""));
     FormSuggestionState state = scope.Store.GetState<FormSuggestionState>();
     state.Suggestions.ShouldBeEmpty();
     state.SessionPrincipalId.ShouldBeEmpty();
 
-    // A sign-in as someone else drops a draft left on the circuit.
     await scope.Send(new FormSuggestionState.SessionChangedActionSet.Action("ada"));
     await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Ada"}"""));
     await scope.Send(new FormSuggestionState.SessionChangedActionSet.Action("grace"));

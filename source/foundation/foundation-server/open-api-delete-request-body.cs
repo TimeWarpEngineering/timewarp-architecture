@@ -14,6 +14,8 @@
 // parameter. Each query schema comes from the matching body property. SchemaFor is the fallback
 // when no body property matches: it maps the scalar CLR types, and an enum is a plain string with
 // no values because the enum wire format belongs to the app's JSON options.
+// QueryProperties: Scalar properties that are not route parameters. Null when any leftover property
+// is a complex object or collection, which must not be rewritten as a query parameter.
 #endregion
 
 namespace TimeWarp.Foundation;
@@ -24,14 +26,8 @@ using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Publishes DELETE operations without a required JSON body.
-/// </summary>
 internal static class OpenApiDeleteRequestBody
 {
-  /// <summary>
-  /// Registers the DELETE request-body transformer on the document.
-  /// </summary>
   internal static void Register(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
@@ -107,10 +103,6 @@ internal static class OpenApiDeleteRequestBody
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// Scalar properties that are not route parameters. Null when any leftover property is a
-  /// complex object or collection, which must not be rewritten as a query parameter.
-  /// </summary>
   private static List<PropertyInfo>? QueryProperties(Type requestType, HashSet<string> routeNames)
   {
     List<PropertyInfo> properties = [];

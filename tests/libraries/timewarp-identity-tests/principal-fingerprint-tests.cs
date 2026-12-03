@@ -1,8 +1,7 @@
 #region Purpose
-// Task 253: PrincipalFingerprint shape/stability and Principal.Create with a pre-allocated id.
+// PrincipalFingerprint shape/stability and Principal.Create with a pre-allocated id.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace PrincipalFingerprint_;
 
 internal class Compute

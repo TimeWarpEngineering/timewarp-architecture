@@ -56,7 +56,6 @@ internal partial class CommandPalette_Should_
       displayName
     );
 
-  // Distinct probe Action types: roster rows join catalog metadata by Action type.
   private sealed class ProbeOnce;
 
   private sealed class ProbeTwice;
@@ -70,7 +69,6 @@ internal partial class CommandPalette_Should_
   private static CommandPaletteRow Row(string name, string description) =>
     new(name, description, CommandPaletteRowKind.Page, "/" + name);
 
-  /// <summary>In-proc SPA container with a fixed principal; <c>null</c> permissions = anonymous.</summary>
   private sealed class PaletteSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }

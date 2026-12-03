@@ -2,7 +2,7 @@
 // Pins `dev test` argument construction: the MTP coverage arguments after the typed
 // `dotnet test -c Release --no-build --no-restore` options, the --filter-class / --filter-method
 // forwarding, the serial build plan for full and --project runs, and the tests/ glob plus .slnx
-// diff that `dev build` uses to build the unlisted Jaribu aggregators (task 526).
+// diff that `dev build` uses to build the unlisted Jaribu aggregators.
 #endregion
 
 namespace DotNetTestArguments_;
@@ -221,7 +221,6 @@ internal class UnlistedProjects_Given_
     return Task.CompletedTask;
   }
 
-  // A generated app with --web false has no web tree and no timewarp-testing-tests on disk.
   public static Task FamilyFlaggedOff_Should_YieldOnlyWhatShipped()
   {
     string root = CreateFixture(

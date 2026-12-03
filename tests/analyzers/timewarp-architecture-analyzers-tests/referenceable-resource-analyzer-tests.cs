@@ -2,7 +2,10 @@
 // Tests for TWA0033 ([ReferenceableResource] contract shape) and TWA0034 (duplicate @ prefix).
 #endregion
 
-// ReSharper disable InconsistentNaming
+#region Design
+// Should_Enforce_Referenceable_Resource_Shape: Attributes match by simple name, so these stubs stand in for the attributes package and the generated [TypedId] attribute.
+#endregion
+
 namespace ReferenceableResourceAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -14,8 +17,6 @@ internal class Should_Enforce_Referenceable_Resource_Shape
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Enforce_Referenceable_Resource_Shape>();
 
-  // Attributes match by simple name, so these stubs stand in for the attributes package and the
-  // generated [TypedId] attribute.
   private const string Stubs =
     """
     #region Purpose

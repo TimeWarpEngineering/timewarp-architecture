@@ -5,7 +5,7 @@
 
 #region Design
 // FormField always stacks its label above ChildContent. Wrapping a bare FluentCheckbox in
-// FormField puts the label on one line and the small box alone on the next line (task 550).
+// FormField puts the label on one line and the small box alone on the next line.
 // CheckboxField owns the horizontal box-then-label layout, FormGrid span, Ask Tag mark, Agent
 // badge, and label-aligned hint. This rule turns "remember not to wrap FluentCheckbox in
 // FormField" into a build failure.
@@ -17,17 +17,19 @@
 // not walked as FormField children. FormField is matched by simple name in a namespace ending
 // with Components so template root-namespace renames still match. Razor-generated trees and
 // ordinary .cs files are analyzed; other generated trees are exempt.
+// Initialize: Deliberately NOT GeneratedCodeAnalysisFlags.None: razor markup lives in generated
+// trees.
+// InspectDirectRenderOperations: Do not descend into nested RenderFragment lambdas (e.g. a
+// FluentCheckbox's own templates).
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using Microsoft.CodeAnalysis.Operations;
 
-/// <summary>Roslyn analyzer for TWA0052: checkbox fields use CheckboxField instead of FormField.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0052.</summary>
   public const string DiagnosticId = "TWA0052";
 
   private const string BlazorWasmSdkProperty = "build_property.UsingMicrosoftNETSdkBlazorWebAssembly";
@@ -59,13 +61,10 @@ public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
       description: "FormField always stacks its label above the control. A lone FluentCheckbox inside FormField belongs in CheckboxField so the box sits on the left, the label sits beside it, and any hint aligns under the label."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
-  /// <summary>Registers the operation action that reports TWA0052.</summary>
   public override void Initialize(AnalysisContext context)
   {
-    // Deliberately NOT GeneratedCodeAnalysisFlags.None: razor markup lives in generated trees.
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static startContext =>
@@ -173,7 +172,6 @@ public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
   {
     foreach (IOperation child in root.ChildOperations)
     {
-      // Do not descend into nested RenderFragment lambdas (e.g. a FluentCheckbox's own templates).
       if (child is IAnonymousFunctionOperation)
         continue;
 

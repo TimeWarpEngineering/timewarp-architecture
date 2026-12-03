@@ -33,6 +33,7 @@
 // names and throws when one of them is a body property missing from required, or a parameter not
 // marked required. The throw makes /openapi/{doc}.json fail with the operation and member named,
 // so a later transformer that replaces a request schema cannot silently drop the rule.
+// RejectsOmission: No default instance to read: an omitted reference or Nullable<T> member is null.
 #endregion
 
 namespace TimeWarp.Foundation;
@@ -46,17 +47,11 @@ using FluentValidation.Validators;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Publishes request members that validator rules make mandatory as OpenAPI <c>required</c>.
-/// </summary>
 internal static class OpenApiValidatorRequired
 {
   private const string MetadataKey = "timewarp-validator-required";
   private const string DefaultRuleSet = "default";
 
-  /// <summary>
-  /// Registers the request schema and parameter transformers.
-  /// </summary>
   internal static void Register(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
@@ -64,19 +59,12 @@ internal static class OpenApiValidatorRequired
     openApiOptions.AddOperationTransformer(TransformOperationAsync);
   }
 
-  /// <summary>
-  /// Registers the document check. Call after every transformer that can rewrite a request.
-  /// </summary>
   internal static void RegisterDocumentCheck(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
     openApiOptions.AddDocumentTransformer(CheckDocumentAsync);
   }
 
-  /// <summary>
-  /// JSON names of the members of <paramref name="typeInfo"/> that the registered validators
-  /// reject when the member is omitted. Empty when the type is not a validated mediator request.
-  /// </summary>
   internal static IReadOnlyList<string> RequiredMembers(IServiceProvider services, JsonTypeInfo typeInfo)
   {
     ArgumentNullException.ThrowIfNull(services);
@@ -126,9 +114,6 @@ internal static class OpenApiValidatorRequired
     return required;
   }
 
-  /// <summary>
-  /// Adds the member name of each unconditional NotEmpty (true) or NotNull (false) rule.
-  /// </summary>
   private static void Collect
   (
     IEnumerable<IValidationRule> validationRules,
@@ -179,9 +164,6 @@ internal static class OpenApiValidatorRequired
     }
   }
 
-  /// <summary>
-  /// The rule's lambda body without the Convert nodes a boxed or interface-typed member adds.
-  /// </summary>
   private static Expression? Unwrap(Expression? expression)
   {
     while (expression is UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked } conversion)
@@ -217,14 +199,10 @@ internal static class OpenApiValidatorRequired
     rule.GetType().GetInterfaces()
       .Any(static contract => contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(ICollectionRule<,>));
 
-  /// <summary>
-  /// True when the value an omitted member keeps fails the rule: null always, and empty under NotEmpty.
-  /// </summary>
   private static bool RejectsOmission(JsonPropertyInfo property, object? defaults, bool rejectsEmpty)
   {
     if (defaults is null || property.Get is null)
     {
-      // No default instance to read: an omitted reference or Nullable<T> member is null.
       return rejectsEmpty || !property.PropertyType.IsValueType || Nullable.GetUnderlyingType(property.PropertyType) is not null;
     }
 
@@ -232,9 +210,6 @@ internal static class OpenApiValidatorRequired
     return value is null || (rejectsEmpty && IsEmpty(value));
   }
 
-  /// <summary>
-  /// FluentValidation's NotEmpty: whitespace string, empty collection, or the type's default value.
-  /// </summary>
   private static bool IsEmpty(object value) =>
     value switch
     {
@@ -355,10 +330,6 @@ internal static class OpenApiValidatorRequired
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// True when <paramref name="name"/> is required in every body schema that has it, or is a
-  /// required parameter. A member published in neither place (route-bound, ignored) passes.
-  /// </summary>
   private static bool IsPublishedRequired(OpenApiOperation operation, List<IOpenApiSchema> bodies, string name)
   {
     bool inBody = false;

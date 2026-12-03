@@ -9,25 +9,14 @@
 // ("key=a,b") rather than repeating the key; empty values are dropped entirely to keep
 // generated routes canonical and cache-friendly.
 // Key and each value are escaped separately, preserving the literal ',' separator.
+// GetQueryString: Check for null before returning. Although in this context, queryString.ToString
+// should never be null.
 #endregion
 
 namespace TimeWarp.Foundation.Features;
 
-/// <summary>
-/// Query-string helpers shared by <see cref="IApiRequest"/> route builders.
-/// </summary>
 public static class ApiRequestExtensions
 {
-  /// <summary>
-  /// Constructs a URL-encoded query string from the specified <see cref="NameValueCollection"/>.
-  /// </summary>
-  /// <returns>A URL-encoded query string.</returns>
-  /// <exception cref="ArgumentNullException">Thrown when <paramref name="parameters"/> is null.</exception>
-  /// <remarks>
-  /// This method iterates through all keys in the <paramref name="parameters"/> collection
-  /// and adds them to a query string, ignoring any keys that have null or empty values.
-  /// The resulting query string is properly URL-encoded.
-  /// </remarks>
   public static string GetQueryString(this IApiRequest _, NameValueCollection parameters)
   {
     ArgumentNullException.ThrowIfNull(parameters);
@@ -48,8 +37,6 @@ public static class ApiRequestExtensions
       }
     }
 
-    // Check for null before returning.
-    // Although in this context, queryString.ToString() should never be null.
     return string.Join(separator: "&", queryString);
   }
 }

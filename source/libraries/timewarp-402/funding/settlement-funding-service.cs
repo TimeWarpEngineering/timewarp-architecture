@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Shared settle→fund hook (task 104-013). PaymentGate stays host-agnostic verify/settle only;
+// Shared settle→fund hook. PaymentGate stays host-agnostic verify/settle only;
 // MeteredCapabilityGate (and any future paid surface with a PrincipalId) calls this after
 // PaymentSettled so credit + TrustTier stay in one place rather than forking per endpoint.
 //
@@ -30,31 +30,28 @@
 // Lifetime: depends on IPrincipalStore (scoped under EF/postgres; singleton in-memory). Register
 // this service as scoped (or match the principal store lifetime) — do not capture a scoped store
 // into a singleton PaymentGate/MeteredCapabilityGate without a scope factory.
+// TryPromoteToFundedAsync: Provisional or Keyed (and any future below-Funded progression value).
+// TryPromoteToFundedAsync: Concurrent writer updated the principal; retry once with a fresh
+// snapshot.
+// TryPromoteToFundedAsync: Credit already applied; leave tier for next settle or ops — do not fail
+// the payment.
 #endregion
 
 namespace TimeWarp.X402;
 
 using TimeWarp.Identity;
 
-/// <summary>
-/// Applies settlement economic effects: ledger credit + optional TrustTier.Funded promotion.
-/// </summary>
 public sealed class SettlementFundingService
 {
   private readonly ICreditLedger Ledger;
   private readonly IPrincipalStore Principals;
 
-  /// <summary>Creates a funding service that credits the ledger and promotes TrustTier after settle.</summary>
   public SettlementFundingService(ICreditLedger ledger, IPrincipalStore principals)
   {
     Ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
     Principals = principals ?? throw new ArgumentNullException(nameof(principals));
   }
 
-  /// <summary>
-  /// Credits <paramref name="amount"/> under <paramref name="receiptId"/> and promotes the
-  /// principal to <see cref="TrustTier.Funded"/> when policy allows.
-  /// </summary>
   public async Task<SettlementFundingResult> ApplyAsync(
     PrincipalId principalId,
     decimal amount,
@@ -103,7 +100,6 @@ public sealed class SettlementFundingService
         return false;
       }
 
-      // Provisional or Keyed (and any future below-Funded progression value).
       if ((int)principal.TrustTier >= (int)TrustTier.Funded)
       {
         return false;
@@ -120,7 +116,6 @@ public sealed class SettlementFundingService
       }
       catch (ConcurrencyConflictException) when (attempt == 0)
       {
-        // Concurrent writer updated the principal; retry once with a fresh snapshot.
       }
       catch (ConcurrencyConflictException)
       {
@@ -132,7 +127,6 @@ public sealed class SettlementFundingService
           return false;
         }
 
-        // Credit already applied; leave tier for next settle or ops — do not fail the payment.
         return false;
       }
     }

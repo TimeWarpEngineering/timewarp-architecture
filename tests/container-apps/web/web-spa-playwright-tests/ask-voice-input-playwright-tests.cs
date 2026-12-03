@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof of the Ask microphone (tasks 453 and 505): the button is in the composer, a
+// Browser proof of the Ask microphone: the button is in the composer, a
 // refused microphone shows the denied sentence and a retry name, a dictation streams a live
 // preview into the composer and stop replaces it with the final text without sending, a dropped
 // socket and each server error show their sentence, and a late transcript after New conversation

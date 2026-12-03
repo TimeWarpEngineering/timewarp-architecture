@@ -11,6 +11,8 @@
 // Errors are fail-closed (TWE005/010/011): reported, and the page surface is not emitted.
 // Navigable and [Nav] diagnostics (TWE009/016/017/018/019/020) are errors that still allow the
 // page's route surface to emit while failing the build.
+// PageModel: valid opt-in only (static primary route): INavigationDestination + registry membership
+// ShapeKey: case-insensitive, token-name-free: what Blazor treats as "the same route"
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -18,7 +20,6 @@ namespace TimeWarp.Architecture.Analyzers;
 using System;
 using System.Collections.Generic;
 
-/// <summary>One [Nav(group, Order = n)] placement declared on a [Page] class.</summary>
 internal sealed record PageNavModel(
   string GroupTypeFullName,
   string GroupName,
@@ -30,7 +31,6 @@ internal sealed record PageNavModel(
   TextSpan Span,
   LinePositionSpan LineSpan);
 
-/// <summary>One [Page] class as the generator sees it: route surface, policy, registry metadata, [Nav] placements, and errors.</summary>
 internal sealed record PageModel(
   string Namespace,
   string ClassName,
@@ -43,7 +43,7 @@ internal sealed record PageModel(
   string PolicyExpression,
   ImmutableArray<PageDiagnostic> Errors,
   string RouteTemplate,
-  bool Navigable, // valid opt-in only (static primary route): INavigationDestination + registry membership
+  bool Navigable,
   PageDiagnostic? NavigableDiagnostic,
   string Description,
   ImmutableArray<string> RouteTemplates,
@@ -110,7 +110,6 @@ internal sealed record PageModel(
       AgentActions: []);
 }
 
-/// <summary>Location-free diagnostic payload; the Diagnostic is built in RegisterSourceOutput.</summary>
 internal sealed record PageDiagnostic(
   DiagnosticDescriptor Descriptor,
   string FilePath,
@@ -139,11 +138,10 @@ internal sealed record PageDiagnostic(
     Diagnostic.Create(Descriptor, Location.Create(FilePath, Span, LineSpan), Arg0, Arg1, Arg2, Arg3);
 }
 
-/// <summary>One route template rendered for emission.</summary>
 internal sealed class PageParsedRoute
 {
   public string RouteAttribute { get; set; } = "";
   public string Format { get; set; } = "";
-  public string ShapeKey { get; set; } = ""; // case-insensitive, token-name-free: what Blazor treats as "the same route"
+  public string ShapeKey { get; set; } = "";
   public List<(string Type, string Name)> Parameters { get; } = [];
 }

@@ -1,5 +1,5 @@
 #region Purpose
-// Production-safety guard over the Docker Compose publish output (task 070-003): runs the AppHost's
+// Production-safety guard over the Docker Compose publish output: runs the AppHost's
 // publish pipeline and inspects the generated docker-compose.yaml and .env.
 #endregion
 
@@ -16,17 +16,17 @@
 // NO service may publish a host port; no postgres/web-server means their rules do not apply. The
 // parsed compose model is plain YamlDotNet (a transitive Aspire.Hosting dependency), not Aspire's
 // internal ComposeFile types, so the guard reads what an operator's `docker compose` reads.
-// Browser-log forwarding (task 261) and the dashboard REPL (task 262) are gated on the hosting
+// Browser-log forwarding and the dashboard REPL are gated on the hosting
 // environment, so "absent" here means no service is configured as Development/Testing and no
 // dashboard service exists at all. RunMode_Should_CarryNoPublishOnlyWiring is the other half of
 // "publish-only": the run-mode model gains no publish parameters and keeps web-server external.
-// PublishedIngressPort_Should_DefaultToTheCommittedParameter (task 311) checks the publish model, not
+// PublishedIngressPort_Should_DefaultToTheCommittedParameter checks the publish model, not
 // the files: `aspire publish` leaves every .env value blank, and the ingress-port default the deploy
 // step writes there must be the committed Parameters:ingress-port.
-// State DevTools (task 335-001) is run-mode only: no timewarp-devtools resource and no
-// TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Task 335-002: nor any inspector CORS
+// State DevTools is run-mode only: no timewarp-devtools resource and no
+// TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Nor any inspector CORS
 // variable (TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS, TimeWarp__State__DevTools__CorsOrigins).
-// SigNoz (task 417) is run-mode only: the in-proc publish passes Observability:SigNoz:Url, and the
+// SigNoz is run-mode only: the in-proc publish passes Observability:SigNoz:Url, and the
 // compose file still has no signoz service. Without that argument the absence check would pass
 // even if the run-mode gate were removed.
 #endregion
@@ -42,7 +42,6 @@ internal partial class ComposePublish_Given_
   private const string IngressService = "ingress";
   private const string PostgresService = "postgres";
   private const string WebServerService = "web-server";
-  // Literals, not TimeWarp.State.DevTools.Hosting constants: that package is absent with web off.
   private const string StateDevToolsResource = "timewarp-devtools";
   private const string StateDevToolsEndpointVariable = "TIMEWARP_STATE_DEVTOOLS_ENDPOINT";
   private const string SigNozUrlArgument = "--Observability:SigNoz:Url=https://observability.example";
@@ -104,7 +103,6 @@ internal partial class ComposePublish_Given_
       List<string> ports = Sequence(Service(service), "ports");
       if (hasIngress && service == IngressService)
       {
-        // The single host mapping is the ingress-port .env parameter, never a random host port.
         ports.ShouldHaveSingleItem().ShouldStartWith("${INGRESS_PORT}:");
         EnvFile.ShouldContainKey("INGRESS_PORT");
       }
@@ -130,12 +128,10 @@ internal partial class ComposePublish_Given_
 
   public static async Task Publish_Should_HaveNoStateDevTools()
   {
-    // Task 335-001: the TimeWarp.State DevTools inspector is a run-mode-only resource.
     foreach (string service in ServiceNames())
     {
       service.ShouldNotContain(StateDevToolsResource);
       ServiceEnvironment(service).Keys.ShouldNotContain(StateDevToolsEndpointVariable, $"service '{service}' points at State DevTools");
-      // Task 335-002: no inspector CORS variable either (run-mode ingress origins).
       ServiceEnvironment(service).Keys.ShouldNotContain(key => key.Contains("DEVTOOLS", StringComparison.OrdinalIgnoreCase),
         $"service '{service}' carries a State DevTools variable");
     }
@@ -147,9 +143,6 @@ internal partial class ComposePublish_Given_
 
   public static async Task Publish_Should_HaveNoSigNoz()
   {
-    // Task 417: PublishInProcAsync sets Observability:SigNoz:Url. The link stays out of the file.
-    // Task 536-001: the same publish is given Observability:SigNoz:OtlpEndpoint. Run-mode forwarding
-    // must not emit it.
     foreach (string service in ServiceNames())
     {
       service.ShouldNotContain("signoz");
@@ -180,8 +173,6 @@ internal partial class ComposePublish_Given_
 
   public static async Task Publish_Should_NotRunAnyServiceAsDevelopmentOrTesting()
   {
-    // Browser-log forwarding and the Postgres REPL are Development(/Testing)-only; a published
-    // service running as either environment would switch them back on.
     foreach (string service in ServiceNames())
     {
       Dictionary<string, string> environment = ServiceEnvironment(service);
@@ -200,7 +191,6 @@ internal partial class ComposePublish_Given_
 
   public static async Task Publish_Should_NotLogBelowInformation()
   {
-    // Task 358: a published service never logs at Debug/Trace (EF Core SQL per query fills disks).
     foreach (string service in ServiceNames())
     {
       foreach ((string key, string value) in ServiceEnvironment(service).Where(entry => entry.Key.StartsWith("Logging__LogLevel__", StringComparison.OrdinalIgnoreCase)))
@@ -229,7 +219,6 @@ internal partial class ComposePublish_Given_
           value.ShouldContain("Password=${", Case.Insensitive, $"{service}:{key} embeds a literal password");
         }
 
-        // URI-shaped credentials (scheme://user:password@host) must carry a placeholder password.
         foreach (Match credential in UriCredential().Matches(value))
         {
           credential.Groups[1].Value.ShouldMatch(@"^\$\{[A-Z0-9_]+\}$", $"{service}:{key} embeds a literal URI password");
@@ -287,8 +276,6 @@ internal partial class ComposePublish_Given_
 
   public static async Task RunMode_Should_CarryNoPublishOnlyWiring()
   {
-    // Publish-only: the dev loop's model keeps its external web-server endpoint and gains none of
-    // the publish parameters (which `dev run` would otherwise prompt for).
     await using IDistributedApplicationTestingBuilder appHost =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([]);
 
@@ -307,8 +294,6 @@ internal partial class ComposePublish_Given_
 
   public static async Task PublishedIngressPort_Should_DefaultToTheCommittedParameter()
   {
-    // Task 311: ingress-port has no literal in the AppHost. Its publish default (what `aspire deploy` /
-    // prepare-compose write into the .env) is the committed Parameters:ingress-port.
     await using IDistributedApplicationTestingBuilder appHost =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-compose"],
@@ -317,7 +302,6 @@ internal partial class ComposePublish_Given_
     ParameterResource? ingressPort = appHost.Resources.OfType<ParameterResource>().SingleOrDefault(parameter => parameter.Name == "ingress-port");
     if (ingressPort is null)
     {
-      // yarp off: no ingress, so no host port and no ingress-port parameter.
       ServiceNames().ShouldNotContain(IngressService);
       return;
     }
@@ -333,7 +317,6 @@ internal partial class ComposePublish_Given_
     await using IDistributedApplicationTestingBuilder appHost =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-compose", "--output-path", outputDirectory, SigNozUrlArgument, SecondaryOtlpEndpointArgument],
-        // The testing builder defaults to Development; `aspire publish` defaults to Production.
         (_, settings) => settings.EnvironmentName = "Production");
 
     await using DistributedApplication app = await appHost.BuildAsync();
@@ -365,7 +348,6 @@ internal partial class ComposePublish_Given_
       ? [.. ((YamlSequenceNode)value).Children.Select(item => ((YamlScalarNode)item).Value ?? "")]
       : [];
 
-  // scheme://user:password@host — group 1 is the password.
   [GeneratedRegex(@"://[^/:@\s]+:([^@\s]+)@")]
   private static partial Regex UriCredential();
 

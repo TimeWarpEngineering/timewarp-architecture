@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 354: a grid whose other columns have fixed widths leaves its unsized column the leftover
+// A grid whose other columns have fixed widths leaves its unsized column the leftover
 // width, which is zero at a narrow viewport or with the Ask panel open. Every grid uses minmax
 // tracks and scrolls inside DataGridFrame instead (tw-blazor, "Server-sorted FluentDataGrid").
 // Source scan, the same shape as the hand-written Loading literal guard.

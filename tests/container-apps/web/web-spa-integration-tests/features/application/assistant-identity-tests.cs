@@ -1,11 +1,11 @@
 #region Purpose
-// Task 361: the assistant name and avatar reach every SPA label from one state, AgentSurfaceState.
+// The assistant name and avatar reach every SPA label from one state, AgentSurfaceState.
 #endregion
 
 #region Design
 // Runs the real LoadAssistantIdentity handler in an in-proc SPA container with a scripted
 // IWebServerApiService (same shape as the Ask readiness tests), then checks the state, the derived
-// Ctrl-K row's runtime label (AskAssistantDisplayOverride, task 301's override), and the Ask panel
+// Ctrl-K row's runtime label (AskAssistantDisplayOverride, override), and the Ask panel
 // markup rendered with HtmlRenderer. HtmlRenderer does not run OnAfterRenderAsync, so the agent is
 // never built: the header and the signed-out state carry the name here, and the Playwright rename
 // test proves the greeting and the top-bar button in a browser. The refresh tests dispatch the real
@@ -190,10 +190,6 @@ internal class AssistantIdentity_Should_
     state.AssistantAvatar.ShouldBe(ZawadiAvatar);
   }
 
-  /// <summary>
-  /// Answers a request with its response type's entry in <see cref="Outcomes"/>, else with
-  /// <see cref="Outcome"/>: a response or a problem.
-  /// </summary>
   private sealed class ScriptedWebServer(object outcome) : IWebServerApiService
   {
     public object Outcome { get; set; } = outcome;
@@ -220,7 +216,6 @@ internal class AssistantIdentity_Should_
     }
   }
 
-  /// <summary>In-proc SPA container whose web-server API is scripted.</summary>
   private sealed class AskSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }

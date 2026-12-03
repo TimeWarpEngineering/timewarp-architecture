@@ -1,8 +1,7 @@
 #region Purpose
-// Gates `dev open` / `dev deploy migrate` (task 287) option parsing.
+// Gates `dev open` / `dev deploy migrate` option parsing.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
 internal class Options_Given_

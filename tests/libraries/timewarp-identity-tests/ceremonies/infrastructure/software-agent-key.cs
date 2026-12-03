@@ -22,7 +22,6 @@ namespace TimeWarp.Identity.Tests.Ceremonies.Infrastructure;
 
 internal sealed class SoftwareAgentKey
 {
-  // Fixed primary P-256 (ES256) test keypair.
   private static readonly byte[] D =
   [
     33, 1, 93, 211, 59, 73, 116, 115, 113, 150, 45, 29, 156, 205, 101, 86, 39, 152, 134, 109, 47,
@@ -41,7 +40,6 @@ internal sealed class SoftwareAgentKey
     54, 76, 209, 207, 93, 98, 242, 60, 177, 178
   ];
 
-  // Fixed SECOND P-256 test keypair — used only for "signed by the wrong key" vectors.
   private static readonly byte[] D2 =
   [
     120, 126, 203, 113, 222, 115, 230, 241, 53, 195, 169, 5, 128, 211, 49, 237, 150, 176, 126, 183,
@@ -60,7 +58,6 @@ internal sealed class SoftwareAgentKey
     105, 245, 234, 14, 97, 240, 115, 1, 28, 184, 175
   ];
 
-  // Canned bad material: a real RSA-2048 public key, SPKI DER (wrong algorithm; length 294).
   public static readonly byte[] RsaSpki =
   [
     48, 130, 1, 34, 48, 13, 6, 9, 42, 134, 72, 134, 247, 13, 1, 1, 1, 5, 0, 3, 130, 1, 15, 0, 48, 130,
@@ -79,7 +76,6 @@ internal sealed class SoftwareAgentKey
     241, 60, 151, 144, 47, 122, 47, 63, 2, 3, 1, 0, 1
   ];
 
-  // Canned bad material: a real P-384 public key, SPKI DER (wrong curve; length 120).
   public static readonly byte[] P384Spki =
   [
     48, 118, 48, 16, 6, 7, 42, 134, 72, 206, 61, 2, 1, 6, 5, 43, 129, 4, 0, 34, 3, 98, 0, 4, 102, 42,

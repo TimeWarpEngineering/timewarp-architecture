@@ -3,13 +3,17 @@
 #endregion
 
 #region Design
-// Task 458-002. A [TypedId] struct is a Guid string on the wire, but the document published it as
+// A [TypedId] struct is a Guid string on the wire, but the document published it as
 // a description only, and Nullable<T> of one as {}, so Kiota and NSwag emitted object or any.
 // The component scan covers every web-server component, so a later type whose converter hides its
 // shape fails here: a component must carry type, oneOf, anyOf, allOf, $ref, or enum. The
 // PrincipalId, CredentialId, and nullable PrincipalId components are pinned to the exact shape,
-// and the session response's principalId must reach a string uuid. The host is the OpenAPI
-// pipeline only: FastEndpoints discovers the web-server endpoints. No mediator graph.
+// and the session response's principalId must reach a string uuid. AuthenticatorAttachment,
+// RegisteredWith and its properties, and the GetRoles totalCount and items properties are pinned
+// to the Description attribute text. The host is the OpenAPI pipeline only: FastEndpoints
+// discovers the web-server endpoints. No mediator graph.
+// DocumentRootAsync: a transformer guard throws, and the developer exception page carries that
+// message on the response this helper reads.
 #endregion
 
 namespace OpenApiTypedId_;
@@ -101,6 +105,51 @@ internal class Document_Given_
     }
   }
 
+  public static async Task Description_Attribute_Should_Reach_The_Document()
+  {
+    JsonElement schemas = await SchemasAsync();
+    string[][] components =
+    [
+      ["TimeWarpIdentityAuthenticatorAttachment", "Where the registering authenticator lives relative to the client device."],
+      ["TimeWarpIdentityCredentialType", "Kind of authentication material bound to a principal (passkey, agent key, or Entra account)."],
+      ["TimeWarpIdentityEntraAcceptedTenant", "An accepted Entra tenant id and the optional primary domain it was resolved from."],
+      ["TimeWarpIdentityEntraTenantAcceptanceMode", "Which Entra tenant ids may complete sign-in, link, and bootstrap."],
+      ["TimeWarpIdentityPasskeyPromptMode", "Post-Entra passkey prompt policy: dismissible soft banner versus blocking required registration."],
+      ["TimeWarpIdentityPrincipalKind", "Class of principal: human user, autonomous agent, or service account."],
+      ["TimeWarpIdentityRegisteredWith", "Immutable registration context: attachment, browser family, OS family."],
+      ["TimeWarpIdentityTrustTier", "Progressive authorization posture for a principal — identity is cheap; power is paid or earned."],
+      ["TimeWarpIdentityXaiByokMode", "Whose xAI API key Ask uses when the host has not set one."],
+    ];
+    foreach (string[] component in components)
+    {
+      schemas.GetProperty(component[0]).GetProperty("description").GetString().ShouldBe(component[1], component[0]);
+    }
+
+    JsonElement registered = schemas.GetProperty("TimeWarpIdentityRegisteredWith").GetProperty("properties");
+    registered.GetProperty("attachment").GetProperty("description").GetString()
+      .ShouldBe("Platform / cross-platform / unknown.");
+    registered.GetProperty("browser").GetProperty("description").GetString()
+      .ShouldBe("Browser family (\"Chrome\", \"Safari\") or null when not captured.");
+    registered.GetProperty("os").GetProperty("description").GetString()
+      .ShouldBe("OS family (\"Windows\", \"iOS\") or null when not captured.");
+    registered.GetProperty("isUnknown").GetProperty("description").GetString()
+      .ShouldBe("True when nothing was captured.");
+
+    const string totalCountDescription = "Gets the total number of items available. This count reflects the total number of items that match the criteria from the data source, not just the number of items in the Items array. Useful for client-side pagination controls.";
+    const string itemsDescription = "Gets an array of items of type T. These items represent a subset of data typically corresponding to a specific page or request. This array is intended to be immutable to maintain the integrity and predictability of the response.";
+    foreach (string response in new[]
+    {
+      "TimeWarpArchitectureFeaturesAdminRolesGetRoles_Response",
+      "TimeWarpArchitectureFeaturesAdminPrincipalsListPrincipals_Response",
+      "TimeWarpArchitectureFeaturesFeedbackListFeedback_Response",
+    })
+    {
+      JsonElement properties = schemas.GetProperty(response).GetProperty("properties");
+      properties.GetProperty("totalCount").GetProperty("description").GetString().ShouldBe(totalCountDescription, response);
+      properties.GetProperty("items").GetProperty("description").GetString().ShouldBe(itemsDescription, response);
+    }
+  }
+
   public static async Task Nullable_Typed_Id_Should_Be_Null_Or_String_Uuid()
   {
     JsonElement schema = (await SchemasAsync()).GetProperty(NullablePrincipalIdComponent);
@@ -136,10 +185,6 @@ internal class Document_Given_
     untyped.ShouldBeEmpty($"principalId properties that are not string uuid: {string.Join("; ", untyped)}");
   }
 
-  /// <summary>
-  /// True when <paramref name="schema"/>, through $ref and its oneOf or anyOf arms, has a string
-  /// uuid arm and no arm other than null and string uuid.
-  /// </summary>
   private static bool ReachesStringUuid(JsonElement schemas, JsonElement schema)
   {
     if (schema.TryGetProperty("$ref", out JsonElement reference))
@@ -178,7 +223,6 @@ internal class Document_Given_
   {
     using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
     string json = await response.Content.ReadAsStringAsync();
-    // A transformer guard throws; the developer exception page carries its message here.
     response.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
     using JsonDocument document = JsonDocument.Parse(json);
     return document.RootElement.Clone();

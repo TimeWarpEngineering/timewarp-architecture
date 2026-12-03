@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 458-005. The first host registers every web-server endpoint type and the public web
+// The first host registers every web-server endpoint type and the public web
 // routes over the OpenAPI pipeline only, as the root-tags test does. Contract expectations are
 // read from the web-contracts assembly by reflection: every hosted [ApiEndpoint] request's
 // generated OperationName must be an operationId in the document with OperationDescription as
@@ -232,7 +232,6 @@ internal static class OperationNamesHost
 
   private static readonly string[] Methods = ["get", "put", "post", "delete", "patch", "head", "options", "trace"];
 
-  /// <summary>Web-server endpoints (or the one named) over the OpenAPI pipeline.</summary>
   internal static async Task<(WebApplication App, HttpClient Client)> StartAsync
   (
     string? endpointName,
@@ -320,7 +319,6 @@ internal static class OperationNamesHost
       ? value.GetString()
       : null;
 
-  /// <summary>Every backtick-quoted operation id in any string of the document.</summary>
   internal static void CollectQuotedIds(JsonElement element, List<string> quoted)
   {
     switch (element.ValueKind)
@@ -341,7 +339,6 @@ internal static class OperationNamesHost
         break;
       case JsonValueKind.String:
         string[] pieces = element.GetString()!.Split('`');
-        // Odd pieces sit between a pair of backticks.
         for (int index = 1; index < pieces.Length - 1; index += 2)
         {
           if (IsOperationId(pieces[index]))
@@ -354,10 +351,6 @@ internal static class OperationNamesHost
     }
   }
 
-  /// <summary>
-  /// OperationName and OperationDescription of every hosted contract request: a nested type of an
-  /// [ApiEndpoint] class, without [ClientOnlyContract], that carries the generated constants.
-  /// </summary>
   internal static List<(string Name, string Description)> HostedContractOperations(Assembly contracts)
   {
     List<(string Name, string Description)> operations = [];
@@ -377,10 +370,6 @@ internal static class OperationNamesHost
     return operations;
   }
 
-  /// <summary>
-  /// Lower-case kebab segments joined by dots, at least two segments, each starting with a letter
-  /// (<c>roles.list</c>, <c>agent-key-registration.start</c>).
-  /// </summary>
   internal static bool IsOperationId(string value)
   {
     string[] segments = value.Split('.');

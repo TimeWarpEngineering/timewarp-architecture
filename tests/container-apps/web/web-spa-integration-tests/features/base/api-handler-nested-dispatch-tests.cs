@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 236: the per-state semaphore covers GetRequest → network only, then releases before
+// The per-state semaphore covers GetRequest → network only, then releases before
 // HandleApiResponseAsync. Nested dispatch on the same state used to deadlock (Principals
 // Save). This probe's Update HandleSuccess Sends Fetch; both are ApiHandler subclasses
 // sharing ApiHandler's per-store state semaphore. Completing within the timeout means the lock is no longer
@@ -162,8 +162,6 @@ internal sealed partial class NestedDispatchProbeState : State<NestedDispatchPro
   }
 }
 
-// TWS0013 (task 484): this project references TimeWarp.State.Telemetry through web-spa, so each state
-// it declares is listed on a JsonSerializerContext.
 [System.Text.Json.Serialization.JsonSerializable(typeof(NestedDispatchProbeState))]
 internal sealed partial class NestedDispatchProbeJsonContext : System.Text.Json.Serialization.JsonSerializerContext;
 

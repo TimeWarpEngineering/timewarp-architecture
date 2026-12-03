@@ -5,7 +5,7 @@
 
 #region Design
 // Grammar: <name>[-<function>]-<layer>.cs under a family's feature-cohesive tree
-// (web/features/, api/features/, grpc/features/ — FeatureFilenameGrammar.Families, task 129).
+// (web/features/, api/features/, grpc/features/ — FeatureFilenameGrammar.Families).
 // Registry SSOT: feature-filename-grammar.json → FeatureFilenameGrammar.g.cs (no hand maps).
 // Family list is generated too (.g.cs Families constant, sourced from
 // FeatureFilenameGrammarGenerator.Families in tools/dev-cli, run by `dev regenerate-generated`) — LayerProjectFeatureMarkers and the cohesive-tree
@@ -22,7 +22,7 @@
 // single-segment token that matches no registered function when the author used a form that
 // cannot be an escape hatch: we only flag single-segment unknowns when they equal a registered
 // function under ordinal-ignore-case but not ordinal (casing), else inventing tokens is escape hatch.
-// Path pitfall (spike 114-001): FilePath arrives project-relative WITH `..` traversal
+// Path pitfall (spike ): FilePath arrives project-relative WITH `..` traversal
 // (`web-server/../features/...`). Normalize before scoping; never exclude by bare
 // `web-server/` substring. Scope with affirmative cohesive markers only:
 // `../features/` (layer glob), absolute `…/web/features/…`, and collapsed
@@ -33,24 +33,43 @@
 // (registered function `handler` requires `-application`). Membership guard still
 // requires a registered layer suffix on platform/. Documented, not accidental.
 // Registry edit ⇒ full rebuild (analyzer DLLs can go stale under incremental builds).
+// LayerProjectFeatureMarkers: Layer-project feature folders that are NOT the cohesive tree (exclude
+// after path normalize). Generated from Families × Layers (e.g. /api-server/features/); web-spa is
+// a UI project outside the grammar's layer set and only the web family has one, so it stays a
+// literal append.
+// AnalyzeTree: Anchor on the first token so span matching in analyzer tests is stable and a leading
+// pragma can suppress the diagnostic.
+// TryGetCohesiveFeatureRelativePath: Layer / SPA project feature folders are never the cohesive
+// tree (including bare project-relative features/... when the project is web-spa or a layer project
+// Roslyn often supplies that form for default SDK includes).
+// TryGetCohesiveFeatureRelativePath: Affirmative cohesive markers only (avoid treating any
+// remaining /features/ as cohesive — that collides with SPA project-relative paths). 1)
+// Layer-project glob form: ../features/... (and web-server/../features/... after collapse).
+// TryGetCohesiveFeatureRelativePath: After collapsing web-server/../features/hello/x.cs →
+// features/hello/x.cs from a layer glob. Accept bare features/ ONLY when the original path had a
+// `..` traversal into features (layer glob), not when it was a project-local features/ tree (SPA).
+// TryGetCohesiveFeatureRelativePath: Absolute / repo-rooted cohesive tree:
+// .../{family}/features/... (covers .../container-apps/{family}/features/... as a substring).
+// CollapseDotDot: Preserve leading slash for absolute paths.
+// Parse: Longest-first closed-set function match at the end of pre-layer.
+// Parse: No registered function matched → escape hatch (<name>-<layer>.cs), including multi-hyphen
+// names. Multi-segment incomplete-function machinery was removed: the registry only has
+// single-segment functions (handler, endpoint). Reintroduce when a multi-segment function is
+// registered.
+// Parse: Case-only mismatch against a registered function (e.g. -Handler- vs -handler-).
+// Parse: Differ only by case → treat as unregistered spelling of a known function.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Roslyn analyzer for TWA0015/TWA0016: feature filename function segments must match the registered grammar.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0015 (function/layer pairing mismatch).</summary>
   public const string PairingMismatchId = "TWA0015";
-  /// <summary>Diagnostic identifier TWA0016 (unregistered function segment).</summary>
   public const string UnregisteredFunctionId = "TWA0016";
 
   private const string Category = "Naming";
 
-  // Layer-project feature folders that are NOT the cohesive tree (exclude after path normalize).
-  // Generated from Families × Layers (e.g. /api-server/features/); web-spa is a UI project
-  // outside the grammar's layer set and only the web family has one, so it stays a literal append.
   private static readonly string[] LayerProjectFeatureMarkers = BuildLayerProjectFeatureMarkers();
 
   private static string[] BuildLayerProjectFeatureMarkers()
@@ -92,11 +111,9 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       description: "Function segments are a closed set from feature-filename-grammar.json (longest-first match). Escape-hatch files omit the function segment entirely."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(PairingMismatchRule, UnregisteredFunctionRule);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0015 and TWA0016.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -128,8 +145,6 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       return;
     }
 
-    // Anchor on the first token so span matching in analyzer tests is stable and a leading
-    // pragma can suppress the diagnostic.
     SyntaxNode root = context.Tree.GetRoot(context.CancellationToken);
     SyntaxToken firstToken = root.GetFirstToken();
     if (firstToken.RawKind == 0)
@@ -172,10 +187,6 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
     }
   }
 
-  /// <summary>
-  /// Returns a normalized path still containing <c>/features/</c> when the tree is in the
-  /// cohesive feature tree; null when the file is out of scope.
-  /// </summary>
   internal static string? TryGetCohesiveFeatureRelativePath(string? filePath)
   {
     if (string.IsNullOrEmpty(filePath))
@@ -186,17 +197,11 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
     string normalized = NormalizePath(filePath);
     string collapsed = CollapseDotDot(normalized);
 
-    // Layer / SPA project feature folders are never the cohesive tree (including bare
-    // project-relative features/... when the project is web-spa or a layer project —
-    // Roslyn often supplies that form for default SDK includes).
     if (IsLayerProjectFeaturesPath(collapsed))
     {
       return null;
     }
 
-    // Affirmative cohesive markers only (avoid treating any remaining /features/ as
-    // cohesive — that collides with SPA project-relative paths).
-    // 1) Layer-project glob form: ../features/... (and web-server/../features/... after collapse).
     if (normalized.StartsWith("../features/", StringComparison.Ordinal)
         || normalized.Contains("/../features/", StringComparison.Ordinal)
         || collapsed.StartsWith("../features/", StringComparison.Ordinal))
@@ -204,9 +209,6 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       return collapsed;
     }
 
-    // After collapsing web-server/../features/hello/x.cs → features/hello/x.cs from a layer
-    // glob. Accept bare features/ ONLY when the original path had a `..` traversal into
-    // features (layer glob), not when it was a project-local features/ tree (SPA).
     if (collapsed.StartsWith("features/", StringComparison.Ordinal)
         && (normalized.Contains("../features/", StringComparison.Ordinal)
             || normalized.Contains("/../features/", StringComparison.Ordinal)
@@ -215,8 +217,6 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       return collapsed;
     }
 
-    // Absolute / repo-rooted cohesive tree: .../{family}/features/... (covers
-    // .../container-apps/{family}/features/... as a substring).
     foreach (string family in FeatureFilenameGrammar.Families)
     {
       if (collapsed.Contains($"/{family}/features/", StringComparison.Ordinal))
@@ -243,7 +243,6 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
 
   internal static string NormalizePath(string path) => path.Replace('\\', '/');
 
-  /// <summary>Collapse <c>..</c> and <c>.</c> segments without requiring a rooted path.</summary>
   internal static string CollapseDotDot(string path)
   {
     string[] parts = path.Split('/');
@@ -254,7 +253,6 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       {
         if (part is "" && stack.Count == 0)
         {
-          // Preserve leading slash for absolute paths.
           stack.Add("");
         }
 
@@ -275,7 +273,6 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       return "";
     }
 
-    // Join; if first is empty we had a leading slash.
     if (stack[0] is "")
     {
       return "/" + string.Join("/", stack.Skip(1));
@@ -291,7 +288,6 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       return GrammarParse.NotApplicable;
     }
 
-    // Find registered layer suffix (longest layer name first so infrastructure wins over none).
     string? layer = null;
     string preLayer = stemWithoutExtension;
     foreach (string candidate in FeatureFilenameGrammar.Layers.OrderByDescending(static l => l.Length))
@@ -307,7 +303,6 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
 
     if (layer is null)
     {
-      // Membership guard's jurisdiction.
       return GrammarParse.NotApplicable;
     }
 
@@ -316,7 +311,6 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       return GrammarParse.NotApplicable;
     }
 
-    // Longest-first closed-set function match at the end of pre-layer.
     foreach (string function in FeatureFilenameGrammar.FunctionsLongestFirst)
     {
       if (preLayer.Equals(function, StringComparison.Ordinal)
@@ -332,18 +326,11 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       }
     }
 
-    // No registered function matched → escape hatch (<name>-<layer>.cs), including multi-hyphen names.
-    // Multi-segment incomplete-function machinery was removed (task 131 F-013 / YAGNI): the registry
-    // only has single-segment functions (handler, endpoint). Reintroduce when a multi-segment
-    // function is registered.
-
-    // Case-only mismatch against a registered function (e.g. -Handler- vs -handler-).
     foreach (string function in FeatureFilenameGrammar.FunctionsLongestFirst)
     {
       if (preLayer.Equals(function, StringComparison.OrdinalIgnoreCase)
           || preLayer.EndsWith("-" + function, StringComparison.OrdinalIgnoreCase))
       {
-        // Differ only by case → treat as unregistered spelling of a known function.
         string actual = ExtractTrailingIgnoreCase(preLayer, function);
         return GrammarParse.Unregistered(actual);
       }

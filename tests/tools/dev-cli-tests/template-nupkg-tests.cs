@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace TemplateNupkg_;
 
 internal class IsArchitectureTemplateNupkgFileName_Given_
