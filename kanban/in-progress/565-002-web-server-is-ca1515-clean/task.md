@@ -48,6 +48,10 @@ Acceptance: the sorted list is in the notes; web-server reports no CA1515 and ha
 
 - 565-001
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 CA1515 reported 54 public types on the web-server application: the project directory plus `*-server.cs` under `features/` and `platform/`. `dotnet format analyzers` on `web-server.csproj --diagnostics CA1515` made each one internal. A type another assembly names was put back to public. Nothing stayed public for a framework. The web-server project built with all 54 internal, so no framework signature requires these types to be public. FastEndpoints already discovers an internal endpoint (the integration tests register internal `Endpoint` subclasses). `MapHub<ChatHub>` is in this assembly, so the hub can be internal. No `InternalsVisibleTo` was added. The friend assembly already on `web-server.csproj` is not why a type stays public.
@@ -95,6 +99,8 @@ These are internal. No other assembly names them. Mentions in comments, JSON key
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-03)
 - Implementation: sorted the 54 reports; 29 types with no outside caller are internal; 25 stay public with a file opt-out (2026-12-03)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session e0a9181f-ec5c-4b48-b20e-5fd1a0498431, max-turns 500, Done — 2026-12-03T06:03:33Z
+- Review oracle: claude-opus-5-5 (Claude Code, headless review node), effort 2, roster general, turn cap 120; round 1, disposition clean (2026-12-03)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 65fccc35-21c3-495f-8622-d5114b3a7ed7, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-03T06:06:07Z
 
 ## Results
 
@@ -114,3 +120,11 @@ Expect: the build finishes with 0 warnings. Template smoke prints `Template smok
 - `tests/container-apps/web/web-server-integration-tests/**/*.cs` — not standalone runfiles (no `#if !JARIBU_MULTI`). CI runs them. The Release build compiled the project.
 - `./bin/dev template-smoke` — exit 0 (`Template smoke SUCCEEDED`)
 - `ganda repo audit` — exit 0, 43 passed, 0 failed, 1 warning (`vscode-window-icon`, pre-existing advisory)
+
+### Review disposition
+
+- Rounds: 1. Roster: general. Effort 2.
+- Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix).
+- Disposition: **clean**. No wontfix entries and no escalations.
+- The reviewer checked that the 25 public types are exactly the files with an `.editorconfig` section, and checked 14 of the named callers in test code. It found no outside code caller for the 29 internal types. `open-api-bearer-security-tests.cs` reads `AgentTokenDefaults` by reflection (`Assembly.GetType`), and that lookup still resolves on the internal type.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
