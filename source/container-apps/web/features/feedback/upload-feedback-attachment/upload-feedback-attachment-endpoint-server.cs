@@ -30,7 +30,7 @@ using TimeWarp.Foundation;
 using TimeWarp.Foundation.Features;
 
 /// <summary>Hosts <c>feedback.upload-attachment</c>: a multipart upload of one pending attachment.</summary>
-public sealed class UploadFeedbackAttachmentEndpoint
+internal sealed class UploadFeedbackAttachmentEndpoint
   : BaseFastEndpoint<UploadFeedbackAttachment.Command, UploadFeedbackAttachment.Response>
 {
   /// <inheritdoc />

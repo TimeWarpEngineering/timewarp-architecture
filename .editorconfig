@@ -425,6 +425,106 @@ dotnet_diagnostic.CA1515.severity = none
 [tests/common/timewarp-testing/in-proc-test-ports.cs]
 dotnet_diagnostic.CA1515.severity = none
 
+# Web.Server.Program stays public: timewarp-testing names it (WebApplicationHost<Web.Server.Program>).
+[source/container-apps/web/projects/web-server/program.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# SiteMetadata stays public: web-server-integration-tests names it.
+[source/container-apps/web/projects/web-server/configuration/site-metadata.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# XaiChatRegistration stays public: web-server-integration-tests calls ConfigureServices.
+[source/container-apps/web/features/agent-chat/xai-chat-registration-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# IXaiChatClientFactory stays public: web-server-integration-tests implements it.
+[source/container-apps/web/features/agent-chat/xai-chat-client-factory-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# EntraAuthenticationRegistration stays public: web-server-integration-tests calls AddNamedEntraScheme.
+[source/container-apps/web/features/identity/entra-authentication-registration-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# EntraIssuerValidator stays public: web-server-integration-tests calls Validate.
+[source/container-apps/web/features/identity/entra-issuer-validator-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# EntraSchemeRegistrationLogHostedService stays public: web-server-integration-tests constructs it.
+[source/container-apps/web/features/identity/entra-scheme-registration-log-hosted-service-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# EntraTicketHttp stays public: web-server-integration-tests calls HandleTicketAsync.
+[source/container-apps/web/features/identity/entra-ticket-http-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# HttpEntraChoiceTicketAccessor stays public: web-server-integration-tests registers it.
+[source/container-apps/web/features/identity/http-entra-choice-ticket-accessor-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# TipDiscoveryAlias stays public: submit-tip-tests.cs (web-jaribu-tests) calls IsAliasPath.
+[source/container-apps/web/features/tip/tip-discovery-alias-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# SignOutAntiforgeryTokenEndpoint stays public: web-server-integration-tests names it.
+[source/container-apps/web/features/identity/sign-out-browser-session/sign-out-antiforgery-token-endpoint-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# SignOutBrowserSessionEndpoint stays public: web-server-integration-tests names it.
+[source/container-apps/web/features/identity/sign-out-browser-session/sign-out-browser-session-endpoint-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# ChallengeEntraEndpoint stays public: web-server-integration-tests filters on typeof.
+[source/container-apps/web/features/identity/challenge-entra/challenge-entra-endpoint-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# AbuseRateLimitingModule stays public: abuse-rate-limiting-tests.cs (web-jaribu-tests) reads its policy names.
+[source/container-apps/web/platform/abuse/abuse-rate-limiting-module-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# PostgresDbModule stays public: web-server-integration-tests calls ConfigureServices.
+[source/container-apps/web/platform/postgres/postgres-db-module-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# DevelopmentEmailSender stays public: web-server-integration-tests resolves it.
+[source/container-apps/web/platform/mail/development-email-sender-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# MailOptions stays public: web-server-integration-tests configures it.
+[source/container-apps/web/platform/mail/mail-options-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# HttpAppBaseUrlAccessor stays public: web-server-integration-tests calls GetRequestOrigin.
+[source/container-apps/web/platform/mail/http-app-base-url-accessor-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# HttpRequestHostAccessor stays public: web-server-integration-tests constructs it.
+[source/container-apps/web/platform/identity-host/http-request-host-accessor-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# IdentitySessionCookieChallenge stays public: web-server-integration-tests reads LoginPath.
+[source/container-apps/web/platform/identity-host/identity-session-cookie-challenge-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# EntraLinkDefaults stays public: web-server-integration-tests reads Scheme.
+[source/container-apps/web/platform/identity-host/entra-link-defaults-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# CookieBrowserSessionService stays public: web-server-integration-tests registers it.
+[source/container-apps/web/platform/identity-host/cookie-browser-session-service-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# IdentitySessionCookieForwardingHandler stays public: web-server-integration-tests constructs it.
+[source/container-apps/web/platform/identity-host/identity-session-cookie-forwarding-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# IdentitySessionDefaults stays public: web-server-integration-tests reads CookieName and Scheme.
+[source/container-apps/web/platform/identity-host/identity-session-defaults-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# LocalReturnUrl stays public: web-server-integration-tests calls Sanitize.
+[source/container-apps/web/platform/identity-host/local-return-url-server.cs]
+dotnet_diagnostic.CA1515.severity = none
+
 # Standalone dotnet run compiles these runfiles as applications. Jaribu discovers an internal
 # test class (task 565-004). CA1852 stays off, same as tests/Directory.Build.props.
 [source/container-apps/**/*-tests.cs]

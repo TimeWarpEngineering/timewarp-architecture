@@ -17,10 +17,6 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <NoWarn>$(NoWarn);CA1515</NoWarn> <!-- not yet sorted, task 565-002 -->
-  </PropertyGroup>
-
-  <PropertyGroup>
     <DefineConstants>$(DefineConstants);postgres;grpc</DefineConstants>
   </PropertyGroup>
 

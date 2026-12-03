@@ -21,7 +21,7 @@ using Microsoft.Extensions.Options;
 using TimeWarp.Architecture.Features.Identity.Application;
 using TimeWarp.Identity;
 
-public static class SiteSettingsSeedRegistration
+internal static class SiteSettingsSeedRegistration
 {
   public static void ConfigureServices(IServiceCollection serviceCollection)
   {

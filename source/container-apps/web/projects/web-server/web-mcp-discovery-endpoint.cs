@@ -18,7 +18,7 @@ using TimeWarp.Architecture.Features.Applications;
 using TimeWarp.State;
 
 /// <summary>GET the generated WebMCP discovery document.</summary>
-public static class WebMcpDiscoveryEndpoint
+internal static class WebMcpDiscoveryEndpoint
 {
   public static void Map(WebApplication webApplication)
   {

@@ -26,7 +26,7 @@ using Microsoft.Net.Http.Headers;
 /// <summary>
 /// Path rewrite: HTML route → static markdown twin when the client prefers <c>text/markdown</c>.
 /// </summary>
-public static class MarkdownContentNegotiation
+internal static class MarkdownContentNegotiation
 {
   /// <summary>HTML path → wwwroot twin path (leading slash, no trailing slash except root).</summary>
   public static IReadOnlyDictionary<PathString, PathString> TwinPaths { get; } =
@@ -157,7 +157,7 @@ public static class MarkdownContentNegotiation
 }
 
 /// <summary>ASP.NET Core middleware entry for <see cref="MarkdownContentNegotiation"/>.</summary>
-public sealed class MarkdownContentNegotiationMiddleware
+internal sealed class MarkdownContentNegotiationMiddleware
 {
   private readonly RequestDelegate Next;
 
@@ -174,7 +174,7 @@ public sealed class MarkdownContentNegotiationMiddleware
 }
 
 /// <summary>Pipeline registration for markdown Accept negotiation.</summary>
-public static class MarkdownContentNegotiationExtensions
+internal static class MarkdownContentNegotiationExtensions
 {
   /// <summary>
   /// Registers markdown twin negotiation. Call **before** <c>UseRouting</c> so the twin path

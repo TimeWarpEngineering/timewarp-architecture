@@ -26,7 +26,7 @@ using Microsoft.AspNetCore.Routing;
 using TimeWarp.Architecture.Features.AgentChats.Application;
 
 /// <summary>The dictation WebSocket endpoint.</summary>
-public static class TranscribeAgentAudioEndpoint
+internal static class TranscribeAgentAudioEndpoint
 {
   /// <summary>Maps <see cref="TranscribeAgentAudio.StreamPath"/>.</summary>
   public static void Map(IEndpointRouteBuilder endpoints)
