@@ -38,6 +38,7 @@ it and Arrange / Act / Assert markers add nothing.
 - [x] Both rules are warnings in `tests`
 - [x] No test asserts on comment text that was removed
 - [x] `dev build` 0 warnings; the affected test projects pass
+- [x] Evidence screenshot of the signed-out home page the page registry feeds
 
 ## Depends on
 
@@ -47,10 +48,14 @@ it and Arrange / Act / Assert markers add nothing.
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-02)
 - Implemented: comments outside Purpose, Design, and Open Questions removed from tests; both rules set to warning (2026-12-04)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session d1cd72ef-b002-4270-8c29-d953b5e15a4f, max-turns 500, Done — 2026-12-03T18:39:32Z
+- Evidence gate: captured `evidence/page-registry-tests.png` from this worktree's isolated AppHost home page (2026-12-04)
 
 ## Results
 
 TWA0053 and TWA0054 are warnings for `tests/**.cs`, and the test tree no longer carries a comment outside Purpose, Design, or Open Questions. A test name already says what it proves, so `///` docs, Arrange / Act / Assert markers, restatements, and task-number history came out. A constraint that explains an odd shape moved into that file's Design region and names the member. Tooling prefixes stayed. Assertions that mention `///` check generated output or string fixtures, not a source comment this change removed. `tests/common/timewarp-testing/test-application.cs` was only commented-out code, so the file is gone. Three single-statement lambdas became expression-bodied after the comment that had forced a block was removed.
+
+Evidence: [evidence/page-registry-tests.png](evidence/page-registry-tests.png) route `/` principal anonymous signed-out visitor look at the home page with the command palette open. The palette lists the page-registry destinations that visitor can open: Home (`/`), Sign in (`/Login`), and Site map (`/SiteMap`). The primary nav shows Home. Captured with playwright-cli against this worktree's isolated AppHost (web-server `http://localhost:36785`). Ingress had already finished; the SPA was served by web-server. No product file changed on this pass, so the build, test, and audit gates were not run again.
 
 ### How to validate
 
