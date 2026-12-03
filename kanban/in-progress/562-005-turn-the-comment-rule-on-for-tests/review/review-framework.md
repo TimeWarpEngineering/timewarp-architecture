@@ -2,21 +2,22 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 3669
-- Effort: 3
+- Lines changed: 685
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
 
-# Review framework — task 562-005
+## Review framework — task 562-005
 
 **Date:** 2026-12-04
 **Host task:** kanban/in-progress/562-005-turn-the-comment-rule-on-for-tests/
-**Diff scope:** branch `task/562-005-turn-the-comment-rule-on-for-tests` from 39e839222 (move to in-progress) to ca90397cd: commit 53d2b4e92 (456 files, `.editorconfig` plus `tests/**.cs`) and the evidence commit 621378f77
+**Diff scope:** round 1: 39e839222..ca90397cd (strip commit 53d2b4e92 and the evidence commit).
+Round 2: the fix delta ca90397cd..2922d14ed (fix commit 437013404; 2922d14ed lands round-1 artifacts only).
 **Plan / brief:** task.md Description, `## Goal (implementer restatement)`, and the parent 562 "How every strip child handles a comment" list
-**Effort:** 3 (by-diff budget above); roster axes: general
+**Effort:** round 1 effort 3; round 2 effort 2 (by-diff budget above)
 **Reviewer roster:** general (review oracle, claude-opus-5-5)
-**Session IDs:** review oracle under ganda task work (Claude Code headless; no vendor session id exposed to this session)
+**Session IDs:** review oracle under ganda task work (Claude Code headless; vendor session ids are on task.md `## Session`)
 
 ## Ground rules
 

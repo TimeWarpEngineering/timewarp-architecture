@@ -54,6 +54,7 @@ it and Arrange / Act / Assert markers add nothing.
 - Review oracle round 1: general reviewer (claude-opus-5-5, Claude Code headless under ganda task work), effort 3, turn cap 200. 1 bug, 2 suggestions, 2 nits open. Fix pass needed (2026-12-04)
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e7745a08-fbca-4707-b120-1cb1ee34fe1d, max-turns 200, artifacts general.md, merged.md — 2026-12-03T18:51:44Z
 - Fix pass: restored deleted Purpose and Design facts, repaired broken region sentences, and reworded the checklist to match the gate record (2026-12-04)
+- Review oracle round 2: general reviewer (claude-opus-5-5, Claude Code headless under ganda task work), effort 2, turn cap 120. M1–M5 fixed, no new findings. Disposition clean (2026-12-04)
 
 ## Learnings
 
@@ -152,10 +153,14 @@ Expect: none of them is a standalone runfile, so this walk does not run them. CI
 
 ### Review
 
-- Round 1 (general reviewer, effort 3): 1 bug open, 2 suggestions open, 2 nits open, 0 fixed, 0 wontfix. The fix pass implemented M1–M5. Round 2 has not dispositioned them.
-- M1 (bug): Purpose and why/guard comments were deleted instead of moved. M2: broken sentences in region text. M3: task numbers split across lines still in region text. M4: region example lost its indentation. M5: the checklist claims more than the test record.
-- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Rounds: 2, general reviewer only. Round 1 at effort 3, round 2 at effort 2.
+- Final counts: bug 1 fixed, suggestion 2 fixed, nit 2 fixed; 0 open, 0 wontfix.
+- Disposition: clean. Round 2 verified M1–M5 against the fix delta (437013404, comments and region text only) and raised nothing new.
+- M1 (bug): Purpose and why/guard comments were deleted instead of moved. M2: broken sentences in region text. M3: task numbers split across lines still in region text. M4: region example lost its indentation. M5: the checklist claimed more than the test record.
+- Not blocking, for the operator: bare task ids (for example 104-009, 145-003, "127 precedent") remain in region text this task did not otherwise touch; TWA0054 misses them as it misses split numbers.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5
+- Round 2: Done
