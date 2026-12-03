@@ -14,6 +14,8 @@
 
   <PropertyGroup>
     <Description>Web Server</Description>
+    <!-- timewarp-testing, web-server-integration-tests, web-spa-integration-tests, and web-spa-playwright-tests reference this application, so CA1515's premise does not apply. -->
+    <NoWarn>$(NoWarn);CA1515</NoWarn>
   </PropertyGroup>
 
   <PropertyGroup>

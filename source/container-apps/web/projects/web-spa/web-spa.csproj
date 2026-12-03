@@ -37,6 +37,8 @@
       root AnalysisMode=All policy.
     -->
     <NoWarn>$(NoWarn);CA1848;CA1873;CA2254</NoWarn>
+    <!-- web-server, web-spa-integration-tests, and web-spa-playwright-tests reference this application, so CA1515's premise does not apply. -->
+    <NoWarn>$(NoWarn);CA1515</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
