@@ -23,7 +23,7 @@
 // can strip those references while the generator package remains attached.
 // Catches all exceptions (CA1031): a throwing generator would break the entire compilation.
 // Request type is Query or Command per metadata.RequestTypeName; HTTP verb comes from resolved
-// enum member name (not the underlying int). Fail-closed verbs (F-008 / TWE007): never default
+// enum member name (not the underlying int). Fail-closed verbs (TWE007): never default
 // an unknown verb to Get — report and skip that contract.
 // Missing nested Query/Command → TWE002, no emission.
 // Auth:
@@ -38,13 +38,13 @@
 // OpenAPI tags — see FastEndpoints configuration docs). Scalar sidebar groups by OpenAPI
 // operation tags, so emission pairs Tags(...) with Description(d => d.WithTags(...)).
 // Leaf feature Id comes from EndpointEmitModel (…Features.Admin.Roles → "Roles").
-// F-003: per-compilation route conflict via equatable models + .Collect + in-batch group-by
+// Per-compilation route conflict via equatable models plus Collect and in-batch group-by
 // (Route, HttpVerb). TWE003 on ALL parties; generate NONE of a conflict group. No static
 // ConcurrentDictionary / RouteRegistry — IDE incremental and multi-project compiler-server
 // runs cannot self-conflict or cross-pollute.
-// F-004: discovery via HostedRouteDiscovery (linked shared source); [ClientOnlyContract] on
+// Discovery via HostedRouteDiscovery (linked shared source); [ClientOnlyContract] on
 // outer or nested skips generation (TWA0020 flags the contradiction in convention analyzers).
-// F-005: base type is always BaseFastEndpoint (EndpointType override deleted).
+// The base type is always BaseFastEndpoint (the EndpointType override is deleted).
 // Layout: this class wires the pipeline and runs the per-batch diagnostics (ProcessBatch).
 // FastEndpointCollector discovers models, FastEndpointGenerationOptions reads MSBuild options,
 // and FastEndpointEmitter renders all source text.

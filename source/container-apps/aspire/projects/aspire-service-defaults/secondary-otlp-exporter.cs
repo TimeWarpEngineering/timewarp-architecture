@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// . OpenTelemetry.Exporter.OpenTelemetryProtocol 1.21 throws NotSupportedException from
+// OpenTelemetry.Exporter.OpenTelemetryProtocol 1.21 throws NotSupportedException from
 // AddOtlpExporter when UseOtlpExporter has already registered the cross-cutting exporter. While a
 // secondary endpoint is configured this type registers the primary exporter (when
 // OTEL_EXPORTER_OTLP_ENDPOINT is set) and one named exporter per signal (secondary-traces,

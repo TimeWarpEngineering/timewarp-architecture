@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// . Runs on the contracts compilation, where the attribute is written, so the warning
+// Runs on the contracts compilation, where the attribute is written, so the warning
 // lands on the attribute. Shape rules live in ReferenceableResourceShape (shared with the SPA
 // registry generator, which skips any contract this analyzer flags). TWA0034 is a compilation-end
 // check: every marked contract with the same prefix is reported, since none of them is the

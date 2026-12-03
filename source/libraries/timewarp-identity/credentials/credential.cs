@@ -16,7 +16,7 @@
 // Type/Handle stay put so the authenticator's credential id still looks up.
 // Revoke is one-shot (throws if already revoked). Restore is the one-shot inverse (throws if not revoked) so Graph
 // re-enable can reuse the same (Type, Handle) row; unique (Type, Handle) plus Find-returns-revoked makes re-insert of
-// the same tid:oid impossible. Clocks (D5, closed ): CreatedAt/RevokedAt remain wall-clock
+// the same tid:oid impossible. Clocks: CreatedAt/RevokedAt remain wall-clock
 // DateTimeOffset with fuzzy tests; ceremony challenge/token stores already take optional
 // TimeProvider. Full TimeProvider on domain entities is not required for the Wave 1 gate.
 //
@@ -90,7 +90,7 @@
 // minting, no re-validation, and fresh byte[] copies (preserves D8) so the snapshot shares no
 // storage with this instance. Internal because it must only ever be called on an existing
 // Credential instance that already passed Create's guards.
-// MarkUsed: Records a successful authentication at . Monotonic: an instant at or before the current
+// MarkUsed: Records a successful authentication at now. Monotonic: an instant at or before the current stamp
 // is ignored (returns false) so a stale write never rewinds the stamp. Returns true when the stamp
 // advanced.
 #endregion

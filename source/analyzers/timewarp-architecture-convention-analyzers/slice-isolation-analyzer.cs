@@ -12,8 +12,6 @@
 // Same-assembly only; contracts/metadata free. SimpleNameSyntax walk covers generics.
 // [CrossSliceReference(typeof(T), reason)] is edge-scoped and partial-safe via semantic
 // GetAttributes. Razor/generated trees out (GeneratedCodeAnalysisFlags.None).
-// SliceIsolationAnalyzer: Roslyn analyzer for TWA0009: product slices must not reference types
-// owned by another product slice.
 // AnalyzeFile: Opt-out only applies when the target is a product slice (edge into that id).
 // IsForbidden: platform / substrate must not reach product without opt-out
 #endregion

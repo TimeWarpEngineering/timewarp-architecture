@@ -15,7 +15,7 @@
 // explicit gate keeps publish models from ever resolving the inspector path. compose/kubernetes/aca
 // publish suites assert neither the resource nor the variable appears. Inside the web block: no
 // web-server, no TimeWarp.State app to inspect. Server-side stores (prerender, InteractiveServer) export
-// from web-server.: browser (WASM) stores export from web-spa (Debug builds, Development)
+// from web-server. Browser (WASM) stores export from web-spa (Debug builds, Development)
 // to the inspector's POST /ingest/spans, which allows only listed CORS origins. WithTimeWarpStateDevTools
 // lists web-server's endpoints; with yarp on, the run-mode ingress block adds the ingress origins through
 // TimeWarp__State__DevTools__CorsOrigins on the inspector, because the browser loads the SPA from there.
@@ -35,7 +35,7 @@
 // AddRunModeTooling: External in run mode here (dashboard links straight to Web.Server). Published,
 // the ingress is the single host-exposed service; an external web-server would publish its own host
 // port. The one published exception is aca/aca-neon without the yarp flag
-// (PublishAsContainerAppsEdge).: null in publish mode; the ingress block adds its origins to the
+// (PublishAsContainerAppsEdge). Null in publish mode; the ingress block adds its origins to the
 // inspector's CORS list.
 // AddRunModeTooling: the packaged TimeWarp.State DevTools inspector, run mode only ( web-server
 // gets TIMEWARP_STATE_DEVTOOLS_ENDPOINT and waits for the inspector.

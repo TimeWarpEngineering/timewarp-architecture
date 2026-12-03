@@ -9,7 +9,7 @@
 // of those runtimes' native public-key export format) and not Ed25519 (not in the .NET 11 BCL —
 // verified against Microsoft.NETCore.App.Ref 11.0.0-rc.1.26425.128, only composite ML-DSA identifiers exist;
 // supporting it would need NSec/BouncyCastle, forbidden by the same posture that rejected
-// Fido2NetLib in ). Revisit trigger: if Ed25519 lands in a future BCL, or a consumer
+// Fido2NetLib). Revisit trigger: if Ed25519 lands in a future BCL, or a consumer
 // genuinely needs it, add it as a second accepted algorithm here — the public TryParse/keyId
 // contract does not change, only which curves/algorithms IsP256-equivalent-checks accept.
 // KeyId = SHA-256(spkiDer), server-computed (never client-supplied) — the SAME canonical bytes that
@@ -17,8 +17,8 @@
 // strings that both "represent" the same key (e.g. one with trailing garbage) cannot hash to
 // different ids only for one of them to later fail Verify — TryParse's rejection of trailing bytes
 // makes the hash-domain and the accept-domain identical.
-// Guards run BEFORE any BCL import call, not caught afterward (round-1/round-2 lessons from
-// 's cose-key.cs, specifically finding M9: an empty byte[] passed into RSA import threw
+// Guards run BEFORE any BCL import call, not caught afterward. cose-key.cs showed the failure
+// mode: an empty byte[] passed into RSA import threw
 // IndexOutOfRangeException on this platform, NOT CryptographicException, escaping a
 // catch-CryptographicException-only guard). Empirically verified for THIS API on this platform
 // before writing this guard (not assumed): ECDsa.ImportSubjectPublicKeyInfo throws
@@ -40,13 +40,13 @@
 // all — covers RSA, which ImportSubjectPublicKeyInfo rejects with CryptographicException, confirmed
 // empirically) versus UnsupportedAlgorithm (parsed as a real EC key, just not the P-256 curve this
 // verifier accepts — e.g. P-384).
-// TryParse: Validates that is a well-formed ECDSA P-256 SubjectPublicKeyInfo (no trailing bytes,
+// TryParse: Validates that spkiDer is a well-formed ECDSA P-256 SubjectPublicKeyInfo (no trailing bytes,
 // curve OID must be P-256) and derives its key id (SHA-256 of the exact input bytes). Never throws
 // on adversarial input.
 // TryParse: Explicit try/finally (not a using declaration): CA2000 cannot prove `ecdsa` is disposed
 // on TryImport's false path when the out-param call happens before the try region — the canonical
 // "local declared before try, disposed unconditionally in finally" shape (same as cose-key.cs's
-// TryCreateVerifier callers in ) is what satisfies the analyzer here.
+// TryCreateVerifier callers) is what satisfies the analyzer here.
 #endregion
 
 namespace TimeWarp.Identity;

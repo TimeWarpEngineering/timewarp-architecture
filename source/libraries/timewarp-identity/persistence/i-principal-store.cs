@@ -24,11 +24,11 @@
 // FindCredentialByHandle may return revoked credentials (callers check IsRevoked). No extra lookup
 // for EntraAccount: join is FindCredentialByHandleAsync(EntraAccount, EntraAccountHandle.Encode(tid, oid)).
 // Restore is Credential.Restore then UpdateCredentialAsync — this port has no Restore method.
-// Clocks (D5, closed ): TimeProvider is not part of this durable port — entity CreatedAt/
+// Clocks: TimeProvider is not part of this durable port — entity CreatedAt/
 // RevokedAt stay wall-clock; ceremony challenge/token stores (not this port) already accept optional
 // TimeProvider. Full domain-entity TimeProvider is not required for the Wave 1 gate.
 //
-// Concurrency, supersedes D6 last-write-wins and D4's "shared-reference vs
+// Concurrency supersedes D6 last-write-wins and D4's "shared-reference vs
 // snapshot-on-get is an implementation choice"). Principal and Credential inherit
 // Entity<TId>.Version, a store-owned optimistic-concurrency token. Version == 0 means
 // created-but-never-updated; every implementation MUST advance it by exactly 1 per successful

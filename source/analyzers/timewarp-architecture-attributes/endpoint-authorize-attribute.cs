@@ -5,7 +5,7 @@
 #region Design
 // Mirrors ASP.NET's AuthorizeAttribute property surface so contracts stay familiar, but is a
 // generator-facing marker — not wired through ASP.NET's authorization filter pipeline.
-// Absence rule CHANGED in (fail-closed default): absence of THIS attribute no longer means
+// Fail-closed default: absence of THIS attribute no longer means
 // AllowAnonymous — it means the generator emits nothing, and FastEndpoints requires
 // authentication by default. AllowAnonymous is now emitted ONLY when [EndpointAllowAnonymous] is
 // present (and this attribute is not) — see that attribute's Design region. Presence of this
@@ -19,6 +19,8 @@
 // AuthenticationSchemes: emit FE AuthSchemes(...). Required on hosted contracts whose
 // named policy has no AddAuthenticationSchemes (PermissionIds via AddPermissionPolicies) — otherwise
 // PolicyEvaluator authenticates only the host default scheme and non-default handlers never run.
+// This is the sole server-auth marker. IAuthApiRequest is a member-less marker and does not
+// secure the HTTP shim. Mutually exclusive with EndpointAllowAnonymousAttribute.
 // Lives in TimeWarp.Architecture.Attributes so contract assemblies can annotate without a Roslyn dep.
 #endregion
 

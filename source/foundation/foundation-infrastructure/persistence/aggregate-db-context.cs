@@ -44,11 +44,8 @@
 // OnConfigureConventions: Hosts override this instead of (sealed here) to register their own
 // conventions — e.g. PostgresDbContext's ConfigureTypedIdConventions. The aggregate Version
 // concurrency convention is always registered first and cannot be skipped.
-// ChangedAggregateRootEntries: Materialize before any State writes — setting a root to Modified
+// ChangedAggregateRootEntries materializes before any State writes: setting a root to Modified
 // mutates the change-tracker map and would invalidate a live Entries enumerator.
-// ChangedAggregateRootEntries: Deleted roots: skip — invariants / Version describe live state only.
-// ChangedAggregateRootEntries: Child-only mutation leaves the root Unchanged; mark Modified so
-// Version + concurrency run.
 // TryResolveOwnerEntry: Preferred path: EF ownership metadata (OwnsOne / OwnsMany).
 // TryResolveOwnerEntry: Non-owned children: walk FK principal end when present.
 // TryResolveOwnerEntry: Last resort: a reference navigation already pointing at a tracked

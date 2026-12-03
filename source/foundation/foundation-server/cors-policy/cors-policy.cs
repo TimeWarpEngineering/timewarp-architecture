@@ -10,7 +10,7 @@
 // Apply the particular Cors Policy, exposing additional response headers to the browser. gRPC-Web
 // callers need the Grpc-* status headers exposed; pass them here instead of re-declaring a
 // duplicate AllowAnyOrigin policy at the host. Override in the instances of CorsPolicy. Header
-// names added via WithExposedHeaders . Empty leaves the policy unchanged.
+// names added via WithExposedHeaders. Empty leaves the policy unchanged.
 #endregion
 
 namespace TimeWarp.Foundation.CorsPolicies;

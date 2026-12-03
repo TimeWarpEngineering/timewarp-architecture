@@ -9,12 +9,12 @@
 // tier >= Funded are forbidden in handlers; use named predicates (IsFundedAndActive). Transitions go through
 // Promote / RecordCredentialAttached, not a free setter.
 //
-// Settlement composition (, TimeWarp.X402.SettlementFundingService): successful x402 settle promotes
+// Settlement composition (TimeWarp.X402.SettlementFundingService): successful x402 settle promotes
 // to Funded when not quarantined. Debit / zero credit balance does NOT demote — Funded is "has settled at
 // least once," orthogonal to current ledger balance. Immediate demotion after one metered use would reopen
 // free Sybil tiers.
 //
-// Clocks (D5, closed ): this enum has no timestamps — Principal/Credential CreatedAt/RevokedAt
+// Clocks: this enum has no timestamps — Principal/Credential CreatedAt/RevokedAt
 // remain wall-clock with fuzzy tests; ceremony stores already use optional TimeProvider. Full
 // TimeProvider on domain entities is not required for the Wave 1 gate.
 #endregion

@@ -17,7 +17,7 @@
 // sign, and a private/duplicated construction would risk silently drifting from what Verify checks.
 // GetPrefix is public for the same reason: the onboarding prompt and tests must copy the
 // domain-separated strings Verify checks, not a second copy of those literals.
-// Signature format is DER (Rfc3279DerSequence) ONLY, matching 's WebAuthn assertion path —
+// Signature format is DER (Rfc3279DerSequence) ONLY, matching the WebAuthn assertion path —
 // P1363 (raw r‖s) is deliberately not accepted: supporting both formats for the same curve is a
 // documented malleability/confusion surface for no Wave-1 benefit (single format, one way to verify).
 // Verify's check order: TryImport (malformed/wrong-algorithm — never throws, see agent-public-key.cs)
@@ -29,7 +29,7 @@
 // Verify: Explicit try/finally (not a using declaration): CA2000 cannot prove `ecdsa` is disposed
 // on TryImport's false path when the out-param call happens before the try region — the canonical
 // "local declared before try, disposed unconditionally in finally" shape (same as cose-key.cs's
-// TryCreateVerifier callers in ) is what satisfies the analyzer here.
+// TryCreateVerifier callers) is what satisfies the analyzer here.
 // GetPrefix: None and any unnamed value fail closed. Same exception the discard already threw.
 #endregion
 

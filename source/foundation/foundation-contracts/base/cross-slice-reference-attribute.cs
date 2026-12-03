@@ -10,10 +10,8 @@
 // AllowMultiple = true so a type that needs several foreign slices lists one attribute each.
 // Reason documents why the coupling is intentional; empty/whitespace is rejected at construction.
 // Prefer sharing via Components or contracts when the dependency is not truly slice-local.
-// TargetType: A type from the foreign product slice being deliberately referenced.
-// CrossSliceReferenceAttribute: Creates a cross-slice opt-out for references into the slice that
-// owns . A type from the foreign product slice being deliberately referenced. Why the coupling is
-// intentional (non-empty).
+// TargetType is a type from the foreign product slice. The opt-out covers the slice that owns
+// that type. Reason is why the coupling is intentional, and it must be non-empty.
 #endregion
 
 namespace TimeWarp.Foundation.Features;

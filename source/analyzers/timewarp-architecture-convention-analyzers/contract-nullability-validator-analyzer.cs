@@ -4,21 +4,17 @@
 #endregion
 
 #region Design
-// Full rationale (the two contradictions, deliberately skipped shapes) lives in the XML doc on
-// the class — reconcile it with any detection change.
+// string? is legitimate for an optional field. The defect is the contradiction:
+// TWA0002 — declared nullable (string?) plus NotEmpty or NotNull. Make it non-nullable, or drop
+// the rule if the field is optional.
+// TWA0003 — non-nullable but initialized with = string.Empty or = "". That default hides an unset
+// field from the presence rule. The fix is = null! or required, not a fabricated empty string.
+// Detection is RuleFor(x => x.Prop) then NotEmpty or NotNull inside AbstractValidator<T>, checked
+// against T.Prop. Whole-object rules (RuleFor(x => x)) and non-trivial lambda bodies
+// (x => x.Prop.Trim()) are skipped so they do not false-positive.
 // Reference types only: value-type presence semantics do not produce the same contradiction.
 // Ships in the contract-analyzers assembly (DiagnosticAnalyzers only, no generators) so contract
 // projects can adopt the check without triggering FastEndpoint generation.
-// AnalyzeRuleFor: Must be a RuleFor(...) call with a single argument.
-// AnalyzeRuleFor: Argument must be a simple lambda whose body is `param.Prop` (member access on the
-// parameter).
-// AnalyzeRuleFor: Only act when this RuleFor chain applies a presence rule.
-// AnalyzeRuleFor: Resolve the validated type T from the enclosing AbstractValidator<T>.
-// AnalyzeRuleFor: Resolve the property on T and its declaration.
-// AnalyzeRuleFor: Contradiction A: declared nullable (string?) + presence rule.
-// AnalyzeRuleFor: Contradiction B: non-nullable + `= string.Empty` / `= ""` + presence rule.
-// ChainHasPresenceRule: Walks up the fluent chain from RuleFor(...) collecting the applied
-// validator method names.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;

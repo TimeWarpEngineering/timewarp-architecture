@@ -2,18 +2,13 @@
 // Project-wide using directives so individual files omit repeated imports.
 #endregion
 #region Design
-// This file: WithScalar lives here and is only applied to the api project resource.
-// This file: Aspire 17: DotnetProjectResource, the AddDotnetProject resource type, in every
-// combination.
-// This file: KubernetesEnvironmentResource (the Helm publish target) is referenced in every flag
-// combination.
-// This file: AzureContainerAppEnvironmentResource (the aca publish target), likewise in every
-// combination.
-// Conditional: AddTimeWarpStateDevTools / WithTimeWarpStateDevTools (web-server is the inspected
-// app).
-// Conditional: IsDevelopment gates the Postgres WithRepl dashboard command; Postgres is declared
-// only inside the web block (program.cs calls PostgresResources there), so the using is nested the
-// same way to stay IDE0005-clean in every combination.
+// These usings are global because each type is referenced inside every template-flag combination.
+// WithScalar applies only to the api project resource. DotnetProjectResource is the AddDotnetProject
+// type. KubernetesEnvironmentResource (Helm) and AzureContainerAppEnvironmentResource (aca) are
+// referenced in every combination. AddTimeWarpStateDevTools and WithTimeWarpStateDevTools apply
+// because web-server is the inspected app. IsDevelopment gates the Postgres WithRepl command.
+// Postgres is declared only inside the web block, so that using is nested the same way and stays
+// IDE0005-clean in every combination.
 #endregion
 
 #if(api)

@@ -9,13 +9,12 @@
 // error instead.
 // The first argument is checked via semantic constant evaluation, so literals and const
 // references (including aliases of ServiceNames itself) are all covered; non-constant names are
-// skipped (nothing to verify at compile time). ServiceNames is resolved by its full metadata name
-// foundation-contracts ships as a package to generated apps, so the namespace is stable.
+// skipped (nothing to verify at compile time). ServiceNames is resolved by its full metadata name — foundation-contracts ships as a package
+// to generated apps, so the namespace is stable.
 // Compilations that cannot see ServiceNames are silent (only the AppHost calls AddDotnetProject).
 // AddYarp/AddPostgres/etc. are deliberately out of scope: only AddDotnetProject resources back the
 // service-discovery names the apps resolve. Aspire 17 made AddProject obsolete (CS0618, an error
-// here), so the AppHost declares projects with AddDotnetProject only and that is the name matched
-// .
+// here), so the AppHost declares projects with AddDotnetProject only and that is the name matched.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;

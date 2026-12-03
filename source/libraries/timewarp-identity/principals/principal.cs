@@ -22,7 +22,7 @@
 //   out of scope.
 // Rich PrincipalStatus taxonomy deferred while the write gates are unwritten.
 //
-// Clocks (D5, closed ): Wave 1 ceremony-critical clocks (challenge/token stores) use optional
+// Clocks: Wave 1 ceremony-critical clocks (challenge/token stores) use optional
 // TimeProvider; domain entity CreatedAt remains wall-clock DateTimeOffset.UtcNow with fuzzy tests.
 // Full TimeProvider on domain entities is not required for the Wave 1 gate.
 //

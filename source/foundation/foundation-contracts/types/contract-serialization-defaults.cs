@@ -18,7 +18,7 @@
 // Trigger: the first contract that genuinely needs an Enumeration - per-member behavior a plain
 // enum cannot carry - triggers extracting Enumeration + its converter into a small standalone
 // package that both contracts and domain reference, then registering the converter here (see
-// 's extraction analysis).
+// the extraction analysis).
 //
 // Declaring options once here removes copies that previously agreed only by convention. Options is
 // a shared instance (System.Text.Json freezes options on first use; no seam participant mutates

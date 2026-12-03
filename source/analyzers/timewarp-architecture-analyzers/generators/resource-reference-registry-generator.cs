@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// . The registry is derived, never hand-maintained: marking a list query contract is
+// The registry is derived, never hand-maintained: marking a list query contract is
 // what makes it referenceable. Assemblies are the marked hosted-contract assemblies plus this
 // compilation (HostedRouteDiscovery, the same rule as the mock-factory registry). Emission is
 // gated on the compilation declaring the hand-written ResourceReferenceType (the SPA), and the

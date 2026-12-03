@@ -8,7 +8,7 @@
 // aggregates cannot be confused by id alone — the `where TId: struct, IEquatable<TId>` constraint
 // does not enforce this (Entity<Guid> compiles, and entity-tests.cs deliberately instantiates it to
 // exercise equality without needing a real TypedId); a build-time analyzer checking for a raw Guid
-// TId is a candidate future enforcement (prefer-analyzers directive), not yet built. Id is get-only
+// TId is a candidate future enforcement (prefer-analyzers directive), not yet built. Id is get-only —
 // EF Core binds it via constructor-parameter name matching, so no setter exists for application
 // code to reassign an entity's identity.
 // Equality is exact runtime type + Id: two entities of different derived types sharing an Id
@@ -39,11 +39,7 @@
 // no bump method and no mutator; the two-ctor shape (id-only delegates to id+version with 0) keeps
 // every existing EF-mapped subclass (e.g. Profile) unchanged — it still calls `base(id)`, still
 // gets Version 0, and EF still owns every subsequent write via the mechanism above.
-// Entity: Base type for domain entities: a typed identity, identity-based equality, and a
-// store-owned concurrency token. Aggregate roots inherit this type; by convention is a [TypedId]
-// value type, never a raw.
-// Id: Typed identity of this entity; never reassigned after construction.
-// Version: private set is required: AggregateVersionConvention uses PropertyAccessMode.Property so
+// Version: private set is required. AggregateVersionConvention uses PropertyAccessMode.Property so
 // EF (and AggregateDbContext via PropertyEntry.CurrentValue) can write Version by reflection.
 // Get-only would break that contract; RCS1170 is intentionally suppressed here.
 #endregion

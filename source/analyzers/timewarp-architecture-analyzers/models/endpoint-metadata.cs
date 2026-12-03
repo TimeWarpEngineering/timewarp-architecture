@@ -16,7 +16,7 @@
 // OpenAPI grouping aligned with the vertical-slice Id without per-endpoint annotation.
 // [OpenApiTags] is additive; Distinct de-dupes.
 // HttpVerb is resolved via enum member name (metadata stores the underlying int — Value.ToString
-// would emit "1" for Post). Fail-closed (F-008): unknown/unresolvable verbs leave VerbUnresolved
+// would emit "1" for Post). Fail-closed: unknown or unresolvable verbs leave VerbUnresolved
 // true and never default to Get — the generator reports TWE007 and skips emission.
 // RequestTypeName is the nested "Query" or "Command" so BaseFastEndpoint<TRequest,TResponse>
 // binds the correct request type.
@@ -26,9 +26,9 @@
 // BuildAuthConfiguration emits nothing — FastEndpoints then requires authentication by default.
 // When both markers are present, [EndpointAuthorize] wins (TWA0014 separately flags that as a
 // contract-author error — the generator picks a deterministic winner).
-// F-005: no CustomEndpointType — emission always uses BaseFastEndpoint.
-// Record shape supports Collect + in-batch route-conflict detection without static
-// cross-compilation state (F-003). Equals/GetHashCode SequenceEqual Tags: ImmutableArray<T>'s
+// No custom endpoint type: emission always uses BaseFastEndpoint.
+// Record shape supports Collect plus in-batch route-conflict detection without static
+// cross-compilation state. Equals/GetHashCode SequenceEqual Tags: ImmutableArray<T>'s
 // IEquatable is reference equality of the backing array, which would rebuild every
 // *Endpoint.g.cs on unrelated host edits even when tag content is unchanged.
 // [Operation] (TimeWarp.Contracts.OperationAttribute) on the nested request supplies
@@ -40,9 +40,9 @@
 // DestructiveAttribute and OpenWorldAttribute are read by metadata name. Absent is null,
 // not false. The FastEndpoint template does not read these values, so HTTP endpoint
 // emission is unchanged and none of them prefixes the route.
-// FromSymbol: Align with HostedRouteDiscovery (whitespace route is not hosted) — report TWE007,
-// never silent skip.
-// FromSymbol: No [ApiRoute] or incomplete ctor args — TWE007 (never emit Get, never silent skip).
+// FromSymbol: callers filter ClientOnly contracts through HostedRouteDiscovery before calling.
+// This method does not apply that filter. A whitespace route, a missing [ApiRoute], or incomplete
+// constructor arguments report TWE007 and never emit Get.
 // CollectTags: Default OpenAPI tag = leaf namespace when Features is an ancestor
 // (…Features.WeatherForecast → WeatherForecast; …Features.Admin.Roles → Roles).
 #endregion

@@ -7,7 +7,7 @@
 // Template flag regions are kept in the repo build only because each csproj hand-lists the flags
 // in DefineConstants; template.json is the authority for which symbols exist. Nothing else checks
 // that agreement — miss a constant and the real build compiles WITHOUT a region the template
-// still emits into generated apps (silent drift; found live on web-infrastructure during 089).
+// still emits into generated apps (silent drift; found live on web-infrastructure).
 // Only this direction is checked. The reverse ("constant defined but no directive uses it") would
 // false-positive: razor comment-conditionals and csproj XML-conditionals also consume the flags
 // and are invisible to the C# compilation (web-spa defines `web` for exactly that reason).

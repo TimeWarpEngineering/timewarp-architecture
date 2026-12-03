@@ -24,15 +24,14 @@
 // artifacts (never AppHost auto-run); local/Aspire dev gets RunDatabaseUpdateOnStart as an
 // out-of-box convenience (idempotent — cheap no-op on an already-current schema) plus the
 // ef-database-update dashboard command on the web-migrations resource for an explicit re-run.
-// web-server does not Migrate/EnsureCreated at startup, and — , re-confirmed on
-// Aspire 13.6 by — has NO wait edge on web-migrations at all (no WaitFor, no
-// WaitForCompletion). Both wait forms were tried and both broke: WaitFor deadlocks any dashboard
-// restart/rebuild of web-server after the first run because run-mode DefaultWaitBehavior only
-// continues past Running, a state the once-run migration resource never re-enters (Finished is
-// terminal, not Running). WaitForCompletion breaks DCP endpoint wiring for web-server. On
-// 2026-08-05 (Aspire.Hosting.EntityFrameworkCore 13.4.6-preview.1.26319.6) the error was "Could
+// web-server does not Migrate/EnsureCreated at startup and has no wait edge on web-migrations
+// at all (no WaitFor, no WaitForCompletion). Both wait forms were tried and both broke: WaitFor
+// deadlocks any dashboard restart/rebuild of web-server after the first run because run-mode
+// DefaultWaitBehavior only continues past Running, a state the once-run migration resource never
+// re-enters (Finished is terminal, not Running). WaitForCompletion breaks DCP endpoint wiring for
+// web-server. On Aspire.Hosting.EntityFrameworkCore 13.4.6-preview.1.26319.6 the error was "Could
 // not create Endpoint object(s): information about the port to expose the service is missing;
-// service-producer annotation is invalid". Re-tested 2026-10-02 on Aspire 13.6.0 with
+// service-producer annotation is invalid". On Aspire 13.6.0 with
 // Aspire.Hosting.EntityFrameworkCore 13.6.0-preview.1.26479.8: the wait itself works
 // (web-server logs "Waiting for resource 'web-migrations' to complete", then starts after
 // "Successfully executed command 'ef-database-update'"), but the dotnet-ef tool resource inherits
@@ -116,10 +115,10 @@
 // AddMigrations: no bundle in the Helm chart. Publish output IS the chart directory, and Helm
 // refuses to load a chart holding the ~100 MB self-contained bundle (5 MiB per-file limit), so helm
 // lint and `aspire deploy` would both fail. Kubernetes migrates from the SQL script.
-// AddMigrations: / 270: no wait edge between web-server and web-migrations. Without a wait edge, a
+// AddMigrations: no wait edge between web-server and web-migrations. Without a wait edge, a
 // dashboard restart/rebuild of web-server can never deadlock on the migration resource's terminal
-// Finished snapshot. WaitForCompletion still breaks DCP endpoint wiring on Aspire 13.6 (
-// web-server's boot seed waits until no migration is pending (EfPendingMigrationsProbe, up to 180s
+// Finished snapshot. WaitForCompletion still breaks DCP endpoint wiring (see above).
+// web-server's boot seed waits until no migration is pending (EfPendingMigrationsProbe, up to 180s —
 // EF Core 11's verbose tool startup streams the MSBuild item graph for about 90s before it
 // migrates), so a first run or a new migration logs no Error. Re-run on demand via the
 // ef-database-update dashboard command on the web-migrations resource.

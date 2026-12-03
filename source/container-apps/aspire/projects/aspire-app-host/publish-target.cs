@@ -142,7 +142,7 @@
 // Publish:Target and keeps the AddPostgres container.
 // Migrations are the published bundle on the direct connection (`dev deploy migrate --target aca-neon`);
 // there is no firewall rule. `dev publish aca-neon` writes artifacts/aspire-output/aca-neon. The
-// environment's ACR Basic registry is not free.: WithContainerRegistry on each project
+// environment's ACR Basic registry is not free. WithContainerRegistry on each project
 // (a ghcr.io ContainerRegistryResource) still publishes aca-env-acr at SKU Basic, and each
 // container app's registries entry stays the ACR endpoint plus a managed identity. The environment
 // property AzureContainerAppEnvironmentResource.ContainerRegistry throws for a non-ACR registry

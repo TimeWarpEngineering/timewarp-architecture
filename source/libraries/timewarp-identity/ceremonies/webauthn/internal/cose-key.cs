@@ -23,9 +23,8 @@
 // TryParse) so a weak key still maps to WebAuthnFailureReason.UnsupportedAlgorithm — the same
 // reason an unsupported alg/curve produces — rather than a new reason, since "this key is
 // structurally parseable but this verifier will not use it" is the same failure class either way.
-// Zero-length Modulus/Exponent are rejected BEFORE any indexing or RSA import (round-2 finding M9,
-// plus a same-family gap found auditing the neighborhood it flagged): TryParse's RSA branch only
-// null-checks the byte strings it reads (:117), so an attacker-supplied key with an empty `n` or
+// Zero-length Modulus/Exponent are rejected BEFORE any indexing or RSA import. TryParse's RSA
+// branch only null-checks the byte strings it reads, so an attacker-supplied key with an empty `n` or
 // `e` reaches TryCreateVerifier as a non-null, zero-length byte[]. Two independent crashes were
 // possible here before this guard, confirmed on this platform's OpenSSL-backed RSA: an empty
 // Modulus made the bit-length helper below index modulus[0] out of range, and — discovered while
@@ -41,7 +40,7 @@
 // GetModulusBitLength: Exact bit length, ignoring leading zero bytes/bits — COSE/DER-derived moduli
 // are not guaranteed to be minimal-length encodings, so `Modulus.Length * 8` alone could
 // over-report by up to a byte.
-// GetModulusBitLength: Defense-in-depth (round-2 finding M9): TryCreateVerifier's caller-side guard
+// GetModulusBitLength: Defense-in-depth. TryCreateVerifier's caller-side guard
 // above already excludes an empty modulus before calling this method, but this method stays safe to
 // call on its own — a zero-length modulus has 0 bits, which is trivially below any minimum, without
 // dereferencing modulus[0] on an empty array.

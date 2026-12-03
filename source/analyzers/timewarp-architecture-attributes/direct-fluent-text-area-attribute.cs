@@ -10,11 +10,8 @@
 // does not opt out (TWA0032 still fires; there is no second diagnostic id).
 // Lives in TimeWarp.Architecture.Attributes (not the convention-analyzers assembly): convention
 // analyzers match opt-out attributes BY SIMPLE NAME and must not ProjectReference this assembly.
-// DirectFluentTextAreaAttribute: Declares that this Razor component deliberately renders a raw
-// FluentTextArea instead of the shared TextArea . Suppresses TWA0032 only when the constructor
-// reason is non-empty and non-whitespace.
-// Reason: Why this component renders FluentTextArea directly. Whitespace does not opt out of
-// TWA0032.
+// Reason must be non-empty. Whitespace does not opt out of TWA0032, and there is no second
+// diagnostic id for a blank reason.
 #endregion
 
 namespace TimeWarp.Architecture.Attributes;

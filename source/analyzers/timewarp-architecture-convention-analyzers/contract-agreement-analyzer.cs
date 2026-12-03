@@ -5,7 +5,7 @@
 #endregion
 
 #region Design
-// resolution (Steve, 2026-11-05): no entity generator. Contracts are UI-first, the domain
+// No entity generator. Contracts are UI-first, the domain
 // is domain-first, and this build check proves they agree. It runs where both sides are visible as
 // metadata: the web-application compilation references web-contracts and web-domain. A
 // CompilationAction scans the compilation's own types and every referenced assembly that

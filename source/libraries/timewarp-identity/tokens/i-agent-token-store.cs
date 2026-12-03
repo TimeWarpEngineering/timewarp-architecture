@@ -8,7 +8,7 @@
 // shared framework (verified vs Microsoft.AspNetCore.App.Ref 10.0.11; only BearerToken ships
 // in-box), and a JWT would cost a package plus signing-key management for zero Wave-1 benefit (one
 // validating host, no third-party audience).
-// Scope correction (round-1 finding M2): THIS PORT knows ONLY expiry and the grant it stored at
+// THIS PORT knows ONLY expiry and the grant it stored at
 // Issue time — Validate does NOT re-read the principal, does NOT know about quarantine, and has no
 // IPrincipalStore dependency at all (by design: a token store should not need to know what a
 // principal even is). An earlier version of this region claimed "Validate re-reads the principal on
@@ -20,7 +20,7 @@
 // not offer (a JWT's claims are self-contained and unchecked against current principal state until
 // natural expiry).
 // Consequence for future callers, spelled out because the wrong claim was load-bearing: ANY new
-// caller of IAgentTokenStore.Validate — most concretely 's x402/quota settle-time check, or a
+// caller of IAgentTokenStore.Validate — most concretely the x402/quota settle-time check, or a
 // future api-server bearer validator — MUST independently re-read the principal and check liveness
 // itself; calling Validate alone gets ONLY "does this token exist and has it not expired," never a
 // quarantine cutoff. Do not assume this port enforces it. If a future task finds itself repeating

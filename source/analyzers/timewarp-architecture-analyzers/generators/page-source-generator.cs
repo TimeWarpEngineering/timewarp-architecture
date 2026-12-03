@@ -3,7 +3,7 @@
 // INavigableComponent/IStaticRoute, GetPageUrl(...), Policy accessor, and [Parameter] props for
 // route tokens; plus one per-assembly PageRegistry of the pages that opt in as navigation
 // destinations and their typed [Nav] menu placements. Origin: web-spa
-// Page Moxy template, replaced in.
+// Page Moxy template.
 #endregion
 
 #region Design
@@ -62,7 +62,7 @@
 //   since Blazor fails to bind a route value with no matching property.
 // TWE010: two routes of one page that Blazor treats as the same route (case-insensitive,
 //   token-name-free shape), including a hand-written [Route] repeating a [Page] route. Distinct
-//   hand-written [Route] aliases stay legal (the pre-096 workaround still compiles). Shape
+//   hand-written [Route] aliases stay legal (a hand-written alias still compiles). Shape
 //   normalization covers the {name} / {name:type} tokens RouteParam recognizes; catch-all ({*x}),
 //   optional ({id?}) and parameterized-constraint tokens are not [Page] route grammar (no
 //   [Parameter] is generated for them) and compare as literal text.

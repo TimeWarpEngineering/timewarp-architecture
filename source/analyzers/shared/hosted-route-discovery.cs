@@ -29,14 +29,9 @@
 // declares [ApiEndpoint] (test harness). Match is simple name either way.
 // Convention analyzers keep GetPairedContractAssemblies (name-prefix pairing) — do not fold
 // that into the marker filter.
-// ResolveHttpVerbName: Resolves an HttpVerb TypedConstant to its enum member name. Returns null
-// when the value cannot be mapped to a named enum field (fail-closed — callers report TWE007 /
-// skip).
-// ResolveHttpVerbName: Non-enum or unresolved constant: only accept known verb name strings, never
-// invent Get.
-// GetPairedContractAssemblies: This compilation plus referenced *contracts* assemblies that share
-// the server's first name segment (web-server ↔ web-contracts). A server referencing another
-// family's contracts as a client must not vouch for them.
+// ResolveHttpVerbName returns null when the value cannot be mapped to a named enum field.
+// Callers report TWE007 and skip. A non-enum constant is accepted only when it is a known verb
+// name; the method never invents Get.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;

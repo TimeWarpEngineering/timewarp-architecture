@@ -39,10 +39,8 @@
 // resource, and the SDK picks the aspnet base image matching the project's TFM, so a .NET bump needs no
 // image edit. Add those properties to a server csproj only when a deployment target actually needs a
 // different base image (e.g. chiseled/alpine).
-// Main: Declare project resources based on template flags
-// Conditional: Add references to other services if they exist
-// Conditional: Inside the web block: Web.Server is Postgres' only consumer (see PostgresResources).
-// Conditional: No YARP ingress: on aca and aca-neon web-server is the public container app.
+// Web.Server is Postgres' only consumer (see PostgresResources). With no YARP ingress, on aca and
+// aca-neon web-server is the public container app.
 #endregion
 
 namespace TimeWarp.Architecture.Aspire;

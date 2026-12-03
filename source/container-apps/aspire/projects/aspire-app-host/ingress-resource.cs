@@ -84,7 +84,7 @@
 // IngressResource reads Parameters:ingress-port from configuration (env and user secrets still override)
 // instead of a literal; a missing value fails publish rather than falling back to a shared port.
 // dev-cli-tests checks the committed value is a port and that the AppHost declares no literal.
-// Ingress decision (carried from retired ) — option (a): the cluster's ingress controller
+// Ingress decision — option (a): the cluster's ingress controller
 // forwards ALL traffic to the YARP ingress, which keeps the per-service routing described above. Chosen over
 // (b), per-service controller routes from WebServerApiRoutePrefixes, because (b) would fork the
 // routing table into a second implementation per target and lose YARP's X-Forwarded-Host overwrite
@@ -116,21 +116,22 @@
 // because the controller belongs to the cluster, not to this chart.
 // AddPublishedImage: the ingress is the ONLY external container app (ACA's managed HTTPS ingress
 // with a public FQDN); web-server, api-server and grpc-server keep internal-only ingress.
-// AddPublishedImage: Compose (the default target).: the value is the committed
-// Parameters:ingress-port (env.
+// AddPublishedImage: Compose (the default target). The value is the committed
+// Parameters:ingress-port, read here only because publishValueAsDefault needs it at declaration
+// time to write it into the .env.
 // AddPublishedImage: Display text IS the URL: a friendly label ("public") renders INSTEAD of the
 // address in the dashboard's URL column, hiding the very hostname the link exists to surface.
-// Conditional: Routes live in the yarp project's Development configuration (the same Set transform
+// Routes live in the yarp project's Development configuration (the same Set transform
 // and http://_http.web-server cluster the publish path builds below). WithReference injects
 // services__web-server__* so that address resolves. The http health check probes the WebAliveRoute
 // (IngressPaths.WebServerAlivePath -> web-server /alive), not the SPA shell; with web excluded that
 // route does not exist, so neither does the check.
-// Conditional: the browser loads the SPA from the ingress, so the WASM exporter's span posts carry
+// the browser loads the SPA from the ingress, so the WASM exporter's span posts carry
 // the ingress origin. WithTimeWarpStateDevTools allows only web-server's own endpoints; add the
 // ingress https and http origins (and the public display URL when set) to the inspector's CORS
 // list. projects.StateDevTools is always set here (run mode, web on).
-// Conditional: The ingress forwards web routes over the HTTP endpoint — TLS terminates at the
-// ingress edge (and at Caddy on the public chain), not on this hop. This dates 's original-Host
+// The ingress forwards web routes over the HTTP endpoint — TLS terminates at the
+// ingress edge (and at Caddy on the public chain), not on this hop. This dates from the original-Host
 // forwarding (an https hop validated Web.Server's localhost dev cert against the PUBLIC hostname
 // and 502'd); sends the destination host instead but keeps the plain HTTP hop on run, Compose and
 // Kubernetes. api/grpc routes stay on their default (https) endpoints. Under Publish:Target=aca the
@@ -143,13 +144,13 @@
 // http://_http.web-server resolves ONLY services__web-server__http__0. The web routes below target
 // the named-endpoint cluster (http://_http.web-server), which is NOT a resource reference — this
 // explicit reference keeps the services__web-server__* env injected so the ingress can resolve that
-// address.: the browser's public host must be an allowed passkey RP ID on the first deploy. ACA's
+// address. The browser's public host must be an allowed passkey RP ID on the first deploy. ACA's
 // FQDN is ingress.<environment domain>. Referencing the ingress endpoint would cycle web-server and
 // ingress; both sides reference the environment instead. localhost is already in the C# default, so
 // compose and kubernetes add a host only for a custom domain.
-// Conditional: Public output on Aspire.Hosting.Azure.AppContainers 13.6.4. ingress.<domain> does
+// Public output on Aspire.Hosting.Azure.AppContainers 13.6.4. ingress.<domain> does
 // not reference the ingress endpoint (that would cycle web-server and ingress).
-// Conditional: Readiness, not liveness: WITHOUT a health check the ingress reports Healthy the
+// Readiness, not liveness: WITHOUT a health check the ingress reports Healthy the
 // moment DCP reports the YARP container Running, which is strictly weaker than "serves traffic" —
 // the DCP host-side proxy already accepts connections while Kestrel inside the container is still
 // starting, so a request issued in that window gets an immediate connection EOF
@@ -163,21 +164,21 @@
 // Web-gated: with web excluded there is no web-server, so the route and check are not emitted.
 // AppHost health checks run only while the AppHost runs the app (local dev + testing); publish mode
 // emits a manifest and never executes them, so deployments are unaffected.
-// Conditional: Web.Server owns these top-level /api prefixes (generated:
+// Web.Server owns these top-level /api prefixes (generated:
 // WebServerApiRoutePrefixes.All from the web-contracts ApiRoute templates Each literal segment
 // outranks the Api.Server catch-all above, so they win regardless of order. ForwardPublicHost: Host
 // stays the destination; X-Forwarded-Host is SET (client value dropped) to the browser's public
 // host, which HttpRequestHostAccessor reads for passkey RP-ID selection against the allowlist.
 // Web.Server routes ONLY — the api/grpc backends keep YARP's defaults.
-// Conditional: Tip discovery alias: exact bare /api → web so UseTipDiscoveryAlias can rewrite to
+// Tip discovery alias: exact bare /api → web so UseTipDiscoveryAlias can rewrite to
 // /api/tip. Without this, /api hits the Api.Server catch-all above. Not generated (TWA0018 forbids
 // bare `api` as a contracts prefix). One route: it also matches /api/, and a second "/api/" route
-// tied with it.
-// Conditional: Public readiness: the OpenAPI document advertises GET /api/health on this origin.
-// Conditional: Ingress health route: the literal probe path outranks the catch-all below and is
+// tied with it and raised a 500 AmbiguousMatchException.
+// Public readiness: the OpenAPI document advertises GET /api/health on this origin.
+// Ingress health route: the literal probe path outranks the catch-all below and is
 // rewritten to web-server's liveness endpoint. Mirrors the Development WebAliveRoute.
-// Conditional: The SPA's gRPC-Web client targets the ingress origin plus this prefix.
-// Conditional: Catch-all to Web.Server (SPA + everything not owned above): same public-host
+// The SPA's gRPC-Web client targets the ingress origin plus this prefix.
+// Catch-all to Web.Server (SPA + everything not owned above): same public-host
 // forwarding as the literal /api routes so RP-ID selection sees the public host.
 #endregion
 

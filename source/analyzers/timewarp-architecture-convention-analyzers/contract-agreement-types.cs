@@ -34,7 +34,10 @@
 // belongs to ContractAgreementProjection. Messages use the short type name unless both sides
 // print the same, which is the mirrored-type case; then they use the full name.
 // Contract members come from metadata or source alike; the analyzer only reads symbols, never
-// syntax or validator bodies (461 resolution: metadata is enough).
+// syntax or validator bodies. Metadata is enough.
+// ContractProperties walks the type and base types in the same assembly. Foundation bases
+// (BaseResponse, ListResponse) live in another assembly and are skipped.
+
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;

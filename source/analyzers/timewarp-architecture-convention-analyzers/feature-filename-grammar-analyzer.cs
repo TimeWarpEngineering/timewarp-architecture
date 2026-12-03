@@ -5,7 +5,7 @@
 
 #region Design
 // Grammar: <name>[-<function>]-<layer>.cs under a family's feature-cohesive tree
-// .
+// (web/features/, api/features/, grpc/features/ — FeatureFilenameGrammar.Families).
 // Registry SSOT: feature-filename-grammar.json → FeatureFilenameGrammar.g.cs (no hand maps).
 // Family list is generated too (.g.cs Families constant, sourced from
 // FeatureFilenameGrammarGenerator.Families in tools/dev-cli, run by `dev regenerate-generated`) — LayerProjectFeatureMarkers and the cohesive-tree

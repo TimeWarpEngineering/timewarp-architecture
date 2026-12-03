@@ -17,8 +17,6 @@
 // not walked as FormField children. FormField is matched by simple name in a namespace ending
 // with Components so template root-namespace renames still match. Razor-generated trees and
 // ordinary .cs files are analyzed; other generated trees are exempt.
-// FormFieldCheckboxAnalyzer: Roslyn analyzer for TWA0052: checkbox fields use CheckboxField instead
-// of FormField.
 // Initialize: Deliberately NOT GeneratedCodeAnalysisFlags.None: razor markup lives in generated
 // trees.
 // InspectDirectRenderOperations: Do not descend into nested RenderFragment lambdas (e.g. a

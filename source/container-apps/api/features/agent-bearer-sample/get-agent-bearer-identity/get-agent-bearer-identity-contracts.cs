@@ -8,7 +8,7 @@
 // Ceremonies (register key, issue token) stay on web-server; this route only needs a valid
 // bearer already present in THIS host's IAgentTokenStore (in-memory = host-local until Redis).
 // Response carries PrincipalKind + TrustTier so the first enum-bearing api-server FastEndpoint
-// can assert 's string-enum shape through FE (not integers).
+// can assert the string-enum shape through FE (not integers).
 // Route deliberately under api/agent/bearer/* so host-split docs can list web vs api surfaces
 // without path collision.
 // No GetMockResponseFactory — SPA mock mode does not exercise this api-server sample.

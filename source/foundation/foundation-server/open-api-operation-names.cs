@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// . The contracts generator copies [Operation] onto the request partial as the
+// The contracts generator copies [Operation] onto the request partial as the
 // OperationName and OperationDescription constants. FastEndpoints writes the endpoint name
 // (namespace plus class name) as the operationId, so the operation transformer replaces it with
 // OperationName and sets summary to OperationDescription. A hand-written endpoint whose request

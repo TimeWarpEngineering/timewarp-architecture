@@ -7,7 +7,12 @@
 // upgrades can be diffed against upstream; put repo-specific behavior in the service projects instead.
 // Kept in the Microsoft.Extensions.Hosting namespace, as upstream does, so callers need no extra using.
 // OTLP export activates only when Aspire injects OTEL_EXPORTER_OTLP_ENDPOINT; alternative exporters
-// (Prometheus, Azure Monitor) stay as commented opt-ins requiring extra packages.
+// (Prometheus, Azure Monitor) are opt-in and need their packages.
+// Prometheus: OpenTelemetry.Exporter.Prometheus.AspNetCore, then WithMetrics AddPrometheusExporter
+// and MapPrometheusScrapingEndpoint. Azure Monitor: Azure.Monitor.OpenTelemetry.AspNetCore, then
+// UseAzureMonitor. gRPC client spans: OpenTelemetry.Instrumentation.GrpcNetClient, then
+// AddGrpcClientInstrumentation.
+
 // AddMeter(AnalyticsMeters.MeterName) is a deliberate deviation: this project must register
 // the analytics meter for OTLP export without referencing a web feature. The name constant lives
 // in TimeWarp.Foundation.Configuration (same home as ServiceNames).
@@ -33,14 +38,6 @@
 // NotSupportedException if UseOtlpExporter and AddOtlpExporter are both registered. The sibling
 // registers per-signal primary exporters and secondary-traces, secondary-metrics, and
 // secondary-logs. An unset secondary endpoint leaves the UseOtlpExporter call below unchanged.
-// AddOpenTelemetryExporters: An active secondary collector registers per-signal exporters itself
-// (secondary-otlp-exporter.cs). UseOtlpExporter and AddOtlpExporter cannot both be registered.
-// AddDefaultHealthChecks: Add a default liveness check to ensure app is responsive
-// MapDefaultEndpoints: Only health checks tagged with the "live" tag must pass for app to be
-// considered alive. Every environment, anonymous, status text only (
-// MapDefaultEndpoints: Dependency checks stay Development-only (
-// MapDefaultEndpoints: All health checks must pass for app to be considered ready to accept traffic
-// after starting
 #endregion
 
 namespace Microsoft.Extensions.Hosting;

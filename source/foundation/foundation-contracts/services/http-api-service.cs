@@ -21,8 +21,6 @@
 // problem. Empty or non-JSON error bodies synthesize SharedProblemDetails from the status:
 // 401 Unauthorized, 403 Forbidden, otherwise Unhandled Error (cookie challenges return
 // empty 401/403; mapping them as Unhandled Error made Profile Save look like a crash).
-// GetResponse: 204 is a 2xx success, so check it before IsSuccessStatusCode — empty body is not a
-// DTO.
 // GetHttpResponseMessage: Relative-or-absolute so contract routes ("/api/…") resolve against
 // HttpClient.BaseAddress.
 // GetHttpResponseMessage: Head and Options have no sender here. NotSupportedException matches the
@@ -31,8 +29,6 @@
 // SynthesizeProblemFromStatus: Numeric switch: HttpStatusCode names every IANA code, and undefined
 // values exist too. Only 401 and 403 have their own problem; every other code shares the discard
 // body. IDE0072's fixer would throw NotImplementedException for those codes and break clients.
-// PrepareRoute: GET and DELETE carry no body, so the query string is their only data channel
-// besides route parameters.
 #endregion
 
 namespace TimeWarp.Foundation;

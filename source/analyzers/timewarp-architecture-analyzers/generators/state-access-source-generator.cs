@@ -1,7 +1,7 @@
 #region Purpose
 // For each [StateAccess] state class, generates strongly-typed accessors into the shared
 // BaseComponent and BaseHandler<TAction> partials so components/handlers can read state by type.
-// Origin: web-spa StateAccess Moxy template; attribute renamed in.
+// Origin: web-spa StateAccess Moxy template.
 #endregion
 #region Design
 // Initialize: The marker attribute and the BaseComponent/BaseHandler partials live in the

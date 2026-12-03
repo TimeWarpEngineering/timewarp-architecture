@@ -5,7 +5,7 @@
 #region Design
 // No EF in this package: ConcurrentDictionary plus foundation-domain's Entity<TId>/EntityVersion are
 // the only dependencies — no third-party package. Uniqueness is principal id and (CredentialType,
-// handle content). Multi-credential per principal is allowed. Host EF lives in web-infrastructure
+// handle content). Multi-credential per principal is allowed. Host EF (EfPrincipalStore) lives in web-infrastructure
 // and must match this store's CAS / Snapshot semantics exactly.
 //
 // Snapshot-on-get: Get*/Find*/List*/Add* all return or store
@@ -63,7 +63,7 @@
 // the pre-attach snapshot still conflicts correctly (their Version no longer matches once the tier
 // changes), which is the intended "silently demoting the tier" prevention.
 //
-// Clocks (D5, closed ): this store does not inject TimeProvider — it persists entity stamps
+// Clocks: this store does not inject TimeProvider — it persists entity stamps
 // as written; ceremony challenge/token stores already take optional TimeProvider. Domain CreatedAt/
 // RevokedAt remain wall-clock with fuzzy tests; full TimeProvider on domain is not required for Wave 1.
 // D8 material type remains byte[] copy-on-get on Credential (Snapshot's ToArray copies plus the

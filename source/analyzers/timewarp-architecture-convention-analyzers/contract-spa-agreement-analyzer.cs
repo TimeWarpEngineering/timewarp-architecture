@@ -7,21 +7,21 @@
 // The SPA's server-bound handlers derive from ApiHandler<TAction, TRequest, TResponse> (web-spa features/base); the
 // contract is TRequest's containing class. Matching is by name (ApiHandler, arity 3) so the template's namespace
 // rename does not matter. SPA gating is build_property.UsingMicrosoftNETSdkBlazorWebAssembly, as TWA0022 does.
-// TWA0044 (464 A2): a [Destructive] request (or contract) whose handler does not override ConfirmAsync, or a handler
+// TWA0044: a [Destructive] request (or contract) whose handler does not override ConfirmAsync, or a handler
 //   that overrides ConfirmAsync for a request that is not [Destructive]. Both directions, so the SPA's confirm and the
 //   transports' destructive hint cannot disagree. A [ContractState] action set is correct by construction: the
 //   generator overrides ConfirmAsync exactly when the request is [Destructive] and requires the Confirm hook.
-// TWA0045 (464 A3): an Action with [CatalogAction] whose handler sends a contract must list the contract's
+// TWA0045: an Action with [CatalogAction] whose handler sends a contract must list the contract's
 //   [EndpointAuthorize] Policy in Permissions, so the palette and agent tools never offer an action the server
 //   refuses. Description is not compared: the 9 catalog descriptions are written for the palette and agent reader
 //   ("your feedback", "Ctrl-K, the panel") and [Operation] Description for the server transports, so equality would
 // replace written-for-audience text. A [ContractState] action has no [CatalogAction] (TimeWarp.State
 //   makes its catalog entry from the declaration), so the rule does not apply to it.
-// TWA0046 (464 A4): a handler that injects IWebServerApiService, or a [ContractState] contract on that service,
+// TWA0046: a handler that injects IWebServerApiService, or a [ContractState] contract on that service,
 // whose contract has no GetMockResponseFactory. MockWebApiService is that service, and it otherwise falls through
 //   to the real API with only a Debug log. Handlers on another API service (IApiServerApiService) are not mocked there. A contract that cannot be mocked
 //   carries [NoMockResponse("reason")] (TimeWarp.Architecture.Attributes); a blank reason does not opt out.
-// Retired by the generator: none. 464 A1 (SPA coverage of every contract) is not built here; see Notes.
+// Retired by the generator: none. SPA coverage of every contract is not built here.
 // Generated code is not analyzed (GeneratedCodeAnalysisFlags.None): ContractState handlers are checked through the
 // [ContractState] attribute instead, which is source, so the report lands where the developer can act.
 // HasMockFactory: Same predicate as MockResponseFactoryRegistryGenerator: only a public, static,

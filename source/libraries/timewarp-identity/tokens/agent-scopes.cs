@@ -9,11 +9,11 @@
 // RequireClaim/HasClaim compare against; an enum would need a string<->enum mapping layer for zero
 // benefit. Feedback scopes are one permission each: read, note, severity, status.
 // They are not admin.* and do not include a reply to the filer.
-// IdentityRead is this task's own protected endpoint (GetAgentIdentity, policy
+// IdentityRead is the protected endpoint (GetAgentIdentity, policy
 // AgentTokenDefaults.IdentityReadPolicy) — a real, exercised scope. DemoInvoke gates the metered
-// pay-for-capability demo (, AgentTokenDefaults.DemoInvokePolicy); Agent_Protected_Endpoint_Tests
+// pay-for-capability demo (AgentTokenDefaults.DemoInvokePolicy); Agent_Protected_Endpoint_Tests
 // still uses a token minted with ONLY demo:invoke against the identity:read-gated endpoint for a
-// genuine 403 insufficient-scope case. may further gate demo:invoke USAGE by credit balance /
+// genuine 403 insufficient-scope case. A settle-time check may further gate demo:invoke usage by credit balance /
 // Funded tier at call time, not by removing the scope from a token — recorded here, revisitable if
 // that policy changes.
 // CredentialManage: a DISTINCT write scope for the credential-management surface

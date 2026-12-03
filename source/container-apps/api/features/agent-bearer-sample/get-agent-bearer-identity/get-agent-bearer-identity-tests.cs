@@ -10,6 +10,7 @@
 #region Purpose
 // In-proc api-server host: proves agent-token scheme + identity:read policy, insufficient-scope
 // 403, and response JSON uses PascalCase enum names (not integers) via CommonServerModule HttpJson.
+// Run: dotnet run source/container-apps/api/features/agent-bearer-sample/get-agent-bearer-identity/get-agent-bearer-identity-tests.cs
 #endregion
 
 #region Design
@@ -17,10 +18,7 @@
 // stores are process-local, so web-issued tokens would not validate here without a shared store.
 // C-create: one HostGraph per class (CreateApiAsync). Isolated HttpClient per call so Authorization
 // headers never leak across tests.
-// This file: Co-located Jaribu in-proc Api tests: agent bearer validation + PascalCase string-enum
-// wire through FastEndpoints on api-server. Run: dotnet run
-// source/container-apps/api/features/agent-bearer-sample/get-agent-bearer-identity/get-agent-bearer-identity-tests.cs
-// Ok_With_String_Enums_Given_Valid_IdentityRead_Token: follow-up: FastEndpoints must honor
+// Ok_With_String_Enums_Given_Valid_IdentityRead_Token: FastEndpoints must honor
 // HttpJsonOptions string enums.
 // SeedPrincipalAndIssueToken: Provisional → Keyed (matches web registration outcome)
 // SeedPrincipalAndIssueToken: No credential row is seeded on this host — the fresh CredentialId

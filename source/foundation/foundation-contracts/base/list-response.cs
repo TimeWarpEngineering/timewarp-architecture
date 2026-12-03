@@ -9,11 +9,7 @@
 // for endpoint-centric contracts and serialization) rather than sharing a generic one.
 // Empty is a per-T immutable singleton so handlers return "no results" without allocating;
 // guard clauses make invalid states (null items, negative count) unrepresentable.
-// ListResponse: Initializes a new instance of the class with the specified total item count and the
-// array of items. The total number of items available in the data source, must be non-negative. The
-// array of items of type . Cannot be null and should be treated as immutable once set. Thrown when
-// the provided array of items is null, indicating required data is missing. Thrown when totalCount
-// is negative, which is not permissible as item counts should reflect actual or zero quantities.
+// Items is an array of T. It cannot be null and is treated as immutable once set.
 #endregion
 
 namespace TimeWarp.Foundation.Features;

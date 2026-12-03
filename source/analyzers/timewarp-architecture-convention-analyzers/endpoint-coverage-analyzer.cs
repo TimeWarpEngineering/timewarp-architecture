@@ -14,7 +14,7 @@
 // occur. ID TWA0005 is reserved and must not be reused. Contracts using the manual IApiRequest
 // form (no [ApiRoute]) are invisible by design — the attribute is the contract of enforcement.
 // [ClientOnlyContract(reason)] is the explicit TWA0006 opt-out — on the routed type OR its
-// containing outer operation (F-004). Reports with no location (the defect is an absence);
+// containing outer operation. Reports with no location (the defect is an absence);
 // suppress per-contract via the attribute, not pragmas.
 // Discovery via HostedRouteDiscovery (linked shared source shared with generators).
 // VerbMismatchId: Retired with MVC BaseEndpoint. Do not reuse this ID.

@@ -27,7 +27,7 @@
 // parameter, and reads Description and Permissions from attributes on the contract class (not from [Operation] on
 // the request or [EndpointAuthorize].Policy). An agent tool with a typed parameter (Role.CreateRole) therefore stays
 // a hand-written action set with [CatalogAction]; ContractCatalogAgreementAnalyzer checks that copy instead.
-// Hook rules (464 §4f): a Query's success hook On<C>Loaded is required on every generated fetch, because the
+// Hook rules: a Query's success hook On<C>Loaded is required on every generated fetch, because the
 // generator cannot tell from symbols whether the snapshot seeds a local draft, and a missing seed loses data on the
 // next save. Hooks with an access modifier are required (CS8795 when the body is missing); partial void hooks are
 // optional. The model and emitter carry the rules: ContractStateReader and ContractStateEmitter.

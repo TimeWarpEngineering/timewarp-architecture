@@ -42,7 +42,7 @@
 // publish -- --Publish:Target=kubernetes` selects the Helm chart (default: compose).
 // KubernetesEnvironmentResourceName: Kubernetes publish environment (Helm chart), its cluster
 // Ingress, container registry, and the publish-only parameters for Helm placement, registry and
-// storage.: the four value-less ones (namespace, release name, registry endpoint and repository)
+// storage. The four value-less ones (namespace, release name, registry endpoint and repository)
 // get their values from the Parameters section of appsettings.json under these same names.
 // ContainerAppsEnvironmentResourceName: Azure Container Apps publish environment (Bicep). Its
 // registry, Log Analytics workspace and the Flexible Server's Key Vault are named by Aspire from

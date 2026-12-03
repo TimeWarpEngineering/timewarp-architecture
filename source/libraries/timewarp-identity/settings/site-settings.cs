@@ -36,7 +36,7 @@
 // SingletonId: Well-known singleton id for the one site-settings row. Never minted per environment.
 // AllowNewPasskeyAccounts: Whether a visitor may create a new account with a passkey. Default true.
 // Signing in and adding a passkey to an existing account do not read this flag.
-// AcceptsEntraTenant: True when may sign in under the stored acceptance policy. is never accepted.
+// AcceptsEntraTenant: True when tenantId may sign in under the stored acceptance policy. Guid.Empty is never accepted.
 // The optional domain is not part of the match.
 #endregion
 

@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Centralized so IDs stay unique and stable across generators. F-014: this file is
+// Centralized so IDs stay unique and stable across generators. This file is
 // the SSOT for TWE/SG — page/typed-id/FastEndpoint/ingress generators reference these descriptors
 // rather than declaring private copies (SG001 was previously dual-declared).
 // TWE001 / TWE004 were never reported and are deleted (IDs reserved — do not reuse without a
@@ -34,9 +34,6 @@
 // per group on one page (TWE019), and a valid [NavGroupIn]-annotated enum member plus constant int Order (TWE020).
 // Severity: generation-contract violations (TWE002/003/007/008/009/010/011/015/016/017/018/019/020, TWE005/006) are Errors so a broken
 // endpoint/page/id fails the build; SG* are Warnings (resilience / missing deps / log).
-// ApiEndpointMissingQuery: ── TWE: generation contracts
-// ────────────────────────────────────────────
-// SourceGeneratorLog: ── SG: generator logs / resilience ──────────────────────────────────────
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;

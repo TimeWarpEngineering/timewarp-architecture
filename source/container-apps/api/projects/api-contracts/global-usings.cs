@@ -2,8 +2,8 @@
 // Project-wide using directives so individual files omit repeated imports.
 #endregion
 #region Design
-// This file: Attributes: dual-mode MSBuild <Using> in api-contracts.csproj — package mode keeps the
-// platform namespace; source mode uses $(RootNamespace).Attributes after sourceName rewrite.
+// Attributes come from a dual-mode MSBuild <Using> in api-contracts.csproj: package mode keeps the
+// platform namespace; source mode uses $(RootNamespace).Attributes after the sourceName rewrite.
 #endregion
 
 global using Ardalis.GuardClauses;

@@ -14,9 +14,9 @@
 // same sense (same precedent as treating System.Formats.Cbor-class BCL packages as
 //     acceptable where a full third-party library would not be).
 // ASP.NET Core Identity's passkey types are welded to UserManager/SignInManager, which inverts
-// 's Principal-owns-identity model — rejected for the same reason rejected
-//     StronglyTypedId: the adopted-library's main value is exactly the machinery this template does
-//     not use.
+// the identity library's Principal-owns-identity model — rejected for the same reason
+// StronglyTypedId was rejected: the adopted library's main value is exactly the machinery this
+// template does not use.
 // Scope is bounded by the template's own posture, not by what WebAuthn allows: attestation is
 //     always requested "none", and attStmt is IGNORED regardless of what fmt an authenticator
 //     actually returns (see attestation-object.cs) — registration verification is therefore

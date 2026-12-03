@@ -9,7 +9,7 @@
 // project without emitting this list unless the project is an ingress host.
 // Scans referenced-assembly symbols (not the current compilation's syntax): the contracts live in
 // web-contracts, a separate project from the AppHost/yarp that host the ingress. Discovery uses
-// HostedRouteDiscovery.TryGetHostedOperation (linked shared source, F-004) — outer [ApiEndpoint] +
+// HostedRouteDiscovery.TryGetHostedOperation (linked shared source) — outer [ApiEndpoint] +
 // nested Query/Command [ApiRoute] matched by FQN TimeWarp.Foundation.Features.ApiRouteAttribute via
 // HostedRouteDiscovery.IsApiRouteAttribute; ClientOnly stays simple-name. ClientOnly
 // on outer OR nested is excluded (those never reach the server, so they must not gain an ingress

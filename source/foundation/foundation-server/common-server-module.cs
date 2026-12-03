@@ -60,16 +60,18 @@
 // Without this, the server would emit default STJ integers while the SPA/CLI/tests use
 // ContractSerializationDefaults.
 // AddOpenApi: Registers a FastEndpoints OpenAPI document for Scalar (and any other document
-// consumers). Host service collection. Document name and version (e.g. "v1"); must match
-// AddDocument. Human-readable document title shown in Scalar. Scheme name and policy-to-scope map.
-// When null, the document does not advertise agent bearer auth. When true, the document lists GET
-// /api/health and the GET|POST /api tip alias, and records the /.well-known/* discovery documents
-// and liveness as excluded routes. Api-server leaves this false: those routes are not on that host.
-// Host callback invoked after the shared transformers. Null adds none. Browser session scheme and
-// cookie name. When null, the document does not advertise the session cookie. Host routes that are
-// served but are not operations. Listed only when is true. Contact, license, and root tag
-// descriptions. When null, root tags are declared without descriptions and info has no contact or
-// license.
+// consumers). serviceCollection is the host service collection. apiVersion is the document name
+// and version (for example "v1") and must match AddDocument. apiTitle is the title shown in Scalar.
+// agentBearer is the scheme name and policy-to-scope map; null means the document does not
+// advertise agent bearer auth. documentPublicWebRoutes, when true, lists GET /api/health and the
+// GET|POST /api tip alias, and records the /.well-known/* discovery documents and liveness as
+// excluded routes. Api-server leaves this false: those routes are not on that host.
+// configureOpenApi is the host callback after the shared transformers; null adds none.
+// sessionCookie is the browser session scheme and cookie name; null means the document does not
+// advertise the session cookie. excludedWebRoutes are host routes that are served but are not
+// operations, and they are listed only when documentPublicWebRoutes is true. documentInfo is
+// contact, license, and root tag descriptions; null leaves root tags without descriptions and
+// info without contact or license.
 // AddOpenApi: FastEndpoints.OpenApi — not services.AddOpenApi — so FE transformers and
 // Description.WithTags metadata wire up.
 // AddOpenApi: Generator emits OpenAPI tags via Description.WithTags (…Features.<Id> leaf /

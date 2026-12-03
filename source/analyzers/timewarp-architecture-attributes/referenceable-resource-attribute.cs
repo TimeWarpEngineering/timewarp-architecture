@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// . A resource type is a list query, not a page fact. The attribute goes on the outer
+// A resource type is a list query, not a page fact. The attribute goes on the outer
 // [ApiEndpoint] contract class beside [EndpointAuthorize]. The query runs as the signed-in
 // user, so that policy decides which types a person may list and which items come back; a
 // token grants nothing, and the server re-authorizes every action that later uses the id.
