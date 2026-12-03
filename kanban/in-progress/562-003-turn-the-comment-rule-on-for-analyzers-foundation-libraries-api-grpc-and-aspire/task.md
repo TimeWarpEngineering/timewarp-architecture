@@ -44,6 +44,8 @@ Review round 1 is the remaining work. A folded sentence that lost its subject, a
 
 Review round 2 leaves three comment repairs. Seven Design sentences are still broken: a dangling opening parenthesis, an unclosed parenthesis, a closing parenthesis whose opening was removed, "null" with no subject, "sends" with no subject, and a lowercase fragment that lost its member. Each of those sentences names the member or the value it talks about, and the parentheses balance. The WebAuthn sentence that still says a round-1 security review found the weak-RSA import keeps that fact and drops the review label. The two parentheticals that repeat "hand-written alias", and the two blank lines left inside Design regions, come out. Behavior does not change. The six areas still build with the comment rules at warning.
 
+The remaining failure is the web OpenAPI document. `Typed_Id_Should_Be_String_Uuid_With_Description` requires a description on the PrincipalId and CredentialId component schemas. Those sentences used to be `///` summaries. FastEndpoints copies a schema description only from the compiler XML summary, so a `Description` attribute on the struct is invisible until `OpenApiTypedId` copies it onto the schema. After that copy, both components are string, uuid, and a non-empty description. The id types themselves do not change.
+
 ## Checklist
 
 - [x] Pin bumped; allowed prefixes configured
@@ -74,6 +76,7 @@ Review round 2 leaves three comment repairs. Seven Design sentences are still br
   (single pass), 2026-12-03. Outcome: 0 open; disposition clean. Files: `review/round-3/`,
   `review/disposition.md`.
 - Installed ganda changed during this walk: was 11776 bytes bb7cc8b2a9085fb90036f838a4ae1dbb3d7e0f08cd165dd7188502718ef14f17; now 11776 bytes ce4dee8c37d702eee4d122f60898d88e2ec0f5fe22f0126a1c2d25b6d3ba9b0c
+- CI fix: `OpenApiTypedId` copies `DescriptionAttribute` onto the typed-id schema (2026-12-04). FastEndpoints only reads XML summaries, so the attribute alone left the integration test without a description.
 
 ## Results
 
@@ -82,6 +85,8 @@ TWA0053 and TWA0054 warn in analyzers, foundation, libraries, api, grpc, and asp
 Review round 1 left folded Design sentences without a subject and dropped a few constraints along with the task ids. Those sentences now name the member. The dropped reasons are back under that member: nullability contradictions, the single `/api/` route, `publishValueAsDefault`, foundation bases in another assembly, the `FromSymbol` caller filter, and the sole server-auth marker. Grpc schema export is stated as an opt-in registration. Finding ids, review-round labels, and decision dates are gone. No behavior changed.
 
 Review round 2 left seven Design sentences that still had no subject or a broken parenthesis, one "round-1 security review" label, and two parentheticals that repeat "hand-written alias". Those sentences now name the member or the value: AddRunModeTooling's null return, the run-mode inspector, WithDashboard, AddRunModeProject, ForwardPublicHost, and ConfigureRoutes. The weak-RSA import fact stays and the review label is gone. The repeated parentheticals and the two blank lines inside Design regions are gone. Behavior did not change.
+
+Integration CI failed `Typed_Id_Should_Be_String_Uuid_With_Description` because the PrincipalId and CredentialId component schemas no longer had a description. Those sentences had been `///` summaries. FastEndpoints copies a schema description only from the compiler XML summary, so a `Description` attribute on the struct never reached the document. `OpenApiTypedId` now copies that attribute onto the schema. Both components are string, uuid, and a non-empty description again. The id types themselves are unchanged.
 
 ### How to validate
 
@@ -116,7 +121,13 @@ Fix pass (implement-fix-3), comment text only. No `#if` neighbour changed, so te
 - `./bin/dev test tests/container-apps/aspire/aspire-tests/ingress-health-check-model-tests.cs` — passed, 10.2s, 4 tests.
 - `ganda repo audit` — passed, 43 checks, 0 failed, 1 warning (`vscode-window-icon`).
 
-Expect: the six areas build with the comment rules at warning, web and tools still build with their comments in place, and the `//-:cnd:noEmit` / `//+:cnd:noEmit` lines around `#if !JARIBU_MULTI` in the two api runfiles are still there. The seven round-2 sentences name their subject and the parentheses balance. `cose-key.cs` no longer says "round-1 security review". The hand-written-alias parentheticals and the two blank lines inside Design regions are gone.
+CI fix (typed-id descriptions). No `#if` neighbour changed, so template-smoke was not re-run. The test file is a project class, not a standalone runfile (no `#if !JARIBU_MULTI` guard). `./bin/dev test <file>` runs the registered class; CI runs the project.
+
+- `./bin/dev build` — passed, 134.5s.
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-typed-id-tests.cs` — passed, 11.3s, 4 tests.
+- `ganda repo audit` — passed, 44 checks, 0 failed, 0 warnings.
+
+Expect: the six areas build with the comment rules at warning, web and tools still build with their comments in place, and the `//-:cnd:noEmit` / `//+:cnd:noEmit` lines around `#if !JARIBU_MULTI` in the two api runfiles are still there. The seven round-2 sentences name their subject and the parentheses balance. `cose-key.cs` no longer says "round-1 security review". The hand-written-alias parentheticals and the two blank lines inside Design regions are gone. The PrincipalId and CredentialId OpenAPI components carry the text of their Description attributes.
 
 ### Review
 
@@ -137,7 +148,7 @@ findings were raised. Final counts: bug 3 fixed, suggestion 3 fixed, nit 1 fixed
 0 wontfix. **Disposition: clean** (3 rounds). Files: `review/review-framework.md`,
 `review/round-3/merged.md`, `review/disposition.md`.
 
-2026-12-04: CI fix pass moved the PrincipalId and CredentialId OpenAPI descriptions from removed `///` summaries to `[System.ComponentModel.Description]`; the framework emits it, no schema code added.
+2026-12-04: CI fix pass moved the PrincipalId and CredentialId OpenAPI descriptions from removed `///` summaries to `[System.ComponentModel.Description]`. FastEndpoints reads only the XML summary, so `OpenApiTypedId` copies the attribute onto the schema.
 
 ## Review
 

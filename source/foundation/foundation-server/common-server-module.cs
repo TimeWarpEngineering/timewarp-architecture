@@ -34,7 +34,9 @@
 // that one problem component (errors, extension members), documents 400 on operations with a
 // validator, and after the host callback checks that every problem+json response references it.
 // OpenApiTypedId publishes every [TypedId] struct as string uuid, the Guid string its converter
-// writes, and Nullable<T> of one as [null, string] uuid. OpenApiValidatorRequired publishes
+// writes, and Nullable<T> of one as [null, string] uuid. A Description attribute on the struct
+// is copied onto that schema, because FastEndpoints fills descriptions only from XML summaries.
+// OpenApiValidatorRequired publishes
 // required from each request's validators (unconditional NotEmpty/NotNull) on the body schema
 // and query parameters, and its document check, registered last, fails a request member that
 // lost required.

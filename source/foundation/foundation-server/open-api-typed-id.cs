@@ -5,11 +5,13 @@
 #region Design
 // The typed-id generator gives each [TypedId] struct a JsonConverter that writes the Guid as a
 // string. System.Text.Json schema export cannot see through a custom converter, so the component
-// was {} plus the description from its Description attribute, and Nullable<T> of one was {}. Kiota and NSwag then emit
-// object or any for every id property.
+// was {} and Nullable<T> of one was {}. Kiota and NSwag then emit object or any for every id
+// property.
 //
 // The schema transformer sets type string, format uuid on a typed id, and type [null, string],
-// format uuid on Nullable<T> of one. The description and the component name stay as they are.
+// format uuid on Nullable<T> of one. FastEndpoints fills a schema description only from the
+// compiler XML summary. A Description attribute on the struct is the text the document publishes,
+// and this transformer copies it onto the schema. The component name stays as it is.
 //
 // A typed id is recognized from what the generator stamps on it, not from a list: the
 // TypedIdAttribute it injects, matched by simple name because each assembly that runs the
@@ -27,6 +29,7 @@
 namespace TimeWarp.Foundation;
 
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using Microsoft.OpenApi;
 
 internal static class OpenApiTypedId
@@ -69,6 +72,19 @@ internal static class OpenApiTypedId
 
     schema.Type = underlying is null ? JsonSchemaType.String : JsonSchemaType.Null | JsonSchemaType.String;
     schema.Format = UuidFormat;
+    CopyDescription(schema, underlying ?? type);
     return Task.CompletedTask;
+  }
+
+  private static void CopyDescription(OpenApiSchema schema, Type type)
+  {
+    string? description = type.GetCustomAttributes(inherit: false)
+      .OfType<DescriptionAttribute>()
+      .Select(static attribute => attribute.Description)
+      .FirstOrDefault(static text => !string.IsNullOrWhiteSpace(text));
+    if (description is not null)
+    {
+      schema.Description = description;
+    }
   }
 }
