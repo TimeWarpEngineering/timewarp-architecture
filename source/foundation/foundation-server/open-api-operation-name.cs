@@ -11,10 +11,4 @@
 
 namespace TimeWarp.Foundation;
 
-/// <summary>
-/// Endpoint metadata naming an operation whose request type carries no generated
-/// <c>OperationName</c> constant (for example an <c>EndpointWithoutRequest</c>).
-/// </summary>
-/// <param name="Name">The operation id, <c>&lt;resource&gt;.&lt;action&gt;</c>.</param>
-/// <param name="Description">One sentence. It becomes the OpenAPI summary.</param>
 public sealed record OpenApiOperationName(string Name, string Description);

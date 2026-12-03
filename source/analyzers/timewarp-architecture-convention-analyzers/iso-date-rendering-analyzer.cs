@@ -5,17 +5,17 @@
 
 #region Design
 // Flagged shapes (each on a DateTime / DateTimeOffset / DateOnly / TimeOnly value, nullable or not):
-//   - ToShortDateString / ToLongDateString / ToShortTimeString / ToLongTimeString.
-//   - ToString with no format (ToString(), ToString(IFormatProvider), Nullable<T>.ToString()):
+// ToShortDateString / ToLongDateString / ToShortTimeString / ToLongTimeString.
+// ToString with no format (ToString, ToString(IFormatProvider), Nullable<T>.ToString):
 //     the culture's "G" shape.
-//   - ToString with a constant format that is not an approved ISO shape. A non-constant format
+// ToString with a constant format that is not an approved ISO shape. A non-constant format
 //     is not flagged; the analyzer cannot see it.
-//   - ToString with an approved custom format and no CultureInfo.InvariantCulture (or
+// ToString with an approved custom format and no CultureInfo.InvariantCulture (or
 //     DateTimeFormatInfo.InvariantInfo) provider. Custom formats follow the provider: `:` renders
 //     the culture's TimeSeparator and `yyyy` its calendar (th-TH gives 2569). Only "O", "o", and
 //     "s" are invariant on their own. WASM forces en-US, but the server renders the same razor
 //     under the host culture.
-//   - An interpolation hole of a date type with no format or a non-ISO one, or with an approved
+// An interpolation hole of a date type with no format or a non-ISO one, or with an approved
 //     custom format outside an invariant call. Invariant calls are FormattableString.Invariant and
 //     a handler-taking call given the invariant provider (string.Create(CultureInfo.InvariantCulture,
 //     $"…"), StringBuilder.Append(provider, $"…")): the interpolated string binds to a handler whose
@@ -29,8 +29,8 @@
 //     lowering, which IOperation does not see); a bind-time handler conversion (string.Create,
 //     StringBuilder.Append) binds AppendFormatted invocations. Only one shape exists per hole, so
 //     no double report.
-//   - String concatenation of a date (`"on " + date`, `text += date`): implicit ToString().
-//   - Razor `@date` content: RenderTreeBuilder.AddContent(int, object) with a boxed date.
+// String concatenation of a date (`"on " + date`, `text += date`): implicit ToString.
+// Razor `@date` content: RenderTreeBuilder.AddContent(int, object) with a boxed date.
 //     Attribute values are not flagged, because component parameters share that path.
 // Not covered: string.Format / StringBuilder.Append / Console.Write of a date. Those are rare
 // render paths in this template; `#pragma warning disable TWA0036` is the valve for a real
@@ -47,6 +47,9 @@
 // test that pins a rendered date is written in the same shape the app renders. Generated-code
 // handling matches TWA0022: razor/cshtml-generated trees ARE analyzed (component markup and
 // @code live there), other generated trees (EF migrations, protobuf) are exempt.
+// Initialize: Razor markup and @code compile into generated trees;
+// IsExemptGeneratedCode: Razor/cshtml-generated trees carry component markup and @code — analyze
+// them.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -54,11 +57,9 @@ namespace TimeWarp.Architecture.Analyzers;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.Operations;
 
-/// <summary>Roslyn analyzer for TWA0036: dates and times render as ISO 8601.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0036.</summary>
   public const string DiagnosticId = "TWA0036";
 
   private const string GeneratedCodeAttributeFullName = "System.CodeDom.Compiler.GeneratedCodeAttribute";
@@ -103,13 +104,10 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
       description: "Every user-visible date or time is ISO 8601. Culture shortcuts (ToShortDateString and friends), format-less ToString, string concatenation, and non-ISO format strings render in whatever shape the current culture or the author chose. A custom format also follows the culture's separators and calendar unless the provider is CultureInfo.InvariantCulture."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
-  /// <summary>Registers operation actions that report TWA0036.</summary>
   public override void Initialize(AnalysisContext context)
   {
-    // Razor markup and @code compile into generated trees; see the Design region.
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static startContext =>
@@ -237,7 +235,6 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
       : null;
   }
 
-  /// <summary>True when the format is an approved custom shape, which follows the provider's culture.</summary>
   private static bool NeedsInvariantProvider(IOperation format) =>
     format.ConstantValue is { HasValue: true, Value: string text } && !ApprovedStandardFormats.Contains(text);
 
@@ -258,10 +255,6 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
       ("InvariantCulture", "System.Globalization.CultureInfo")
       or ("InvariantInfo", "System.Globalization.DateTimeFormatInfo");
 
-  /// <summary>
-  /// True when the hole's interpolated string is the direct argument of FormattableString.Invariant,
-  /// or binds to a handler that takes the invariant provider the call passes.
-  /// </summary>
   private static bool IsInInvariantInterpolation(IOperation hole)
   {
     IOperation? current = hole.Parent;
@@ -287,10 +280,6 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
       || (handler is not null && HandlerTakesCallProvider(handler) && HasInvariantProviderArgument(call));
   }
 
-  /// <summary>
-  /// True when the handler's constructor receives an IFormatProvider from the enclosing call's
-  /// arguments ([InterpolatedStringHandlerArgument("provider")]), so the holes format under it.
-  /// </summary>
   private static bool HandlerTakesCallProvider(IInterpolatedStringHandlerCreationOperation handler) =>
     handler.HandlerCreation is IObjectCreationOperation creation
     && creation.Arguments.Any
@@ -311,7 +300,6 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
         && string.Equals(argument.Parameter.Name, "format", StringComparison.Ordinal)
     );
 
-  /// <summary>The format text when it is a constant that is not an approved ISO shape; otherwise null.</summary>
   private static string? NonIsoConstantFormat(IOperation format)
   {
     Optional<object?> constant = format.ConstantValue;
@@ -321,7 +309,6 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
     return IsApprovedFormat(text) ? null : text;
   }
 
-  /// <summary>True when <paramref name="format"/> renders an ISO 8601 shape.</summary>
   internal static bool IsApprovedFormat(string format)
   {
     if (ApprovedStandardFormats.Contains(format)) return true;
@@ -365,7 +352,6 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
   {
     string path = context.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
 
-    // Razor/cshtml-generated trees carry component markup and @code — analyze them.
     if (IsRazorGeneratedPath(path)) return false;
 
     if (IsGeneratedPath(path)) return true;

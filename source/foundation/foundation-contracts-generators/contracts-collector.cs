@@ -3,6 +3,10 @@
 // reads [Operation] and its hint attributes, parses route templates, and merges duplicate
 // targets for one type.
 #endregion
+#region Design
+// RouteParam: Colon is required before a constraint so `{Date}` / `{LocationId}` keep their full
+// identifier.
+#endregion
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
@@ -12,7 +16,6 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-/// <summary>Builds ContractTarget values from attributed partial contract classes.</summary>
 internal static partial class ContractsCollector
 {
   internal const string RouteName = "ApiRoute";
@@ -21,7 +24,6 @@ internal static partial class ContractsCollector
   private const string DestructiveAttributeFullName = "TimeWarp.Contracts.DestructiveAttribute";
   private const string OpenWorldAttributeFullName = "TimeWarp.Contracts.OpenWorldAttribute";
 
-  // Colon is required before a constraint so `{Date}` / `{LocationId}` keep their full identifier.
   [GeneratedRegex(@"\{(\w+)(?:\s*:\s*(\w+(?:\(\d+\))?))?\}")]
   private static partial Regex RouteParam();
 
@@ -180,10 +182,6 @@ internal static partial class ContractsCollector
     return containingNamespace.ToDisplayString() + "." + type.Name == fullName;
   }
 
-  /// <summary>
-  /// Constructor argument of a tri-state hint attribute. True when the argument is omitted.
-  /// Null when the attribute is absent.
-  /// </summary>
   private static bool? ReadBoolHint(INamedTypeSymbol symbol, string attributeFullName)
   {
     foreach (AttributeData attribute in symbol.GetAttributes())

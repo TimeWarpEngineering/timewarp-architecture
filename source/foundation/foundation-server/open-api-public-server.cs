@@ -26,9 +26,6 @@ namespace TimeWarp.Foundation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Points the OpenAPI <c>servers</c> entry at the forwarded public origin, without a trailing slash.
-/// </summary>
 internal static class OpenApiPublicServer
 {
   internal static void Register(OpenApiOptions openApiOptions)

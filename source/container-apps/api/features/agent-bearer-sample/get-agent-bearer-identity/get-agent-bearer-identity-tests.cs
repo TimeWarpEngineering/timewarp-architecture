@@ -7,10 +7,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0007;IDE0008;IDE0161;IDE0021;IDE0058;IDE0211
 
-// Co-located Jaribu in-proc Api tests (task 104-030): agent bearer validation + PascalCase
-// string-enum wire through FastEndpoints on api-server.
-// Run: dotnet run source/container-apps/api/features/agent-bearer-sample/get-agent-bearer-identity/get-agent-bearer-identity-tests.cs
-
 #region Purpose
 // In-proc api-server host: proves agent-token scheme + identity:read policy, insufficient-scope
 // 403, and response JSON uses PascalCase enum names (not integers) via CommonServerModule HttpJson.
@@ -21,6 +17,17 @@
 // stores are process-local, so web-issued tokens would not validate here without a shared store.
 // C-create: one HostGraph per class (CreateApiAsync). Isolated HttpClient per call so Authorization
 // headers never leak across tests.
+// This file: Co-located Jaribu in-proc Api tests: agent bearer validation + PascalCase string-enum
+// wire through FastEndpoints on api-server. Run: dotnet run
+// source/container-apps/api/features/agent-bearer-sample/get-agent-bearer-identity/get-agent-bearer-identity-tests.cs
+// Ok_With_String_Enums_Given_Valid_IdentityRead_Token: follow-up: FastEndpoints must honor
+// HttpJsonOptions string enums.
+// SeedPrincipalAndIssueToken: Provisional → Keyed (matches web registration outcome)
+// SeedPrincipalAndIssueToken: No credential row is seeded on this host — the fresh CredentialId
+// only rides on the grant.
+// CreateIsolatedClient: Mirror TestServerApplication's loopback cert bypass so isolated clients
+// work in CI. Handler is owned by HttpClient (disposeHandler: true default) — CA2000 suppressed in
+// preamble.
 #endregion
 
 //-:cnd:noEmit
@@ -75,7 +82,6 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
 
       response.StatusCode.ShouldBe(HttpStatusCode.OK);
       string json = await response.Content.ReadAsStringAsync();
-      // Task 108 follow-up (104-030): FastEndpoints must honor HttpJsonOptions string enums.
       json.ShouldContain("\"kind\":\"Agent\"");
       json.ShouldContain("\"trustTier\":\"Keyed\"");
       json.ShouldNotContain("\"kind\":2");
@@ -125,17 +131,14 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
       IAgentTokenStore tokenStore = services.GetRequiredService<IAgentTokenStore>();
 
       Principal principal = Principal.Create(PrincipalKind.Agent);
-      principal.RecordCredentialAttached(); // Provisional → Keyed (matches web registration outcome)
+      principal.RecordCredentialAttached();
       await principalStore.AddPrincipalAsync(principal);
 
-      // No credential row is seeded on this host — the fresh CredentialId only rides on the grant (248-002).
       return tokenStore.Issue(principal.Id, CredentialId.New(), scopes, TimeSpan.FromMinutes(15));
     }
 
     private static HttpClient CreateIsolatedClient(string? accessToken)
     {
-      // Mirror TestServerApplication's loopback cert bypass so isolated clients work in CI.
-      // Handler is owned by HttpClient (disposeHandler: true default) — CA2000 suppressed in preamble.
       HttpClientHandler handler = new()
       {
         ServerCertificateCustomValidationCallback = (message, _, _, errors) =>

@@ -6,22 +6,25 @@
 #region Design
 // A pure function of ContractStateModel. Every type is fully qualified, so the output does not depend on the host's
 // global usings. Per contract:
-// - <Contract>ActionSet.Action: [TrackAction] (when TimeWarp.State.Plus is referenced) and IBaseAction; carries the
+// <Contract>ActionSet.Action: [TrackAction] (when TimeWarp.State.Plus is referenced) and IBaseAction; carries the
 //   contract request as Request.
-// - <Contract>ActionSet.Handler: DefaultApiHandler<Action, TRequest, TResponse> with the four constructor
+// <Contract>ActionSet.Handler: DefaultApiHandler<Action, TRequest, TResponse> with the four constructor
 //   dependencies every hand-written handler takes (plus IConfirmationService for a [Destructive] contract).
 //   GetRequest copies the request's settable members into a new request, then calls the build hook.
 //   HandleSuccess calls the success hook. HandleError stays DefaultApiHandler's toast.
-// - Hooks, declared on the state so they can write its private members:
+// Hooks, declared on the state so they can write its private members:
 //   required (access modifier, CS8795 when the body is missing): private partial void On<C>Loaded(Response) for a
 //   Query; private partial void Build<C>Request(TRequest) for a DraftRequests contract; private partial
 //   Task<bool> Confirm<C>Async(TRequest, IConfirmationService, CancellationToken) for a [Destructive] request.
 //   Optional (partial void, dropped when not written): On<C>Succeeded(Response) for a Command;
 //   OnBuilding<C>Request(TRequest) for a contract without a draft build.
-// - public Task <C>(TRequest request, CancellationToken? externalCancellationToken = null): builds the Action and sends
-//   it the way TimeWarp.State's dispatch methods do. A Query's request defaults to new TRequest(), so a page can write
-//   RoleState.GetRoles(). TimeWarp.State may also emit internal <C>(Action, CancellationToken?) from the declaration;
+// public Task <C>(TRequest request, CancellationToken? externalCancellationToken = null): builds the Action and sends
+// it the way TimeWarp.State's dispatch methods do. A Query's request defaults to new TRequest, so a page can write
+// RoleState.GetRoles. TimeWarp.State may also emit internal <C>(Action, CancellationToken?) from the declaration;
 //   the two are overloads on different parameter types, so they never clash.
+// EmitDispatch: State's dispatch shape (DispatchMethodEmitter): an optional external token linked
+// with the state's own token, then Sender.Send. Emitted here rather than wrapping State's declared
+// method; see the generator's Design region.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -175,8 +178,6 @@ internal static class ContractStateEmitter
     }
   }
 
-  // State's dispatch shape (DispatchMethodEmitter): an optional external token linked with the state's own token,
-  // then Sender.Send. Emitted here rather than wrapping State's declared method; see the generator's Design region.
   private static void EmitDispatch(StringBuilder sb, ContractActionModel action, string i)
   {
     string request = action.RequestType;

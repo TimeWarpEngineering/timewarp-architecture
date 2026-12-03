@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 248-001: the UI needs something that tells two same-provider passkeys apart without ever
+// the UI needs something that tells two same-provider passkeys apart without ever
 // shipping Credential.Handle (the WebAuthn credential id / agent key id — see Credential's Design
 // region on why material never leaves the server). SHA-256 over the handle, last 8 lowercase hex
 // chars (32 bits): stable across restarts and stores, one-way, and far too short to reconstruct the
@@ -16,15 +16,10 @@ namespace TimeWarp.Identity;
 
 using System.Security.Cryptography;
 
-/// <summary>
-/// Derives the 8-hex-char display fingerprint for a credential handle.
-/// </summary>
 public static class CredentialFingerprint
 {
-  /// <summary>Length of the fingerprint string in characters.</summary>
   public const int Length = 8;
 
-  /// <summary>Last <see cref="Length"/> lowercase hex characters of SHA-256(handle).</summary>
   public static string Compute(ReadOnlySpan<byte> handle)
   {
     if (handle.IsEmpty)

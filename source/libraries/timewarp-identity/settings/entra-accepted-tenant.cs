@@ -11,9 +11,7 @@
 
 namespace TimeWarp.Identity;
 
-/// <summary>An accepted Entra tenant id and the optional primary domain it was resolved from.</summary>
 public sealed record EntraAcceptedTenant(Guid TenantId, string? Domain)
 {
-  /// <summary>A tenant id entered by hand, with no domain.</summary>
   public static EntraAcceptedTenant IdOnly(Guid tenantId) => new(tenantId, null);
 }

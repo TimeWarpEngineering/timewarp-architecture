@@ -15,12 +15,6 @@
 
 namespace TimeWarp.Foundation;
 
-/// <summary>
-/// Media types and limits of a raw file body, for the OpenAPI document.
-/// </summary>
-/// <param name="ContentTypes">Media types a download may carry. Empty for an upload.</param>
-/// <param name="MaxFileNameLength">Longest file name after percent-decoding, or null.</param>
-/// <param name="MaxBytes">Largest accepted file in bytes, or null.</param>
 public sealed record FileContentMetadata
 (
   IReadOnlyList<string> ContentTypes,

@@ -11,15 +11,11 @@
 
 namespace TimeWarp.Identity;
 
-/// <summary>Whose xAI API key Ask uses when the host has not set one.</summary>
 public enum XaiByokMode
 {
-  /// <summary>The user's key, then the site key.</summary>
   Allow = 0,
 
-  /// <summary>The user's key only. A site key is not a fallback.</summary>
   Required = 1,
 
-  /// <summary>The site key only. Profile does not offer a personal key.</summary>
   Off = 2
 }

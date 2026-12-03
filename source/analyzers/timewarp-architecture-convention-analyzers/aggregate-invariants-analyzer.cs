@@ -11,8 +11,8 @@
 // IAggregateRoot — is covered) without a hard compile-time reference to TimeWarp.Foundation.Entities.
 // Abstract classes are exempt — an abstract aggregate base has no invariants of its own; concrete
 // leaves are still checked. This is a deliberate decision, not an oversight: TWA0011 requires EVERY
-// concrete leaf to declare its OWN nested validator (checked only against `aggregateType.GetTypeMembers()`
-// — directly nested members, not inherited ones), even when a base class already declares one.
+// concrete leaf to declare its OWN nested validator (checked only against `aggregateType.GetTypeMembers`
+// directly nested members, not inherited ones), even when a base class already declares one.
 // DomainInvariantsGuard's runtime discovery additionally walks the BaseType chain and CAN resolve a
 // base-declared validator via IValidator<in T> contravariance (see its Design region) — that
 // walk exists to support EF dynamic proxies (runtime-generated types the analyzer never sees), and
@@ -36,8 +36,8 @@
 // purely from symbols and cannot assume FluentValidation's real IValidator<T> is referenced/
 // resolvable in every compilation this analyzer runs against (it ships as an analyzer-only package
 // safe to reference from contract projects that may not carry a FluentValidation package reference
-// at all). Both sides remain out of sync for generic aggregate roots (`Aggregate<T> :
-// IAggregateRoot`): the guard's reflection-based GetNestedTypes() on a closed generic type returns
+// at all). Both sides remain out of sync for generic aggregate roots (`Aggregate<T>:
+// IAggregateRoot`): the guard's reflection-based GetNestedTypes on a closed generic type returns
 // open nested-type definitions and fails discovery even when a validator is declared; no aggregate
 // in this template is generic today.
 // TWA0012 enumerates EVERY qualifying nested validator on the aggregate (not just the first) and
@@ -47,17 +47,17 @@
 // The runtime DomainInvariantsGuard fail-closed check (foundation-application) intentionally
 // duplicates this: the analyzer is the build-time upgrade, the guard is the persistence-time
 // backstop for anything the analyzer cannot see.
+// HasParameterlessConstructor: Any accessibility qualifies — DomainInvariantsGuard instantiates via
+// Activator.CreateInstance(validatorType, nonPublic: true). A type with no explicit constructor has
+// a synthesized public parameterless one, which InstanceConstructors includes.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Roslyn analyzer for TWA0011/TWA0012: IAggregateRoot types must declare a private nested Invariants validator.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class AggregateInvariantsAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0011 (missing nested Invariants).</summary>
   public const string MissingInvariantsId = "TWA0011";
-  /// <summary>Diagnostic identifier TWA0012 (Invariants must be private).</summary>
   public const string NonPrivateInvariantsId = "TWA0012";
 
   private const string Category = "Design";
@@ -89,11 +89,9 @@ public class AggregateInvariantsAnalyzer : DiagnosticAnalyzer
       description: "Invariants validators stay privately nested so contract-validator auto-registration does not also register them as request validators."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(MissingInvariants, NonPrivateInvariants);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0011 and TWA0012.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -153,9 +151,6 @@ public class AggregateInvariantsAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
-  // Any accessibility qualifies — DomainInvariantsGuard instantiates via
-  // Activator.CreateInstance(validatorType, nonPublic: true). A type with no explicit constructor
-  // has a synthesized public parameterless one, which InstanceConstructors includes.
   private static bool HasParameterlessConstructor(INamedTypeSymbol candidate) =>
     candidate.InstanceConstructors.Any(static ctor => ctor.Parameters.Length == 0);
 }

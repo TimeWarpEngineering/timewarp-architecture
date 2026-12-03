@@ -12,14 +12,9 @@
 
 namespace TimeWarp.Identity;
 
-/// <summary>
-/// Which Entra tenant ids may complete sign-in, link, and bootstrap.
-/// </summary>
 public enum EntraTenantAcceptanceMode
 {
-  /// <summary>Accept only tenant ids in the site-settings list. An empty list accepts none.</summary>
   Restricted = 0,
 
-  /// <summary>Accept any non-empty tenant id. The issuer is still pinned to that id.</summary>
   Any = 1
 }

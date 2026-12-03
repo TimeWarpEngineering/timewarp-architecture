@@ -1,23 +1,23 @@
 #region Purpose
 // For each [StateAccess] state class, generates strongly-typed accessors into the shared
 // BaseComponent and BaseHandler<TAction> partials so components/handlers can read state by type.
-// Origin: web-spa StateAccess Moxy template (task 053); attribute renamed in task 053-002.
+// Origin: web-spa StateAccess Moxy template; attribute renamed in.
+#endregion
+#region Design
+// Initialize: The marker attribute and the BaseComponent/BaseHandler partials live in the
+// consumer's RootNamespace (and RootNamespace.Features) — same placement as the former Moxy
+// template after sourceName substitution.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Source generator that emits strongly-typed state accessors into BaseComponent and BaseHandler partials.</summary>
 [Generator]
 public sealed class StateAccessSourceGenerator : IIncrementalGenerator
 {
   private const string AttributeName = "StateAccess";
 
-  /// <summary>Registers incremental generator steps for [StateAccess] accessor emission.</summary>
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    // The marker attribute and the BaseComponent/BaseHandler partials live in the consumer's
-    // RootNamespace (and RootNamespace.Features) — same placement as the former Moxy template after
-    // sourceName substitution.
     IncrementalValueProvider<string> rootNamespace = context.AnalyzerConfigOptionsProvider.Select(
       static (p, _) => Sanitize(p.GlobalOptions.TryGetValue("build_property.RootNamespace", out string? ns) && !string.IsNullOrWhiteSpace(ns)
         ? ns!
@@ -45,8 +45,8 @@ public sealed class StateAccessSourceGenerator : IIncrementalGenerator
       HintName = hintName;
     }
 
-    public string FullName { get; }    // global::Namespace.StateClass
-    public string SimpleName { get; }  // StateClass
+    public string FullName { get; }
+    public string SimpleName { get; }
     public string HintName { get; }
   }
 

@@ -6,7 +6,7 @@
 // A file upload's body is the file and a file download writes the bytes, but FastEndpoints
 // describes both as the JSON DTO. A generated client then POSTs JSON and JSON-parses an image.
 // The operation transformer finds those operations from the contract markers, not the route:
-// - The request type implements IFileUploadRequest. Each request media type gets the schema
+// The request type implements IFileUploadRequest. Each request media type gets the schema
 //   {type: string, format: binary}. The media types are the endpoint's accepts metadata, which is
 //   also what the host checks for 415. An upload that still accepts application/json throws,
 //   naming the endpoint: HttpApiService never sends one. The file name travels in X-File-Name
@@ -14,7 +14,7 @@
 //   and the limit applies after decoding, so the limit is in the description, not maxLength: a
 //   maxLength would refuse a short name whose encoding is long. The 413 problem is added beside
 //   the other problem responses.
-// - A success arm of the response type has a Stream property. Each 2xx response loses its JSON
+// A success arm of the response type has a Stream property. Each 2xx response loses its JSON
 //   content and gets one binary entry per FileContentMetadata media type, or
 //   application/octet-stream when the endpoint declares none, plus the Content-Disposition header.
 // FileContentMetadata carries the feature's limits, because foundation-server cannot reference
@@ -30,9 +30,6 @@ namespace TimeWarp.Foundation;
 using Microsoft.OpenApi;
 using TimeWarp.Foundation.Features;
 
-/// <summary>
-/// Publishes file uploads and downloads as <c>format: binary</c> bodies.
-/// </summary>
 internal static class OpenApiBinaryContent
 {
   private const string Json = "application/json";
@@ -41,9 +38,6 @@ internal static class OpenApiBinaryContent
   private const string SchemaIdKey = "x-schema-id";
   private const string TooLargeStatus = "413";
 
-  /// <summary>
-  /// Registers the binary body operation transformer and the component cleanup.
-  /// </summary>
   internal static void Register(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
@@ -51,15 +45,9 @@ internal static class OpenApiBinaryContent
     openApiOptions.AddDocumentTransformer(RemoveStreamComponentsAsync);
   }
 
-  /// <summary>
-  /// True when <paramref name="type"/> is a file upload request.
-  /// </summary>
   internal static bool IsFileUpload(Type? type) =>
     type is not null && typeof(IFileUploadRequest).IsAssignableFrom(type);
 
-  /// <summary>
-  /// True when a success arm of <paramref name="responseType"/> has a <see cref="Stream"/> property.
-  /// </summary>
   internal static bool IsFileDownload(Type? responseType)
   {
     if (responseType is null)

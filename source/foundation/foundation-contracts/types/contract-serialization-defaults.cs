@@ -18,7 +18,7 @@
 // Trigger: the first contract that genuinely needs an Enumeration - per-member behavior a plain
 // enum cannot carry - triggers extracting Enumeration + its converter into a small standalone
 // package that both contracts and domain reference, then registering the converter here (see
-// task 105's extraction analysis).
+// 's extraction analysis).
 //
 // Declaring options once here removes copies that previously agreed only by convention. Options is
 // a shared instance (System.Text.Json freezes options on first use; no seam participant mutates
@@ -28,15 +28,10 @@
 
 namespace TimeWarp.Foundation.Types;
 
-/// <summary>
-/// Canonical <see cref="JsonSerializerOptions"/> for the contract seam (SPA, mocks, tests, and host JSON).
-/// </summary>
 public static class ContractSerializationDefaults
 {
-  /// <summary>The canonical contract-seam serializer options (camelCase properties; PascalCase string enums).</summary>
   public static JsonSerializerOptions Options { get; } = CreateOptions();
 
-  /// <summary>Applies the canonical settings to an existing instance (DI <c>Configure</c> pattern).</summary>
   public static void Apply(JsonSerializerOptions options)
   {
     options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;

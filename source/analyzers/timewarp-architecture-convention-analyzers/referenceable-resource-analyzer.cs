@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 345. Runs on the contracts compilation, where the attribute is written, so the warning
+// . Runs on the contracts compilation, where the attribute is written, so the warning
 // lands on the attribute. Shape rules live in ReferenceableResourceShape (shared with the SPA
 // registry generator, which skips any contract this analyzer flags). TWA0034 is a compilation-end
 // check: every marked contract with the same prefix is reported, since none of them is the
@@ -15,13 +15,10 @@ namespace TimeWarp.Architecture.Analyzers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 
-/// <summary>Roslyn analyzer for TWA0033/TWA0034: referenceable resource contract shape and prefix uniqueness.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ReferenceableResourceAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0033 (bad referenceable resource shape).</summary>
   public const string ShapeId = "TWA0033";
-  /// <summary>Diagnostic identifier TWA0034 (duplicate @ prefix).</summary>
   public const string DuplicatePrefixId = "TWA0034";
 
   private const string Category = "Design";
@@ -51,11 +48,9 @@ public sealed class ReferenceableResourceAnalyzer : DiagnosticAnalyzer
       customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(Shape, DuplicatePrefix);
 
-  /// <summary>Registers the per-contract shape check and the compilation-end prefix check.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

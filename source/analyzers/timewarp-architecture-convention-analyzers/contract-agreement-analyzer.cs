@@ -5,7 +5,7 @@
 #endregion
 
 #region Design
-// Task 461 resolution (Steve, 2026-11-05): no entity generator. Contracts are UI-first, the domain
+// resolution (Steve, 2026-11-05): no entity generator. Contracts are UI-first, the domain
 // is domain-first, and this build check proves they agree. It runs where both sides are visible as
 // metadata: the web-application compilation references web-contracts and web-domain. A
 // CompilationAction scans the compilation's own types and every referenced assembly that
@@ -36,7 +36,7 @@
 //   TWA0041 (error): each query-response member maps to a root member. A ListResponse<T> response
 //     is checked through T. Members inherited from another assembly (BaseResponse, ListResponse)
 //     are skipped. [Computed] on the response, the item class, or the member skips it. Child
-//     classes and a wrapped projection are walked too (ContractAgreementProjection, task 475); the
+// classes and a wrapped projection are walked too; the
 //     message then names the child or wrapped class and the type it projects from. A response may
 //     widen a root T to T? (redaction); TWA0039 and TWA0040 may not.
 //   TWA0042 (warning): a command that implements no details interface and is not a Set-list
@@ -48,19 +48,13 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Roslyn analyzer for TWA0039–TWA0043: an aggregate root agrees with its operation group's contracts.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class ContractAgreementAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0039 (details member missing or incompatible on the root).</summary>
   public const string DetailsMemberId = "TWA0039";
-  /// <summary>Diagnostic identifier TWA0040 (Set-list command has no matching root mutation).</summary>
   public const string SetMutationId = "TWA0040";
-  /// <summary>Diagnostic identifier TWA0041 (query-response member does not project from the root).</summary>
   public const string ProjectionId = "TWA0041";
-  /// <summary>Diagnostic identifier TWA0042 (command in a rooted group that no check covers).</summary>
   public const string UncoveredCommandId = "TWA0042";
-  /// <summary>Diagnostic identifier TWA0043 (group links to more than one root).</summary>
   public const string AmbiguousRootId = "TWA0043";
 
   private const string Category = "Design";
@@ -135,11 +129,9 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
       customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(DetailsMember, SetMutation, Projection, UncoveredCommand, AmbiguousRoot);
 
-  /// <summary>Registers the compilation action that reports TWA0039–TWA0043.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

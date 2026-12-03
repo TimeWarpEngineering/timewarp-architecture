@@ -1,46 +1,44 @@
 #region Purpose
 // TWA0044–TWA0046: an SPA handler that sends a contract agrees with that contract — [Destructive] and ConfirmAsync,
-// [CatalogAction] Permissions, and a mock response factory (task 483, the 464 Option A checks).
+// [CatalogAction] Permissions, and a mock response factory.
 #endregion
 
 #region Design
 // The SPA's server-bound handlers derive from ApiHandler<TAction, TRequest, TResponse> (web-spa features/base); the
 // contract is TRequest's containing class. Matching is by name (ApiHandler, arity 3) so the template's namespace
 // rename does not matter. SPA gating is build_property.UsingMicrosoftNETSdkBlazorWebAssembly, as TWA0022 does.
-// - TWA0044 (464 A2): a [Destructive] request (or contract) whose handler does not override ConfirmAsync, or a handler
+// TWA0044 (464 A2): a [Destructive] request (or contract) whose handler does not override ConfirmAsync, or a handler
 //   that overrides ConfirmAsync for a request that is not [Destructive]. Both directions, so the SPA's confirm and the
 //   transports' destructive hint cannot disagree. A [ContractState] action set is correct by construction: the
 //   generator overrides ConfirmAsync exactly when the request is [Destructive] and requires the Confirm hook.
-// - TWA0045 (464 A3): an Action with [CatalogAction] whose handler sends a contract must list the contract's
+// TWA0045 (464 A3): an Action with [CatalogAction] whose handler sends a contract must list the contract's
 //   [EndpointAuthorize] Policy in Permissions, so the palette and agent tools never offer an action the server
 //   refuses. Description is not compared: the 9 catalog descriptions are written for the palette and agent reader
 //   ("your feedback", "Ctrl-K, the panel") and [Operation] Description for the server transports, so equality would
-//   replace written-for-audience text (task 483 Notes). A [ContractState] action has no [CatalogAction] (TimeWarp.State
+// replace written-for-audience text. A [ContractState] action has no [CatalogAction] (TimeWarp.State
 //   makes its catalog entry from the declaration), so the rule does not apply to it.
-// - TWA0046 (464 A4): a handler that injects IWebServerApiService, or a [ContractState] contract on that service,
-//   whose contract has no GetMockResponseFactory(). MockWebApiService is that service, and it otherwise falls through
+// TWA0046 (464 A4): a handler that injects IWebServerApiService, or a [ContractState] contract on that service,
+// whose contract has no GetMockResponseFactory. MockWebApiService is that service, and it otherwise falls through
 //   to the real API with only a Debug log. Handlers on another API service (IApiServerApiService) are not mocked there. A contract that cannot be mocked
 //   carries [NoMockResponse("reason")] (TimeWarp.Architecture.Attributes); a blank reason does not opt out.
-// Retired by the generator: none. 464 A1 (SPA coverage of every contract) is not built here; see task 483 Notes.
+// Retired by the generator: none. 464 A1 (SPA coverage of every contract) is not built here; see Notes.
 // Generated code is not analyzed (GeneratedCodeAnalysisFlags.None): ContractState handlers are checked through the
 // [ContractState] attribute instead, which is source, so the report lands where the developer can act.
+// HasMockFactory: Same predicate as MockResponseFactoryRegistryGenerator: only a public, static,
+// parameterless factory is registered.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using System.Collections.Generic;
 
-/// <summary>Roslyn analyzer for TWA0044–TWA0046: SPA handlers agree with the contracts they send.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0044 ([Destructive] and ConfirmAsync disagree).</summary>
   public const string DestructiveId = "TWA0044";
 
-  /// <summary>Diagnostic identifier TWA0045 ([CatalogAction] disagrees with the contract).</summary>
   public const string CatalogId = "TWA0045";
 
-  /// <summary>Diagnostic identifier TWA0046 (contract has no mock response factory).</summary>
   public const string MockId = "TWA0046";
 
   private const string Category = "Design";
@@ -83,10 +81,8 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
     description: "Without a factory the mock service sends the request to the real API and logs only at Debug."
   );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Destructive, Catalog, Mock);
 
-  /// <summary>Registers the named-type action that reports TWA0044–TWA0046.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -212,7 +208,6 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
 
   private static bool HasMockFactory(INamedTypeSymbol contract)
   {
-    // Same predicate as MockResponseFactoryRegistryGenerator: only a public, static, parameterless factory is registered.
     bool registered = contract.GetMembers(MockFactoryName).OfType<IMethodSymbol>()
       .Any(static m => m is { IsStatic: true, Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
     if (registered) return true;

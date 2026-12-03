@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 536-001. Aspire writes the dashboard collector onto each child's OTEL_EXPORTER_OTLP_ENDPOINT
+// . Aspire writes the dashboard collector onto each child's OTEL_EXPORTER_OTLP_ENDPOINT
 // through an environment callback. It does not replace this process's variables. A second collector
 // (SigNoz, or the shell's OTEL_EXPORTER_OTLP_ENDPOINT) is forwarded on Observability__SecondaryOtlp__*
 // and ServiceDefaults registers a named exporter for it. Forward runs only in run mode, after every
@@ -27,7 +27,6 @@
 
 namespace TimeWarp.Architecture.Aspire;
 
-/// <summary>Run-mode secondary OTLP export beside the Aspire dashboard (task 536-001).</summary>
 internal static class SecondaryOtlpExport
 {
   private const string ExplicitEndpointKey = "Observability:SigNoz:OtlpEndpoint";
@@ -47,9 +46,6 @@ internal static class SecondaryOtlpExport
     "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL",
   ];
 
-  /// <summary>
-  /// Copies the resolved secondary collector onto each declared project resource. No-op outside run mode.
-  /// </summary>
   internal static void Forward(IDistributedApplicationBuilder builder)
   {
     ArgumentNullException.ThrowIfNull(builder);

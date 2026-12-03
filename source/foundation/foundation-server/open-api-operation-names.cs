@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 458-005. The contracts generator copies [Operation] onto the request partial as the
+// . The contracts generator copies [Operation] onto the request partial as the
 // OperationName and OperationDescription constants. FastEndpoints writes the endpoint name
 // (namespace plus class name) as the operationId, so the operation transformer replaces it with
 // OperationName and sets summary to OperationDescription. A hand-written endpoint whose request
@@ -32,27 +32,23 @@ namespace TimeWarp.Foundation;
 using System.Text.RegularExpressions;
 using Microsoft.OpenApi;
 
-/// <summary>Operation ids, summaries, and member descriptions from contracts.</summary>
 internal static partial class OpenApiOperationNames
 {
   internal const string OperationNameConstant = "OperationName";
   internal const string OperationDescriptionConstant = "OperationDescription";
 
-  /// <summary>Registers the schema-property description transformer. Call before OpenApiOneOf.</summary>
   internal static void RegisterSchemaDescriptions(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
     openApiOptions.AddSchemaTransformer(DescribeSchemaAsync);
   }
 
-  /// <summary>Registers the operation transformer. Call after OpenApiDeleteRequestBody.</summary>
   internal static void Register(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
     openApiOptions.AddOperationTransformer(NameOperationAsync);
   }
 
-  /// <summary>Registers the document check. Call after every transformer that adds or edits an operation.</summary>
   internal static void RegisterDocumentCheck(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
@@ -68,11 +64,9 @@ internal static partial class OpenApiOperationNames
     );
   }
 
-  /// <summary>True when <paramref name="operationId"/> is <c>&lt;resource&gt;.&lt;action&gt;</c>.</summary>
   internal static bool IsOperationId(string? operationId) =>
     operationId is not null && OperationIdPattern().IsMatch(operationId);
 
-  /// <summary>The backtick-quoted operation ids in <paramref name="text"/>.</summary>
   internal static IEnumerable<string> QuotedOperationIds(string? text)
   {
     if (string.IsNullOrEmpty(text))
@@ -90,7 +84,6 @@ internal static partial class OpenApiOperationNames
     }
   }
 
-  /// <summary>The value of a public <c>const string</c> on <paramref name="type"/>, or null.</summary>
   internal static string? Constant(Type? type, string name)
   {
     FieldInfo? field = type?.GetField(name, BindingFlags.Public | BindingFlags.Static);

@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 344. EnableRedaction swaps in the extended logger factory, which redacts classified tags
+// . EnableRedaction swaps in the extended logger factory, which redacts classified tags
 // once, before fan-out to providers, so console, FakeLogger and the OpenTelemetry log exporter all
 // receive the erased value; there is no per-provider wiring. Only values carrying a
 // DataClassification are redacted, and only the [LoggerMessage] generator from

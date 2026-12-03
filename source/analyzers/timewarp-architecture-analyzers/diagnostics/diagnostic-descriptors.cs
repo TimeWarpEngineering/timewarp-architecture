@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Centralized so IDs stay unique and stable across generators. F-014 (task 131-001): this file is
+// Centralized so IDs stay unique and stable across generators. F-014: this file is
 // the SSOT for TWE/SG — page/typed-id/FastEndpoint/ingress generators reference these descriptors
 // rather than declaring private copies (SG001 was previously dual-declared).
 // TWE001 / TWE004 were never reported and are deleted (IDs reserved — do not reuse without a
@@ -16,31 +16,33 @@
 // are the historical exception, declared on IngressRoutePrefixGenerator).
 // TWE009 is the [Page] Navigable opt-in contract: a registry destination needs a static route and
 // a literal bool (syntax-keyed generator), otherwise the page would silently miss the registry.
-// TWE010/TWE011 are the [Page] multi-route contract (task 096): two route templates on one page
+// TWE010/TWE011 are the [Page] multi-route contract: two route templates on one page
 // that Blazor would treat as the same route (TWE010), and route declarations the generator cannot
 // emit faithfully — stacked [Page], a non-literal additional route, or a token whose type disagrees
 // with an earlier route of the page (TWE011). Both are fail-closed: the page surface is not generated.
-// TWE012/TWE013/TWE014 are retired (task 282) and reserved — do not reuse. They were the
-// [Offerable] contract of the server-offers model (tasks 279-281), which listed actions x items
+// TWE012/TWE013/TWE014 are retired and reserved — do not reuse. They were the
+// [Offerable] contract of the server-offers model, which listed actions x items
 // with pre-filled arguments; it was replaced by typed availability flags on the read contracts and
 // page-scoped actions, so no generator reports them. Reusing an ID would give old build logs and
 // suppressions a different meaning.
-// TWE015 is the [ContractState] contract (task 483): a contract the generator cannot turn into an ActionSet (no single
+// TWE015 is the [ContractState] contract: a contract the generator cannot turn into an ActionSet (no single
 // Query/Command plus Response, no public parameterless request constructor, a name a hand-written member already
 // uses), a DraftRequests type that is not a listed contract, or missing web-spa infrastructure (IBaseAction,
 // DefaultApiHandler, the API service, IConfirmationService for a [Destructive] contract). Fail-closed per contract.
-// TWE016–TWE020 are the typed [Nav] placement contract (task 556): [Nav] requires [Page(..., Navigable = true)]
+// TWE016–TWE020 are the typed [Nav] placement contract: [Nav] requires [Page(..., Navigable = true)]
 // (TWE016) on a static primary route (TWE017), unique Order per group across pages (TWE018), at most one [Nav]
 // per group on one page (TWE019), and a valid [NavGroupIn]-annotated enum member plus constant int Order (TWE020).
 // Severity: generation-contract violations (TWE002/003/007/008/009/010/011/015/016/017/018/019/020, TWE005/006) are Errors so a broken
 // endpoint/page/id fails the build; SG* are Warnings (resilience / missing deps / log).
+// ApiEndpointMissingQuery: ── TWE: generation contracts
+// ────────────────────────────────────────────
+// SourceGeneratorLog: ── SG: generator logs / resilience ──────────────────────────────────────
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 internal static class DiagnosticDescriptors
 {
-  // ── TWE: generation contracts ────────────────────────────────────────────
 
   public static readonly DiagnosticDescriptor ApiEndpointMissingQuery = new(
     id: "TWE002",
@@ -174,8 +176,6 @@ internal static class DiagnosticDescriptors
     DiagnosticSeverity.Error,
     isEnabledByDefault: true,
     description: "Fail-closed: an empty, mistyped, or unmarked allow-list must not silently emit no endpoints. Use the AssemblyName (web-contracts, api-contracts), not the namespace.");
-
-  // ── SG: generator logs / resilience ──────────────────────────────────────
 
   public static readonly DiagnosticDescriptor SourceGeneratorLog = new(
     id: "SG001",

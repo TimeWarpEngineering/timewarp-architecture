@@ -17,7 +17,7 @@
 // ApiEndpointContractAssemblies (semicolon-separated AssemblyName values, e.g. web-contracts) is
 // required when generation is enabled: it is an allow-list, not a docs namespace. Empty, typo, or
 // unmarked names report TWE008 (Error) and emit nothing — TWA0019-style fail-closed.
-// Equatable FastEndpointGenerationOptions + content-equal EndpointEmitModel so .Collect() does not rebuild
+// Equatable FastEndpointGenerationOptions + content-equal EndpointEmitModel so .Collect does not rebuild
 // every *Endpoint.g.cs on unrelated host edits.
 // Reports SG002 once per batch when FastEndpoints/BaseFastEndpoint are absent — feature flags
 // can strip those references while the generator package remains attached.
@@ -26,19 +26,19 @@
 // enum member name (not the underlying int). Fail-closed verbs (F-008 / TWE007): never default
 // an unknown verb to Get — report and skip that contract.
 // Missing nested Query/Command → TWE002, no emission.
-// Auth (task 110, fail-closed default):
-// [EndpointAuthorize] → Policies/Roles/AuthSchemes; [EndpointAllowAnonymous] → AllowAnonymous();
+// Auth:
+// [EndpointAuthorize] → Policies/Roles/AuthSchemes; [EndpointAllowAnonymous] → AllowAnonymous;
 // NEITHER attribute → emit nothing (FastEndpoints requires authentication by default).
 // The anonymous reason is copied into EndpointSummary.Description so OpenAPI states the
 // public choice instead of looking like a forgotten 401. Authorized endpoints keep the
 // 401/403 metadata FastEndpoints adds when the verb is not anonymous.
 // Empty request DTOs (no public properties) get EmptyRequestBinder — FE's default binder rejects them.
 // Summary/Description only — no weather-specific ExampleRequest.
-// OpenAPI feature grouping: FE Tags() is endpoint-filter metadata only (no relationship with
+// OpenAPI feature grouping: FE Tags is endpoint-filter metadata only (no relationship with
 // OpenAPI tags — see FastEndpoints configuration docs). Scalar sidebar groups by OpenAPI
 // operation tags, so emission pairs Tags(...) with Description(d => d.WithTags(...)).
 // Leaf feature Id comes from EndpointEmitModel (…Features.Admin.Roles → "Roles").
-// F-003: per-compilation route conflict via equatable models + .Collect() + in-batch group-by
+// F-003: per-compilation route conflict via equatable models + .Collect + in-batch group-by
 // (Route, HttpVerb). TWE003 on ALL parties; generate NONE of a conflict group. No static
 // ConcurrentDictionary / RouteRegistry — IDE incremental and multi-project compiler-server
 // runs cannot self-conflict or cross-pollute.
@@ -48,6 +48,19 @@
 // Layout: this class wires the pipeline and runs the per-batch diagnostics (ProcessBatch).
 // FastEndpointCollector discovers models, FastEndpointGenerationOptions reads MSBuild options,
 // and FastEndpointEmitter renders all source text.
+// Initialize: Generator is disabled by default. Consumers must explicitly set
+// <EnableApiEndpointGeneration>true</EnableApiEndpointGeneration> (or via their feature flag
+// system) in their .csproj / Directory.Build.props.
+// Initialize: Attribute type + assembly stamp together (unlike TypedId post-init of the attribute
+// class on every compilation). Servers that only consume marked refs must not grow an extra
+// generated file on every host edit.
+// Initialize: MSBuild properties controlling generation. Default Enable=false (opt-in).
+// ApiEndpointContractAssemblies is required when enabled (AssemblyName allow-list).
+// Initialize: Discover equatable emit models (no INamedTypeSymbol in the collected model).
+// ProcessBatch: Phase 1: per-contract shape diagnostics (TWE002 / TWE007); only valid models emit.
+// ProcessBatch: Phase 2: route+verb conflict groups — TWE003 on ALL parties; generate NONE of the
+// group.
+// ProcessBatch: CA1031: Source generators must be resilient
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -55,15 +68,10 @@ namespace TimeWarp.Architecture.Analyzers;
 using System.Collections.Generic;
 using TimeWarp.Architecture.Analyzers.Models;
 
-/// <summary>Source generator that emits FastEndpoint HTTP shims for [ApiEndpoint] contracts.</summary>
 [Generator]
 public class FastEndpointSourceGenerator : IIncrementalGenerator
 {
-  // Generator is disabled by default.
-  // Consumers must explicitly set <EnableApiEndpointGeneration>true</EnableApiEndpointGeneration>
-  // (or via their feature flag system) in their .csproj / Directory.Build.props.
 
-  /// <summary>Registers incremental generator steps for FastEndpoint emission.</summary>
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValueProvider<bool> stampMarker =
@@ -77,15 +85,10 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
         return;
       }
 
-      // Attribute type + assembly stamp together (unlike TypedId post-init of the attribute
-      // class on every compilation). Servers that only consume marked refs must not grow an
-      // extra generated file on every host edit.
       spc.AddSource("ApiEndpointsEmbeddedAttribute.g.cs", SourceText.From(FastEndpointEmitter.MarkerAttributeSource, Encoding.UTF8));
       spc.AddSource("ApiEndpointsEmbedded.g.cs", SourceText.From(FastEndpointEmitter.MarkerSource, Encoding.UTF8));
     });
 
-    // MSBuild properties controlling generation. Default Enable=false (opt-in).
-    // ApiEndpointContractAssemblies is required when enabled (AssemblyName allow-list).
     IncrementalValueProvider<FastEndpointGenerationOptions> generationOptions =
       context.AnalyzerConfigOptionsProvider.Select(
         static (options, _) => FastEndpointGenerationOptions.Read(options.GlobalOptions));
@@ -106,7 +109,6 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
       }
     });
 
-    // Discover equatable emit models (no INamedTypeSymbol in the collected model).
     IncrementalValuesProvider<EndpointEmitModel> candidates =
       context.CompilationProvider
         .Combine(generationOptions)
@@ -166,7 +168,6 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
 
     try
     {
-      // Phase 1: per-contract shape diagnostics (TWE002 / TWE007); only valid models emit.
       var emitCandidates = new List<EndpointEmitModel>();
 
       foreach (EndpointEmitModel model in models)
@@ -195,7 +196,6 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
         emitCandidates.Add(model);
       }
 
-      // Phase 2: route+verb conflict groups — TWE003 on ALL parties; generate NONE of the group.
       var groups = emitCandidates
         .GroupBy(static m => (m.Route, m.HttpVerb), RouteVerbComparer.Instance)
         .ToList();
@@ -225,7 +225,7 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
         spc.AddSource(fileName, SourceText.From(endpointClass, Encoding.UTF8));
       }
     }
-    catch (Exception ex) // CA1031: Source generators must be resilient
+    catch (Exception ex)
     {
       spc.ReportDiagnostic(Diagnostic.Create(
         DiagnosticDescriptors.SourceGeneratorLog,
@@ -234,7 +234,6 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
     }
   }
 
-  /// <summary>Ordinal route + verb grouping (case-sensitive path match as declared on the contract).</summary>
   private sealed class RouteVerbComparer : IEqualityComparer<(string Route, string HttpVerb)>
   {
     public static readonly RouteVerbComparer Instance = new();

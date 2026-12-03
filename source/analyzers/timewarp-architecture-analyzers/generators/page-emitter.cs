@@ -13,6 +13,11 @@
 // declaration order then Order, unplaced navigable pages after by route). PageRegistry.NavGroups
 // reuses those exact All[i] entries grouped by declared NavGroup in enum declaration order, with
 // each group's pages ordered by their [Nav] Order within that group. Empty groups are omitted.
+// Emit: IStaticRoute follows the primary route (GetPageUrl's signature); Parameters also holds
+// alias-only tokens, which need [Parameter] props but never URL arguments.
+// CSharpString: Roslyn's own literal formatter escapes quotes, backslashes, and control characters
+// such as a newline, so any constant Description compiles in the registry. A non-constant
+// expression emits ""; the destinations test requires a Description on every menu destination.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -21,15 +26,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-/// <summary>Renders PageSourceGenerator output text from PageModel values.</summary>
 internal static class PageEmitter
 {
   private const string NavPlacementType = "global::TimeWarp.Architecture.Attributes.NavPlacement";
 
   internal static string Emit(PageModel page, string rootNamespace)
   {
-    // IStaticRoute follows the primary route (GetPageUrl's signature); Parameters also holds
-    // alias-only tokens, which need [Parameter] props but never URL arguments.
     bool hasParameters = page.Signature.Length > 0;
 
     StringBuilder sb = new();
@@ -260,9 +262,6 @@ internal static class PageEmitter
     return sb.ToString();
   }
 
-  // Roslyn's own literal formatter escapes quotes, backslashes, and control characters such as
-  // a newline, so any constant Description compiles in the registry. A non-constant expression
-  // emits ""; the destinations test requires a Description on every menu destination.
   private static string CSharpString(string value) =>
     Microsoft.CodeAnalysis.CSharp.SymbolDisplay.FormatLiteral(value, quote: true);
 }

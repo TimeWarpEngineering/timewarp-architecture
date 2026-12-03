@@ -13,6 +13,8 @@
 // present, the request scheme is used. Path base is included. OpenAPI replaces its servers
 // entry only when a forwarded value was present; mail and link previews always call Resolve,
 // so a direct request still yields the listening origin.
+// Resolves the public origin. Null when the forwarded host is not a host, no host is available, or
+// the values do not form an absolute http(s) URL.
 #endregion
 
 namespace TimeWarp.Foundation;
@@ -21,16 +23,8 @@ using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Primitives;
 
-/// <summary>
-/// The public origin of one request: forwarded proto and host when they are usable, otherwise
-/// the request scheme and host, plus path base.
-/// </summary>
 public static class PublicRequestOrigin
 {
-  /// <summary>
-  /// Resolves the public origin. Null when the forwarded host is not a host, no host is
-  /// available, or the values do not form an absolute http(s) URL.
-  /// </summary>
   public static Uri? Resolve(HttpRequest request)
   {
     ArgumentNullException.ThrowIfNull(request);
@@ -38,10 +32,6 @@ public static class PublicRequestOrigin
     return url is null ? null : new Uri(url, UriKind.Absolute);
   }
 
-  /// <summary>
-  /// The OpenAPI servers URL when a forwarded proto or host is present. Null leaves the
-  /// framework listen address in place, including when the forwarded host is not a host.
-  /// </summary>
   internal static string? ForwardedServerUrl(HttpRequest request)
   {
     ArgumentNullException.ThrowIfNull(request);

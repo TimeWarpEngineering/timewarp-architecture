@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 458-010: routes had split three ways (PascalCase `api/Feedback`, kebab `api/agent-links`,
+// routes had split three ways (PascalCase `api/Feedback`, kebab `api/agent-links`,
 // and `Analytics/TrackEvent` outside `api/`). The grammar lives in
 // skills/tw-web-api-contracts/references/route-grammar.md; this analyzer is its build check, so
 // the doc and the contracts cannot disagree.
@@ -13,9 +13,9 @@
 // The template is read from AttributeData, so a const route (`[ApiRoute(Route, ...)]`) is checked
 // by value. A template that is not a compile-time string is skipped (the compiler reports it).
 // Grammar, checked left to right; the first break is the reason in the message:
-//   - no leading `/` (GetRoute returns app-relative paths) and the first segment is `api`;
-//   - no empty segment (`//` or a trailing `/`) and no query string;
-//   - a segment is either one whole parameter token `{...}` (route-grammar.md owns its inner
+// no leading `/` (GetRoute returns app-relative paths) and the first segment is `api`;
+// no empty segment (`//` or a trailing `/`) and no query string;
+// a segment is either one whole parameter token `{...}` (route-grammar.md owns its inner
 //     grammar) or lowercase kebab: [a-z0-9]+ joined by single hyphens.
 // Run-together words (`weatherforecast`) pass: kebab casing is checkable, word breaks are not.
 // Location = the route argument in the attribute, so the squiggle sits on the string.
@@ -23,11 +23,9 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Roslyn analyzer for TWA0051: an [ApiRoute] template breaks the route grammar.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class ApiRouteGrammarAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0051 ([ApiRoute] template breaks the route grammar).</summary>
   public const string RouteGrammarId = "TWA0051";
 
   private const string Category = "Design";
@@ -45,11 +43,9 @@ public class ApiRouteGrammarAnalyzer : DiagnosticAnalyzer
       description: "Every [ApiRoute] template starts with `api/`. Each segment after it is lowercase kebab ([a-z0-9]+ joined by single hyphens) or one whole parameter token {Name} / {Name:constraint}. No leading slash, empty segment, or query string."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(RouteGrammar);
 
-  /// <summary>Registers the symbol action that reports TWA0051.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -57,9 +53,6 @@ public class ApiRouteGrammarAnalyzer : DiagnosticAnalyzer
     context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
   }
 
-  /// <summary>
-  /// Returns null when <paramref name="route"/> follows the grammar, otherwise the first break.
-  /// </summary>
   public static string? FindGrammarBreak(string route)
   {
     if (route.Length == 0)

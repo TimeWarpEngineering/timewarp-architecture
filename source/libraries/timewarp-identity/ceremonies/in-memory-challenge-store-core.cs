@@ -4,15 +4,15 @@
 #endregion
 
 #region Design
-// Extracted from InMemoryWebAuthnChallengeStore (task 104-003) when 104-004 needed the identical
+// Extracted from InMemoryWebAuthnChallengeStore when needed the identical
 // behavior for agent-key ceremonies — behavior-preserving: InMemoryWebAuthnChallengeStore's public
 // surface (ctor signature, Issue/TryConsume) is unchanged, it now delegates to an instance of this
 // core rather than implementing the logic itself, and the existing WebAuthn challenge-store tests
 // re-run unmodified as the regression pin for that claim.
-// `where TCeremonyType : struct, Enum` (not a specific enum type) is what makes this shareable:
+// `where TCeremonyType: struct, Enum` (not a specific enum type) is what makes this shareable:
 // WebAuthnCeremonyType and AgentKeyCeremonyType are unrelated enums, each already following the
 // same reserved-zero-None convention, so the core only needs "some enum" to key its Entry record by
-// — it never inspects or special-cases the enum's actual members.
+// it never inspects or special-cases the enum's actual members.
 // Internal, not public: this is an implementation-sharing seam between ceremony stores living in the
 // SAME assembly, not a port itself — IWebAuthnChallengeStore/IAgentKeyChallengeStore remain the
 // public contracts consumers depend on, and the delegation is invisible to them.
@@ -20,7 +20,7 @@
 // remove-before-check TryConsume ordering, same prune-on-Issue + evict-oldest-at-cap posture as the
 // original WebAuthn-only implementation — see that type's original Design region (preserved on the
 // WebAuthn wrapper) for the full rationale; not re-derived here to avoid two sources of truth.
-// Ceremony state (task 253): an entry may carry an optional PendingPrincipalId — the principal id
+// Ceremony state: an entry may carry an optional PendingPrincipalId — the principal id
 // a registration ceremony pre-allocated at start and will mint at completion. It lives ONLY here,
 // server-side, keyed by the challenge; TryConsume hands it back on the same one-time consume, so an
 // unused/expired challenge simply takes the id with it (nothing persistent was allocated). Ceremonies

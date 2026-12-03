@@ -14,9 +14,11 @@
 // does not hide the others.
 // Request copy: every public, non-static, settable (set or init) property of the request, base types included, is
 // copied into a new request in the handler, so the page's bound model is never changed. Nothing is stamped: a
-// request does not name its caller (task 458-008 removed IAuthApiRequest.UserId).
+// request does not name its caller.
 // [Destructive] is read from the request first, then the contract class, the same rule EndpointMetadata uses for the
 // transports' hint. A [Destructive(false)] reads as not destructive.
+// Read: Missing infrastructure emits nothing for the state (TWE015 says why); a bad contract only
+// drops that contract.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -35,12 +37,10 @@ internal static class ContractStateReader
   private const string ConfirmationServiceName = "IConfirmationService";
   private static readonly SymbolDisplayFormat Qualified = SymbolDisplayFormat.FullyQualifiedFormat;
 
-  /// <summary>True when the class syntax has an attribute whose name could be [ContractState].</summary>
   public static bool IsCandidate(SyntaxNode node) =>
     node is ClassDeclarationSyntax { AttributeLists.Count: > 0 } declaration
     && declaration.AttributeLists.SelectMany(static list => list.Attributes).Any(static attribute => IsContractStateName(attribute.Name));
 
-  /// <summary>Reads the state the syntax declares, or null when it carries no [ContractState].</summary>
   public static ContractStateModel? Read(GeneratorSyntaxContext context, CancellationToken cancellationToken)
   {
     if (context.SemanticModel.GetDeclaredSymbol(context.Node, cancellationToken) is not INamedTypeSymbol state) return null;
@@ -115,7 +115,6 @@ internal static class ContractStateReader
     }
 
     string? ns = state.ContainingNamespace is { IsGlobalNamespace: false } containing ? containing.ToDisplayString() : null;
-    // Missing infrastructure emits nothing for the state (TWE015 says why); a bad contract only drops that contract.
     bool usable = baseAction is not null && storeType is not null && publisherType is not null && apiService is not null
       && !state.IsGenericType && (confirmation is not null || !actions.Any(static a => a.IsDestructive));
 
@@ -138,7 +137,6 @@ internal static class ContractStateReader
     );
   }
 
-  /// <summary>True for [ContractState]: simple name ContractStateAttribute deriving from GeneratedRequestPatternAttribute.</summary>
   public static bool IsContractState(AttributeData attribute)
   {
     if (attribute.AttributeClass is not { Name: AttributeName } attributeClass) return false;

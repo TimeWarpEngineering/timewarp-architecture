@@ -39,16 +39,8 @@ namespace TimeWarp.Foundation.Enumerations;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 
-/// <summary>
-/// A base class for creating Enumerations — enum-like types whose members are objects that can
-/// carry data and behavior. Members are declared as <c>public static readonly</c> fields on the subclass.
-/// https://lostechies.com/jimmybogard/2008/08/12/enumeration-classes/
-/// </summary>
 public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEquatable<Enumeration>
 {
-  /// <summary>
-  /// Initializes an enumeration member with its numeric value, display name, and optional alternate codes.
-  /// </summary>
   protected Enumeration(int value, string name, IReadOnlyList<string>? alternateCodes)
   {
     Value = value;
@@ -56,80 +48,34 @@ public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEqua
     AlternateCodes = alternateCodes ?? [];
   }
 
-  /// <summary>
-  /// External-system identifiers that resolve to this member via <see cref="FromAlternateCode{T}"/> or <see cref="FromString{T}"/>.
-  /// </summary>
   public IReadOnlyList<string> AlternateCodes { get; }
-  /// <summary>
-  /// Canonical display name used by <see cref="FromName{T}"/> and returned by <see cref="ToString"/>.
-  /// </summary>
   public string Name { get; }
 
-  /// <summary>
-  /// Stable numeric identity used for equality, comparison, and <see cref="FromValue{T}"/> lookup.
-  /// </summary>
   public int Value { get; }
 
-  /// <summary>
-  /// Get the member of <typeparamref name="T"/> that lists <paramref name="alternateCode"/> in its <see cref="AlternateCodes"/>.
-  /// </summary>
-  /// <exception cref="InvalidOperationException">No member has that alternate code, or <typeparamref name="T"/> is malformed.</exception>
   public static T FromAlternateCode<T>(string alternateCode) where T : Enumeration =>
     Parse(MemberCache<T>.Get().ByAlternateCode, alternateCode, "alternate code");
 
-  /// <summary>
-  /// Get the member of <typeparamref name="T"/> whose <see cref="Name"/> is <paramref name="name"/> (ordinal, case-sensitive).
-  /// </summary>
-  /// <exception cref="InvalidOperationException">No member has that name, or <typeparamref name="T"/> is malformed.</exception>
   public static T FromName<T>(string name) where T : Enumeration =>
     Parse(MemberCache<T>.Get().ByName, name, "name");
 
-  /// <summary>
-  /// Get the member of <typeparamref name="T"/> whose <see cref="Name"/> or one of whose <see cref="AlternateCodes"/> is <paramref name="value"/>.
-  /// </summary>
-  /// <param name="value">The string value to search for</param>
-  /// <exception cref="InvalidOperationException">No member matches, or <typeparamref name="T"/> is malformed.</exception>
   public static T FromString<T>(string value) where T : Enumeration =>
     Parse(MemberCache<T>.Get().ByString, value, "name or alternate code");
 
-  /// <summary>
-  /// Get the member of <typeparamref name="T"/> whose <see cref="Value"/> is <paramref name="value"/>.
-  /// </summary>
-  /// <exception cref="InvalidOperationException">No member has that value, or <typeparamref name="T"/> is malformed.</exception>
   public static T FromValue<T>(int value) where T : Enumeration =>
     Parse(MemberCache<T>.Get().ByValue, value, "value");
 
-  /// <summary>
-  /// Non-throwing <see cref="FromName{T}"/>: true and the member when <paramref name="name"/> matches.
-  /// </summary>
-  /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is malformed (duplicate value, name, or code).</exception>
   public static bool TryFromName<T>(string name, [NotNullWhen(true)] out T? result) where T : Enumeration =>
     MemberCache<T>.Get().ByName.TryGetValue(name, out result);
 
-  /// <summary>
-  /// Non-throwing <see cref="FromString{T}"/>: true and the member when <paramref name="value"/> is a name or alternate code.
-  /// </summary>
-  /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is malformed (duplicate value, name, or code).</exception>
   public static bool TryFromString<T>(string value, [NotNullWhen(true)] out T? result) where T : Enumeration =>
     MemberCache<T>.Get().ByString.TryGetValue(value, out result);
 
-  /// <summary>
-  /// Non-throwing <see cref="FromValue{T}"/>: true and the member when <paramref name="value"/> matches.
-  /// </summary>
-  /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is malformed (duplicate value, name, or code).</exception>
   public static bool TryFromValue<T>(int value, [NotNullWhen(true)] out T? result) where T : Enumeration =>
     MemberCache<T>.Get().ByValue.TryGetValue(value, out result);
 
-  /// <summary>
-  /// Every member of <typeparamref name="T"/> (its public static readonly fields), in declaration order.
-  /// </summary>
-  /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is malformed (duplicate value, name, or code).</exception>
   public static IEnumerable<T> GetAll<T>() where T : Enumeration => MemberCache<T>.Get().All;
 
-  /// <summary>
-  /// Compares members by <see cref="Value"/>; null sorts before any member.
-  /// </summary>
-  /// <exception cref="ArgumentException"><paramref name="obj"/> is not an <see cref="Enumeration"/>.</exception>
   public int CompareTo(object? obj)
   {
     if (obj is null) return 1;
@@ -142,49 +88,28 @@ public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEqua
     return CompareTo(other);
   }
 
-  /// <summary>
-  /// Compares members by <see cref="Value"/>; null sorts before any member.
-  /// </summary>
   public int CompareTo(Enumeration? other) => other is null ? 1 : Value.CompareTo(other.Value);
 
-  /// <summary>
-  /// True when <paramref name="other"/> is the same runtime type and <see cref="Value"/>.
-  /// </summary>
   public bool Equals(Enumeration? other) =>
     other is not null && GetType() == other.GetType() && Value == other.Value;
 
-  /// <summary>
-  /// True when <paramref name="obj"/> is the same runtime type and <see cref="Value"/>.
-  /// </summary>
   public override bool Equals(object? obj) => Equals(obj as Enumeration);
 
-  /// <summary>
-  /// Hash code derived from <see cref="Value"/>.
-  /// </summary>
   public override int GetHashCode() => Value.GetHashCode();
 
-  /// <summary>
-  /// Returns the member's <see cref="Name"/>.
-  /// </summary>
   public override string ToString() => Name;
 
-  /// <summary>Semantic equality: same runtime type and <see cref="Value"/> (both null is equal).</summary>
   public static bool operator ==(Enumeration? left, Enumeration? right) =>
     left is null ? right is null : left.Equals(right);
 
-  /// <summary>Semantic inequality: the negation of <see cref="op_Equality"/>.</summary>
   public static bool operator !=(Enumeration? left, Enumeration? right) => !(left == right);
 
-  /// <summary>True when <paramref name="left"/> sorts before <paramref name="right"/> by <see cref="Value"/> (null first).</summary>
   public static bool operator <(Enumeration? left, Enumeration? right) => Compare(left, right) < 0;
 
-  /// <summary>True when <paramref name="left"/> sorts before or with <paramref name="right"/> by <see cref="Value"/> (null first).</summary>
   public static bool operator <=(Enumeration? left, Enumeration? right) => Compare(left, right) <= 0;
 
-  /// <summary>True when <paramref name="left"/> sorts after <paramref name="right"/> by <see cref="Value"/> (null first).</summary>
   public static bool operator >(Enumeration? left, Enumeration? right) => Compare(left, right) > 0;
 
-  /// <summary>True when <paramref name="left"/> sorts after or with <paramref name="right"/> by <see cref="Value"/> (null first).</summary>
   public static bool operator >=(Enumeration? left, Enumeration? right) => Compare(left, right) >= 0;
 
   private static int Compare(Enumeration? left, Enumeration? right) =>
@@ -199,7 +124,6 @@ public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEqua
     throw new InvalidOperationException($"'{key}' is not a valid {description} in {typeof(T)}");
   }
 
-  /// <summary>One subclass's members and lookup indexes, built and validated once.</summary>
   private sealed class Members<T> where T : Enumeration
   {
     public Members(T[] all)
@@ -256,7 +180,6 @@ public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEqua
       new($"Enumeration {typeof(T)} is ambiguous: {detail}.");
   }
 
-  /// <summary>Per-subclass cache of <see cref="Members{T}"/>; see the Design region for the null-field rule.</summary>
   private static class MemberCache<T> where T : Enumeration
   {
     private static volatile Members<T>? Cached;

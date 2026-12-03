@@ -7,17 +7,14 @@ namespace TimeWarp.Architecture.Analyzers;
 
 using System;
 
-/// <summary>A valid [TypedId] struct: its name, fully qualified name, namespace, and hint stem.</summary>
 internal readonly record struct TypedIdModel(
   string Name,
   string FullyQualifiedName,
   string NamespaceName,
   string HintName);
 
-/// <summary>A [TypedId]-attributed declaration: either a valid model or an invalid shape to report.</summary>
 internal readonly record struct TypedIdCandidate(TypedIdModel? Model, string? InvalidName, Location? InvalidLocation);
 
-/// <summary>Equatable EF-pass input so the EF output only regenerates when the id set or EF-ness changes.</summary>
 internal sealed class TypedIdEfModel : IEquatable<TypedIdEfModel>
 {
   public TypedIdEfModel(bool hasEf, ImmutableArray<TypedIdModel> ids)

@@ -10,16 +10,16 @@
 // and failure as SharedProblemDetails with application/problem+json and the problem's status.
 //
 // Three hooks, all registered after the FastEndpoints transformers:
-// - CreateSchemaReferenceId returns null for a OneOf type, so no component is registered and
+// CreateSchemaReferenceId returns null for a OneOf type, so no component is registered and
 //   the union is inlined at each use. Other types keep the FastEndpoints names.
-// - The schema transformer replaces a OneOf schema with oneOf over its asT0… member schemas.
+// The schema transformer replaces a OneOf schema with oneOf over its asT0… member schemas.
 //   The FastEndpoints transformers have already run on those members, and reference resolution
 //   walks oneOf, so each arm stays a $ref to the component of its type. A OneOf schema without
 //   its asT members throws, naming the type. A DTO property typed as a OneOf
 //   gets the same oneOf. The contract JSON options register no OneOf converter, and the default
 //   serializer throws on the inactive AsT getter, so the response union is the only OneOf on the
 //   wire today; the property rule keeps the document free of wrappers either way.
-// - The operation transformer splits a response union that contains SharedProblemDetails. The
+// The operation transformer splits a response union that contains SharedProblemDetails. The
 //   2xx content keeps the success arm, or oneOf over the success arms when there are several.
 //   The problem arm is published under application/problem+json: on a 4xx or 5xx response that
 //   already lists that media type, and on default when the operation has none, because the status
@@ -37,17 +37,11 @@ namespace TimeWarp.Foundation;
 using System.Text.Json.Serialization.Metadata;
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Publishes OneOf response and property types as <c>oneOf</c> over their arms.
-/// </summary>
 internal static class OpenApiOneOf
 {
   private const string ProblemJson = "application/problem+json";
   private const string DefaultResponse = "default";
 
-  /// <summary>
-  /// Registers the OneOf reference id, schema, and operation transformers on the document.
-  /// </summary>
   internal static void Register(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
@@ -58,9 +52,6 @@ internal static class OpenApiOneOf
     openApiOptions.AddOperationTransformer(TransformOperationAsync);
   }
 
-  /// <summary>
-  /// The OneOf arm types of <paramref name="type"/>, or null when it is not a OneOf union.
-  /// </summary>
   internal static Type[]? Arms(Type? type)
   {
     type = type is null ? null : Nullable.GetUnderlyingType(type) ?? type;
@@ -197,9 +188,6 @@ internal static class OpenApiOneOf
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// True when the response key is a status code in the class that starts with <paramref name="first"/>.
-  /// </summary>
   private static bool IsStatusClass(string responseKey, char first) =>
     responseKey.Length == 3 && responseKey[0] == first;
 }

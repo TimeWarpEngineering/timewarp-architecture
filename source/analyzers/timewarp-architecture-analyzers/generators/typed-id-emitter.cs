@@ -2,13 +2,17 @@
 // Emitter for TypedIdSourceGenerator: the injected attributes, the per-id BCL surface, the
 // assembly marker, and the EF ValueConverters plus their ModelConfigurationBuilder extension.
 #endregion
+#region Design
+// EmitBclAndMarker: Multiple partial declarations of one type each match the syntax provider — emit
+// once.
+// EmitBclAndMarker: CA1031: source generators must be resilient; name the type that failed
+#endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using System;
 using System.Collections.Generic;
 
-/// <summary>Renders TypedIdSourceGenerator output text and adds it to the production context.</summary>
 internal static class TypedIdEmitter
 {
   private const string EfNamespace = "TimeWarp.Architecture.TypedIds.Ef";
@@ -52,7 +56,6 @@ internal static class TypedIdEmitter
         continue;
       }
 
-      // Multiple partial declarations of one type each match the syntax provider — emit once.
       if (!emitted.Add(model.FullyQualifiedName))
         continue;
 
@@ -61,7 +64,7 @@ internal static class TypedIdEmitter
         context.AddSource($"{model.HintName}.TypedId.g.cs", SourceText.From(EmitBcl(model), Encoding.UTF8));
         anyValid = true;
       }
-      catch (Exception ex) // CA1031: source generators must be resilient; name the type that failed
+      catch (Exception ex)
       {
         context.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.TypedIdBclGeneratorError, Location.None, model.Name, ex.Message));
       }

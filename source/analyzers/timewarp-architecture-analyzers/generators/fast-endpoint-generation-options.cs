@@ -2,10 +2,13 @@
 // MSBuild options for FastEndpointSourceGenerator: EnableApiEndpointGeneration and the
 // ApiEndpointContractAssemblies allow-list, as an equatable pipeline value.
 #endregion
+#region Design
+// FastEndpointGenerationOptions: Equatable generation options so unrelated host edits do not
+// rebuild every endpoint.
+#endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Equatable generation options so unrelated host edits do not rebuild every endpoint.</summary>
 internal sealed class FastEndpointGenerationOptions : IEquatable<FastEndpointGenerationOptions>
 {
   public bool Enabled { get; }

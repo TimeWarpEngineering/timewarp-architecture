@@ -8,14 +8,14 @@
 // host (or a future thin adapter); this type only applies whatever headers the factory returns.
 // No merchant keys. No default network traffic in unit tests — inject HttpMessageHandler.
 // Empty or non-JSON verify/settle bodies are fail-closed (null → facilitator_http_* / empty_*),
-// never throw into PaymentGate (104-012).
+// never throw into PaymentGate.
+// TryReadJsonAsync: Empty bodies throw from ReadFromJsonAsync; treat as absent payload.
 #endregion
 
 namespace TimeWarp.X402;
 
 using System.Net.Http.Json;
 using System.Text.Json;
-/// <summary>HTTP client for public or authenticated facilitator base URLs.</summary>
 public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
 {
   private static readonly JsonSerializerOptions JsonOptions = new()
@@ -27,9 +27,6 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
   private readonly bool OwnsHttp;
   private readonly Func<string, CancellationToken, Task<IReadOnlyDictionary<string, string>>>? CreateAuthHeaders;
 
-  /// <param name="facilitatorBase">Facilitator root (trailing slash stripped). Wire string from config.</param>
-  /// <param name="httpClient">Optional shared client; when null a private client is created.</param>
-  /// <param name="createAuthHeaders">Optional auth header factory keyed by path segment (verify|settle|supported).</param>
   public HttpFacilitatorClient(
     string facilitatorBase,
     HttpClient? httpClient = null,
@@ -57,7 +54,6 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
     }
   }
 
-  /// <summary>Lists schemes and networks this facilitator can verify and settle.</summary>
   public async Task<FacilitatorSupported> GetSupportedAsync(CancellationToken cancellationToken = default)
   {
     using HttpRequestMessage request = new(HttpMethod.Get, "supported");
@@ -75,7 +71,6 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
     return body ?? new FacilitatorSupported();
   }
 
-  /// <summary>Validates a payment payload against requirements without settling on-chain.</summary>
   public async Task<FacilitatorVerifyResult> VerifyAsync(
     FacilitatorPaymentRequest request,
     CancellationToken cancellationToken = default)
@@ -114,7 +109,6 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
     return new FacilitatorVerifyResult { IsValid = false, InvalidReason = "empty_verify_response" };
   }
 
-  /// <summary>Settles a verified payment on-chain or via the facilitator equivalent.</summary>
   public async Task<FacilitatorSettleResult> SettleAsync(
     FacilitatorPaymentRequest request,
     CancellationToken cancellationToken = default)
@@ -153,10 +147,6 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
     return new FacilitatorSettleResult { Success = false, ErrorReason = "empty_settle_response" };
   }
 
-  /// <summary>
-  /// Reads JSON body when present; empty or non-JSON content returns null so callers can map
-  /// HTTP status (fail-closed) without throwing into PaymentGate.
-  /// </summary>
   private static async Task<T?> TryReadJsonAsync<T>(
     HttpResponseMessage response,
     CancellationToken cancellationToken)
@@ -167,7 +157,6 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
       return null;
     }
 
-    // Empty bodies throw from ReadFromJsonAsync; treat as absent payload.
     long? length = response.Content.Headers.ContentLength;
     if (length is 0)
     {
@@ -204,7 +193,6 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
     }
   }
 
-  /// <summary>Releases the underlying HTTP client if this instance owns it.</summary>
   public void Dispose()
   {
     if (OwnsHttp)

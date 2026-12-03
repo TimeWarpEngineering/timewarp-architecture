@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 361: one name labels every Ask entry point, the panel header, the greeting, the
+// one name labels every Ask entry point, the panel header, the greeting, the
 // answer-bar feedback titles, the system prompt and the Multiavatar seed. The aggregate and the
 // contract validator (UpdateAssistantName.Validator, after its NotEmpty required-message rule)
 // both call IsValid, so the two cannot disagree.
@@ -27,16 +27,12 @@ using System.Buffers;
 using System.Globalization;
 using System.Text;
 
-/// <summary>Default, length, and plain-text rules for <see cref="SiteSettings.AssistantName"/>.</summary>
 public static class AssistantNameRules
 {
-  /// <summary>The template default name (Swahili for intelligence, mind or wit).</summary>
   public const string Default = "Akili";
 
-  /// <summary>Maximum length after trimming.</summary>
   public const int MaxLength = 32;
 
-  /// <summary>True when <paramref name="name"/>, trimmed, is 1-32 characters with no control characters or markup.</summary>
   public static bool IsValid(string? name)
   {
     if (name is null)
@@ -48,10 +44,6 @@ public static class AssistantNameRules
     return trimmed.Length is > 0 and <= MaxLength && IsPlainText(trimmed);
   }
 
-  /// <summary>
-  /// True when <paramref name="name"/> is valid UTF-16 with no control, format, line-separator or
-  /// paragraph-separator characters and no angle brackets.
-  /// </summary>
   public static bool IsPlainText(string name)
   {
     ArgumentNullException.ThrowIfNull(name);

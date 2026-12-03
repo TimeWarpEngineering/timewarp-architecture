@@ -20,9 +20,6 @@ namespace TimeWarp.Foundation;
 
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Root <c>tags</c> from the tags operations use.
-/// </summary>
 internal static class OpenApiRootTags
 {
   internal static void Register(OpenApiOptions openApiOptions, IReadOnlyDictionary<string, string>? tagDescriptions)
@@ -40,9 +37,6 @@ internal static class OpenApiRootTags
     );
   }
 
-  /// <summary>
-  /// Registers the document check. Call after every transformer that adds or retags an operation.
-  /// </summary>
   internal static void RegisterDocumentCheck(OpenApiOptions openApiOptions, IReadOnlyDictionary<string, string>? tagDescriptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
@@ -58,7 +52,6 @@ internal static class OpenApiRootTags
     );
   }
 
-  /// <summary>The tag names operations use, in ordinal order.</summary>
   internal static SortedSet<string> OperationTagNames(OpenApiDocument document)
   {
     SortedSet<string> names = new(StringComparer.Ordinal);

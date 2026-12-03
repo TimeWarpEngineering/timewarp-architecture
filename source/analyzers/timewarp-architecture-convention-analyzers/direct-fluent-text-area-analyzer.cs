@@ -6,7 +6,7 @@
 #region Design
 // FluentTextArea's visible box is its shadow part="root", sized by --inline-size (default 18rem)
 // and --min-block-size. Width="100%" and `block` on the host do not reach it, so every page that
-// used the raw control had to remember page CSS. Task 302 fixed /Feedback that way and task 326
+// used the raw control had to remember page CSS. fixed /Feedback that way and
 // found the same narrow box on the admin and permalink pages. TextArea.razor owns that sizing
 // once; this rule turns "remember to use it" into a build failure (standing directive: prefer
 // analyzers over convention-by-memory).
@@ -22,17 +22,23 @@
 // components/forms/TextArea.razor (either separator). The folder survives a template root
 // namespace rename; a same-named TextArea.razor in another folder is still reported. Opt-out: [DirectFluentTextArea("reason")] on the component or a containing type,
 // matched by simple name. An empty or whitespace reason does not opt out.
+// Initialize: Deliberately NOT GeneratedCodeAnalysisFlags.None: razor markup lives in generated
+// trees.
+// ReportLocation: Razor emits OpenComponent under #line hidden, so its own location points into the
+// .g.cs. The component's parameters carry #line mappings to the .razor tag; report on the first one
+// before CloseComponent so the error lands on the markup. Fall back to the invocation.
+// EndsWithSegment: True when path is suffix or ends with separator + suffix, so
+// "xcomponents/forms/…" does not match.
+// HasOptOutAttribute: Match by simple name to avoid a ProjectReference on the Attributes assembly.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using Microsoft.CodeAnalysis.Operations;
 
-/// <summary>Roslyn analyzer for TWA0032: FluentTextArea renders only inside the shared TextArea component.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0032.</summary>
   public const string DiagnosticId = "TWA0032";
 
   private const string BlazorWasmSdkProperty = "build_property.UsingMicrosoftNETSdkBlazorWebAssembly";
@@ -57,13 +63,10 @@ public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
       description: "FluentTextArea's visible box is its shadow part=\"root\", whose --inline-size defaults to 18rem; Width=\"100%\" on the host does not size it. The shared TextArea component sets the shadow sizing custom properties once, so pages and feature components render <TextArea>, never a raw FluentTextArea."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
-  /// <summary>Registers the operation action that reports TWA0032.</summary>
   public override void Initialize(AnalysisContext context)
   {
-    // Deliberately NOT GeneratedCodeAnalysisFlags.None: razor markup lives in generated trees.
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static startContext =>
@@ -109,9 +112,6 @@ public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
     context.ReportDiagnostic(Diagnostic.Create(Rule, ReportLocation(invocation)));
   }
 
-  // Razor emits OpenComponent under #line hidden, so its own location points into the .g.cs.
-  // The component's parameters carry #line mappings to the .razor tag; report on the first one
-  // before CloseComponent so the error lands on the markup. Fall back to the invocation.
   private static Location ReportLocation(IInvocationOperation invocation)
   {
     Location fallback = invocation.Syntax.GetLocation();
@@ -155,7 +155,6 @@ public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
       || EndsWithSegment(Path.GetFileName(normalized), HostGeneratedFileName, '_');
   }
 
-  // True when path is suffix or ends with separator + suffix, so "xcomponents/forms/…" does not match.
   private static bool EndsWithSegment(string path, string suffix, char separator)
   {
     if (!path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
@@ -191,7 +190,6 @@ public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
   {
     foreach (AttributeData attribute in type.GetAttributes())
     {
-      // Match by simple name to avoid a ProjectReference on the Attributes assembly.
       if (attribute.AttributeClass?.Name != DirectFluentTextAreaAttributeName)
         continue;
 

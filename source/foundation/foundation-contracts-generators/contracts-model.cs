@@ -2,19 +2,20 @@
 // Pipeline models for ContractsGenerator: one emitted member group (ContractPart) and one partial
 // contract type with its merged parts (ContractTarget).
 #endregion
+#region Design
+// ContractTarget: Equatable so RegisterSourceOutput skips when parts/identity are unchanged
+// (IReadOnlyList used reference equality and re-emitted on every transform). ImmutableArray.Equals
+// is also by backing-array reference, so this type SequenceEquals the arrays. Containers are outer
+// > inner, excluding the target class.
+#endregion
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
 using System.Collections.Immutable;
 using System.Linq;
 
-/// <summary>One attribute's generated members: its kind, optional base interface, and member text.</summary>
 internal readonly record struct ContractPart(string Kind, string? BaseType, string Body);
 
-// Equatable so RegisterSourceOutput skips when parts/identity are unchanged (IReadOnlyList used
-// reference equality and re-emitted on every transform). ImmutableArray.Equals is also by
-// backing-array reference, so this type SequenceEquals the arrays. Containers are outer -> inner,
-// excluding the target class.
 internal readonly record struct ContractTarget(
   string Namespace,
   ImmutableArray<string> Containers,

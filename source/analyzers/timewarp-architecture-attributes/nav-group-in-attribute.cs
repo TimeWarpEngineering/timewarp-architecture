@@ -11,23 +11,13 @@
 
 namespace TimeWarp.Architecture.Attributes;
 
-/// <summary>
-/// Assigns a navigation group enum member to a fixed <see cref="NavPlacement"/> and optionally
-/// declares its menu heading.
-/// </summary>
 [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
 public sealed class NavGroupInAttribute : Attribute
 {
-  /// <summary>The menu placement where pages in this group render.</summary>
   public NavPlacement Placement { get; }
 
-  /// <summary>
-  /// Display heading for this group. Omit (null) to use the enum member name; set to
-  /// <see cref="string.Empty"/> for a flat group rendered without a category heading.
-  /// </summary>
   public string? Title { get; set; }
 
-  /// <summary>Assigns the enum member to <paramref name="placement"/>.</summary>
   public NavGroupInAttribute(NavPlacement placement)
   {
     Placement = placement;

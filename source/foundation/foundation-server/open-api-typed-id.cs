@@ -29,9 +29,6 @@ namespace TimeWarp.Foundation;
 using System.Collections.Concurrent;
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Publishes <c>[TypedId]</c> types as <c>string</c> with format <c>uuid</c>.
-/// </summary>
 internal static class OpenApiTypedId
 {
   private const string TypedIdAttributeName = "TypedIdAttribute";
@@ -39,19 +36,12 @@ internal static class OpenApiTypedId
 
   private static readonly ConcurrentDictionary<Type, bool> TypedIds = new();
 
-  /// <summary>
-  /// Registers the typed-id schema transformer on the document.
-  /// </summary>
   internal static void Register(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
     openApiOptions.AddSchemaTransformer(TransformSchemaAsync);
   }
 
-  /// <summary>
-  /// True when <paramref name="type"/> is a struct the typed-id generator emitted: it carries
-  /// <c>[TypedId]</c> and a <see cref="Guid"/> <c>Value</c> property.
-  /// </summary>
   internal static bool IsTypedId(Type type)
   {
     ArgumentNullException.ThrowIfNull(type);

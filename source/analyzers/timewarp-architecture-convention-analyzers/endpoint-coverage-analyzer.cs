@@ -9,7 +9,7 @@
 // referenced assemblies named *contracts* that share the server's first name segment
 // (web-server <-> web-contracts) — a server referencing another server's contracts as a
 // CLIENT (web-server uses api-contracts for the SPA) must not vouch for them.
-// TWA0005 (MVC verb mismatch) was retired with BaseEndpoint (task 131 F-002): FastEndpoints
+// TWA0005 (MVC verb mismatch) was retired with BaseEndpoint: FastEndpoints
 // are source-generated from the contract's [ApiRoute] verb, so hand-written verb drift cannot
 // occur. ID TWA0005 is reserved and must not be reused. Contracts using the manual IApiRequest
 // form (no [ApiRoute]) are invisible by design — the attribute is the contract of enforcement.
@@ -17,20 +17,23 @@
 // containing outer operation (F-004). Reports with no location (the defect is an absence);
 // suppress per-contract via the attribute, not pragmas.
 // Discovery via HostedRouteDiscovery (linked shared source shared with generators).
+// VerbMismatchId: Retired with MVC BaseEndpoint. Do not reuse this ID.
+// Analyze: Collect endpoint subclasses declared (or source-generated) in THIS compilation.
+// Analyze: TWA0006 — every routed contract in the PAIRED contracts assemblies must be covered.
+// Pairing = shared first name segment (web-server <-> web-contracts): a server may reference
+// another server's contracts as a client (web-server references api-contracts for the SPA) and must
+// not vouch for those.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using System.Collections.Generic;
 
-/// <summary>Roslyn analyzer for TWA0006: every routed contract in a server project is served or explicitly opted out.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class EndpointCoverageAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Retired with MVC BaseEndpoint (task 131 F-002). Do not reuse this ID.</summary>
   public const string VerbMismatchId = "TWA0005";
 
-  /// <summary>Diagnostic identifier TWA0006.</summary>
   public const string MissingEndpointId = "TWA0006";
 
   private const string Category = "Design";
@@ -48,11 +51,9 @@ public class EndpointCoverageAnalyzer : DiagnosticAnalyzer
       customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(MissingEndpoint);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0006.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -65,7 +66,6 @@ public class EndpointCoverageAnalyzer : DiagnosticAnalyzer
     INamedTypeSymbol? baseFastEndpoint = context.Compilation.GetTypeByMetadataName("TimeWarp.Foundation.Features.BaseFastEndpoint`2");
     if (baseFastEndpoint is null) return;
 
-    // Collect endpoint subclasses declared (or source-generated) in THIS compilation.
     var covered = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
 
     foreach (INamedTypeSymbol type in HostedRouteDiscovery.GetAllTypes(context.Compilation.Assembly.GlobalNamespace))
@@ -84,12 +84,8 @@ public class EndpointCoverageAnalyzer : DiagnosticAnalyzer
       }
     }
 
-    if (covered.Count == 0) return;   // not a server project
+    if (covered.Count == 0) return;
 
-    // TWA0006 — every routed contract in the PAIRED contracts assemblies must be covered.
-    // Pairing = shared first name segment (web-server <-> web-contracts): a server may reference
-    // another server's contracts as a client (web-server references api-contracts for the SPA)
-    // and must not vouch for those.
     IEnumerable<IAssemblySymbol> contractAssemblies = HostedRouteDiscovery.GetPairedContractAssemblies(context.Compilation);
 
     foreach (IAssemblySymbol assembly in contractAssemblies)

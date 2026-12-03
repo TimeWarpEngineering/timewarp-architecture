@@ -11,17 +11,11 @@
 
 namespace TimeWarp.Foundation.Features;
 
-/// <summary>
-/// API request whose HTTP body is the file itself.
-/// </summary>
 public interface IFileUploadRequest : IApiRequest
 {
-  /// <summary>File bytes. The transport reads this stream while sending.</summary>
   Stream Content { get; }
 
-  /// <summary>Original file name, without a directory.</summary>
   string FileName { get; }
 
-  /// <summary>Media type of <see cref="Content"/>, without parameters.</summary>
   string ContentType { get; }
 }

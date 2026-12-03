@@ -2,6 +2,9 @@
 // Emitter for ContractsGenerator: the public marker attributes, each part's member text
 // (route, operation), and the namespace/container wrapper per contract type.
 #endregion
+#region Design
+// RouteBody: The summary is the route-value description OpenAPI copies onto the path parameter.
+#endregion
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
@@ -9,7 +12,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-/// <summary>Renders ContractsGenerator source text.</summary>
 internal static class ContractsEmitter
 {
   private const string Verb = "global::TimeWarp.Foundation.Features.HttpVerb";
@@ -93,7 +95,6 @@ internal static class ContractsEmitter
       sb.Append("    public string GetRoute() => RouteTemplate;\n");
     }
 
-    // The summary is the route-value description OpenAPI copies onto the path parameter.
     foreach ((string type, string name) in parameters)
     {
       sb.Append("    /// <summary>The ").Append(name).Append(" value in the route ")

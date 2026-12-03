@@ -11,6 +11,10 @@
 // The class is internal. Only that registration site names it.
 #endregion
 
+#region Open Questions
+// Q1 (2026-12-03, implementer): StartAsync: automate the generation of these using Reflection
+#endregion
+
 namespace TimeWarp.Architecture.HostedServices;
 
 internal sealed class ProtobufGenerationHostedService : IHostedService
@@ -25,8 +29,6 @@ internal sealed class ProtobufGenerationHostedService : IHostedService
   public async Task StartAsync(CancellationToken cancellationToken)
   {
     Logger.LogInformation($"{nameof(ProtobufGenerationHostedService)} has started.");
-
-    // TODO automate the generation of these using Reflection
 
     var schemaGenerator = new ProtoBuf.Grpc.Reflection.SchemaGenerator
     {

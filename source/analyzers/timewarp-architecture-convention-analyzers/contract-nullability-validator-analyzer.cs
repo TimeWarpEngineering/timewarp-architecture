@@ -9,37 +9,24 @@
 // Reference types only: value-type presence semantics do not produce the same contradiction.
 // Ships in the contract-analyzers assembly (DiagnosticAnalyzers only, no generators) so contract
 // projects can adopt the check without triggering FastEndpoint generation.
+// AnalyzeRuleFor: Must be a RuleFor(...) call with a single argument.
+// AnalyzeRuleFor: Argument must be a simple lambda whose body is `param.Prop` (member access on the
+// parameter).
+// AnalyzeRuleFor: Only act when this RuleFor chain applies a presence rule.
+// AnalyzeRuleFor: Resolve the validated type T from the enclosing AbstractValidator<T>.
+// AnalyzeRuleFor: Resolve the property on T and its declaration.
+// AnalyzeRuleFor: Contradiction A: declared nullable (string?) + presence rule.
+// AnalyzeRuleFor: Contradiction B: non-nullable + `= string.Empty` / `= ""` + presence rule.
+// ChainHasPresenceRule: Walks up the fluent chain from RuleFor(...) collecting the applied
+// validator method names.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>
-/// <para>
-/// Flags contradictions between a property's declared nullability and a FluentValidation
-/// presence rule (<c>NotEmpty()</c> / <c>NotNull()</c>) applied to it.
-/// </para>
-/// <para>
-/// The rule is NOT "properties must be non-nullable" — <c>string?</c> is legitimate for a
-/// genuinely optional field. The defect is the *contradiction*:
-///   TWA0002 (A) — the property is declared nullable (<c>string?</c>) yet a presence rule
-///                  says it must be present. Make it non-nullable, or drop the rule if optional.
-///   TWA0003 (B) — the property is non-nullable but initialized with <c>= string.Empty</c> /
-///                  <c>= ""</c>, a fabricated valid-looking default that hides an unset field
-///                  from the presence rule. Use <c>= null!</c> or <c>required</c>.
-/// </para>
-/// <para>
-/// Detection is direct: <c>RuleFor(x => x.Prop)...NotEmpty()/NotNull()</c> inside an
-/// <c>AbstractValidator&lt;T&gt;</c>, checked against <c>T.Prop</c>. Whole-object rules
-/// (<c>RuleFor(x => x)</c>, e.g. <c>SetValidator</c> composition) and non-trivial lambda bodies
-/// (<c>x => x.Prop.Trim()</c>) are intentionally skipped to avoid false positives.
-/// </para>
-/// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0002 (nullable property with a presence rule).</summary>
   public const string NullableWithPresenceRuleId = "TWA0002";
-  /// <summary>Diagnostic identifier TWA0003 (non-nullable property with empty-default and a presence rule).</summary>
   public const string EmptyDefaultWithPresenceRuleId = "TWA0003";
 
   private const string Category = "Design";
@@ -68,11 +55,9 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
       description: "Initializing a required property with = string.Empty / = \"\" lets an omitted value slip past the presence rule as a valid-looking empty. Use = null! (or required) so an unset value is caught."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(NullableWithPresenceRule, EmptyDefaultWithPresenceRule);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0002 and TWA0003.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -84,14 +69,12 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
   {
     var invocation = (InvocationExpressionSyntax)context.Node;
 
-    // Must be a RuleFor(...) call with a single argument.
     if (!IsNamed(invocation.Expression, "RuleFor"))
       return;
 
     if (invocation.ArgumentList.Arguments.Count != 1)
       return;
 
-    // Argument must be a simple lambda whose body is `param.Prop` (member access on the parameter).
     if (invocation.ArgumentList.Arguments[0].Expression is not SimpleLambdaExpressionSyntax lambda)
       return;
 
@@ -101,11 +84,9 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
     if (parameterRef.Identifier.ValueText != lambda.Parameter.Identifier.ValueText)
       return;
 
-    // Only act when this RuleFor chain applies a presence rule.
     if (!ChainHasPresenceRule(invocation))
       return;
 
-    // Resolve the validated type T from the enclosing AbstractValidator<T>.
     if (invocation.FirstAncestorOrSelf<TypeDeclarationSyntax>() is not { } typeDeclaration)
       return;
 
@@ -116,7 +97,6 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
     if (validatedType is null)
       return;
 
-    // Resolve the property on T and its declaration.
     string propertyName = memberAccess.Name.Identifier.ValueText;
     IPropertySymbol? property = validatedType.GetMembers(propertyName).OfType<IPropertySymbol>().FirstOrDefault();
     if (property?.Type.IsReferenceType != true)
@@ -127,14 +107,12 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
 
     Location location = propertyDeclaration.Identifier.GetLocation();
 
-    // Contradiction A: declared nullable (string?) + presence rule.
     if (propertyDeclaration.Type is NullableTypeSyntax)
     {
       context.ReportDiagnostic(Diagnostic.Create(NullableWithPresenceRule, location, propertyName));
       return;
     }
 
-    // Contradiction B: non-nullable + `= string.Empty` / `= ""` + presence rule.
     if (IsEmptyStringInitializer(propertyDeclaration.Initializer?.Value))
     {
       context.ReportDiagnostic(Diagnostic.Create(EmptyDefaultWithPresenceRule, location, propertyName));
@@ -149,7 +127,6 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
       _ => false
     };
 
-  // Walks up the fluent chain from RuleFor(...) collecting the applied validator method names.
   private static bool ChainHasPresenceRule(InvocationExpressionSyntax ruleForInvocation)
   {
     SyntaxNode node = ruleForInvocation;
@@ -180,10 +157,8 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
   private static bool IsEmptyStringInitializer(ExpressionSyntax? value) =>
     value switch
     {
-      // = "" (empty string literal)
       LiteralExpressionSyntax literal =>
         literal.IsKind(SyntaxKind.StringLiteralExpression) && literal.Token.ValueText.Length == 0,
-      // = string.Empty / = String.Empty
       MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Empty", Expression: var receiver } =>
         receiver is PredefinedTypeSyntax { Keyword.RawKind: (int)SyntaxKind.StringKeyword }
           or IdentifierNameSyntax { Identifier.ValueText: "String" or "string" },

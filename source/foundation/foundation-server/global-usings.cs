@@ -14,7 +14,6 @@ global using Microsoft.Extensions.DependencyInjection;
 global using OneOf;
 global using Scalar.AspNetCore;
 global using System.Reflection;
-// Solution usings
 global using TimeWarp.Foundation.Enumerations;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Mediator;

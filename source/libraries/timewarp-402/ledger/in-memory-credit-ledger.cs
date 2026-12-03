@@ -7,6 +7,7 @@
 // process (acceptable for demos; a durable store would key receipts by (principal, receiptId)).
 // Debit operationId is optional bookkeeping only in-memory — not required for correctness here.
 // Snapshot semantics: returned balances are value copies (decimal); no shared mutable balance object.
+// GetBalanceAsync: Returns the principal's current balance, or zero when never credited.
 #endregion
 
 namespace TimeWarp.X402;
@@ -14,16 +15,12 @@ namespace TimeWarp.X402;
 using System.Collections.Concurrent;
 using TimeWarp.Identity;
 
-/// <summary>In-memory <see cref="ICreditLedger"/> implementation.</summary>
 public sealed class InMemoryCreditLedger : ICreditLedger
 {
   private readonly ConcurrentDictionary<PrincipalId, decimal> Balances = new();
   private readonly ConcurrentDictionary<string, byte> AppliedReceipts = new(StringComparer.Ordinal);
   private readonly ConcurrentDictionary<PrincipalId, object> Locks = new();
 
-  /// <summary>
-  /// Credits <paramref name="amount"/> when <paramref name="receiptId"/> is new; replays return the current balance.
-  /// </summary>
   public Task<decimal> CreditAsync(
     PrincipalId principalId,
     decimal amount,
@@ -55,9 +52,6 @@ public sealed class InMemoryCreditLedger : ICreditLedger
     }
   }
 
-  /// <summary>
-  /// Debits <paramref name="amount"/> when balance is sufficient; otherwise throws <see cref="InsufficientCreditException"/>.
-  /// </summary>
   public Task<decimal> DebitAsync(
     PrincipalId principalId,
     decimal amount,
@@ -86,12 +80,11 @@ public sealed class InMemoryCreditLedger : ICreditLedger
 
       decimal next = current - amount;
       Balances[principalId] = next;
-      _ = operationId; // reserved for durable audit later
+      _ = operationId;
       return Task.FromResult(next);
     }
   }
 
-  /// <summary>Returns the principal's current balance, or zero when never credited.</summary>
   public Task<decimal> GetBalanceAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default)

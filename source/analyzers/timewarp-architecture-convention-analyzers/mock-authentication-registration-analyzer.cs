@@ -1,7 +1,7 @@
 #region Purpose
 // TWA0021: MockAuthenticationStateProvider / MockAccessTokenProvider DI registrations must live
 // only in MockAuthenticationRegistration so the fail-closed environment+config gate cannot be
-// bypassed (task 145-009).
+// bypassed.
 #endregion
 
 #region Design
@@ -9,12 +9,19 @@
 // at a Program call site would skip MockAuthenticationDefaults and activate mock auth without the
 // Development/Testing gate. Restrict references to the mock types, in any DI-registration shape, to
 // the containing type named MockAuthenticationRegistration:
-//   (a) generic type-argument form — AddScoped<TMock>() / AddScoped<IFace, TMock>()
+// (a) generic type-argument form — AddScoped<TMock> / AddScoped<IFace, TMock>
 //   (b) non-generic typeof(...) form — AddScoped(typeof(IFace), typeof(TMock))
-//   (c) factory-delegate form — AddScoped<IFace>(_ => new TMock()) (object-creation anywhere in the
-//       lambda body, including target-typed `new()`)
-// Round-2 review (145-009) empirically proved (a)-only checking evaded via (b) and (c); both were
+// (c) factory-delegate form — AddScoped<IFace>(_ => new TMock) (object-creation anywhere in the
+// lambda body, including target-typed `new`)
+// Round-2 review empirically proved (a)-only checking evaded via (b) and (c); both were
 // zero-diagnostic bypasses that still activated mock auth outside the gated registration site.
+// AnalyzeInvocation: Product composition only — in-proc test harnesses (WebTestServerApplication)
+// legitimately DI-replace MockAccessTokenProvider.
+// AnalyzeInvocation: (a) generic type-argument form: AddScoped<TMock> / AddScoped<IFace, TMock>
+// AnalyzeInvocation: (b) non-generic typeof(...) form: AddScoped(typeof(IFace), typeof(TMock))
+// AnalyzeInvocation: (c) factory-delegate form: AddScoped<IFace>(_ => new TMock) — inspect every
+// object creation anywhere in the lambda body, not just its immediate return expression, so a
+// helper-local or multi-statement body cannot hide the mock type from this check.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -26,11 +33,9 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using System.Collections.Immutable;
 using System.IO;
 
-/// <summary>Roslyn analyzer for TWA0021: mock SPA auth providers must register only through MockAuthenticationRegistration.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MockAuthenticationRegistrationAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0021.</summary>
   public const string DiagnosticId = "TWA0021";
 
   private static readonly DiagnosticDescriptor Rule =
@@ -67,11 +72,9 @@ public sealed class MockAuthenticationRegistrationAnalyzer : DiagnosticAnalyzer
       "Replace"
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(Rule);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0021.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -81,8 +84,6 @@ public sealed class MockAuthenticationRegistrationAnalyzer : DiagnosticAnalyzer
 
   private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
   {
-    // Product composition only — in-proc test harnesses (WebTestServerApplication) legitimately
-    // DI-replace MockAccessTokenProvider (task 145-009 requirement 3).
     string path = context.Node.SyntaxTree.FilePath ?? string.Empty;
     if (path.Contains($"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
       || path.Contains("/tests/", StringComparison.OrdinalIgnoreCase)
@@ -103,7 +104,6 @@ public sealed class MockAuthenticationRegistrationAnalyzer : DiagnosticAnalyzer
       return;
     }
 
-    // (a) generic type-argument form: AddScoped<TMock>() / AddScoped<IFace, TMock>()
     foreach (TypeSyntax typeSyntax in CollectTypeArguments(invocation))
     {
       ITypeSymbol? type = context.SemanticModel.GetTypeInfo(typeSyntax, context.CancellationToken).Type;
@@ -112,16 +112,12 @@ public sealed class MockAuthenticationRegistrationAnalyzer : DiagnosticAnalyzer
 
     foreach (ArgumentSyntax argument in invocation.ArgumentList.Arguments)
     {
-      // (b) non-generic typeof(...) form: AddScoped(typeof(IFace), typeof(TMock))
       if (argument.Expression is TypeOfExpressionSyntax typeOfExpression)
       {
         ITypeSymbol? type = context.SemanticModel.GetTypeInfo(typeOfExpression.Type, context.CancellationToken).Type;
         ReportIfMockType(context, typeOfExpression.Type.GetLocation(), type, (typeOfExpression.Type as IdentifierNameSyntax)?.Identifier.ValueText);
       }
 
-      // (c) factory-delegate form: AddScoped<IFace>(_ => new TMock()) — inspect every object
-      // creation anywhere in the lambda body, not just its immediate return expression, so a
-      // helper-local or multi-statement body cannot hide the mock type from this check.
       if (argument.Expression is AnonymousFunctionExpressionSyntax lambda)
       {
         foreach (BaseObjectCreationExpressionSyntax creation in lambda.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())

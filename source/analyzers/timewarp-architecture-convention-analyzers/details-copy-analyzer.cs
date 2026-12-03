@@ -7,7 +7,7 @@
 // I*Details, mutability, the partial chain, From, Clone, and the parameterless constructor are
 // DetailsCopyClassification, shared with the generator and ContractAgreementAnalyzer. Identity
 // Clone is only an error on a Response whose details interface has a non-init setter. An explicit
-// ICloneable.Clone is that Clone. Immutable Clone() => this stays legal. TWA0048 names each
+// ICloneable.Clone is that Clone. Immutable Clone => this stays legal. TWA0048 names each
 // non-partial type in the nesting chain. TWA0049 is the parameterless-constructor gap, and only
 // after the chain is already partial. Generated Clone is not re-analyzed
 // (GeneratedCodeAnalysisFlags.None); a real MemberwiseClone body does not return this, so it
@@ -16,17 +16,13 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Roslyn analyzer for TWA0047–TWA0049: generated details copies have a real clone and a partial home.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0047 (identity clone of a mutable details response).</summary>
   public const string IdentityCloneId = "TWA0047";
 
-  /// <summary>Diagnostic identifier TWA0048 (type is not partial).</summary>
   public const string PartialId = "TWA0048";
 
-  /// <summary>Diagnostic identifier TWA0049 (command has no parameterless constructor).</summary>
   public const string ConstructorId = "TWA0049";
 
   private const string Category = "Design";
@@ -58,11 +54,9 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
     isEnabledByDefault: true,
     description: "From constructs the command with new() before copying interface members. A command that only has parameterized constructors is left unchanged.");
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
     ImmutableArray.Create(IdentityCloneRule, PartialRule, ConstructorRule);
 
-  /// <summary>Registers the named-type action that reports TWA0047–TWA0049.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);

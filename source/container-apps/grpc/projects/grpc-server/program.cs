@@ -21,11 +21,6 @@ internal sealed partial class Program
 
     webApplicationBuilder.AddServiceDefaults();
 
-    // Additional configuration is required to successfully run gRPC on macOS.
-    // For instructions on how to configure Kestrel and gRPC clients on macOS,
-    // visit https://go.microsoft.com/fwlink/?linkid=2099682
-
-    // Add services to the container.
     ConfigureServices(webApplicationBuilder.Services);
 
     WebApplication webApplication = webApplicationBuilder.Build();
@@ -37,8 +32,6 @@ internal sealed partial class Program
 
     static void ConfigureServices(IServiceCollection serviceCollection)
     {
-      //serviceCollection.AddGrpc();
-      //serviceCollection.AddGrpcReflection();
       serviceCollection.AddCodeFirstGrpc();
       serviceCollection.AddCodeFirstGrpcReflection();
 
@@ -51,7 +44,6 @@ internal sealed partial class Program
         "Grpc-Accept-Encoding"
       );
 
-      //serviceCollection.AddHostedService<ProtobufGenerationHostedService>();
     }
 
     static void ConfigurePipeline(WebApplication webApplication)
@@ -60,9 +52,7 @@ internal sealed partial class Program
       webApplication.UseGrpcWeb(new GrpcWebOptions() { DefaultEnabled = true });
       webApplication.UseCors(CorsPolicy.Any.Name);
 
-      //webApplication.MapGrpcService<GreeterService>().RequireCors("AllowAll").EnableGrpcWeb();
       webApplication.MapGrpcService<SuperheroService>().RequireCors(CorsPolicy.Any.Name);
-      //webApplication.MapGrpcReflectionService();
       webApplication.MapCodeFirstGrpcReflectionService();
       webApplication.MapGet("/", () => "Communication with gRPC endpoints must be made through a gRPC client. To learn how to create a client, visit: https://go.microsoft.com/fwlink/?linkid=2086909");
     }

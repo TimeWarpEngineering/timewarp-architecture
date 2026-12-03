@@ -2,12 +2,14 @@
 // Collector for FastEndpointSourceGenerator: finds [ApiEndpoint] contracts in allow-listed marked
 // referenced assemblies, checks the allow-list, and reads contract XML documentation files.
 #endregion
+#region Design
+// DiscoverCandidates: ClientOnly on outer or nested → not hosted (TWA0020 warns separately).
+#endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using TimeWarp.Architecture.Analyzers.Models;
 
-/// <summary>Builds equatable EndpointEmitModel values and allow-list findings from the compilation.</summary>
 internal static class FastEndpointCollector
 {
   internal static ImmutableArray<string> FindMissingContractAssemblies(
@@ -80,7 +82,6 @@ internal static class FastEndpointCollector
           INamedTypeSymbol? requestClass = type.GetTypeMembers()
             .FirstOrDefault(static m => m.Name is "Query" or "Command");
 
-          // ClientOnly on outer or nested → not hosted (TWA0020 warns separately).
           if (HostedRouteDiscovery.HasClientOnlyOnOperationOrRequest(type, requestClass))
           {
             continue;

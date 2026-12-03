@@ -12,19 +12,9 @@
 
 namespace TimeWarp.Foundation.Configuration;
 
-/// <summary>
-/// Shared OpenTelemetry identity for Microsoft.Extensions.AI chat spans and token metrics.
-/// </summary>
 public static class GenAiTelemetry
 {
-  /// <summary>
-  /// ActivitySource name passed to <c>UseOpenTelemetry</c> and registered by Aspire ServiceDefaults.
-  /// </summary>
   public const string SourceName = "TimeWarp.Architecture.GenAI";
 
-  /// <summary>
-  /// Meter name for the same pipeline. Microsoft.Extensions.AI 11.0.1 uses <see cref="SourceName"/>
-  /// for the meter when that string is the <c>sourceName</c> argument.
-  /// </summary>
   public const string MeterName = SourceName;
 }

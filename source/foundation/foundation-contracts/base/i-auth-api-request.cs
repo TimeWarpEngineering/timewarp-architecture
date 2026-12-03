@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 458-008: the interface carries no members. It used to carry a required Guid UserId that
+// the interface carries no members. It used to carry a required Guid UserId that
 // published as a required query or body field on every auth contract, while no hosted handler read
 // it: the server takes the caller from the session or bearer principal (ICurrentPrincipalAccessor)
 // and [EndpointAuthorize] secures the route. A generated client had to invent a Guid to call these
@@ -17,8 +17,4 @@
 
 namespace TimeWarp.Foundation.Features;
 
-/// <summary>
-/// API request whose endpoint serves an authenticated caller. The server reads the caller from the
-/// session or bearer principal; the request does not carry it.
-/// </summary>
 public interface IAuthApiRequest : IApiRequest;

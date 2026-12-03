@@ -1,7 +1,7 @@
 #region Purpose
 // Generates the WebServerApiRoutePrefixes list the YARP ingress loops over, from the [ApiRoute]
 // templates on hosted web-contracts operations — so the ingress route carve-outs cannot drift from
-// the contracts (task 107; the drift class that shipped /api/identity and /api/Roles unreachable).
+// the contracts.
 #endregion
 
 #region Design
@@ -11,7 +11,7 @@
 // web-contracts, a separate project from the AppHost/yarp that host the ingress. Discovery uses
 // HostedRouteDiscovery.TryGetHostedOperation (linked shared source, F-004) — outer [ApiEndpoint] +
 // nested Query/Command [ApiRoute] matched by FQN TimeWarp.Foundation.Features.ApiRouteAttribute via
-// HostedRouteDiscovery.IsApiRouteAttribute (task 053-004); ClientOnly stays simple-name. ClientOnly
+// HostedRouteDiscovery.IsApiRouteAttribute; ClientOnly stays simple-name. ClientOnly
 // on outer OR nested is excluded (those never reach the server, so they must not gain an ingress
 // route).
 // IngressWebContractAssemblies (semicolon/comma list) names the assemblies whose routes belong to
@@ -19,7 +19,7 @@
 // FastEndpoint allow-list being required on servers; ingress hosts always name web-contracts).
 // Discovery walks only [assembly: ApiEndpointsEmbedded] refs (shared HostedRouteDiscovery filter).
 //
-// GLOBAL NAMESPACE (deliberate, task 115 lesson): the dotnet-new sourceName rewrite renames the
+// GLOBAL NAMESPACE: the dotnet-new sourceName rewrite renames the
 // template's root namespace per generated app but CANNOT reach generator output — a hardcoded
 // namespace here would compile in this repo and break in every generated app whose consumer sits in
 // a renamed namespace. A global-namespace type is reachable from any namespace, so the emitted class
@@ -35,7 +35,7 @@
 // Web.Server catch-all already serves everything non-api. Dedupe OrdinalIgnoreCase, sort Ordinal so
 // the emitted list (and therefore the ingress config) is deterministic.
 //
-// Byte-stable emit (task 308): the file does not depend on discovery order, the machine, or the
+// Byte-stable emit: the file does not depend on discovery order, the machine, or the
 // clock. Marked assemblies are walked by assembly name, ordinal. Routes inside that walk are sorted
 // by template, then assembly name, before diagnostics are reported. Case-only prefix spellings
 // collapse to the ordinal-least spelling (`api/Roles` wins over `api/roles`), then the distinct
@@ -59,11 +59,28 @@
 //             signal. Reported per missing name.
 // Location.None: the offending symbol lives in a referenced assembly with no syntax location here.
 // Catches all exceptions (CA1031): a throwing generator would break the whole compilation.
+// Execute: TWA0019: a configured contracts-assembly name that matches no *marked* reference is a
+// silent-empty trap — every ingress carve-out would vanish with no signal (typo, AssemblyName
+// override, template rename, or missing [assembly: ApiEndpointsEmbedded]). Align with discovery
+// (GetMarkedReferencedAssemblies) and FastEndpoint TWE008. Report per missing name; generation
+// still emits an (empty) All.
+// Execute: Hosted web routes (source assemblies) and the collision set (other contracts
+// assemblies).
+// Execute: Collapse the web routes to top-level api/<segment> prefixes; TWA0018 on the
+// non-derivable ones. Case-only duplicates keep the ordinal-least spelling, not whichever route was
+// discovered first.
+// Execute: Non-api (or empty) routes fall to the Web.Server catch-all; not an ingress carve-out.
+// Execute: CA1031: a source generator must not throw into the compilation.
+// ReportCollisions: (a) a web prefix P shadows a foreign hosted route T when T == P or T is under P
+// (P + "/").
+// ReportCollisions: (b) a web route whose first segment equals a reserved prefix (grpc) would be
+// captured by the ingress ahead of the reserved server's own route.
+// EnumerateHostedRoutes: Shared discovery: [ApiEndpoint] + nested Query/Command + [ApiRoute] +
+// !ClientOnly.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Source generator that emits WebServerApiRoutePrefixes from hosted web-contracts [ApiRoute] templates.</summary>
 [Generator]
 public class IngressRoutePrefixGenerator : IIncrementalGenerator
 {
@@ -101,7 +118,6 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
     isEnabledByDefault: true
   );
 
-  /// <summary>Registers incremental generator steps for ingress route-prefix emission.</summary>
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     IncrementalValueProvider<GenerationOptions> options = context.AnalyzerConfigOptionsProvider.Select(
@@ -122,11 +138,6 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
 
     try
     {
-      // TWA0019: a configured contracts-assembly name that matches no *marked* reference is a
-      // silent-empty trap — every ingress carve-out would vanish with no signal (typo, AssemblyName
-      // override, template rename, or missing [assembly: ApiEndpointsEmbedded]). Align with
-      // discovery (GetMarkedReferencedAssemblies) and FastEndpoint TWE008. Report per missing name;
-      // generation still emits an (empty) All.
       if (options.SourceAssemblies.Count > 0)
       {
         var markedNames = HostedRouteDiscovery.GetMarkedReferencedAssemblies(compilation)
@@ -142,7 +153,6 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
         }
       }
 
-      // Hosted web routes (source assemblies) and the collision set (other contracts assemblies).
       List<HostedRoute> webRoutes = [];
       List<HostedRoute> foreignRoutes = [];
 
@@ -165,8 +175,6 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
         }
       }
 
-      // Collapse the web routes to top-level api/<segment> prefixes; TWA0018 on the non-derivable ones.
-      // Case-only duplicates keep the ordinal-least spelling, not whichever route was discovered first.
       Dictionary<string, string> canonicalPrefixes = new(StringComparer.OrdinalIgnoreCase);
 
       foreach (HostedRoute route in webRoutes
@@ -177,7 +185,6 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
 
         if (segments.Length == 0 || !segments[0].Equals(ApiSegment, StringComparison.OrdinalIgnoreCase))
         {
-          // Non-api (or empty) routes fall to the Web.Server catch-all; not an ingress carve-out.
           continue;
         }
 
@@ -212,7 +219,7 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
         "WebServerApiRoutePrefixes.g.cs",
         SourceText.From(BuildSource(prefixes), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)));
     }
-    catch (Exception ex) // CA1031: a source generator must not throw into the compilation.
+    catch (Exception ex)
     {
       spc.ReportDiagnostic(Diagnostic.Create(
         DiagnosticDescriptors.SourceGeneratorLog,
@@ -230,7 +237,6 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
     ImmutableArray<string> reservedPrefixes
   )
   {
-    // (a) a web prefix P shadows a foreign hosted route T when T == P or T is under P (P + "/").
     foreach (string prefix in prefixes)
     {
       string prefixSlash = prefix + "/";
@@ -247,8 +253,6 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
       }
     }
 
-    // (b) a web route whose first segment equals a reserved prefix (grpc) would be captured by the
-    // ingress ahead of the reserved server's own route.
     if (reservedPrefixes.Length > 0)
     {
       foreach (HostedRoute route in webRoutes
@@ -278,7 +282,6 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
     {
       foreach (INamedTypeSymbol type in ns.GetTypeMembers())
       {
-        // Shared discovery: [ApiEndpoint] + nested Query/Command + [ApiRoute] + !ClientOnly.
         if (!HostedRouteDiscovery.TryGetHostedOperation(type, out HostedOperationInfo hosted))
         {
           continue;

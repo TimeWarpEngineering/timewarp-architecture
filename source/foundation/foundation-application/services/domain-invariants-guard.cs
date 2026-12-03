@@ -12,11 +12,11 @@
 // at each level's own nested types for the first non-abstract one assignable to
 // IValidator<TAggregate>. Walking the chain (not just the runtime type) exists for ONE
 // sanctioned shape and tolerates a second, unsanctioned one as a courtesy:
-//   - Sanctioned: an EF dynamic proxy (UseLazyLoadingProxies/change-tracking proxies subclass
-//     non-sealed entities, so GetType() returns the proxy type, whose own GetNestedTypes() is
+// Sanctioned: an EF dynamic proxy (UseLazyLoadingProxies/change-tracking proxies subclass
+// non-sealed entities, so GetType returns the proxy type, whose own GetNestedTypes is
 //     empty). The analyzer never sees proxy types — they are generated at runtime — so this is the
 //     only shape the walk exists FOR.
-//   - Tolerated, not authored: a validator declared on an abstract aggregate base rather than on
+// Tolerated, not authored: a validator declared on an abstract aggregate base rather than on
 //     every concrete leaf also resolves here (FluentValidation's IValidator<in T> is
 //     contravariant, so a validator implementing IValidator<Base> IS assignable to
 //     IValidator<Derived>) — but TWA0011 deliberately still requires every concrete leaf to
@@ -24,9 +24,9 @@
 //     hand-authored base-declared-only validator does not build warning-free. The guard resolving it
 //     anyway is a side effect of the proxy-support walk, not a second authoring shape this pattern
 //     endorses — do not rely on it in new code; TWA0011 is the actual authored contract.
-// Generic aggregate roots remain out of scope: reflection's GetNestedTypes() on a closed
+// Generic aggregate roots remain out of scope: reflection's GetNestedTypes on a closed
 // constructed generic type returns open nested-type definitions, so discovery does not work for
-// `Aggregate<T> : IAggregateRoot` today; no aggregate in this template is generic.
+// `Aggregate<T>: IAggregateRoot` today; no aggregate in this template is generic.
 // Selection when a level has more than one qualifying candidate (should be rare — TWA0011/TWA0012
 // flag every non-private duplicate at build time, so this is a best-effort pick, not ambiguity
 // detection): prefer a private candidate (the convention-compliant shape); otherwise take the first
@@ -53,16 +53,10 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using TimeWarp.Foundation.Application.Exceptions;
 
-/// <summary>
-/// Fail-closed runtime guard that validates changed aggregates against their nested <c>Invariants</c> validators.
-/// </summary>
 public static class DomainInvariantsGuard
 {
   private static readonly ConcurrentDictionary<Type, IValidator?> ValidatorCache = new();
 
-  /// <summary>
-  /// Validates each aggregate; throws when any lacks a nested validator or fails its invariants.
-  /// </summary>
   public static void EnsureValid(IEnumerable<object> aggregates)
   {
     ArgumentNullException.ThrowIfNull(aggregates);
@@ -73,9 +67,6 @@ public static class DomainInvariantsGuard
     }
   }
 
-  /// <summary>
-  /// Validates one aggregate against its nested <c>Invariants</c> validator.
-  /// </summary>
   public static void EnsureValid(object aggregate)
   {
     ArgumentNullException.ThrowIfNull(aggregate);

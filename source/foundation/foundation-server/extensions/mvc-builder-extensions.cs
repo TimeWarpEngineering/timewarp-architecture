@@ -8,20 +8,14 @@
 // AssemblyParts (duplicate routes), so this checks first — the Try* naming mirrors TryAdd* in DI.
 // Lives in Microsoft.Extensions.DependencyInjection so it surfaces next to the framework's own
 // IMvcBuilder extensions without an extra using.
+// TryAddApplicationPart: Adds as an application part only when it is not already registered.
 #endregion
 
-// https://github.com/aspnet/Mvc/issues/6749
 namespace Microsoft.Extensions.DependencyInjection;
 
-/// <summary>
-/// Idempotent MVC application-part helpers for composable server modules.
-/// </summary>
 public static class MvcBuilderExtensions
 {
 
-  /// <summary>
-  /// Adds <paramref name="assembly"/> as an application part only when it is not already registered.
-  /// </summary>
   public static IMvcBuilder TryAddApplicationPart(this IMvcBuilder mvcBuilder, Assembly assembly)
   {
     mvcBuilder.ConfigureApplicationPartManager

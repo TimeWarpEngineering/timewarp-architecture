@@ -14,13 +14,13 @@
 //      PropertyEntry (EntityVersion.Next). This is the mechanism that makes the store-owned
 //      concurrency token move; a private setter alone is never written by anything on its own.
 // Child → root resolution closes the gap where mutating only a child/owned entity left the root
-// Unchanged (so invariants + Version were skipped). Prefer FindOwnership() / non-ownership FKs:
+// Unchanged (so invariants + Version were skipped). Prefer FindOwnership / non-ownership FKs:
 // resolve the principal via DependentToPrincipal.TargetEntry when present; when the host maps
-// OwnsMany/OwnsOne with WithOwner() and no CLR back-reference (DependentToPrincipal is null — the
+// OwnsMany/OwnsOne with WithOwner and no CLR back-reference (DependentToPrincipal is null — the
 // common template shape), match the FK values to a tracked entry of the principal entity type.
 // Last resort: reference navigations targeting an IAggregateRoot. When the root is still Unchanged
 // after a child change, mark it Modified so the concurrency token participates in the UPDATE.
-// Concurrency-check wiring is now a one-party contract (task 121, 113 review M2 follow-on):
+// Concurrency-check wiring is now a one-party contract:
 // ConfigureConventions is sealed here and always registers AggregateVersionConvention
 // (same namespace, TimeWarp.Foundation.Persistence) before deferring to the new virtual
 // OnConfigureConventions hook. That convention is an IModelFinalizingConvention — it runs after
@@ -41,6 +41,20 @@
 // configures properties that already exist (skipping Version-less types there is harmless); the
 // save path is the enforcement point, so silently skipping the increment would let a misdeclared
 // root persist without ever moving its concurrency token.
+// OnConfigureConventions: Hosts override this instead of (sealed here) to register their own
+// conventions — e.g. PostgresDbContext's ConfigureTypedIdConventions. The aggregate Version
+// concurrency convention is always registered first and cannot be skipped.
+// ChangedAggregateRootEntries: Materialize before any State writes — setting a root to Modified
+// mutates the change-tracker map and would invalidate a live Entries enumerator.
+// ChangedAggregateRootEntries: Deleted roots: skip — invariants / Version describe live state only.
+// ChangedAggregateRootEntries: Child-only mutation leaves the root Unchanged; mark Modified so
+// Version + concurrency run.
+// TryResolveOwnerEntry: Preferred path: EF ownership metadata (OwnsOne / OwnsMany).
+// TryResolveOwnerEntry: Non-owned children: walk FK principal end when present.
+// TryResolveOwnerEntry: Last resort: a reference navigation already pointing at a tracked
+// IAggregateRoot.
+// ResolvePrincipalEntry: OwnsMany/OwnsOne mapped with WithOwner and no CLR back-reference leave
+// DependentToPrincipal null. Match principal key values among tracked entries.
 #endregion
 
 namespace TimeWarp.Foundation.Persistence;
@@ -51,21 +65,12 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using TimeWarp.Foundation.Application.Services;
 using TimeWarp.Foundation.Entities;
 
-/// <summary>
-/// EF Core base that validates aggregate invariants and increments <see cref="Entity{TId}.Version"/> on save.
-/// </summary>
 public abstract class AggregateDbContext : DbContext
 {
   internal const string VersionPropertyName = nameof(Entity<>.Version);
 
-  /// <summary>
-  /// Creates the context with the given EF Core options.
-  /// </summary>
   protected AggregateDbContext(DbContextOptions options) : base(options) { }
 
-  /// <summary>
-  /// Validates changed aggregates, increments modified versions, then persists.
-  /// </summary>
   public override int SaveChanges(bool acceptAllChangesOnSuccess)
   {
     List<EntityEntry> aggregateRootEntries = ChangedAggregateRootEntries();
@@ -74,9 +79,6 @@ public abstract class AggregateDbContext : DbContext
     return base.SaveChanges(acceptAllChangesOnSuccess);
   }
 
-  /// <summary>
-  /// Validates changed aggregates, increments modified versions, then persists asynchronously.
-  /// </summary>
   public override Task<int> SaveChangesAsync
   (
     bool acceptAllChangesOnSuccess,
@@ -89,28 +91,18 @@ public abstract class AggregateDbContext : DbContext
     return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
   }
 
-  /// <summary>
-  /// Registers the aggregate Version concurrency convention, then defers to <see cref="OnConfigureConventions"/>.
-  /// </summary>
   protected sealed override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
   {
     configurationBuilder.Conventions.Add(_ => new AggregateVersionConvention());
     OnConfigureConventions(configurationBuilder);
   }
 
-  /// <summary>
-  /// Hosts override this instead of <see cref="ConfigureConventions"/> (sealed here) to register
-  /// their own conventions — e.g. PostgresDbContext's ConfigureTypedIdConventions. The aggregate
-  /// Version concurrency convention is always registered first and cannot be skipped.
-  /// </summary>
   protected virtual void OnConfigureConventions(ModelConfigurationBuilder configurationBuilder)
   {
   }
 
   private List<EntityEntry> ChangedAggregateRootEntries()
   {
-    // Materialize before any State writes — setting a root to Modified mutates the change-tracker
-    // map and would invalidate a live Entries() enumerator.
     var trackedEntries = ChangeTracker.Entries().ToList();
     Dictionary<object, EntityEntry> roots = new(ReferenceEqualityComparer.Instance);
 
@@ -127,13 +119,11 @@ public abstract class AggregateDbContext : DbContext
         continue;
       }
 
-      // Deleted roots: skip — invariants / Version describe live state only.
       if (rootEntry.State == EntityState.Deleted)
       {
         continue;
       }
 
-      // Child-only mutation leaves the root Unchanged; mark Modified so Version + concurrency run.
       if (rootEntry.State == EntityState.Unchanged)
       {
         rootEntry.State = EntityState.Modified;
@@ -177,7 +167,6 @@ public abstract class AggregateDbContext : DbContext
 
   private static EntityEntry? TryResolveOwnerEntry(EntityEntry entry)
   {
-    // Preferred path: EF ownership metadata (OwnsOne / OwnsMany).
     IForeignKey? ownership = entry.Metadata.FindOwnership();
     if (ownership is not null)
     {
@@ -188,7 +177,6 @@ public abstract class AggregateDbContext : DbContext
       }
     }
 
-    // Non-owned children: walk FK principal end when present.
     foreach (IForeignKey foreignKey in entry.Metadata.GetForeignKeys())
     {
       if (foreignKey.IsOwnership)
@@ -203,7 +191,6 @@ public abstract class AggregateDbContext : DbContext
       }
     }
 
-    // Last resort: a reference navigation already pointing at a tracked IAggregateRoot.
     foreach (INavigation navigation in entry.Metadata.GetNavigations())
     {
       if (navigation.IsCollection || !navigation.IsOnDependent)
@@ -233,8 +220,6 @@ public abstract class AggregateDbContext : DbContext
       }
     }
 
-    // OwnsMany/OwnsOne mapped with WithOwner() and no CLR back-reference leave
-    // DependentToPrincipal null. Match principal key values among tracked entries.
     IReadOnlyList<IProperty> foreignKeyProperties = foreignKey.Properties;
     IReadOnlyList<IProperty> principalKeyProperties = foreignKey.PrincipalKey.Properties;
     if (foreignKeyProperties.Count != principalKeyProperties.Count || foreignKeyProperties.Count == 0)
