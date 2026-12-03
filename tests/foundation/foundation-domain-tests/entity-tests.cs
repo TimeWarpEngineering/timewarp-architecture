@@ -16,7 +16,7 @@ internal sealed class Gadget : Entity<Guid>
   public Gadget(Guid id) : base(id) { }
 }
 
-public class Equality
+internal class Equality
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Equality>();
@@ -84,7 +84,7 @@ public class Equality
   private static Widget? Null() => null;
 }
 
-public class VersionTests
+internal class VersionTests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<VersionTests>();
@@ -125,7 +125,7 @@ public class VersionTests
   }
 }
 
-public class IdTests
+internal class IdTests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IdTests>();

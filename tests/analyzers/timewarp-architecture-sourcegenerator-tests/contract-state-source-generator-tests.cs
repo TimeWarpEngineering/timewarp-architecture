@@ -18,7 +18,7 @@ using System;
 using System.IO;
 using System.Linq;
 
-public class ContractStateSourceGenerator_Tests
+internal class ContractStateSourceGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ContractStateSourceGenerator_Tests>();

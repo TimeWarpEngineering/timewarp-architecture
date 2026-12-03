@@ -17,7 +17,7 @@ using TimeWarp.Architecture.Features.Settings;
 using TimeWarp.Identity;
 
 [TestTag("Unit")]
-public class AuthenticationPage_Should_
+internal class AuthenticationPage_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AuthenticationPage_Should_>();

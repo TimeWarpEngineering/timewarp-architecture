@@ -23,7 +23,7 @@ using TimeWarp.Mediator;
 using TimeWarp.State;
 
 [TestTag("Unit")]
-public class ApiHandler_Should_
+internal class ApiHandler_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ApiHandler_Should_>();
@@ -48,7 +48,7 @@ public class ApiHandler_Should_
   }
 }
 
-public sealed partial class NestedDispatchProbeState : State<NestedDispatchProbeState>
+internal sealed partial class NestedDispatchProbeState : State<NestedDispatchProbeState>
 {
   public bool UpdateCompleted { get; private set; }
   public bool FetchCompleted { get; private set; }

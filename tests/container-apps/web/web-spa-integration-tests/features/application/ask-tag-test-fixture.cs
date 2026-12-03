@@ -21,7 +21,7 @@ using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.Foundation;
 
 [TestTag("Unit")]
-public partial class AskTag_Should_
+internal partial class AskTag_Should_
 {
 
   private static async Task<string> RenderAdminSectionAsync(string[] permissions)

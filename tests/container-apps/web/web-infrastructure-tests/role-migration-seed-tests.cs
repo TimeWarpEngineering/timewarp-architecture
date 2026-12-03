@@ -8,7 +8,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Admin.Roles.Application;
 using TimeWarp.Architecture.Persistence.Migrations;
 
-public class AddRoles
+internal class AddRoles
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AddRoles>();

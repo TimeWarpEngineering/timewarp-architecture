@@ -7,7 +7,7 @@ using TimeWarp.Foundation.Configuration;
 using static TimeWarp.Architecture.Features.Analytics.TrackEvent;
 using TrackEventApplication = TimeWarp.Architecture.Features.Analytics.Application.TrackEvent;
 
-public class Handle_Returns
+internal class Handle_Returns
 {
 
   private static HostGraph? Graph;
@@ -60,7 +60,7 @@ public class Handle_Returns
 
 }
 
-public class Handle_Emits
+internal class Handle_Emits
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Handle_Emits>();

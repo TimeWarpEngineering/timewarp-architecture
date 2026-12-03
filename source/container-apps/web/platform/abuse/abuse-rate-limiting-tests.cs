@@ -44,7 +44,7 @@ namespace TimeWarp.Architecture.Abuse
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Integration")]
-  public class AbuseRateLimitingHttp_Given_
+  internal class AbuseRateLimitingHttp_Given_
   {
     private static HostGraph? Graph;
     private static WebTestServerApplication Web => Graph!.Web!;

@@ -6,7 +6,7 @@ namespace Role_Catalog_Agreement_;
 using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 
-public class Copies
+internal class Copies
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Copies>();

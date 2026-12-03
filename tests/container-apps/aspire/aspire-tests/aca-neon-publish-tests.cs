@@ -26,7 +26,7 @@ namespace Aspire.Tests;
 using System.Text.RegularExpressions;
 
 [TestTag("Integration")]
-public partial class AcaNeonPublish_Given_
+internal partial class AcaNeonPublish_Given_
 {
   internal const string OutputEnvironmentVariable = "TIMEWARP_ACA_NEON_OUTPUT";
   private const string SigNozUrlArgument = "--Observability:SigNoz:Url=https://observability.example";

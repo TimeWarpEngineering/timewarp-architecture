@@ -16,7 +16,7 @@ using System.Text;
 using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Identity;
 
-public class Validate_Given_
+internal class Validate_Given_
 {
   private static readonly Guid TenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
   private static readonly TokenValidationParameters TokenValidationParameters = new();

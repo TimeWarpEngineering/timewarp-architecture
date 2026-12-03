@@ -7,7 +7,7 @@ namespace WeatherForecastsState_;
 using static TimeWarp.Architecture.Features.WeatherForecasts.GetWeatherForecasts;
 
 [TestTag("Integration")]
-public class Clone_Should
+internal class Clone_Should
 {
   private static SpaSessionFixture? Session;
   private static AspireSpaTestApplication? Spa;

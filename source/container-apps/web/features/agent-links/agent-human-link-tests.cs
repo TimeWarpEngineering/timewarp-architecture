@@ -42,7 +42,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  public class HumanUx_Given_
+  internal class HumanUx_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<HumanUx_Given_>();
@@ -86,7 +86,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
   }
 
   [TestTag("Domain")]
-  public class AgentHumanLink_Given_
+  internal class AgentHumanLink_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<AgentHumanLink_Given_>();
@@ -122,7 +122,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
   }
 
   [TestTag("Store")]
-  public class InMemoryAgentHumanLinkStore_Given_
+  internal class InMemoryAgentHumanLinkStore_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<InMemoryAgentHumanLinkStore_Given_>();
@@ -164,7 +164,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
   }
 
   [TestTag("Handler")]
-  public class RequestApproveHumanUx_Given_
+  internal class RequestApproveHumanUx_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<RequestApproveHumanUx_Given_>();

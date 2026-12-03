@@ -21,7 +21,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TimeWarp.Architecture.Configuration;
 
 [TestTag("Integration")]
-public class Serve_Given_A_Rebranded_Host_
+internal class Serve_Given_A_Rebranded_Host_
 {
   private static readonly string[] TemplateBrand = ["TimeWarp", "timewarp", "#55409c", "timewarp-horizontal.svg"];
 

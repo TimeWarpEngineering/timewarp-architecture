@@ -1,7 +1,7 @@
 namespace WebTestServerApplication_;
 
 [TestTag("WebTestServerApplication")]
-public class Should
+internal class Should
 {
 
   private static HostGraph? Graph;

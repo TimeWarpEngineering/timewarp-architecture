@@ -31,7 +31,7 @@ using TimeWarp.Architecture;
 using TimeWarp.Architecture.Web.Spa;
 
 [TestTag("Unit")]
-public partial class AskSendButton_Should_
+internal partial class AskSendButton_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AskSendButton_Should_>();

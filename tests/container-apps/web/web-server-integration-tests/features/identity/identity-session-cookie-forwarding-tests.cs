@@ -14,7 +14,7 @@ using TimeWarp.Architecture.Mail;
 using TimeWarp.Architecture.Services;
 using TimeWarp.Architecture.Web.Server;
 
-public class Copies_
+internal class Copies_
 {
   private const string ForwardedHostHeader = "X-Forwarded-Host";
   private const string ForwardedProtoHeader = "X-Forwarded-Proto";

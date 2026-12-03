@@ -24,7 +24,7 @@ namespace WebSpaPlaywright_;
 /// Shared headless Chromium for the suite. Resolve with <see cref="GetAsync"/>; open a fresh
 /// <see cref="IBrowserContext"/> per test.
 /// </summary>
-public sealed class PlaywrightBrowserSession : SessionHostFixture<IBrowser>
+internal sealed class PlaywrightBrowserSession : SessionHostFixture<IBrowser>
 {
   private PlaywrightBrowserSession(IPlaywright playwright, IBrowser browser) : base(browser)
   {

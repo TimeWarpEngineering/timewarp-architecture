@@ -20,7 +20,7 @@ using Microsoft.AspNetCore.Components.Routing;
 using TimeWarp.Architecture.Features.Applications;
 
 [TestTag("Unit")]
-public class HandleLocationChanging_Given_
+internal class HandleLocationChanging_Given_
 {
   private const string Form = "test-form";
 

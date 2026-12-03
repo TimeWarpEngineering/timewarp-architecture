@@ -9,7 +9,7 @@ namespace IdentityContracts_;
 using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Web.Contracts.Tests;
 
-public class CompletePasskeyAuthentication_Command_Should
+internal class CompletePasskeyAuthentication_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CompletePasskeyAuthentication_Command_Should>();

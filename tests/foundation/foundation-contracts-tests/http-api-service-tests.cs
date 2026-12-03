@@ -13,7 +13,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
-public class HttpApiService_GetResponse
+internal class HttpApiService_GetResponse
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<HttpApiService_GetResponse>();

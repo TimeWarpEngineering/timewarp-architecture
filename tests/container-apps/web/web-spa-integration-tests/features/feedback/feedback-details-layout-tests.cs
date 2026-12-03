@@ -12,7 +12,7 @@
 namespace FeedbackDetails_;
 
 [TestTag("Unit")]
-public class FeedbackDetails_Should_
+internal class FeedbackDetails_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FeedbackDetails_Should_>();

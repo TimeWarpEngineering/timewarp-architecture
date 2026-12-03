@@ -16,7 +16,7 @@ using TimeWarp.Architecture.Features.Feedback;
 using TimeWarp.Architecture.Features.Settings;
 
 [TestTag("Integration")]
-public partial class CatalogAgent_Should
+internal partial class CatalogAgent_Should
 {
   public static Task Instructions_Stay_Under_The_Contract_Cap()
   {

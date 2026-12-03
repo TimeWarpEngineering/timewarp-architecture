@@ -4,7 +4,7 @@
 
 namespace GeneratedIngressPrefixes_;
 
-public class Normalize_Given_
+internal class Normalize_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Normalize_Given_>();
@@ -17,7 +17,7 @@ public class Normalize_Given_
   }
 }
 
-public class Hosts_Given_
+internal class Hosts_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Hosts_Given_>();
@@ -34,7 +34,7 @@ public class Hosts_Given_
   }
 }
 
-public class Emit_Given_
+internal class Emit_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Emit_Given_>();

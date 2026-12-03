@@ -34,7 +34,7 @@ using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infra
 using TimeWarp.Identity;
 using static ProtectedPageDeepLink_.ProtectedPageDeepLinkFixture;
 
-public class Settings_Returns_
+internal class Settings_Returns_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

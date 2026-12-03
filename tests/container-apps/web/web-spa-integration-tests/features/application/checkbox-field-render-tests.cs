@@ -21,7 +21,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public partial class CheckboxField_Should_
+internal partial class CheckboxField_Should_
 {
   [GeneratedRegex("<label[^>]*\\bfor=\"([^\"]+)\"", RegexOptions.CultureInvariant)]
   private static partial Regex LabelForRegex();

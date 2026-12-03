@@ -6,7 +6,7 @@ namespace SiteSettingsAssistantName_;
 
 using TimeWarp.Jaribu;
 
-public class SiteSettings_Given_
+internal class SiteSettings_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SiteSettings_Given_>();

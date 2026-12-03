@@ -30,7 +30,7 @@ using TimeWarp.Architecture.Services;
 using TimeWarp.Architecture.Testing;
 
 [TestTag("Unit")]
-public class RoleForm_Should_
+internal class RoleForm_Should_
 {
   private const string Draft = """{"name":"Auditor"}""";
 

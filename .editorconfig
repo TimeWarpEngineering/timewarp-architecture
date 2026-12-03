@@ -425,9 +425,10 @@ dotnet_diagnostic.CA1515.severity = none
 [tests/common/timewarp-testing/in-proc-test-ports.cs]
 dotnet_diagnostic.CA1515.severity = none
 
-# Co-located Jaribu runfiles are applications. Public test types there are task 565-004.
+# Standalone dotnet run compiles these runfiles as applications. Jaribu discovers an internal
+# test class (task 565-004). CA1852 stays off, same as tests/Directory.Build.props.
 [source/container-apps/**/*-tests.cs]
-dotnet_diagnostic.CA1515.severity = none
+dotnet_diagnostic.CA1852.severity = none
 
 [ganda.audit]
 # documentation/ retired (210-005); regions + skills are the record (see AGENTS.md §Documentation).

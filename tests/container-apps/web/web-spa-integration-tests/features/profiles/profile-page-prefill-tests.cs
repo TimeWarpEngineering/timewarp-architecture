@@ -34,7 +34,7 @@ using TimeWarp.Foundation.Features;
 using TimeWarp.Identity;
 
 [TestTag("Unit")]
-public class ProfilePage_Should_
+internal class ProfilePage_Should_
 {
   private const string Draft = """{"displayName":"Grace"}""";
 

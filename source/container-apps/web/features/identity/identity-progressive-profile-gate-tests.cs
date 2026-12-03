@@ -35,7 +35,7 @@ namespace TimeWarp.Architecture.Features.Identity.ProgressiveProfileGate
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Application")]
-  public class ProgressiveProfile_Is_Not_A_Gate_Given_
+  internal class ProgressiveProfile_Is_Not_A_Gate_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<ProgressiveProfile_Is_Not_A_Gate_Given_>();

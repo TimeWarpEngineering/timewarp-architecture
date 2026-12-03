@@ -10,7 +10,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using System;
 using System.Linq;
 
-public class ResourceReferenceRegistryGenerator_Tests
+internal class ResourceReferenceRegistryGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ResourceReferenceRegistryGenerator_Tests>();

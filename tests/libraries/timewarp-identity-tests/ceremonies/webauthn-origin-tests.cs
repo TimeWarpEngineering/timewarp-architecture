@@ -6,7 +6,7 @@
 // ReSharper disable InconsistentNaming
 namespace WebAuthnOrigin_;
 
-public class IsAllowed
+internal class IsAllowed
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

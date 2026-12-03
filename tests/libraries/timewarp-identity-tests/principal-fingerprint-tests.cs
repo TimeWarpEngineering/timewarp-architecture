@@ -5,7 +5,7 @@
 // ReSharper disable InconsistentNaming
 namespace PrincipalFingerprint_;
 
-public class Compute
+internal class Compute
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -59,7 +59,7 @@ public class Compute
   }
 }
 
-public class Create_With_Id
+internal class Create_With_Id
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

@@ -25,7 +25,7 @@ using UploadResponse = TimeWarp.Architecture.Features.Feedback.UploadFeedbackAtt
 /// whose bytes are gone downloading as a 404, not a 500. Prefers an explicit connection string, else an
 /// ephemeral Testcontainers Postgres. When neither is available the test is skipped, same as Profile.
 /// </summary>
-public class Round_Trip
+internal class Round_Trip
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_feedback_tests"), LazyThreadSafetyMode.ExecutionAndPublication);

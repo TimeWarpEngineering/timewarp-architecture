@@ -42,7 +42,7 @@ using Microsoft.Extensions.Options;
 using TimeWarp.Architecture;
 using TimeWarp.Architecture.Configuration;
 
-public class DarkTheme_Given_Shell
+internal class DarkTheme_Given_Shell
 {
   private const string LightPaper = "rgb(255, 255, 255)";
   private const string LightPaper2 = "rgb(245, 245, 247)";

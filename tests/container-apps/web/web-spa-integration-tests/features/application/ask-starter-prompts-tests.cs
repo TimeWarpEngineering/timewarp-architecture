@@ -39,7 +39,7 @@ using SiteXaiApiKeyStatus = TimeWarp.Architecture.Features.AgentChats.Applicatio
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 [TestTag("Unit")]
-public class AskStarterPrompts_Should_
+internal class AskStarterPrompts_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AskStarterPrompts_Should_>();

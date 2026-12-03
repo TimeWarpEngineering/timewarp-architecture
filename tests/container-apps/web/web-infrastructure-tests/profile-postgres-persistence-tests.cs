@@ -7,7 +7,7 @@ using TimeWarp.Architecture.Testing;
 /// string (env), else an ephemeral Testcontainers Postgres (never a shared WithDataVolume).
 /// When neither is available the tests are skipped — same spirit as PostgresDbModule skip-mode.
 /// </summary>
-public class Round_Trip
+internal class Round_Trip
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_profile_tests"), LazyThreadSafetyMode.ExecutionAndPublication);

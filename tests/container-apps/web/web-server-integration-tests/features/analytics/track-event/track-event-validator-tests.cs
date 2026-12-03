@@ -2,7 +2,7 @@ namespace TrackEventRequestValidator_;
 
 using static TimeWarp.Architecture.Features.Analytics.TrackEvent;
 
-public class Validate_Should
+internal class Validate_Should
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

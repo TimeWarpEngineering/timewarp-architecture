@@ -11,7 +11,7 @@ using System.Globalization;
 using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.PageSourceGeneratorTestFixture;
 
-public class PageSourceGenerator_Nav_Tests
+internal class PageSourceGenerator_Nav_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PageSourceGenerator_Nav_Tests>();

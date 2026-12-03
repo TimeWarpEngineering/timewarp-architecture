@@ -2,7 +2,7 @@ namespace CredentialNickname_;
 
 using System.Security.Cryptography;
 
-public class Create_And_Rename
+internal class Create_And_Rename
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -55,7 +55,7 @@ public class Create_And_Rename
   }
 }
 
-public class RegisteredWith_
+internal class RegisteredWith_
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -118,7 +118,7 @@ public class RegisteredWith_
   }
 }
 
-public class Fingerprint_
+internal class Fingerprint_
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

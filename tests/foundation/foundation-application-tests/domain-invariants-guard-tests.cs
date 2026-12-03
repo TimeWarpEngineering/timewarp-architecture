@@ -100,7 +100,7 @@ internal sealed class WidgetWithTwoValidators
   public string Name { get; set; }
   public string Nickname { get; set; }
 
-  public sealed class PublicInvariants : AbstractValidator<WidgetWithTwoValidators>
+  internal sealed class PublicInvariants : AbstractValidator<WidgetWithTwoValidators>
   {
     public PublicInvariants()
     {
@@ -117,7 +117,7 @@ internal sealed class WidgetWithTwoValidators
   }
 }
 
-public class EnsureValid_Single
+internal class EnsureValid_Single
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<EnsureValid_Single>();
@@ -178,7 +178,7 @@ public class EnsureValid_Single
   }
 }
 
-public class EnsureValid_Many
+internal class EnsureValid_Many
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<EnsureValid_Many>();
@@ -204,7 +204,7 @@ public class EnsureValid_Many
   }
 }
 
-public class Discovery
+internal class Discovery
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Discovery>();

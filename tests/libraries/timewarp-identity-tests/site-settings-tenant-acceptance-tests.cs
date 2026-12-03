@@ -4,7 +4,7 @@
 
 namespace SiteSettingsTenantAcceptance_;
 
-public class SiteSettings_Given_
+internal class SiteSettings_Given_
 {
   private static readonly Guid Home = Guid.Parse("00000000-0000-0000-0000-000000000001");
   private static readonly Guid Other = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");

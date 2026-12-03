@@ -13,7 +13,7 @@
 
 namespace AskMarkdownPlaywright_;
 
-public class AskMarkdown_Given_Wasm
+internal class AskMarkdown_Given_Wasm
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 

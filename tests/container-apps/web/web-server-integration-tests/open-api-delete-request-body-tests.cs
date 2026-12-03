@@ -25,7 +25,7 @@ using TimeWarp.Architecture.Web.Server;
 using TimeWarp.Foundation;
 
 [TestTag("OpenApi")]
-public class DeleteRoles_Given_
+internal class DeleteRoles_Given_
 {
   private static readonly HashSet<string> EndpointNames = new(StringComparer.Ordinal)
   {
@@ -178,14 +178,14 @@ public class DeleteRoles_Given_
   }
 }
 
-public sealed class DeleteProbeOptionalRequest
+internal sealed class DeleteProbeOptionalRequest
 {
   public Guid Id { get; set; }
   public int? Limit { get; set; }
   public string? Note { get; set; }
 }
 
-public sealed class DeleteProbeOptionalEndpoint : Endpoint<DeleteProbeOptionalRequest>
+internal sealed class DeleteProbeOptionalEndpoint : Endpoint<DeleteProbeOptionalRequest>
 {
   internal const string Route = "/probe/delete-optional/{id}";
 
@@ -203,13 +203,13 @@ public sealed class DeleteProbeOptionalEndpoint : Endpoint<DeleteProbeOptionalRe
   }
 }
 
-public sealed class DeleteProbePayloadRequest
+internal sealed class DeleteProbePayloadRequest
 {
   public Guid Id { get; set; }
   public IReadOnlyList<Guid> Items { get; set; } = [];
 }
 
-public sealed class DeleteProbePayloadEndpoint : Endpoint<DeleteProbePayloadRequest>
+internal sealed class DeleteProbePayloadEndpoint : Endpoint<DeleteProbePayloadRequest>
 {
   internal const string Route = "/probe/delete-payload/{id}";
 

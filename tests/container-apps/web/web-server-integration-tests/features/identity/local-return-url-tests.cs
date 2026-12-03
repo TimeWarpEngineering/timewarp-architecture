@@ -12,7 +12,7 @@ namespace EntraLocalReturnUrl_;
 using TimeWarp.Architecture.Configuration;
 using TimeWarp.Architecture.Features.Identity;
 
-public class Sanitize_Should
+internal class Sanitize_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Sanitize_Should>();

@@ -2,7 +2,7 @@ namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using System.Linq;
 
-public class FastEndpointSourceGenerator_RouteConflicts_Tests
+internal class FastEndpointSourceGenerator_RouteConflicts_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_RouteConflicts_Tests>();
@@ -111,7 +111,7 @@ public class FastEndpointSourceGenerator_RouteConflicts_Tests
   }
 }
 
-public class FastEndpointSourceGenerator_OpenApi_Tests
+internal class FastEndpointSourceGenerator_OpenApi_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_OpenApi_Tests>();
@@ -238,7 +238,7 @@ public class FastEndpointSourceGenerator_OpenApi_Tests
   }
 }
 
-public class FastEndpointSourceGenerator_ShapeAndVerb_Tests
+internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_ShapeAndVerb_Tests>();

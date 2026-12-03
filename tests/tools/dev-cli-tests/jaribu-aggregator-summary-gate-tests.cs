@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace JaribuAggregatorSummaryGate_;
 
-public class Decide_Given_
+internal class Decide_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Decide_Given_>();
@@ -77,7 +77,7 @@ public class Decide_Given_
   }
 }
 
-public class TryParseMtpSummary_Given_
+internal class TryParseMtpSummary_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TryParseMtpSummary_Given_>();

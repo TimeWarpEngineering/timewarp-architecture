@@ -14,7 +14,7 @@ namespace SharedProblemDetails_;
 using TimeWarp.Architecture.Web.Contracts.Tests;
 using TimeWarp.Foundation.Types;
 
-public class SharedProblemDetails_Should
+internal class SharedProblemDetails_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SharedProblemDetails_Should>();

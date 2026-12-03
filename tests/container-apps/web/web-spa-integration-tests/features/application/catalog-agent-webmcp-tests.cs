@@ -13,7 +13,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Profiles;
 
 [TestTag("Integration")]
-public partial class CatalogAgent_Should
+internal partial class CatalogAgent_Should
 {
   public static async Task WebMcp_Registers_Page_Tools_And_Absent_Api_Is_A_NoOp()
   {

@@ -19,7 +19,7 @@ using OneOf;
 using TimeWarp.Architecture.Services;
 
 [TestTag("Unit")]
-public class Import_Given_
+internal class Import_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Import_Given_>();

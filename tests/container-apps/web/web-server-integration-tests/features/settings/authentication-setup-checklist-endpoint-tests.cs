@@ -24,7 +24,7 @@ using TimeWarp.Architecture.Features.Settings;
 using TimeWarp.Identity;
 using static TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure.CredentialCeremonyHelpers;
 
-public class Returns_
+internal class Returns_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

@@ -11,7 +11,7 @@
 
 namespace TestFileSelection_;
 
-public class Select_Given_
+internal class Select_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Select_Given_>();

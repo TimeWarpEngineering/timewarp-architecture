@@ -14,7 +14,7 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using TimeWarp.Architecture.Analyzers;
 using TimeWarp.Architecture.Analyzers.Tests;
 
-public class Should_Enforce_Slice_Isolation
+internal class Should_Enforce_Slice_Isolation
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Enforce_Slice_Isolation>();

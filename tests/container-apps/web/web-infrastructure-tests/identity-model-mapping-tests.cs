@@ -9,7 +9,7 @@ using TimeWarp.Identity;
 /// schema identity, TypedId keys, Version concurrency tokens, bytea field access, and unique
 /// (Type, Handle) — no Docker required.
 /// </summary>
-public class Map
+internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Map>();

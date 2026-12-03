@@ -4,7 +4,7 @@
 
 namespace PaymentChallengeBuilder_;
 
-public class BuildAndCodec
+internal class BuildAndCodec
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<BuildAndCodec>();

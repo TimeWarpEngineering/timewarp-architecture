@@ -29,7 +29,7 @@ using TimeWarp.Foundation.Configuration;
 using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
-public class Instrument_Given_
+internal class Instrument_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Instrument_Given_>();
@@ -126,7 +126,7 @@ public class Instrument_Given_
   }
 }
 
-public class Rent_Given_
+internal class Rent_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Rent_Given_>();
@@ -149,7 +149,7 @@ public class Rent_Given_
   }
 }
 
-public class CompleteAsync_Given_
+internal class CompleteAsync_Given_
 {
   private const string Sentinel = "Bearer SENTINEL-KEY-SHOULD-NOT-LOG";
   private const string ErrorBody = """{"code":"invalid-argument","error":"Incorrect API key provided."}""";
@@ -332,7 +332,7 @@ public class CompleteAsync_Given_
   }
 }
 
-public class DevelopmentSettings_Given_
+internal class DevelopmentSettings_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<DevelopmentSettings_Given_>();

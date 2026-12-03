@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Extensions.AI;
 using TimeWarp.Architecture.Features.Applications;
 
-public partial class CatalogAgent_Should
+internal partial class CatalogAgent_Should
 {
 
   private static async Task AssertSameSurfaceAsync

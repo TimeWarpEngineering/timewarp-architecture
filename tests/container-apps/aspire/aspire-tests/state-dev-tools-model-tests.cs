@@ -21,7 +21,7 @@
 namespace Aspire.Tests;
 
 [TestTag("Integration")]
-public class StateDevToolsModel_Given_
+internal class StateDevToolsModel_Given_
 {
   private const string DevToolsResourceName = "timewarp-devtools";
   private const string DevToolsEndpointName = "http";

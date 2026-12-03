@@ -29,7 +29,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Features.Identity.Application;
 using TimeWarp.Identity;
 
-public class Challenge_Given_
+internal class Challenge_Given_
 {
   private const string PublicOrigin = "https://arch.timewarp.work";
   private const string AuthorizationEndpoint = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize";

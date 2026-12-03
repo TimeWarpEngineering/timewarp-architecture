@@ -34,7 +34,7 @@ using System.Net;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 
-public class ProbeScheme_Given_
+internal class ProbeScheme_Given_
 {
   private const string ProbeHeader = "X-Probe";
   private const string ProbeScheme = "probe";
@@ -151,7 +151,7 @@ public class ProbeScheme_Given_
   }
 }
 
-public sealed class CookieAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+internal sealed class CookieAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
   public CookieAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -165,7 +165,7 @@ public sealed class CookieAuthenticationHandler : AuthenticationHandler<Authenti
     => Task.FromResult(AuthenticateResult.NoResult());
 }
 
-public sealed class ProbeAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+internal sealed class ProbeAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
   private static int InvokeCounter;
 
@@ -197,7 +197,7 @@ public sealed class ProbeAuthenticationHandler : AuthenticationHandler<Authentic
   }
 }
 
-public sealed class PoliciesOnlyWithPolicySchemesEndpoint : EndpointWithoutRequest
+internal sealed class PoliciesOnlyWithPolicySchemesEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -212,7 +212,7 @@ public sealed class PoliciesOnlyWithPolicySchemesEndpoint : EndpointWithoutReque
   }
 }
 
-public sealed class PoliciesOnlyNoPolicySchemesEndpoint : EndpointWithoutRequest
+internal sealed class PoliciesOnlyNoPolicySchemesEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -227,7 +227,7 @@ public sealed class PoliciesOnlyNoPolicySchemesEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class AuthSchemesNoPolicySchemesEndpoint : EndpointWithoutRequest
+internal sealed class AuthSchemesNoPolicySchemesEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -243,7 +243,7 @@ public sealed class AuthSchemesNoPolicySchemesEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class AuthSchemesWithPolicySchemesEndpoint : EndpointWithoutRequest
+internal sealed class AuthSchemesWithPolicySchemesEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {

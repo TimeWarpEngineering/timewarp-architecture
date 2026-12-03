@@ -13,7 +13,7 @@ namespace OpenApiBearerSecurity_;
 using FastEndpoints;
 using TimeWarp.Architecture.Features;
 
-public sealed class AgentMeEndpoint : EndpointWithoutRequest
+internal sealed class AgentMeEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -29,7 +29,7 @@ public sealed class AgentMeEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class DomainForbiddenEndpoint : EndpointWithoutRequest
+internal sealed class DomainForbiddenEndpoint : EndpointWithoutRequest
 {
   internal const string Route = "/api/agent-links/human-ux";
   internal const string DomainDetail = "This link belongs to a different agent.";
@@ -67,7 +67,7 @@ internal static class ProbePaths
     Paths.TryGetValue(permission, out path);
 }
 
-public sealed class AgentLinksEndpoint : EndpointWithoutRequest
+internal sealed class AgentLinksEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -83,7 +83,7 @@ public sealed class AgentLinksEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class CredentialsEndpoint : EndpointWithoutRequest
+internal sealed class CredentialsEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -99,7 +99,7 @@ public sealed class CredentialsEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class MeteredEndpoint : EndpointWithoutRequest
+internal sealed class MeteredEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -115,7 +115,7 @@ public sealed class MeteredEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class FeedbackReadEndpoint : EndpointWithoutRequest
+internal sealed class FeedbackReadEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -131,7 +131,7 @@ public sealed class FeedbackReadEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class FeedbackNoteEndpoint : EndpointWithoutRequest
+internal sealed class FeedbackNoteEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -147,7 +147,7 @@ public sealed class FeedbackNoteEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class FeedbackSeverityEndpoint : EndpointWithoutRequest
+internal sealed class FeedbackSeverityEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -163,7 +163,7 @@ public sealed class FeedbackSeverityEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class FeedbackStatusEndpoint : EndpointWithoutRequest
+internal sealed class FeedbackStatusEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -179,7 +179,7 @@ public sealed class FeedbackStatusEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class UnmappedAgentEndpoint : EndpointWithoutRequest
+internal sealed class UnmappedAgentEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -195,7 +195,7 @@ public sealed class UnmappedAgentEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class PublicHelloEndpoint : EndpointWithoutRequest
+internal sealed class PublicHelloEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -210,7 +210,7 @@ public sealed class PublicHelloEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class CookieProfileEndpoint : EndpointWithoutRequest
+internal sealed class CookieProfileEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -226,7 +226,7 @@ public sealed class CookieProfileEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class DefaultSchemeEndpoint : EndpointWithoutRequest
+internal sealed class DefaultSchemeEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {

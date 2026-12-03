@@ -14,7 +14,7 @@ namespace TimeWarp.Architecture.Analyzers.Tests;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
 
-public class Should_Keep_Spa_Handlers_In_Agreement_With_Contracts
+internal class Should_Keep_Spa_Handlers_In_Agreement_With_Contracts
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Keep_Spa_Handlers_In_Agreement_With_Contracts>();

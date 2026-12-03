@@ -15,7 +15,7 @@ namespace RovingSelection_;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public class RovingSelection_Should_
+internal class RovingSelection_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RovingSelection_Should_>();

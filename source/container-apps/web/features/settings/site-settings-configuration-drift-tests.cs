@@ -28,7 +28,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  public class SiteSettingsConfigurationDrift_Given_
+  internal class SiteSettingsConfigurationDrift_Given_
   {
     private static readonly Guid TimeWarp = Guid.Parse("a16bcaef-ea01-44ad-be12-249a17658692");
 

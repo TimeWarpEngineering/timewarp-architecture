@@ -7,7 +7,7 @@ namespace ContractSerializationDefaults_;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-public class Apply_Given_
+internal class Apply_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Apply_Given_>();

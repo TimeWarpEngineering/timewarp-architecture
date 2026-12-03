@@ -12,7 +12,7 @@ namespace CounterState_;
 using static TimeWarp.Architecture.Features.Counters.CounterState;
 
 [TestTag("Integration")]
-public class IncrementCounter_Action_Should
+internal class IncrementCounter_Action_Should
 {
   private static SpaSessionFixture? Session;
   private static AspireSpaTestApplication? Spa;

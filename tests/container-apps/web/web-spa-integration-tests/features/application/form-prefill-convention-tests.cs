@@ -24,7 +24,7 @@ using TimeWarp.Architecture;
 using TimeWarp.Architecture.Features.Applications;
 
 [TestTag("Unit")]
-public class FormPrefillConvention_Should_
+internal class FormPrefillConvention_Should_
 {
   private const int MethodSpecTable = 0x2B000000;
   private const int TypeSpecTable = 0x1B000000;

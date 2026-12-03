@@ -39,7 +39,7 @@ namespace DesignSystemDrawerPlaywright_;
 using static DesignSystemDrawerPlaywright_.DrawerPageAsserts;
 using static DesignSystemDrawerPlaywright_.DrawerCloseAsserts;
 
-public class DesignSystemDrawer_Given_Wasm
+internal class DesignSystemDrawer_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<DesignSystemDrawer_Given_Wasm>();

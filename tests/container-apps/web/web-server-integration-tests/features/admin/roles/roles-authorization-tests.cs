@@ -40,7 +40,7 @@ using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infra
 using TimeWarp.Identity;
 using IRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.IRoleStore;
 
-public class Returns_
+internal class Returns_
 {
 
   private static HostGraph? Graph;

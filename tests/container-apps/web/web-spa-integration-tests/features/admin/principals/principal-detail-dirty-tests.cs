@@ -27,7 +27,7 @@ using TimeWarp.Architecture.Features.Admin.Principals;
 using TimeWarp.Identity;
 
 [TestTag("Unit")]
-public class PrincipalDetailPage_Dirty_Should_
+internal class PrincipalDetailPage_Dirty_Should_
 {
   private static readonly Guid Principal = Guid.Parse("6c1d5b1f-8d7c-4e54-8b65-203e2d1b0f12");
 

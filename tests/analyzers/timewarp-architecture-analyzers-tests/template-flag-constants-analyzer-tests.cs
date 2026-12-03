@@ -18,7 +18,7 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using TimeWarp.Architecture.Analyzers;
 using TimeWarp.Architecture.Analyzers.Tests;
 
-public class Should_Require_Constants_For_Template_Flags
+internal class Should_Require_Constants_For_Template_Flags
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Require_Constants_For_Template_Flags>();

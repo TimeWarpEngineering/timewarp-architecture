@@ -17,7 +17,7 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using TimeWarp.Architecture.Analyzers;
 using TimeWarp.Architecture.Analyzers.Tests;
 
-public class Should_Flag_Template_Conditional_Tokens
+internal class Should_Flag_Template_Conditional_Tokens
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Flag_Template_Conditional_Tokens>();

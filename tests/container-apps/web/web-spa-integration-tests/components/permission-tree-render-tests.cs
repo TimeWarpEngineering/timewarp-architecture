@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public class PermissionTree_Should_
+internal class PermissionTree_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PermissionTree_Should_>();

@@ -24,7 +24,7 @@ using TimeWarp.Foundation;
 using TimeWarp.Foundation.Configuration;
 
 [TestTag("OpenApi")]
-public class Document_Given_
+internal class Document_Given_
 {
   private static readonly string[] ExcludedPaths =
   [
@@ -304,7 +304,7 @@ public class Document_Given_
   }
 }
 
-public sealed class TipGetEndpoint : EndpointWithoutRequest
+internal sealed class TipGetEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -319,7 +319,7 @@ public sealed class TipGetEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class TipPostEndpoint : EndpointWithoutRequest
+internal sealed class TipPostEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {

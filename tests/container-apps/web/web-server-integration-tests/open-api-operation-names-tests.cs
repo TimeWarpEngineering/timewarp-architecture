@@ -30,7 +30,7 @@ using TimeWarp.Architecture.Web.Server;
 using TimeWarp.Foundation;
 
 [TestTag("OpenApi")]
-public class Document_Given_
+internal class Document_Given_
 {
   private static WebApplication? App;
   private static HttpClient? Client;
@@ -175,7 +175,7 @@ public class Document_Given_
 }
 
 [TestTag("OpenApi")]
-public class StaleQuote_Given_
+internal class StaleQuote_Given_
 {
   private const string MissingId = "widgets.missing";
 

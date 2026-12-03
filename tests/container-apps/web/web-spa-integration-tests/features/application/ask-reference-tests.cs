@@ -32,7 +32,7 @@ using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.Identity;
 
 [TestTag("Unit")]
-public class AskReference_Should_
+internal class AskReference_Should_
 {
   private static readonly string[] Administrator = [.. PermissionIds.All];
 

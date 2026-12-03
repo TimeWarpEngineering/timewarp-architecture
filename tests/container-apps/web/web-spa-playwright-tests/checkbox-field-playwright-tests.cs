@@ -18,7 +18,7 @@ using DesignSystemCatalogPlaywright_;
 using DesignSystemDrawerPlaywright_;
 using WebSpaPlaywright_;
 
-public class CheckboxField_Given_Wasm
+internal class CheckboxField_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CheckboxField_Given_Wasm>();

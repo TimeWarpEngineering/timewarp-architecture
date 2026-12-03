@@ -44,7 +44,7 @@ using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.Identity;
 
 [TestTag("Integration")]
-public partial class CatalogAgent_Should
+internal partial class CatalogAgent_Should
 {
   private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
   private static SpaSessionFixture? Session;

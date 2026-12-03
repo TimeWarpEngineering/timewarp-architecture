@@ -7,7 +7,7 @@ using System.Reflection;
 using FluentValidation;
 using FluentValidation.Results;
 
-public class Create
+internal class Create
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Create>();
@@ -42,7 +42,7 @@ public class Create
   }
 }
 
-public class Update_details
+internal class Update_details
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Update_details>();
@@ -67,7 +67,7 @@ public class Update_details
   }
 }
 
-public class Set_permissions
+internal class Set_permissions
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Set_permissions>();
@@ -118,7 +118,7 @@ public class Set_permissions
   }
 }
 
-public class Set_agent_scopes
+internal class Set_agent_scopes
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Set_agent_scopes>();
@@ -184,7 +184,7 @@ public class Set_agent_scopes
   }
 }
 
-public class Product_role
+internal class Product_role
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Product_role>();
@@ -209,7 +209,7 @@ public class Product_role
   }
 }
 
-public class Invariants
+internal class Invariants
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Invariants>();

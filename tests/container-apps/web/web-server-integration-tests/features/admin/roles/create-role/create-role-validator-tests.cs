@@ -6,7 +6,7 @@ namespace CreateRoleRequestValidator_;
 
 using static TimeWarp.Architecture.Features.Admin.Roles.CreateRole;
 
-public class Validate_Should
+internal class Validate_Should
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

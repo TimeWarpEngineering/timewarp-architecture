@@ -1,6 +1,6 @@
 namespace Credential_;
 
-public class Create
+internal class Create
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -146,7 +146,7 @@ public class Create
   }
 }
 
-public class Revoke
+internal class Revoke
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -174,7 +174,7 @@ public class Revoke
   }
 }
 
-public class Restore
+internal class Restore
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -244,7 +244,7 @@ public class Restore
   }
 }
 
-public class ReparentTo
+internal class ReparentTo
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

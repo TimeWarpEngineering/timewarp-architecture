@@ -28,7 +28,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Web.Server;
 using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
 
-public class SignOut_
+internal class SignOut_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

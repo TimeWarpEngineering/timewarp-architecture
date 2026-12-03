@@ -47,7 +47,7 @@ namespace TimeWarp.Architecture.Features.Profiles
   using DomainProfile = TimeWarp.Architecture.Features.Profiles.Domain.Profile;
 
   [TestTag("Contracts")]
-  public class GetProfileResponse_Given_
+  internal class GetProfileResponse_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetProfileResponse_Given_>();
@@ -127,7 +127,7 @@ namespace TimeWarp.Architecture.Features.Profiles
   }
 
   [TestTag("Store")]
-  public class InMemoryProfileStore_Given_
+  internal class InMemoryProfileStore_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<InMemoryProfileStore_Given_>();
@@ -165,7 +165,7 @@ namespace TimeWarp.Architecture.Features.Profiles
   }
 
   [TestTag("Application")]
-  public class ProfileDirectory_Given_
+  internal class ProfileDirectory_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<ProfileDirectory_Given_>();
@@ -237,7 +237,7 @@ namespace TimeWarp.Architecture.Features.Profiles
   }
 
   [TestTag("Handler")]
-  public class GetProfileHandler_Given_
+  internal class GetProfileHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetProfileHandler_Given_>();

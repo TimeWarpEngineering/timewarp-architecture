@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace TemplateSmokeContentAssets_;
 
-public class TryResolve_Given_
+internal class TryResolve_Given_
 {
   private const string Version = "12.0.0-beta.10";
 

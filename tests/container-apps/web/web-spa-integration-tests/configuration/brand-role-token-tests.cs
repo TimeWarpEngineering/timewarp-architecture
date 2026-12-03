@@ -14,7 +14,7 @@ namespace BrandOptions_;
 using System.Globalization;
 
 [TestTag("Unit")]
-public class BrandRoleTokens_Should_
+internal class BrandRoleTokens_Should_
 {
   private static readonly HashSet<string> HuePaletteScanExtensions = new(StringComparer.OrdinalIgnoreCase) { ".css", ".razor", ".cs", ".ts" };
 

@@ -15,7 +15,7 @@ namespace TimeWarp.Architecture.Analyzers.Tests;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
 
-public class Should_Require_The_Shared_MessageBar
+internal class Should_Require_The_Shared_MessageBar
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Require_The_Shared_MessageBar>();

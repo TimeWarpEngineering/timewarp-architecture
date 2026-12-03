@@ -19,7 +19,7 @@
 namespace Aspire.Tests;
 
 [TestTag("Integration")]
-public class SecondaryOtlpExportModel_Given_
+internal class SecondaryOtlpExportModel_Given_
 {
   private const string EndpointKey = "Observability__SecondaryOtlp__Endpoint";
   private const string HeadersKey = "Observability__SecondaryOtlp__Headers";

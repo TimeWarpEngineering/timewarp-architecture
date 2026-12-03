@@ -29,7 +29,7 @@ namespace TimeWarp.Architecture.Features
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  public class PermissionIds_GroupsByPrefix_Given_
+  internal class PermissionIds_GroupsByPrefix_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<PermissionIds_GroupsByPrefix_Given_>();
@@ -97,7 +97,7 @@ namespace TimeWarp.Architecture.Features
   }
 
   [TestTag("Contracts")]
-  public class PermissionIds_ProtectedCore_Given_
+  internal class PermissionIds_ProtectedCore_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<PermissionIds_ProtectedCore_Given_>();

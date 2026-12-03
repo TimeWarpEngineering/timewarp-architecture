@@ -11,7 +11,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.PageSourceGeneratorTestFixture;
 
-public class PageSourceGenerator_MultiRoute_Tests
+internal class PageSourceGenerator_MultiRoute_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PageSourceGenerator_MultiRoute_Tests>();

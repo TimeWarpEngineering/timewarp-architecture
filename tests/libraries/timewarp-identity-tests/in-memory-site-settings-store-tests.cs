@@ -6,7 +6,7 @@ namespace SiteSettingsStore_;
 
 using TimeWarp.Foundation.Entities;
 
-public class InMemory_Given_
+internal class InMemory_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<InMemory_Given_>();

@@ -39,7 +39,7 @@ using TimeWarp.Architecture.Services;
 using TimeWarp.Architecture.Web.Spa;
 
 [TestTag("Integration")]
-public class SignOut_Should_
+internal class SignOut_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SignOut_Should_>();

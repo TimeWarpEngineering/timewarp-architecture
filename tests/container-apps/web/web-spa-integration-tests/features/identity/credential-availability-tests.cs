@@ -33,7 +33,7 @@ using TimeWarp.Identity;
 using CredentialSummary = TimeWarp.Architecture.Features.Identity.GetCredentials.CredentialSummary;
 
 [TestTag("Integration")]
-public class CredentialAvailability_Should_
+internal class CredentialAvailability_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CredentialAvailability_Should_>();

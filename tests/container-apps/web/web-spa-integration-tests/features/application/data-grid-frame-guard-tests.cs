@@ -13,7 +13,7 @@
 namespace DataGridFrameGuard_;
 
 [TestTag("Unit")]
-public class WebSpaRazor_Should_
+internal class WebSpaRazor_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<WebSpaRazor_Should_>();

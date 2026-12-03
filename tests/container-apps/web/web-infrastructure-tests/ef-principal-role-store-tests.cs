@@ -114,7 +114,7 @@ file sealed class EfPrincipalRoleStoreFactory
   }
 }
 
-public class Principal_role_store
+internal class Principal_role_store
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Principal_role_store>();

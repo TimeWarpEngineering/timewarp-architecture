@@ -2,7 +2,7 @@ namespace ProfileId_;
 
 using System.Text.Json;
 
-public class Mint
+internal class Mint
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Mint>();
@@ -24,7 +24,7 @@ public class Mint
   }
 }
 
-public class From
+internal class From
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<From>();
@@ -44,7 +44,7 @@ public class From
   }
 }
 
-public class Json
+internal class Json
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Json>();

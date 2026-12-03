@@ -20,7 +20,7 @@ using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.Foundation.Features;
 
 [TestTag("Unit")]
-public class ClearXaiApiKey_Given_A_StandIn
+internal class ClearXaiApiKey_Given_A_StandIn
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ClearXaiApiKey_Given_A_StandIn>();

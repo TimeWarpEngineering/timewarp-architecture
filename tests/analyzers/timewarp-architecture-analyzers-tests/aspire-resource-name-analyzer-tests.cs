@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using TimeWarp.Architecture.Analyzers;
 using TimeWarp.Architecture.Analyzers.Tests;
 
-public class Should_Enforce_Aspire_Resource_Names
+internal class Should_Enforce_Aspire_Resource_Names
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Enforce_Aspire_Resource_Names>();

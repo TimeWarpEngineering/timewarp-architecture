@@ -45,7 +45,7 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
   using static TimeWarp.Architecture.Features.AgentBearerSamples.GetAgentBearerIdentity;
 
   [TestTag("Integration")]
-  public class GetAgentBearerIdentityEndpoint_Given_
+  internal class GetAgentBearerIdentityEndpoint_Given_
   {
     private static HostGraph? Graph;
 

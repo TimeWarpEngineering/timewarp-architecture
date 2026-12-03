@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using System;
 using System.Linq;
 
-public class MockResponseFactoryRegistryGenerator_Tests
+internal class MockResponseFactoryRegistryGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<MockResponseFactoryRegistryGenerator_Tests>();

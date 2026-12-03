@@ -29,7 +29,7 @@ namespace LoggingBaselineGuard_;
 using System.Text.Json;
 
 [TestTag("Unit")]
-public partial class LoggingBaseline_Should_
+internal partial class LoggingBaseline_Should_
 {
   private static readonly string[] Levels = ["Trace", "Debug", "Information", "Warning", "Error", "Critical", "None"];
 

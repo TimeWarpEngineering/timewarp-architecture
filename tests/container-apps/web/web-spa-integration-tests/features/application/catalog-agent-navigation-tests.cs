@@ -11,7 +11,7 @@ using Microsoft.Extensions.AI;
 using TimeWarp.Architecture.Features;
 
 [TestTag("Integration")]
-public partial class CatalogAgent_Should
+internal partial class CatalogAgent_Should
 {
   public static async Task Navigate_Matches_Menu_Destinations_And_Refuses_The_Rest()
   {

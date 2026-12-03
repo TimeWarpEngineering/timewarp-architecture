@@ -6,7 +6,7 @@
 
 namespace MockAuthenticationDefaults_;
 
-public class IsMockAuthActive_Given_
+internal class IsMockAuthActive_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IsMockAuthActive_Given_>();

@@ -27,7 +27,7 @@ using TimeWarp.Architecture.Services;
 using TimeWarp.Foundation.Features;
 
 [TestTag("Unit")]
-public class SaveThenNavigate_Should_
+internal class SaveThenNavigate_Should_
 {
   private static readonly string Form =
     FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));

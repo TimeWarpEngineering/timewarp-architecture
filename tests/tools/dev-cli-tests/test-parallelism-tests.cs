@@ -7,7 +7,7 @@ namespace TestParallelism_;
 
 using TimeWarp.Architecture.Testing;
 
-public class PortBases_Given_
+internal class PortBases_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PortBases_Given_>();
@@ -49,7 +49,7 @@ public class PortBases_Given_
   }
 }
 
-public class Limits_Given_
+internal class Limits_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Limits_Given_>();
@@ -98,7 +98,7 @@ public class Limits_Given_
   }
 }
 
-public partial class BootsAppHost_Given_
+internal partial class BootsAppHost_Given_
 {
   // Projects in the monorepo that must run in the exclusive AppHost lane. Pinned so a derivation
   // regression (for example a regex that stops matching) shows up as a diff, not a silent flake.

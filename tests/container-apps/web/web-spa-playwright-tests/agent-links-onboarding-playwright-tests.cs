@@ -22,7 +22,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Foundation.Types;
 using TimeWarp.Identity;
 
-public class AgentLinksOnboarding_Given_Wasm
+internal class AgentLinksOnboarding_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AgentLinksOnboarding_Given_Wasm>();

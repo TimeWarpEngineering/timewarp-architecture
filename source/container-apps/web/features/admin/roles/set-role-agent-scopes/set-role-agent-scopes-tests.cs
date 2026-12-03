@@ -30,7 +30,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  public class SetRoleAgentScopesCommand_Given_
+  internal class SetRoleAgentScopesCommand_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SetRoleAgentScopesCommand_Given_>();

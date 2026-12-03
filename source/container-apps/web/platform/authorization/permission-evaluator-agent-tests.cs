@@ -32,7 +32,7 @@ namespace TimeWarp.Architecture.Authorization
   using static TimeWarp.Architecture.Authorization.PermissionEvaluatorFactory;
 
   [TestTag("Application")]
-  public class PermissionEvaluatorAgentToken_Given_
+  internal class PermissionEvaluatorAgentToken_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<PermissionEvaluatorAgentToken_Given_>();

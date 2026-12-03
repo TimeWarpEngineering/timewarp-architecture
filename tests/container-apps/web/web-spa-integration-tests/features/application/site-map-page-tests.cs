@@ -31,7 +31,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Applications;
 
 [TestTag("Unit")]
-public sealed partial class SiteMapPage_Should_
+internal sealed partial class SiteMapPage_Should_
 {
   private static readonly string[] PlainUserPermissions =
   [

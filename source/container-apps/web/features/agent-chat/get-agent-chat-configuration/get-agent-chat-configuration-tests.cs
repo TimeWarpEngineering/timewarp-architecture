@@ -38,7 +38,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   using Handler = TimeWarp.Architecture.Features.AgentChats.Application.GetAgentChatConfiguration.Handler;
 
   [TestTag("Unit")]
-  public class GetAgentChatConfigurationHint_Given_
+  internal class GetAgentChatConfigurationHint_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetAgentChatConfigurationHint_Given_>();

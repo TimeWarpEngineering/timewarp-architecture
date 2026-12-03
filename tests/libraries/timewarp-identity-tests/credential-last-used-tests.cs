@@ -5,7 +5,7 @@
 
 namespace CredentialLastUsed_;
 
-public class MarkUsed_Should_
+internal class MarkUsed_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<MarkUsed_Should_>();

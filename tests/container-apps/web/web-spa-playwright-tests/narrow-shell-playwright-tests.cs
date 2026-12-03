@@ -43,7 +43,7 @@ using Microsoft.Extensions.Options;
 using TimeWarp.Architecture.Configuration;
 using static NarrowShellPlaywright_.NarrowShellLayoutMetrics;
 
-public partial class NarrowShell_Given_PhoneAndDesktop
+internal partial class NarrowShell_Given_PhoneAndDesktop
 {
   [GeneratedRegex("/Counter$", RegexOptions.IgnoreCase)]
   private static partial Regex CounterRoute();

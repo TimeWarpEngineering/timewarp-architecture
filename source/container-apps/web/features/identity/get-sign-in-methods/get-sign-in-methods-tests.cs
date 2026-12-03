@@ -37,7 +37,7 @@ namespace TimeWarp.Architecture.Features.Identity
   using MethodsHandler = TimeWarp.Architecture.Features.Identity.Application.GetSignInMethods.Handler;
 
   [TestTag("Contracts")]
-  public class GetSignInMethodsResponse_Given_
+  internal class GetSignInMethodsResponse_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetSignInMethodsResponse_Given_>();
@@ -59,7 +59,7 @@ namespace TimeWarp.Architecture.Features.Identity
   }
 
   [TestTag("Application")]
-  public class GetSignInMethodsHandler_Given_
+  internal class GetSignInMethodsHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetSignInMethodsHandler_Given_>();

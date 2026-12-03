@@ -14,7 +14,7 @@ using TimeWarp.Architecture.Components;
 using TimeWarp.Architecture.Features;
 
 [TestTag("Integration")]
-public partial class CatalogAgent_Should
+internal partial class CatalogAgent_Should
 {
 #if postgres
   private static async Task<string> InvokePageContextAsync(IServiceProvider services)

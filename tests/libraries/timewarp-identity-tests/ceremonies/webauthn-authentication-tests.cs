@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace WebAuthnAuthentication_;
 
-public class Verify
+internal class Verify
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -234,7 +234,7 @@ public class Verify
   }
 }
 
-public class BuildOptionsJson
+internal class BuildOptionsJson
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<BuildOptionsJson>();

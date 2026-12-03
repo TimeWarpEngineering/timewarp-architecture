@@ -54,7 +54,7 @@
 namespace Aspire.Tests;
 
 [TestTag("Integration")]
-public partial class AcaPublish_Given_
+internal partial class AcaPublish_Given_
 {
   internal const string OutputEnvironmentVariable = "TIMEWARP_ACA_OUTPUT";
   private const string IngressApp = "ingress";

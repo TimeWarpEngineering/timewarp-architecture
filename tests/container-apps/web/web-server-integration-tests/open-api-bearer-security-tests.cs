@@ -30,7 +30,7 @@ using TimeWarp.Architecture.Web.Server;
 using TimeWarp.Foundation;
 
 [TestTag("OpenApi")]
-public class Document_Given_
+internal class Document_Given_
 {
   private const string ProblemSchema = "#/components/schemas/TimeWarpFoundationTypesSharedProblemDetails";
 

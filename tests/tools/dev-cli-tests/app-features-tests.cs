@@ -9,7 +9,7 @@ namespace AppFeatures_;
 
 using System.Text.Json;
 
-public class Markers_Given_
+internal class Markers_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Markers_Given_>();

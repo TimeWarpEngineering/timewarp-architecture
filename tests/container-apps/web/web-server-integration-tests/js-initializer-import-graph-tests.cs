@@ -20,7 +20,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 
 [TestTag("Build")]
-public class Emit_Given_
+internal class Emit_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Emit_Given_>();
@@ -54,7 +54,7 @@ public class Emit_Given_
 }
 
 [TestTag("Integration")]
-public class Serve_Given_
+internal class Serve_Given_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

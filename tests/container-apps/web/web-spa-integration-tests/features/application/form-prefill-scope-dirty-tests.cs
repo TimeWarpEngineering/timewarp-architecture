@@ -29,7 +29,7 @@ using TimeWarp.Architecture.Features.Admin.Roles;
 using TimeWarp.Architecture.Features.Applications;
 
 [TestTag("Unit")]
-public class ReportDirty_Should_
+internal class ReportDirty_Should_
 {
   private static readonly string Form =
     FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));

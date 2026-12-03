@@ -14,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using TimeWarp.Architecture.Features.AgentChats;
 using TimeWarp.Architecture.Features.AgentChats.Application;
 
-public class XaiApiKeyProbe_Given_
+internal class XaiApiKeyProbe_Given_
 {
   private const string Secret = "xai-probe-key-399-zzzz";
 

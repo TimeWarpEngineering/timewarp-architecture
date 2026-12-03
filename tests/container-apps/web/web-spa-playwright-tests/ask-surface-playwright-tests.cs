@@ -52,7 +52,7 @@ namespace AskSurfacePlaywright_;
 using static AskSurfacePlaywright_.AskSurfaceLayoutAsserts;
 using static AskSurfacePlaywright_.AskSurfaceInteractionAsserts;
 
-public class AskSurface_Given_Wasm
+internal class AskSurface_Given_Wasm
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 

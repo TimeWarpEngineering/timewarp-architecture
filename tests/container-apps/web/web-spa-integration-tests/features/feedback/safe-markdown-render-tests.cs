@@ -28,7 +28,7 @@ using TimeWarp.Architecture.Features.Feedback;
 #endif
 
 [TestTag("Unit")]
-public class SafeMarkdown_Should_
+internal class SafeMarkdown_Should_
 {
   private const string Own = "/api/feedback/attachments/11111111-1111-1111-1111-111111111111";
   private const string Other = "/api/feedback/attachments/22222222-2222-2222-2222-222222222222";

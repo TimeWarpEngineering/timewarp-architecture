@@ -25,7 +25,7 @@ using Microsoft.Extensions.Hosting;
 using TimeWarp.Foundation.Configuration;
 
 [TestTag("OpenApi")]
-public class WebServer_Given_
+internal class WebServer_Given_
 {
   private static readonly string[] UnlistedPrefixes =
   [

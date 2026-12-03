@@ -18,7 +18,7 @@ using TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
 using TimeWarp.Architecture.Web.Spa;
 
 [TestTag("Integration")]
-public class Serialize_Should
+internal class Serialize_Should
 {
   private static AnalyticsSpaTestApplication? Spa;
 

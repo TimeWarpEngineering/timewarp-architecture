@@ -8,7 +8,7 @@ namespace HttpRequestHostAccessor_;
 using Microsoft.AspNetCore.Http;
 using TimeWarp.Architecture.Services;
 
-public class GetRequestHost_Should
+internal class GetRequestHost_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetRequestHost_Should>();

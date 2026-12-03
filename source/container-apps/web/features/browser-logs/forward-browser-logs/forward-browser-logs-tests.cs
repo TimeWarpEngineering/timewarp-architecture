@@ -68,7 +68,7 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
   }
 
   [TestTag("Integration")]
-  public class ForwardBrowserLogsEndpoint_Given_
+  internal class ForwardBrowserLogsEndpoint_Given_
   {
     private static HostGraph? Graph;
     private static WebTestServerApplication Web => Graph!.Web!;
@@ -180,7 +180,7 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
   }
 
   [TestTag("Unit")]
-  public class BrowserLogForwarding_Given_
+  internal class BrowserLogForwarding_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<BrowserLogForwarding_Given_>();
@@ -215,7 +215,7 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
   }
 
   [TestTag("Unit")]
-  public class BrowserLogRedactor_Given_
+  internal class BrowserLogRedactor_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<BrowserLogRedactor_Given_>();

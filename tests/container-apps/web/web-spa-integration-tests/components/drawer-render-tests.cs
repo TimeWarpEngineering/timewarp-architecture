@@ -24,7 +24,7 @@ using Microsoft.JSInterop;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public class Drawer_Should_
+internal class Drawer_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Drawer_Should_>();

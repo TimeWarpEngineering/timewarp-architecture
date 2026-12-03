@@ -7,7 +7,7 @@ namespace AspirePublishTargets_;
 
 using System.Text.RegularExpressions;
 
-public partial class SafetySuiteFilterArguments_Given_
+internal partial class SafetySuiteFilterArguments_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SafetySuiteFilterArguments_Given_>();

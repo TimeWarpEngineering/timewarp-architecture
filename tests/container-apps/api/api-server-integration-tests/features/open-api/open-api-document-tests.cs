@@ -20,7 +20,7 @@ using System.Text.Json;
 using AspireConstants = TimeWarp.Architecture.Aspire.Constants;
 
 [TestTag("Integration")]
-public class OpenApiDocument_Given_
+internal class OpenApiDocument_Given_
 {
   private static DistributedApplication? App;
 

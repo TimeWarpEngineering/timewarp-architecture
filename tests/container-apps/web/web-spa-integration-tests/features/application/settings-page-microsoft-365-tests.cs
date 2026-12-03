@@ -16,7 +16,7 @@ using TimeWarp.Architecture.Features.Applications;
 using TimeWarp.Architecture.Features.Identity;
 
 [TestTag("Unit")]
-public class SettingsPage_Should_
+internal class SettingsPage_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SettingsPage_Should_>();

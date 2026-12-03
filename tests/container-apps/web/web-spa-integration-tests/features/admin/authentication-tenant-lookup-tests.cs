@@ -19,7 +19,7 @@ using TimeWarp.Foundation.Features;
 using TimeWarp.Identity;
 
 [TestTag("Unit")]
-public class ResolveEntraTenant_Action_Should_
+internal class ResolveEntraTenant_Action_Should_
 {
   private static readonly Guid TenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
 

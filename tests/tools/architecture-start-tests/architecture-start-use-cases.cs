@@ -21,7 +21,7 @@ namespace TimeWarp.Architecture.Bootstrap;
 /// <summary>
 /// The URL-to-app use case model and the skills and sandbox scenarios it points at.
 /// </summary>
-public static class ArchitectureStartUseCases
+internal static class ArchitectureStartUseCases
 {
   public const string ModelName = "ArchitectureStart";
   public const string SubjectName = "AppFactory";
@@ -154,5 +154,5 @@ public static class ArchitectureStartUseCases
   ];
 
   /// <summary>One use case's skills and sandbox scenario.</summary>
-  public sealed record SkillMap(string UseCase, string Scenario, IReadOnlyList<string> Skills);
+  internal sealed record SkillMap(string UseCase, string Scenario, IReadOnlyList<string> Skills);
 }

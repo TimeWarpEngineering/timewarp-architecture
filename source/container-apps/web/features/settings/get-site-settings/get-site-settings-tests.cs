@@ -40,7 +40,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using GetHandler = TimeWarp.Architecture.Features.Settings.Application.GetSiteSettings.Handler;
 
   [TestTag("Contracts")]
-  public class GetSiteSettingsResponse_Given_
+  internal class GetSiteSettingsResponse_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetSiteSettingsResponse_Given_>();
@@ -101,7 +101,7 @@ namespace TimeWarp.Architecture.Features.Settings
   }
 
   [TestTag("Application")]
-  public class GetSiteSettingsHandler_Given_
+  internal class GetSiteSettingsHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetSiteSettingsHandler_Given_>();

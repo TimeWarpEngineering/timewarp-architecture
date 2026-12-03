@@ -6,7 +6,7 @@ namespace ClientNameScan_;
 
 using TimeWarp.Amuru;
 
-public class ScanAsync_Given_
+internal class ScanAsync_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ScanAsync_Given_>();

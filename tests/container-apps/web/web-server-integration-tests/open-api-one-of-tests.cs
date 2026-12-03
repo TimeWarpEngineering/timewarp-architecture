@@ -31,7 +31,7 @@ using TimeWarp.Foundation;
 using TimeWarp.Foundation.Types;
 
 [TestTag("OpenApi")]
-public partial class Document_Given_
+internal partial class Document_Given_
 {
   private const string ProblemJson = "application/problem+json";
   private const string ProblemSchema = "#/components/schemas/TimeWarpFoundationTypesSharedProblemDetails";
@@ -328,22 +328,22 @@ public partial class Document_Given_
   }
 }
 
-public sealed class OneOfProbeCat
+internal sealed class OneOfProbeCat
 {
   public string Name { get; set; } = string.Empty;
 }
 
-public sealed class OneOfProbeDog
+internal sealed class OneOfProbeDog
 {
   public int Barks { get; set; }
 }
 
-public sealed class OneOfProbeHolder
+internal sealed class OneOfProbeHolder
 {
   public OneOf<OneOfProbeCat, OneOfProbeDog> Pet { get; set; }
 }
 
-public sealed class OneOfProbeUnionEndpoint : EndpointWithoutRequest<OneOf<OneOfProbeCat, OneOfProbeDog, SharedProblemDetails>>
+internal sealed class OneOfProbeUnionEndpoint : EndpointWithoutRequest<OneOf<OneOfProbeCat, OneOfProbeDog, SharedProblemDetails>>
 {
   internal const string Route = "/probe/one-of-union";
 
@@ -360,7 +360,7 @@ public sealed class OneOfProbeUnionEndpoint : EndpointWithoutRequest<OneOf<OneOf
   }
 }
 
-public sealed class OneOfProbeHolderEndpoint : EndpointWithoutRequest<OneOfProbeHolder>
+internal sealed class OneOfProbeHolderEndpoint : EndpointWithoutRequest<OneOfProbeHolder>
 {
   internal const string Route = "/probe/one-of-holder";
 
@@ -377,7 +377,7 @@ public sealed class OneOfProbeHolderEndpoint : EndpointWithoutRequest<OneOfProbe
   }
 }
 
-public sealed class OneOfProbeProblemStatusEndpoint : EndpointWithoutRequest<OneOf<OneOfProbeCat, SharedProblemDetails>>
+internal sealed class OneOfProbeProblemStatusEndpoint : EndpointWithoutRequest<OneOf<OneOfProbeCat, SharedProblemDetails>>
 {
   internal const string Route = "/probe/one-of-problem-status";
 
@@ -395,7 +395,7 @@ public sealed class OneOfProbeProblemStatusEndpoint : EndpointWithoutRequest<One
   }
 }
 
-public sealed class OneOfProbeNoProblemEndpoint : EndpointWithoutRequest<OneOf<OneOfProbeCat, OneOfProbeDog>>
+internal sealed class OneOfProbeNoProblemEndpoint : EndpointWithoutRequest<OneOf<OneOfProbeCat, OneOfProbeDog>>
 {
   internal const string Route = "/probe/one-of-no-problem";
 

@@ -10,7 +10,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Web.Contracts.Tests;
 using TimeWarp.Identity;
 
-public class GetAgentIdentity_Response_Should
+internal class GetAgentIdentity_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetAgentIdentity_Response_Should>();

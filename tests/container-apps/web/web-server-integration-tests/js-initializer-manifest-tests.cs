@@ -13,7 +13,7 @@
 namespace JsInitializerManifest_;
 
 [TestTag("Build")]
-public class HostBuild_Given_
+internal class HostBuild_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<HostBuild_Given_>();

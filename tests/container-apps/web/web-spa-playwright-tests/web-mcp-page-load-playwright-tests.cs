@@ -13,7 +13,7 @@ namespace WebMcpPageLoadPlaywright_;
 
 using System.Text.Json;
 
-public class PageLoad_Given_ModelContext
+internal class PageLoad_Given_ModelContext
 {
   private const string ProbeScript =
 """

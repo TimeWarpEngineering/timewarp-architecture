@@ -8,7 +8,7 @@ namespace AppCiWorkflowShape_;
 
 using System.Text.Json;
 
-public class Source_Given_
+internal class Source_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Source_Given_>();
@@ -75,7 +75,7 @@ public class Source_Given_
   }
 }
 
-public class Check_Given_
+internal class Check_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Check_Given_>();
@@ -189,7 +189,7 @@ public class Check_Given_
   private static string Source() => Source_Given_.Read(AppCiWorkflowShape.SourceRelativePath);
 }
 
-public class ParseKeyPaths_Given_
+internal class ParseKeyPaths_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ParseKeyPaths_Given_>();

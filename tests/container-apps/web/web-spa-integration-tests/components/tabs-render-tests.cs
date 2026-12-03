@@ -16,7 +16,7 @@ using TimeWarp.Architecture.Components;
 using TimeWarp.Architecture.Web.Spa.Integration.Tests.Components;
 
 [TestTag("Unit")]
-public class Tabs_Should_
+internal class Tabs_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Tabs_Should_>();

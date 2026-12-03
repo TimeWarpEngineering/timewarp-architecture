@@ -32,7 +32,7 @@ using TimeWarp.Architecture.Services;
 using static TimeWarp.Architecture.Features.NotificationState;
 
 [TestTag("Integration")]
-public class AssemblyInfoCopy_Should_
+internal class AssemblyInfoCopy_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AssemblyInfoCopy_Should_>();

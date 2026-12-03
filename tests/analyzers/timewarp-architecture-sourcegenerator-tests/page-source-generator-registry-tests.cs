@@ -12,7 +12,7 @@ using System.Globalization;
 using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.PageSourceGeneratorTestFixture;
 
-public class PageSourceGenerator_Registry_Tests
+internal class PageSourceGenerator_Registry_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PageSourceGenerator_Registry_Tests>();

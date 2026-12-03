@@ -31,7 +31,7 @@ using TimeWarp.Architecture.Services;
 using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.State.Plus;
 
-public static class StaticRenderHost
+internal static class StaticRenderHost
 {
   public static ServiceCollection CreateServices(BrandOptions? brand = null, ClaimsPrincipal? user = null)
   {

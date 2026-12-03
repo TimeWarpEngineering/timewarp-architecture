@@ -26,7 +26,7 @@ using Microsoft.JSInterop;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public class FilterBar_Should_
+internal class FilterBar_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FilterBar_Should_>();
@@ -327,7 +327,7 @@ public class FilterBar_Should_
     return html.Substring(start, end - start + 1);
   }
 
-  public sealed class FilterBarHost : ComponentBase
+  internal sealed class FilterBarHost : ComponentBase
   {
     [Parameter] public Action<FilterBar>? Capture { get; set; }
     [Parameter] public TimeSpan SearchDelay { get; set; } = TimeSpan.FromMilliseconds(300);
@@ -345,7 +345,7 @@ public class FilterBar_Should_
     }
   }
 
-  public sealed class NoopJsRuntime : IJSRuntime
+  internal sealed class NoopJsRuntime : IJSRuntime
   {
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       ValueTask.FromResult(default(TValue)!);

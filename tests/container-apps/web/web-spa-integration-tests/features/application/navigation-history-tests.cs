@@ -12,7 +12,7 @@
 namespace NavigationHistory_;
 
 [TestTag("Unit")]
-public class NavigationHistory_Should_
+internal class NavigationHistory_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<NavigationHistory_Should_>();
