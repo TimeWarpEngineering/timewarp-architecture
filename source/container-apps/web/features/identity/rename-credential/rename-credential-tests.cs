@@ -36,7 +36,7 @@ namespace TimeWarp.Architecture.Features.Identity
   using RenameHandler = TimeWarp.Architecture.Features.Identity.Application.RenameCredential.Handler;
 
   [TestTag("Validation")]
-  public class RenameCredentialValidator_Given_
+  internal class RenameCredentialValidator_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<RenameCredentialValidator_Given_>();
@@ -75,7 +75,7 @@ namespace TimeWarp.Architecture.Features.Identity
   }
 
   [TestTag("Handler")]
-  public class RenameCredentialHandler_Given_
+  internal class RenameCredentialHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<RenameCredentialHandler_Given_>();

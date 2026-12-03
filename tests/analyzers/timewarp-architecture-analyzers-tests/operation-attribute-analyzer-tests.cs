@@ -10,7 +10,7 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using TimeWarp.Architecture.Analyzers;
 using TimeWarp.Architecture.Analyzers.Tests;
 
-public class Should_Require_Operation
+internal class Should_Require_Operation
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Require_Operation>();

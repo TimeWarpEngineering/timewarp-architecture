@@ -15,7 +15,7 @@ using TimeWarp.Architecture.Components;
 using TimeWarp.Architecture.Features;
 
 [TestTag("Unit")]
-public class PageBreadcrumbTrail_Should_
+internal class PageBreadcrumbTrail_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PageBreadcrumbTrail_Should_>();

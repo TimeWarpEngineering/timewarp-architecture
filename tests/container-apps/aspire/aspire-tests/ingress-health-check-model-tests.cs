@@ -19,7 +19,7 @@ namespace Aspire.Tests;
 using TimeWarp.Foundation.Configuration;
 
 [TestTag("Integration")]
-public class IngressHealthCheck_Given_
+internal class IngressHealthCheck_Given_
 {
   private const string IngressResourceName = "ingress";
   private const string WebServerResourceName = "web-server";

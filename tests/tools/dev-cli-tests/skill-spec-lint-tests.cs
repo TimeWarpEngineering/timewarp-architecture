@@ -4,7 +4,7 @@
 
 namespace SkillSpecLint_;
 
-public class PinnedVersion_Given_
+internal class PinnedVersion_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PinnedVersion_Given_>();
@@ -51,7 +51,7 @@ public class PinnedVersion_Given_
   }
 }
 
-public class ParseVallyVersion_Given_
+internal class ParseVallyVersion_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ParseVallyVersion_Given_>();
@@ -68,7 +68,7 @@ public class ParseVallyVersion_Given_
   }
 }
 
-public class Arguments_Given_
+internal class Arguments_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Arguments_Given_>();
@@ -115,7 +115,7 @@ public class Arguments_Given_
   }
 }
 
-public class MissingVally_Given_
+internal class MissingVally_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<MissingVally_Given_>();
@@ -170,7 +170,7 @@ public class MissingVally_Given_
   }
 }
 
-public class Workflow_Given_
+internal class Workflow_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Workflow_Given_>();

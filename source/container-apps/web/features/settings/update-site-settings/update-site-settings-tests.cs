@@ -41,7 +41,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using UpdateHandler = TimeWarp.Architecture.Features.Settings.Application.UpdateSiteSettings.Handler;
 
   [TestTag("Contracts")]
-  public class UpdateSiteSettingsCommand_Given_
+  internal class UpdateSiteSettingsCommand_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UpdateSiteSettingsCommand_Given_>();
@@ -207,7 +207,7 @@ namespace TimeWarp.Architecture.Features.Settings
   }
 
   [TestTag("Application")]
-  public class UpdateSiteSettingsHandler_Given_
+  internal class UpdateSiteSettingsHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UpdateSiteSettingsHandler_Given_>();

@@ -36,7 +36,7 @@ using TimeWarp.Architecture.Features.Feedback;
 #endif
 using TimeWarp.Architecture.Web.Spa;
 
-public partial class CatalogAgent_Should
+internal partial class CatalogAgent_Should
 {
   private const string CaptureTool = "Screenshot.CaptureScreenshot";
 

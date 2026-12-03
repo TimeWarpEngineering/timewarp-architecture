@@ -19,7 +19,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
 using TimeWarp.Identity;
 
-public class Merge_Given_
+internal class Merge_Given_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

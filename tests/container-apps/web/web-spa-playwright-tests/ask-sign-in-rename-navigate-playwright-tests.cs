@@ -26,7 +26,7 @@ namespace AskSignInPlaywright_;
 using TimeWarp.Architecture.Features.Applications;
 using static AskSignInPlaywright_.AskSignInTestFixture;
 
-public class AskSignInRenameNavigate_Given_Wasm
+internal class AskSignInRenameNavigate_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AskSignInRenameNavigate_Given_Wasm>();

@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using TimeWarp.Architecture.Analyzers;
 using TimeWarp.Architecture.Analyzers.Tests;
 
-public class DetailsCopyAnalyzer_Tests
+internal class DetailsCopyAnalyzer_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<DetailsCopyAnalyzer_Tests>();

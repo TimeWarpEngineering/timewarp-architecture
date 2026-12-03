@@ -10,7 +10,7 @@
 
 namespace EntraAuthenticationOptionsValidator_;
 
-public class Validate_Should
+internal class Validate_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Validate_Should>();

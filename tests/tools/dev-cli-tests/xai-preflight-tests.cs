@@ -4,7 +4,7 @@
 
 namespace XaiPreflight_;
 
-public class HasKey_Given_
+internal class HasKey_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<HasKey_Given_>();
@@ -40,7 +40,7 @@ public class HasKey_Given_
   }
 }
 
-public class WarningLead_Given_
+internal class WarningLead_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<WarningLead_Given_>();

@@ -24,7 +24,7 @@ using TimeWarp.Architecture.Components;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 [TestTag("Unit")]
-public class EmptyState_Should_
+internal class EmptyState_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<EmptyState_Should_>();

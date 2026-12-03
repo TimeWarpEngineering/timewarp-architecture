@@ -8,7 +8,7 @@ namespace RolesEndpoints_;
 using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Admin.Roles;
 
-public class GetRoles_Returns
+internal class GetRoles_Returns
 {
 
   private static HostGraph? Graph;
@@ -74,7 +74,7 @@ public class GetRoles_Returns
 
 }
 
-public class GetRole_Returns
+internal class GetRole_Returns
 {
 
   private static HostGraph? Graph;
@@ -133,7 +133,7 @@ public class GetRole_Returns
 
 }
 
-public class UpdateThenDelete_Roundtrip
+internal class UpdateThenDelete_Roundtrip
 {
 
   private static HostGraph? Graph;

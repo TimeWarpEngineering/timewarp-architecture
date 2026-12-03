@@ -17,7 +17,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Web.Spa;
 
 [TestTag("Unit")]
-public partial class CommandPalette_Should_
+internal partial class CommandPalette_Should_
 {
 
   private static async Task<string> RenderShellModalsAsync(IServiceProvider services, string? activeModalId)

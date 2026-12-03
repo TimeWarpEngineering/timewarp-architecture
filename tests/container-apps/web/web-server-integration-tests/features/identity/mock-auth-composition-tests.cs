@@ -43,7 +43,7 @@ using Microsoft.Extensions.Hosting;
 using TimeWarp.Architecture.Services;
 using WebServerProgram = TimeWarp.Architecture.Web.Server.Program;
 
-public class ConfigureServices_Given_
+internal class ConfigureServices_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ConfigureServices_Given_>();

@@ -12,7 +12,7 @@ namespace SettlementFundingService_;
 using TimeWarp.Identity;
 using TimeWarp.X402;
 
-public class ApplyAsync
+internal class ApplyAsync
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ApplyAsync>();

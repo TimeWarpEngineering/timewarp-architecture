@@ -20,7 +20,7 @@ using Microsoft.JSInterop;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public class FilterSelect_Should_
+internal class FilterSelect_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FilterSelect_Should_>();
@@ -121,7 +121,7 @@ public class FilterSelect_Should_
     return html.Substring(at, end - at + 1);
   }
 
-  public sealed class NoopJsRuntime : IJSRuntime
+  internal sealed class NoopJsRuntime : IJSRuntime
   {
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       ValueTask.FromResult(default(TValue)!);

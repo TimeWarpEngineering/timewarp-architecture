@@ -13,7 +13,7 @@
 namespace ShellBreakpoint_;
 
 [TestTag("Unit")]
-public class ShellBreakpoints_Should_
+internal class ShellBreakpoints_Should_
 {
   private const string MediaQuery = "@media (max-width: 1279px) and (min-width: 880px)";
 

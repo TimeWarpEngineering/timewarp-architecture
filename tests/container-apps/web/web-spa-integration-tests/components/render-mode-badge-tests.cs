@@ -14,7 +14,7 @@ using TimeWarp.Architecture.Components;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 [TestTag("Unit")]
-public class RenderModeBadge_Should_
+internal class RenderModeBadge_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RenderModeBadge_Should_>();

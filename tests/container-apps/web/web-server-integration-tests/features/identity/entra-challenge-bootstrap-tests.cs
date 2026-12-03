@@ -23,7 +23,7 @@ using TimeWarp.Foundation.Types;
 using TimeWarp.Identity;
 using static EntraChallenge_.EntraChallengeFixture;
 
-public class Challenge_Bootstrap_Given_
+internal class Challenge_Bootstrap_Given_
 {
   private static WebApplication? App;
   private static HttpClient? Client;

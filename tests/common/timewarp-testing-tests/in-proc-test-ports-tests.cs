@@ -36,7 +36,7 @@ namespace TimeWarp.Architecture.Testing.InProcTestPortsTests
   using Shouldly;
   using static TimeWarp.Jaribu.TestRunner;
 
-  public class InProcTestPorts_DeriveBase_Given_
+  internal class InProcTestPorts_DeriveBase_Given_
   {
     private static readonly string FixtureA = Path.Combine(Path.GetTempPath(), "tw-330-fixture", "worktree-a");
     private static readonly string FixtureB = Path.Combine(Path.GetTempPath(), "tw-330-fixture", "worktree-b");
@@ -88,7 +88,7 @@ namespace TimeWarp.Architecture.Testing.InProcTestPortsTests
     }
   }
 
-  public class InProcTestPorts_ResolveBase_Given_
+  internal class InProcTestPorts_ResolveBase_Given_
   {
     private static readonly string Fixture = Path.Combine(Path.GetTempPath(), "tw-330-fixture", "worktree-a");
 
@@ -145,7 +145,7 @@ namespace TimeWarp.Architecture.Testing.InProcTestPortsTests
     }
   }
 
-  public class HostGraphFactory_EnsurePortIsFree_Given_
+  internal class HostGraphFactory_EnsurePortIsFree_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<HostGraphFactory_EnsurePortIsFree_Given_>();

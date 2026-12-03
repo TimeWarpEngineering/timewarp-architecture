@@ -11,7 +11,7 @@
 namespace TableNumeric_;
 
 [TestTag("Unit")]
-public class TableNumeric_Should_
+internal class TableNumeric_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TableNumeric_Should_>();

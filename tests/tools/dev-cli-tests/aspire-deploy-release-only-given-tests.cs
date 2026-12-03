@@ -6,7 +6,7 @@
 // ReSharper disable InconsistentNaming
 namespace AspireDeploy_;
 
-public class ReleaseOnly_Given_
+internal class ReleaseOnly_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ReleaseOnly_Given_>();

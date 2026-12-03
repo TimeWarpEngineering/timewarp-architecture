@@ -17,7 +17,7 @@
 namespace WebSpaPlaywright_;
 
 /// <summary>Full-page navigations that return once the page has rendered after authorization.</summary>
-public static class PlaywrightPageLoad
+internal static class PlaywrightPageLoad
 {
   public const int ShellTimeout = 30_000;
 

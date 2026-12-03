@@ -35,7 +35,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using AssistantIdentity = TimeWarp.Architecture.Features.Settings.Application.GetAssistantIdentity;
 
   [TestTag("Contracts")]
-  public class GetAssistantIdentityResponse_Given_
+  internal class GetAssistantIdentityResponse_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetAssistantIdentityResponse_Given_>();
@@ -72,7 +72,7 @@ namespace TimeWarp.Architecture.Features.Settings
   }
 
   [TestTag("Application")]
-  public class GetAssistantIdentityHandler_Given_
+  internal class GetAssistantIdentityHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetAssistantIdentityHandler_Given_>();

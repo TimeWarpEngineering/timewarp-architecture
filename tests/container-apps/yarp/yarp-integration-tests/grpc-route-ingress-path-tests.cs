@@ -17,7 +17,7 @@ using Microsoft.Extensions.Configuration;
 using TimeWarp.Foundation.Configuration;
 
 [TestTag("Integration")]
-public class DevelopmentConfig_
+internal class DevelopmentConfig_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<DevelopmentConfig_>();

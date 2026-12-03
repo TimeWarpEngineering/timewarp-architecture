@@ -14,7 +14,7 @@ using System.Globalization;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public class AvatarInitials_Should_
+internal class AvatarInitials_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AvatarInitials_Should_>();

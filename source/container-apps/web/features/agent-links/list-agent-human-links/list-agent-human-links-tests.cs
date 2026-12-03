@@ -36,7 +36,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
   using InMemoryAgentHumanLinkStore = TimeWarp.Architecture.Features.AgentLinks.Application.InMemoryAgentHumanLinkStore;
 
   [TestTag("Validation")]
-  public class ListAgentHumanLinksValidator_Given_
+  internal class ListAgentHumanLinksValidator_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<ListAgentHumanLinksValidator_Given_>();
@@ -50,7 +50,7 @@ namespace TimeWarp.Architecture.Features.AgentLinks
   }
 
   [TestTag("Handler")]
-  public class ListAgentHumanLinksHandler_Given_
+  internal class ListAgentHumanLinksHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<ListAgentHumanLinksHandler_Given_>();

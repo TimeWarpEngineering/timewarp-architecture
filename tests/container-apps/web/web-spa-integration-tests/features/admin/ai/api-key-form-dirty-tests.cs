@@ -31,7 +31,7 @@ using TimeWarp.Architecture.Features.Settings;
 using TimeWarp.Identity;
 
 [TestTag("Unit")]
-public class ApiKeyForms_Dirty_Should_
+internal class ApiKeyForms_Dirty_Should_
 {
   private const string Secret = "xai-test-secret";
 

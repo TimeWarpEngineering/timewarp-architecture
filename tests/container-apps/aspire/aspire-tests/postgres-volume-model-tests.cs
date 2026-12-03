@@ -16,7 +16,7 @@
 namespace Aspire.Tests;
 
 [TestTag("Integration")]
-public class PostgresVolumeModel_Given_
+internal class PostgresVolumeModel_Given_
 {
   private const string ProbeResourceName = "volume-probe";
 

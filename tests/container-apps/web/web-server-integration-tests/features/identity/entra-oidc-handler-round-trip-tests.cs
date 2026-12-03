@@ -41,7 +41,7 @@ using TimeWarp.Architecture.Features.Identity.Infrastructure;
 using TimeWarp.Architecture.Services;
 using TimeWarp.Identity;
 
-public class Callback_Given_
+internal class Callback_Given_
 {
   private static readonly Guid TrustedTenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
   private static readonly Guid ObjectId = Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff");

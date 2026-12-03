@@ -6,7 +6,7 @@
 
 namespace Aspire.Tests;
 
-public partial class AcaPublish_Given_
+internal partial class AcaPublish_Given_
 {
   public static async Task Publish_Should_KeepSecretsInSecrets()
   {

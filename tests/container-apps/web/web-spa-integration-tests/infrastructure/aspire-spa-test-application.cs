@@ -43,7 +43,7 @@ using Microsoft.JSInterop;
 /// Spa test application that uses a started Aspire <see cref="DistributedApplication"/> for
 /// the api-server client base URL and builds a SPA ServiceProvider with headless fakes.
 /// </summary>
-public class AspireSpaTestApplication : ISpaTestApplication
+internal class AspireSpaTestApplication : ISpaTestApplication
 {
 #if(yarp)
   private const string BaseUrlResourceName = "ingress";

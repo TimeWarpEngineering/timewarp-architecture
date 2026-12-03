@@ -23,7 +23,7 @@ using TimeWarp.Foundation.Features;
 using TimeWarp.Identity;
 
 [TestTag("Integration")]
-public class PrincipalActions_Should_
+internal class PrincipalActions_Should_
 {
   private static readonly Guid PrincipalId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 

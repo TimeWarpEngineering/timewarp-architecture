@@ -29,7 +29,7 @@ using TimeWarp.Architecture.Features.Admin.Roles;
 using TimeWarp.Identity;
 
 [TestTag("Unit")]
-public class RoleDetailPage_Dirty_Should_
+internal class RoleDetailPage_Dirty_Should_
 {
   private static readonly Guid RoleId = Guid.Parse("5b0c4a0e-7c6b-4d43-9a54-1f2d1c0a9e01");
 

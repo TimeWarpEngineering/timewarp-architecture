@@ -24,7 +24,7 @@ using Microsoft.Extensions.Hosting;
 using TimeWarp.Foundation;
 
 [TestTag("OpenApi")]
-public class Servers_Given_
+internal class Servers_Given_
 {
   private const string PublicOrigin = "https://arch.timewarp.work";
 

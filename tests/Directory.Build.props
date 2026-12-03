@@ -19,7 +19,6 @@
     <NoWarn>$(NoWarn);CA1707</NoWarn>   <!-- Underscores in names — the Jaribu test-naming convention (Should.Do_X) -->
     <NoWarn>$(NoWarn);CA2007</NoWarn>   <!-- ConfigureAwait — no synchronization context in tests -->
     <NoWarn>$(NoWarn);CA1303</NoWarn>   <!-- Localize literal strings — tests don't localize -->
-    <NoWarn>$(NoWarn);CA1515</NoWarn>   <!-- Types could be internal — must be public for test discovery -->
     <NoWarn>$(NoWarn);CA1052</NoWarn>   <!-- Static holder type — test classes -->
     <NoWarn>$(NoWarn);CA1051</NoWarn>   <!-- Visible instance fields — test data/fixtures -->
     <NoWarn>$(NoWarn);CA1062</NoWarn>   <!-- Validate public args — test methods receive framework-supplied, non-null args -->

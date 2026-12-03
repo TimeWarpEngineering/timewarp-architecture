@@ -21,7 +21,7 @@ return await TimeWarp.Jaribu.TestRunner.RunAllTests();
 
 namespace ArchitectureStartSandbox_
 {
-  public class Run_Given_
+  internal class Run_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => TimeWarp.Jaribu.TestRunner.RegisterTests<Run_Given_>();

@@ -10,7 +10,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using System;
 using System.Linq;
 
-public class ActionRosterSourceGenerator_Tests
+internal class ActionRosterSourceGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ActionRosterSourceGenerator_Tests>();

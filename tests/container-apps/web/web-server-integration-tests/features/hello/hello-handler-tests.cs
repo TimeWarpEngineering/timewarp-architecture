@@ -2,7 +2,7 @@ namespace Hello_Handler;
 
 using static TimeWarp.Architecture.Features.Hellos.Hello;
 
-public class Handle_Returns
+internal class Handle_Returns
 {
 
   private static HostGraph? Graph;

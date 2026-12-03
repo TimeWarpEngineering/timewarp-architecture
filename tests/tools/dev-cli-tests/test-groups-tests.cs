@@ -4,7 +4,7 @@
 
 namespace TestGroups_;
 
-public class GroupsOf_Given_
+internal class GroupsOf_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GroupsOf_Given_>();

@@ -19,7 +19,7 @@ using TimeWarp.Amuru;
 using TimeWarp.Architecture.Features.Applications;
 
 [TestTag("Unit")]
-public partial class AskDiagnostics_Should_
+internal partial class AskDiagnostics_Should_
 {
   private const string Secret = "super-secret-token-value";
 

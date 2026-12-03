@@ -17,7 +17,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Logging.Abstractions;
 
 [TestTag("Unit")]
-public class ClassPill_Should_
+internal class ClassPill_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ClassPill_Should_>();

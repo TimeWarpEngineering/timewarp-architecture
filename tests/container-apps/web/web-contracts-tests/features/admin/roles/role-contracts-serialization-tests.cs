@@ -18,7 +18,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Admin.Roles;
 using TimeWarp.Architecture.Web.Contracts.Tests;
 
-public class CreateRole_Command_Should
+internal class CreateRole_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CreateRole_Command_Should>();
@@ -39,7 +39,7 @@ public class CreateRole_Command_Should
   }
 }
 
-public class CreateRole_Response_Should
+internal class CreateRole_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CreateRole_Response_Should>();
@@ -65,7 +65,7 @@ public class CreateRole_Response_Should
   }
 }
 
-public class GetRole_Query_Should
+internal class GetRole_Query_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetRole_Query_Should>();
@@ -83,7 +83,7 @@ public class GetRole_Query_Should
   }
 }
 
-public class GetRole_Response_Should
+internal class GetRole_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetRole_Response_Should>();
@@ -106,7 +106,7 @@ public class GetRole_Response_Should
   }
 }
 
-public class GetRoles_Response_Should
+internal class GetRoles_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetRoles_Response_Should>();
@@ -138,7 +138,7 @@ public class GetRoles_Response_Should
   }
 }
 
-public class SetRolePermissions_Command_Should
+internal class SetRolePermissions_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SetRolePermissions_Command_Should>();
@@ -160,7 +160,7 @@ public class SetRolePermissions_Command_Should
   }
 }
 
-public class SetRolePermissions_Response_Should
+internal class SetRolePermissions_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SetRolePermissions_Response_Should>();

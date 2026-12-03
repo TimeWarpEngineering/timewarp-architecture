@@ -14,7 +14,7 @@ namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
 using Microsoft.AspNetCore.Components;
 
-public sealed class TestNavigationManager : NavigationManager
+internal sealed class TestNavigationManager : NavigationManager
 {
   public TestNavigationManager()
   {

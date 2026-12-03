@@ -30,7 +30,7 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 
-public class StateDevToolsWasm_Given_InspectorEndpoint
+internal class StateDevToolsWasm_Given_InspectorEndpoint
 {
   private const string EndpointVariable = "TIMEWARP_STATE_DEVTOOLS_ENDPOINT";
   private const string DiscoveryPath = "/_timewarp/state-devtools";

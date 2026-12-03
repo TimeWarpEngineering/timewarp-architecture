@@ -7,7 +7,7 @@
 
 namespace DotNetTestArguments_;
 
-public class Arguments_Given_
+internal class Arguments_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Arguments_Given_>();
@@ -52,7 +52,7 @@ public class Arguments_Given_
   }
 }
 
-public class BuildPlan_Given_
+internal class BuildPlan_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<BuildPlan_Given_>();
@@ -99,7 +99,7 @@ public class BuildPlan_Given_
   }
 }
 
-public class SolutionProjects_Given_
+internal class SolutionProjects_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SolutionProjects_Given_>();
@@ -138,7 +138,7 @@ public class SolutionProjects_Given_
   }
 }
 
-public class UnlistedProjects_Given_
+internal class UnlistedProjects_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<UnlistedProjects_Given_>();

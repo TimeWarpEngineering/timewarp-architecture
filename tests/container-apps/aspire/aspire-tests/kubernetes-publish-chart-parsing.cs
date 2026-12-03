@@ -7,7 +7,7 @@ namespace Aspire.Tests;
 
 using YamlDotNet.RepresentationModel;
 
-public partial class KubernetesPublish_Given_
+internal partial class KubernetesPublish_Given_
 {
   private static async Task PublishInProcAsync(string outputDirectory)
   {

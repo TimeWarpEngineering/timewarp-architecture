@@ -6,7 +6,7 @@
 
 namespace GreenKey_;
 
-public class IsKeyInputPath_Given_
+internal class IsKeyInputPath_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IsKeyInputPath_Given_>();
@@ -56,7 +56,7 @@ public class IsKeyInputPath_Given_
   }
 }
 
-public class Manifest_Given_
+internal class Manifest_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Manifest_Given_>();
@@ -128,7 +128,7 @@ public class Manifest_Given_
   }
 }
 
-public class ClassifyEvent_Given_
+internal class ClassifyEvent_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ClassifyEvent_Given_>();
@@ -176,7 +176,7 @@ public class ClassifyEvent_Given_
   }
 }
 
-public class SelectMarker_Given_
+internal class SelectMarker_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SelectMarker_Given_>();

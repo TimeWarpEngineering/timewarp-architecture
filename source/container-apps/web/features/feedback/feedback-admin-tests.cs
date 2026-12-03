@@ -55,7 +55,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   using ReplyContract = TimeWarp.Architecture.Features.Feedback.ReplyToFeedback;
 
   [TestTag("Handler")]
-  public class FeedbackAdmin_Given_
+  internal class FeedbackAdmin_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<FeedbackAdmin_Given_>();

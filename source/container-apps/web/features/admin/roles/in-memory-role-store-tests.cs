@@ -31,7 +31,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Application")]
-  public class InMemoryRoleStore_Given_
+  internal class InMemoryRoleStore_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<InMemoryRoleStore_Given_>();

@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.ContractsGeneratorTestFixture;
 
-public class ContractsGenerator_Operation_Tests
+internal class ContractsGenerator_Operation_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ContractsGenerator_Operation_Tests>();

@@ -21,7 +21,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.DesignSystem;
 using TimeWarp.Identity;
 
-public class DesignSystemCatalog_Given_Wasm
+internal class DesignSystemCatalog_Given_Wasm
 {
   private static readonly string[] PartTitles =
     [.. DesignSystemParts.PageOrder.Select(static part => part.Title)];

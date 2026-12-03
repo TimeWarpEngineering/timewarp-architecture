@@ -9,7 +9,7 @@
 
 namespace ArchitectureStartDocuments_;
 
-public class Skill_Given_
+internal class Skill_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Skill_Given_>();
@@ -61,7 +61,7 @@ public class Skill_Given_
   }
 }
 
-public class Readme_Given_
+internal class Readme_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Readme_Given_>();

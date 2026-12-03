@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 using TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
 
-public class Map
+internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Map>();

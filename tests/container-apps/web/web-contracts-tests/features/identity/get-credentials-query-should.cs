@@ -9,7 +9,7 @@ namespace IdentityContracts_;
 using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Web.Contracts.Tests;
 
-public class GetCredentials_Query_Should
+internal class GetCredentials_Query_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetCredentials_Query_Should>();

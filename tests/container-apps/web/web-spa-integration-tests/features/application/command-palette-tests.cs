@@ -35,7 +35,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Features.DesignSystem;
 
 [TestTag("Unit")]
-public partial class CommandPalette_Should_
+internal partial class CommandPalette_Should_
 {
   private static readonly string[] Everything = [.. PermissionIds.All];
 

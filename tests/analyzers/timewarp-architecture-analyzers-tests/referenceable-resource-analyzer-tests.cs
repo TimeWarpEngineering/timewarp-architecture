@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using TimeWarp.Architecture.Analyzers;
 using TimeWarp.Architecture.Analyzers.Tests;
 
-public class Should_Enforce_Referenceable_Resource_Shape
+internal class Should_Enforce_Referenceable_Resource_Shape
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Enforce_Referenceable_Resource_Shape>();

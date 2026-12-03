@@ -11,7 +11,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Web.Contracts.Tests;
 using TimeWarp.Identity;
 
-public class GetCurrentSession_Response_Should
+internal class GetCurrentSession_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetCurrentSession_Response_Should>();

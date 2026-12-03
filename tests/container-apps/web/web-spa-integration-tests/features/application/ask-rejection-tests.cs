@@ -31,7 +31,7 @@ using TimeWarp.Foundation.Features;
 using CatalogAgent_;
 
 [TestTag("Unit")]
-public class AskRejection_Should
+internal class AskRejection_Should
 {
   private const string CaptureTool = "Screenshot.CaptureScreenshot";
   private const string CaptureCallId = "call-capture";

@@ -6,7 +6,7 @@
 // ReSharper disable InconsistentNaming
 namespace DbNuke_;
 
-public class BuildArguments_Given_
+internal class BuildArguments_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<BuildArguments_Given_>();
@@ -19,7 +19,7 @@ public class BuildArguments_Given_
   }
 }
 
-public class RefusalLines_Given_
+internal class RefusalLines_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RefusalLines_Given_>();
@@ -36,7 +36,7 @@ public class RefusalLines_Given_
   }
 }
 
-public class AdoptedVolumeHint_Given_
+internal class AdoptedVolumeHint_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AdoptedVolumeHint_Given_>();
@@ -66,7 +66,7 @@ public class AdoptedVolumeHint_Given_
   }
 }
 
-public class CliVersionGuard_Given_
+internal class CliVersionGuard_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CliVersionGuard_Given_>();

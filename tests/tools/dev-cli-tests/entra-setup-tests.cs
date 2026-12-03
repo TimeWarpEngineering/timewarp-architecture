@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace EntraSetup_;
 
-public class UnionRedirectUris_Given_
+internal class UnionRedirectUris_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<UnionRedirectUris_Given_>();
@@ -32,7 +32,7 @@ public class UnionRedirectUris_Given_
   }
 }
 
-public class BuildDesiredRedirectUris_Given_
+internal class BuildDesiredRedirectUris_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<BuildDesiredRedirectUris_Given_>();
@@ -62,7 +62,7 @@ public class BuildDesiredRedirectUris_Given_
   }
 }
 
-public class MaskSecret_Given_
+internal class MaskSecret_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<MaskSecret_Given_>();
@@ -79,7 +79,7 @@ public class MaskSecret_Given_
   }
 }
 
-public class ReseedSiteSettingsKey_Should_
+internal class ReseedSiteSettingsKey_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ReseedSiteSettingsKey_Should_>();
@@ -92,7 +92,7 @@ public class ReseedSiteSettingsKey_Should_
   }
 }
 
-public class ParseUserSecretsList_Given_
+internal class ParseUserSecretsList_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ParseUserSecretsList_Given_>();
@@ -112,7 +112,7 @@ public class ParseUserSecretsList_Given_
   }
 }
 
-public class FormatInvocation_Given_
+internal class FormatInvocation_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FormatInvocation_Given_>();
@@ -128,7 +128,7 @@ public class FormatInvocation_Given_
   }
 }
 
-public class TryFindExactAppIds_Given_
+internal class TryFindExactAppIds_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TryFindExactAppIds_Given_>();
@@ -153,7 +153,7 @@ public class TryFindExactAppIds_Given_
   }
 }
 
-public class TryReadAccount_Given_
+internal class TryReadAccount_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TryReadAccount_Given_>();
@@ -168,7 +168,7 @@ public class TryReadAccount_Given_
   }
 }
 
-public class CredentialDisplayName_Given_
+internal class CredentialDisplayName_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CredentialDisplayName_Given_>();
@@ -181,7 +181,7 @@ public class CredentialDisplayName_Given_
   }
 }
 
-public class TryDecideMintClientSecret_Given_
+internal class TryDecideMintClientSecret_Given_
 {
   private const string ClientA = "11111111-1111-1111-1111-111111111111";
   private const string ClientB = "22222222-2222-2222-2222-222222222222";
@@ -311,7 +311,7 @@ public class TryDecideMintClientSecret_Given_
   }
 }
 
-public class MintClientSecretMessages_Given_
+internal class MintClientSecretMessages_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<MintClientSecretMessages_Given_>();
@@ -377,7 +377,7 @@ public class MintClientSecretMessages_Given_
   }
 }
 
-public class Microsoft365MethodList_Given_
+internal class Microsoft365MethodList_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Microsoft365MethodList_Given_>();

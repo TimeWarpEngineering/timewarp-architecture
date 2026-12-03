@@ -48,7 +48,7 @@ namespace TimeWarp.Architecture.Features.WeatherForecasts
   using static TimeWarp.Architecture.Features.WeatherForecasts.GetWeatherForecasts;
 
   [TestTag("Integration")]
-  public class GetWeatherForecastsEndpoint_Given_
+  internal class GetWeatherForecastsEndpoint_Given_
   {
     private static HostGraph? Graph;
 
@@ -111,7 +111,7 @@ namespace TimeWarp.Architecture.Features.WeatherForecasts
   }
 
   [TestTag("Unit")]
-  public class GetWeatherForecastsValidator_Given_
+  internal class GetWeatherForecastsValidator_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetWeatherForecastsValidator_Given_>();

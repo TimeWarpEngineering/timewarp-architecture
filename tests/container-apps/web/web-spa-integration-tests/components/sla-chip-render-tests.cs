@@ -17,7 +17,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Logging.Abstractions;
 
 [TestTag("Unit")]
-public class SlaChip_Should_
+internal class SlaChip_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SlaChip_Should_>();

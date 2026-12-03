@@ -29,7 +29,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Validation")]
-  public class DeleteRoleValidator_Given_
+  internal class DeleteRoleValidator_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<DeleteRoleValidator_Given_>();

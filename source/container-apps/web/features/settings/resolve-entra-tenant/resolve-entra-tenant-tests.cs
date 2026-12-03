@@ -40,7 +40,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using LookupHandler = TimeWarp.Architecture.Features.Settings.Application.ResolveEntraTenant.Handler;
 
   [TestTag("Contracts")]
-  public class ResolveEntraTenant_Given_
+  internal class ResolveEntraTenant_Given_
   {
     private static readonly Guid TenantId = Guid.Parse("11111111-2222-3333-4444-555555555555");
 

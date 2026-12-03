@@ -43,7 +43,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   using Handler = TimeWarp.Architecture.Features.AgentChats.Application.CompleteAgentChat.Handler;
 
   [TestTag("Unit")]
-  public class CompleteAgentChatHandler_Given_
+  internal class CompleteAgentChatHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<CompleteAgentChatHandler_Given_>();
@@ -224,7 +224,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   }
 
   [TestTag("Unit")]
-  public class CompleteAgentChatValidator_Given_
+  internal class CompleteAgentChatValidator_Given_
   {
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13];
     private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49];
@@ -380,7 +380,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   }
 
   [TestTag("Integration")]
-  public class CompleteAgentChatEndpoint_Given_
+  internal class CompleteAgentChatEndpoint_Given_
   {
     private static HostGraph? Graph;
     private static WebTestServerApplication Web => Graph!.Web!;

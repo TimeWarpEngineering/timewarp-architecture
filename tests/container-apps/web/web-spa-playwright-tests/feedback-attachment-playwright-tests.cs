@@ -27,7 +27,7 @@ namespace FeedbackAttachmentPlaywright_;
 
 using static FeedbackAttachmentPlaywright_.FeedbackAttachmentTestFixture;
 
-public class FeedbackAttachment_Given_Wasm
+internal class FeedbackAttachment_Given_Wasm
 {
   private const string PngBase64 =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";

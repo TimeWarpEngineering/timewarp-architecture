@@ -24,7 +24,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Foundation.Types;
 using TimeWarp.Identity;
 
-public class Build_Should
+internal class Build_Should
 {
   private const string Account = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
   private const string Origin = "https://links.example";

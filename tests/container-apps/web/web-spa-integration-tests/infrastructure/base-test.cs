@@ -42,7 +42,7 @@ using global::Aspire.Hosting.Testing;
 /// <summary>
 /// Starts a closed-box Aspire AppHost for SPA integration tests.
 /// </summary>
-public static class SpaIntegrationHost
+internal static class SpaIntegrationHost
 {
   public static async Task<DistributedApplication> StartAsync()
   {
@@ -70,7 +70,7 @@ public static class SpaIntegrationHost
 /// <summary>
 /// Per-test scope over an <see cref="ISpaTestApplication"/> ServiceProvider (Store + Sender).
 /// </summary>
-public sealed class SpaTestScope : IDisposable
+internal sealed class SpaTestScope : IDisposable
 {
   private readonly IServiceScope ServiceScope;
   private readonly ISender Sender;

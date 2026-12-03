@@ -5,7 +5,7 @@
 
 namespace FeatureFilenameGrammarGenerator_;
 
-public class Emit_Given_SampleJson
+internal class Emit_Given_SampleJson
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Emit_Given_SampleJson>();
@@ -83,7 +83,7 @@ public class Emit_Given_SampleJson
   }
 }
 
-public class Validate_Given_
+internal class Validate_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Validate_Given_>();
@@ -138,7 +138,7 @@ public class Validate_Given_
   }
 }
 
-public class Repo_Given_
+internal class Repo_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Repo_Given_>();

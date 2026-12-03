@@ -20,7 +20,7 @@ using TimeWarp.Architecture.Features.Feedback.Domain;
 using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 using TimeWarp.Architecture.Testing;
 
-public class Backfill_Given_
+internal class Backfill_Given_
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_feedback_activity_migration_tests"), LazyThreadSafetyMode.ExecutionAndPublication);

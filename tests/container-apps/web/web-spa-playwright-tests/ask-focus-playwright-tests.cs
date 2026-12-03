@@ -16,7 +16,7 @@
 
 namespace AskFocusPlaywright_;
 
-public class AskFocus_Given_Wasm
+internal class AskFocus_Given_Wasm
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
   private const string ComposerSelector = ".twe-agent-ask .sc-ai-input__textarea";

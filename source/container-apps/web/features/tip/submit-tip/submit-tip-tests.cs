@@ -49,7 +49,7 @@ namespace TimeWarp.Architecture.Features.Tip
   using static TimeWarp.Architecture.Features.Tip.SubmitTip;
 
   [TestTag("Integration")]
-  public class SubmitTipEndpoint_Given_
+  internal class SubmitTipEndpoint_Given_
   {
     private static HostGraph? Graph;
     private static WebTestServerApplication Web => Graph!.Web!;
@@ -267,7 +267,7 @@ namespace TimeWarp.Architecture.Features.Tip
 
   /// <summary>Unit tests for bare /api discovery alias path matching (no host).</summary>
   [TestTag("Unit")]
-  public class TipDiscoveryAlias_Given_
+  internal class TipDiscoveryAlias_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<TipDiscoveryAlias_Given_>();
@@ -293,7 +293,7 @@ namespace TimeWarp.Architecture.Features.Tip
 
   /// <summary>Unit tests for TIP_* env overlay (mocked env dictionary — no process env pollution).</summary>
   [TestTag("Unit")]
-  public class TipEnvironment_Given_
+  internal class TipEnvironment_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<TipEnvironment_Given_>();

@@ -21,7 +21,7 @@ using TimeWarp.Architecture.Features.Feedback;
 using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
 using TimeWarp.Foundation.Features;
 
-public class Accepts_
+internal class Accepts_
 {
   private static readonly byte[] Png = Convert.FromBase64String(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");

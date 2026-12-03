@@ -10,7 +10,7 @@
 namespace RazorLoadingLiteralGuard_;
 
 [TestTag("Unit")]
-public class FeaturesRazor_Should_
+internal class FeaturesRazor_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FeaturesRazor_Should_>();

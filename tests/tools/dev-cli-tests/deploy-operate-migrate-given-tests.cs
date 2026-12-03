@@ -5,7 +5,7 @@
 // ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
-public class Migrate_Given_
+internal class Migrate_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Migrate_Given_>();

@@ -4,7 +4,7 @@
 
 namespace JsonSerializerOptions_;
 
-public class JsonSerializer_Should
+internal class JsonSerializer_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<JsonSerializer_Should>();

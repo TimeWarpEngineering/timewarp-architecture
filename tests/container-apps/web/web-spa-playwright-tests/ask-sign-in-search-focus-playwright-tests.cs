@@ -13,7 +13,7 @@ namespace AskSignInPlaywright_;
 
 using static AskSignInPlaywright_.AskSignInTestFixture;
 
-public class AskSignInSearchFocus_Given_Wasm
+internal class AskSignInSearchFocus_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AskSignInSearchFocus_Given_Wasm>();

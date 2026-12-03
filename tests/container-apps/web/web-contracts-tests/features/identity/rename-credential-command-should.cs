@@ -9,7 +9,7 @@ namespace IdentityContracts_;
 using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Web.Contracts.Tests;
 
-public class RenameCredential_Command_Should
+internal class RenameCredential_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RenameCredential_Command_Should>();

@@ -27,7 +27,7 @@ using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.Foundation.Features;
 
 [TestTag("Integration")]
-public class FetchAndUpdate_Should_
+internal class FetchAndUpdate_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FetchAndUpdate_Should_>();

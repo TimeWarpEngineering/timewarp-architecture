@@ -14,7 +14,7 @@ using TimeWarp.Identity;
 using TimeWarp.X402;
 using TimeWarp.X402.TestSupport;
 
-public class EvaluateAsync
+internal class EvaluateAsync
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<EvaluateAsync>();

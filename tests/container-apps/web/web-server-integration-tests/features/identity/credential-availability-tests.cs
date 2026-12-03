@@ -30,7 +30,7 @@ using SignInOptions = TimeWarp.Architecture.Features.Identity.Application.SignIn
 using TimeWarp.Identity;
 using CredentialRules = TimeWarp.Architecture.Features.Identity.Application.CredentialRules;
 
-public class CredentialRules_
+internal class CredentialRules_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CredentialRules_>();
@@ -57,7 +57,7 @@ public class CredentialRules_
   }
 }
 
-public class GetCredentialsAvailability_Returns_
+internal class GetCredentialsAvailability_Returns_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

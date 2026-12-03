@@ -20,7 +20,7 @@ using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Identity.GetCredentials;
 
 [TestTag("Unit")]
-public class ShouldShow_Given_
+internal class ShouldShow_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ShouldShow_Given_>();
@@ -88,7 +88,7 @@ public class ShouldShow_Given_
 }
 
 [TestTag("Unit")]
-public class Dismiss_Should_
+internal class Dismiss_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Dismiss_Should_>();

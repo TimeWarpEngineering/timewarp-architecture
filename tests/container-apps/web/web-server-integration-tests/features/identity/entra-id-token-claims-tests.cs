@@ -12,7 +12,7 @@ namespace EntraIdTokenClaims_;
 using System.Security.Claims;
 using TimeWarp.Architecture.Features.Identity.Application;
 
-public class TryRead_Given_
+internal class TryRead_Given_
 {
   private static readonly Guid TenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
   private static readonly Guid ObjectId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");

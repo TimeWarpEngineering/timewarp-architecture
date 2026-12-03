@@ -35,7 +35,7 @@ namespace TimeWarp.Architecture.Features.Identity.SiteSettingsSeederTests
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Application")]
-  public class SiteSettingsSeeder_Given_
+  internal class SiteSettingsSeeder_Given_
   {
     private static readonly Guid Tenant = Guid.Parse("00000000-0000-0000-0000-000000000001");
 

@@ -61,7 +61,7 @@ namespace TimeWarp.Architecture.Testing.ValidatorOptionsGuardTests
     }
   }
 
-  public class ValidatorOptionsGuard_Given_
+  internal class ValidatorOptionsGuard_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<ValidatorOptionsGuard_Given_>();
@@ -97,7 +97,7 @@ namespace TimeWarp.Architecture.Testing.ValidatorOptionsGuardTests
   }
 
   [TestTag("Integration")]
-  public class WebApplicationHost_ValidatorOptions_Given_
+  internal class WebApplicationHost_ValidatorOptions_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<WebApplicationHost_ValidatorOptions_Given_>();

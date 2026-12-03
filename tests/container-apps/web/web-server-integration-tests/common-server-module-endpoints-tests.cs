@@ -17,7 +17,7 @@ using Microsoft.Extensions.Hosting;
 using TimeWarp.Foundation;
 
 [TestTag("Security")]
-public class ConfigureEndpoints_Given_Development_
+internal class ConfigureEndpoints_Given_Development_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ConfigureEndpoints_Given_Development_>();

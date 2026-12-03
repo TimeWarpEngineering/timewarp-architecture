@@ -18,7 +18,7 @@ using TimeWarp.Architecture.Analyzers;
 using TimeWarp.Architecture.Analyzers.Tests;
 using static TimeWarp.Architecture.Analyzers.Tests.ContractAgreementTestFixture;
 
-public class Should_Check_Contract_Agreement
+internal class Should_Check_Contract_Agreement
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Check_Contract_Agreement>();

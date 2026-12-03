@@ -19,7 +19,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public class KpiCard_Should_
+internal class KpiCard_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<KpiCard_Should_>();

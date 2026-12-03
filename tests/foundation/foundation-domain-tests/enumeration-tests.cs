@@ -67,7 +67,7 @@ internal sealed class Shade : Enumeration
 /// <summary>A contract-shaped DTO carrying Enumeration members.</summary>
 internal sealed record Swatch(Color Primary, Color? Accent, Dictionary<Color, int> Counts);
 
-public class GetAll
+internal class GetAll
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetAll>();
@@ -97,7 +97,7 @@ public class GetAll
   }
 }
 
-public class FromValue
+internal class FromValue
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FromValue>();
@@ -115,7 +115,7 @@ public class FromValue
   }
 }
 
-public class TryFrom
+internal class TryFrom
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TryFrom>();
@@ -146,7 +146,7 @@ public class TryFrom
   }
 }
 
-public class Ambiguity
+internal class Ambiguity
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Ambiguity>();
@@ -180,7 +180,7 @@ public class Ambiguity
   }
 }
 
-public class FromName
+internal class FromName
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FromName>();
@@ -198,7 +198,7 @@ public class FromName
   }
 }
 
-public class FromAlternateCode
+internal class FromAlternateCode
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FromAlternateCode>();
@@ -216,7 +216,7 @@ public class FromAlternateCode
   }
 }
 
-public class FromString
+internal class FromString
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FromString>();
@@ -240,7 +240,7 @@ public class FromString
   }
 }
 
-public class CompareTo
+internal class CompareTo
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CompareTo>();
@@ -266,7 +266,7 @@ public class CompareTo
   }
 }
 
-public class Comparison_Operators
+internal class Comparison_Operators
 {
   internal static Color? Missing() => Enumeration.TryFromValue(99, out Color? missing) ? missing : null;
 
@@ -307,7 +307,7 @@ public class Comparison_Operators
   }
 }
 
-public class Equality_Operators
+internal class Equality_Operators
 {
   private static Color? Missing() => Comparison_Operators.Missing();
 
@@ -350,7 +350,7 @@ public class Equality_Operators
   }
 }
 
-public class Json_Round_Trip
+internal class Json_Round_Trip
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Json_Round_Trip>();
@@ -408,7 +408,7 @@ public class Json_Round_Trip
   }
 }
 
-public class Equals_And_GetHashCode
+internal class Equals_And_GetHashCode
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Equals_And_GetHashCode>();
@@ -444,7 +444,7 @@ public class Equals_And_GetHashCode
   }
 }
 
-public class ToStringTests
+internal class ToStringTests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ToStringTests>();
@@ -456,7 +456,7 @@ public class ToStringTests
   }
 }
 
-public class Constructor
+internal class Constructor
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Constructor>();

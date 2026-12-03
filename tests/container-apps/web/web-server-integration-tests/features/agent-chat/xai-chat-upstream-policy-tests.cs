@@ -20,7 +20,7 @@ using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 using static XaiChatUpstream_.XaiChatUpstreamFixture;
 
-public class XaiChatUpstream_Policy_Given_
+internal class XaiChatUpstream_Policy_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<XaiChatUpstream_Policy_Given_>();

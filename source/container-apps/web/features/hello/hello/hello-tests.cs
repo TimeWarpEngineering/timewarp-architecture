@@ -61,7 +61,7 @@ namespace TimeWarp.Architecture.Features.Hellos
   using static TimeWarp.Architecture.Features.Hellos.Hello;
 
   [TestTag("Integration")]
-  public class HelloEndpoint_Given_
+  internal class HelloEndpoint_Given_
   {
     private const string ProblemJson = "application/problem+json";
     private const string ProblemComponent = "TimeWarpFoundationTypesSharedProblemDetails";

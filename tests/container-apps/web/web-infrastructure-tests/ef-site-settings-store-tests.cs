@@ -81,7 +81,7 @@ file sealed class EfSiteSettingsStoreFactory
   }
 }
 
-public class Round_Trip
+internal class Round_Trip
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Round_Trip>();

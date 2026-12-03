@@ -1,6 +1,6 @@
 namespace EntraAccountStore_;
 
-public class RestoreRoundTrip
+internal class RestoreRoundTrip
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -43,7 +43,7 @@ public class RestoreRoundTrip
   }
 }
 
-public class UniqueHandle
+internal class UniqueHandle
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

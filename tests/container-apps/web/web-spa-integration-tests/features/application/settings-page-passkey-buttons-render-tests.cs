@@ -22,7 +22,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Foundation.Features;
 
 [TestTag("Unit")]
-public class SettingsPagePasskeyButtons_Should_
+internal class SettingsPagePasskeyButtons_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SettingsPagePasskeyButtons_Should_>();

@@ -34,7 +34,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Handler")]
-  public class FeedbackAttachmentSubmit_Given_
+  internal class FeedbackAttachmentSubmit_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<FeedbackAttachmentSubmit_Given_>();

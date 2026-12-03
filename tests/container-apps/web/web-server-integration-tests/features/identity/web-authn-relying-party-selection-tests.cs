@@ -8,7 +8,7 @@ namespace WebAuthnRelyingPartySelection_;
 using TimeWarp.Architecture.Features.Identity.Application;
 using TimeWarp.Identity;
 
-public class Select_Should
+internal class Select_Should
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

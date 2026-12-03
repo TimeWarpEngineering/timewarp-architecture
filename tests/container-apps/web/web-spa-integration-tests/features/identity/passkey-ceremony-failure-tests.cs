@@ -39,7 +39,7 @@ using TimeWarp.Foundation.Features;
 using TimeWarp.State.Telemetry;
 
 [TestTag("Integration")]
-public class PasskeyBrowserFailure_Should_
+internal class PasskeyBrowserFailure_Should_
 {
   private const string RawBrowserMessage =
     "The operation either timed out or was not allowed. See: https://www.w3.org/TR/webauthn-2/#sctn-privacy-considerations-client. undefined";

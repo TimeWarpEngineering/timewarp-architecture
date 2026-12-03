@@ -5,7 +5,7 @@
 // ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
-public class Compose_Given_
+internal class Compose_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Compose_Given_>();

@@ -45,7 +45,7 @@ namespace TimeWarp.Architecture.Features.Identity
   using RevokeHandler = TimeWarp.Architecture.Features.Identity.Application.RevokeCredential.Handler;
 
   [TestTag("Concurrency")]
-  public class LastUsedVersusRevoke_Given_
+  internal class LastUsedVersusRevoke_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<LastUsedVersusRevoke_Given_>();
@@ -157,7 +157,7 @@ namespace TimeWarp.Architecture.Features.Identity
   }
 
   [TestTag("Handler")]
-  public class GetCredentialsLastUsed_Given_
+  internal class GetCredentialsLastUsed_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetCredentialsLastUsed_Given_>();

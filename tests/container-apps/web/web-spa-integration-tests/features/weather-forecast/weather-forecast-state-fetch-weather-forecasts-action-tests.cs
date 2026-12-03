@@ -14,7 +14,7 @@ using static TimeWarp.Architecture.Features.WeatherForecasts.GetWeatherForecasts
 using static TimeWarp.Architecture.Features.WeatherForecasts.WeatherForecastsState;
 
 [TestTag("Integration")]
-public class FetchWeatherForecasts_Action_Should
+internal class FetchWeatherForecasts_Action_Should
 {
   private static SpaSessionFixture? Session;
   private static AspireSpaTestApplication? Spa;

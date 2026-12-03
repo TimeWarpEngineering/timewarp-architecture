@@ -27,7 +27,7 @@ using TimeWarp.Architecture.Features.Settings;
 using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
 using TimeWarp.Identity;
 
-public class Returns_
+internal class Returns_
 {
   private const string RpId = "localhost";
 

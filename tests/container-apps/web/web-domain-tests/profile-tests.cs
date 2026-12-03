@@ -1,6 +1,6 @@
 namespace Profile_;
 
-public class Create
+internal class Create
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Create>();
@@ -123,7 +123,7 @@ public class Create
   }
 }
 
-public class Rename
+internal class Rename
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Rename>();
@@ -152,7 +152,7 @@ public class Rename
   }
 }
 
-public class SetLanguage
+internal class SetLanguage
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SetLanguage>();
@@ -188,7 +188,7 @@ public class SetLanguage
   }
 }
 
-public class SetRegion
+internal class SetRegion
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SetRegion>();
@@ -224,7 +224,7 @@ public class SetRegion
   }
 }
 
-public class SetTheme
+internal class SetTheme
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SetTheme>();
@@ -252,7 +252,7 @@ public class SetTheme
   }
 }
 
-public class NotificationsLifecycle
+internal class NotificationsLifecycle
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<NotificationsLifecycle>();

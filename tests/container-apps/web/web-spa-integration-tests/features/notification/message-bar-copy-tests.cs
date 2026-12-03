@@ -27,7 +27,7 @@ using TimeWarp.Architecture.Services;
 using static TimeWarp.Architecture.Features.NotificationState;
 
 [TestTag("Integration")]
-public class CopyMessageBar_Should_
+internal class CopyMessageBar_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CopyMessageBar_Should_>();

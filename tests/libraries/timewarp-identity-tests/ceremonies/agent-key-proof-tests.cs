@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace AgentKeyProof_;
 
-public class Verify
+internal class Verify
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

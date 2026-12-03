@@ -36,7 +36,7 @@ namespace Aspire.Tests;
 using YamlDotNet.RepresentationModel;
 
 [TestTag("Integration")]
-public partial class ComposePublish_Given_
+internal partial class ComposePublish_Given_
 {
   internal const string OutputEnvironmentVariable = "TIMEWARP_COMPOSE_OUTPUT";
   private const string IngressService = "ingress";

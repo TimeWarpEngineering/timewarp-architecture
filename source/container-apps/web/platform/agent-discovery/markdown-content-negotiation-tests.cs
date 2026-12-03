@@ -38,7 +38,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("AgentDiscovery")]
-  public class MarkdownContentNegotiationHttp_Given_
+  internal class MarkdownContentNegotiationHttp_Given_
   {
     private static HostGraph? Graph;
     private static WebTestServerApplication Web => Graph!.Web!;

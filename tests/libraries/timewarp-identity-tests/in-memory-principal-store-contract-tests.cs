@@ -16,7 +16,7 @@ file static class Fixture
   public static readonly IPrincipalStoreFactory Factory = new InMemoryPrincipalStoreFactory();
 }
 
-public class Principals : PrincipalStoreContract_.Principals
+internal class Principals : PrincipalStoreContract_.Principals
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Principals>();
@@ -42,7 +42,7 @@ public class Principals : PrincipalStoreContract_.Principals
     ((PrincipalStoreContract_.Principals)new Principals()).List_principals_empty_store_returns_empty();
 }
 
-public class Credentials : PrincipalStoreContract_.Credentials
+internal class Credentials : PrincipalStoreContract_.Credentials
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Credentials>();
@@ -92,7 +92,7 @@ public class Credentials : PrincipalStoreContract_.Credentials
     ((PrincipalStoreContract_.Credentials)new Credentials()).Lists_in_ascending_CreatedAt_order();
 }
 
-public class SnapshotSemantics : PrincipalStoreContract_.SnapshotSemantics
+internal class SnapshotSemantics : PrincipalStoreContract_.SnapshotSemantics
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SnapshotSemantics>();
@@ -112,7 +112,7 @@ public class SnapshotSemantics : PrincipalStoreContract_.SnapshotSemantics
     ((PrincipalStoreContract_.SnapshotSemantics)new SnapshotSemantics()).Version_is_zero_after_create_and_one_after_update();
 }
 
-public class AddPersistsVersionAsIs : PrincipalStoreContract_.AddPersistsVersionAsIs
+internal class AddPersistsVersionAsIs : PrincipalStoreContract_.AddPersistsVersionAsIs
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AddPersistsVersionAsIs>();
@@ -123,7 +123,7 @@ public class AddPersistsVersionAsIs : PrincipalStoreContract_.AddPersistsVersion
     ((PrincipalStoreContract_.AddPersistsVersionAsIs)new AddPersistsVersionAsIs()).Add_of_nonzero_version_snapshot_persists_that_version();
 }
 
-public class StalePrincipalUpdate : PrincipalStoreContract_.StalePrincipalUpdate
+internal class StalePrincipalUpdate : PrincipalStoreContract_.StalePrincipalUpdate
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<StalePrincipalUpdate>();
@@ -137,7 +137,7 @@ public class StalePrincipalUpdate : PrincipalStoreContract_.StalePrincipalUpdate
     ((PrincipalStoreContract_.StalePrincipalUpdate)new StalePrincipalUpdate()).Retry_after_reGet_succeeds();
 }
 
-public class CallerAheadConflict : PrincipalStoreContract_.CallerAheadConflict
+internal class CallerAheadConflict : PrincipalStoreContract_.CallerAheadConflict
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CallerAheadConflict>();
@@ -148,7 +148,7 @@ public class CallerAheadConflict : PrincipalStoreContract_.CallerAheadConflict
     ((PrincipalStoreContract_.CallerAheadConflict)new CallerAheadConflict()).Ahead_of_store_throws_with_expected_greater_than_actual();
 }
 
-public class RevokeResurrectionRace : PrincipalStoreContract_.RevokeResurrectionRace
+internal class RevokeResurrectionRace : PrincipalStoreContract_.RevokeResurrectionRace
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RevokeResurrectionRace>();
@@ -159,7 +159,7 @@ public class RevokeResurrectionRace : PrincipalStoreContract_.RevokeResurrection
     ((PrincipalStoreContract_.RevokeResurrectionRace)new RevokeResurrectionRace()).Stale_update_after_revoke_throws_and_store_stays_revoked();
 }
 
-public class QuarantineLossRace : PrincipalStoreContract_.QuarantineLossRace
+internal class QuarantineLossRace : PrincipalStoreContract_.QuarantineLossRace
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<QuarantineLossRace>();
@@ -170,7 +170,7 @@ public class QuarantineLossRace : PrincipalStoreContract_.QuarantineLossRace
     ((PrincipalStoreContract_.QuarantineLossRace)new QuarantineLossRace()).Stale_update_throws_and_store_stays_quarantined();
 }
 
-public class TierDemotionRace : PrincipalStoreContract_.TierDemotionRace
+internal class TierDemotionRace : PrincipalStoreContract_.TierDemotionRace
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TierDemotionRace>();
@@ -181,7 +181,7 @@ public class TierDemotionRace : PrincipalStoreContract_.TierDemotionRace
     ((PrincipalStoreContract_.TierDemotionRace)new TierDemotionRace()).Stale_update_throws_and_store_stays_at_promoted_tier();
 }
 
-public class AttachBumpsPrincipalVersion : PrincipalStoreContract_.AttachBumpsPrincipalVersion
+internal class AttachBumpsPrincipalVersion : PrincipalStoreContract_.AttachBumpsPrincipalVersion
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AttachBumpsPrincipalVersion>();
@@ -195,7 +195,7 @@ public class AttachBumpsPrincipalVersion : PrincipalStoreContract_.AttachBumpsPr
     ((PrincipalStoreContract_.AttachBumpsPrincipalVersion)new AttachBumpsPrincipalVersion()).Second_credential_add_does_not_bump_version_again();
 }
 
-public class CallerInstanceNotAdvanced : PrincipalStoreContract_.CallerInstanceNotAdvanced
+internal class CallerInstanceNotAdvanced : PrincipalStoreContract_.CallerInstanceNotAdvanced
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CallerInstanceNotAdvanced>();
@@ -209,7 +209,7 @@ public class CallerInstanceNotAdvanced : PrincipalStoreContract_.CallerInstanceN
     ((PrincipalStoreContract_.CallerInstanceNotAdvanced)new CallerInstanceNotAdvanced()).Second_update_with_same_instance_throws();
 }
 
-public class Merge : PrincipalStoreContract_.Merge
+internal class Merge : PrincipalStoreContract_.Merge
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Merge>();

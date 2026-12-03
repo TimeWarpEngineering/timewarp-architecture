@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace WebAuthnChallengeReader_;
 
-public class TryReadChallenge
+internal class TryReadChallenge
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

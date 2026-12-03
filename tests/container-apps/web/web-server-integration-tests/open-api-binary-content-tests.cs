@@ -31,7 +31,7 @@ using TimeWarp.Foundation;
 using TimeWarp.Foundation.Features;
 
 [TestTag("OpenApi")]
-public partial class Document_Given_
+internal partial class Document_Given_
 {
   private const string UploadPath = "/api/feedback/attachments";
   private const string DownloadPath = "/api/feedback/attachments/{attachmentId}";

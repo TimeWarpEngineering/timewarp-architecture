@@ -15,7 +15,7 @@ namespace ActionCatalog_;
 using TimeWarp.Architecture.Features;
 
 [TestTag("Integration")]
-public class ActionCatalog_Should
+internal class ActionCatalog_Should
 {
   private static SpaSessionFixture? Session;
   private static AspireSpaTestApplication? Spa;

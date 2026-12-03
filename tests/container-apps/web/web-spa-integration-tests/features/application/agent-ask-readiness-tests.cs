@@ -35,7 +35,7 @@ using TimeWarp.Foundation.Features;
 using TimeWarp.Foundation.Types;
 
 [TestTag("Unit")]
-public class AgentAskReadiness_Should_
+internal class AgentAskReadiness_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AgentAskReadiness_Should_>();

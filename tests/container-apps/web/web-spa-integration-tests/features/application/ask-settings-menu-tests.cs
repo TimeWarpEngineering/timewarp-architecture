@@ -26,7 +26,7 @@ using TimeWarp.Architecture.Features.AgentLinks;
 using TimeWarp.Architecture.Web.Spa;
 
 [TestTag("Unit")]
-public partial class AskSettingsMenu_Should_
+internal partial class AskSettingsMenu_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AskSettingsMenu_Should_>();

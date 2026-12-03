@@ -30,7 +30,7 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Application")]
-  public class SiteSettingsEntraSignInPolicy_Given_
+  internal class SiteSettingsEntraSignInPolicy_Given_
   {
     private static readonly Guid Trusted = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private static readonly Guid Untrusted = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");

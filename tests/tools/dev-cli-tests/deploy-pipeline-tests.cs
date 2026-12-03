@@ -5,7 +5,7 @@
 
 namespace DeployPipeline_;
 
-public class Steps_Given_
+internal class Steps_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Steps_Given_>();
@@ -27,7 +27,7 @@ public class Steps_Given_
   }
 }
 
-public class Stop_Given_
+internal class Stop_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Stop_Given_>();
@@ -74,7 +74,7 @@ public class Stop_Given_
   }
 }
 
-public class Run_Given_
+internal class Run_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Run_Given_>();
@@ -122,7 +122,7 @@ public class Run_Given_
   }
 }
 
-public class Smoke_Given_
+internal class Smoke_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Smoke_Given_>();
@@ -155,7 +155,7 @@ public class Smoke_Given_
   }
 }
 
-public class PasskeyHost_Given_
+internal class PasskeyHost_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PasskeyHost_Given_>();
@@ -185,7 +185,7 @@ public class PasskeyHost_Given_
   }
 }
 
-public class FollowUp_Given_
+internal class FollowUp_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FollowUp_Given_>();

@@ -5,7 +5,7 @@
 namespace CounterState_;
 
 [TestTag("Integration")]
-public class Clone_Should
+internal class Clone_Should
 {
   private static SpaSessionFixture? Session;
   private static AspireSpaTestApplication? Spa;

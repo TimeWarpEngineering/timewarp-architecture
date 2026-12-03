@@ -50,7 +50,7 @@ using TimeWarp.Architecture.Features.Applications;
 #endif
 using static AskSignInPlaywright_.AskSignInTestFixture;
 
-public class AskSignInReprobe_Given_Wasm
+internal class AskSignInReprobe_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AskSignInReprobe_Given_Wasm>();

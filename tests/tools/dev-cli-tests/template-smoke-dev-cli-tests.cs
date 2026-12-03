@@ -10,7 +10,7 @@ using System.Text.Json;
 using TimeWarp.Jaribu;
 
 [TestTag("Unit")]
-public class ListedCommands_Given_
+internal class ListedCommands_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ListedCommands_Given_>();

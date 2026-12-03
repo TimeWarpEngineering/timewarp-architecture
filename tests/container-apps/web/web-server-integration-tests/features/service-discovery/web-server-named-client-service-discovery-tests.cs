@@ -19,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using TimeWarp.Foundation.Configuration;
 
-public class Resolves_
+internal class Resolves_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

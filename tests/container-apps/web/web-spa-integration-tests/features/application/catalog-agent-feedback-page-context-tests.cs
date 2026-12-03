@@ -18,7 +18,7 @@ using TimeWarp.Architecture.Features.Feedback;
 #endif
 
 [TestTag("Integration")]
-public partial class CatalogAgent_Should
+internal partial class CatalogAgent_Should
 {
 #if postgres
   public static async Task Feedback_Tools_Are_Page_Scoped_And_Read_Only_Except_Submit()

@@ -31,7 +31,7 @@ using global::Aspire.Hosting;
 /// by SPA integration test classes. Register once via <see cref="Register"/>; resolve per class
 /// with <c>SessionFixture.GetAsync&lt;SpaSessionFixture&gt;()</c> from <c>SetupOnce</c>.
 /// </summary>
-public sealed class SpaSessionFixture : SessionHostFixture<DistributedApplication>
+internal sealed class SpaSessionFixture : SessionHostFixture<DistributedApplication>
 {
   private SpaSessionFixture(DistributedApplication app) : base(app)
   {

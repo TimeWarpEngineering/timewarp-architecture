@@ -34,7 +34,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Application")]
-  public class AuthenticationSetupChecklistGiven
+  internal class AuthenticationSetupChecklistGiven
   {
     private const string PasskeyOpen = "new-passkey-accounts-open";
     private const string ConfiguredNotOffered = "microsoft-365-configured-not-offered";

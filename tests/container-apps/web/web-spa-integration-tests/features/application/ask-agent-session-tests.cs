@@ -27,7 +27,7 @@ using Microsoft.Extensions.Logging;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Integration")]
-public partial class AskAgentSession_Should_
+internal partial class AskAgentSession_Should_
 {
   private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 

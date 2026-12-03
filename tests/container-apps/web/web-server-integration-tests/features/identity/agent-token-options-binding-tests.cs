@@ -12,7 +12,7 @@ namespace AgentTokenOptionsBinding_;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-public class Returns_
+internal class Returns_
 {
 
   private static HostGraph? Graph;

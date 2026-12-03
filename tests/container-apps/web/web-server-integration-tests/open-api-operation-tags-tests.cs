@@ -21,7 +21,7 @@ using TimeWarp.Architecture.Web.Server;
 using TimeWarp.Foundation;
 
 [TestTag("OpenApi")]
-public class Document_Given_
+internal class Document_Given_
 {
   private static readonly string[] Methods = ["get", "put", "post", "delete", "patch", "head", "options", "trace"];
 

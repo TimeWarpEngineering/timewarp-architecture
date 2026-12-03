@@ -15,7 +15,7 @@ internal sealed class ManualTimeProvider : TimeProvider
   public void Advance(TimeSpan delta) => Now += delta;
 }
 
-public class Issue_And_TryConsume
+internal class Issue_And_TryConsume
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -60,7 +60,7 @@ public class Issue_And_TryConsume
   }
 }
 
-public class Expiry
+internal class Expiry
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -91,7 +91,7 @@ public class Expiry
   }
 }
 
-public class CapEviction
+internal class CapEviction
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -117,7 +117,7 @@ public class CapEviction
 }
 
 // Task 253: a registration start keeps its pre-allocated principal id WITH the challenge.
-public class Pending_Principal_Id
+internal class Pending_Principal_Id
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

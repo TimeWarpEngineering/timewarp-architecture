@@ -4,7 +4,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json;
 
-public class Mint
+internal class Mint
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -27,7 +27,7 @@ public class Mint
   }
 }
 
-public class From
+internal class From
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -48,7 +48,7 @@ public class From
   }
 }
 
-public class Json
+internal class Json
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -87,7 +87,7 @@ public class Json
   }
 }
 
-public class Parse
+internal class Parse
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -123,7 +123,7 @@ public class Parse
   }
 }
 
-public class TypeConversion
+internal class TypeConversion
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -158,7 +158,7 @@ public class TypeConversion
   }
 }
 
-public class Compare
+internal class Compare
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

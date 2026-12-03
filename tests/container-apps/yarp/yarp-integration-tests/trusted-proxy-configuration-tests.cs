@@ -22,7 +22,7 @@ using TimeWarp.Architecture.Yarp.Server;
 /// Which peers the ingress trusts for X-Forwarded-Proto and X-Forwarded-Host.
 /// </summary>
 [TestTag("Integration")]
-public class TrustedProxy_Given_
+internal class TrustedProxy_Given_
 {
   private static readonly IPAddress ClusterProxy = IPAddress.Parse("10.1.2.3");
 

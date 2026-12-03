@@ -95,7 +95,7 @@ file static class EfFixture
 
 // Composition wrappers: Jaribu discovers statics only; abstract suite methods stay instance.
 
-public class Principals
+internal class Principals
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Principals>();
@@ -116,7 +116,7 @@ public class Principals
     new Suite().List_principals_empty_store_returns_empty();
 }
 
-public class Credentials
+internal class Credentials
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Credentials>();
@@ -150,7 +150,7 @@ public class Credentials
   public static Task Lists_in_ascending_CreatedAt_order() => new Suite().Lists_in_ascending_CreatedAt_order();
 }
 
-public class SnapshotSemantics
+internal class SnapshotSemantics
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SnapshotSemantics>();
@@ -171,7 +171,7 @@ public class SnapshotSemantics
     new Suite().Version_is_zero_after_create_and_one_after_update();
 }
 
-public class AddPersistsVersionAsIs
+internal class AddPersistsVersionAsIs
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AddPersistsVersionAsIs>();
@@ -186,7 +186,7 @@ public class AddPersistsVersionAsIs
     new Suite().Add_of_nonzero_version_snapshot_persists_that_version();
 }
 
-public class StalePrincipalUpdate
+internal class StalePrincipalUpdate
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<StalePrincipalUpdate>();
@@ -202,7 +202,7 @@ public class StalePrincipalUpdate
   public static Task Retry_after_reGet_succeeds() => new Suite().Retry_after_reGet_succeeds();
 }
 
-public class CallerAheadConflict
+internal class CallerAheadConflict
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CallerAheadConflict>();
@@ -217,7 +217,7 @@ public class CallerAheadConflict
     new Suite().Ahead_of_store_throws_with_expected_greater_than_actual();
 }
 
-public class RevokeResurrectionRace
+internal class RevokeResurrectionRace
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RevokeResurrectionRace>();
@@ -232,7 +232,7 @@ public class RevokeResurrectionRace
     new Suite().Stale_update_after_revoke_throws_and_store_stays_revoked();
 }
 
-public class QuarantineLossRace
+internal class QuarantineLossRace
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<QuarantineLossRace>();
@@ -247,7 +247,7 @@ public class QuarantineLossRace
     new Suite().Stale_update_throws_and_store_stays_quarantined();
 }
 
-public class TierDemotionRace
+internal class TierDemotionRace
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TierDemotionRace>();
@@ -262,7 +262,7 @@ public class TierDemotionRace
     new Suite().Stale_update_throws_and_store_stays_at_promoted_tier();
 }
 
-public class AttachBumpsPrincipalVersion
+internal class AttachBumpsPrincipalVersion
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AttachBumpsPrincipalVersion>();
@@ -279,7 +279,7 @@ public class AttachBumpsPrincipalVersion
     new Suite().Second_credential_add_does_not_bump_version_again();
 }
 
-public class CallerInstanceNotAdvanced
+internal class CallerInstanceNotAdvanced
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CallerInstanceNotAdvanced>();
@@ -296,7 +296,7 @@ public class CallerInstanceNotAdvanced
     new Suite().Second_update_with_same_instance_throws();
 }
 
-public class Merge
+internal class Merge
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Merge>();

@@ -25,7 +25,7 @@ using TimeWarp.Architecture.Features.Profiles;
 using TimeWarp.Architecture.Web.Spa;
 
 [TestTag("Unit")]
-public partial class Destinations_Should_
+internal partial class Destinations_Should_
 {
   private static readonly string[] AccountRoutes =
   [

@@ -54,7 +54,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
   using static TimeWarp.Architecture.Features.MeteredCapability.InvokeMeteredCapability;
 
   [TestTag("Integration")]
-  public class InvokeMeteredCapabilityEndpoint_Given_
+  internal class InvokeMeteredCapabilityEndpoint_Given_
   {
     private static HostGraph? Graph;
     private static WebTestServerApplication Web => Graph!.Web!;

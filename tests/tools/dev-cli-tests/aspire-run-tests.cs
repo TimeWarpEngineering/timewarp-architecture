@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace AspireRun_;
 
-public class BuildRunArguments_Given_
+internal class BuildRunArguments_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<BuildRunArguments_Given_>();
@@ -21,7 +21,7 @@ public class BuildRunArguments_Given_
   }
 }
 
-public class ReadLaunchProfileNames_Given_
+internal class ReadLaunchProfileNames_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ReadLaunchProfileNames_Given_>();
@@ -62,7 +62,7 @@ public class ReadLaunchProfileNames_Given_
   }
 }
 
-public class ValidateLaunchProfile_Given_
+internal class ValidateLaunchProfile_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ValidateLaunchProfile_Given_>();
@@ -89,7 +89,7 @@ public class ValidateLaunchProfile_Given_
   }
 }
 
-public class CliVersionGuard_Given_
+internal class CliVersionGuard_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CliVersionGuard_Given_>();
@@ -130,7 +130,7 @@ public class CliVersionGuard_Given_
   }
 }
 
-public class AssessCliVersion_Given_
+internal class AssessCliVersion_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AssessCliVersion_Given_>();
@@ -182,7 +182,7 @@ public class AssessCliVersion_Given_
   }
 }
 
-public class RepoAspireVersion_Given_
+internal class RepoAspireVersion_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RepoAspireVersion_Given_>();

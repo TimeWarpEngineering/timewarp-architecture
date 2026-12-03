@@ -31,7 +31,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Profiles;
 
 [TestTag("Unit")]
-public partial class TimeWarpPage_Should_
+internal partial class TimeWarpPage_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TimeWarpPage_Should_>();

@@ -3,7 +3,7 @@ namespace InMemoryAgentKeyChallengeStore_;
 
 using InMemoryWebAuthnChallengeStore_;
 
-public class Issue_And_TryConsume
+internal class Issue_And_TryConsume
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -48,7 +48,7 @@ public class Issue_And_TryConsume
   }
 }
 
-public class Expiry
+internal class Expiry
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -79,7 +79,7 @@ public class Expiry
   }
 }
 
-public class CapEviction
+internal class CapEviction
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

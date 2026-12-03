@@ -7,7 +7,7 @@ namespace TimeWarp.Architecture.SourceGenerator.Tests;
 using System.Globalization;
 using System.IO;
 
-public class FastEndpointSourceGenerator_ContractAssemblies_Tests
+internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_ContractAssemblies_Tests>();

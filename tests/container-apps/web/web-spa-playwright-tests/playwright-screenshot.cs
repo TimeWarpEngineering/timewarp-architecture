@@ -13,7 +13,7 @@
 
 namespace WebSpaPlaywright_;
 
-public static class PlaywrightScreenshot
+internal static class PlaywrightScreenshot
 {
   public const string FolderName = "playwright-screenshots";
 

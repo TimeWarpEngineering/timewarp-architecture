@@ -51,7 +51,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   using SetSeverityContract = TimeWarp.Architecture.Features.Feedback.SetFeedbackSeverity;
 
   [TestTag("Domain")]
-  public class FeedbackItemTriage_Given_
+  internal class FeedbackItemTriage_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<FeedbackItemTriage_Given_>();
@@ -242,7 +242,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   }
 
   [TestTag("Authorization")]
-  public class FeedbackAdminAuthorization_Given_
+  internal class FeedbackAdminAuthorization_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<FeedbackAdminAuthorization_Given_>();

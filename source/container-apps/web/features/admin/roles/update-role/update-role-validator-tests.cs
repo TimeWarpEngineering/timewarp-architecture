@@ -30,7 +30,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Validation")]
-  public class UpdateRoleValidator_Given_
+  internal class UpdateRoleValidator_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UpdateRoleValidator_Given_>();

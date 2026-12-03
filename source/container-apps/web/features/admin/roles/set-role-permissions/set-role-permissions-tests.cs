@@ -36,7 +36,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  public class SetRolePermissionsCommand_Given_
+  internal class SetRolePermissionsCommand_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SetRolePermissionsCommand_Given_>();
@@ -98,7 +98,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   }
 
   [TestTag("Contracts")]
-  public class SetRolePermissionsResponse_Given_
+  internal class SetRolePermissionsResponse_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SetRolePermissionsResponse_Given_>();
@@ -118,7 +118,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   }
 
   [TestTag("Application")]
-  public class AdminLockoutGuards_ProtectedCore_Given_
+  internal class AdminLockoutGuards_ProtectedCore_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<AdminLockoutGuards_ProtectedCore_Given_>();
@@ -187,7 +187,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   }
 
   [TestTag("Application")]
-  public class AdminLockoutGuards_LastAdmin_Given_
+  internal class AdminLockoutGuards_LastAdmin_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<AdminLockoutGuards_LastAdmin_Given_>();

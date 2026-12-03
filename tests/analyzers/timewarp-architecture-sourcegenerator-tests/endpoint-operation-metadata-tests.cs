@@ -6,7 +6,7 @@ namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using TimeWarp.Architecture.Analyzers.Models;
 
-public class EndpointOperationMetadata_Tests
+internal class EndpointOperationMetadata_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<EndpointOperationMetadata_Tests>();

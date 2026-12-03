@@ -25,7 +25,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 [TestTag("Integration")]
-public class SecondaryOtlpExporter_Given_
+internal class SecondaryOtlpExporter_Given_
 {
   private const int PrimaryPort = 4327;
   private const int SecondaryPort = 4328;

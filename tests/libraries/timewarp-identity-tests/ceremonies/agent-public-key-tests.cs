@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace AgentPublicKey_;
 
-public class TryParse
+internal class TryParse
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

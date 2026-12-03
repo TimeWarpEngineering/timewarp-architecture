@@ -32,7 +32,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Identity;
 using WebServerProgram = TimeWarp.Architecture.Web.Server.Program;
 
-public class ConfigureAuthentication_Given_
+internal class ConfigureAuthentication_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ConfigureAuthentication_Given_>();

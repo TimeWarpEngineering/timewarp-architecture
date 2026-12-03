@@ -28,7 +28,7 @@ using TimeWarp.Foundation.Features;
 using TimeWarp.Identity;
 
 [TestTag("OpenApi")]
-public class Document_Given_
+internal class Document_Given_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

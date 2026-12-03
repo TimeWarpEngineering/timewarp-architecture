@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace LocalKeyStore_;
 
-public class Sidecar_RoundTrip
+internal class Sidecar_RoundTrip
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

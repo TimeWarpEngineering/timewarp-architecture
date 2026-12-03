@@ -26,7 +26,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  public class XaiApiKeyStatus_Given_
+  internal class XaiApiKeyStatus_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<XaiApiKeyStatus_Given_>();

@@ -24,7 +24,7 @@ using Microsoft.JSInterop;
 using TimeWarp.Architecture.Features.Identity;
 
 [TestTag("Unit")]
-public class SignInChoices_Should_
+internal class SignInChoices_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SignInChoices_Should_>();

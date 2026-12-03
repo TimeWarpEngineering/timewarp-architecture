@@ -14,7 +14,7 @@
 namespace Aspire.Tests;
 
 [TestTag("Integration")]
-public class SigNozLinkModel_Given_
+internal class SigNozLinkModel_Given_
 {
   private const string ConfigurationArgumentPrefix = "--Observability:SigNoz:Url=";
   private const string ResourceName = "signoz";

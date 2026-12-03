@@ -11,7 +11,7 @@
 
 namespace NeonExtensions_;
 
-public class Migrations_Given_
+internal class Migrations_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Migrations_Given_>();

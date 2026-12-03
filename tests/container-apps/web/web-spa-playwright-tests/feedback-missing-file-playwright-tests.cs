@@ -20,7 +20,7 @@ using TimeWarp.Architecture.Features.Feedback.Application;
 using TimeWarp.Architecture.Features.Feedback.Domain;
 using static FeedbackAttachmentPlaywright_.FeedbackAttachmentTestFixture;
 
-public class FeedbackMissingFile_Given_Wasm
+internal class FeedbackMissingFile_Given_Wasm
 {
   private const string PngBase64 =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";

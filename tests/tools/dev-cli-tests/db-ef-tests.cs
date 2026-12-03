@@ -6,7 +6,7 @@
 // ReSharper disable InconsistentNaming
 namespace DbEf_;
 
-public class Paths_Given_
+internal class Paths_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Paths_Given_>();
@@ -34,7 +34,7 @@ public class Paths_Given_
   }
 }
 
-public class IsValidMigrationName_Given_
+internal class IsValidMigrationName_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IsValidMigrationName_Given_>();
@@ -59,7 +59,7 @@ public class IsValidMigrationName_Given_
   }
 }
 
-public class BuildAddMigrationArguments_Given_
+internal class BuildAddMigrationArguments_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<BuildAddMigrationArguments_Given_>();
@@ -88,7 +88,7 @@ public class BuildAddMigrationArguments_Given_
   }
 }
 
-public class ReconcileSnapshot_Given_
+internal class ReconcileSnapshot_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ReconcileSnapshot_Given_>();

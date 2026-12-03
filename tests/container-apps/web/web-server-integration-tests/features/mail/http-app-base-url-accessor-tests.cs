@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using TimeWarp.Architecture.Mail;
 
-public class GetBaseUrl_Should
+internal class GetBaseUrl_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetBaseUrl_Should>();

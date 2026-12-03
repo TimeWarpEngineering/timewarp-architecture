@@ -20,7 +20,7 @@ using Microsoft.JSInterop;
 using TimeWarp.Architecture.Features.Identity;
 
 [TestTag("Unit")]
-public class Microsoft365AccountChoice_Should_
+internal class Microsoft365AccountChoice_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Microsoft365AccountChoice_Should_>();
