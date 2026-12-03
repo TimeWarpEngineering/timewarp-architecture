@@ -70,6 +70,9 @@ Review round 2 leaves three comment repairs. Seven Design sentences are still br
   (single pass), 2026-12-03. Outcome: M1, M5, M7 open; fix pass requested. Files:
   `review/round-2/`.
 - Implement-fix-3: repaired the open round-2 findings in Design text only (2026-12-03).
+- Review oracle round 3: Claude Opus 5.5 (ganda task-work print mode), effort 2, roster general
+  (single pass), 2026-12-03. Outcome: 0 open; disposition clean. Files: `review/round-3/`,
+  `review/disposition.md`.
 
 ## Results
 
@@ -128,7 +131,13 @@ nit 1 open. No disposition yet. Seven garbled sites remain in aspire `web-server
 "round-1 security review" label in `cose-key.cs` (M5); a repeated "(a hand-written alias)"
 parenthetical and two stray blank lines in Design regions (M7). Ledger: `review/round-2/merged.md`.
 
+Round 3 (effort 2, general; fix commit `8141cb5c9`): M1, M5, and M7 are fixed, and no new
+findings were raised. Final counts: bug 3 fixed, suggestion 3 fixed, nit 1 fixed, 0 open,
+0 wontfix. **Disposition: clean** (3 rounds). Files: `review/review-framework.md`,
+`review/round-3/merged.md`, `review/disposition.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M1, M5, M7
+- Round 3: Done

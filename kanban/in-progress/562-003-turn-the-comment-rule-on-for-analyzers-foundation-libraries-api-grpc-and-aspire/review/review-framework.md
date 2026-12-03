@@ -2,11 +2,16 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 765
+- Lines changed: 265
 - Effort: 2
 - TCB hits: none
 - Roster axes: general
 - Turn cap: 120 (--max-turns; cursor uncapped)
+
+## Round 3 scope
+
+Fix commit `8141cb5c9` (implement-fix-3) against `8ec4dcae2`. Effort 2. Roster: general, in a
+single pass. The ground rules below still apply. Outcome: 0 open; disposition `clean`.
 
 ## Round 1 framework — task 562-003
 
