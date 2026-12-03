@@ -73,6 +73,7 @@ The container-apps `Directory.Build.props` CA1515 line goes away. web-spa and we
 - Review round 1: review oracle claude-opus-5-5 (headless), effort 2, roster general. 1 open suggestion (M1); fix pass requested — 2026-12-03
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session dea84b12-aa28-4c30-a565-e3a9266ee273, max-turns 120, artifacts general.md, merged.md — 2026-12-03T02:50:10Z
 - Fix pass (review round 1 M1): the 565-004 card's `### What` now names the co-located runfile opt-out (2026-12-03)
+- Review round 2: review oracle claude-opus-5-5 (headless), effort 1, roster general, max-turns 80. M1 verified fixed, 0 open. Disposition clean — 2026-12-03
 
 ## Results
 
@@ -112,7 +113,11 @@ Expect: the build finishes with 0 warnings. Template smoke prints `Template smok
 - Round 1 (effort 2, roster general): 0 bug, 1 suggestion, 0 nit. M1 fixed on this pass.
 - M1 (suggestion, fixed on this pass): the 565-004 card's `### What` names `[source/container-apps/**/*-tests.cs]` and tells that task to remove the section or rewrite its reason, with the `tests/Directory.Build.props` CA1515 line and the baseline counts.
 - Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 2 (effort 1, roster general): checked the fix delta 95885aeb4. M1 fixed. No new findings.
+- Final counts: bug 0, suggestion 1 fixed, nit 0. Open 0, wontfix 0.
+- Review disposition: **clean** (2 rounds). Paths: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Review
 
-- Round 1 M1 fixed on this pass. Round 2 is the host's.
+- Round 1 M1 fixed on this pass.
+- Round 2: Done
