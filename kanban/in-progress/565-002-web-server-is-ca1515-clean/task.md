@@ -94,6 +94,7 @@ These are internal. No other assembly names them. Mentions in comments, JSON key
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-03)
 - Implementation: sorted the 54 reports; 29 types with no outside caller are internal; 25 stay public with a file opt-out (2026-12-03)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session e0a9181f-ec5c-4b48-b20e-5fd1a0498431, max-turns 500, Done — 2026-12-03T06:03:33Z
 
 ## Results
 
