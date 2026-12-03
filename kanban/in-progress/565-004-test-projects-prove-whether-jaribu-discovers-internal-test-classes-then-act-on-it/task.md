@@ -130,6 +130,7 @@ Every one of those passed with 0 failed. `web-jaribu-tests` 518 and `api-jaribu-
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fd297e76-dca9-4d9b-bd85-f1585284c203, max-turns 200, artifacts general.md, merged.md — 2026-12-03T04:10:55Z
 - Fix pass: recorded the per-project before/after totals for review M1. Fast and integration match CI run 46926059053. Playwright discovered 51; the one failure is the pre-existing kanban path guard (2026-12-03)
 - Review oracle round 2: Claude Code (claude-opus-5-5), effort 1, roster general, turn cap 80. M1 fixed, no new findings, disposition clean (2026-12-03)
+- Fix pass: the review kitchen (task notes, evidence, both review rounds) was on the task branch and not on origin-home, so `kanban-landed` reported `KitchenNotLanded`. This pass lands that kitchen (2026-12-03)
 
 ## Results
 
