@@ -90,10 +90,14 @@ Csproj test files have no `#if !JARIBU_MULTI` guard. CI runs them.
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-03)
 - Implementation: discovery proven on both shapes, test types made internal (2026-12-03)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 87d03a2c-5f95-4d37-b55d-08103452033a, max-turns 500, Done — 2026-12-03T04:00:40Z
+- Evidence gate: captured `evidence/page-registry-tests.png` from the isolated AppHost home page (2026-12-03)
 
 ## Results
 
 Jaribu discovers internal test classes. Test types under `tests/` and the co-located `*-tests.cs` runfiles are internal. `tests/Directory.Build.props` no longer silences CA1515. `[source/container-apps/**/*-tests.cs]` silences CA1852, the warning a standalone compile raises once those types are internal. `timewarp-testing` stays public. `TimeWarp.Terminal` is pinned to `2.0.0-beta.4` so the audit pin check passes.
+
+Evidence: [evidence/page-registry-tests.png](evidence/page-registry-tests.png) route `/` principal anonymous signed-out visitor look at the home page with the command palette open. The palette lists the page-registry destinations that visitor can open: Home (`/`), Sign in (`/Login`), and Site map (`/SiteMap`). The primary nav shows Home. Captured with playwright-cli against this worktree's isolated AppHost (web-server `http://localhost:45799`). Ingress had already exited; the SPA was served by web-server. No product file changed on this pass, so the build, test, and audit gates were not run again.
 
 ### How to validate
 
