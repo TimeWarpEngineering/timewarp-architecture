@@ -11,7 +11,7 @@
 
 namespace TimeWarp.Architecture.Pipeline.NotificationPreProcessor;
 
-public class PrePipelineNotificationRequestPreProcessor<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+internal class PrePipelineNotificationRequestPreProcessor<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull, IAction
 {
   private readonly ILogger Logger;

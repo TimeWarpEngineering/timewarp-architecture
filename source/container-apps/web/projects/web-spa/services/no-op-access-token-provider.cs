@@ -18,7 +18,7 @@ using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 /// <summary>
 /// Satisfies DI for <see cref="IAccessTokenProvider"/> without acquiring Entra/MSAL tokens.
 /// </summary>
-public sealed class NoOpAccessTokenProvider : IAccessTokenProvider
+internal sealed class NoOpAccessTokenProvider : IAccessTokenProvider
 {
   private static readonly AccessToken EmptyToken = new()
   {

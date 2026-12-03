@@ -19,4 +19,4 @@ namespace TimeWarp.Architecture.Features;
 /// the action's type name to the analytics endpoint after the action succeeds.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = false)]
-public sealed class TrackEventAttribute : Attribute;
+internal sealed class TrackEventAttribute : Attribute;

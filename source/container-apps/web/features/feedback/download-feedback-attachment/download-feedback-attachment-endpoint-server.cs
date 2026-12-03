@@ -25,7 +25,7 @@ using TimeWarp.Foundation;
 using TimeWarp.Foundation.Features;
 
 /// <summary>Hosts <c>feedback.download-attachment</c>: streams one attachment's bytes.</summary>
-public sealed class DownloadFeedbackAttachmentEndpoint
+internal sealed class DownloadFeedbackAttachmentEndpoint
   : BaseFastEndpoint<DownloadFeedbackAttachment.Query, DownloadFeedbackAttachment.Response>
 {
   /// <inheritdoc />

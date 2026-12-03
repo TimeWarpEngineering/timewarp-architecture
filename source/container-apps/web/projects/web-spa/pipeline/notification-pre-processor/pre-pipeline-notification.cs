@@ -9,7 +9,7 @@
 
 namespace TimeWarp.Architecture.Pipeline.NotificationPreProcessor;
 
-public class PrePipelineNotification : INotification
+internal class PrePipelineNotification : INotification
 {
   public required object Request { get; init; }
 }

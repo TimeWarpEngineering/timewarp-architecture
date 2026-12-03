@@ -13,12 +13,12 @@ using static GetXaiApiKeyStatus;
 partial class XaiApiKeyState
 {
   /// <summary>Loads the key status.</summary>
-  public static class FetchXaiApiKeyStatusActionSet
+  internal static class FetchXaiApiKeyStatusActionSet
   {
     /// <summary>No arguments.</summary>
     [TrackAction]
     [CommandPaletteOptOut("Page load for Admin → AI. The status is not a command.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler : DefaultApiHandler<Action, Query, Response>
     {

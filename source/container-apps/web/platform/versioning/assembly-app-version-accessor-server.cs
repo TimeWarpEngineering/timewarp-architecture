@@ -13,7 +13,7 @@ namespace TimeWarp.Architecture.Versioning;
 
 using System.Reflection;
 
-public sealed class AssemblyAppVersionAccessor : IAppVersionAccessor
+internal sealed class AssemblyAppVersionAccessor : IAppVersionAccessor
 {
   private static readonly string? InformationalVersion =
     typeof(TimeWarp.Architecture.Web.Server.IAssemblyMarker).Assembly

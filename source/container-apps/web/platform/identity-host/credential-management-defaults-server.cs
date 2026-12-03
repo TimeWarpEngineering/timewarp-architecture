@@ -19,7 +19,7 @@ namespace TimeWarp.Architecture.Configuration;
 /// <summary>
 /// Obsolete policy alias — prefer <c>PermissionIds.CredentialManageSelf</c> on contracts.
 /// </summary>
-public static class CredentialManagementDefaults
+internal static class CredentialManagementDefaults
 {
   /// <summary>
   /// Historical alias equal to <c>PermissionIds.CredentialManageSelf</c>. Prefer the permission id.

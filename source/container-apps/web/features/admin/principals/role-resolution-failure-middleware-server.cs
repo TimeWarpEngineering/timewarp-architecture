@@ -21,7 +21,7 @@ using Microsoft.Extensions.Logging;
 using TimeWarp.Architecture.Features;
 
 /// <summary>Converts <see cref="RoleResolutionFailedException"/> to HTTP 503 Service Unavailable.</summary>
-public sealed class RoleResolutionFailureMiddleware
+internal sealed class RoleResolutionFailureMiddleware
 {
   private static readonly Action<ILogger, Exception?> LogRoleResolutionFailed =
     LoggerMessage.Define

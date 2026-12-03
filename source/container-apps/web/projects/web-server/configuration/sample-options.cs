@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-public class SampleOptions
+internal class SampleOptions
 {
   public string SampleOption { get; set; } = null!;
 }

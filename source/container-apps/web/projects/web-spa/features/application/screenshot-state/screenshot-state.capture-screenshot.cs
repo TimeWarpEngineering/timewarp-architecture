@@ -27,7 +27,7 @@ using TimeWarp.Architecture.Components;
 
 partial class ScreenshotState
 {
-  public static class CaptureScreenshotActionSet
+  internal static class CaptureScreenshotActionSet
   {
     [CatalogAction
     (
@@ -36,7 +36,7 @@ partial class ScreenshotState
       Visibility = ActionVisibility.Both
     )]
     [TrackAction]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public Action(string selector = "")
       {
@@ -156,10 +156,10 @@ partial class ScreenshotState
   };
 
   /// <summary>What an agent receives when a capture is refused: the refusal code and plain words.</summary>
-  public sealed record ScreenshotRefused(string Error, string Description);
+  internal sealed record ScreenshotRefused(string Error, string Description);
 
   /// <summary>What an agent receives after a capture: the size, route, and Image, the PNG as a data: URI.</summary>
-  public sealed record ScreenshotCaptured
+  internal sealed record ScreenshotCaptured
   (
     int Width,
     int Height,

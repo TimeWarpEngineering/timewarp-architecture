@@ -16,9 +16,9 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class ApplicationState
 {
-  public static class ToggleThemeActionSet
+  internal static class ToggleThemeActionSet
   {
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler
     (

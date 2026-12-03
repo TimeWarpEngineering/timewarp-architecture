@@ -18,12 +18,12 @@ using static ClearUserXaiApiKey;
 partial class UserXaiApiKeyState
 {
   /// <summary>Clears the stored personal key.</summary>
-  public static class ClearUserXaiApiKeyActionSet
+  internal static class ClearUserXaiApiKeyActionSet
   {
     /// <summary>No arguments.</summary>
     [TrackAction]
     [CommandPaletteOptOut("Clears the personal xAI API key from Profile.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler : DefaultApiHandler<Action, Command, Response>
     {

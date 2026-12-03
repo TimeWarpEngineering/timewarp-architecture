@@ -13,10 +13,10 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class ApplicationState
 {
-  public static class OpenNavDrawerActionSet
+  internal static class OpenNavDrawerActionSet
   {
     [CommandPaletteOptOut("Mobile drawer chrome: opens the narrow-screen navigation drawer from the app-bar menu button; desktop keeps the sidebar visible and Ctrl-K already lists every page.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler
     (

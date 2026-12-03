@@ -25,7 +25,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Identity;
 
 /// <summary>Authorization handler for <see cref="PermissionRequirement"/>.</summary>
-public sealed class PermissionRequirementHandler : AuthorizationHandler<PermissionRequirement>
+internal sealed class PermissionRequirementHandler : AuthorizationHandler<PermissionRequirement>
 {
   private readonly IPermissionEvaluator PermissionEvaluator;
 

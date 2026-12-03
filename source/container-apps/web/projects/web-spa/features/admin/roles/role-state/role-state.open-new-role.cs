@@ -16,7 +16,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 
 partial class RoleState
 {
-  public static class OpenNewRoleActionSet
+  internal static class OpenNewRoleActionSet
   {
     [CatalogAction
     (
@@ -24,7 +24,7 @@ partial class RoleState
       Permissions = [PermissionIds.AdminRolesManage],
       Visibility = ActionVisibility.Both
     )]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler(IStore store, NavigationManager navigationManager) : BaseHandler<Action>(store)
     {

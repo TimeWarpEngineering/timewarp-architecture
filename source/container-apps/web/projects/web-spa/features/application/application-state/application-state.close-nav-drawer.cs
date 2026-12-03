@@ -12,10 +12,10 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class ApplicationState
 {
-  public static class CloseNavDrawerActionSet
+  internal static class CloseNavDrawerActionSet
   {
     [CommandPaletteOptOut("Mobile drawer chrome: the open navigation drawer owns its close control, Esc, backdrop, and navigation; offering it while closed does nothing visible.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler
     (

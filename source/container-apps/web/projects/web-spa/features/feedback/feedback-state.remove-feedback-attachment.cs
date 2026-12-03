@@ -13,7 +13,7 @@ using static RemoveFeedbackAttachment;
 
 partial class FeedbackState
 {
-  public static class RemoveFeedbackAttachmentActionSet
+  internal static class RemoveFeedbackAttachmentActionSet
   {
     [CatalogAction
     (
@@ -22,7 +22,7 @@ partial class FeedbackState
       Visibility = ActionVisibility.Human
     )]
     [TrackAction]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public Action(Guid attachmentId)
       {

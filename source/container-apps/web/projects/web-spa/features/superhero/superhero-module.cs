@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Architecture.Features.Superheros;
 
-public class SuperheroModule
+internal class SuperheroModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {

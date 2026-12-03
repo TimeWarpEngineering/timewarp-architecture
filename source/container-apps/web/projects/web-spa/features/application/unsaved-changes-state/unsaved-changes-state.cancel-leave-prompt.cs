@@ -12,10 +12,10 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class UnsavedChangesState
 {
-  public static class CancelLeavePromptActionSet
+  internal static class CancelLeavePromptActionSet
   {
     [CommandPaletteOptOut("Closes the leave question when navigation is cancelled. The listener runs it.")]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public int PromptId { get; }
 

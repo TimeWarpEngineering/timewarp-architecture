@@ -16,7 +16,7 @@ using static MarkAuthenticationSetupIntended;
 
 partial class SiteSettingsState
 {
-  public static class MarkAuthenticationSetupIntendedActionSet
+  internal static class MarkAuthenticationSetupIntendedActionSet
   {
     [CatalogAction
     (
@@ -25,7 +25,7 @@ partial class SiteSettingsState
       Visibility = ActionVisibility.Agent
     )]
     [TrackAction]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public Action(Command command)
       {

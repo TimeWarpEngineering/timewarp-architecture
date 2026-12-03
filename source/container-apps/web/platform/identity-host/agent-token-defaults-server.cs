@@ -24,7 +24,7 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-public static class AgentTokenDefaults
+internal static class AgentTokenDefaults
 {
   public const string Scheme = "agent-token";
   public const string ScopeClaimType = "timewarp:scope";

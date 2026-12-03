@@ -13,7 +13,7 @@
 
 namespace TimeWarp.Architecture.Features.Chat;
 
-public class ChatHub : Hub
+internal class ChatHub : Hub
 {
   private readonly ISender Sender;
 

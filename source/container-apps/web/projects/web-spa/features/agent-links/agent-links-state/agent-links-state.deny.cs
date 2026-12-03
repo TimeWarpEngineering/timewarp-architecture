@@ -12,10 +12,10 @@ using static DenyAgentHumanLink;
 
 partial class AgentLinksState
 {
-  public static class DenyActionSet
+  internal static class DenyActionSet
   {
     [TrackAction]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public Guid LinkId { get; }
 

@@ -15,7 +15,7 @@ using static ReplyAsFiler;
 
 partial class FeedbackState
 {
-  public static class ReplyAsFilerActionSet
+  internal static class ReplyAsFilerActionSet
   {
     [CatalogAction
     (
@@ -24,7 +24,7 @@ partial class FeedbackState
       Visibility = ActionVisibility.Human
     )]
     [TrackAction]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public Action(Guid feedbackItemId, string body)
       {

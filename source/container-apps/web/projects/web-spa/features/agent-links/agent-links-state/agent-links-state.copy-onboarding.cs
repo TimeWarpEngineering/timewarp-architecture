@@ -24,10 +24,10 @@ partial class AgentLinksState
   /// <summary>Which onboarding copy button last succeeded; null after a failed copy.</summary>
   public string? CopiedSlot { get; private set; }
 
-  public static class CopyOnboardingActionSet
+  internal static class CopyOnboardingActionSet
   {
     [CommandPaletteOptOut("Copies text the Agent links page already shows; the buttons on that page run it.")]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public string Slot { get; }
       public string Text { get; }

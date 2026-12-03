@@ -30,7 +30,7 @@ using System.Security.Claims;
 using TimeWarp.Architecture.Abstractions;
 using TimeWarp.Architecture.Configuration;
 
-public sealed class HttpCurrentPrincipalAccessor : ICurrentPrincipalAccessor
+internal sealed class HttpCurrentPrincipalAccessor : ICurrentPrincipalAccessor
 {
   private readonly IHttpContextAccessor HttpContextAccessor;
 

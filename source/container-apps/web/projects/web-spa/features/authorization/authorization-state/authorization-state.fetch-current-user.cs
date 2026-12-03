@@ -17,11 +17,11 @@ using static GetCurrentUser;
 
 partial class AuthorizationState
 {
-  public static class FetchCurrentUserActionSet
+  internal static class FetchCurrentUserActionSet
   {
     [TrackAction]
     [CommandPaletteOptOut("Page/startup data load; the owning page or shell runs it, a person never needs to.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler : DefaultApiHandler<Action, Query, Response>
     {

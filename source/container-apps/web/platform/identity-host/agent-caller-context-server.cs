@@ -18,7 +18,7 @@ namespace TimeWarp.Architecture.Services;
 
 using System.Security.Claims;
 
-public sealed class AgentCallerContext : IAgentCallerContext
+internal sealed class AgentCallerContext : IAgentCallerContext
 {
   private readonly IHttpContextAccessor HttpContextAccessor;
 

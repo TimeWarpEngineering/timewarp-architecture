@@ -11,7 +11,7 @@
 
 namespace TimeWarp.Architecture.Services;
 
-public class MockApiService : IApiService
+internal class MockApiService : IApiService
 {
   public async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (

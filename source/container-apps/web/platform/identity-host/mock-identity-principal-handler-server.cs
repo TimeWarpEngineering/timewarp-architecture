@@ -28,7 +28,7 @@ using TimeWarp.Architecture.Services;
 /// <summary>
 /// Named authentication scheme for the fail-closed mock principal header.
 /// </summary>
-public sealed class MockIdentityPrincipalHandler
+internal sealed class MockIdentityPrincipalHandler
 (
   IOptionsMonitor<AuthenticationSchemeOptions> options,
   ILoggerFactory logger,
