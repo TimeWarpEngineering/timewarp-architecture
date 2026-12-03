@@ -77,6 +77,7 @@ The remaining failure is the web OpenAPI document. `Typed_Id_Should_Be_String_Uu
   `review/disposition.md`.
 - Installed ganda changed during this walk: was 11776 bytes bb7cc8b2a9085fb90036f838a4ae1dbb3d7e0f08cd165dd7188502718ef14f17; now 11776 bytes ce4dee8c37d702eee4d122f60898d88e2ec0f5fe22f0126a1c2d25b6d3ba9b0c
 - CI fix: `OpenApiTypedId` copies `DescriptionAttribute` onto the typed-id schema (2026-12-04). FastEndpoints only reads XML summaries, so the attribute alone left the integration test without a description.
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session ae3f282e-c2e9-4b05-ae6b-6df3247a2b79, max-turns 500, Done — 2026-12-03T17:24:05Z
 
 ## Results
 
