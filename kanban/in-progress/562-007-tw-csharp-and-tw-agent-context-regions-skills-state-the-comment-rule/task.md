@@ -63,6 +63,12 @@ deleted those copies; this repo's `skills/` is now the source.
 - Created: 7e5bd0ca-971e-46b6-b4d5-aa8f9341e11b (2026-12-03), from a timewarp-flow groom session
 - Implementation (2026-12-03): stated the comment rule in both skills and removed the task-tracker why lines those files carried. `ganda repo audit --fix` bumped TimeWarp.Terminal from 2.0.0-beta.4 to 2.0.0-beta.5.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 2b2edc37-cc51-48eb-8511-67bd846341cd, max-turns 500, Done — 2026-12-03T12:24:14Z
+- Review oracle (2026-12-03): Claude Code headless (claude-opus-5-5), body tw-implementation-review, effort 2, roster general, turn cap 120. Round 1, disposition clean.
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 7ed9f581-3ec7-46c8-bc70-9fc54bb909c9, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-03T12:26:30Z
+
+## Review
+
+- Round 1: Done
 
 ## Notes
 
@@ -86,3 +92,25 @@ Expect: `tw-csharp` has no XML-documentation guidance and names `[Operation]` an
 - No test file added or edited. The skill text has no Jaribu runfile, and the pin bump has no test named for a type under test.
 - `./bin/dev lint-skills` — exit 0 (17 skills, eval spec valid)
 - `ganda repo audit` — pass after `ganda repo audit --fix` bumped TimeWarp.Terminal from 2.0.0-beta.4 to 2.0.0-beta.5 (the first run failed package-pin-currency). 44 passed, 0 failed, 0 warnings.
+
+### Review
+
+- Rounds: 1. Effort 2, roster general (Claude Code review oracle).
+- Final counts: bug 0, suggestion 0, nit 0. All zero open, fixed, and wontfix.
+- Disposition: **clean**. No findings were raised.
+- Observations handed to siblings, not findings here. Until 562-002 lands,
+  `skills/tw-web-api-contracts/references/neutral-operations.md` still gives XML `<summary>`
+  guidance, and 562-002 owns that update. The place for a suppression justification under the
+  comment rule is open for 562-003 through 562-006 to decide.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`,
+  `review/disposition.md`.
+
+## Learnings
+
+- Misread (minor, review round 1): the task asks that "the template smoke check that lists
+  required skill files still passes". The restatement narrowed this to "the template smoke list
+  of required skill files still includes both skills". The record shows a hand comparison of
+  `requiredSkillFiles` against the files on disk (17 paths), not a `dev template-smoke` run, but
+  the checklist still marks "Template smoke check passes". No skill file was added or removed,
+  and CI's PR gate runs the default template-smoke, so the risk is nil. Even so, a checklist
+  item that names a check should record a run of that check, or say the check is left to CI.
