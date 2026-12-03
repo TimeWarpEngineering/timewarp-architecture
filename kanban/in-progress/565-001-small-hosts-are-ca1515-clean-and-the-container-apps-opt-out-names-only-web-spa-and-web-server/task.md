@@ -68,6 +68,7 @@ The container-apps `Directory.Build.props` CA1515 line goes away. web-spa and we
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-03)
 - Implement: four small hosts sorted; tree CA1515 opt-out moved to web-spa and web-server (2026-12-03)
+- Boy-scout: TimeWarp.Ramani.UseCases pin 1.0.0-beta.26 → 1.0.0-beta.27. The commit hook's attest failed `package-pin-currency` on that dev-only test pin. The test project still builds.
 
 ## Results
 
@@ -96,3 +97,4 @@ Expect: the build finishes with 0 warnings. Template smoke prints `Template smok
 - `dotnet run --file source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs` — 6 passed (co-located runfile opt-out)
 - `./bin/dev template-smoke` — first run exit 1, CA1515 on the three co-located runfiles; after the `**/*-tests.cs` opt-out, exit 0 (`Template smoke SUCCEEDED`)
 - `ganda repo audit` — exit 0, 43 passed, 0 failed, 1 warning (`vscode-window-icon`, pre-existing advisory)
+- Commit hook attest then failed `package-pin-currency` (TimeWarp.Ramani.UseCases 1.0.0-beta.26 behind 1.0.0-beta.27). Pin bumped. `./bin/dev build` again — exit 0. `architecture-start-tests` is a project, not a standalone runfile; CI runs it. The build compiled it.
