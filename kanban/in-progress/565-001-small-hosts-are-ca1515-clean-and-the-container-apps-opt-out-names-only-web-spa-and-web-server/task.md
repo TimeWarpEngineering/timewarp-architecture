@@ -70,6 +70,9 @@ The container-apps `Directory.Build.props` CA1515 line goes away. web-spa and we
 - Implement: four small hosts sorted; tree CA1515 opt-out moved to web-spa and web-server (2026-12-03)
 - Boy-scout: TimeWarp.Ramani.UseCases pin 1.0.0-beta.26 → 1.0.0-beta.27. The commit hook's attest failed `package-pin-currency` on that dev-only test pin. The test project still builds.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 7388dc0d-d01a-4d41-949a-4f2b32a03bee, max-turns 500, Done — 2026-12-03T02:47:37Z
+- Review round 1: review oracle claude-opus-5-5 (headless), effort 2, roster general. 1 open suggestion (M1); fix pass requested — 2026-12-03
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session dea84b12-aa28-4c30-a565-e3a9266ee273, max-turns 120, artifacts general.md, merged.md — 2026-12-03T02:50:10Z
+- Fix pass (review round 1 M1): the 565-004 card's `### What` now names the co-located runfile opt-out (2026-12-03)
 
 ## Results
 
@@ -86,6 +89,8 @@ Left public, each with a path opt-out and the caller named in `.editorconfig`:
 
 `trusted-proxy-configuration-tests.cs` is not a standalone runfile (no `#if !JARIBU_MULTI`). CI runs it. The type it calls stayed public.
 
+Review round 1 M1: `kanban/to-do/565-004-test-projects-prove-whether-jaribu-discovers-internal-test-classes-then-act-on-it/task.md` `### What` now says the co-located runfile shape is silenced by `[source/container-apps/**/*-tests.cs]` (this task), and 565-004 removes that section or rewrites its reason together with the `tests/Directory.Build.props` CA1515 line and the matching `.timewarp/suppression-baseline.json` counts. No production code and no test file changed on this pass.
+
 ### How to validate
 
 Smoke: `./bin/dev build`, then `./bin/dev template-smoke`.
@@ -99,3 +104,15 @@ Expect: the build finishes with 0 warnings. Template smoke prints `Template smok
 - `./bin/dev template-smoke` — first run exit 1, CA1515 on the three co-located runfiles; after the `**/*-tests.cs` opt-out, exit 0 (`Template smoke SUCCEEDED`)
 - `ganda repo audit` — exit 0, 43 passed, 0 failed, 1 warning (`vscode-window-icon`, pre-existing advisory)
 - Commit hook attest then failed `package-pin-currency` (TimeWarp.Ramani.UseCases 1.0.0-beta.26 behind 1.0.0-beta.27). Pin bumped. `./bin/dev build` again — exit 0. `architecture-start-tests` is a project, not a standalone runfile; CI runs it. The build compiled it.
+- Fix pass (M1): `./bin/dev build` — exit 0. No test file added or edited, and no production code changed, so no runfile.
+- Fix pass (M1): `ganda repo audit` — exit 0. Reused the recorded pass and ran the kanban checks: 5 passed, 0 failed, 1 skipped (`glossary-stale`).
+
+### Review
+
+- Round 1 (effort 2, roster general): 0 bug, 1 suggestion, 0 nit. M1 fixed on this pass.
+- M1 (suggestion, fixed on this pass): the 565-004 card's `### What` names `[source/container-apps/**/*-tests.cs]` and tells that task to remove the section or rewrite its reason, with the `tests/Directory.Build.props` CA1515 line and the baseline counts.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+## Review
+
+- Round 1 M1 fixed on this pass. Round 2 is the host's.
