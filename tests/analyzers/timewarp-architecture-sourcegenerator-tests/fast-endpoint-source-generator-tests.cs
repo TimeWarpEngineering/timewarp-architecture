@@ -12,8 +12,6 @@ internal class FastEndpointSourceGenerator_Tests
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_Tests>();
 
-  // A minimal [ApiEndpoint] contract. The generator finds it by scanning REFERENCED assemblies
-  // (cross-assembly, per task 007), so the harness compiles this into a separate assembly.
   private const string WeatherContract = """
     using TimeWarp.Architecture;
     using TimeWarp.Architecture.Attributes;
@@ -48,13 +46,8 @@ internal class FastEndpointSourceGenerator_Tests
     generatedCode.ShouldContain("public class GetWeatherForecastsEndpoint");
     generatedCode.ShouldContain("BaseFastEndpoint<GetWeatherForecasts.Query, GetWeatherForecasts.Response>");
     generatedCode.ShouldContain("""Get("api/weatherForecasts")""");
-    // Default OpenAPI tag is the leaf namespace under Features (not the parent of Features).
-    // Tags() is FE filter metadata; WithTags is what Scalar/OpenAPI group by.
     generatedCode.ShouldContain("""Tags("WeatherForecast")""");
     generatedCode.ShouldContain("""WithTags("WeatherForecast")""");
-    // Task 110 fail-closed default: no [EndpointAuthorize]/[EndpointAllowAnonymous] marker means
-    // the generator emits NOTHING — FastEndpoints then requires authentication by default. This is
-    // the inverse of the pre-110 assertion (which used to require AllowAnonymous() here).
     generatedCode.ShouldNotContain("AllowAnonymous");
 
     return Task.CompletedTask;
@@ -90,7 +83,6 @@ internal class FastEndpointSourceGenerator_Tests
       .Single()
       .SourceText.ToString();
 
-    // Nested …Features.Admin.Roles → leaf "Roles", not "Admin" or "Architecture".
     generatedCode.ShouldContain("""Tags("Roles")""");
     generatedCode.ShouldContain("""WithTags("Roles")""");
     generatedCode.ShouldNotContain("""Tags("Admin")""");
@@ -103,7 +95,6 @@ internal class FastEndpointSourceGenerator_Tests
   {
     MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
 
-    // EnableApiEndpointGeneration is not set (defaults to false).
     GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: false);
 
     int generatedCount = runResult.Results.Sum(r => r.GeneratedSources.Length);
@@ -124,8 +115,6 @@ internal class FastEndpointSourceGenerator_Tests
     return Task.CompletedTask;
   }
 
-  // Post + Command: HttpVerb must resolve from enum metadata (not underlying int "1" → Get),
-  // and BaseFastEndpoint must bind Command not Query.
   private const string CreateItemCommandContract = """
     using TimeWarp.Architecture;
     using TimeWarp.Architecture.Attributes;
@@ -160,7 +149,6 @@ internal class FastEndpointSourceGenerator_Tests
     generatedCode.ShouldContain("BaseFastEndpoint<CreateItem.Command, CreateItem.Response>");
     generatedCode.ShouldNotContain("CreateItem.Query");
     generatedCode.ShouldNotContain("ExampleRequest");
-    // Task 110 fail-closed default — see Should_Generate_Endpoint_From_Contract's comment.
     generatedCode.ShouldNotContain("AllowAnonymous");
 
     return Task.CompletedTask;

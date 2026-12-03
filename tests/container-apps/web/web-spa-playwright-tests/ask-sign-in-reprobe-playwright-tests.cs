@@ -1,7 +1,7 @@
 #region Purpose
-// Browser proof for task 293: Ask never reports a 401 as "AI not configured", and it re-reads its
+// Browser proof: Ask never reports a 401 as "AI not configured", and it re-reads its
 // readiness when the user signs in inside the SPA. Also covers the signed-in settings, @ picker,
-// feedback Tag and Ctrl-K scenarios that share that sign-in flow (tasks 356, 345, 346, 301).
+// feedback Tag and Ctrl-K scenarios that share that sign-in flow.
 #endregion
 
 #region Design
@@ -19,14 +19,14 @@
 // opening Ask, so it does not read the store while it still holds the signed-out answer. The configured pass uses the fake upstream (no request leaves the
 // process); the no-key pass has no XAI:ApiKey. Screenshots go to test output (PlaywrightScreenshot),
 // which CI uploads.
-// Task 356: signed in, Ask's settings button reports the minted credential as Active and the menu
+// Signed in, Ask's settings button reports the minted credential as Active and the menu
 // shows its expiry.
-// Task 345: signed in (the first passkey account is Administrator), Settings' Ask types @ in the
+// Signed in (the first passkey account is Administrator), Settings' Ask types @ in the
 // composer: Enter chooses the first permitted type, Backspace returns to the types, Enter again,
 // and Enter on the highlighted item inserts its @prefix:id token in place of the @. The list
-// query is the real API as that user, over its own Postgres database (task 522). The sent message carries the token and the fake
+// query is the real API as that user, over its own Postgres database. The sent message carries the token and the fake
 // upstream's page_context answer lists it under references.
-// Task 346: on /Feedback the account files one item, so "Your filings" has a row. Ask's Tag
+// On /Feedback the account files one item, so "Your filings" has a row. Ask's Tag
 // turns on pick mode; Esc cancels it with no chip. Tag again, hovering the row outlines it with
 // its chip text, and clicking it picks it (the click does not follow the row's link). The chip
 // shows "Feedback row: <title>" and its @my-feedback:<id> reference; the message sent with it
@@ -35,12 +35,13 @@
 // token, and the next turn's instructions must name the sent tag. A probe element marked
 // data-ask-tag-private or aria-hidden is injected into the page body and must never be a Tab or
 // hover candidate. Tab reaches the row and Enter chooses it; Enter on the panel's Cancel button
-// (focus in the panel) cancels, because the panel keeps its native keys. Task 351: the "picking"
+// (focus in the panel) cancels, because the panel keeps its native keys. The "picking"
 // status line appears only once the browser has armed the pick, so every step that waits for it
 // may press a key or click at once.
-// Task 301: signed in, Ask opens through Ctrl-K: "ask" highlights the derived OpenAskPanel row,
+// Signed in, Ask opens through Ctrl-K: "ask" highlights the derived OpenAskPanel row,
 // Enter closes the palette and opens [data-qa=AgentAsk] (screenshots ctrl-k-ask-row.png and
 // ctrl-k-ask-panel-open.png). Signed out the palette has no commands, so the app-bar button opens Ask.
+// SignIn_Should_ReprobeAsk_And_NeverShowA401AsNotConfigured: The menu content shows before fluent-menu syncs aria-expanded on the trigger; an Escape sent in that gap is ignored and the menu then settles open. A person cannot beat it, so wait for the synced state.
 #endregion
 
 namespace AskSignInPlaywright_;
@@ -60,7 +61,6 @@ internal class AskSignInReprobe_Given_Wasm
 
   public static async Task SignIn_Should_ReprobeAsk_And_NeverShowA401AsNotConfigured()
   {
-    // Task 522: filing feedback needs Postgres (no in-memory feedback store).
 #if postgres
     await using HostGraph graph = await PostgresWebHost.CreateWebAsync(services =>
 #else
@@ -75,7 +75,6 @@ internal class AskSignInReprobe_Given_Wasm
     await using Session session = await Session.StartAsync<AskSignInReprobe_Given_Wasm>();
     List<string> failures = [];
 
-    // Signed out. The server must answer 401 and Ask must say so, not "AI not configured".
     await session.GoHomeAsync();
     string signedOut = await session.OpenAskAsync(signedIn: false);
     await session.Page.Locator("[data-qa=AgentAsk]").ScreenshotAsync(new LocatorScreenshotOptions
@@ -93,7 +92,6 @@ internal class AskSignInReprobe_Given_Wasm
       failures.Add($"Signed out: the server answered 401 but Ask showed {signedOut} ('{await session.AskTextAsync()}').");
     }
 
-    // Sign in inside the SPA: Ask "Sign in" closes the panel -> /Login -> Create account (virtual passkey) -> /Settings.
     if (signedOut == "AgentAskSignIn")
     {
       await session.SignInFromAskWithNewPasskeyAsync();
@@ -123,7 +121,6 @@ internal class AskSignInReprobe_Given_Wasm
     }
     else
     {
-      // Task 345: @ -> types -> search -> choose, then send; page_context resolves the token.
       ILocator input = session.Page.Locator(".sc-ai-input__textarea");
       string token = await AssertAtReferencePickerAsync<AskSignInReprobe_Given_Wasm>(session.Page);
       await input.PressSequentiallyAsync(" What is on this page?");
@@ -138,7 +135,6 @@ internal class AskSignInReprobe_Given_Wasm
       {
         Path = ScreenshotPath("ask-signed-in-configured-answer.png"),
       });
-      // Task 356: signed in, the panel minted a credential, so settings reports it active with an expiry.
       ILocator askSettings = session.Page.Locator("[data-qa=AskSettings]");
       string? credentialStatus = await askSettings.GetAttributeAsync("data-status");
       if (credentialStatus != "Active")
@@ -153,8 +149,6 @@ internal class AskSignInReprobe_Given_Wasm
         await expiry.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10_000 });
         (await session.Page.Locator("[data-qa=AskAgentAccessStatus]").InnerTextAsync()).ShouldContain("Agent access active");
 
-        // The menu content shows before fluent-menu syncs aria-expanded on the trigger; an Escape sent in that
-        // gap is ignored and the menu then settles open. A person cannot beat it, so wait for the synced state.
         await Assertions.Expect(askSettings).ToHaveAttributeAsync("aria-expanded", "true");
         await session.Page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(askSettings).ToHaveAttributeAsync("aria-expanded", "false");
@@ -204,7 +198,6 @@ internal class AskSignInReprobe_Given_Wasm
         await session.Page.Locator(".sc-ai-input__send").ClickAsync();
         ILocator feedbackAnswer = session.Page.Locator(".sc-ai-root").GetByText("page_context:");
         await feedbackAnswer.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
-        // The outgoing user message itself carries the payload, not just the live page_context.
         string firstUserText = LastUserText(session.Completions[completionsBefore]);
         if (!firstUserText.Contains(AskTagPayload.MessageHeading, StringComparison.Ordinal)
           || !firstUserText.Contains(tagReference, StringComparison.Ordinal))
@@ -241,7 +234,6 @@ internal class AskSignInReprobe_Given_Wasm
           failures.Add("Feedback: the tag chip stayed in the composer after the message was sent.");
         }
 
-        // A later turn: the chip is not sent again, but the request's instructions still name it.
         int secondTurn = session.Completions.Count;
         await feedbackInput.FillAsync("And again?");
         await session.Page.Locator(".sc-ai-input__send").ClickAsync();

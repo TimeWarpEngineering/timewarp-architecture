@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 522 removed the in-memory feedback stores. A host with no Postgres connection keeps
+// Removed the in-memory feedback stores. A host with no Postgres connection keeps
 // UnavailableFeedbackStorage, which refuses every filing and upload, so a test that files feedback
 // (over HTTP or through the browser) builds its host here. Each call creates its own database:
 // CREATE DATABASE with a Guid name, the committed migrations, then
@@ -16,7 +16,8 @@
 // The database's connection string turns pooling off. A pool is kept per connection string for
 // the life of the process, so with pooling every disposed host would leave idle connections to its
 // own database open, and a Playwright run of a few such hosts exhausts Postgres's max_connections
-// (53300). Template-excluded when postgres or web is off.
+// 53300. Template-excluded when postgres or web is off.
+// CreateDatabaseAsync: CREATE DATABASE takes an identifier, which cannot be a parameter; the name is a Guid minted here.
 #endregion
 
 namespace TimeWarp.Architecture.Testing;
@@ -25,13 +26,11 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using TimeWarp.Architecture.Persistence;
 
-/// <summary>Web.Server host graphs whose stores run on their own Postgres database.</summary>
 public static class PostgresWebHost
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_web_host_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
-  /// <summary>Same graph as <see cref="HostGraphFactory.CreateWebAsync"/>, over a new migrated database.</summary>
   public static async Task<HostGraph> CreateWebAsync(Action<IServiceCollection>? configureWeb = null)
   {
     Dictionary<string, string?> configuration = new(WebTestServerApplication.HttpsServiceEndpoints)
@@ -51,7 +50,6 @@ public static class PostgresWebHost
     string name = "web_host_" + Guid.NewGuid().ToString("N");
     await using (PostgresDbContext adminDb = Context(admin))
     {
-      // CREATE DATABASE takes an identifier, which cannot be a parameter; the name is a Guid minted here.
       string createDatabase = $"CREATE DATABASE \"{name}\"";
       await adminDb.Database.ExecuteSqlRawAsync(createDatabase).ConfigureAwait(false);
     }

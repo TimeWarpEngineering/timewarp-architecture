@@ -1,5 +1,5 @@
 #region Purpose
-// Task 260/265: the sign-in / Microsoft 365 interactions (and the RedirectToLogin auth-gate
+// 265: the sign-in / Microsoft 365 interactions (and the RedirectToLogin auth-gate
 // navigation) are TimeWarp.State actions — each one
 // dispatched headless here asserts its effect (navigation target, state change, outcome).
 #endregion
@@ -9,7 +9,7 @@
 // answers per request type, NavigationManager records every NavigateTo with its forceLoad flag,
 // and ISessionStorageService is a FakeItEasy fake. IJSRuntime is BrowserJsRuntime: it answers the
 // web-authn.js module's credential exports with canned JSON and its SendJson export with the
-// BrowserFetchScript reply for the route, which records each browser request. Task 350:
+// BrowserFetchScript reply for the route, which records each browser request. :
 // session-issuing completions go out through SendJson, never IWebServerApiService (ScriptedApiService throws on an unscripted
 // request, so a completion sent the old way fails the test), and a successful completion navigates
 // with forceLoad so the next request carries the new cookie. A failed first leg (Start* problem)
@@ -371,7 +371,6 @@ internal class SignInActions_Should_
     }
   }
 
-  /// <summary>Answers each request type with a scripted response or problem; unscripted requests fail loudly.</summary>
   private sealed class ScriptedApiService : TimeWarp.Architecture.Services.IWebServerApiService
   {
     private readonly Dictionary<Type, Func<IApiRequest, object>> Answers = [];
@@ -404,10 +403,6 @@ internal class SignInActions_Should_
     }
   }
 
-  /// <summary>
-  /// Scripted replies for web-authn.js SendJson, keyed by route path, plus every (method, url) the
-  /// browser was asked to send. Unscripted routes fail loudly.
-  /// </summary>
   private sealed class BrowserFetchScript
   {
     private readonly Dictionary<string, (int Status, string ContentType, string Body)> Replies = [];
@@ -437,10 +432,8 @@ internal class SignInActions_Should_
       "/" + new TRequest().GetRoute().TrimStart('/');
   }
 
-  /// <summary>The browser half: web-authn.js credential exports answer canned JSON; SendJson asks the script.</summary>
   private sealed class BrowserJsRuntime(BrowserFetchScript script) : IJSRuntime, IJSObjectReference
   {
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);

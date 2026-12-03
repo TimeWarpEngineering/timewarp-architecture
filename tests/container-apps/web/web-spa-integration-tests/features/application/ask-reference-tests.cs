@@ -1,5 +1,5 @@
 #region Purpose
-// Ask @ references (task 345): the generated resource-type registry, the permission-filtered type
+// Ask @ references: the generated resource-type registry, the permission-filtered type
 // list, @ -> types -> search -> choose at the AskReferenceState seam, and page_context resolving a
 // chosen token to its typed id.
 #endregion
@@ -13,6 +13,7 @@
 // fall-through IApiService is a fake that is never reached. Server-side search and 403 behaviour
 // are pinned by the co-located handler runfiles and web-server integration tests; the picker
 // markup and caret insertion are the Playwright Ask surface test.
+// Offer_A_Member_Only_Their_Own_Resource_Types: A type the member was not offered cannot be searched.
 #endregion
 
 namespace AskReference_;
@@ -73,7 +74,6 @@ internal class AskReference_Should_
     state.IsOpen.ShouldBeTrue();
     state.Types.Select(static type => type.Prefix).ShouldBe(["credential", "my-feedback"]);
 
-    // A type the member was not offered cannot be searched.
     await scope.Send(new AskReferenceState.ChooseTypeActionSet.Action("principal"));
     scope.Store.GetState<AskReferenceState>().SelectedType.ShouldBeNull();
   }
@@ -104,7 +104,6 @@ internal class AskReference_Should_
     using ReferenceSpa spa = new(Administrator);
     using SpaTestScope scope = SpaTestScope.Create(spa);
 
-    // @ -> the type list, narrowed by the typed term.
     await scope.Send(new AskReferenceState.OpenActionSet.Action());
     await scope.Send(new AskReferenceState.FilterActionSet.Action("feed"));
     AskReferenceState state = scope.Store.GetState<AskReferenceState>();
@@ -113,14 +112,12 @@ internal class AskReference_Should_
     await scope.Send(new AskReferenceState.MoveHighlightActionSet.Action(1));
     scope.Store.GetState<AskReferenceState>().HighlightedType!.Prefix.ShouldBe("my-feedback");
 
-    // Choosing a type lists its items across the site, not the page.
     await scope.Send(new AskReferenceState.ChooseTypeActionSet.Action("feedback"));
     state = scope.Store.GetState<AskReferenceState>();
     state.SelectedType!.Prefix.ShouldBe("feedback");
     state.Items.Select(static item => item.Label).ShouldBe(["Mock bug report", "Mock feature request"]);
     state.VisibleTypes.ShouldBeEmpty();
 
-    // Search-as-you-type runs the query with the term.
     await scope.Send(new AskReferenceState.FilterActionSet.Action("bug"));
     state = scope.Store.GetState<AskReferenceState>();
     state.IsSearching.ShouldBeFalse();
@@ -144,7 +141,6 @@ internal class AskReference_Should_
     await scope.Send(new AskReferenceState.OpenActionSet.Action());
     await scope.Send(new AskReferenceState.ChooseTypeActionSet.Action("credential"));
     AskReferenceState state = scope.Store.GetState<AskReferenceState>();
-    // The nickname labels a renamed passkey; an unnamed one falls back to its provider label.
     state.Items.Select(static item => item.Label).ShouldBe(["Work laptop", "1Password"]);
     state.Items.ShouldAllBe(static item => item.IdTypeName == "CredentialId" && item.Token.StartsWith("@credential:"));
 
@@ -185,7 +181,6 @@ internal class AskReference_Should_
       .Single(static item => item.Label == "Ada Lovelace");
     await scope.Send(new AskReferenceState.ChooseActionSet.Action(ada));
 
-    // The token's id parses as the declared typed id.
     PrincipalId.Parse(ada.Id, provider: null).ShouldBe(PrincipalId.From(Guid.Parse("11111111-1111-1111-1111-111111111111")));
 
     string context = PageAgentContext.Describe(scope.Store, "/");
@@ -201,7 +196,6 @@ internal class AskReference_Should_
 
     AgentAskInstructions.Preface.ShouldContain("page_context.references");
 
-    // New conversation: the earlier references no longer resolve.
     await scope.Send(new AgentSurfaceState.NewConversationActionSet.Action());
     using (JsonDocument document = JsonDocument.Parse(PageAgentContext.Describe(scope.Store, "/")))
     {
@@ -224,13 +218,11 @@ internal class AskReference_Should_
     await scope.Send(new AskReferenceState.ChooseActionSet.Action(ada));
     await scope.Send(new AskReferenceState.OpenActionSet.Action());
 
-    // A change notification for the same principal keeps the conversation's references.
     await scope.Send(new AskReferenceState.SessionChangedActionSet.Action(principalId));
     AskReferenceState state = scope.Store.GetState<AskReferenceState>();
     state.Chosen.ShouldBe([ada]);
     state.IsOpen.ShouldBeTrue();
 
-    // Sign-out: the picker closes and the previous user's types and labels are gone.
     await scope.Send(new AskReferenceState.SessionChangedActionSet.Action(AskReferenceState.PrincipalIdOf(new ClaimsPrincipal(new ClaimsIdentity()))));
     state = scope.Store.GetState<AskReferenceState>();
     state.IsOpen.ShouldBeFalse();
@@ -242,7 +234,6 @@ internal class AskReference_Should_
       document.RootElement.GetProperty("references").GetArrayLength().ShouldBe(0);
     }
 
-    // Sign-in as someone else also starts clean.
     await scope.Send(new AskReferenceState.OpenActionSet.Action());
     await scope.Send(new AskReferenceState.SessionChangedActionSet.Action(Guid.NewGuid().ToString()));
     state = scope.Store.GetState<AskReferenceState>();

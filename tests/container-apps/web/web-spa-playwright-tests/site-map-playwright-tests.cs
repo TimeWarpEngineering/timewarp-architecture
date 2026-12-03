@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof for task 558: /SiteMap is reachable from the shell footer both signed in and
+// Browser proof: /SiteMap is reachable from the shell footer both signed in and
 // signed out, lists the principal's permitted destinations grouped by NavGroup declaration order
 // with titles and descriptions, lists multi-group pages once under their first group, navigates
 // via RouteState.ChangeRoute, and produces signed-in and signed-out evidence screenshots.
@@ -51,7 +51,6 @@ internal partial class SiteMap_Given_Principals
     await using HostGraph graph = await CreateHostAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
 
-    // 1. Signed-in developer+admin at 1280x800.
     await using IBrowserContext signedIn = await NewContextAsync(browser, 1280, 800);
     IPage page = await signedIn.NewPageAsync();
     await FeedbackAttachmentTestFixture.SignInWithNewPasskeyAsync(page, signedIn);
@@ -94,7 +93,6 @@ internal partial class SiteMap_Given_Principals
     int signedInScrollWidth = await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
     signedInScrollWidth.ShouldBeLessThanOrEqualTo(1280, "1280px Site map page should not overflow horizontally");
 
-    // Expand viewport height to the full inner-scrolled shell height so the screenshot captures all six sections and the footer.
     int fullHeight = await page.EvaluateAsync<int>(
       """
       () => {
@@ -117,12 +115,10 @@ internal partial class SiteMap_Given_Principals
 
     await page.SetViewportSizeAsync(1280, 800);
 
-    // Clicking a destination link navigates via RouteState.ChangeRoute.
     await page.Locator("[data-qa=SiteMap]").GetByRole(AriaRole.Link, new() { Name = "Counter", Exact = true }).ClickAsync();
     await Assertions.Expect(page).ToHaveURLAsync(CounterRoute());
     await WaitInteractiveAsync(page);
 
-    // 2. Signed-out anonymous visitor at 1280x800.
     await using IBrowserContext signedOut = await NewContextAsync(browser, 1280, 800);
     IPage signedOutPage = await signedOut.NewPageAsync();
     await GotoAsync(signedOutPage, "/");
@@ -156,7 +152,6 @@ internal partial class SiteMap_Given_Principals
       FullPage = true,
     });
 
-    // Clicking Home navigates via RouteState.ChangeRoute.
     await signedOutPage.Locator("[data-qa=SiteMap]").GetByRole(AriaRole.Link, new() { Name = "Home", Exact = true }).ClickAsync();
     await Assertions.Expect(signedOutPage).ToHaveURLAsync(HomeRoute());
     await WaitInteractiveAsync(signedOutPage);

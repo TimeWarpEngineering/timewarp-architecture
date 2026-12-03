@@ -1,5 +1,3 @@
-// EF IPrincipalRoleStore durability (task 147-006). Ephemeral Postgres (env or Testcontainers).
-// Soft-skip when unavailable interactively; CI fails closed when neither Docker nor connection.
 
 namespace PrincipalRoleStore_.Ef;
 
@@ -61,7 +59,6 @@ file sealed class EfPrincipalRoleStoreFactory
     return new EfPrincipalRoleStore(db);
   }
 
-  /// <summary>New store instance on a fresh DbContext against the same database (simulates new scope).</summary>
   public static IPrincipalRoleStore CreateStoreOnSameDatabase(PostgresDbContext template)
   {
     string connectionString = template.Database.GetConnectionString()
@@ -129,7 +126,6 @@ internal class Principal_role_store
 
     await write.SetRoleIdsAsync(id, [RoleIds.Administrator, RoleIds.Developer]);
 
-    // New context = new DI scope after restart
     string cs = db.Database.GetConnectionString()!;
     await using PostgresDbContext db2 = new(
       new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql(cs, PostgresRetryPolicy.Configure).Options);

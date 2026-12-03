@@ -9,10 +9,10 @@ using FluentValidation;
 #endregion
 
 #region Design
-// Task 526: FastEndpoints (UseFastEndpoints: camelCase PropertyNameResolver) and CommonServerModule
+// FastEndpoints (UseFastEndpoints: camelCase PropertyNameResolver) and CommonServerModule
 // (Type:Member DisplayNameResolver) overwrite static ValidatorOptions.Global when a host boots. A
 // Jaribu family aggregator runs many test classes in one process, so a validator test after a host
-// test saw PropertyName "pagePath" where its standalone run saw "PagePath" (tasks 520 and 521).
+// test saw PropertyName "pagePath" where its standalone run saw "PagePath".
 // Ref-counted under one lock in a NON-generic class: Web and Api hosts are different closed
 // WebApplicationHost<TProgram> types, and a HostGraph keeps several alive at once. The first Enter
 // (count 0 -> 1) snapshots both resolvers before any host configures; the last Exit (1 -> 0)
@@ -21,10 +21,6 @@ using FluentValidation;
 // Enter before building it and Exit after disposing it.
 #endregion
 
-/// <summary>
-/// Ref-counted snapshot and restore of <see cref="ValidatorOptions.Global"/>'s
-/// <c>PropertyNameResolver</c> and <c>DisplayNameResolver</c> around in-proc server hosts.
-/// </summary>
 public static class ValidatorOptionsGuard
 {
   private static readonly Lock Gate = new();
@@ -32,7 +28,6 @@ public static class ValidatorOptionsGuard
   private static Func<Type, MemberInfo, LambdaExpression, string>? SavedPropertyNameResolver;
   private static Func<Type, MemberInfo, LambdaExpression, string>? SavedDisplayNameResolver;
 
-  /// <summary>Number of hosts currently inside the guard.</summary>
   public static int Active
   {
     get
@@ -41,7 +36,6 @@ public static class ValidatorOptionsGuard
     }
   }
 
-  /// <summary>Call before a host configures. The first caller snapshots both resolvers.</summary>
   public static void Enter()
   {
     lock (Gate)
@@ -56,7 +50,6 @@ public static class ValidatorOptionsGuard
     }
   }
 
-  /// <summary>Call once per <see cref="Enter"/> after the host is gone. The last caller restores both resolvers.</summary>
   public static void Exit()
   {
     lock (Gate)

@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 458-001: cookie routes answered 401 but published no security, so a generated client read
+// Cookie routes answered 401 but published no security, so a generated client read
 // them as anonymous. A tiny FastEndpoints host discovers every endpoint type in the web-server
 // assembly and runs CommonServerModule.AddOpenApi with the same agent-bearer and session-cookie
 // registrations web-server passes. It does not boot the mediator graph; OpenAPI reads Configure() only.

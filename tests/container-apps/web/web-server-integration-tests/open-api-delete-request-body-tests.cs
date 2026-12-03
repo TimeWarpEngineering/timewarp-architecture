@@ -130,7 +130,6 @@ internal class DeleteRoles_Given_
     [.. operation.GetProperty("parameters").EnumerateArray()
       .Select(static item => $"{item.GetProperty("in").GetString()}:{item.GetProperty("name").GetString()}")];
 
-  // The OpenAPI writer omits required when it is false.
   private static bool IsRequired(JsonElement element) =>
     element.TryGetProperty("required", out JsonElement required) && required.GetBoolean();
 

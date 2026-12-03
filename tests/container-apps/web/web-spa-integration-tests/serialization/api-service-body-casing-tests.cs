@@ -1,6 +1,6 @@
 #region Purpose
 // Pins request-body casing at the contract seam: the SPA api service must serialize POST bodies
-// with the seam options (camelCase), not compiler defaults (task 090's latent PascalCase leak).
+// with the seam options (camelCase), not compiler defaults ( latent PascalCase leak).
 #endregion
 
 #region Design

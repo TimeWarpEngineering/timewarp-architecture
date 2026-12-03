@@ -1,11 +1,11 @@
 #region Purpose
-// End-to-end proof of SetRolePermissions protected-core (Administrator) and happy path (182-004).
+// End-to-end proof of SetRolePermissions protected-core (Administrator) and happy path.
 #endregion
 
 #region Design
 // Real HTTP + passkey cookie, same isolation posture as roles-authorization-tests. Protected-core
 // is a handler 409 (not store): stripping admin.roles.manage from Administrator must fail and
-// leave the store unchanged. Non-Administrator roles (Member) may clear permissions (200).
+// leave the store unchanged. Non-Administrator roles (Member) may clear permissions 200.
 #endregion
 
 namespace SetRolePermissionsLockout_;
@@ -61,7 +61,6 @@ internal class Returns_
     IReadOnlyList<string> before =
       await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
 
-    // Full admin set minus admin.roles.manage — protected-core must reject.
     List<string> withoutManage =
     [
       PermissionIds.AdminAccess,
@@ -149,7 +148,6 @@ internal class Returns_
       await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
     try
     {
-      // Core admin + self-service + developer (extra grant allowed).
       List<string> withExtra =
       [
         .. RolePermissionSeed.AdminPermissions,

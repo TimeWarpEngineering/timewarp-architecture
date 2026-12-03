@@ -4,8 +4,8 @@
 
 #region Design
 // Mirrors passkey-registration-tests isolation of Set-Cookie (shared HostGraph HttpClient jar).
-// Task 104-034: the JSON endpoint clears the identity-session cookie for a cookie-jar client. The
-// SPA's browser sign-out (task 251) reuses the same handler — see sign-out-browser-session-tests.
+// The JSON endpoint clears the identity-session cookie for a cookie-jar client. The
+// SPA's browser sign-out reuses the same handler — see sign-out-browser-session-tests.
 #endregion
 
 namespace EndBrowserSession_;
@@ -61,8 +61,6 @@ internal class Ends_
     before.IsAuthenticated.ShouldBeTrue();
     before.PrincipalId.ShouldNotBeNull();
 
-    // CookieContainer applies SignOutAsync's expired Set-Cookie (browser behavior). Re-sending
-    // the pre-logout Cookie header alone would still present a valid encrypted ticket.
     using HttpClient isolated = CreateClientWithCookieContainer(setCookieValues!);
     HttpResponseMessage endResponse = await isolated.PostAsync(
       EndBrowserSession.Command.RouteTemplate,

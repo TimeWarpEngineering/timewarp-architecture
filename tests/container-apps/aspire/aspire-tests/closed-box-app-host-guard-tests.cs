@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 319: a test AppHost that binds Ingress:Port 63610 / Ingress:HttpPort 63620 collides with
+// A test AppHost that binds Ingress:Port 63610 / Ingress:HttpPort 63620 collides with
 // the maintainer's running `dev run`, and its requests can reach that live instance. Every
 // run-mode boot goes through tests/common/closed-box-app-host/closed-box-app-host.cs, which clears
 // both pins. The source scan flags a test file that calls
@@ -14,7 +14,7 @@
 // arguments (and, for the `dev run` pins, the default arguments) and read the ingress endpoint
 // annotations, so no port is bound by this suite. This file holds the pattern and is skipped.
 // The ingress model facts compile only with the yarp flag: with --yarp false there is no ingress
-// resource (task 374).
+// resource.
 #endregion
 
 namespace ClosedBoxAppHostGuard_;

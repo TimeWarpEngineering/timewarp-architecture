@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 316: two suites globbed kanban/**/<task>-* for screenshots, so every run rewrote review
+// Two suites globbed kanban/**/<task>-* for screenshots, so every run rewrote review
 // evidence in closed task folders and threw in generated apps (no kanban/). Shots now go through
 // PlaywrightScreenshot to test output. This source scan keeps any test from reaching back into
 // kanban/. It matches a string literal that starts with kanban as a path segment: "kanban",

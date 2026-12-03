@@ -6,7 +6,7 @@
 // The SPA host has no renderer, so Blazor's WebAssembly/remote NavigationManager is unavailable.
 // RouteState.ChangeRoute's handler and NotificationState.NavigationListener both take
 // NavigationManager; this stub lets a test drive a real route change through the state
-// pipeline and observe LocationChanged subscribers (task 247 navigation-clears-errors case).
+// pipeline and observe LocationChanged subscribers.
 // Registered scoped so the handler and the listener share one instance per SpaTestScope.
 #endregion
 

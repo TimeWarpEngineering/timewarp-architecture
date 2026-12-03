@@ -2,7 +2,6 @@
 // Gates `dev deploy` / `dev deprovision` argument building and `--Parameters:*` forwarding.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace AspireDeploy_;
 
 internal class Arguments_Given_

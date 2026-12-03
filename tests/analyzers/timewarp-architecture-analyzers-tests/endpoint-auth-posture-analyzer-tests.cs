@@ -3,7 +3,6 @@
 // ([ApiEndpoint] + [ClientOnlyContract]) on [ApiEndpoint] contracts.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace EndpointAuthPostureAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -15,9 +14,6 @@ internal class Should_Enforce_Auth_Posture
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Enforce_Auth_Posture>();
 
-  // Minimal stub surface. IAuthApiRequest is matched by simple name; ApiRouteAttribute is matched
-  // by FQN in TimeWarp.Foundation.Features (task 053-004). ClientOnlyContractAttribute stays
-  // simple-name. IAuthApiRequest is a member-less marker (task 458-008).
   private const string Stubs =
     """
     #region Purpose

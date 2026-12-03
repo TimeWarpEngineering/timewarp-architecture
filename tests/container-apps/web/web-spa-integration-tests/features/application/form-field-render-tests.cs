@@ -4,7 +4,7 @@
 
 #region Design
 // HtmlRenderer is enough — FormField is a Tier-1 leaf with no DI. Fluent hosts are
-// child-component roots that isolation never stamps (Wall A). Task 290 moved the host
+// child-component roots that isolation never stamps (Wall A). moved the host
 // stretch from an inline <style> (HTML-encoded by prerender) into FormField.razor.css as
 // `.twe-form-field__control ::deep > fluent-…`, so the scope stays on the wrapper. The test
 // asserts those rules, that no `> *` isolation selector came back, and that the rendered

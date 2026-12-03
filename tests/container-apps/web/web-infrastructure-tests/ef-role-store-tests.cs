@@ -1,5 +1,3 @@
-// EF IRoleStore and the two role grant read ports over the aggregate's rows (task 473).
-// Ephemeral Postgres per test (env or Testcontainers); soft-skip interactively, fail closed in CI.
 
 namespace RoleStore_.Ef;
 
@@ -39,7 +37,6 @@ file static class RoleDatabase
     return true;
   }
 
-  /// <summary>A fresh database (optionally migrated only up to <paramref name="targetMigration"/>).</summary>
   public static async Task<string> CreateAsync(string? targetMigration = null)
   {
     PostgresTestAvailability availability = await Availability.Value;

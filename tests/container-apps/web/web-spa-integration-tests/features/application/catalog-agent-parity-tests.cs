@@ -1,5 +1,5 @@
 #region Purpose
-// Task 292: in-app and WebMCP tool lists match, and edit mode plus the conversation credential
+// In-app and WebMCP tool lists match, and edit mode plus the conversation credential
 // behave the same on both drivers.
 #endregion
 
@@ -115,7 +115,6 @@ internal partial class CatalogAgent_Should
       [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
       authenticationType: "Test"));
     AgentConversationAuthority.Denial(credential, other, [], noon).ShouldBe(AgentConversationAuthority.PrincipalError);
-    // With a credential present the principal check fails closed: no id, an unparseable id, or no user.
     ClaimsPrincipal nameless = new(new ClaimsIdentity([new Claim(ClaimTypes.Name, "n")], authenticationType: "Test"));
     AgentConversationAuthority.Denial(credential, nameless, [], noon).ShouldBe(AgentConversationAuthority.PrincipalError);
     ClaimsPrincipal garbled = new(new ClaimsIdentity(
@@ -143,7 +142,6 @@ internal partial class CatalogAgent_Should
     AskPrivacyNotice.ShouldShow(recordChats: true, dismissed: true, "Chats are recorded.").ShouldBeFalse();
     AskPrivacyNotice.ShouldShow(recordChats: true, dismissed: false, "  ").ShouldBeFalse();
 
-    // The Support href accepts an app-relative path or http/https, else the default.
     AskSupportLink.Normalize("/Help").ShouldBe("/Help");
     AskSupportLink.Normalize("https://example.com/help").ShouldBe("https://example.com/help");
     AskSupportLink.Normalize("http://example.com").ShouldBe("http://example.com");
@@ -199,7 +197,6 @@ internal partial class CatalogAgent_Should
     surface.ConversationId.ShouldBe(conversationId);
     surface.ConversationGeneration.ShouldBe(generation);
 
-    // WebMCP reads the same mode, so after Close a mutating call prompts again.
     scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
     scope.Store.GetState<CounterState>().Initialize(count: 10);
     WebMcpDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
@@ -232,7 +229,6 @@ internal partial class CatalogAgent_Should
     scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
     AgentSurfaceState surface = scope.Store.GetState<AgentSurfaceState>();
     IServiceProvider services = scope.ServiceProvider;
-    // Built by hand: the JS context is IAsyncDisposable only, and the test scope disposes synchronously.
     await using JsWebMcpModelContext unused = new
     (
       services.GetRequiredService<IJSRuntime>(),
@@ -286,7 +282,6 @@ internal partial class CatalogAgent_Should
     {
       AIFunction increment = asking.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
         .ShouldBeOfType<ApprovalRequiredAIFunction>();
-      // Invoking the wrapper is what FunctionInvokingChatClient does once the person approves.
       object? refused = await increment.InvokeAsync(Arguments(scope, """{"amount":5}"""));
       refused.ShouldNotBeNull().ToString()!.ShouldContain(AgentConversationAuthority.ExpiredError);
       scope.Store.GetState<CounterState>().Count.ShouldBe(10);
@@ -327,7 +322,6 @@ internal partial class CatalogAgent_Should
     refused.ShouldNotBeNull().ToString()!.ShouldContain(CatalogAgentFunctions.ApprovalRequiredError);
     scope.Store.GetState<CounterState>().Count.ShouldBe(10);
 
-    // A read-only tool never needs approval, so its unwrapped function still runs in Ask mode.
     AIFunction pageContext = functions.Tools.Single(tool => tool.Name == PageAgentContext.ToolName)
       .ShouldBeAssignableTo<AIFunction>();
     (await pageContext.InvokeAsync(Arguments(scope, "{}"))).ShouldNotBeNull().ToString()!

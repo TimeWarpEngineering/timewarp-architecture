@@ -1,7 +1,7 @@
 #region Purpose
 // Browser proof for passkey ceremonies under InteractiveServer: Create account and Sign in leave
-// the browser holding the identity-session cookie (task 350), and Sign in with an empty virtual
-// authenticator shows the plain-language "no passkey on this device" warning bar on /Login (task 551).
+// the browser holding the identity-session cookie, and Sign in with an empty virtual
+// authenticator shows the plain-language "no passkey on this device" warning bar on /Login.
 #endregion
 
 #region Design
@@ -22,6 +22,7 @@
 // Administrator claim, no list counts), so the class boots it once in SetupOnce and disposes it in
 // CleanUpOnce (C-create per class). Each test still gets its own browser context, and with it its
 // own virtual authenticator, from the suite's shared browser (PlaywrightBrowserSession).
+// CreateInteractiveServerHostAsync: The endpoints dictionary is the host's last configuration source. UseMock off so the circuit runs the real identity-session auth state provider, not the fixed mock principal.
 #endregion
 
 namespace PasskeySessionInteractiveServerPlaywright_;
@@ -112,8 +113,6 @@ internal class PasskeySession_Given_InteractiveServer
           RenderMode = RenderMode.InteractiveServer,
           Prerender = false,
         })),
-      // The endpoints dictionary is the host's last configuration source. UseMock off so the
-      // circuit runs the real identity-session auth state provider, not the fixed mock principal.
       new Dictionary<string, string?>(WebTestServerApplication.HttpsServiceEndpoints)
       {
         ["Authentication:UseMock"] = "false",
@@ -146,7 +145,6 @@ internal class PasskeySession_Given_InteractiveServer
       page.Console += (_, message) => session.Console.Enqueue($"{message.Type}: {message.Text}");
       page.PageError += (_, error) => session.Console.Enqueue(error);
 
-      // A platform authenticator that always verifies the user, so both ceremonies complete headless.
       ICDPSession cdp = await context.NewCDPSessionAsync(page);
       await cdp.SendAsync("WebAuthn.enable");
       await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
@@ -188,7 +186,6 @@ internal class PasskeySession_Given_InteractiveServer
         SessionCookieName,
         $"{flow}: the browser has no {SessionCookieName} cookie. Console: {string.Join(" | ", Console)}");
 
-      // A new request (and a new circuit) must be signed in: an anonymous load redirects to /Login.
       await Page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/Settings", new PageGotoOptions
       {
         WaitUntil = WaitUntilState.DOMContentLoaded,
@@ -217,7 +214,6 @@ internal class PasskeySession_Given_InteractiveServer
       log.ShouldNotContain("Unhandled exception rendering component");
     }
 
-    // The browser is session-owned (PlaywrightBrowserSession); only this test's context is closed.
     public ValueTask DisposeAsync() => Context.DisposeAsync();
   }
 }

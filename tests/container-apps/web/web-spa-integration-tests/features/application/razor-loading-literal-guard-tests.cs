@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 236: loading UI is Section (FluentSpinner) or FluentDataGrid Loading, never a
+// Loading UI is Section (FluentSpinner) or FluentDataGrid Loading, never a
 // hand-written "Loading…" paragraph. Source scan matches the raw-button guard.
 #endregion
 

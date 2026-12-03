@@ -108,10 +108,8 @@ internal partial class AskTag_Should_
     public IServiceProvider ServiceProvider { get; }
     public ClaimsPrincipal User { get; }
 
-    // The fake ask-tag.js module, kept only to read its recorded calls.
     private readonly object ModuleFake;
 
-    /// <summary>The first argument of every ask-tag.js call to <paramref name="identifier"/>, in order.</summary>
     public IReadOnlyList<object?> ModuleCalls(string identifier) =>
     [
       .. Fake.GetCalls(ModuleFake)
@@ -130,8 +128,6 @@ internal partial class AskTag_Should_
           ],
           authenticationType: "test"));
 
-      // ask-tag.js: Start arms when the test says (at once by default), Answer answers what the test
-      // says; every other module call is a no-op and is recorded.
       IJSObjectReference module = A.Fake<IJSObjectReference>();
       ModuleFake = module;
       Func<ValueTask<string?>> answer = pick ?? (static () => new ValueTask<string?>(""));

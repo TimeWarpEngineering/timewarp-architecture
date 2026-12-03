@@ -1,5 +1,5 @@
 #region Purpose
-// Tests for the task 475 contract-agreement rules on the FeedbackItem shape: mirrored wire enums,
+// Tests for the contract-agreement rules on the FeedbackItem shape: mirrored wire enums,
 // child-class projection (activity entries), read widening (T? against a root T), and a projection
 // wrapped in one response member.
 #endregion
@@ -8,9 +8,9 @@
 // Same harness and Edit discipline as Should_Check_Contract_Agreement (Roles and Profile): each
 // drift edits a copy of ContractAgreementFeedbackShape and asserts the replaced text is present.
 // Mirrored types print alike in short form, so their messages use the full type names.
+// Given_Response_Projects_Directly_Reports_Unmatched_Class_Member_Itself: One wrapper per response, and only when it is the response's one non-computed member. Once the response projects FeedbackItemId directly, Item is a missing root member, not a wrapper.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace ContractAgreementAnalyzer_;
 
 using TimeWarp.Architecture.Analyzers;
@@ -97,7 +97,6 @@ internal class Should_Check_Contract_Agreement_For_Feedback_Shape
 
   public static async Task Given_Response_Widens_Root_Reference_To_Nullable_IsClean()
   {
-    // Read widening covers reference nullability too: string? against the root's string.
     string contracts = Edit(Contracts, "public string Title { get; set; } = \"\";\n      public FeedbackStatus Status", "public string? Title { get; set; }\n      public FeedbackStatus Status");
 
     await Test(contracts, Domain).RunAsync();
@@ -105,7 +104,6 @@ internal class Should_Check_Contract_Agreement_For_Feedback_Shape
 
   public static async Task Given_Child_Entry_Narrows_Root_Nullable_Flags_TWA0041()
   {
-    // Widening is one way: a contract T against a root T? is still drift.
     string domain = Edit(Domain, "public Guid AuthorPrincipalId { get; }", "public Guid? AuthorPrincipalId { get; }");
     string contracts = Edit(Contracts, "public Guid? AuthorPrincipalId { get; set; }", "public Guid AuthorPrincipalId { get; set; }");
 
@@ -120,7 +118,6 @@ internal class Should_Check_Contract_Agreement_For_Feedback_Shape
 
   public static async Task Given_Details_Widens_Root_To_Nullable_Flags_TWA0039()
   {
-    // Write side stays strict: a details member that may send null does not satisfy a root string.
     string contracts = Edit(Contracts, "string Title { get; set; }\n", "string? Title { get; set; }\n");
     contracts = Edit(contracts, "public string Title { get; set; } = \"\";\n      public string Body { get; set; } = \"\";\n      public bool EmailCopy", "public string? Title { get; set; }\n      public string Body { get; set; } = \"\";\n      public bool EmailCopy");
 
@@ -171,8 +168,6 @@ internal class Should_Check_Contract_Agreement_For_Feedback_Shape
 
   public static async Task Given_Collection_Inside_Wrapped_View_Is_Not_A_Second_Wrapper_Flags_TWA0041()
   {
-    // A wrapper is one level only: Attachments inside the wrapped admin view is not walked as a
-    // projection of the root, so without [Computed] it is a missing root member.
     string contracts = Edit(Contracts, "[Computed]\n    public IReadOnlyList<Attachment> Attachments", "public IReadOnlyList<Attachment> Attachments");
 
     await Test
@@ -185,8 +180,6 @@ internal class Should_Check_Contract_Agreement_For_Feedback_Shape
 
   public static async Task Given_Response_Projects_Directly_Reports_Unmatched_Class_Member_Itself()
   {
-    // One wrapper per response, and only when it is the response's one non-computed member. Once
-    // the response projects FeedbackItemId directly, Item is a missing root member, not a wrapper.
     string contracts = Edit(Contracts, "public sealed class Response : BaseResponse { public FeedbackAdminView Item { get; set; } = new(); }", "public sealed class Response : BaseResponse { public Guid FeedbackItemId { get; set; } public FeedbackAdminView Item { get; set; } = new(); }");
 
     await Test
@@ -220,7 +213,6 @@ internal class Should_Check_Contract_Agreement_For_Feedback_Shape
 
   public static async Task Given_Root_Enum_Against_Non_Enum_Flags_TWA0041()
   {
-    // Only two enums compare by names; an enum against its underlying int is drift.
     string contracts = Edit(Contracts, "public FeedbackStatus Status { get; set; }\n    }\n    public sealed class Response : BaseResponse\n    {\n      public IReadOnlyList<Item>", "public int Status { get; set; }\n    }\n    public sealed class Response : BaseResponse\n    {\n      public IReadOnlyList<Item>");
 
     await Test

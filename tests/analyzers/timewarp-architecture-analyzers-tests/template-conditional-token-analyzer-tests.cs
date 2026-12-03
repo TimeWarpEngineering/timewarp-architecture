@@ -10,7 +10,6 @@
 // test). Expected spans are computed from the composed lines rather than hand-counted.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace TemplateConditionalTokenAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -22,8 +21,6 @@ internal class Should_Flag_Template_Conditional_Tokens
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Flag_Template_Conditional_Tokens>();
 
-  // Composed so the raw directive sequences never appear in this file (see Design).
-  // RCS1190 wants join — that would embed live template-conditional tokens here.
 #pragma warning disable RCS1190 // Join string expressions
   private const string If = "#" + "if";
   private const string Endif = "#" + "endif";

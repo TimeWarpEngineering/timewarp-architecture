@@ -2,7 +2,6 @@
 // Gates the `dev open` browser launch behavior.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
 internal class Browser_Given_

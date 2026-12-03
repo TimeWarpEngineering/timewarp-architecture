@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 442: every contract endpoint declares OneOf<Response, SharedProblemDetails>, and the
+// Every contract endpoint declares OneOf<Response, SharedProblemDetails>, and the
 // document carried a OneOfOneOfOf… component per endpoint with value, index, isT0…, and asT0…
 // members. The scan covers every web-server endpoint, so the next union cannot bring one back.
 // The default check starts from the endpoint metadata, not the document: every endpoint whose
@@ -266,9 +266,6 @@ internal partial class Document_Given_
     }
   }
 
-  /// <summary>
-  /// True when <paramref name="type"/> is a OneOf union with a SharedProblemDetails arm.
-  /// </summary>
   private static bool HasProblemArm(Type? type)
   {
     for (Type? current = type; current is not null; current = current.BaseType)
@@ -321,7 +318,6 @@ internal partial class Document_Given_
   {
     using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
     string json = await response.Content.ReadAsStringAsync();
-    // A transformer guard throws; the developer exception page carries its message here.
     response.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
     using JsonDocument document = JsonDocument.Parse(json);
     return document.RootElement.Clone();

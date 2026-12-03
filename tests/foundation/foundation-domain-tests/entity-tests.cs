@@ -1,9 +1,11 @@
+#region Design
+// Null: Indirection so CA1508 cannot prove the value is always null from local flow — the point of these tests is exercising the operator's actual null handling, not tautological comparisons.
+#endregion
+
 namespace TimeWarp.Architecture.Foundation.Domain.Tests;
 
 using System.Reflection;
 
-/// <summary>Two distinct concrete <see cref="Entity{TId}"/> subclasses sharing the same TId type,
-/// used to exercise the exact-type equality rule.</summary>
 internal sealed class Widget : Entity<Guid>
 {
   public Widget(Guid id) : base(id) { }
@@ -79,8 +81,6 @@ internal class Equality
     return Task.CompletedTask;
   }
 
-  // Indirection so CA1508 cannot prove the value is always null from local flow — the point of
-  // these tests is exercising the operator's actual null handling, not tautological comparisons.
   private static Widget? Null() => null;
 }
 

@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace EntraSetup_;
 
 internal class UnionRedirectUris_Given_

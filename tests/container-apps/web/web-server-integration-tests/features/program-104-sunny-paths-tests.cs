@@ -9,18 +9,15 @@
 // headless agent SDK; MockFacilitatorClient replaces IFacilitatorClient so settle never hits a live
 // chain (human asleep). Tip + MeteredCapability surfaces are PostConfigured Enabled with a public
 // dead PayTo (test host config layering re-applies Enabled:false from base appsettings otherwise).
-//
 // Why not Playwright for the Login CTA: full browser WebAuthn needs a virtual authenticator (CDP)
 // or a real hardware/platform key — heavy and flaky in CI. The software authenticator exercises
 // the same Start/Complete HTTP ceremonies and cookie middleware the SPA Login path uses, so the
 // product story is proven without a browser. Manual Proton Pass smoke remains the human dogfood
-// path from 104-016.
-//
+// path.
 // Pipeline: this suite lives in web-server-integration-tests (already under `dev test` globs).
 // Filter: `-- --filter-class Program104Sunny` or `-- --filter-tag Program104Sunny`.
 // Related deeper coverage (edge/negative): passkey-registration-tests, invoke-metered-capability-tests
 // (co-located), submit-tip-tests (co-located). This file is the named program-exit green bar only.
-//
 // 104-014 agent money path: path 2 is the automated register→402→pay→call sequence; leave 014
 // free to add CLI/script documentation if still open concurrently.
 #endregion
@@ -40,11 +37,9 @@ using TimeWarp.Architecture.Features.Tip.Application;
 using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
 using TimeWarp.Identity;
 using TimeWarp.X402;
-// Contract outer types share names with Application handlers — alias the contracts only.
 using Metered = TimeWarp.Architecture.Features.MeteredCapability.InvokeMeteredCapability;
 using TipContract = TimeWarp.Architecture.Features.Tip.SubmitTip;
 
-/// <summary>Program 104 exit criterion — three sunny paths, mock payment chain.</summary>
 [TestTag("Program104Sunny")]
 [TestTag("Integration")]
 internal class SunnyPaths_
@@ -81,9 +76,6 @@ internal class SunnyPaths_
     }
   }
 
-  /// <summary>
-  /// (1) Human passkey onboard: register ceremony → Principal + identity-session cookie.
-  /// </summary>
   public static async Task Human_Passkey_Onboard_Creates_Principal_And_Session()
   {
     IntegrationSoftwareAuthenticator authenticator = new();
@@ -111,9 +103,6 @@ internal class SunnyPaths_
     session.PrincipalId.ShouldBe(completeResponse.PrincipalId);
   }
 
-  /// <summary>
-  /// (2) Agent register → unpaid metered call 402 → mock pay → capability succeeds + Funded tier.
-  /// </summary>
   public static async Task Agent_Register_Pay_Then_Call_Metered_Capability()
   {
     Facilitator.Reset();
@@ -133,7 +122,6 @@ internal class SunnyPaths_
     IPrincipalStore principals = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
     (await principals.GetPrincipalAsync(principalId))!.TrustTier.ShouldBe(TrustTier.Keyed);
 
-    // Unpaid → 402 + PAYMENT-REQUIRED (money path starts with a challenge).
     using HttpResponseMessage unpaid = await GetMeteredWithBearer(accessToken);
     unpaid.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
     unpaid.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
@@ -141,7 +129,6 @@ internal class SunnyPaths_
     challenge.ShouldNotBeNullOrWhiteSpace();
     PaymentChallengeBuilder.TryDecodeHeaderPayload(challenge).ShouldNotBeNull();
 
-    // Mock settle → capability granted + Funded (104-013 composition).
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
     using HttpResponseMessage paid = await GetMeteredWithBearer(accessToken, signature);
 
@@ -163,9 +150,6 @@ internal class SunnyPaths_
     Facilitator.SettleCalls.ShouldBe(1);
   }
 
-  /// <summary>
-  /// (3) Voluntary tip: unpaid 402 → mock settle → thank-you (no principal required).
-  /// </summary>
   public static async Task Voluntary_Tip_Settles_With_Mock_Facilitator()
   {
     Facilitator.Reset();
@@ -351,7 +335,6 @@ internal class SunnyPaths_
       ?? throw new InvalidOperationException("GetCurrentSession response deserialized to null.");
   }
 
-  /// <summary>In-test facilitator mock — never hits the network (same shape as tip/metered runfiles).</summary>
   internal sealed class MockFacilitatorClient : IFacilitatorClient
   {
     public FacilitatorVerifyResult VerifyResult { get; set; } =

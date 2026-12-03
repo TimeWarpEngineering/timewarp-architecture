@@ -4,9 +4,6 @@ using Microsoft.CodeAnalysis.CSharp;
 using System;
 using System.Linq;
 
-// Verifies the Roslyn generator that replaced the web-spa StateAccess Moxy template (task 053):
-// for each [StateAccess] state class it emits the typed accessors into the shared BaseComponent
-// and BaseHandler<TAction> partials, plus the marker attribute in the RootNamespace.
 internal class StateAccessSourceGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

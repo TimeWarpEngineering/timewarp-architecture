@@ -21,7 +21,6 @@
 
 namespace TimeWarp.Architecture.Bootstrap;
 
-/// <summary>Runs one clean-sandbox pass of the architecture-start scenarios.</summary>
 internal static class ArchitectureStartSandbox
 {
   public static async Task<IReadOnlyList<string>> RunAsync(string repoRoot)

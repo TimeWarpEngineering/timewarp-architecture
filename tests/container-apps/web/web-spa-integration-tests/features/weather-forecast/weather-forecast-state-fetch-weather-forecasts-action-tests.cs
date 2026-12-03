@@ -6,6 +6,7 @@
 // Session-shared Aspire host (SpaSessionFixture). The SPA test host points the api-server
 // HttpClient at ingress and authenticates with MockAccessTokenProvider. Days=5 matches the
 // sample handler's documented example and the five-forecast assertion.
+// CleanUpOnce: Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
 #endregion
 
 namespace WeatherForecastsState_;
@@ -30,7 +31,6 @@ internal class FetchWeatherForecasts_Action_Should
 
   public static Task CleanUpOnce()
   {
-    // Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
     Session = null;
     Spa = null;
     return Task.CompletedTask;

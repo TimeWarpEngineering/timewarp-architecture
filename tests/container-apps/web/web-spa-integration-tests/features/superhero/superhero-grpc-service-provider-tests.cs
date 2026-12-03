@@ -6,7 +6,7 @@
 #region Design
 // A capturing primary handler stands in for the network and records the request the factory
 // pipeline receives, then fails the call (the gRPC client surfaces that as RpcException). The two
-// BaseAddress shapes are the two hosts' registrations (task 312): WASM uses the ingress origin plus
+// BaseAddress shapes are the two hosts' registrations: WASM uses the ingress origin plus
 // IngressPaths.GrpcPathPrefix; Web.Server uses https+http://grpc-server for service discovery. The
 // server shape asserts the captured URI still has the https+http scheme — that is what proves the
 // rebasing handler sits OUTSIDE the factory pipeline, where discovery would resolve it — and that

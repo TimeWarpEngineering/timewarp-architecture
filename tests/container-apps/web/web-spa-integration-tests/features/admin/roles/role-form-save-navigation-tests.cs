@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 542 bug B2. The create API is scripted. A successful response changes LastCreatedRoleId,
+// Bug B2. The create API is scripted. A successful response changes LastCreatedRoleId,
 // so HandleValidSubmit replaces Command, awaits SetFormDirty(false), then ChangeRoute.
 // The renderer and the listener share the SpaTestScope, so the dirty bit and the handler see
 // one store. The listener is called directly: TestNavigationManager.NavigateToCore does not

@@ -7,9 +7,10 @@
 // Minimal stubs (no real package references) mirror ContractNullabilityValidatorAnalyzer's approach:
 // a FluentValidation shape stub plus a same-named IAggregateRoot stub, since the analyzer matches
 // both by simple name/base-chain shape rather than a hard assembly reference.
+// Given_Abstract_Nested_Validator_StillFlags_Missing: Abstract nested validator satisfies the base-chain check but can never be instantiated by DomainInvariantsGuard — must not satisfy TWA0011.
+// Given_WrongNamespace_AbstractValidator_StillFlags_Missing: Simple-name match on "AbstractValidator" but NOT FluentValidation's — must not satisfy TWA0011 (the guard would never find this via IValidator<T> either).
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace AggregateInvariantsAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -168,12 +169,8 @@ internal class Should_Enforce_Nested_Invariants
     await Test(source).RunAsync();
   }
 
-  // --- M2: shape drift between analyzer and runtime guard --------------------------------------
-
   public static async Task Given_Abstract_Nested_Validator_StillFlags_Missing()
   {
-    // Abstract nested validator satisfies the base-chain check but can never be instantiated by
-    // DomainInvariantsGuard — must not satisfy TWA0011.
     const string source =
       """
       using FluentValidation;
@@ -197,9 +194,6 @@ internal class Should_Enforce_Nested_Invariants
 
   public static async Task Given_CtorParameterized_Nested_Validator_StillFlags_Missing()
   {
-    // Only constructor takes a parameter — DomainInvariantsGuard's Activator.CreateInstance(...,
-    // nonPublic: true) has no parameterless overload to call, so this can never be instantiated at
-    // save time — must not satisfy TWA0011.
     const string source =
       """
       using FluentValidation;
@@ -226,8 +220,6 @@ internal class Should_Enforce_Nested_Invariants
 
   public static async Task Given_WrongNamespace_AbstractValidator_StillFlags_Missing()
   {
-    // Simple-name match on "AbstractValidator" but NOT FluentValidation's — must not satisfy
-    // TWA0011 (the guard would never find this via IValidator<T> either).
     const string source =
       """
       using TimeWarp.Foundation.Entities;
@@ -249,8 +241,6 @@ internal class Should_Enforce_Nested_Invariants
 
     await Test(source).RunAsync();
   }
-
-  // --- M3: every non-private qualifying validator is flagged, not just the first ----------------
 
   public static async Task Given_Two_Public_Nested_Validators_Flags_Both()
   {
@@ -280,8 +270,6 @@ internal class Should_Enforce_Nested_Invariants
 
     await Test(source).RunAsync();
   }
-
-  // --- M10: indirect IAggregateRoot, name-vs-shape, internal accessibility ----------------------
 
   public static async Task Given_IAggregateRoot_Implemented_Via_BaseClass_Flags_Missing()
   {
@@ -345,8 +333,6 @@ internal class Should_Enforce_Nested_Invariants
 
   public static async Task Given_SameNamed_NonValidator_Nested_Type_StillFlags_Missing()
   {
-    // A nested type literally named "Invariants" that does NOT derive AbstractValidator<Widget> —
-    // pins the Design region's "matching by base-chain shape, not by name" claim.
     const string source =
       """
       using TimeWarp.Foundation.Entities;

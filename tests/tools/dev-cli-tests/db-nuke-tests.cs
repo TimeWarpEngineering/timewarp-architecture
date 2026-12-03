@@ -3,7 +3,6 @@
 // shared Aspire CLI version guard, without running Aspire.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace DbNuke_;
 
 internal class BuildArguments_Given_

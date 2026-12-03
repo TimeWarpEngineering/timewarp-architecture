@@ -1,4 +1,9 @@
-// ReSharper disable InconsistentNaming
+#region Design
+// Should_Flag_Contradictions: Minimal FluentValidation surface so the test compilation resolves AbstractValidator/RuleFor/ NotEmpty/NotNull without referencing the real package. The analyzer matches these by shape/name.
+// Given_NullableProperty_Without_Rule_IsClean: Negatives (must be clean).
+// Given_WholeObjectRuleFor_IsClean: RuleFor(x => x) targets no specific property (the whole-object / SetValidator shape) — must not flag, even with a nullable property present and a presence rule on the object.
+#endregion
+
 namespace ContractNullabilityValidatorAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -10,8 +15,6 @@ internal class Should_Flag_Contradictions
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Flag_Contradictions>();
 
-  // Minimal FluentValidation surface so the test compilation resolves AbstractValidator/RuleFor/
-  // NotEmpty/NotNull without referencing the real package. The analyzer matches these by shape/name.
   private const string FluentValidationStub =
     """
     #nullable enable
@@ -50,8 +53,6 @@ internal class Should_Flag_Contradictions
         }
       }
     };
-
-  // --- TWA0002: nullable + presence rule --------------------------------------------------------
 
   public static async Task Given_NullableProperty_With_NotEmpty()
   {
@@ -101,8 +102,6 @@ internal class Should_Flag_Contradictions
     await Test(source).RunAsync();
   }
 
-  // --- TWA0003: = string.Empty / = "" + presence rule -------------------------------------------
-
   public static async Task Given_EmptyStringDefault_With_NotEmpty()
   {
     const string source =
@@ -151,11 +150,8 @@ internal class Should_Flag_Contradictions
     await Test(source).RunAsync();
   }
 
-  // --- Negatives (must be clean) -----------------------------------------------------------------
-
   public static async Task Given_NullableProperty_Without_Rule_IsClean()
   {
-    // string? with no presence rule is a legitimate optional field.
     const string source =
       """
       #nullable enable
@@ -180,7 +176,6 @@ internal class Should_Flag_Contradictions
 
   public static async Task Given_NonNullable_NullBang_With_NotEmpty_IsClean()
   {
-    // The compliant shape: non-nullable + = null! + NotEmpty().
     const string source =
       """
       #nullable enable
@@ -205,8 +200,6 @@ internal class Should_Flag_Contradictions
 
   public static async Task Given_WholeObjectRuleFor_IsClean()
   {
-    // RuleFor(x => x) targets no specific property (the whole-object / SetValidator shape) — must
-    // not flag, even with a nullable property present and a presence rule on the object.
     const string source =
       """
       #nullable enable
@@ -231,7 +224,6 @@ internal class Should_Flag_Contradictions
 
   public static async Task Given_NonTrivialLambdaBody_IsClean()
   {
-    // x => x.Name.Trim() is not a plain member access — conservatively skipped.
     const string source =
       """
       #nullable enable

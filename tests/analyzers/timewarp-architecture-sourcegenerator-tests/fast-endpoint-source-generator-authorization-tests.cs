@@ -116,11 +116,6 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     return Task.CompletedTask;
   }
 
-  // Task 158: Policy + multi-scheme AuthenticationSchemes together — the exact shape web-contracts
-  // now use (e.g. GetRoles: Policy = CanViewRolesPage, AuthenticationSchemes =
-  // "identity-session,mock-identity-session") so the generated FastEndpoint's AuthSchemes(...)
-  // actually invokes non-default authentication handlers (mock-identity-session) that the named
-  // policy alone did not reach.
   private const string PolicyAndSchemesContract = """
     using TimeWarp.Architecture;
     using TimeWarp.Architecture.Attributes;
@@ -157,7 +152,6 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     return Task.CompletedTask;
   }
 
-  // Task 110: explicit anonymous opt-out.
   private const string ExplicitAnonymousContract = """
     using TimeWarp.Architecture;
     using TimeWarp.Architecture.Attributes;
@@ -194,8 +188,6 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
     return Task.CompletedTask;
   }
 
-  // Task 110: both markers present — [EndpointAuthorize] wins at generation (TWA0014 flags the
-  // contradiction separately; the generator must still emit something deterministic).
   private const string BothMarkersContract = """
     using TimeWarp.Architecture;
     using TimeWarp.Architecture.Attributes;

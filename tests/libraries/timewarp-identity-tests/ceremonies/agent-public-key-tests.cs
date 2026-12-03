@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace AgentPublicKey_;
 
 internal class TryParse

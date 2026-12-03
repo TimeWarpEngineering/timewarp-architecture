@@ -1,19 +1,18 @@
 #region Purpose
-// Round-trip tests for the identity feature contract GetCredentials_Response (tasks 104-003,
-// 104-004, 104-005): the wire shape where serialization can actually diverge.
+// Round-trip tests for the identity feature contract GetCredentials_Response: the wire shape where serialization can actually diverge.
 #endregion
 
 #region Design
-// Never_Serializes_Handle_Or_PublicMaterial (task 104-005) is the contract-level half of a
+// Never_Serializes_Handle_Or_PublicMaterial is the contract-level half of a
 // two-layer pin — a reflection-based structural assertion (CredentialSummary has no
 // Handle/PublicMaterial property, so a Label containing "handle" cannot false-fail it) plus a
 // wire-level json.ShouldNotContain as belt-and-suspenders, proving the promise survives actual
 // JSON serialization, not just the C# type shape. The integration-level twin
 // (Credential_List_Tests.cs's Never_Serializes_Handle_Or_PublicMaterial) proves the same
 // two-layer promise survives the whole generated-endpoint pipeline too.
+// Never_Serializes_Handle_Or_PublicMaterial: Structural check FIRST — the real guarantee, and the only one that cannot false-fail on Label content: CredentialSummary itself has no Handle/PublicMaterial member.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace IdentityContracts_;
 
 using System.Text.Json.Nodes;
@@ -83,7 +82,6 @@ internal class GetCredentials_Response_Should
     parsed.Credentials[2].Type.ShouldBe(CredentialType.EntraAccount);
     parsed.Credentials[2].Label.ShouldBe("Microsoft 365");
     parsed.Credentials[2].AccountHint.ShouldBe("steve@contoso.com");
-    // Task 282: the server's availability flags ride the same read — per row and page-level.
     parsed.Credentials[0].CanRevoke.ShouldBeTrue();
     parsed.Credentials[0].CanRename.ShouldBeTrue();
     parsed.Credentials[1].CanRevoke.ShouldBeFalse("a revoked row gets no flags");
@@ -118,7 +116,6 @@ internal class GetCredentials_Response_Should
 
   public static Task Default_Missing_Flags_To_False()
   {
-    // A payload without the flags (an older server) shows no action: every flag defaults to false.
     GetCredentials.Response full = GetCredentials.GetMockResponseFactory()(new GetCredentials.Query());
     JsonObject root = JsonSerializer.SerializeToNode(full, ContractSerialization.Options)!.AsObject();
     root.Remove("canLinkMicrosoft365");
@@ -140,13 +137,8 @@ internal class GetCredentials_Response_Should
     return Task.CompletedTask;
   }
 
-  // Load-bearing security pin (task 104-005): CredentialSummary structurally omits
-  // Handle/PublicMaterial — this proves that holds through actual JSON serialization, not just the
-  // C# type shape. See this file's Design region for the second (integration-level) half of this pin.
   public static Task Never_Serializes_Handle_Or_PublicMaterial()
   {
-    // Structural check FIRST (round-1 review M4) — the real guarantee, and the only one that cannot
-    // false-fail on Label content: CredentialSummary itself has no Handle/PublicMaterial member.
     string[] propertyNames = typeof(GetCredentials.CredentialSummary).GetProperties().Select(p => p.Name).ToArray();
     propertyNames.ShouldNotContain(nameof(Credential.Handle));
     propertyNames.ShouldNotContain(nameof(Credential.PublicMaterial));
@@ -164,9 +156,6 @@ internal class GetCredentials_Response_Should
 
     string json = JsonSerializer.Serialize(response, ContractSerialization.Options);
 
-    // Wire-level check SECOND, belt-and-suspenders — matches Credential_List_Tests.cs's
-    // integration-level twin. Task 248-001: the fingerprint IS on the wire (one-way, 8 hex) and
-    // is the only handle-derived value allowed there.
     json.ToLowerInvariant().ShouldNotContain("handle");
     json.ToLowerInvariant().ShouldNotContain("publicmaterial");
     json.ShouldContain("\"fingerprint\":\"0123abcd\"");

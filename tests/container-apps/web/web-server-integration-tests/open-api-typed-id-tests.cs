@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 458-002. A [TypedId] struct is a Guid string on the wire, but the document published it as
+// A [TypedId] struct is a Guid string on the wire, but the document published it as
 // a description only, and Nullable<T> of one as {}, so Kiota and NSwag emitted object or any.
 // The component scan covers every web-server component, so a later type whose converter hides its
 // shape fails here: a component must carry type, oneOf, anyOf, allOf, $ref, or enum. The
@@ -183,10 +183,6 @@ internal class Document_Given_
     untyped.ShouldBeEmpty($"principalId properties that are not string uuid: {string.Join("; ", untyped)}");
   }
 
-  /// <summary>
-  /// True when <paramref name="schema"/>, through $ref and its oneOf or anyOf arms, has a string
-  /// uuid arm and no arm other than null and string uuid.
-  /// </summary>
   private static bool ReachesStringUuid(JsonElement schemas, JsonElement schema)
   {
     if (schema.TryGetProperty("$ref", out JsonElement reference))
@@ -225,7 +221,6 @@ internal class Document_Given_
   {
     using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
     string json = await response.Content.ReadAsStringAsync();
-    // A transformer guard throws; the developer exception page carries its message here.
     response.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
     using JsonDocument document = JsonDocument.Parse(json);
     return document.RootElement.Clone();

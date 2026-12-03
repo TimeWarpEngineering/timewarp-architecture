@@ -1,9 +1,7 @@
 #region Purpose
-// Round-trip tests for the identity feature contract CompletePasskeyRegistration_Response (tasks 104-003,
-// 104-004, 104-005): the wire shape where serialization can actually diverge.
+// Round-trip tests for the identity feature contract CompletePasskeyRegistration_Response: the wire shape where serialization can actually diverge.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace IdentityContracts_;
 
 using TimeWarp.Architecture.Features.Identity;
@@ -29,8 +27,6 @@ internal class CompletePasskeyRegistration_Response_Should
 
   public static Task Reject_EmptyPrincipalId_During_Deserialization()
   {
-    // PrincipalId's own [TypedId] JsonConverter fail-closes on an empty guid before the Response
-    // ctor's Guard even runs — either seam rejecting it is the contract that matters here.
     string json = $$"""{"principalId":"00000000-0000-0000-0000-000000000000","credentialId":"{{Guid.NewGuid()}}"}""";
 
     Should.Throw<Exception>(() =>

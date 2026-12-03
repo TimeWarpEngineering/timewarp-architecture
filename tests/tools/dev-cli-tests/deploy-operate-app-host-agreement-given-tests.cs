@@ -2,7 +2,6 @@
 // Gates agreement with the AppHost's resource names and its committed ingress-port parameter.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
 internal partial class AppHostAgreement_Given_
@@ -24,7 +23,6 @@ internal partial class AppHostAgreement_Given_
     constants["PasskeyRpHostParameterName"].ShouldBe(AspireDeployParameters.PasskeyRpHostParameter);
     DeployOperate.PostgresStatefulSet.ShouldBe($"statefulset/{constants["PostgresResourceName"]}-statefulset");
 
-    // Task 527: WebServerProjectResourceName aliases ServiceNames.WebServiceName, so read that literal.
     File.ReadAllText(Path.Combine(appHost, "constants.cs"))
       .ShouldContain("WebServerProjectResourceName = ServiceNames.WebServiceName;");
     string serviceNames = File.ReadAllText(Path.GetFullPath(Path.Combine(
@@ -43,7 +41,6 @@ internal partial class AppHostAgreement_Given_
     committed.ShouldNotBeNull();
     DeployKubernetes.ParsePort(committed, "Parameters:ingress-port").Error.ShouldBeNull();
 
-    // The AppHost declares the parameter from configuration (the value appsettings.json commits), never a literal port.
     string program = AppHostSource(appHost);
     program.ShouldContain("builder.Configuration[$\"Parameters:{IngressPortParameterName}\"]");
     IngressPortLiteralPattern().IsMatch(program).ShouldBeFalse("the AppHost passes a literal to AddParameter(IngressPortParameterName, …)");
@@ -61,7 +58,6 @@ internal partial class AppHostAgreement_Given_
     string repoRoot = Path.GetFullPath(Path.Combine(appHost, "..", "..", "..", "..", ".."));
     string[] folders = DeployStaleScript.FindSourceMigrationFolders(Path.Combine(appHost, "aspire-app-host.csproj"), repoRoot);
 
-    // postgres-resources.cs: WithMigrationsProject(web-infrastructure) + WithMigrationOutputDirectory("../../platform/postgres/migrations").
     string program = AppHostSource(appHost);
     program.ShouldContain(".WithMigrationOutputDirectory(\"../../platform/postgres/migrations\")");
     folders.ShouldBe([Path.GetFullPath(Path.Combine(appHost, "..", "..", "..", "web", DeployStaleScript.SourceMigrationsSubpath))]);
@@ -75,7 +71,6 @@ internal partial class AppHostAgreement_Given_
   [System.Text.RegularExpressions.GeneratedRegex(@"const\s+string\s+(\w+)\s*=\s*""([^""]*)""")]
   private static partial System.Text.RegularExpressions.Regex ConstantPattern();
 
-  // The AppHost model spans its concern files (program.cs, ingress-resource.cs, postgres-resources.cs, ...).
   private static string AppHostSource(string appHostDirectory) =>
     string.Concat(
       Directory.EnumerateFiles(appHostDirectory, "*.cs", SearchOption.TopDirectoryOnly)

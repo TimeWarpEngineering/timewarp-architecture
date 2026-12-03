@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 544. MemorySessionStorage is the ISessionStorageService the post-processor writes.
+// MemorySessionStorage is the ISessionStorageService the post-processor writes.
 // OnWrite, when set, runs once before the next string write and then clears. The overlap
 // test holds DropDraft there. PostWatchingJsRuntime records that store at the SignOut
 // export, which is the browser POST. Each InvokeAsync overload keeps its body inline.
@@ -27,7 +27,6 @@ internal sealed class MemorySessionStorage : ISessionStorageService
 
   public event EventHandler<ChangedEventArgs>? Changed;
 
-  /// <summary>Runs once before the next <see cref="SetItemAsStringAsync"/>, then clears.</summary>
   public Func<Task>? OnWrite { get; set; }
 
   public string Read(string key) => Items.TryGetValue(key, out string? value) ? value : "";

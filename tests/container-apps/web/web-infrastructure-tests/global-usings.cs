@@ -2,7 +2,6 @@
 // Project-wide using directives so individual files omit repeated imports.
 #endregion
 
-// Solution usings
 global using Microsoft.EntityFrameworkCore;
 global using Shouldly;
 global using TimeWarp.Architecture.Features.Identity.Infrastructure;

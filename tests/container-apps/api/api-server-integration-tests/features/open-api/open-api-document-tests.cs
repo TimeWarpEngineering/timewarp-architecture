@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Closed-box lane (task 145-005): Aspire-launched api-server rather than in-process
+// Closed-box lane: Aspire-launched api-server rather than in-process
 // ApiTestServerApplication — the test process used to load web-server via timewarp-testing, and
 // FastEndpoints endpoint discovery can see web types in the same AppDomain, polluting an
 // in-process document. Aspire runs api-server as its own process. SetupOnce owns the

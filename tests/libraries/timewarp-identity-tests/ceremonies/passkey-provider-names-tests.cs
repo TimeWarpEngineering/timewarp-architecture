@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace PasskeyProviderNames_;
 
 internal class Resolve
@@ -8,8 +7,6 @@ internal class Resolve
 
   public static Task Proton_Pass_aaguid_resolves()
   {
-    // ASCII "Prot" "onPa" "ss" "Proton..." — community list key
-    // 50726f74-6f6e-5061-7373-50726f746f6e
     byte[] aaguid =
     [
       0x50, 0x72, 0x6f, 0x74, 0x6f, 0x6e, 0x50, 0x61,
@@ -28,7 +25,6 @@ internal class Resolve
 
   public static Task OnePassword_resolves()
   {
-    // bada5566-a7aa-401f-bd96-45619a55120d
     byte[] aaguid =
     [
       0xba, 0xda, 0x55, 0x66, 0xa7, 0xaa, 0x40, 0x1f,

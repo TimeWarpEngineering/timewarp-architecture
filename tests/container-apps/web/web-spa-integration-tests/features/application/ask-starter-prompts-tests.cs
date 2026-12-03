@@ -1,5 +1,5 @@
 #region Purpose
-// Task 348: Ask's empty-state starter prompts bind from XAI:StarterPrompts, normalize to at most six
+// Ask's empty-state starter prompts bind from XAI:StarterPrompts, normalize to at most six
 // usable cards, fall back to the template defaults, and render icon, title, subtitle, and prompt.
 #endregion
 
@@ -215,7 +215,6 @@ internal class AskStarterPrompts_Should_
     return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<AskStarterPrompts>()).ToHtmlString());
   }
 
-  /// <summary>Answers with the configured chat settings, or a 500 when there are none.</summary>
   private sealed class ScriptedWebServer(GetAgentChatConfiguration.Response? response) : IWebServerApiService
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
@@ -238,7 +237,6 @@ internal class AskStarterPrompts_Should_
     }
   }
 
-  /// <summary>In-proc SPA container with a scripted web-server API.</summary>
   private sealed class StarterSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
@@ -282,10 +280,8 @@ internal class AskStarterPrompts_Should_
     }
   }
 
-  /// <summary>The cards render without interop; any JS call is a test failure.</summary>
   private sealed class NoJsRuntime : IJSRuntime
   {
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);
@@ -334,7 +330,6 @@ internal class AskStarterPrompts_Should_
       throw new NotSupportedException();
   }
 
-  /// <summary>The configuration answer does not depend on the upstream; completion is a test failure.</summary>
   private sealed class UnconfiguredUpstream : IAgentChatUpstream
   {
     public Task<bool> IsConfiguredAsync(CancellationToken cancellationToken)

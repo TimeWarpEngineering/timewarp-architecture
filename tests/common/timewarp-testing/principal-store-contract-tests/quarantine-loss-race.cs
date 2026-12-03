@@ -1,5 +1,5 @@
 #region Purpose
-// Shared IPrincipalStore contract case group QuarantineLossRace (task 104-032 dual-fixture); inherited by the
+// Shared IPrincipalStore contract case group QuarantineLossRace; inherited by the
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
@@ -11,7 +11,6 @@ public abstract class QuarantineLossRace
 {
   protected abstract IPrincipalStoreFactory Factory { get; }
 
-  /// <summary>Soft-skip hook for hosts without Postgres (CI must throw inside instead).</summary>
   protected virtual bool ShouldSkip() => false;
 
   public async Task Stale_update_throws_and_store_stays_quarantined()

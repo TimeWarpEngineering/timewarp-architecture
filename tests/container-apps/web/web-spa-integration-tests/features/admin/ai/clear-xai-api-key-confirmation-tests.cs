@@ -98,7 +98,6 @@ internal class ClearXaiApiKey_Given_A_StandIn
       setByPrincipalId: null,
       setupHint: XaiChatDefaults.DeployedSetupHint);
 
-  /// <summary>Fixed answer in place of the FluentUI dialog. Records the latest question.</summary>
   private sealed class ConfirmationStandIn : IConfirmationService
   {
     public bool Answer { get; init; } = true;
@@ -132,7 +131,6 @@ internal class ClearXaiApiKey_Given_A_StandIn
     }
   }
 
-  /// <summary>One scripted web-server response.</summary>
   private sealed class ScriptedWebServer(object Outcome) : IWebServerApiService
   {
     public Dictionary<Type, object> Outcomes { get; } = [];
@@ -157,7 +155,6 @@ internal class ClearXaiApiKey_Given_A_StandIn
     }
   }
 
-  /// <summary>In-proc SPA container. Confirmation is the stand-in.</summary>
   private sealed class ClearSpa(IWebServerApiService WebServer, IConfirmationService Confirmation) : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; } = Build(WebServer, Confirmation);

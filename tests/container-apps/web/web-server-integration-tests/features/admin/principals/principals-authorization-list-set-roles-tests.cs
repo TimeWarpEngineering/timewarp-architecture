@@ -1,6 +1,6 @@
 #region Purpose
 // End-to-end proof that ListPrincipals / SetPrincipalRoles require permissions, last-administrator
-// protection, and the agent bearer refusal (task 182-002).
+// protection, and the agent bearer refusal.
 #endregion
 
 #region Design
@@ -8,6 +8,7 @@
 // IPrincipalRoleStore, then assert 403 → 200. Read-without-manage: shrink Administrator permission
 // set to principals.read only → List 200, Set 403. Agent bearer remains 401 (cookie-scheme policy).
 // GetPrincipal and profile PII gating are in principals-authorization-get-principal-tests.
+// Forbidden_Given_Passkey_Member_Only_Session: First human passkey claims Administrator — force Member-only for this case.
 #endregion
 
 namespace PrincipalsAuthorization_;
@@ -52,7 +53,6 @@ internal class List_And_Set_Roles_Returns_
   public static async Task Forbidden_Given_Passkey_Member_Only_Session()
   {
     (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie(Web);
-    // Task 180: first human passkey claims Administrator — force Member-only for this case.
     await ForceMemberOnlyAsync(Web, principalId);
 
     using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
@@ -68,7 +68,6 @@ internal class List_And_Set_Roles_Returns_
   {
     (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie(Web);
 
-    // Scope required: under postgres IPrincipalRoleStore is scoped (EfPrincipalRoleStore).
     await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     await roleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
@@ -92,7 +91,6 @@ internal class List_And_Set_Roles_Returns_
     IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     IPrincipalStore principalStore = scope.ServiceProvider.GetRequiredService<IPrincipalStore>();
 
-    // Peer admin so demoting the caller is allowed (last-admin guard, task 182-004).
     Principal secondAdmin = Principal.Create(PrincipalKind.Human);
     await principalStore.AddPrincipalAsync(secondAdmin);
     await EnsureOnlyAdminsAsync(roleStore, principalStore, principalId, secondAdmin.Id);
@@ -126,13 +124,11 @@ internal class List_And_Set_Roles_Returns_
     await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     IPrincipalStore principalStore = scope.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    // Sole admin among all host-graph principals (prior tests leave leftover admins).
     await EnsureOnlyAdminsAsync(roleStore, principalStore, principalId);
 
     using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
     client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
 
-    // No second admin: stripping Administrator must 409 (last-admin).
     string body = JsonSerializer.Serialize(
       new
       {
@@ -149,7 +145,6 @@ internal class List_And_Set_Roles_Returns_
     string json = await response.Content.ReadAsStringAsync();
     json.ShouldContain("Last administrator");
 
-    // Store unchanged.
     IReadOnlyList<Guid> stored = await roleStore.GetRoleIdsAsync(principalId);
     stored.ShouldContain(RoleIds.Administrator);
   }

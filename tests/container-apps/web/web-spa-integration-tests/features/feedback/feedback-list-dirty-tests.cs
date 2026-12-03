@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 543. The suite project is not a standalone Jaribu runfile. The empty draft is
+// The suite project is not a standalone Jaribu runfile. The empty draft is
 // complaint, no title, no body, and email copy off. DraftAttachments are store state.
 // An upload that does not change those four fields leaves the form clean. Typing back
 // to the empty draft is an undo. A successful submit restores the empty draft, including

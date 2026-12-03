@@ -64,7 +64,6 @@ internal partial class Destinations_Should_
     destinations.Count(static url => string.Equals(url, "/DesignSystem", StringComparison.OrdinalIgnoreCase))
       .ShouldBeLessThanOrEqualTo(1, because);
 
-    // NavMenu renders Sidebar + SidebarBottom placements only (never Account pages).
     string[] expectedSidebar =
     [
       .. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Sidebar)).Select(static page => page.Url),
@@ -77,7 +76,6 @@ internal partial class Destinations_Should_
       menu.ShouldNotContain(accountRoute, $"{because} sidebar must not list account page {accountRoute}");
     }
 
-    // Profile.razor renders Account placement pages (when signed in) above hand-written actions.
     string[] expectedAccountMenu = signedIn
       ? [
           .. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Account)).Select(static page => page.Title),
@@ -88,7 +86,6 @@ internal partial class Destinations_Should_
     string[] accountMenu = await ProfileMenuItemsAsync(services, user);
     accountMenu.ShouldBe(expectedAccountMenu, because);
 
-    // NavPlacement.Footer is policy-filtered from the same registry query.
     string[] footerDestinations = [.. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Footer)).Select(static page => page.Url)];
     bool canFileFeedback = signedIn && permissions!.Contains(PermissionIds.FeedbackFileSelf, StringComparer.Ordinal);
 #if postgres
@@ -97,7 +94,6 @@ internal partial class Destinations_Should_
     footerDestinations.ShouldBe(["/SiteMap"], because);
 #endif
 
-    // SiteMapPage groups the exact same NavigationDestinations.ForAsync entries.
     IReadOnlyList<SiteMapGroup> siteMapGroups = await SiteMapGroups.ForAsync(user, authorization);
     siteMapGroups.SelectMany(static group => group.Pages).Select(static page => page.Url)
       .ShouldBe(destinations, because);
@@ -367,7 +363,6 @@ internal partial class Destinations_Should_
   [GeneratedRegex(@"(?<![\w./])(/[A-Z][A-Za-z0-9]*)\b")]
   private static partial Regex PascalRouteCitation();
 
-  /// <summary>In-proc SPA container for one principal (null = signed out).</summary>
   private sealed class DestinationSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }

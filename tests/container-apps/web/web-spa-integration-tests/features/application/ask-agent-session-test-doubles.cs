@@ -75,7 +75,6 @@ internal partial class AskAgentSession_Should_
     private void RequestRender() => _ = InvokeAsync(StateHasChanged);
   }
 
-  /// <summary>First answer calls navigate; the reply waits until the test remounts the panel.</summary>
   private sealed class NavigatingChatClient : IChatClient
   {
     private readonly TaskCompletionSource ToolResultReachedSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -140,7 +139,6 @@ internal partial class AskAgentSession_Should_
     }
   }
 
-  /// <summary>Holds the stream open until the conversation cancels it.</summary>
   private sealed class HeldChatClient : IChatClient
   {
     public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

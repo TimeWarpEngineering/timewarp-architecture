@@ -3,6 +3,10 @@
 // passkey sign-in the test needs.
 #endregion
 
+#region Design
+// SignInWithNewPasskeyAsync: A platform authenticator that always verifies the user, so the passkey ceremony completes headless.
+#endregion
+
 namespace DesignSystemDrawerPlaywright_;
 
 using TimeWarp.Architecture.Features;
@@ -224,7 +228,6 @@ internal static class DrawerCloseAsserts
 
   internal static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext context)
   {
-    // A platform authenticator that always verifies the user, so the passkey ceremony completes headless.
     ICDPSession cdp = await context.NewCDPSessionAsync(page);
     await cdp.SendAsync("WebAuthn.enable");
     await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>

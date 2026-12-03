@@ -9,13 +9,14 @@
 // postgres:16-alpine. AdminConnectionString rewrites Database=postgres so callers can CREATE
 // DATABASE per test. The Testcontainers instance is retained so Ryuk is not the only lifetime
 // owner. CI fails closed via IsCiEnvironment; interactive hosts soft-skip.
-// Task 372: under parallel `dev test` on Docker Desktop, 3 of 21 local integration runs failed a
+// Under parallel `dev test` on Docker Desktop, 3 of 21 local integration runs failed a
 // container start here: once the first connection was refused (Testcontainers' postgres wait runs
 // inside the container, so StartAsync can return before the host port forwards), twice Ryuk's
 // initialization timed out. So StartAsync is followed by a host-side TCP probe of the mapped port
 // (no Npgsql dependency: this file compiles with the postgres flag off too), and a start that fails
 // either way is disposed and tried once more. Docker readiness is outside our control; the retry
 // is bounded and a second failure still surfaces.
+// WaitForHostPortAsync: Throws TimeoutException (a skip reason off CI) when the mapped port never accepts.
 #endregion
 
 namespace TimeWarp.Architecture.Testing;
@@ -26,9 +27,6 @@ using System.Data.Common;
 using System.Net.Sockets;
 using Testcontainers.PostgreSql;
 
-/// <summary>
-/// Resolves a process-scoped Postgres connection for infrastructure tests.
-/// </summary>
 public sealed class PostgresTestAvailability
 {
   public string? ConnectionString { get; }
@@ -122,7 +120,6 @@ public sealed class PostgresTestAvailability
     }
   }
 
-  // Throws TimeoutException (a skip reason off CI) when the mapped port never accepts.
   private static async Task WaitForHostPortAsync(string host, int port)
   {
     DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);

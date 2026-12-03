@@ -1,13 +1,13 @@
 #region Purpose
-// End-to-end tests for the ONE bearer-protected endpoint this task ships (GetAgentIdentity,
+// End-to-end tests for the bearer-protected endpoint (GetAgentIdentity,
 // policy AgentTokenDefaults.IdentityReadPolicy): proves bearer validation, scope enforcement, and —
 // the standing scheme-isolation caution — that a cookie session cannot reach it.
 #endregion
 
 #region Design
 // Each test builds its own isolated HttpClient (never relies on WebTestServerApplication.HttpClient's
-// shared ambient cookie jar/headers — same isolation posture as the round-1 fix in
-// Passkey_Registration_Tests.cs/Passkey_Authentication_Tests.cs, applied from day one here) so
+// shared ambient cookie jar/headers — same isolation posture as
+// Passkey_Registration_Tests.cs and Passkey_Authentication_Tests.cs) so
 // Authorization/Cookie headers set by one test can never leak into another sharing this class's
 // fixture (one SetupOnce WebTestServerApplication per class).
 #endregion
@@ -59,8 +59,6 @@ internal class Returns_
 
     response.StatusCode.ShouldBe(HttpStatusCode.OK);
     string json = await response.Content.ReadAsStringAsync();
-    // Server must emit PascalCase string enums (ContractSerializationDefaults / HttpJsonOptions via
-    // FastEndpoints), not integers.
     json.ShouldContain("\"kind\":\"Agent\"");
     json.ShouldContain("\"trustTier\":\"Keyed\"");
     json.ShouldNotContain("\"kind\":2");
@@ -104,8 +102,6 @@ internal class Returns_
 
   public static async Task Unauthorized_Given_CookieSession_Only_No_Bearer()
   {
-    // Scheme isolation (task 104-004 §6 standing caution): a valid identity-session COOKIE (from the
-    // 104-003 passkey flow) must not reach this bearer-scheme-restricted policy.
     var authenticator = new IntegrationSoftwareAuthenticator();
 
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
@@ -132,7 +128,6 @@ internal class Returns_
 
     using HttpClient isolatedClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
     isolatedClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
-    // Deliberately NO Authorization header — only the cookie.
 
     HttpResponseMessage response = await isolatedClient.GetAsync(GetAgentIdentity.Query.RouteTemplate);
 

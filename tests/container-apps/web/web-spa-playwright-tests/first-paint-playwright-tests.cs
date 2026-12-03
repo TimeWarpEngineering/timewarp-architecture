@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof for task 290: the server-prerendered shell is styled on first paint and matches
+// Browser proof: the server-prerendered shell is styled on first paint and matches
 // the settled interactive layout, so the page no longer flashes while Blazor starts.
 #endregion
 
@@ -23,6 +23,8 @@
 // Brand primary is --twe-primary (#55409c), the same value App.razor puts in data-theme-color.
 // GET /brand.css sends Cache-Control: no-cache and a strong ETag. A repeat with that tag,
 // and a repeat with the same tag weakened by a leading W/, are both 304.
+// FirstPaint_Should_MatchTheSettledShell: Logged so the CI run shows the measured boxes next to the screenshots.
+// FirstPaint_Should_MatchTheSettledShell: First paint must not move when Blazor goes interactive. The search input is compared, not its wrapper: once upgraded, fluent-field adds a 4px label row around the 32px input.
 #endregion
 
 namespace FirstPaintPlaywright_;
@@ -38,7 +40,6 @@ internal partial class FirstPaint_Given_PrerenderedShell
   private const string BrandPurple = "rgb(85, 64, 156)";
   private const string Paper = "rgb(255, 255, 255)";
   private const string FluentWebBlue = "#0f6cbd";
-  // --twe-appbar-height (70px) minus FluentLayoutItem's 8px top and bottom padding.
   private const double AppBarHeight = 54;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -56,7 +57,6 @@ internal partial class FirstPaint_Given_PrerenderedShell
         continue;
       }
 
-      // Razor comments may name the banned pattern; only markup counts.
       string text = RazorComment().Replace(File.ReadAllText(file), string.Empty);
       if (StyleOpenTag().IsMatch(text))
       {
@@ -95,13 +95,10 @@ internal partial class FirstPaint_Given_PrerenderedShell
 
     foreach ((string name, ShellMetrics metrics) in new[] { ("js-off", jsOff), ("pre-interactive", preInteractive), ("settled", settled) })
     {
-      // Logged so the CI run shows the measured boxes next to the screenshots.
       Console.WriteLine($"[290 first paint] {name}: {metrics}");
       AssertShellLayout(name, metrics);
     }
 
-    // First paint must not move when Blazor goes interactive. The search input is compared, not
-    // its wrapper: once upgraded, fluent-field adds a 4px label row around the 32px input.
     foreach ((string name, ShellMetrics early) in new[] { ("js-off", jsOff), ("pre-interactive", preInteractive) })
     {
       early.AppBar.ShouldBe(settled.AppBar, $"{name}: app bar moved when the page went interactive");
@@ -113,8 +110,6 @@ internal partial class FirstPaint_Given_PrerenderedShell
     settled.RenderMode.ShouldNotBe("Static", "the settled pass never went interactive");
     settled.FluentBrand.ShouldNotBeNullOrWhiteSpace("Fluent brand tokens were not applied");
     settled.FluentBrand.ShouldNotBe(FluentWebBlue, "Fluent fell back to its default blue theme");
-    // MainLayout no longer applies a theme, so a purple ramp here came from <body data-theme-color>
-    // at Fluent's script start. Purple: red and blue both above green (Fluent blue fails this).
     int red = Convert.ToInt32(settled.FluentBrand[1..3], 16);
     int green = Convert.ToInt32(settled.FluentBrand[3..5], 16);
     int blue = Convert.ToInt32(settled.FluentBrand[5..7], 16);
@@ -319,7 +314,6 @@ internal partial class FirstPaint_Given_PrerenderedShell
         "() => { const e = document.querySelector('[data-qa=RenderMode]'); return e && e.dataset.mode !== 'Static'; }",
         null,
         new PageWaitForFunctionOptions { Timeout = 120_000 });
-      // Let Fluent's web components upgrade and the theme settle before measuring.
       await page.WaitForTimeoutAsync(1_000);
     }
 

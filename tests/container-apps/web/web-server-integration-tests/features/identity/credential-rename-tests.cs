@@ -1,5 +1,5 @@
 #region Purpose
-// End-to-end proof of task 248-001's RenameCredential endpoint over real HTTP: the caller can rename
+// End-to-end proof of RenameCredential endpoint over real HTTP: the caller can rename
 // their OWN credential (cookie and bearer), validation rejects an oversize nickname, and another
 // principal's credential is a 404 indistinguishable from an unknown id.
 #endregion
@@ -140,7 +140,6 @@ internal class Returns_
       new RenameCredential.Command { CredentialId = Guid.NewGuid(), Nickname = "ghost" },
       CancellationToken.None);
 
-    // Same status AND same body shape — no existence oracle (RevokeCredential's rule, reused).
     crossPrincipal.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     (await crossPrincipal.Content.ReadAsStringAsync()).ShouldBe(await unknown.Content.ReadAsStringAsync());

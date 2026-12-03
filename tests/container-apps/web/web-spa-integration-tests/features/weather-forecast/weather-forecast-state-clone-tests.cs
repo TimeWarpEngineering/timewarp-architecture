@@ -2,6 +2,10 @@
 // WeatherForecastsState.Clone identity and value semantics under the SPA test host.
 #endregion
 
+#region Design
+// CleanUpOnce: Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
+#endregion
+
 namespace WeatherForecastsState_;
 
 using static TimeWarp.Architecture.Features.WeatherForecasts.GetWeatherForecasts;
@@ -23,7 +27,6 @@ internal class Clone_Should
 
   public static Task CleanUpOnce()
   {
-    // Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
     Session = null;
     Spa = null;
     return Task.CompletedTask;
@@ -57,7 +60,6 @@ internal class Clone_Should
     weatherForecastsState.WeatherForecasts!.Count.ShouldBe(clone.WeatherForecasts!.Count);
     weatherForecastsState.Guid.ShouldNotBe(clone.Guid);
     weatherForecastsState.WeatherForecasts[0].TemperatureC.ShouldBe(clone.WeatherForecasts[0].TemperatureC);
-    // The list is copied; TWeatherForecast is immutable and implements ICloneable by returning itself.
     weatherForecastsState.WeatherForecasts.ShouldNotBeSameAs(clone.WeatherForecasts);
     return Task.CompletedTask;
   }

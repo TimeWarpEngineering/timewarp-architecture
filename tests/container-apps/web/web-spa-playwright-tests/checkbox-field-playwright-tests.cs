@@ -40,7 +40,6 @@ internal class CheckboxField_Given_Wasm
     await DrawerCloseAsserts.SignInWithNewPasskeyAsync(page, context);
     await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(graph);
 
-    // 1. /Profile — "Notifications" checkbox field.
     await PlaywrightPageLoad.GotoAsync(page, "/Profile");
     await Assertions.Expect(page.Locator("[data-qa=ProfileDisplayName] input")).ToHaveValueAsync(
       "Member",
@@ -62,7 +61,6 @@ internal class CheckboxField_Given_Wasm
     await profileNotifications.Locator("label[slot='label']").ClickAsync();
     await ExpectCheckedAsync(profileNotifications, beforeProfile);
 
-    // Save an email on Profile so /Feedback shows "Email me a copy".
     await page.Locator("[data-qa=ProfileDisplayName] input").FillAsync("Ada Lovelace");
     await page.Locator("[data-qa=ProfileEmail] input").FillAsync("ada@example.test");
     await page.Locator("[data-qa=ProfileSave]").ClickAsync();
@@ -70,7 +68,6 @@ internal class CheckboxField_Given_Wasm
       "Ada Lovelace",
       new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
 
-    // 2. /Admin/Authentication — both Microsoft 365 checkboxes.
     await PlaywrightPageLoad.GotoAsync(page, "/Admin/Authentication");
     ILocator authSection = page.Locator("[data-qa=AuthenticationSettings]");
     await Assertions.Expect(authSection).ToHaveAttributeAsync(
@@ -103,7 +100,6 @@ internal class CheckboxField_Given_Wasm
       "false",
       new LocatorAssertionsToHaveAttributeOptions { Timeout = 10_000 });
 
-    // 3. /Feedback — "Email me a copy" checkbox field.
     await PlaywrightPageLoad.GotoAsync(page, "/Feedback");
     ILocator emailCopy = page.Locator("[data-qa=FeedbackEmailCopy]");
     await AssertLabelBesideBoxAsync(emailCopy);
@@ -121,7 +117,6 @@ internal class CheckboxField_Given_Wasm
     await emailCopy.Locator("label[slot='label']").ClickAsync();
     await ExpectCheckedAsync(emailCopy, beforeEmailCopy);
 
-    // 4. /DesignSystem/checkboxes — checked, unchecked, disabled, and hint rows.
     await PlaywrightPageLoad.GotoAsync(page, "/DesignSystem/checkboxes");
     ILocator checkedRow = page.Locator("[data-qa=DesignSystemCheckboxChecked]");
     ILocator uncheckedRow = page.Locator("[data-qa=DesignSystemCheckboxUnchecked]");
@@ -156,7 +151,6 @@ internal class CheckboxField_Given_Wasm
     await disabledRow.Locator("label[slot='label']").ClickAsync(new LocatorClickOptions { Force = true });
     (await IsCheckedAsync(disabledRow)).ShouldBeTrue();
 
-    // 5. /DesignSystem/forms — FormField reference view.
     await PlaywrightPageLoad.GotoAsync(page, "/DesignSystem/forms");
     await Assertions.Expect(page.Locator("[data-qa=DesignSystemFormField] input")).ToHaveValueAsync(
       "Ada Lovelace",

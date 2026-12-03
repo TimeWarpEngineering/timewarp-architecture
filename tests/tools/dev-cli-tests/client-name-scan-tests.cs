@@ -61,7 +61,6 @@ internal class ScanAsync_Given_
       Write(root, ClientNameScan.NamesFileRelativePath, "acmeclient\n");
       Write(root, "documentation/note.md", "acmeclient\n");
       Write(root, "skills/tw-sample/analysis/note.md", "acmeclient\n");
-      // The screenshot path guard rejects a quoted board-column path in test source.
       string board = string.Concat('k', 'a', 'n', 'b', 'a', 'n');
       Write(root, board + "/done/note.md", "acmeclient\n");
       Write(root, "source/app.cs", "clean\n");

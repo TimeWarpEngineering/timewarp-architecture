@@ -1,5 +1,3 @@
-// Role aggregate (task 473): fail-closed Create, UpdateDetails, full-replace children against the
-// domain catalogs, the product-role delete guard, and the nested Invariants (save-time half).
 
 namespace Role_;
 
@@ -147,7 +145,6 @@ internal class Set_agent_scopes
 
   public static Task Reads_back_in_catalog_order_whatever_the_load_order()
   {
-    // EF fills the backing list in whatever order the owned rows arrive.
     var role = Role.Create("Auditor", "Read-only access.");
     List<AgentScopeGrant> backing = Invariants.BackingList<AgentScopeGrant>(role, "AgentScopeList");
     backing.Add(new AgentScopeGrant("feedback:status"));
@@ -225,7 +222,6 @@ internal class Invariants
 
   public static Task Permission_outside_the_catalog_fails()
   {
-    // A row loaded from storage can hold an id the catalog no longer has; Invariants is the belt.
     var role = Role.Create("Auditor", "Read-only access.");
     BackingList<PermissionGrant>(role, "PermissionList").Add(new PermissionGrant("retired.permission"));
 

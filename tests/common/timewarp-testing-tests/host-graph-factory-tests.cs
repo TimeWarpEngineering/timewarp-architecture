@@ -6,27 +6,21 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211
 
-// C-create HostGraphFactory smoke (task 145-002): Web+Api graph, MockAccessTokenProvider
-// default wiring + a real BFF->Api authenticated round trip, and per-host configureServices
-// override. Binds InProcTestPorts (per-checkout base); `dev test` gives each running project its own base.
-// Run: dotnet run tests/common/timewarp-testing-tests/host-graph-factory-tests.cs
-
 #region Purpose
 // Prove HostGraphFactory C-create Web+Api boot, MockAccessTokenProvider (registration AND
 // behavioral bearer-attach through a real Web->Api call), and the per-host override hook.
 #endregion
 
 #region Design
-// Task 145-002 R2-3: moved out of source/container-apps/api/features (a product slice tree) into
+// Moved out of source/container-apps/api/features (a product slice tree) into
 // this suite-shaped Jaribu MTP project — the file tests timewarp-testing infra (HostGraphFactory,
 // the Test*ServerApplication family), not an api product feature, and it hard-references BOTH
-// Web and Api types, so it cannot live under a single family's (!family) template guard (that was
-// R2-2: shipped under api/features guarded only by (!api), broke `--api true --web false`
-// generation). This project's csproj is instead excluded whenever EITHER web or api is absent
+// Web and Api types, so it cannot live under a single family's (!family) template guard.
+// Shipping it under api/features guarded only by (!api) broke `--api true --web false`
+// generation. This project's csproj is instead excluded whenever EITHER web or api is absent
 // (.template.config/template.json's (!web) / (!api) modifiers both list
 // tests/common/timewarp-testing-tests/**) — the file only has a coherent home when both exist.
-//
-// R2-4: Should_Attach_MockAccessTokenProvider_Bearer_On_Real_ApiServerApiService_Call upgrades the
+// Should_Attach_MockAccessTokenProvider_Bearer_On_Real_ApiServerApiService_Call upgrades the
 // mock proof from registration-only (ShouldBeOfType) to behavioral — it drives the SAME production
 // code path Web.Server uses for BFF calls (ApiServerApiService -> BaseApiService -> HttpApiService)
 // with the real DI-registered IAccessTokenProvider, issues a genuine HTTP round trip to the real
@@ -36,6 +30,7 @@
 // co-located location — the $(SourceDirectory)/$(TestsDirectory) #:project macros resolve the same
 // way from any file under this repo (Directory.Build.props auto-imports upward to root regardless
 // of the file's directory).
+// CapturingHandler: Same loopback-only untrusted-cert allowance as TestServerApplication — CI runners have no trusted ASP.NET dev certificate.
 #endregion
 
 //-:cnd:noEmit
@@ -63,10 +58,8 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
   using static TimeWarp.Jaribu.TestRunner;
   using static TimeWarp.Architecture.Features.WeatherForecasts.GetWeatherForecasts;
 
-  /// <summary>Marker registered only when the per-host override runs.</summary>
   internal sealed class OverrideHookMarker;
 
-  /// <summary>Captures the Authorization header actually sent on the wire (behavioral proof, R2-4).</summary>
   internal sealed class CapturingHandler : DelegatingHandler
   {
     public string? LastAuthorizationHeader { get; private set; }
@@ -75,8 +68,6 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
     (
       new HttpClientHandler
       {
-        // Same loopback-only untrusted-cert allowance as TestServerApplication (task 139) — CI
-        // runners have no trusted ASP.NET dev certificate.
         ServerCertificateCustomValidationCallback = (message, _, _, errors) =>
           errors == SslPolicyErrors.None || message.RequestUri?.IsLoopback == true
       }
@@ -144,12 +135,6 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
       return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// R2-4: behavioral proof. Drives the real Web.Server BFF code path (ApiServerApiService)
-    /// with the DI-registered MockAccessTokenProvider against the real Api.Server host in this
-    /// graph — asserts the bearer header actually reached the wire AND the round trip succeeded,
-    /// not just that DI can resolve a mock type.
-    /// </summary>
     public static async Task Should_Attach_MockAccessTokenProvider_Bearer_On_Real_ApiServerApiService_Call()
     {
       Graph.ShouldNotBeNull();
@@ -182,4 +167,4 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
     }
   }
 
-} // namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
+}

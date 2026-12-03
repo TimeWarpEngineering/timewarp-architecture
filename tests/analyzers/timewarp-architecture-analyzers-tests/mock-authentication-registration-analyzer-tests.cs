@@ -17,7 +17,7 @@ internal class Should_Restrict_Mock_Auth_Registration
     #region Purpose
     // Minimal DI stubs for TWA0021 tests — covers all three registration shapes the analyzer
     // must catch: generic type-argument, non-generic typeof(...), and factory-delegate (round-2
-    // review, task 145-009 R2-2, proved the first version only checked the generic-argument shape).
+    // review, R2-2, proved the first version only checked the generic-argument shape).
     #endregion
     using System;
     namespace Microsoft.Extensions.DependencyInjection
@@ -83,8 +83,6 @@ internal class Should_Restrict_Mock_Auth_Registration
 
   public static async Task Flag_AddScoped_NonGeneric_TypeOf_Evasion()
   {
-    // Round-2 review (145-009 R2-2), empirically proven: the generic-only checker reported zero
-    // diagnostics for this shape even though it registers the same mock type.
     const string source =
       """
       #region Purpose
@@ -117,8 +115,6 @@ internal class Should_Restrict_Mock_Auth_Registration
 
   public static async Task Flag_AddScoped_FactoryDelegate_Evasion()
   {
-    // Round-2 review (145-009 R2-2), empirically proven: a factory delegate that constructs the
-    // mock type also reported zero diagnostics under the generic-only checker.
     const string source =
       """
       #region Purpose

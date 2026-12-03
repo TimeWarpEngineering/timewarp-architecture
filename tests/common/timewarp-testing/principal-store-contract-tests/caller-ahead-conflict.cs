@@ -1,5 +1,5 @@
 #region Purpose
-// Shared IPrincipalStore contract case group CallerAheadConflict (task 104-032 dual-fixture); inherited by the
+// Shared IPrincipalStore contract case group CallerAheadConflict; inherited by the
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
@@ -11,7 +11,6 @@ public abstract class CallerAheadConflict
 {
   protected abstract IPrincipalStoreFactory Factory { get; }
 
-  /// <summary>Soft-skip hook for hosts without Postgres (CI must throw inside instead).</summary>
   protected virtual bool ShouldSkip() => false;
 
   public async Task Ahead_of_store_throws_with_expected_greater_than_actual()

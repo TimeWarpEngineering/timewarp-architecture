@@ -1,10 +1,9 @@
+#region Design
+// TestServerApplication: CI runners have no trusted ASP.NET dev certificate, so the test client must accept Kestrel's untrusted cert — but only for loopback hosts; real endpoints still validate.
+#endregion
+
 namespace TimeWarp.Architecture.Testing;
 
-/// <summary>
-/// An abstract class that adds test functionality for the passed in WebApplication.
-/// </summary>
-/// <example><see cref="WebTestServerApplication"/></example>
-/// <remarks>This allows for registering a WebApplication as a dependency and DI can fire it up and shut it down. </remarks>
 public abstract class TestServerApplication<TProgram> : IAsyncDisposable, IWebApiTestService, ISender
   where TProgram : IAspNetProgram
 {
@@ -20,8 +19,6 @@ public abstract class TestServerApplication<TProgram> : IAsyncDisposable, IWebAp
 
     ScopedSender = new ScopedSender(webApplicationHost.ServiceProvider);
 
-    // CI runners have no trusted ASP.NET dev certificate, so the test client must accept
-    // Kestrel's untrusted cert — but only for loopback hosts; real endpoints still validate.
     HttpClientHandler handler = new()
     {
       ServerCertificateCustomValidationCallback = (message, _, _, errors) =>

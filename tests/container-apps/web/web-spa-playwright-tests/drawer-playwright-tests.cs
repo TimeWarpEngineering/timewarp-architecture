@@ -52,7 +52,6 @@ internal class DesignSystemDrawer_Given_Wasm
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
-      // The host locale can be en-us@posix, which .NET WASM rejects and never renders the shell.
       Locale = "en-US",
     });
     IPage page = await context.NewPageAsync();

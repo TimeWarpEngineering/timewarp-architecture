@@ -114,7 +114,6 @@ internal class Servers_Given_
     string html = await response.Content.ReadAsStringAsync();
 
     response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    // Scalar trims the leading slash; the page points at the document and does not override servers.
     html.ShouldContain("openapi/v1.json");
     html.ShouldNotContain("localhost:63621");
     html.ShouldNotContain("127.0.0.1");

@@ -1,5 +1,5 @@
 #region Purpose
-// Task 053-006: static GetRoute returns RouteTemplate; parameterized GetRoute() forwards to
+// Static GetRoute returns RouteTemplate; parameterized GetRoute() forwards to
 // GetRoute(...); generated Guid/DateTime members use global::.
 #endregion
 

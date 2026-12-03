@@ -2,7 +2,10 @@
 // Gates deploy-parameter resolution (env var, user secret, appsettings), agreement with the AppHost's value-less parameters and its committed appsettings.json Parameters, and the aca subscription source selection.
 #endregion
 
-// ReSharper disable InconsistentNaming
+#region Design
+// KubernetesRequiredParameters_Should_MatchTheAppHostsValuelessParameters: Every AddParameter names a constants.cs identifier first, so the value-less scan below cannot miss a literal or named-argument form.
+#endregion
+
 namespace AspireDeploy_;
 
 internal partial class DeployParameters_Given_
@@ -106,7 +109,6 @@ internal partial class DeployParameters_Given_
   public static Task KubernetesRequiredParameters_Should_MatchTheAppHostsValuelessParameters()
   {
     string appHostDirectory = AppHostDirectory();
-    // The AppHost model spans its concern files (program.cs, publish-target.cs, postgres-resources.cs, ...).
     string program = AppHostSource(appHostDirectory);
     string publishTarget = File.ReadAllText(Path.Combine(appHostDirectory, "publish-target.cs"));
     Dictionary<string, string> constants = ConstantPattern()
@@ -120,12 +122,8 @@ internal partial class DeployParameters_Given_
     branchStart.ShouldBeGreaterThan(0);
     branchEnd.ShouldBeGreaterThan(branchStart);
 
-    // Every AddParameter names a constants.cs identifier first, so the value-less scan below cannot miss a literal or named-argument form.
     NonIdentifierParameterPattern().Matches(program).ShouldBeEmpty();
 
-    // A value-less parameter in the kubernetes branch is required and forwarded on argv. The aca-neon
-    // connection strings are value-less secrets outside that branch. dev deploy copies them into the
-    // aspire process environment and does not put them on argv.
     Valueless(publishTarget[branchStart..branchEnd]).ShouldBe(AspireDeployParameters.RequiredParameters(AspireDeploy.Kubernetes), ignoreOrder: true);
     Valueless(program).ShouldBe(
       [.. AspireDeployParameters.RequiredParameters(AspireDeploy.Kubernetes), .. AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerAppsNeon)],
@@ -136,7 +134,6 @@ internal partial class DeployParameters_Given_
   [System.Text.RegularExpressions.GeneratedRegex(@"const\s+string\s+(\w+)\s*=\s*""([^""]*)""")]
   private static partial System.Text.RegularExpressions.Regex ConstantPattern();
 
-  // Value-less: AddParameter(Name) or AddParameter(Name, secret: …) — no value argument.
   [System.Text.RegularExpressions.GeneratedRegex(@"AddParameter\(\s*(\w+)\s*(?:\)|,\s*secret\s*:)")]
   private static partial System.Text.RegularExpressions.Regex ValuelessParameterPattern();
 
@@ -283,8 +280,6 @@ internal partial class DeployParameters_Given_
 
   public static Task AppHostAppSettings_Should_CommitEveryKubernetesRequiredParameter()
   {
-    // Task 288: none of the kubernetes parameters is a secret; the AppHost appsettings.json commits them all, so a fresh
-    // checkout's `dev deploy kubernetes` reports nothing missing (registry-endpoint defaults to the kind recipe's registry).
     string appHostDirectory = AppHostDirectory();
     AppSettingsFile appSettings = new("appsettings.json", File.ReadAllText(Path.Combine(appHostDirectory, "appsettings.json")));
     DeployParameterResolution resolution = AspireDeployParameters.ResolveParameters(AspireDeploy.Kubernetes, NoEnvironment, false, "", [appSettings]);

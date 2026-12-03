@@ -144,13 +144,11 @@ internal class ResourceReferenceRegistryGenerator_Tests
     generated.ShouldContain("static item => item.WidgetId.ToString(),");
     generated.ShouldContain("static item => item.Name");
 
-    // An IAuthApiRequest query sets Search only: the request does not name its caller.
     generated.ShouldContain("\"gadget\",\n      \"Gadgets\",\n      \"Guid\",\n      \"gadgets.read\",");
     generated.ShouldContain("static search => new global::MyApp.Features.Widgets.ListGadgets.Query { Search = search },");
     generated.ShouldNotContain("UserId");
     generated.ShouldContain("static response => response.Gadgets,");
 
-    // Sorted by prefix.
     generated.IndexOf("\"gadget\"", StringComparison.Ordinal)
       .ShouldBeLessThan(generated.IndexOf("\"widget\"", StringComparison.Ordinal));
     return Task.CompletedTask;
@@ -161,7 +159,6 @@ internal class ResourceReferenceRegistryGenerator_Tests
     string generated = RunGenerator(ContractSource, HostSource);
 
     generated.ShouldNotContain("ListBroken");
-    // The repeated "widget" prefix keeps the first contract by name (ListWidgets).
     generated.ShouldNotContain("SearchWidgets");
     generated.ShouldNotContain("More widgets");
     return Task.CompletedTask;

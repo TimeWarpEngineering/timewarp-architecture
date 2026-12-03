@@ -78,7 +78,6 @@ internal class Should_Require_The_Shared_MessageBar
     }
     """;
 
-  // A component type rendering a raw FluentMessageBar; OpenComponent is on line 13, columns 7-49.
   private static string Component(string namespaceName, string typeName) =>
     $$"""
     #region Purpose
@@ -157,7 +156,6 @@ internal class Should_Require_The_Shared_MessageBar
       """;
 
     CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test = Test(source);
-    // The verifier matches the unmapped span; line 15 is the "Configuration drift" argument.
     test.ExpectedDiagnostics.Add(Flag("DriftPage_razor.g.cs", 15, 7, 28));
     await test.RunAsync();
   }
@@ -198,7 +196,6 @@ internal class Should_Require_The_Shared_MessageBar
 
   public static async Task Given_MessageBar_In_Feature_Components_Folder_Flags()
   {
-    // features/identity/components/MessageBar.razor: the default razor namespace keeps the folder.
     const string path = "features_identity_components_MessageBar_razor.g.cs";
     CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test =
       Test(Component("TimeWarp.Architecture.Features.Identity.Components", "MessageBar"), path);
@@ -208,7 +205,6 @@ internal class Should_Require_The_Shared_MessageBar
 
   public static async Task Given_MessageBar_With_Feature_Namespace_Flags()
   {
-    // Same folder with the feature's own @namespace, as AddPasskeyPrompt.razor declares.
     const string path = "features_identity_components_MessageBar_razor.g.cs";
     CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test =
       Test(Component("TimeWarp.Architecture.Features.Identity", "MessageBar"), path);

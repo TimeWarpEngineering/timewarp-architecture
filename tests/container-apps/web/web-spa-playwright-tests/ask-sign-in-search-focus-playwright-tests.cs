@@ -1,10 +1,10 @@
 #region Purpose
-// Browser proof for task 381: when Ask opens from the palette that the app-bar search field opened,
+// Browser proof: when Ask opens from the palette that the app-bar search field opened,
 // closing Ask returns focus to the search field and does not reopen the palette.
 #endregion
 
 #region Design
-// Task 381: the palette is opened from the search field (its trigger), not Ctrl-K, and Ask is
+// The palette is opened from the search field (its trigger), not Ctrl-K, and Ask is
 // chosen from it. Closing Ask must hand focus back to the search field without the palette
 // reopening. The Ctrl-K focus checks are in AskSignInRenameNavigate_Given_Wasm.
 #endregion
@@ -36,7 +36,6 @@ internal class AskSignInSearchFocus_Given_Wasm
     await session.WaitForConfigurationProbeAsync(signedOutProbes);
     await session.GoHomeAsync();
 
-    // Open the palette from the appbar search field (its trigger), not Ctrl-K.
     ILocator search = page.Locator(".twe-appbar__search");
     ILocator paletteInput = page.Locator("[data-qa=CommandPaletteInput]");
     bool opened = false;
@@ -66,7 +65,6 @@ internal class AskSignInSearchFocus_Given_Wasm
     await Assertions.Expect(page.Locator(".sc-ai-input__textarea"))
       .ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 30_000 });
 
-    // Close hands focus back to the search field without reopening the palette.
     await page.Locator("[data-qa=AgentAskClose]").ClickAsync();
     await page.Locator("[data-qa=AgentAsk]").WaitForAsync(new LocatorWaitForOptions
     {

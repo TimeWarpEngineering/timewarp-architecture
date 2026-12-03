@@ -5,10 +5,8 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211
 
-// Run: dotnet run tests/common/timewarp-testing-tests/in-proc-test-ports-tests.cs
-
 #region Purpose
-// Prove InProcTestPorts' per-checkout base (task 330): stable per path, different across paths,
+// Prove InProcTestPorts' per-checkout base: stable per path, different across paths,
 // in range and aligned, override wins, checkout-root discovery, and the collision message.
 #endregion
 
@@ -16,6 +14,7 @@
 // Derivation tests use fixture paths only — no sockets. The collision test binds one OS-assigned
 // loopback port (port 0) so it never contends with a real in-proc host base.
 // Lives in timewarp-testing-tests (dual-mode, JARIBU_MULTI) beside the HostGraphFactory smoke.
+// Should_Land_In_Range_And_Aligned: Below the Linux default ephemeral range (32768–60999), so the OS never hands a derived port to another socket.
 #endregion
 
 //-:cnd:noEmit
@@ -71,8 +70,6 @@ namespace TimeWarp.Architecture.Testing.InProcTestPortsTests
       }
 
       InProcTestPorts.DerivedStep.ShouldBeGreaterThan(InProcTestPorts.PortSpan);
-      // Task 372: below the Linux default ephemeral range (32768–60999), so the OS never hands a
-      // derived port to another socket.
       InProcTestPorts.DerivedRangeEnd.ShouldBeLessThanOrEqualTo(32768);
       bases.Distinct().Count().ShouldBe(InProcTestPorts.DerivedSlotCount);
       return Task.CompletedTask;
@@ -181,4 +178,4 @@ namespace TimeWarp.Architecture.Testing.InProcTestPortsTests
     }
   }
 
-} // namespace TimeWarp.Architecture.Testing.InProcTestPortsTests
+}

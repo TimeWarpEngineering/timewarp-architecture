@@ -2,8 +2,8 @@
 // Render CredentialList with HtmlRenderer and assert the 248-001 row contract: nickname title,
 // provider/attachment/client context line, created stamp, monospace fingerprint, and the inline
 // rename editor auto-opening (prefilled) only for the pending credential id; plus the server's
-// per-row CanRevoke / CanRename flags (task 282) gating Rename and the first step of the two-step
-// revoke with its visible hint (task 246); and task 250's
+// per-row CanRevoke / CanRename flags gating Rename and the first step of the two-step
+// revoke with its visible hint; and
 // Entra row (provider title, account-hint context line, the label never repeated, empty line hidden).
 #endregion
 
@@ -13,7 +13,7 @@
 // are FakeItEasy fakes because nothing is dispatched during a first render; BaseComponent's auth
 // injections resolve via AddAuthorizationCore + a fake AuthenticationStateProvider (never consulted here). This pins the markup
 // and the OnParametersSet auto-open rule; the click paths (Save / Cancel / two-step revoke) need an
-// interactive renderer (no bUnit in this repo — see task 248-001 review disposition).
+// interactive renderer (no bUnit in this repo — see review disposition).
 // CredentialRowPresenter text rules themselves are pinned in credential-row-presenter-tests.cs.
 #endregion
 
@@ -75,13 +75,11 @@ internal class CredentialList_Should_
       ["PendingRenameDefault"] = "Proton Pass"
     });
 
-    // Exactly one editor, on the pending row, prefilled with the provider name.
     CountOf(html, "CredentialRenameEditor").ShouldBe(1);
     CountOf(html, "CredentialNicknameInput").ShouldBe(1);
     html.ShouldContain("value=\"Proton Pass\" data-qa=\"CredentialNicknameInput\"");
     CountOf(html, "CredentialRenameSave").ShouldBe(1);
     CountOf(html, "CredentialRenameCancel").ShouldBe(1);
-    // The other row keeps its title; the pending row's title span is replaced by the editor.
     CountOf(html, "PasskeyLabel").ShouldBe(1);
     TextOf(html, "PasskeyLabel").ShouldBe("Phone");
   }
@@ -115,7 +113,6 @@ internal class CredentialList_Should_
       ["RevokeDisabledHintDataQa"] = "RevokePasskeyHint"
     });
 
-    // Task 246's last-credential guard (the server's CanRevoke flag, task 282) gates the FIRST step of the two-step revoke (248-001).
     TagOf(html, "RevokePasskey").ShouldContain("disabled");
     TagOf(html, "RenameCredential").ShouldNotContain("disabled");
     TextOf(html, "RevokePasskeyHint").ShouldBe("Add another passkey or agent key before revoking this one.");
@@ -223,15 +220,12 @@ internal class CredentialList_Should_
     return WebUtility.HtmlDecode(html);
   }
 
-  /// <summary>Number of elements carrying this data-qa marker (CSS-isolation scope attributes follow it, so match the attribute only).</summary>
   private static int CountOf(string html, string dataQa) =>
     Regex.Count(html, $"data-qa=\"{Regex.Escape(dataQa)}\"");
 
-  /// <summary>Number of times this literal text appears anywhere in the rendered markup.</summary>
   private static int OccurrencesOf(string html, string text) =>
     (html.Length - html.Replace(text, string.Empty, StringComparison.Ordinal).Length) / text.Length;
 
-  /// <summary>The opening tag of the single element carrying this data-qa marker.</summary>
   private static string TagOf(string html, string dataQa)
   {
     Match match = Regex.Match(html, $"<[^<>]*data-qa=\"{Regex.Escape(dataQa)}\"[^<>]*>");
@@ -239,7 +233,6 @@ internal class CredentialList_Should_
     return match.Value;
   }
 
-  /// <summary>Trimmed inner text of the single element carrying this data-qa marker.</summary>
   private static string TextOf(string html, string dataQa)
   {
     Match match = Regex.Match(html, $"data-qa=\"{Regex.Escape(dataQa)}\"[^>]*>([^<]*)<");

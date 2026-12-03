@@ -1,4 +1,7 @@
-// ReSharper disable InconsistentNaming
+#region Design
+// Public_host_assertion_fails_when_selected_rp_is_localhost: InteractiveServer loopback Host is localhost while the authenticator assertion is bound to the public share host. Empty Origins → origin host must equal selected RP ID.
+#endregion
+
 namespace WebAuthnAuthentication_;
 
 internal class Verify
@@ -47,7 +50,7 @@ internal class Verify
     byte[] clientDataJson = SoftwareAuthenticator.BuildClientDataJson("webauthn.get", challenge, Origin);
     byte[] authenticatorData = authenticator.BuildAuthenticatorData(Rp.Id);
     byte[] signature = authenticator.Sign(authenticatorData, clientDataJson);
-    signature[0] ^= 0xFF; // flip a bit — no longer verifies against the signed data
+    signature[0] ^= 0xFF;
 
     WebAuthnAssertionResult result = WebAuthnAuthentication.Verify(Rp, challenge, authenticator.CosePublicKey, clientDataJson, authenticatorData, signature);
 
@@ -64,8 +67,6 @@ internal class Verify
     byte[] signedAuthenticatorData = authenticator.BuildAuthenticatorData(Rp.Id, signCount: 1);
     byte[] signature = authenticator.Sign(signedAuthenticatorData, clientDataJson);
 
-    // A DIFFERENT authenticatorData (different signCount) is presented alongside the signature that
-    // was computed over the original — the signed-data bytes no longer match what was signed.
     byte[] tamperedAuthenticatorData = authenticator.BuildAuthenticatorData(Rp.Id, signCount: 2);
 
     WebAuthnAssertionResult result = WebAuthnAuthentication.Verify(Rp, challenge, authenticator.CosePublicKey, clientDataJson, tamperedAuthenticatorData, signature);
@@ -123,8 +124,6 @@ internal class Verify
 
   public static Task Public_host_assertion_fails_when_selected_rp_is_localhost()
   {
-    // InteractiveServer loopback Host is localhost while the authenticator assertion is bound
-    // to the public share host (task 212). Empty Origins → origin host must equal selected RP ID.
     const string publicRpId = "arch.timewarp.work";
     const string publicOrigin = "https://arch.timewarp.work";
     WebAuthnRelyingParty loopbackRp = new("localhost", "Test RP", []);
@@ -180,8 +179,6 @@ internal class Verify
 
   public static Task UserVerification_clear_is_accepted()
   {
-    // userVerification is "preferred", not required — a passkey/security key that only proves
-    // possession (UV clear) must still succeed.
     var authenticator = new SoftwareAuthenticator();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] clientDataJson = SoftwareAuthenticator.BuildClientDataJson("webauthn.get", challenge, Origin);
@@ -210,8 +207,6 @@ internal class Verify
 
   public static Task SignCount_regressing_still_passes()
   {
-    // No sign-count persistence exists on Credential (see authenticator-data.cs) — a "regressing"
-    // count (as a cloned/synced authenticator would report) must still verify.
     var authenticator = new SoftwareAuthenticator();
 
     byte[] firstChallenge = RandomNumberGenerator.GetBytes(32);

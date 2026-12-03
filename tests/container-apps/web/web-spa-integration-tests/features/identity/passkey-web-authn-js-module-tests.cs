@@ -3,10 +3,10 @@
 #endregion
 
 #region Design
-// Task 200: Spa.WebAuthn.* string identifiers threw "'Spa' was undefined" when the host
+// Spa.WebAuthn.* string identifiers threw "'Spa' was undefined" when the host
 // initializer list omitted Web.Spa. WebAuthnJsModule must call IJSRuntime identifier "import"
 // with ./js/features/web-authn.js, then the named export.
-// Task 551: CreateCredentialAsync and GetCredentialAsync return OneOf<string, PasskeyCeremonyFailure>
+// CreateCredentialAsync and GetCredentialAsync return OneOf<string, PasskeyCeremonyFailure>
 // from BrowserCeremonyResult, normalizing empty or literal "undefined" error names to UnknownError
 // and converting JSException to a typed failure instead of leaking raw exception strings.
 // Host-free recording IJSRuntime — no HostGraph, no browser.
@@ -218,7 +218,6 @@ internal class Import_Given_
     public string? ImportedSpecifier { get; private set; }
     public RecordingModule Module { get; } = new();
 
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);
@@ -248,7 +247,6 @@ internal class Import_Given_
     public WebAuthnJsModule.BrowserCeremonyResult? NextResult { get; set; }
     public Exception? NextException { get; set; }
 
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);

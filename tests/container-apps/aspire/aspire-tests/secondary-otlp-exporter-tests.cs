@@ -1,5 +1,5 @@
 #region Purpose
-// ServiceDefaults OTLP wiring (task 536-001): primary only, secondary only, and both register, and
+// ServiceDefaults OTLP wiring: primary only, secondary only, and both register, and
 // an unreachable secondary collector does not fail startup.
 #endregion
 

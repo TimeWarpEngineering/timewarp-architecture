@@ -43,7 +43,6 @@ public sealed class TestApiService : IApiService
   ) where TResponse : class =>
     Core.GetResponse<TResponse>(request, cancellationToken);
 
-  /// <summary>Send the contract's request and return the raw response (for status/body assertions).</summary>
   public Task<HttpResponseMessage> GetHttpResponseMessage
   (
     IApiRequest apiRequest,

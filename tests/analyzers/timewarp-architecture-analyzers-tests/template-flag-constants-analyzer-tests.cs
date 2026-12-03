@@ -10,7 +10,6 @@
 // flag names so no real template symbol appears here either.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace TemplateFlagConstantsAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp;
@@ -23,7 +22,6 @@ internal class Should_Require_Constants_For_Template_Flags
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Require_Constants_For_Template_Flags>();
 
-  // Composed so raw directive tokens never appear in this template file (TWA0008 discipline).
 #pragma warning disable RCS1190 // Join string expressions
   private const string If = "#" + "if";
   private const string Endif = "#" + "endif";
@@ -136,7 +134,6 @@ internal class Should_Require_Constants_For_Template_Flags
 
   public static async Task Given_NonBool_Symbol_IsClean()
   {
-    // "name" is a string symbol in the fake template.json — not a flag.
     string[] lines =
     [
       $"{If}(name)",

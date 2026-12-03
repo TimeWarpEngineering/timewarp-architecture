@@ -1,5 +1,5 @@
 #region Purpose
-// Task 347: the "Chats are recorded." notice above the Ask composer renders from configuration,
+// The "Chats are recorded." notice above the Ask composer renders from configuration,
 // hides on dismiss, and stays dismissed after a reload in the same browser.
 #endregion
 
@@ -119,7 +119,6 @@ internal class AskPrivacyBanner_Should_
     return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<AskPrivacyBanner>()).ToHtmlString());
   }
 
-  /// <summary>Answers every request with the configured chat settings.</summary>
   private sealed class ScriptedWebServer(GetAgentChatConfiguration.Response response) : IWebServerApiService
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
@@ -134,12 +133,10 @@ internal class AskPrivacyBanner_Should_
     }
   }
 
-  /// <summary>Stands in for the browser's window.localStorage. Outlives a container, as a browser outlives a reload.</summary>
   private sealed class BrowserStorage : IJSRuntime
   {
     public Dictionary<string, string> Items { get; } = [];
 
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);
@@ -161,7 +158,6 @@ internal class AskPrivacyBanner_Should_
     }
   }
 
-  /// <summary>In-proc SPA container with a scripted web-server API and dictionary-backed local storage.</summary>
   private sealed class BannerSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }

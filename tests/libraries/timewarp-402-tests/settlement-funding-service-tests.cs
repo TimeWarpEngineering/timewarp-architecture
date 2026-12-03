@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Library-level Identity ↔ 402 composition (104-013). Uses InMemoryPrincipalStore + InMemoryCreditLedger.
+// Library-level Identity ↔ 402 composition. Uses InMemoryPrincipalStore + InMemoryCreditLedger.
 // Metered gate tests cover the pay-then-fund path; this suite owns tier transition and non-demotion.
 #endregion
 
@@ -140,7 +140,6 @@ internal class ApplyAsync
     InMemoryPrincipalStore store = new();
     Principal principal = Principal.Create(PrincipalKind.Agent);
     await store.AddPrincipalAsync(principal);
-    // First credential advances Provisional → Keyed (store side effect).
     Credential credential = Credential.Create(
       principal.Id,
       CredentialType.AgentKey,

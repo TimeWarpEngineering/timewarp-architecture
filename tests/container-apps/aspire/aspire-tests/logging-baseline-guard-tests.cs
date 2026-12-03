@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 358: web-server's base appsettings.json shipped Default=Debug, so every environment
+// Web-server's base appsettings.json shipped Default=Debug, so every environment
 // (Production included) logged EF Core command text per query. A long `dev run` wrote a 26 GB
 // stdout log. These facts read the committed files, so the defaults cannot silently regress.
 // Baseline: every server host (web-server, api-server, grpc-server, yarp) carries the SAME

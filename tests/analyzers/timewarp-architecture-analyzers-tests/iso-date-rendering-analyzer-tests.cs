@@ -224,7 +224,6 @@ internal class Should_Require_Iso_Date_Rendering
 
   public static async Task Given_Interpolated_String_Handler_Flags_Each_Non_Iso_Hole_Once()
   {
-    // StringBuilder.Append($"…") binds a handler conversion: holes are AppendFormatted calls.
     const string source =
       """
       #region Purpose
@@ -296,7 +295,6 @@ internal class Should_Require_Iso_Date_Rendering
 
   public static async Task Given_Razor_Content_Of_A_Date_Flags()
   {
-    // `<td>@forecast.Date</td>` compiles to AddContent(int, object) with the date boxed.
     const string source =
       """
       #region Purpose

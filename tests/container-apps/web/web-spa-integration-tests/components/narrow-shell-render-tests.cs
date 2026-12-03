@@ -1,5 +1,5 @@
 #region Purpose
-// Render and state proof for tasks 552 and 557: narrow-screen menu button, BrandOptions icon source,
+// Render and state proof: narrow-screen menu button, BrandOptions icon source,
 // mobile search button, profile-menu theme toggle, nav drawer state actions, and policy-filtered
 // footer placement links in TimeWarpPage.
 #endregion
@@ -130,7 +130,6 @@ internal sealed class NarrowShell_Should_
     signedOutHtml.ShouldContain("href=\"/SiteMap\"");
     signedOutHtml.ShouldNotContain("href=\"/Feedback\"");
 
-    // When a principal may open none of the footer's pages, the link row is omitted and the badge stays.
     string zeroFooterHtml = await RenderAsync(pageParameters, user: null, denyAllFooterPolicies: true);
     zeroFooterHtml.ShouldContain("data-qa=\"RenderMode\"");
     zeroFooterHtml.ShouldNotContain("data-qa=\"FooterNav\"");

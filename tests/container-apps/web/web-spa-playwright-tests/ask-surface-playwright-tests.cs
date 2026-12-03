@@ -9,42 +9,43 @@
 // principal header lets the relay's identity-session policy succeed. Opening Ctrl-K dispatches
 // ApplicationState.SetActiveModal through StateTransactionBehavior, so a visible palette proves a
 // store action ran in WASM. The SPA is signed out, so Ask opens from the app-bar button. Console text is
-// checked for the TimeWarp.State SemaphoreSlim.Wait failure noted on 2026-10-09.
-// The configured pass also proves the review-round-1 behaviours a fake upstream can reach: the
+// checked for the TimeWarp.State SemaphoreSlim.Wait failure.
+// The configured pass also proves the behaviours a fake upstream can reach: the
 // transcript survives an edit-mode rebuild and Close plus reopen; Close resets the mode to Ask
 // before editing; @ insertion does not double the @
 // and adds one space unless whitespace already follows;
-// Copy writes the last answer (not the whole panel) to the clipboard. Copy conversation (task 444)
+// Copy writes the last answer (not the whole panel) to the clipboard. Copy conversation
 // writes the two-turn thread in order: "You:" then the prompt, then "{AssistantName}:" then the
 // answer, for each turn. The name is not pinned here because another suite may rename it.
-// Geometry (task 296): at 1280 the aside is the right 450px — panel x about 830, its right
+// Geometry: at 1280 the aside is the right 450px — panel x about 830, its right
 // edge on the viewport, the layout wider than 800, and FluentLayout has no mobile attribute.
 // Closed, the layout is the viewport. Below 880 and when expanded, the panel covers the
 // viewport. Shots go to test output (PlaywrightScreenshot).
-// Composer (task 307): the inner textarea.sc-ai-input__textarea starts inside the
+// Composer: the inner textarea.sc-ai-input__textarea starts inside the
 // .sc-ai-input padding (12px, --twe-space-3), its width is at least 90% of that box, and send
-// sits below it. The Tag button (task 346) sits in the lead slot. Shift+Enter grows the field; Enter sends.
-// Edit mode (task 355): the pill sits on Tag's row, right of it, and the old "Edit behavior" row is
+// sits below it. The Tag button sits in the lead slot. Shift+Enter grows the field; Enter sends.
+// Edit mode: the pill sits on Tag's row, right of it, and the old "Edit behavior" row is
 // gone. The pill's data-mode is the state's mode. With the mouse, clicking the pill opens the radio
 // menu and clicking Automatically edit switches the mode and closes it. With the keyboard, Enter
 // or Space opens it (aria-expanded true, focus in the menu), the arrows move, Enter chooses, and Esc closes
 // it without a change; focus returns to the pill. Showing the Copy tooltip while that menu is open
-// leaves the menu open (task 371): the tooltip is a hint popover, and the test does not reopen a
+// leaves the menu open: the tooltip is a hint popover, and the test does not reopen a
 // menu that closed. Not configured, there is no composer, so no pill.
-// Settings (task 356): the sliders button sits on the footer row left of send and is a menu trigger.
+// Settings: the sliders button sits on the footer row left of send and is a menu trigger.
 // Enter opens it with the credential status first (disabled), Esc closes it and focus returns to
 // the button. The same Copy tooltip leaves this menu open. The SPA is signed out here, so no
 // credential is minted and the status is Absent.
 // Choosing Configure permissions closes the panel and routes to Agent links (or to Login with
 // Agent links as the return path, since the SPA is signed out).
-// @ references (task 345): typing @ in the textarea opens the picker with focus in its input.
+// @ references: typing @ in the textarea opens the picker with focus in its input.
 // The SPA itself is signed out here, so it lists no types; Esc closes it, keeps the typed @,
 // and returns focus to the textarea. A mid-word @ (ada@example.com) opens nothing. The
 // signed-in choose-and-send flow is AskSignInReprobe_Given_Wasm.
-// Send (task 357): the library send button keeps its "Send message" name and click, its paper
+// Send: the library send button keeps its "Send message" name and click, its paper
 // plane is hidden, and AskSendButton's arrow-up glyph sits over it. Empty, the button is muted
 // (not the brand primary); once text is typed it is solid primary, and the click sends.
 // Each pass opens its own context on the suite's shared browser (PlaywrightBrowserSession).
+// RunAsync: The reply must not push the modal title out of the dialog (ChatPage is 100vh by default).
 #endregion
 
 namespace AskSurfacePlaywright_;
@@ -72,8 +73,6 @@ internal class AskSurface_Given_Wasm
       services.PostConfigure<XaiChatOptions>(options =>
       {
         options.UseFakeUpstream = useFakeUpstream;
-        // Configured pass: a placeholder XAI:ApiKey is set; the fake upstream still wins, so no
-        // request leaves the process. Not-configured pass: no key at all.
         options.ApiKey = useFakeUpstream ? "playwright-placeholder-key" : null;
       });
     });
@@ -83,7 +82,6 @@ internal class AskSurface_Given_Wasm
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
-      // The host locale can be en-us@posix, which .NET WASM rejects and never renders the shell.
       Locale = "en-US",
       Permissions = ["clipboard-read", "clipboard-write"],
       ExtraHTTPHeaders = new Dictionary<string, string>
@@ -125,8 +123,6 @@ internal class AskSurface_Given_Wasm
     html.ShouldContain("webassembly", Case.Insensitive);
     await page.Locator("[data-qa=AskAiButton]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
 
-    // The palette listener is attached on the shell's first interactive render, after the app bar
-    // is already in the document. Retry Ctrl-K until the palette input is visible.
     ILocator paletteInput = page.Locator("[data-qa=CommandPaletteInput]");
     bool opened = false;
     for (int attempt = 0; attempt < 15 && !opened; attempt++)
@@ -160,8 +156,6 @@ internal class AskSurface_Given_Wasm
       State = WaitForSelectorState.Hidden,
     });
 
-    // Signed out, the palette lists no commands (task 301 kept the signed-in-only rule), so the
-    // app-bar button opens Ask here; AskSignInReprobe_Given_Wasm proves the Ctrl-K row signed in.
     await page.Locator("[data-qa=AskAiButton]").ClickAsync();
     if (useFakeUpstream)
     {
@@ -176,14 +170,12 @@ internal class AskSurface_Given_Wasm
       await AssertAtPickerWithNoTypesAsync(page);
       await AssertSendMutedThenSolidAsync(page, input, "What is on this page?");
       await page.Locator(".sc-ai-input__send").ClickAsync();
-      // Enter already produced one answer. The click send is the second turn.
       ILocator answer = page.Locator(".sc-ai-root").GetByText("page_context:").Nth(1);
       await answer.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
       string text = await page.Locator(".sc-ai-root").InnerTextAsync();
       text.ShouldContain("page_context:");
       text.ShouldContain("path");
       text.ShouldNotContain("\\u0022");
-      // The reply must not push the modal title out of the dialog (ChatPage is 100vh by default).
       LocatorBoundingBoxResult? title = await page.Locator(".twe-agent-ask__title").BoundingBoxAsync();
       LocatorBoundingBoxResult? chat = await page.Locator(".sc-ai-chat-page").BoundingBoxAsync();
       title.ShouldNotBeNull();
@@ -216,7 +208,6 @@ internal class AskSurface_Given_Wasm
       await autoEdit.ClickAsync();
       await ModeShouldBeAsync(page, "AutomaticallyEdit");
       await autoEdit.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10_000 });
-      // The mode change rebuilds the agent; the turn must still be on screen afterwards.
       await page.Locator("[data-qa=AgentAsk][data-built-mode=AutomaticallyEdit]").WaitForAsync(new LocatorWaitForOptions
       {
         Timeout = 30_000,
@@ -225,7 +216,6 @@ internal class AskSurface_Given_Wasm
 
       await AssertDockedPanelAsync(page);
 
-      // Close + reopen: the transcript is restored and the edit mode is back to Ask before editing.
       await page.Locator(".sc-ai-root").GetByText("page_context:").Nth(1).WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
       await ModeShouldBeAsync(page, "AskBeforeEditing");
       await AssertEditModeKeyboardAsync(page);
@@ -234,7 +224,6 @@ internal class AskSurface_Given_Wasm
         Path = ScreenshotPath("ctrl-k-ask-result.png"),
       });
       await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("ctrl-k-ask-result-page.png") });
-      // Last: Configure permissions navigates away and closes the panel.
       await AssertSettingsMenuAsync(page);
     }
     else

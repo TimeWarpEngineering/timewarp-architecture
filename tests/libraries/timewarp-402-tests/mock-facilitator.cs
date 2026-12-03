@@ -10,7 +10,6 @@
 
 namespace TimeWarp.X402.TestSupport;
 
-/// <summary>In-test facilitator matching the tip/spike mockFacilitator shape (no network).</summary>
 internal sealed class MockFacilitator : IFacilitatorClient
 {
   public FacilitatorVerifyResult VerifyResult { get; set; } =

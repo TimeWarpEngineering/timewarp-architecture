@@ -1,5 +1,5 @@
 #region Purpose
-// Handler-seam unit tests for task 104-005's 104-028 showcase: RevokeCredential.Handler's bounded
+// Handler-seam unit tests for 104-028 showcase: RevokeCredential.Handler's bounded
 // catch-reGet-retry loop over ConcurrencyConflictException.
 #endregion
 
@@ -22,10 +22,6 @@ namespace RevokeCredentialConcurrencyRetry_;
 using TimeWarp.Architecture.Abstractions;
 using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Identity;
-// RevokeCredential exists in both TimeWarp.Architecture.Features.Identity (the contract) and
-// TimeWarp.Architecture.Features.Identity.Application (the handler's own partial) — alias the
-// Handler directly rather than `using` the Application namespace, which would make the bare name
-// `RevokeCredential` ambiguous between the two.
 using RevokeCredentialHandler = TimeWarp.Architecture.Features.Identity.Application.RevokeCredential.Handler;
 
 internal class Returns_
@@ -54,7 +50,6 @@ internal class Returns_
     );
 
     result.IsT0.ShouldBeTrue("A single stale-version conflict should be absorbed by the retry loop, not surfaced to the caller.");
-    // One throwing attempt + one successful attempt.
     throwingStore.UpdateCredentialAttempts.ShouldBe(2);
 
     Credential? reloaded = await innerStore.GetCredentialAsync(target.Id);
@@ -73,7 +68,6 @@ internal class Returns_
     await innerStore.AddCredentialAsync(target);
     await innerStore.AddCredentialAsync(sibling);
 
-    // Always throws — the loop must give up after its bound, not retry forever.
     var throwingStore = new ThrowingUpdateCredentialStore(innerStore, throwCount: int.MaxValue);
     var handler = new RevokeCredentialHandler(throwingStore, new FixedPrincipalAccessor(principal.Id));
 
@@ -85,7 +79,6 @@ internal class Returns_
 
     result.IsT1.ShouldBeTrue("Sustained contention should surface as a rejection, not hang or silently succeed.");
     result.AsT1.Status.ShouldBe(409);
-    // Mirrors RevokeCredential.Handler's private MaxAttempts=3 — the loop is bounded, not unbounded.
     throwingStore.UpdateCredentialAttempts.ShouldBe(3);
 
     Credential? reloaded = await innerStore.GetCredentialAsync(target.Id);

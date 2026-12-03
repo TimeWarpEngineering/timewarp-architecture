@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 543. The suite project is not a standalone Jaribu runfile. The page copies both
+// The suite project is not a standalone Jaribu runfile. The page copies both
 // sets from OpenPrincipal. Checkbox handlers mutate those sets. A successful save reopens
 // the principal and recopies that one set. Disposal goes through the renderer, which
 // calls DisposeAsync and not Dispose. That path clears both keys and releases the store

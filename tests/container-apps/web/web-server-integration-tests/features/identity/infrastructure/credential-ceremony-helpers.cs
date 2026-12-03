@@ -1,5 +1,5 @@
 #region Purpose
-// Shared ceremony-composition helpers for task 104-005's credential-management integration tests
+// Shared ceremony-composition helpers for credential-management integration tests
 // (Credential_List_Tests, Credential_Add_Tests, Credential_Revoke_Tests) — the WebAuthn/agent-key
 // "start a ceremony, build a cryptographic proof" boilerplate that all three files need identically.
 #endregion
@@ -21,7 +21,7 @@
 // actual behavior under test stays local to each file, not hidden in this helper.
 // Uses WebTestServerApplication.HttpClient (the shared per-class ambient client) for the anonymous
 // ceremony calls (new-account Start*/Complete*), where auth headers and the ambient cookie jar do not
-// matter. The one exception is a passkey Start for AddPasskey (task 253): AddPasskey refuses a
+// matter. The one exception is a passkey Start for AddPasskey: AddPasskey refuses a
 // new-account challenge, so that Start runs ForCurrentAccount on an isolated client carrying only the
 // caller's session cookie. Otherwise callers extract the returned
 // cookie/token and attach it to their OWN isolated HttpClient for the actual authenticated call under
@@ -38,13 +38,6 @@ using TimeWarp.Identity;
 
 internal static class CredentialCeremonyHelpers
 {
-  /// <summary>
-  /// Starts a passkey registration ceremony and builds a fresh, valid attestation for it — the raw
-  /// material for either CompletePasskeyRegistration.Command (first credential) or AddPasskey.Command
-  /// (additional credential); both share the same three base64url fields. Pass the caller's
-  /// <paramref name="sessionCookie"/> for AddPasskey: the challenge is then started for the current
-  /// account (task 253), which is the only kind AddPasskey accepts.
-  /// </summary>
   public static async Task<(string CredentialId, string ClientDataJson, string AttestationObject)> BuildPasskeyAttestationAsync
   (
     WebTestServerApplication app,
@@ -52,10 +45,6 @@ internal static class CredentialCeremonyHelpers
     string? sessionCookie = null
   )
   {
-    // Optional caller-supplied authenticator: passing the SAME instance across two calls produces
-    // two independently-valid attestations (fresh challenge each time) that nonetheless share the
-    // same underlying credential HANDLE — the only way to exercise a genuine duplicate-handle 409
-    // without literally replaying an already-consumed challenge (which would 400 first).
     authenticator ??= new IntegrationSoftwareAuthenticator();
 
     string optionsJson = sessionCookie is null
@@ -76,20 +65,12 @@ internal static class CredentialCeremonyHelpers
     );
   }
 
-  /// <summary>
-  /// Registers a brand-new passkey-backed principal and mints its identity-session cookie — the
-  /// "cookie principal with one credential" starting point every cookie-authenticated
-  /// credential-management test needs.
-  /// </summary>
   public static async Task<(PrincipalId PrincipalId, string SessionCookie)> RegisterPasskeyAndMintSessionAsync
   (
     WebTestServerApplication app,
     IntegrationSoftwareAuthenticator? authenticator = null
   )
   {
-    // Optional caller-supplied authenticator (round-1 review M3): lets a test register principal A
-    // with a KNOWN authenticator instance, then reuse that same instance's handle in a separate
-    // AddPasskey attempt to prove cross-principal duplicate-handle rejection.
     (string credentialId, string clientDataJson, string attestationObject) = await BuildPasskeyAttestationAsync(app, authenticator);
 
     var registerCommand = new CompletePasskeyRegistration.Command
@@ -113,11 +94,6 @@ internal static class CredentialCeremonyHelpers
     return (response.PrincipalId, sessionCookie.Split(';')[0]);
   }
 
-  /// <summary>
-  /// Starts an agent-key registration ceremony and signs the resulting challenge for the given key —
-  /// the raw material for either CompleteAgentKeyRegistration.Command (first credential) or
-  /// AddAgentKey.Command (additional credential); both share the same three base64url fields.
-  /// </summary>
   public static async Task<(string PublicKey, string Challenge, string Signature)> BuildAgentKeyRegistrationProofAsync
   (
     WebTestServerApplication app,
@@ -137,11 +113,6 @@ internal static class CredentialCeremonyHelpers
     );
   }
 
-  /// <summary>
-  /// Registers a brand-new agent-key-backed principal and issues it a bearer token carrying the given
-  /// scopes — the "bearer principal with one credential and a token" starting point every
-  /// bearer-authenticated credential-management test needs.
-  /// </summary>
   public static async Task<(PrincipalId PrincipalId, string KeyId, string AccessToken)> RegisterAgentKeyAndIssueTokenAsync
   (
     WebTestServerApplication app,

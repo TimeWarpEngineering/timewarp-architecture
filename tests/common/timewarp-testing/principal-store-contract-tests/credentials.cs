@@ -1,6 +1,10 @@
 #region Purpose
-// Shared IPrincipalStore contract case group Credentials (task 104-032 dual-fixture); inherited by the
+// Shared IPrincipalStore contract case group Credentials; inherited by the
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
+#endregion
+
+#region Design
+// Multi_credential_per_principal_is_allowed: Snapshot-on-get: caller's original principal is never mutated by AddCredentialAsync.
 #endregion
 
 namespace PrincipalStoreContract_;
@@ -11,7 +15,6 @@ public abstract class Credentials
 {
   protected abstract IPrincipalStoreFactory Factory { get; }
 
-  /// <summary>Soft-skip hook for hosts without Postgres (CI must throw inside instead).</summary>
   protected virtual bool ShouldSkip() => false;
 
   public async Task First_credential_promotes_provisional_to_keyed()
@@ -63,7 +66,6 @@ public abstract class Credentials
     IReadOnlyList<Credential> list = await store.ListCredentialsAsync(principal.Id);
     list.Count.ShouldBe(2);
 
-    // Snapshot-on-get: caller's original principal is never mutated by AddCredentialAsync.
     Principal? loaded = await store.GetPrincipalAsync(principal.Id);
     loaded.ShouldNotBeNull();
     loaded.TrustTier.ShouldBe(TrustTier.Keyed);
@@ -177,10 +179,6 @@ public abstract class Credentials
     loaded.Id.ShouldBe(credential.Id);
   }
 
-  /// <summary>
-  /// 248-001 (review M5): nickname and the three RegisteredWith scalars survive Add → Get and a
-  /// Rename → Update → Get cycle on every backend (EF binds them through the private constructor).
-  /// </summary>
   public async Task Nickname_and_registered_with_round_trip_through_update()
   {
 

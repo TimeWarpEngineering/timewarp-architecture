@@ -1,5 +1,5 @@
 #region Purpose
-// Task 355: the Ask composer's edit-mode pill shows the current mode and offers both modes as a
+// The Ask composer's edit-mode pill shows the current mode and offers both modes as a
 // radio menu, and choosing a mode is the existing SetEditMode action.
 #endregion
 
@@ -87,7 +87,6 @@ internal partial class AskEditModePill_Should_
     return tag;
   }
 
-  // Fluent renders a checked item with a bare checked attribute (or checked="").
   private static bool IsChecked(string html, string dataQa) =>
     CheckedAttribute().IsMatch(TagOf(html, dataQa));
 
@@ -97,7 +96,6 @@ internal partial class AskEditModePill_Should_
   [GeneratedRegex("\\schecked(\\s|=|>|/)")]
   private static partial Regex CheckedAttribute();
 
-  /// <summary>In-proc SPA container; the pill needs only state and FluentUI.</summary>
   private sealed class PillSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
@@ -139,10 +137,8 @@ internal partial class AskEditModePill_Should_
     }
   }
 
-  /// <summary>The pill renders without interop; any JS call is a test failure.</summary>
   private sealed class NoJsRuntime : IJSRuntime
   {
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);

@@ -1,5 +1,5 @@
 #region Purpose
-// Task 551: verify every browser WebAuthn error name across passkey ceremonies maps to the expected
+// Verify every browser WebAuthn error name across passkey ceremonies maps to the expected
 // plain-language notification, Activity span attribute, and single warning log without raw browser text.
 #endregion
 
@@ -9,14 +9,14 @@
 // IWebServerApiService returning sentinel challenge/credential/userHandle strings in OptionsJson,
 // and a scripted IJSRuntime returning typed WebAuthnJsModule.BrowserCeremonyResult failures.
 // Asserts that:
-//   - each error name (NotAllowedError, InvalidStateError, SecurityError, AbortError, unknown) on
-//     SignInWithPasskey, CreateAccountWithPasskey, AddPasskey, AddExistingPasskey, and
-//     UseExistingAccountForMicrosoft365 yields the expected notification (or none for AbortError),
-//   - NotAllowedError uses MessageBarIntent.Warning (not Error),
-//   - no notification or log contains raw browser message text, spec URLs, "undefined", or secrets
-//     (challenge, credential id, user handle),
-//   - the action's Activity span carries webauthn.error.name and webauthn.ceremony,
-//   - exactly one Warning log is emitted carrying the error name and ceremony kind.
+// each error name (NotAllowedError, InvalidStateError, SecurityError, AbortError, unknown) on
+// SignInWithPasskey, CreateAccountWithPasskey, AddPasskey, AddExistingPasskey, and
+// UseExistingAccountForMicrosoft365 yields the expected notification (or none for AbortError),
+// NotAllowedError uses MessageBarIntent.Warning (not Error),
+// no notification or log contains raw browser message text, spec URLs, "undefined", or secrets
+// (challenge, credential id, user handle),
+// the action's Activity span carries webauthn.error.name and webauthn.ceremony,
+// exactly one Warning log is emitted carrying the error name and ceremony kind.
 #endregion
 
 namespace PasskeyCeremonyFailure_;

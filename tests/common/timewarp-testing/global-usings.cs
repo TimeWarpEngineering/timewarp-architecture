@@ -18,7 +18,6 @@ global using System.Net.Http;
 global using System.Reflection;
 global using System.Text.Json;
 
-// Solution usings
 global using TimeWarp.Foundation.Features;
 #if(web)
 global using TimeWarp.Architecture.Services;

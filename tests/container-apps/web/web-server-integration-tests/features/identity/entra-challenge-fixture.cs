@@ -8,7 +8,7 @@
 // OpenIdConnect. Challenge immediately completes the ticket via EntraTicketHttp using tid/oid/iss
 // from test headers. CredentialUsageRecorder is registered as the singleton the real host's
 // InMemoryIdentityStoresModule provides, so a test can assert the last-used stamp end-to-end
-// (task 252). The settings row is Restricted and lists TrustedTenantId; options.TenantId is only
+// The settings row is Restricted and lists TrustedTenantId; options.TenantId is only
 // the OIDC authority. Each test class calls StartAsync in its SetupOnce and owns that host.
 #endregion
 

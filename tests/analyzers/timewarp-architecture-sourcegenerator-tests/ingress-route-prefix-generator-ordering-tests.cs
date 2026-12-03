@@ -71,7 +71,6 @@ internal class IngressRoutePrefixGenerator_Ordering_Tests
       """;
 
     second.ShouldBe(first);
-    // The generator adds the trailing LF that a raw string literal drops before its closing quotes.
     first.ShouldBe(expected + "\n");
     first.ShouldNotContain("\r");
 

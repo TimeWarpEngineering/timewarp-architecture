@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace InMemoryWebAuthnChallengeStore_;
 
 internal sealed class ManualTimeProvider : TimeProvider
@@ -106,7 +105,6 @@ internal class CapEviction
     timeProvider.Advance(TimeSpan.FromSeconds(1));
     byte[] second = store.Issue(WebAuthnCeremonyType.Registration);
     timeProvider.Advance(TimeSpan.FromSeconds(1));
-    // Store is at capacity (2); this Issue evicts the oldest (first) before adding.
     byte[] third = store.Issue(WebAuthnCeremonyType.Registration);
 
     store.TryConsume(WebAuthnCeremonyType.Registration, first).ShouldBeFalse();
@@ -116,7 +114,6 @@ internal class CapEviction
   }
 }
 
-// Task 253: a registration start keeps its pre-allocated principal id WITH the challenge.
 internal class Pending_Principal_Id
 {
 

@@ -136,7 +136,6 @@ internal class Smoke_Given_
 
   public static Task WebServerPublicApp_Should_SmokeItsOwnAlivePath()
   {
-    // Task 527: without the yarp flag web-server is the public aca app and has no /web-server/alive route.
     DeployPipeline.SmokePathsFor("web-server").ShouldBe(["/alive", "/api/identity/sign-in-methods"]);
     DeployPipeline.SmokePathsFor("ingress").ShouldBe(DeployPipeline.SmokePaths);
     string.Join(' ', DeployPipeline.WebServerSmokePaths).ShouldNotContain("/api/health");
@@ -192,7 +191,6 @@ internal class FollowUp_Given_
 
   public static Task ReachableIngress_Should_OpenAfterSmoke()
   {
-    // --yes is not an input. The same flags open whether or not the operator confirmed.
     SmokeFollowUp compose = DeployPipeline.FollowUpAfterSmoke(
       AspireDeploy.Compose, "http://localhost:36371", noBrowser: false);
     compose.OpenBrowser.ShouldBeTrue();
@@ -225,7 +223,6 @@ internal class FollowUp_Given_
 
   public static Task KubernetesWithoutAnExternalAddress_Should_HintDevOpenAndNotOpen()
   {
-    // The command prints this from finally. FollowUpAfterSmoke is not on this path.
     string stopped = DeployPipeline.TemporaryForwardStopped(AspireDeploy.Kubernetes);
     stopped.ShouldContain("dev open --target kubernetes");
     stopped.ShouldContain("temporary port-forward");

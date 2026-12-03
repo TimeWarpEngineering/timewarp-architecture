@@ -12,7 +12,6 @@ internal partial class AcaPublish_Given_
     await using IDistributedApplicationTestingBuilder appHost =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-azure-environment", "--output-path", outputDirectory, "--Publish:Target=aca", SigNozUrlArgument, SecondaryOtlpEndpointArgument],
-        // The testing builder defaults to Development; `aspire publish` defaults to Production.
         (_, settings) => settings.EnvironmentName = "Production");
 
     await using DistributedApplication app = await appHost.BuildAsync();
@@ -34,8 +33,6 @@ internal partial class AcaPublish_Given_
     }
   }
 
-  // Secrets whose name or value mentions postgres (the Key Vault reference, the password parameter,
-  // the server host output), keyed by secret name.
   private static Dictionary<string, string> PostgresSecrets(ContainerApp app) =>
     ArrayItems(app.Text, "secrets")
       .Where(secret => secret.Contains("postgres", StringComparison.OrdinalIgnoreCase))
@@ -53,8 +50,6 @@ internal partial class AcaPublish_Given_
   private static bool IsStringLiteral(string expression) =>
     expression.StartsWith('\'', StringComparison.Ordinal) && !expression.Contains("${", StringComparison.Ordinal);
 
-  // Identifiers an expression reads: inside each `${…}` of a string, or the bare expression. Function
-  // names (followed by '(') are not identifiers.
   private static List<string> ParameterNames(string expression)
   {
     IEnumerable<string> code = expression.StartsWith('\'', StringComparison.Ordinal)
@@ -68,11 +63,9 @@ internal partial class AcaPublish_Given_
   private static HashSet<string> SecureParameters(string text) =>
     [.. ParameterDeclaration().Matches(text).Where(match => match.Groups["secure"].Success).Select(match => match.Groups["name"].Value)];
 
-  // `key: <expression>` on one line of a Bicep object, or null.
   private static string? Field(string item, string key) =>
     Regex.Match(item, $@"^\s*{Regex.Escape(key)}:\s*(.+?)\s*$", RegexOptions.Multiline) is { Success: true } match ? match.Groups[1].Value : null;
 
-  // The `{ … }` items of the first `<key>: [ … ]` array in text.
   private static IEnumerable<string> ArrayItems(string text, string key)
   {
     Match array = Regex.Match(text, $@"\b{Regex.Escape(key)}:\s*\[");
@@ -91,7 +84,6 @@ internal partial class AcaPublish_Given_
     }
   }
 
-  // The bracketed block opening at text[start] ('{' or '['), including its closing bracket.
   private static string Block(string text, int start)
   {
     int depth = 0;
@@ -134,7 +126,6 @@ internal partial class AcaPublish_Given_
     return -1;
   }
 
-  // Ingress: the app's `ingress: { … }` block, or null when it declares none.
   private sealed record ContainerApp(string Name, string Module, string Text, string? Ingress, List<EnvironmentEntry> Environment);
 
   private sealed record EnvironmentEntry(string Name, string Expression, bool IsSecretRef);
@@ -157,7 +148,6 @@ internal partial class AcaPublish_Given_
   [GeneratedRegex(@"\$\{([^}]*)\}")]
   private static partial Regex Interpolation();
 
-  // Password=<literal> or scheme://user:<literal>@host — anything not interpolated from a parameter.
   [GeneratedRegex(@"Password=(?!\$\{)[^;'\s]+|://[^/:@\s']+:(?!\$\{)[^@\s']+@", RegexOptions.IgnoreCase)]
   private static partial Regex LiteralCredential();
 }

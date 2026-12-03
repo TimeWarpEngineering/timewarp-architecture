@@ -5,6 +5,7 @@
 #region Design
 // Re-fetch CounterState via Store.GetState after Send — StateTransactionBehavior (or equivalent)
 // replaces the state instance on dispatch; a pre-Send local reference is stale.
+// CleanUpOnce: Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
 #endregion
 
 namespace CounterState_;
@@ -28,7 +29,6 @@ internal class IncrementCounter_Action_Should
 
   public static Task CleanUpOnce()
   {
-    // Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
     Session = null;
     Spa = null;
     return Task.CompletedTask;

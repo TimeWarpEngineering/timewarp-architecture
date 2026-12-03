@@ -1,7 +1,7 @@
 #region Purpose
 // Pins `dev build` output rules: MSBuild output is captured by default, --verbose streams it,
-// --quiet is accepted as the default, and a captured green build prints one summary line.
-// Task 535: `dev build` compiles the dev CLI runfile last; its path names a real file and its step
+// quiet is accepted as the default, and a captured green build prints one summary line.
+// `dev build` compiles the dev CLI runfile last; its path names a real file and its step
 // line says the build skips the NativeAOT link.
 #endregion
 

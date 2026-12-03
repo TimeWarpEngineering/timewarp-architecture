@@ -1,4 +1,8 @@
-// ReSharper disable InconsistentNaming
+#region Design
+// WidgetWithWrongTypeValidator: Nested validator targets a DIFFERENT type than the containing aggregate — must be treated the same as "no validator", not accidentally matched.
+// WidgetBaseWithValidator: Base declares the private validator; the subclass declares none of its own. Discovery must walk BaseType and find it (IValidator<in T> contravariance makes a validator for the base assignable to IValidator<Derived>) — this is also the proxy-compatible shape (EF dynamic proxies subclass non-sealed entities the same way).
+#endregion
+
 namespace DomainInvariantsGuard_;
 
 internal sealed class WidgetWithValidator
@@ -29,8 +33,6 @@ internal sealed class OtherAggregate
   public string Name { get; set; } = "ok";
 }
 
-// Nested validator targets a DIFFERENT type than the containing aggregate — must be treated the
-// same as "no validator", not accidentally matched.
 internal sealed class WidgetWithWrongTypeValidator
 {
   public string Name { get; set; } = "ok";
@@ -44,8 +46,6 @@ internal sealed class WidgetWithWrongTypeValidator
   }
 }
 
-// No parameterless constructor — Activator.CreateInstance must fail, and the guard must wrap that
-// failure in MissingInvariantsValidatorException rather than let a raw reflection exception surface.
 internal sealed class WidgetWithCtorlessValidator
 {
   public string Name { get; set; } = "ok";
@@ -58,10 +58,6 @@ internal sealed class WidgetWithCtorlessValidator
   }
 }
 
-// Base declares the private validator; the subclass declares none of its own. Discovery must walk
-// BaseType and find it (IValidator<in T> contravariance makes a validator for the base assignable
-// to IValidator<Derived>) — this is also the proxy-compatible shape (EF dynamic proxies subclass
-// non-sealed entities the same way).
 internal class WidgetBaseWithValidator
 {
   public WidgetBaseWithValidator(string name)
@@ -87,8 +83,6 @@ internal sealed class WidgetSubclassWithoutOwnValidator : WidgetBaseWithValidato
   }
 }
 
-// Two qualifying nested validators — TWA0011/TWA0012 flag this shape at build time; the guard's job
-// here is deterministic best-effort selection (prefer the private one), not ambiguity detection.
 internal sealed class WidgetWithTwoValidators
 {
   public WidgetWithTwoValidators(string name, string nickname)
@@ -209,8 +203,6 @@ internal class Discovery
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Discovery>();
 
-  // WidgetWithValidator's Invariants validator is private — discovery must still find it, and
-  // repeat calls (which hit the cache) must keep finding it correctly.
   public static Task Finds_and_caches_the_private_nested_validator_across_repeated_calls()
   {
     Should.NotThrow(() => DomainInvariantsGuard.EnsureValid(new WidgetWithValidator("first")));
@@ -235,9 +227,6 @@ internal class Discovery
 
   public static Task Prefers_the_private_candidate_when_multiple_nested_validators_qualify()
   {
-    // Name is blank (violates the PRIVATE validator's rule); Nickname is present (would satisfy the
-    // PUBLIC validator's rule) — the exception (and which property it names) proves the private one
-    // ran, not the public one.
     WidgetWithTwoValidators widget = new(name: "", nickname: "present");
 
     DomainInvariantViolationException exception =

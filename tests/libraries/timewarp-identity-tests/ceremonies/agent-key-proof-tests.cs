@@ -1,4 +1,7 @@
-// ReSharper disable InconsistentNaming
+#region Design
+// Cross_ceremony_replay_fails: Domain separation: a signature produced for Registration must not verify because the prefix differs.
+#endregion
+
 namespace AgentKeyProof_;
 
 internal class Verify
@@ -63,9 +66,6 @@ internal class Verify
 
   public static Task Cross_ceremony_replay_fails()
   {
-    // Domain separation (task 104-004 §1): a signature produced for Registration must not verify
-    // for TokenIssuance, even presented with the SAME challenge value — the signed bytes differ
-    // because the prefix differs.
     var key = new SoftwareAgentKey();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] registrationSignature = key.Sign(AgentKeyCeremonyType.Registration, challenge);
@@ -97,7 +97,6 @@ internal class Verify
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] signature = signer.Sign(AgentKeyCeremonyType.Registration, challenge);
 
-    // Signature made by the SECOND key, presented against the FIRST key's public material.
     AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, claimedKey.SpkiPublicKey, challenge, signature);
 
     result.IsValid.ShouldBeFalse();
@@ -167,12 +166,6 @@ internal class Verify
 
   public static Task P1363_signature_format_is_rejected()
   {
-    // Only DER (Rfc3279DerSequence) is accepted — P1363 (raw r‖s) must fail even against the
-    // CORRECT key and challenge, since it is cryptographically the "same" signature just differently
-    // encoded (task 104-004 §1: no dual-format malleability surface). Uses a fresh, non-fixture key
-    // (determinism is not needed here — the vector only asserts "P1363 format is rejected", not any
-    // specific byte content) so both the signature and the public key it is checked against agree,
-    // isolating the format rejection from an unrelated "wrong key" failure.
     using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     byte[] spki = ecdsa.ExportSubjectPublicKeyInfo();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);

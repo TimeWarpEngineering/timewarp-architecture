@@ -1,5 +1,5 @@
 #region Purpose
-// SiteSettings tenant acceptance (task 306): restricted list, any tenant, and list normalization.
+// SiteSettings tenant acceptance: restricted list, any tenant, and list normalization.
 #endregion
 
 namespace SiteSettingsTenantAcceptance_;

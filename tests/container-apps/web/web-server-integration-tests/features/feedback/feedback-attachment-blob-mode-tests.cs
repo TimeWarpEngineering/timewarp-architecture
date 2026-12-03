@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 352. Runs the two modules in Program's order (FeedbackModule, then PostgresDbModule)
+// Runs the two modules in Program's order (FeedbackModule, then PostgresDbModule)
 // against in-memory configuration and resolves IFeedbackAttachmentBlobStore from a scope. Task
 // 522 removed the in-memory store: with neither connection string the port is
 // UnavailableFeedbackStorage, which keeps nothing. Nothing connects: PostgresDbContext and BlobContainerClient are only

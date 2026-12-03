@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace WebAuthnChallengeReader_;
 
 internal class TryReadChallenge

@@ -1,5 +1,5 @@
 #region Purpose
-// Route and policy proofs for Admin/Authentication (task 225).
+// Route and policy proofs for Admin/Authentication.
 #endregion
 
 #region Design

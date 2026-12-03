@@ -3,7 +3,10 @@
 #endregion
 
 #region Design
-// Task 363 (was task 270's table probe): the probe exists so a boot racing web-migrations logs no
+// Partially_Migrated_Database_Should_Report_Only_The_Latest_Migration and
+// Fully_Migrated_Database_Should_Report_None clear the logger after MigrateAsync, because that
+// history read is not the probe's.
+// The probe exists so a boot racing web-migrations logs no
 // Error. The proof is the EF logger itself — every log entry the context emits is captured, and
 // the probe must produce none at Error or above on a fresh database (no __EFMigrationsHistory). A
 // plain EfSiteSettingsStore read on a fresh database produces Error entries, which the control
@@ -49,7 +52,6 @@ file sealed class ProbeDatabase
     }
   }
 
-  /// <summary>A new, empty (unmigrated) database whose context logs into <paramref name="logs"/>.</summary>
   public static PostgresDbContext CreateEmpty(CapturingLoggerProvider logs)
   {
     PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
@@ -132,7 +134,7 @@ internal class Probe_Given_
     await using PostgresDbContext db = ProbeDatabase.CreateEmpty(logs);
     string[] migrations = [.. db.Database.GetMigrations()];
     await db.GetService<IMigrator>().MigrateAsync(migrations[^2]);
-    logs.Entries.Clear(); // MigrateAsync's own history read on the fresh database is not the probe's.
+    logs.Entries.Clear();
     EfPendingMigrationsProbe probe = new(db);
 
     IReadOnlyList<string> pending = await probe.GetPendingMigrationsAsync();
@@ -151,7 +153,7 @@ internal class Probe_Given_
     CapturingLoggerProvider logs = new();
     await using PostgresDbContext db = ProbeDatabase.CreateEmpty(logs);
     await db.Database.MigrateAsync();
-    logs.Entries.Clear(); // MigrateAsync's own history read on the fresh database is not the probe's.
+    logs.Entries.Clear();
     EfPendingMigrationsProbe probe = new(db);
 
     (await probe.GetPendingMigrationsAsync()).ShouldBeEmpty();
@@ -171,8 +173,6 @@ internal class Store_Read_Control
       return;
     }
 
-    // Control: the read the probe guards really does log Error on an unmigrated database — the
-    // first-run symptom (EF "Failed executing DbCommand" for 42P01). Proves the capture works.
     CapturingLoggerProvider logs = new();
     await using PostgresDbContext db = ProbeDatabase.CreateEmpty(logs);
     EfSiteSettingsStore store = new(db);

@@ -1,13 +1,13 @@
 #region Purpose
 // Shared host factory, session / token minting and request helpers for the admin feedback authorization
-// test classes (task 314).
+// test classes.
 #endregion
 
 #region Design
 // C-create: each test class owns its HostGraph (CreateHostAsync in SetupOnce, DisposeAsync in
 // CleanUpOnce) and passes its WebTestServerApplication to the helpers that touch the host. The
 // fixture keeps no host state, so no host is shared across classes. Each graph runs over its own
-// Postgres database (PostgresWebHost, task 522): there is no in-memory feedback store.
+// Postgres database (PostgresWebHost, ): there is no in-memory feedback store.
 #endregion
 
 namespace AdminFeedbackAuthorization_;
@@ -30,10 +30,6 @@ using TimeWarp.Identity;
 
 internal static class AdminFeedbackAuthorizationFixture
 {
-  /// <summary>
-  /// Builds the host graph a test class owns for its lifetime (C-create): the class stores it in its
-  /// SetupOnce and disposes it in its CleanUpOnce.
-  /// </summary>
   public static Task<HostGraph> CreateHostAsync() => PostgresWebHost.CreateWebAsync();
 
   public static async Task<string> IssueTokenAsync(WebTestServerApplication web, params string[] scopes)
@@ -107,7 +103,6 @@ internal static class AdminFeedbackAuthorizationFixture
     return document.RootElement.GetProperty("feedbackItemId").GetGuid();
   }
 
-  /// <summary>Files a bug report that records the page it was filed from (task 521).</summary>
   public static async Task<Guid> FileFeedbackFromPageAsync(HttpClient client, string title, string pagePath)
   {
     HttpResponseMessage response = await PostAsync(

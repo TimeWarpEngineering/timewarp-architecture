@@ -1,5 +1,5 @@
 #region Purpose
-// Verifies the [ContractState] generator (task 483): the emitted ActionSet, handler and dispatch method compile with
+// Verifies the [ContractState] generator: the emitted ActionSet, handler and dispatch method compile with
 // the hooks a person writes, and a missing required hook is CS8795 (the 464 §4f data-loss case cannot compile).
 #endregion
 
@@ -9,6 +9,7 @@
 // (DefaultApiHandler, IBaseAction, IStore, State<T>.Sender, ...); ContractStateHostSources has them. References are
 // the runtime's own assemblies plus TimeWarp.Contracts (for [Destructive]), so no stand-in collides with a real type.
 // Each test runs the generator, then compiles the result, and checks the compiler's diagnostics.
+// Should_Report_CS8795_When_The_Fetch_Seed_Hook_Is_Missing: A fetch that does not seed its draft must not compile.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
@@ -61,7 +62,6 @@ internal class ContractStateSourceGenerator_Tests
 
   public static Task Should_Report_CS8795_When_The_Fetch_Seed_Hook_Is_Missing()
   {
-    // 464 §4f: a fetch that does not seed its draft must not compile.
     string source = AllHooks.Replace(
       "private partial void OnGetThingsLoaded(GetThings.Response response) => Loaded = response.Count;", "", StringComparison.Ordinal);
 

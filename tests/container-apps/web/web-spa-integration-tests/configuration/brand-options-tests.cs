@@ -8,7 +8,7 @@
 // same internal type ValidateOnStart runs. tokens.css is read from the repo so a default hex
 // cannot drift from the fallback sheet: every declaration Render emits for new BrandOptions()
 // resolves (through tokens.css var() references) to the same value in the same block.
-// Task 513: web-server configuration is the one BrandOptions source, so there is no checked-in
+// Web-server configuration is the one BrandOptions source, so there is no checked-in
 // copy to compare. /brand.json is bound back through the configuration binder with every property
 // set off its default, so a property BrandDocument does not write fails the round trip.
 // The role-token guard for component CSS is BrandRoleTokens_Should_.
@@ -101,7 +101,6 @@ internal class BrandOptions_Should_
     brand.EffectiveThemeColor.ShouldBe("#112233");
     brand.EffectiveBackgroundColor.ShouldBe("#ffffff");
 
-    // Bound through configuration, a later ProductName or seed still reaches the fallbacks.
     BrandOptions bound = new();
     new ConfigurationBuilder().Build().GetSection(BrandOptions.SectionName).Bind(bound);
     bound.ProductName = "Contoso";
@@ -154,7 +153,6 @@ internal class BrandOptions_Should_
       declarations++;
     }
 
-    // One per BrandTokenOptions property plus --twe-logo-height.
     declarations.ShouldBe(typeof(BrandTokenOptions).GetProperties().Length + 1);
     return Task.CompletedTask;
   }
@@ -175,7 +173,6 @@ internal class BrandOptions_Should_
     darkBlock.ShouldContain("--twe-highlight-text: #b8f28d;");
     css[..dark].ShouldNotContain("#ffd0a8");
 
-    // tokens.css derives links, accent text, and the focus ring from these three in dark mode.
     Dictionary<string, string> tokens = TokenBlock(ReadRepoFile(TokensCssPath), BrandStylesheet.DarkSelector);
     tokens["--twe-link"].ShouldBe("var(--twe-secondary-text)");
     tokens["--twe-accent-text"].ShouldBe("var(--twe-primary-text)");
@@ -272,7 +269,6 @@ internal class BrandOptions_Should_
     script.ShouldContain(BrandOptions.FluentThemeStorageKey);
     script.ShouldContain("existing.base = \"brand\";");
     script.ShouldNotContain("Northwind");
-    // Reads the stored mode and the OS preference for the initial body attribute; never stores a mode.
     script.ShouldNotContain("existing.mode = ");
     script.ShouldContain("existing.mode === \"dark\" || existing.mode === \"light\"");
     script.ShouldContain("(prefers-color-scheme: dark)");
@@ -347,7 +343,6 @@ internal class BrandOptions_Should_
   private static string ReadRepoFile(string relativePath) =>
     File.ReadAllText(Path.Combine(RepoRoot(), relativePath));
 
-  /// <summary>Single-line <c>--name: value;</c> declarations of the first block that opens with <paramref name="selector"/>.</summary>
   private static Dictionary<string, string> TokenBlock(string css, string selector)
   {
     int open = css.IndexOf(selector + " {", StringComparison.Ordinal);
@@ -372,7 +367,6 @@ internal class BrandOptions_Should_
     return declarations;
   }
 
-  /// <summary>The token's value in <paramref name="block"/>, following bare var() references (dark falls back to light).</summary>
   private static string Resolve(string name, Dictionary<string, string> block, Dictionary<string, string> light)
   {
     string? value = block.TryGetValue(name, out string? own) ? own : light.GetValueOrDefault(name);

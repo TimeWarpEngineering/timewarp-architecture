@@ -3,7 +3,6 @@
 // a loopback RP host) and the exact allow-list when Origins is non-empty.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace WebAuthnOrigin_;
 
 internal class IsAllowed

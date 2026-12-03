@@ -1,4 +1,8 @@
-// ReSharper disable InconsistentNaming
+#region Design
+// Scopes_are_copied_not_aliased: Mutate the caller's own list after Issue.
+// Validate_does_not_consume_the_token: Unlike the one-time challenge stores, a token authenticates every request for its whole lifetime — Validate must be repeatable.
+#endregion
+
 namespace InMemoryAgentTokenStore_;
 
 using InMemoryWebAuthnChallengeStore_;
@@ -32,7 +36,7 @@ internal class Issue_And_Validate
     List<string> scopes = [AgentScopes.IdentityRead];
 
     string token = store.Issue(PrincipalId.New(), CredentialId.New(), scopes, TimeSpan.FromMinutes(15));
-    scopes.Add(AgentScopes.DemoInvoke); // mutate the caller's own list after Issue
+    scopes.Add(AgentScopes.DemoInvoke);
 
     AgentTokenGrant? grant = store.Validate(token);
     grant.ShouldNotBeNull();
@@ -108,8 +112,6 @@ internal class Expiry
 
   public static Task Validate_does_not_consume_the_token()
   {
-    // Unlike the one-time challenge stores, a token authenticates every request for its whole
-    // lifetime — Validate must be repeatable.
     var store = new InMemoryAgentTokenStore();
     string token = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
 
@@ -134,7 +136,6 @@ internal class CapEviction
     timeProvider.Advance(TimeSpan.FromSeconds(1));
     string second = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
     timeProvider.Advance(TimeSpan.FromSeconds(1));
-    // Store is at capacity (2); this Issue evicts the oldest (first) before adding.
     string third = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
 
     store.Validate(first).ShouldBeNull();

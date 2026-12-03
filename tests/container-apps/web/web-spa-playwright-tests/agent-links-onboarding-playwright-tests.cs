@@ -7,7 +7,7 @@
 // UseMock left false, so the page's account id is the identity-session principal claim. The
 // first passkey account is Administrator and holds agent-link.manage.self. Clipboard permissions
 // are granted so the copy buttons can be read back. The prompt carries that id and the
-// ceremony text, and must not send the person to tools/ or a dotnet client. Task 431: the
+// ceremony text, and must not send the person to tools/ or a dotnet client. The
 // prompt opens from the compact page into AgentLinkPromptModal and is read from there.
 // The rendered prompt's OpenAPI URL is fetched from this host. HTTP 200 and an OpenAPI
 // document are the check that the path the prompt names is the document the server serves.
@@ -58,7 +58,6 @@ internal class AgentLinksOnboarding_Given_Wasm
     explanation.ShouldContain("timewarp.humanUx/v1");
     explanation.ShouldContain("GetHumanUx");
 
-    // Copy the account id while the page is not covered by the modal (task 431).
     await page.Locator("[data-qa=CopyAccountId]").ClickAsync();
     await Assertions.Expect(page.Locator("[data-qa=CopyAccountId]")).ToHaveAttributeAsync("data-copied", "true", new() { Timeout = 15_000 });
     string copiedId = await page.EvaluateAsync<string>("() => navigator.clipboard.readText()");
@@ -150,7 +149,6 @@ internal class AgentLinksOnboarding_Given_Wasm
 
   private static async Task<string> OpenPromptAndReadAsync(IPage page)
   {
-    // Task 431: the prompt is compact on the page and lives in AgentLinkPromptModal.
     await page.Locator("[data-qa=OpenAgentLinkPrompt]").ClickAsync();
     ILocator promptLocator = page.Locator("[data-qa=AgentLinkPrompt]");
     await promptLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });

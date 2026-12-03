@@ -12,14 +12,11 @@ internal partial class KubernetesPublish_Given_
 {
   public static async Task Publish_Should_KeepSecretsInSecretObjects()
   {
-    // Nothing secret-shaped is a ConfigMap entry or an inline container env value.
     foreach ((string owner, string key, string value) in EnvironmentEntries().Where(entry => !entry.Owner.StartsWith("Secret/", StringComparison.Ordinal)))
     {
       IsSecretShaped(key, value).ShouldBeFalse($"{owner}:{key} is not in a Secret");
     }
 
-    // values.yaml: everything secret-shaped lives under `secrets:` with an empty default (the
-    // operator supplies it at deploy), never under `config:` or `parameters:`.
     foreach (string section in new[] { "config", "parameters" })
     {
       foreach ((string path, string value) in Leaves(OptionalMapping(Values, section), section))
@@ -33,7 +30,6 @@ internal partial class KubernetesPublish_Given_
       value.ShouldBeEmpty($"values.yaml {path} ships a literal secret");
     }
 
-    // Workloads read their Secret through envFrom.secretRef — the Secret named secrets.<resource>.
     if (Workloads().Any(workload => Component(workload) == PostgresComponent))
     {
       SecretData(PostgresComponent)["POSTGRES_PASSWORD"].ShouldBe("{{ .Values.secrets.postgres.postgres_password }}");
@@ -65,7 +61,6 @@ internal partial class KubernetesPublish_Given_
     claimName.ShouldBe("postgres-data");
     OfKind("PersistentVolumeClaim").Select(Name).ShouldContain(claimName);
 
-    // One writer: the claim is ReadWriteOnce and the StatefulSet never scales out.
     Scalar(Mapping(statefulSet, "spec"), "replicas").ShouldBe("1");
     Resolve(ConfigData(PostgresComponent)["POSTGRES_DB"]).ShouldBe("postgres-db");
 
@@ -95,8 +90,6 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task RunMode_Should_CarryNoKubernetesWiring()
   {
-    // Publish-only: the dev loop's model has no Kubernetes environment and none of its parameters,
-    // even when the configuration asks for the kubernetes target.
     await using IDistributedApplicationTestingBuilder appHost =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(["--Publish:Target=kubernetes"]);
 

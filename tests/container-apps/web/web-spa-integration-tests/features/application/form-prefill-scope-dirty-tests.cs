@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 542. The model is a CreateRole command so the snapshot uses the contract serializer.
+// The model is a CreateRole command so the snapshot uses the contract serializer.
 // InteractiveHtmlRenderer reports an interactive renderer. StaticHtmlRenderer never runs
 // OnAfterRenderAsync, so the test invokes it, and OnParametersSet the same way for a new
 // model reference: the renderer cancels display updates, so a StateHasChanged does not

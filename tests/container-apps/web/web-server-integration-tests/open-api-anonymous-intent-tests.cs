@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 437: GET profile and GET assistant settings are AllowAnonymous on purpose, so FastEndpoints
+// GET profile and GET assistant settings are AllowAnonymous on purpose, so FastEndpoints
 // omits 401/403. The operation description must carry the contract reason or the spec looks unfinished.
 // The same sentence covers the other public GETs in the audit. Entra challenge stays anonymous at the
 // gate (bootstrap has no session) but the handler returns 401 and 403, so those statuses are listed.

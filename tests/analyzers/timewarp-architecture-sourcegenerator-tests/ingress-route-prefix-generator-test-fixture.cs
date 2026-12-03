@@ -3,15 +3,16 @@
 // snippet, the enabled-gate options, and the generated-source reader.
 #endregion
 
+#region Design
+// IngressRoutePrefixGeneratorTestFixture: Api/Roles admin set that the hand list had dropped (must now appear), a [ClientOnlyContract] GetCurrentUser (must NOT appear), a non-api Analytics route (falls to the web catch-all), and a multi-segment api/Users/Current/Profile (collapses to api/Users).
+#endregion
+
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using System.Linq;
 
 internal static class IngressRoutePrefixGeneratorTestFixture
 {
-  // api/Roles admin set that the hand list had dropped (must now appear), a [ClientOnlyContract]
-  // GetCurrentUser (must NOT appear), a non-api Analytics route (falls to the web catch-all), and a
-  // multi-segment api/Users/Current/Profile (collapses to api/Users).
   internal const string WebContracts = """
     using TimeWarp.Architecture;
     using TimeWarp.Architecture.Attributes;

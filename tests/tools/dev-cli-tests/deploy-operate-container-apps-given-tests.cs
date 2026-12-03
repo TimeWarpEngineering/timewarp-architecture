@@ -2,7 +2,6 @@
 // Gates the aca per-target command construction (public app, bundle + firewall rule) for `dev open` / `dev deploy migrate`.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
 internal class ContainerApps_Given_
@@ -32,7 +31,6 @@ internal class ContainerApps_Given_
 
   public static Task Open_Should_QueryTheExternalIngressOrWebServerApp()
   {
-    // Task 527: the external app is the ingress with the yarp flag and web-server without it.
     DeployAca.BuildPublicAppArguments("rg", Subscription).ShouldBe(
     [
       "containerapp", "list", "--resource-group", "rg", "--subscription", Subscription,
@@ -115,7 +113,6 @@ internal class ContainerApps_Given_
     role.ShouldContain("Cannot read the Key Vault secret connectionstrings--postgres-db in kv1");
     role.ShouldContain("az role assignment create --assignee (az ad signed-in-user show --query id --output tsv) --role 'Key Vault Secrets User'");
     DeployAca.ConnectionStringUnreadableMessage("rg", null).ShouldContain("No Key Vault tagged aspire-resource-name=postgres-kv");
-    // pwsh: `" escapes a double quote inside a double-quoted string; \" would end it.
     role.ShouldContain("--query \"[?tags.`\"aspire-resource-name`\"=='postgres-kv'].name\"");
     role.ShouldNotContain("\\\"");
     return Task.CompletedTask;

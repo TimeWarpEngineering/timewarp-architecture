@@ -218,7 +218,6 @@ internal class RoleState_Contract_Actions_Should
     stored.Name.ShouldBe("Editor");
   }
 
-  /// <summary>Answers the Roles contracts these tests send and records every request it receives.</summary>
   private sealed class ScriptedWebServer : IWebServerApiService
   {
     public List<IApiRequest> Requests { get; } = [];
@@ -268,7 +267,6 @@ internal class RoleState_Contract_Actions_Should
     }
   }
 
-  /// <summary>In-proc SPA container over the scripted web server.</summary>
   private sealed class RoleSpa(IWebServerApiService WebServer) : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; } = Build(WebServer);

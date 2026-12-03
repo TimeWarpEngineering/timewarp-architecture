@@ -2,7 +2,6 @@
 // Tests for TWA0007: AddDotnetProject resource names must be ServiceNames constant values.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace AspireResourceNameAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -61,7 +60,6 @@ internal class Should_Enforce_Aspire_Resource_Names
 
   public static async Task Given_Aliased_Constant_IsClean()
   {
-    // The AppHost pattern: local constants aliasing ServiceNames evaluate to allowed values.
     const string source =
       """
       #region Purpose

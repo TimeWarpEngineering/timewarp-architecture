@@ -4,11 +4,9 @@
 #:package Shouldly
 #:property PublishAot=false
 
-// Run: dotnet run tests/common/timewarp-testing-tests/validator-options-guard-tests.cs
-
 #region Purpose
 // Prove WebApplicationHost leaves FluentValidation's static ValidatorOptions.Global as it found it
-// (task 526): after a real Api.Server host starts and is disposed, or fails to start, both resolvers
+// after a real Api.Server host starts and is disposed, or fails to start, both resolvers
 // are back and a plain validator reports PascalCase PropertyName again.
 #endregion
 
@@ -111,7 +109,6 @@ namespace TimeWarp.Architecture.Testing.ValidatorOptionsGuardTests
       ApiTestServerApplication api = new();
       try
       {
-        // The leak this guards against is real while the host lives.
         ValidatorOptions.Global.DisplayNameResolver.ShouldNotBeSameAs(displayBefore);
         SampleValidation.FirstPropertyName().ShouldBe("pagePath");
       }
@@ -142,4 +139,4 @@ namespace TimeWarp.Architecture.Testing.ValidatorOptionsGuardTests
     }
   }
 
-} // namespace TimeWarp.Architecture.Testing.ValidatorOptionsGuardTests
+}

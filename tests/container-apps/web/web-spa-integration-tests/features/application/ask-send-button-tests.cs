@@ -1,5 +1,5 @@
 #region Purpose
-// Task 357: the Ask composer's send cell is the library send button with the arrow-up glyph while
+// The Ask composer's send cell is the library send button with the arrow-up glyph while
 // idle, and Stop (with the send button disabled) while an answer streams; Stop's cancel returns it.
 #endregion
 
@@ -66,9 +66,7 @@ internal partial class AskSendButton_Should_
     await using HtmlRenderer renderer = new(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
     HtmlRootComponent composer = await RenderAsync(renderer, conversation);
 
-    // MessageInput renders from the status callback, so the turn runs on the renderer's dispatcher as it does in the app.
     Task turn = Task.CompletedTask;
-    // An Action, not a Func<Task>: the dispatcher must start the turn, not await it.
     void Send() => turn = conversation.SendMessageAsync("Hello");
     await renderer.Dispatcher.InvokeAsync(Send);
     await client.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
@@ -151,7 +149,6 @@ internal partial class AskSendButton_Should_
   [GeneratedRegex("<[^>]+>")]
   private static partial Regex OpeningTag();
 
-  /// <summary>Holds every stream open until its request is cancelled.</summary>
   private sealed class HeldStreamChatClient : IChatClient
   {
     public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -182,7 +179,6 @@ internal partial class AskSendButton_Should_
     }
   }
 
-  /// <summary>In-proc SPA container; the composer needs only state and FluentUI.</summary>
   private sealed class SendSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
@@ -224,10 +220,8 @@ internal partial class AskSendButton_Should_
     }
   }
 
-  /// <summary>The composer renders without interop; any JS call is a test failure.</summary>
   private sealed class NoJsRuntime : IJSRuntime
   {
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);

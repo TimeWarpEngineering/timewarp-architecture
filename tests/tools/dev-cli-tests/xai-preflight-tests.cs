@@ -2,6 +2,10 @@
 // Pins the dev-run xAI key check: environment or `Key = Value` user-secrets lines, never the value.
 #endregion
 
+#region Design
+// SetupCommand_Should_AppearInTheContractsSource: The id in the command must be the one web-server actually uses.
+#endregion
+
 namespace XaiPreflight_;
 
 internal class HasKey_Given_
@@ -53,7 +57,6 @@ internal class WarningLead_Given_
     unreadable.ShouldContain("XAI:ApiKey");
     readable.ShouldNotContain("secret-value");
     unreadable.ShouldNotContain("secret-value");
-    // Task 290: --id, not a repo-relative --project path, so it works from any directory.
     XaiPreflight.SetupCommand.ShouldBe(
       "dotnet user-secrets set \"XAI:ApiKey\" \"<your-xai-key>\" --id " + XaiPreflight.UserSecretsId);
     XaiPreflight.SetupCommand.ShouldNotContain("--project");
@@ -83,7 +86,6 @@ internal class WarningLead_Given_
     contracts.ShouldContain($"UserSecretsId = \"{XaiPreflight.UserSecretsId}\"");
     contracts.ShouldContain("--id \" + UserSecretsId");
 
-    // The id in the command must be the one web-server actually uses.
     string project = File.ReadAllText(Path.Combine(directory, XaiPreflight.WebServerProject));
     project.ShouldContain($"<UserSecretsId>{XaiPreflight.UserSecretsId}</UserSecretsId>");
     return Task.CompletedTask;

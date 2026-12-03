@@ -2,7 +2,6 @@
 // Gates the kubernetes per-target command construction (port-forward, exec + script) and the LoadBalancer-vs-forward decision.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
 internal class Kubernetes_Given_

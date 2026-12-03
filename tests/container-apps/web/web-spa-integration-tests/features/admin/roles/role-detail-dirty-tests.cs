@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 543. The suite project is not a standalone Jaribu runfile. InteractiveHtmlRenderer
+// The suite project is not a standalone Jaribu runfile. InteractiveHtmlRenderer
 // loads the role. StaticHtmlRenderer never calls OnAfterRenderAsync, so the test does.
 // An edit, an undo back to the copied set, and a successful save each flip one key.
 // The other key stays as it was. A stored permission draft is rendered as checked after

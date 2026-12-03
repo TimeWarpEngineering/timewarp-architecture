@@ -1,6 +1,6 @@
 #region Purpose
 // FastEndpoint generator OpenAPI summary order: [Operation] Description, then request XML
-// summary, then outer-class XML summary, then empty (task 458-005). The description carries the
+// summary, then outer-class XML summary, then empty. The description carries the
 // XML summary and remarks that are not the summary.
 #endregion
 
@@ -13,7 +13,6 @@ internal class FastEndpointSourceGenerator_Summary_Tests
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_Summary_Tests>();
 
-  // The host must reference TimeWarp.Contracts too, or [Operation] reads as an error type.
   private static readonly MetadataReference OperationAttributeReference =
     MetadataReference.CreateFromFile(typeof(TimeWarp.Contracts.OperationAttribute).Assembly.Location);
 
@@ -59,7 +58,6 @@ internal class FastEndpointSourceGenerator_Summary_Tests
 
   public static Task Should_Prefer_Operation_Description_Over_Outer_Class_Summary()
   {
-    // The Roles contracts shape: outer-class summary plus [Operation(Description)], no request docs.
     string generated = Generate(Contract(OuterSummary, OperationWithDescription, requestDoc: ""));
 
     generated.ShouldContain("s.Summary = \"Operation description.\";");
@@ -111,7 +109,6 @@ internal class FastEndpointSourceGenerator_Summary_Tests
 
   public static Task Should_Read_Outer_Class_Summary_And_Remarks_From_Additional_Documentation()
   {
-    // csc path: the reference carries no documentation provider; the .xml AdditionalFile does.
     string source = Contract(
       "/// <summary>Outer summary.</summary>\n/// <remarks>Outer remarks.</remarks>",
       operation: "",

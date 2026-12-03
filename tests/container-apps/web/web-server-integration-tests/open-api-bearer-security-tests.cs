@@ -13,7 +13,7 @@
 // bearer, a dual operation lists the bearer then the session as alternatives, an operation
 // with no AuthSchemes uses the session (the DefaultScheme), and an anonymous one publishes
 // security: []. Scalar's page must name JWTBearerAuth so Authorize has a scheme to apply.
-// The bearer 401 and 403 bodies reference the one SharedProblemDetails component (task 458-004).
+// The bearer 401 and 403 bodies reference the one SharedProblemDetails component.
 #endregion
 
 namespace OpenApiBearerSecurity_;

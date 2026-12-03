@@ -1,5 +1,5 @@
 #region Purpose
-// Task 205-006: FluentSelect overlay must publish the live WASM identifier SetComboBoxValue.
+// FluentSelect overlay must publish the live WASM identifier SetComboBoxValue.
 #endregion
 
 #region Design

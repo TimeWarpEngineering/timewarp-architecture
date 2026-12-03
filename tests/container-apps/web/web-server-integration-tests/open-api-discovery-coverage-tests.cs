@@ -8,7 +8,7 @@
 // routes must stay absent. llms.txt and the discovery skill must name the same excluded paths
 // the document lists, because agents read both.
 // Liveness is listed from IngressPaths.WebServerAlivePath, the constant the health description
-// names (task 458-007), and HealthEndpointPaths.Alive, the path web-server itself serves. The
+// names, and HealthEndpointPaths.Alive, the path web-server itself serves. The
 // real-host route walk is open-api-served-route-coverage-tests.cs.
 #endregion
 

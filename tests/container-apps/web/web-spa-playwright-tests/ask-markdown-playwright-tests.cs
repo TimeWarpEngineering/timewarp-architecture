@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof that Ask renders an assistant reply as safe Markdown (task 380): bold, a list and
+// Browser proof that Ask renders an assistant reply as safe Markdown: bold, a list and
 // links are elements, raw HTML is text, the user's own message stays plain, and an in-app link
 // navigates through the routing State action without reloading the page.
 #endregion
@@ -36,7 +36,6 @@ internal class AskMarkdown_Given_Wasm
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
-      // The host locale can be en-us@posix, which .NET WASM rejects and never renders the shell.
       Locale = "en-US",
       ExtraHTTPHeaders = new Dictionary<string, string>
       {
@@ -52,7 +51,6 @@ internal class AskMarkdown_Given_Wasm
     ILocator button = page.Locator("[data-qa=AskAiButton]");
     await button.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
 
-    // The button is interactive after the shell's first WebAssembly render. Retry until Ask opens.
     ILocator input = page.Locator(".twe-agent-ask .sc-ai-input__textarea");
     bool opened = false;
     for (int attempt = 0; attempt < 15 && !opened; attempt++)

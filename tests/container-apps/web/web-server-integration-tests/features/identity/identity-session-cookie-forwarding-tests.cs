@@ -65,7 +65,6 @@ internal class Copies_
 
   public static async Task Public_Origin_From_HttpContext_Keeps_Port_And_Scheme_Without_Setting_Http_Host()
   {
-    // Run mode, web-server reached directly: Request.Scheme/Host are the browser's origin.
     CapturingHandler inner = new();
     DefaultHttpContext httpContext = new();
     httpContext.Request.Scheme = "https";
@@ -110,8 +109,6 @@ internal class Copies_
 
   public static async Task Public_Origin_From_Forwarded_Headers_When_Behind_Ingress_Keeps_Port_And_Proto()
   {
-    // Behind YARP the circuit request's Host is the destination (web-server) and its scheme is the
-    // plain-http hop; the public origin arrives in the ingress-set X-Forwarded-Host/Proto (task 070-008).
     CapturingHandler inner = new();
     DefaultHttpContext httpContext = new();
     httpContext.Request.Scheme = "http";
@@ -135,7 +132,6 @@ internal class Copies_
 
   public static async Task Self_Call_Headers_Give_Rp_Id_Without_Port_And_Mail_Origin_With_Port()
   {
-    // The self-call hop's two readers: RP-ID selection strips the port, the mail origin keeps it.
     CapturingHandler inner = new();
     DefaultHttpContext circuit = new();
     circuit.Request.Host = new HostString("web-server", 8080);

@@ -1,3 +1,8 @@
+#region Design
+// Should_Be_Stable_Across_Dual_Runs_Without_Phantom_Conflicts: Static RouteRegistry self-conflicted on IDE incremental re-runs; Collect batch must not.
+// Should_Ignore_Foreign_ApiRouteAttribute_Same_Simple_Name: FQN match only: Other.Lib.ApiRouteAttribute shares the simple name but must not satisfy HostedRouteDiscovery.IsApiRouteAttribute. Fully qualify the attribute application — the harness has global using TimeWarp.Foundation.Features.
+#endregion
+
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using System.Linq;
@@ -7,8 +12,6 @@ internal class FastEndpointSourceGenerator_RouteConflicts_Tests
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_RouteConflicts_Tests>();
 
-  // Two [ApiEndpoint] contracts that map to the SAME route+verb — must raise TWE003 on ALL
-  // parties and generate NONE of them (F-003).
   private const string ConflictingContracts = """
     using TimeWarp.Architecture;
     using TimeWarp.Architecture.Attributes;
@@ -58,7 +61,6 @@ internal class FastEndpointSourceGenerator_RouteConflicts_Tests
 
   public static Task Should_Be_Stable_Across_Dual_Runs_Without_Phantom_Conflicts()
   {
-    // F-003: static RouteRegistry self-conflicted on IDE incremental re-runs; Collect batch must not.
     MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture;
       using TimeWarp.Architecture.Attributes;
@@ -101,7 +103,6 @@ internal class FastEndpointSourceGenerator_RouteConflicts_Tests
     first.Results.SelectMany(r => r.Diagnostics).ShouldNotContain(d => d.Id == "TWE003");
     first.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(1);
 
-    // Second run on the same driver (incremental path) — still one source, no phantom TWE003.
     driver = driver.RunGenerators(compilation);
     GeneratorDriverRunResult second = driver.GetRunResult();
     second.Results.SelectMany(r => r.Diagnostics).ShouldNotContain(d => d.Id == "TWE003");
@@ -157,18 +158,15 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
 
     string generatedCode = generated[0].SourceText.ToString();
 
-    // Summary/remarks flow through from the contract's XML docs (cross-assembly).
     generatedCode.ShouldContain("Gets weather forecasts for specified days");
     generatedCode.ShouldContain("Retrieves detailed weather forecasts including temperature and conditions");
 
-    // Default leaf feature tag plus additive [OpenApiTags] values (filter + OpenAPI WithTags).
     generatedCode.ShouldContain("Tags(");
     generatedCode.ShouldContain("WithTags(");
     generatedCode.ShouldContain("\"WeatherForecast\"");
     generatedCode.ShouldContain("\"Weather\"");
     generatedCode.ShouldContain("\"Forecasting\"");
 
-    // Weather-only ExampleRequest was removed — summary/description only.
     generatedCode.ShouldNotContain("ExampleRequest");
     generatedCode.ShouldContain("s.Summary =");
     generatedCode.ShouldContain("s.Description =");
@@ -268,7 +266,6 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
   public static Task Should_Report_TWE007_For_Unknown_HttpVerb()
   {
-    // Harness HttpVerb includes Trace (not in the allow-list) to exercise fail-closed conversion.
     MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture;
       using TimeWarp.Architecture.Attributes;
@@ -289,7 +286,6 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
     ImmutableArray<Diagnostic> diagnostics = runResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
     diagnostics.ShouldContain(d => d.Id == "TWE007" && d.Severity == DiagnosticSeverity.Error);
     runResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
-    // Must not silently fall open to Get(...).
     string allSources = string.Join("\n", runResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
     allSources.ShouldNotContain("""Get("api/items/trace")""");
 
@@ -322,9 +318,6 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
     return Task.CompletedTask;
   }
 
-  // FQN match only: Other.Lib.ApiRouteAttribute shares the simple name but must not satisfy
-  // HostedRouteDiscovery.IsApiRouteAttribute (task 053-004). Fully qualify the attribute
-  // application — the harness has global using TimeWarp.Foundation.Features.
   public static Task Should_Ignore_Foreign_ApiRouteAttribute_Same_Simple_Name()
   {
     MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
@@ -461,7 +454,6 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
     GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
 
     runResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
-    // Generator skips silently; TWA0020 is the convention-analyzer surface.
     runResult.Results.SelectMany(r => r.Diagnostics)
       .ShouldNotContain(d => d.Id == "TWE002" || d.Id == "TWE003" || d.Id == "TWE007");
 

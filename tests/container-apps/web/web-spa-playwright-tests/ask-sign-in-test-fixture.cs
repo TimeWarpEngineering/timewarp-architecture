@@ -3,6 +3,12 @@
 // body parsers, and the Tag, @ picker and feedback assertions the scenarios reuse.
 #endregion
 
+#region Design
+// StartAsync: A platform authenticator that always verifies the user, so the passkey ceremony completes headless.
+// OpenAskAsync: With an empty query row 0 (a Page row) is already active, so wait on the filtered state: the active row must be a Command whose name contains "ask" before the screenshot and Enter.
+// AssertTagPicksTheFeedbackRowAsync: Privacy: marked elements the person cannot see are never candidates (private, aria-hidden).
+#endregion
+
 namespace AskSignInPlaywright_;
 
 using System.Text.Json;
@@ -39,19 +45,16 @@ internal static class AskSignInTestFixture
 
     public List<int> ConfigurationStatuses => [.. Configuration];
 
-    /// <summary>The JSON body of every completion request the browser sent, in order.</summary>
     public List<string> Completions => [.. CompletionBodies];
 
     public string Statuses => string.Join(", ", Configuration);
 
-    /// <summary>Opens a browser context whose screenshots go to <typeparamref name="TTest"/>'s folder.</summary>
     public static async Task<Session> StartAsync<TTest>()
     {
       IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
       IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
       {
         IgnoreHTTPSErrors = true,
-        // The host locale can be en-us@posix, which .NET WASM rejects and never renders the shell.
         Locale = "en-US",
       });
       IPage page = await context.NewPageAsync();
@@ -75,7 +78,6 @@ internal static class AskSignInTestFixture
         }
       };
 
-      // A platform authenticator that always verifies the user, so the passkey ceremony completes headless.
       ICDPSession cdp = await context.NewCDPSessionAsync(page);
       await cdp.SendAsync("WebAuthn.enable");
       await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
@@ -103,16 +105,10 @@ internal static class AskSignInTestFixture
       await Page.Locator(".twe-appbar").WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
     }
 
-    /// <summary>
-    /// Opens Ask. Signed in, through Ctrl-K (task 301): type "ask" and Enter on the derived
-    /// AgentSurface.OpenAskPanel row; the palette must close and the docked panel open. Signed out the
-    /// palette lists no commands (signed-in-only rule), so the app-bar Ask button opens it.
-    /// </summary>
     public async Task<string> OpenAskAsync(bool signedIn)
     {
       if (signedIn)
       {
-        // The palette listener attaches on the shell's first interactive render. Retry Ctrl-K.
         ILocator input = Page.Locator("[data-qa=CommandPaletteInput]");
         bool opened = false;
         for (int attempt = 0; attempt < 20 && !opened; attempt++)
@@ -131,8 +127,6 @@ internal static class AskSignInTestFixture
 
         opened.ShouldBeTrue("Ctrl-K did not open the palette");
         await input.FillAsync("ask");
-        // With an empty query row 0 (a Page row) is already active, so wait on the filtered state: the
-        // active row must be a Command whose name contains "ask" before the screenshot and Enter.
         ILocator active = Page.Locator(".twe-palette__row--active");
         await Assertions.Expect(active.Locator(".twe-palette__kind"))
           .ToHaveTextAsync("Command", new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 });
@@ -195,11 +189,6 @@ internal static class AskSignInTestFixture
       await Page.Locator(".twe-appbar").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     }
 
-    /// <summary>
-    /// Waits until a configuration probe answers after <paramref name="priorCount"/> recorded probes,
-    /// so Ask is not opened while the store still holds the signed-out answer. Returns without
-    /// throwing on timeout: the old code never re-probes, and the caller's assertions report that.
-    /// </summary>
     public async Task WaitForConfigurationProbeAsync(int priorCount)
     {
       DateTime deadline = DateTime.UtcNow.AddSeconds(30);
@@ -208,7 +197,6 @@ internal static class AskSignInTestFixture
         await Page.WaitForTimeoutAsync(100);
       }
 
-      // The response event fires before the handler stores the result; let the dispatch finish.
       await Page.WaitForTimeoutAsync(250);
     }
 
@@ -220,7 +208,6 @@ internal static class AskSignInTestFixture
       log.ShouldNotContain("Unhandled exception rendering component");
     }
 
-    // The browser is session-owned (PlaywrightBrowserSession); only this test's context is closed.
     public ValueTask DisposeAsync() => Context.DisposeAsync();
   }
 #if postgres
@@ -228,7 +215,6 @@ internal static class AskSignInTestFixture
   internal const string TaggedFeedbackTitle = "Dark theme broken";
 #endif
 
-  /// <summary>The text of the last user turn in a completion request body.</summary>
   internal static string LastUserText(string body)
   {
     using JsonDocument document = JsonDocument.Parse(body);
@@ -253,7 +239,6 @@ internal static class AskSignInTestFixture
       : "";
   }
 
-  /// <summary>Tab cycles the candidates; returns every hint it showed.</summary>
   internal static async Task<List<string>> CycleHintsAsync(IPage page, int steps)
   {
     List<string> hints = [];
@@ -267,14 +252,11 @@ internal static class AskSignInTestFixture
   }
 #if postgres
 
-  /// <summary>Files one item, then reloads /Feedback: "Your filings" loads when the page opens.</summary>
   internal static async Task FileFeedbackAsync(IPage page, string feedbackUrl)
   {
     await page.Locator("[data-qa=FeedbackTitle]").Locator("input").FillAsync(TaggedFeedbackTitle);
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").FillAsync("Text is unreadable in dark mode.");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").PressAsync("Tab");
-    // Submit is disabled while any action runs (blurring Details dispatches one). Click once,
-    // after it has stayed enabled for 500ms, as FeedbackAttachment_Given_Wasm does.
     await page.WaitForFunctionAsync(
       """
       () => {
@@ -302,7 +284,6 @@ internal static class AskSignInTestFixture
     });
   }
 
-  /// <summary>Tag → Esc cancels; Tag → hover → click the filing row adds its chip. Returns the row's token.</summary>
   internal static async Task<string> AssertTagPicksTheFeedbackRowAsync<TTest>(IPage page)
   {
     ILocator tag = page.Locator("[data-qa=AskTag]");
@@ -310,13 +291,10 @@ internal static class AskSignInTestFixture
     ILocator outline = page.Locator("[data-qa=AskTagOutline]");
     ILocator chip = page.Locator("[data-qa=AskTagChip]");
 
-    // Keyboard start: Enter on the focused Tag button; pick mode takes focus out of the panel, so
-    // Tab drives the pick without a blur.
     await tag.FocusAsync();
     await page.Keyboard.PressAsync("Enter");
     await picking.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await outline.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    // Privacy: marked elements the person cannot see are never candidates (private, aria-hidden).
     await page.EvaluateAsync(
       """
       () => {
@@ -342,7 +320,6 @@ internal static class AskSignInTestFixture
     (await page.Locator("[data-qa=AskTagHint]").InnerTextAsync()).ShouldNotContain("PROBE");
     await page.EvaluateAsync("() => document.querySelectorAll('[data-ask-tag=Probe]').forEach(element => element.remove())");
 
-    // Keyboard path: Tab to the filing row and Enter chooses it; Remove drops the chip again.
     string hint = "";
     for (int step = 0; step < 40 && !hint.StartsWith(AskTagMark.FeedbackRowKind, StringComparison.Ordinal); step++)
     {
@@ -357,7 +334,6 @@ internal static class AskSignInTestFixture
     await page.Locator("[data-qa=AskTagRemove]").ClickAsync();
     await chip.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 30_000 });
 
-    // Esc cancels with no chip, and focus inside the panel keeps Tab (Cancel is keyboard reachable).
     await tag.ClickAsync();
     await picking.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await page.Locator("[data-qa=AskTagCancel]").FocusAsync();
@@ -367,8 +343,6 @@ internal static class AskSignInTestFixture
     (await chip.CountAsync()).ShouldBe(0);
 
     await tag.ClickAsync();
-    // The status line renders only once ask-tag.ts has armed the pick (task 351), so it is the
-    // readiness signal: the next key or click is caught.
     await picking.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await page.Keyboard.PressAsync("Escape");
     await picking.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
@@ -413,7 +387,6 @@ internal static class AskSignInTestFixture
       .ShouldBe("AskReferenceInput");
     await picker.ScreenshotAsync(new LocatorScreenshotOptions { Path = ScreenshotPath<TTest>("ask-reference-types.png") });
 
-    // Enter chooses the highlighted (first) type; Backspace on the empty term goes back.
     string? prefix = await types.First.GetAttributeAsync("data-prefix");
     prefix.ShouldNotBeNull();
     await page.Keyboard.PressAsync("Enter");
@@ -431,7 +404,6 @@ internal static class AskSignInTestFixture
     await page.Keyboard.PressAsync("Enter");
     await picker.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
 
-    // The token replaced the typed @, one space follows it, and focus is back in the textarea.
     string draft = await textarea.InputValueAsync();
     draft.ShouldBe(token + " ");
     (await page.EvaluateAsync<bool>(

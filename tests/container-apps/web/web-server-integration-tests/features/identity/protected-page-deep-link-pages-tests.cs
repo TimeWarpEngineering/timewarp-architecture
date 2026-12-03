@@ -1,6 +1,6 @@
 #region Purpose
 // Proves signed-out HTML deep links to protected pages 302 to /Login?returnUrl=… while /api stays 401
-// and authenticated forbid stays 403, plus the authenticated admin pages (task 154, 183).
+// and authenticated forbid stays 403, plus the authenticated admin pages.
 #endregion
 
 #region Design
@@ -11,13 +11,13 @@
 // Administrator so Member proves forbid ≠ Login). Cases mirror the dual-mode matrix in
 // IdentitySessionCookieChallenge Design: HTML Accept + Accept-less fallback redirect; api/admin/roles
 // anonymous 401; Member session cookie authenticated; Member /Admin/Roles 403.
-// Task 183 resolved the old residual (authenticated HTML SSR stack overflow): hosted prerender
+// Resolved the old residual (authenticated HTML SSR stack overflow): hosted prerender
 // now prefers HttpContext.User (HostedIdentitySessionAuthenticationStateProvider) and
 // RedirectToLogin no longer navigates during static SSR. The Ok_Page_* cases below are the
 // regression tripwire — pre-183 they killed the process (exit 134) instead of returning 200.
 // They also assert the body is the real page, not RedirectToLogin's static sign-in fallback,
 // so a silently-anonymous prerender state fails the test rather than passing on status alone.
-// Settings and Passkeys prerender facts (tasks 229, 246, 282, 253) are in
+// Settings and Passkeys prerender facts are in
 // protected-page-deep-link-settings-tests.
 #endregion
 
@@ -82,8 +82,6 @@ internal class Pages_Returns_
 
   public static async Task Ok_Authenticated_Session_Given_Passkey_Member_Cookie()
   {
-    // Positive signed-in proof without Blazor page SSR (see Design residual on /Settings HTML).
-    // Combined with Forbidden_Not_Login… this proves: cookie works, page forbid stays 403/no Login.
     (_, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
 
@@ -118,8 +116,6 @@ internal class Pages_Returns_
 
   public static async Task Ok_Page_Given_Passkey_Member_Settings_Html()
   {
-    // Task 183 regression tripwire: pre-fix this stack-overflowed the process (exit 134) —
-    // hosted prerender saw an anonymous principal and RedirectToLogin navigated during static SSR.
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
     await SetRolesAsync(Web, principalId, [RoleIds.Member]);
@@ -131,7 +127,6 @@ internal class Pages_Returns_
     html.ShouldContain("Passkeys");
     html.ShouldContain("data-qa=\"CreatePasskey\"");
     html.ShouldContain("data-qa=\"AddExistingPasskey\"");
-    // Task 253: the signed-in account line carries the same fingerprint as the passkey user name.
     html.ShouldContain("data-qa=\"SignedInAccount\"");
     html.ShouldContain(PrincipalFingerprint.Compute(principalId));
     html.ShouldNotContain("Sign in to continue",
@@ -181,7 +176,6 @@ internal class Pages_Returns_
 
   public static async Task Ok_Page_Given_Passkey_Administrator_Admin_Roles_Html()
   {
-    // The original task 183 crash page: signed-in admin GET /Admin/Roles killed web-server.
     (PrincipalId principalId, string sessionCookie) =
       await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
     await SetRolesAsync(Web, principalId, [RoleIds.Member, RoleIds.Administrator]);

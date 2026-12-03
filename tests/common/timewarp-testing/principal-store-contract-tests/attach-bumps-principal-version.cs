@@ -1,5 +1,5 @@
 #region Purpose
-// Shared IPrincipalStore contract case group AttachBumpsPrincipalVersion (task 104-032 dual-fixture); inherited by the
+// Shared IPrincipalStore contract case group AttachBumpsPrincipalVersion; inherited by the
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
@@ -11,7 +11,6 @@ public abstract class AttachBumpsPrincipalVersion
 {
   protected abstract IPrincipalStoreFactory Factory { get; }
 
-  /// <summary>Soft-skip hook for hosts without Postgres (CI must throw inside instead).</summary>
   protected virtual bool ShouldSkip() => false;
 
   public async Task Pre_attach_snapshot_update_conflicts_after_first_credential()

@@ -2,7 +2,6 @@
 // Gates the firewall-rule cleanup on failure.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
 internal class FirewallCleanup_Given_

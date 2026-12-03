@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 475, the second shape after Roles and Profile. It is a reduced copy of the template's
+// The second shape after Roles and Profile. It is a reduced copy of the template's
 // feedback slice. It keeps every rule that slice needs and drops the members that add nothing.
 // The domain enums use other numeric values than the wire enums, which proves values are not
 // compared, only names. FeedbackActivityEntry.AuthorPrincipalId is Guid? against the root's Guid,

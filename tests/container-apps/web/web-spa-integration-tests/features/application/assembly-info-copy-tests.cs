@@ -1,5 +1,5 @@
 #region Purpose
-// Task 450: the version dialog's Copy button writes every displayed AssemblyInfo row and both
+// The version dialog's Copy button writes every displayed AssemblyInfo row and both
 // URLs to the clipboard, renders only once AssemblyInfo is loaded, and warns on a denial.
 #endregion
 
@@ -202,8 +202,6 @@ internal class AssemblyInfoCopy_Should_
 
   private static int Occurrences(string text, string token) => text.Split(token).Length - 1;
 
-  // Hosts AssemblyInfoModal in a ModalController the way the shell does; OpenAsync changes
-  // ActiveModalId after the first render so ModalController invokes OnActivate.
   private sealed class ModalHost : ComponentBase
   {
     private string? ActiveModalId;
