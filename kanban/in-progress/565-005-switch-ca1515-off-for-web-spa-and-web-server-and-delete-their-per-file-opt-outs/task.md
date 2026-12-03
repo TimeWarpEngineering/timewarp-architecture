@@ -53,8 +53,21 @@ CA1515 is off for web-spa and web-server, because other assemblies reference tho
 - Smoke: `./bin/dev template-smoke`. Expect: the default variant passes. Result: `Template smoke SUCCEEDED`, exit 0, 494s.
 - Smoke: `ganda repo audit`. Expect: exit 0. Result: 43 passed, 0 failed, 1 warning (`vscode-window-icon`, the existing advisory). `analyzer-suppressions` passed: 796 suppressions, none above the baseline.
 
+### Review disposition
+
+- Rounds: 1. Effort 2, roster: general (review oracle).
+- Final counts: bug 0, suggestion 0, nit 0 (0 open, 0 fixed, 0 wontfix).
+- Disposition: `clean`. No findings. No wontfix and no escalation.
+- Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-03)
 - Implementation: project opt-outs, 92 editorconfig sections removed, baseline updated, grpc-server CA1515 probe reverted (2026-12-03)
 - Implement oracle: implemented by implementer-cursor (cursor, vendor xai, model grok-4.7-high), session not reported, max-turns uncapped (no --max-turns flag; bound 500), Done — 2026-12-03T11:30:44Z
+- Review oracle: round 1, general reviewer (claude, model claude-opus-5-5), effort 2, turn cap 120, session not reported; disposition clean, 0 findings — 2026-12-03
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 35effa31-a426-4841-8c63-f3ecc9295bb8, max-turns 120, artifacts general.md, merged.md, disposition.md — 2026-12-03T11:32:07Z
+
+## Review
+
+- Round 1: Done
