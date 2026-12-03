@@ -84,6 +84,12 @@ Gates (implement-fix-3):
 
 The prior fix pass still stands for the visibility edits: generator class 3 succeeded, web-spa integration tests 728 succeeded, template smoke SUCCEEDED. This diff does not touch those files.
 
+### Review disposition
+
+- Disposition: **clean**. 3 rounds, roster general. Effort was 3 for rounds 1 and 2 and 1 for round 3.
+- Final counts: bug 0 open / 1 fixed; suggestion 0 open / 1 fixed; nit 0 open / 2 fixed. Nothing is wontfix and nothing was escalated.
+- Artifacts: `review/review-framework.md`, `review/round-3/merged.md` (the final ledger), `review/disposition.md`.
+
 ## Learnings
 
 - Review round 1 (2026-12-03): the implementer restatement matches the task, so there was no misread. The problem was in how the work was done. Removing `InternalsVisibleTo` to find which types the test assemblies name is a fine way to find them. The types it finds that are already internal must stay internal once the friends are back. The task's rule *keeps* a public type public and never makes an internal type public (M1).
@@ -94,7 +100,8 @@ The prior fix pass still stands for the visibility edits: generator class 3 succ
 - Round 1: M1, M2, and M3 addressed on this fix pass. Round 2 reviews that diff.
 - Round 2 (2026-12-03, general, effort 3): M1, M2, and M3 are fixed. New finding M4 (nit): the `IWebServerApiService` opt-out named a friend test as its consumer. Counts: bug 0 open / 1 fixed; suggestion 0 open / 1 fixed; nit 1 open / 1 fixed. See `review/round-2/merged.md`.
 - Round 2 M4 is addressed on this fix pass. The section names web-server's `HostedIdentitySessionAuthenticationStateProvider` constructor. Round 3 reviews that diff.
-
+- Round 3 (2026-12-03, general, effort 1): M4 is fixed. The comment names the web-server constructor, and web-server is not a web-spa friend. No new findings. Disposition: clean. See `review/round-3/merged.md` and `review/disposition.md`.
+- Round 3: Done
 ## Notes
 
 Measured with the project opt-out lifted: 539 CA1515 reports, 36 on `*.razor.cs` and 503 on other `.cs` files. `.razor` files with no code-behind report none. The generated Razor class is not analyzed, so there is nothing further to opt out for those files.
@@ -139,3 +146,4 @@ The project `NoWarn` for CA1515 is removed. What remains public is opted out per
 - Fix pass (implement-fix-2): reverted the internal-to-public widenings, named the consumer on each remaining CA1515 section, and collapsed the blank runs. 2026-12-03
 - Review oracle round 2: Claude Opus 5.5 (claude-opus-5-5), headless review node, effort 3, roster general, turn cap 200. Result: M1, M2, and M3 fixed; 1 open finding (M4 nit). Fix pass requested. Artifacts in `review/round-2/` (general.md, merged.md). No gates run. 2026-12-03
 - Fix pass (implement-fix-3): the `IWebServerApiService` CA1515 comment names web-server's `HostedIdentitySessionAuthenticationStateProvider` constructor. 2026-12-03
+- Review oracle round 3: Claude Opus 5.5 (claude-opus-5-5), headless review node, effort 1, roster general, turn cap 80. Result: M4 fixed, no new findings. Disposition clean. Artifacts in `review/round-3/` (general.md, merged.md) and `review/disposition.md`. No gates run. 2026-12-03
