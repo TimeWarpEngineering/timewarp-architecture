@@ -2,11 +2,17 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 5596
-- Effort: 3
+- Lines changed: 356
+- Effort: 2
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 120 (--max-turns; cursor uncapped)
+
+## Round 5 scope
+
+Fix commit `bc2eaa91c` (M8 fix pass) against `a3c9e4920`. Effort 2. Roster: general, in a single
+pass. The ground rules below still apply. Outcome: M8 fixed, no new findings, 0 open;
+disposition `clean`.
 
 ## Round 4 scope
 

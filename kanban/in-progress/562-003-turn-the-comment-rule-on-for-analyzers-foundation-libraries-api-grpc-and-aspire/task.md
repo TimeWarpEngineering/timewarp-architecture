@@ -87,6 +87,9 @@ Review round 4 restores the other published sentences the strip removed. Nine Ti
   `review/round-4/`, `review/disposition.md` (reopened).
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 71b1b273-b4bb-4c0e-accd-fdf3b1361abf, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-03T17:27:57Z
 - Implement-fix (round 4 M8): restored the OpenAPI descriptions onto Description attributes (2026-12-04).
+- Review oracle round 5: Claude Opus 5.5 (ganda task-work print mode), effort 2, roster general
+  (single pass), turn cap 120, 2026-12-04. Outcome: M8 fixed, 0 open, disposition clean. Files:
+  `review/round-5/`, `review/disposition.md`.
 
 ## Results
 
@@ -177,9 +180,18 @@ the published web OpenAPI document. They came from removed `///` and have no `[D
 now. Counts: bug 1 open / 3 fixed, suggestion 3 fixed, nit 1 fixed, 0 wontfix. Disposition
 reopened (pending). Ledger: `review/round-4/merged.md`.
 
+Round 5 (effort 2, general; fix commit `bc2eaa91c`): M8 is fixed. Each restored Description
+attribute matches the task-458 OpenAPI snapshot text, `OpenApiDescription` fills blank schemas
+from the attribute, and the web OpenAPI test pins all nine identity components, the four
+RegisteredWith properties, and totalCount / items on three list responses. No new findings.
+Final counts: bug 4 fixed, suggestion 3 fixed, nit 1 fixed, 0 open, 0 wontfix.
+**Disposition: clean** (5 rounds). Files: `review/review-framework.md`,
+`review/round-5/merged.md`, `review/disposition.md`.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6
 - Round 2: Blocked — open M1, M5, M7
 - Round 3: Done
 - Round 4: Blocked — open M8
+- Round 5: Done

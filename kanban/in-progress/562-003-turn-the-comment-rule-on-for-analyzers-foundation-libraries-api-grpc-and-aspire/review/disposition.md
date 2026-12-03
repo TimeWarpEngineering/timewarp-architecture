@@ -1,17 +1,19 @@
 # Disposition — task 562-003
 
 **Date:** 2026-12-04
-**Outcome:** pending (reopened in round 4)
-**Rounds:** 4
-**Final open count:** 1 (M8)
+**Outcome:** clean
+**Rounds:** 5
+**Final open count:** 0
 
 ## Summary
 
-The round-3 disposition was `clean` (M1–M7 fixed). A CI fix then landed on this task
-(`1c02219c5`, `477f34d37`), and round 4 reviewed it. The fix is correct for PrincipalId and
-CredentialId, but other library and foundation types lost their published OpenAPI descriptions
-the same way (M8, bug, open). This file is rewritten when M8 closes. Ledger:
-`review/round-4/merged.md`.
+Rounds 1–3 fixed M1–M7 and closed `clean`. A CI fix then landed (`1c02219c5`, `477f34d37`), and
+round 4 found that other library and foundation types had lost their published OpenAPI
+descriptions the same way (M8, bug). Fix commit `bc2eaa91c` moved that text onto
+`[System.ComponentModel.Description]`, added `OpenApiDescription` to fill blank schemas from the
+attribute, and pinned every restored description in the web OpenAPI test. Round 5 verified M8
+fixed and raised no new findings. Final counts: bug 4 fixed, suggestion 3 fixed, nit 1 fixed,
+0 open, 0 wontfix. Ledger: `review/round-5/merged.md`.
 
 ## Exception log (if accepted-exceptions)
 
