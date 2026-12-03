@@ -23,15 +23,37 @@ The rule stays on where its assumption holds: the test projects (no exceptions) 
 - Remove or correct Design-region text in web-spa and web-server source files that says a file is opted out of CA1515.
 - Update `.timewarp/suppression-baseline.json` the way the repo's tooling expects when suppressions move.
 
+## Goal (implementer restatement)
+
+CA1515 assumes nothing else references an application. That is false for these two. web-server, web-spa-integration-tests, and web-spa-playwright-tests reference web-spa. timewarp-testing, web-server-integration-tests, web-spa-integration-tests, and web-spa-playwright-tests reference web-server. A separate editorconfig exception for every public type those callers share is the wrong shape.
+
+Each project gets one CA1515 opt-out, and the reason on that line names those referencing assemblies. The 92 `.editorconfig` CA1515 sections whose globs match only files under `source/container-apps/web/` come out. Every one of those globs was expanded against the tree: no match sits outside that tree, and none is a `*-tests.cs` file or a file compiled into api-server, grpc-server, yarp, the dev CLI, or a test project, so no leftover single-file section is required. Four CA1515 sections stay: api-server `program.cs`, yarp `program.cs`, yarp `trusted-proxy-forwarded-headers.cs`, and `in-proc-test-ports.cs`. The `[source/container-apps/**/*-tests.cs]` section is CA1852 and stays.
+
+Types that tasks 565-002 and 565-003 made internal stay internal. No web-spa or web-server source file says it is opted out of CA1515, so no Design region needs a correction. `.timewarp/suppression-baseline.json` records the two new project opt-outs and the editorconfig CA1515 count moving from 96 to 4, which is how the ratchet matches a suppression that moved.
+
+Acceptance: both projects carry that one-line opt-out; `.editorconfig` has no CA1515 section for a web-spa or web-server file; making one type public in a project where the rule stays on fails the build, and that edit is reverted; the committed diff changes no type visibility; the baseline matches the tree; `./bin/dev build` finishes with 0 warnings and `./bin/dev template-smoke` passes.
+
 ## Checklist
 
-- [ ] `web-spa.csproj` and `web-server.csproj` each carry one CA1515 opt-out with the reason
-- [ ] `.editorconfig` has no CA1515 section for a web-spa or web-server file
-- [ ] CA1515 still reports in api-server, grpc-server, yarp, the dev CLI and the test projects (prove it on one: make a type public, see the build fail, revert)
-- [ ] No type changed visibility
-- [ ] `.timewarp/suppression-baseline.json` matches
-- [ ] `dev build` 0 warnings; `dev template-smoke` passes
+- [x] `web-spa.csproj` and `web-server.csproj` each carry one CA1515 opt-out with the reason
+- [x] `.editorconfig` has no CA1515 section for a web-spa or web-server file
+- [x] CA1515 still reports in api-server, grpc-server, yarp, the dev CLI and the test projects (prove it on one: make a type public, see the build fail, revert)
+- [x] No type changed visibility
+- [x] `.timewarp/suppression-baseline.json` matches
+- [x] `dev build` 0 warnings; `dev template-smoke` passes
+
+## Results
+
+CA1515 is off for web-spa and web-server, because other assemblies reference those applications. web-server, web-spa-integration-tests, and web-spa-playwright-tests reference web-spa. timewarp-testing, web-server-integration-tests, web-spa-integration-tests, and web-spa-playwright-tests reference web-server. The 92 per-file `.editorconfig` sections for files those two projects compile are gone. Four CA1515 sections remain: api-server `program.cs`, yarp `program.cs`, yarp `trusted-proxy-forwarded-headers.cs`, and `in-proc-test-ports.cs`. The co-located `[source/container-apps/**/*-tests.cs]` section stays on CA1852. No type changed visibility. `.timewarp/suppression-baseline.json` records the move: `.editorconfig` CA1515 is 4, and each project file records one CA1515 opt-out.
+
+### How to validate
+
+- Smoke: `./bin/dev build`. Expect: exit 0, 0 warnings. Result: succeeded in 107.6s.
+- Smoke: `dotnet build source/container-apps/grpc/projects/grpc-server/grpc-server.csproj` with `Program` public, then revert. Expect: the build fails on CA1515. Result: `program.cs(16,29): error CA1515`, Build FAILED. The file was reverted and matches HEAD. No Jaribu runfile was added or edited, and no test names CA1515, so none was run. CI runs the suite.
+- Smoke: `./bin/dev template-smoke`. Expect: the default variant passes. Result: `Template smoke SUCCEEDED`, exit 0, 494s.
+- Smoke: `ganda repo audit`. Expect: exit 0. Result: 43 passed, 0 failed, 1 warning (`vscode-window-icon`, the existing advisory). `analyzer-suppressions` passed: 796 suppressions, none above the baseline.
 
 ## Session
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-03)
+- Implementation: project opt-outs, 92 editorconfig sections removed, baseline updated, grpc-server CA1515 probe reverted (2026-12-03)
