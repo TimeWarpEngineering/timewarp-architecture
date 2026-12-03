@@ -17,10 +17,12 @@
 // Clocks: this enum has no timestamps — Principal/Credential CreatedAt/RevokedAt
 // remain wall-clock with fuzzy tests; ceremony stores already use optional TimeProvider. Full
 // TimeProvider on domain entities is not required for the Wave 1 gate.
+// The OpenAPI schema description is the Description attribute.
 #endregion
 
 namespace TimeWarp.Identity;
 
+[System.ComponentModel.Description("Progressive authorization posture for a principal — identity is cheap; power is paid or earned.")]
 public enum TrustTier
 {
   None = 0,

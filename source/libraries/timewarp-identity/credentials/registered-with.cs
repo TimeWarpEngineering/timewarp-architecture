@@ -10,10 +10,12 @@
 // new ceremony is a new credential). Unknown is the fail-safe for agent keys / Entra accounts / a
 // request with no usable User-Agent. Family strings are trimmed and capped at MaxFamilyLength so a
 // hostile UA cannot inflate a column; empty normalizes to null.
+// The OpenAPI schema description and the property descriptions are the Description attributes.
 #endregion
 
 namespace TimeWarp.Identity;
 
+[System.ComponentModel.Description("Immutable registration context: attachment, browser family, OS family.")]
 public sealed record RegisteredWith
 {
   public const int MaxFamilyLength = 32;
@@ -32,12 +34,16 @@ public sealed record RegisteredWith
     Os = NormalizeFamily(os);
   }
 
+  [System.ComponentModel.Description("Platform / cross-platform / unknown.")]
   public AuthenticatorAttachment Attachment { get; }
 
+  [System.ComponentModel.Description("Browser family (\"Chrome\", \"Safari\") or null when not captured.")]
   public string? Browser { get; }
 
+  [System.ComponentModel.Description("OS family (\"Windows\", \"iOS\") or null when not captured.")]
   public string? Os { get; }
 
+  [System.ComponentModel.Description("True when nothing was captured.")]
   public bool IsUnknown => Attachment == AuthenticatorAttachment.Unknown && Browser is null && Os is null;
 
   private static string? NormalizeFamily(string? value)

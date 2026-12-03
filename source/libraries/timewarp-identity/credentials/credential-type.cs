@@ -8,10 +8,12 @@
 // (RFC 219 D2 A′). Join key is Handle = UTF-8 "{tid}:{oid}" (EntraAccountHandle); never email, UPN, or OIDC sub.
 // PublicMaterial for EntraAccount is issuer URI bytes (EntraIssuerMaterial), not a public key — hosts must never
 // feed EntraAccount rows into WebAuthnAuthentication.Verify or AgentKeyProof.Verify.
+// The OpenAPI schema description is the Description attribute.
 #endregion
 
 namespace TimeWarp.Identity;
 
+[System.ComponentModel.Description("Kind of authentication material bound to a principal (passkey, agent key, or Entra account).")]
 public enum CredentialType
 {
   None = 0,

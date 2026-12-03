@@ -9,9 +9,10 @@
 // property.
 //
 // The schema transformer sets type string, format uuid on a typed id, and type [null, string],
-// format uuid on Nullable<T> of one. FastEndpoints fills a schema description only from the
-// compiler XML summary. A Description attribute on the struct is the text the document publishes,
-// and this transformer copies it onto the schema. The component name stays as it is.
+// format uuid on Nullable<T> of one. The converter hides the schema, so a Description attribute
+// on the struct is copied here after type and format are set. OpenApiDescription copies a
+// Description the generator left blank on every other type and property. The component name
+// stays as it is.
 //
 // A typed id is recognized from what the generator stamps on it, not from a list: the
 // TypedIdAttribute it injects, matched by simple name because each assembly that runs the

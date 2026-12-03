@@ -2,11 +2,18 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 265
-- Effort: 2
+- Lines changed: 5596
+- Effort: 3
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 120 (--max-turns; cursor uncapped)
+- Turn cap: 200 (--max-turns; cursor uncapped)
+
+## Round 4 scope
+
+CI fix commits `1c02219c5` and `477f34d37` against `7f2bc871c` (typed-id OpenAPI descriptions),
+plus the OpenAPI text the round-1 strip removed from other foundation and library types.
+Effort 3. Roster: general, in a single pass. The ground rules below still apply. Outcome: M8
+(bug) open; fix pass requested.
 
 ## Round 3 scope
 

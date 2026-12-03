@@ -35,7 +35,11 @@
 // validator, and after the host callback checks that every problem+json response references it.
 // OpenApiTypedId publishes every [TypedId] struct as string uuid, the Guid string its converter
 // writes, and Nullable<T> of one as [null, string] uuid. A Description attribute on the struct
-// is copied onto that schema, because FastEndpoints fills descriptions only from XML summaries.
+// is copied onto that schema after the converter's shape is replaced. OpenApiDescription copies
+// a Description attribute the generator left blank: the type onto its component, a property onto
+// an inline schema, or onto x-ref-description when the property is a $ref. FastEndpoints copies
+// an XML summary only when that description is still empty. Microsoft.AspNetCore.OpenApi also
+// writes those attributes during schema generation; the transformer fills a schema it left blank.
 // OpenApiValidatorRequired publishes
 // required from each request's validators (unconditional NotEmpty/NotNull) on the body schema
 // and query parameters, and its document check, registered last, fails a request member that
@@ -158,6 +162,7 @@ public class CommonServerModule : IAspNetModule
         {
           OpenApiProblemDetails.Register(openApiOptions);
           OpenApiTypedId.Register(openApiOptions);
+          OpenApiDescription.Register(openApiOptions);
           OpenApiOperationNames.RegisterSchemaDescriptions(openApiOptions);
           OpenApiOneOf.Register(openApiOptions);
           OpenApiDeleteRequestBody.Register(openApiOptions);
