@@ -4,8 +4,8 @@
 
 #region Design
 // Runs the two modules in Program's order (FeedbackModule, then PostgresDbModule)
-// against in-memory configuration and resolves IFeedbackAttachmentBlobStore from a scope. Task
-// 522 removed the in-memory store: with neither connection string the port is
+// against in-memory configuration and resolves IFeedbackAttachmentBlobStore from a scope.
+// With neither connection string the port is
 // UnavailableFeedbackStorage, which keeps nothing. Nothing connects: PostgresDbContext and BlobContainerClient are only
 // constructed. Host-free — no HostGraph. Template-excluded when postgres is off, because
 // PostgresDbModule and EfFeedbackAttachmentBlobStore are.

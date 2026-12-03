@@ -1,3 +1,11 @@
+#region Purpose
+// EF durability for IPrincipalRoleStore over ephemeral Postgres.
+#endregion
+
+#region Design
+// EfPrincipalRoleStoreFactory.IsAvailable: an interactive host soft-skips when Docker and a
+// connection string are both missing; CI fails closed.
+#endregion
 
 namespace PrincipalRoleStore_.Ef;
 

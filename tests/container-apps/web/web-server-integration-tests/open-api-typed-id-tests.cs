@@ -12,6 +12,8 @@
 // RegisteredWith and its properties, and the GetRoles totalCount and items properties are pinned
 // to the Description attribute text. The host is the OpenAPI pipeline only: FastEndpoints
 // discovers the web-server endpoints. No mediator graph.
+// DocumentRootAsync: a transformer guard throws, and the developer exception page carries that
+// message on the response this helper reads.
 #endregion
 
 namespace OpenApiTypedId_;

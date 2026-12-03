@@ -2,6 +2,12 @@
 // site_map and navigate destinations, and the AddPasskey navigate-versus-run behavior.
 #endregion
 
+#region Design
+// AddPasskey_Off_Settings_Offers_Navigation_And_On_Settings_Runs: the closed-box Aspire SPA
+// registers no web-server BFF client, so activation fails. StateTransactionBehavior publishes
+// ExceptionNotification and the dispatcher returns completed. A navigate offer would not add that error bar.
+#endregion
+
 namespace CatalogAgent_;
 
 using System.Security.Claims;

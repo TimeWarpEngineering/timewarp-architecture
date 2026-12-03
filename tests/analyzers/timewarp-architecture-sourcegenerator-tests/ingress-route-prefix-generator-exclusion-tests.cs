@@ -6,6 +6,8 @@
 
 #region Design
 // IngressRoutePrefixGenerator_Exclusion_Tests: FQN match only: Other.Lib.ApiRouteAttribute shares the simple name but must not be discovered by HostedRouteDiscovery.IsApiRouteAttribute. Fully qualify — harness has global using TimeWarp.Foundation.Features.
+// Should_Exclude_ApiEndpoint_With_Nested_ClientOnlyContract: ClientOnlyContract on the nested
+// request still excludes the route. An outer-only check would include it.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;

@@ -4,9 +4,9 @@
 #endregion
 
 #region Design
-// Directive lines in the embedded sample sources are COMPOSED at runtime (the 087 lesson: the
-// dotnet-new engine processes real conditional directives in template content — including this
-// test file — and would strip or mangle them at generation). The fake template.json uses made-up
+// Directive lines in the embedded sample sources are composed at runtime. The template engine
+// processes real conditional directives in template content, including this test file, and would
+// strip or mangle them at generation. The fake template.json uses made-up
 // flag names so no real template symbol appears here either.
 #endregion
 

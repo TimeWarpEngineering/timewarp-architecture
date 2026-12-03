@@ -9,6 +9,8 @@
 // set to principals.read only → List 200, Set 403. Agent bearer remains 401 (cookie-scheme policy).
 // GetPrincipal and profile PII gating are in principals-authorization-get-principal-tests.
 // Forbidden_Given_Passkey_Member_Only_Session: First human passkey claims Administrator — force Member-only for this case.
+// Ok_SetRoles_Given_Administrator_Via_Role_Store: a second administrator is present so demoting the caller is allowed.
+// Conflict_SetRoles_When_Demoting_Last_Administrator: no second administrator, so stripping Administrator conflicts.
 #endregion
 
 namespace PrincipalsAuthorization_;

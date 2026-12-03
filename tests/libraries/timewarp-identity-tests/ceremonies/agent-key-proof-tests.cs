@@ -1,5 +1,9 @@
 #region Design
-// Cross_ceremony_replay_fails: Domain separation: a signature produced for Registration must not verify because the prefix differs.
+// Cross_ceremony_replay_fails: a signature produced for Registration must not verify for
+// TokenIssuance, even presented with the same challenge value, because the prefix differs.
+// P1363_signature_format_is_rejected: only DER is accepted. P1363 is the same signature in
+// another encoding, so it must fail against the correct key and challenge. A fresh key keeps
+// that format rejection separate from a wrong-key failure.
 #endregion
 
 namespace AgentKeyProof_;

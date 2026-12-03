@@ -1,3 +1,7 @@
+#region Purpose
+// Connection-free EF model coverage for the Role aggregate: identity.roles, the two owned
+// collections on the pre-existing grant tables, and field access.
+#endregion
 
 namespace Role_Model_Mapping_;
 

@@ -13,13 +13,15 @@
 // web base/base+1 then yarp base+1443).
 // No Aspire, no Api host — the generated prefixes are Web.Server-owned. YarpTestServerApplication
 // rewrites the config Web.Server cluster onto WebHttpUrl so the hop matches Development
-// (http; Host is the destination, the public host travels in X-Forwarded-Host — ).
+// (http; Host is the destination, the public host travels in X-Forwarded-Host).
 // UntrustedRemoteIpStartupFilter runs before UseTrustedProxyForwardedHeaders and, only when the
 // test sends X-TimeWarp-Test-Remote-Ip, replaces Connection.RemoteIpAddress so the same headers
 // can be shown ignored. The filter is not part of the product pipeline.
 // Suite-shaped under tests/ per hybrid topology policy.
 // TrustedForwardedHostThroughStandaloneYarp_Should_SelectThatHost: Loopback is a trusted proxy, so X-Forwarded-Host is applied before Set. not-allowed.example is not an approved RP ID.
 // UntrustedForeignHostWithForgedAllowedForwardedHost_Should_BeHostNotAllowed: The forged header names an allowed RP ID. An untrusted peer is ignored, so Set writes the foreign Host and selection fails closed.
+// RolesThroughStandaloneYarp_Should_ReachWebServerAndRequireAuth: a missing generated prefix would
+// 404, because Api.Server hosts no such route. 401 proves the carve-out reached Web.Server.
 #endregion
 
 namespace StandaloneYarpIngress_;

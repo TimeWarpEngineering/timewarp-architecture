@@ -10,6 +10,8 @@
 // destination. Names are compared as strings so the test needs no per-slice usings.
 // ContainsChildPath opens a category for a path under an item Url without making that item active.
 // Match_Prefix_Only_When_A_Template_Has_A_Parameter: Role detail is its own non-navigable page, so the Roles list item stays an exact match.
+// Include_Every_Navigation_Destination: a hand-written INavigationDestination without Navigable
+// set would claim to be a destination and still be missing from the registry.
 #endregion
 
 namespace PageRegistry_;

@@ -1,3 +1,7 @@
+#region Purpose
+// Role aggregate: fail-closed Create, UpdateDetails, full-replace children against the
+// domain catalogs, the product-role delete guard, and the nested Invariants save-time half.
+#endregion
 
 namespace Role_;
 

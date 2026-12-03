@@ -1,3 +1,12 @@
+#region Purpose
+// Exercises Enumeration: lookup, ambiguity, comparison, and JSON.
+#endregion
+
+#region Design
+// NameCodeCollision: one member's Name is another member's alternate code, so FromString would
+// be order-dependent.
+#endregion
+
 namespace TimeWarp.Architecture.Foundation.Domain.Tests;
 
 using System;

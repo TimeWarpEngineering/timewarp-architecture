@@ -26,6 +26,9 @@
 // caller's session cookie. Otherwise callers extract the returned
 // cookie/token and attach it to their OWN isolated HttpClient for the actual authenticated call under
 // test (same isolation posture as Roles_Authorization_Tests.cs's MintIdentitySessionCookie).
+// BuildPasskeyAttestationAsync: the same authenticator instance across two calls shares the
+// credential handle, which is how a duplicate-handle conflict is reached without replaying a
+// consumed challenge.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;

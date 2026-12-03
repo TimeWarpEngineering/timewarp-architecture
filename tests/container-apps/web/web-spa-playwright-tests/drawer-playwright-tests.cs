@@ -32,6 +32,7 @@
 // last button leaves that dialog for both display:block and display:flex. That is why the
 // drawer wraps Tab. The inner panel is the flex column and the sheet hit target. Leaving the
 // page uses Blazor.navigateTo so the open dialog is disposed in place.
+// BrowserOptions.Locale: the host locale can be en-us@posix, which .NET WASM rejects, so the shell never renders.
 #endregion
 
 namespace DesignSystemDrawerPlaywright_;

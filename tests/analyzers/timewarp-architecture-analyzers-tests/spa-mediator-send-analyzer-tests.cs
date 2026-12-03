@@ -14,6 +14,10 @@
 // Given_Generated_ActionSet_Dispatcher_Does_Not_Flag: TimeWarp.State's emitted dispatchers legitimately call Sender.Send and carry NO GeneratedCodeAttribute, so the path-based exemption is what saves them.
 // Given_Unrelated_Send_Does_Not_Flag: Name-only matching would catch HttpClient/SignalR/hub sends; the receiver must be a mediator. Publish on the mediator itself is also out of scope.
 // Given_Nameof_Mediator_Send_Does_Not_Flag: Neighbour of the MethodReference registration: nameof takes a method group but dispatches nothing. The downside is asymmetric here — warnings are errors repo-wide, so a false positive would break the build on an expression with no runtime behaviour at all.
+// Given_Razor_Generated_Tree_Flags: a component's code block compiles into a razor.g.cs tree,
+// which sibling analyzers skip. This analyzer still has to see it.
+// Given_Method_Group_Reference_To_Send_Flags: a method-group conversion produces no invocation,
+// so an invocation-only rule would let a Send wrapper be rebuilt.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers.Tests;

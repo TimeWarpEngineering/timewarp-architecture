@@ -12,6 +12,8 @@
 // response union with two success arms, a DTO property typed as a OneOf, an explicit 4xx
 // problem response, and a union with no problem arm. The host is the OpenAPI pipeline only:
 // FastEndpoints discovers the web-server endpoints plus the probes. No mediator graph.
+// DocumentRootAsync: a transformer guard throws, and the developer exception page carries that
+// message on the response this helper reads.
 #endregion
 
 namespace OpenApiOneOf_;

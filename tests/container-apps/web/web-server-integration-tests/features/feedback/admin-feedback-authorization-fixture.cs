@@ -7,7 +7,7 @@
 // C-create: each test class owns its HostGraph (CreateHostAsync in SetupOnce, DisposeAsync in
 // CleanUpOnce) and passes its WebTestServerApplication to the helpers that touch the host. The
 // fixture keeps no host state, so no host is shared across classes. Each graph runs over its own
-// Postgres database (PostgresWebHost, ): there is no in-memory feedback store.
+// Postgres database (PostgresWebHost): there is no in-memory feedback store.
 #endregion
 
 namespace AdminFeedbackAuthorization_;

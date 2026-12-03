@@ -1,3 +1,9 @@
+#region Purpose
+// Connection-free coverage: Principal and Credential are on the PostgresDbContext model with
+// schema identity, TypedId keys, Version concurrency tokens, bytea field access, and a unique
+// (Type, Handle), and no Docker is required.
+#endregion
+
 namespace Identity_Model_Mapping_;
 
 using Microsoft.EntityFrameworkCore.Metadata;

@@ -7,6 +7,8 @@
 // C-create: each test class owns its HostGraph (CreateHostAsync in SetupOnce, DisposeAsync in
 // CleanUpOnce) and passes its WebTestServerApplication to the helpers that touch the host. The
 // fixture keeps no host state, so no host is shared across classes.
+// EnsureOnlyAdminsAsync: SetupOnce reuses one process and Mint leaves leftover Administrators,
+// so the helper demotes every principal except the listed admins.
 #endregion
 
 namespace PrincipalsAuthorization_;

@@ -2,6 +2,11 @@
 // Gates the aca per-target command construction (public app, bundle + firewall rule) for `dev open` / `dev deploy migrate`.
 #endregion
 
+#region Design
+// Refusals_Should_NameTheFix: the asserted pwsh query uses a backtick to escape a double quote
+// inside a double-quoted string. A backslash would end the string.
+#endregion
+
 namespace DeployOperate_;
 
 internal class ContainerApps_Given_

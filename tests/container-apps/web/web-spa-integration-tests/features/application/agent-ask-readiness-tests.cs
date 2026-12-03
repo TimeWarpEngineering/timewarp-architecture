@@ -13,7 +13,7 @@
 // sign in, and an error shows its status and detail with Retry. A server answer copies the panel
 // settings (RecordChats, notice, PrivacyUrl, normalized SupportUrl, credential lifetime) and a failure puts
 // those back to XaiChatDefaults. HtmlRenderer does not run OnAfterRenderAsync, so a configured probe
-// renders "Starting Akili…" here (the default assistant name, ); the Playwright test
+// renders "Starting Akili…" here (the default assistant name); the Playwright test
 // proves the chat itself.
 #endregion
 

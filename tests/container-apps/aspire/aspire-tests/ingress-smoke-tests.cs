@@ -15,9 +15,10 @@
 #region Design
 // Closed-box Aspire.Hosting.Testing lane: full AppHost graph, zero
 // DI mocks. SetupOnce starts DistributedApplication once per class; CleanUpOnce disposes.
-// Health-gate web→api→ingress, then wait for web-migrations to reach a terminal state (task
-// 155 — the AppHost carries no wait edge there, and this suite's ephemeral Postgres means
-// migrations always have real work to do), then poll ingress reachability (DCP proxy race).
+// Health-gate web→api→ingress, then wait for web-migrations to reach a terminal state (the
+// AppHost carries no wait edge there, and this suite's ephemeral Postgres means migrations
+// always have real work to do), then poll ingress reachability (DCP proxy race).
+// SetupOnce: without that wait, DB-backed requests race the migration on every run.
 // Because Postgres is ephemeral, every run is a first run against an empty database.
 // SetupOnce watches web-server's console from creation (the logger service is keyed by the DCP
 // instance id, known only from the first resource notification; the backlog replays to a late
@@ -33,8 +34,9 @@
 // FirstRunOnEmptyDatabase_Should_LogNoErrorFromWebServer: A faulted or ended watch would otherwise surface only as a bare timeout.
 // TrustedForwardedHostThroughIngress_Should_SelectThatHost: The client reaches the ingress from loopback, which is a trusted proxy. Its X-Forwarded-Host is applied before Set. not-allowed.example is not an approved RP ID.
 // TrustedForwardedHostNamingAllowedRpIdThroughIngress_Should_SelectThatRpId: A foreign Host plus a trusted X-Forwarded-Host of an allowed RP ID selects that RP ID. An untrusted peer is covered by the standalone yarp suite: this closed-box client cannot present a non-loopback remote address.
-// RolesThroughIngress_Should_Forbidden_Given_MockPrincipal_WithoutAdminRole: + 147-004: closed-box mock principal authenticates (identity-session-compatible scheme) but effective roles default to Member only — PermissionIds admin policies requires Administrator, so the response is 403 (not 401/404). Proves ingress routes to Web.Server AND role policy runs. In-proc roles-authorization-tests cover the Administrator → 200 path via IPrincipalRoleStore.
-// WebServerApiRoutePrefixes_Should_CoverIdentityAndHello: Compile-time proof (no running app): the generator produced the Web.Server /api carve-outs the ingress loops over. api/identity is the 104-003 regression shape; api/hello is the existing anonymous demo route. Both must be present for the HTTP facts above to be meaningful. api/analytics is TrackEvent, under api/ since , so the ingress must carve it out.
+// RolesThroughIngress_Should_Forbidden_Given_MockPrincipal_WithoutAdminRole: a closed-box mock principal authenticates (identity-session-compatible scheme) but effective roles default to Member only. PermissionIds admin policies require Administrator, so the response is 403, not 401 or 404. That proves the ingress routes to Web.Server and the role policy runs. In-proc roles-authorization-tests cover the Administrator 200 path via IPrincipalRoleStore.
+// WebServerApiRoutePrefixes_Should_CoverIdentityAndHello: compile-time proof, no running app: the generator produced the Web.Server /api carve-outs the ingress loops over. api/identity is the shape that fell through to the Api.Server catch-all; api/hello is the anonymous demo route. Both must be present for the HTTP facts above to be meaningful. api/analytics is TrackEvent and lives under api/, so the ingress must carve it out.
+// WebServerAliveThroughIngress_Should_ReturnHealthy: a healthy status-text body proves the route reached web-server's /alive. The SPA catch-all would return the shell HTML.
 #endregion
 
 namespace Aspire.Tests;

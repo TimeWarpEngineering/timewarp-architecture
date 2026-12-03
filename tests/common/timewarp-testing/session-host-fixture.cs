@@ -13,13 +13,13 @@ namespace TimeWarp.Architecture.Testing;
 // registration, no field-scanning/DI magic). SessionHostFixture<TInner>
 // is a thin per-usage base: a suite declares ONE sealed subclass whose CreateAsync calls the
 // EXACT SAME factory function its C-create (per-class) callers already call directly, e.g.:
-// public sealed class SpaSessionFixture : SessionHostFixture<DistributedApplication>
-// {
-// private SpaSessionFixture(DistributedApplication app) : base(app) { }
-// public static async Task<SpaSessionFixture> CreateAsync() =>
-// new(await SpaIntegrationHost.StartAsync());
-// public override ValueTask DisposeAsync() => SpaIntegrationHost.StopAsync(Inner);
-// }
+//   public sealed class SpaSessionFixture : SessionHostFixture<DistributedApplication>
+//   {
+//     private SpaSessionFixture(DistributedApplication app) : base(app) { }
+//     public static async Task<SpaSessionFixture> CreateAsync() =>
+//       new(await SpaIntegrationHost.StartAsync());
+//     public override ValueTask DisposeAsync() => SpaIntegrationHost.StopAsync(Inner);
+//   }
 // so boot/teardown logic is written exactly once and reused by both call shapes — no drift
 // between "one host per class" and "one host per session". See
 // web-spa-integration-tests/infrastructure/spa-session-fixture.cs for the shipped example.

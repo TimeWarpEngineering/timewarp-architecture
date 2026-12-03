@@ -6,8 +6,8 @@
 // A tiny host, not the full web graph: CommonServerModule is the only OpenAPI wiring, which is what
 // serves /openapi/v1.json. Microsoft.AspNetCore.OpenApi fills servers from the request host; the
 // public-origin transformer must replace that when X-Forwarded-Proto and X-Forwarded-Host are set,
-// and must leave the listening address alone when they are absent. Neither URL ends in "/" (task
-// 458-011): a client joins it with a path that starts with "/". Scalar's page must not embed its
+// and must leave the listening address alone when they are absent. Neither URL ends in "/":
+// a client joins it with a path that starts with "/". Scalar's page must not embed its
 // own servers list — the UI base URL comes from the document.
 #endregion
 

@@ -1,6 +1,6 @@
 #region Purpose
-// 265: the sign-in / Microsoft 365 interactions (and the RedirectToLogin auth-gate
-// navigation) are TimeWarp.State actions — each one
+// The sign-in and Microsoft 365 interactions, and the RedirectToLogin auth-gate
+// navigation, are TimeWarp.State actions. Each one
 // dispatched headless here asserts its effect (navigation target, state change, outcome).
 #endregion
 
@@ -9,7 +9,7 @@
 // answers per request type, NavigationManager records every NavigateTo with its forceLoad flag,
 // and ISessionStorageService is a FakeItEasy fake. IJSRuntime is BrowserJsRuntime: it answers the
 // web-authn.js module's credential exports with canned JSON and its SendJson export with the
-// BrowserFetchScript reply for the route, which records each browser request. :
+// BrowserFetchScript reply for the route, which records each browser request.
 // session-issuing completions go out through SendJson, never IWebServerApiService (ScriptedApiService throws on an unscripted
 // request, so a completion sent the old way fails the test), and a successful completion navigates
 // with forceLoad so the next request carries the new cookie. A failed first leg (Start* problem)

@@ -11,6 +11,8 @@
 // not the document: every endpoint whose request or response type carries a Stream must publish
 // no JSON body on that side, so the next file endpoint cannot regress. The host is the OpenAPI
 // pipeline only: FastEndpoints discovers the web-server endpoints. No mediator graph.
+// DocumentRootAsync: a transformer guard throws, and the developer exception page carries that
+// message on the response this helper reads.
 #endregion
 
 namespace OpenApiBinaryContent_;

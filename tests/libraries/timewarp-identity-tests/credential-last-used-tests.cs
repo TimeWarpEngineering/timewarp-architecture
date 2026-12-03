@@ -3,6 +3,11 @@
 // persisted by the in-memory store's Update CAS.
 #endregion
 
+#region Design
+// Not_Care_About_Revocation: the authentication ladder rejects a revoked credential before any
+// write point runs. MarkUsed itself carries no revoke guard.
+#endregion
+
 namespace CredentialLastUsed_;
 
 internal class MarkUsed_Should_

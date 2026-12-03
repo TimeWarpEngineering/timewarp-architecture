@@ -1,5 +1,12 @@
+#region Purpose
+// In-memory fixture for the shared IPrincipalStore contract.
+#endregion
+
 #region Design
-// InMemoryPrincipalStoreFactory: In-memory fixture for the shared IPrincipalStore contract. Jaribu discovers only public static new Task methods on the registered type — leaf classes re-export each base instance case as a static wrapper (cast to base to avoid CS0176 when the static method hides the inherited instance name). Abstract bases stay instance-shaped shared instance suite in timewarp-testing; both fixtures re-export static wrappers.
+// Jaribu discovers only public static methods on the registered type, so each leaf re-exports
+// a base instance case as a static wrapper. The cast to the base avoids CS0176 when that static
+// hides the inherited instance name. Abstract bases stay instance-shaped. The shared suite lives
+// in timewarp-testing; both fixtures re-export the wrappers.
 #endregion
 
 namespace PrincipalStoreContract_.InMemory;

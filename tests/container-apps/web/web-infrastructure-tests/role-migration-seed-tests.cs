@@ -1,5 +1,9 @@
+#region Purpose
+// The AddRoles migration seeds the four product roles with Guid literals.
+#endregion
+
 #region Design
-// AddRoles: The AddRoles migration seeds the four product roles with Guid literals. These tests read the migration's own Up operations, so they pin what the migration does without a database.
+// AddRoles: the tests read the migration's own Up operations, so they pin that seed without a database.
 #endregion
 
 namespace Role_Migration_Seed_;

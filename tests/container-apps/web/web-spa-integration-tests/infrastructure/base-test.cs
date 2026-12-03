@@ -1,12 +1,12 @@
 #region Purpose
 // SPA integration fixture helpers for Jaribu: boot the closed-box Aspire AppHost once (boot
-// recipe reused by SpaSessionFixture, ) and create per-test DI scopes over
+// recipe reused by SpaSessionFixture) and create per-test DI scopes over
 // AspireSpaTestApplication.
 #endregion
 
 #region Design
 // Fixie BaseTest took ISpaTestApplication in the ctor and held one class-long scope. Jaribu has no
-// per-class DI. the suite shares ONE DistributedApplication across its classes
+// per-class DI. The suite shares ONE DistributedApplication across its classes
 // via SpaSessionFixture (infrastructure/spa-session-fixture.cs): each class's SetupOnce calls
 // SessionFixture.GetAsync&lt;SpaSessionFixture&gt;() instead of StartAsync directly.
 // SpaSessionFixture.CreateAsync is the ONLY caller of SpaIntegrationHost.StartAsync — this file
@@ -18,8 +18,7 @@
 // SpaTestScope.Create is still called per fact so Store/Sender isolation stays explicit even
 // though the underlying AspireSpaTestApplication/DistributedApplication is now shared.
 // Full-graph boot matches the pre-migration SpaTestConvention (postgres ephemeral via
-// Postgres:UseDataVolume=false). Partial-graph (WithExplicitStart) evaluated under —
-// not adopted: the suite needs live web/api/ingress backends (ordering enforced by this host's
+// Postgres:UseDataVolume=false). Partial-graph (WithExplicitStart) is not adopted: the suite needs live web/api/ingress backends (ordering enforced by this host's
 // own sequential WaitForResourceHealthyAsync calls; the AppHost itself chains WaitFor only for
 // postgres), so pruning grpc is the only cheap win — a small share of boot vs postgres/web;
 // leave full graph for fidelity. Session sharing cuts the PER-CLASS repetition of that
@@ -33,6 +32,8 @@
 // the app model, where every waiting suite gets it. With the yarp flag off there is no ingress
 // resource, so that wait sits in the yarp conditional.
 // StartAsync: EF Core 11 `dotnet ef --verbose` streams the MSBuild item graph for about 90s before web-migrations applies the schema. The boot seed waits up to 180s; this gate must outlast it.
+// SpaTestScope.Send: dispatch by the concrete request type. Boxing as IRequest makes Mediator
+// resolve IRequestHandler of IRequest, and the action is a silent no-op.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;

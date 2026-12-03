@@ -15,7 +15,7 @@
 // instances corrupt its WAL and hang WaitFor — see AppHost Design region).
 // Shared as one source file linked into each closed-box suite (Compile Include … Link), not a
 // project: api-server-integration-tests must not load timewarp-testing (FastEndpoints discovery
-// pollution, ), and timewarp-testing has no Aspire.Hosting.Testing reference.
+// pollution), and timewarp-testing has no Aspire.Hosting.Testing reference.
 // Publish-mode boots (`--operation publish`) bind no ports and do not use this helper.
 // Guarded by aspire-tests/closed-box-app-host-guard-tests.cs.
 #endregion

@@ -1,6 +1,13 @@
 #region Design
 // WidgetWithWrongTypeValidator: Nested validator targets a DIFFERENT type than the containing aggregate — must be treated the same as "no validator", not accidentally matched.
 // WidgetBaseWithValidator: Base declares the private validator; the subclass declares none of its own. Discovery must walk BaseType and find it (IValidator<in T> contravariance makes a validator for the base assignable to IValidator<Derived>) — this is also the proxy-compatible shape (EF dynamic proxies subclass non-sealed entities the same way).
+// WidgetWithCtorlessValidator: there is no parameterless constructor. Activator.CreateInstance
+// fails, and Wraps_constructor_failure_as_MissingInvariantsValidatorException requires the guard
+// to wrap that failure rather than let the reflection exception surface.
+// WidgetWithTwoValidators: two qualifying nested validators. The analyzers flag that shape at
+// build time. Prefers_the_private_candidate_when_multiple_nested_validators_qualify checks
+// best-effort selection of the private one. A blank name fails the private rule while a present
+// nickname would satisfy the public rule, so the named property shows which validator ran.
 #endregion
 
 namespace DomainInvariantsGuard_;

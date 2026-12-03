@@ -6,6 +6,15 @@
 #region Design
 // Should_Emit_Empty_All_When_Enabled_With_No_Participating_Contracts: A contracts assembly with no [ApiEndpoint] api routes — enabled still emits, with an empty All, so the AppHost foreach compiles in every flag combo.
 // Should_Report_TWA0018_For_NonDerivable_Prefixes: Bare "api" (no top-level segment) and a parameterized second segment cannot be collapsed to a top-level ingress prefix.
+// Should_Report_TWA0019_When_Configured_Assembly_Not_Found: a typo in the configured assembly
+// name matches nothing, so every carve-out would silently vanish. The diagnostic must fire, and All still emits empty.
+// Should_Report_TWA0019_When_Configured_Assembly_Is_Unmarked: the assembly is referenced and listed
+// but lacks the embedded marker, so discovery skips it and All would silently empty. Marker absence
+// fires the same diagnostic as a typo.
+// Should_Report_TWA0017_When_Web_Prefix_Shadows_Foreign_Contract: a web route whose prefix equals
+// an api route would let the web catch-all capture requests meant for Api.Server.
+// Should_Report_TWA0017_For_Reserved_Grpc_Prefix: a web route whose first segment is the reserved
+// grpc prefix would be captured ahead of the grpc backend.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;

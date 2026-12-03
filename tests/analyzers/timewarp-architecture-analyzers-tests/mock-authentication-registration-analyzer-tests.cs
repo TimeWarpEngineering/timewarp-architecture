@@ -16,8 +16,8 @@ internal class Should_Restrict_Mock_Auth_Registration
     """
     #region Purpose
     // Minimal DI stubs for TWA0021 tests — covers all three registration shapes the analyzer
-    // must catch: generic type-argument, non-generic typeof(...), and factory-delegate (round-2
-    // review, R2-2, proved the first version only checked the generic-argument shape).
+    // must catch: generic type-argument, non-generic typeof(...), and factory-delegate. A check of
+    // only the generic argument misses typeof and the factory delegate.
     #endregion
     using System;
     namespace Microsoft.Extensions.DependencyInjection

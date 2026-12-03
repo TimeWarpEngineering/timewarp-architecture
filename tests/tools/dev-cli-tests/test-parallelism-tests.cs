@@ -6,6 +6,8 @@
 #region Design
 // BootsAppHost_Given_: Projects in the monorepo that must run in the exclusive AppHost lane. Pinned so a derivation regression (for example a regex that stops matching) shows up as a diff, not a silent flake.
 // EveryProjectThatBootsAnAppHostInSource_Should_BeClassifiedExclusive: Independent of the csproj derivation: any project whose own sources (its folder plus literal Compile includes) call an AppHost boot must be classified exclusive.
+// AppHostBoot: a boot call, not a mention. Design regions and this guard name the types without calling them.
+// CoLocatedSourceTests_Should_NotBootAnAppHost: the *-jaribu-tests aggregators glob co-located tests from source/, which the scan of a project's own sources does not follow, so no co-located test may boot an AppHost.
 #endregion
 
 namespace TestParallelism_;

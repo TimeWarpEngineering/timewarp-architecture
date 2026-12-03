@@ -8,6 +8,8 @@
 // embedded sample sources are COMPOSED at runtime — the raw byte sequences must never appear in
 // this file or the dotnet-new engine would mangle it at generation (the exact bug class under
 // test). Expected spans are computed from the composed lines rather than hand-counted.
+// Should_Flag_Template_Conditional_Tokens: the sample directive strings stay unjoined. RCS1190
+// wants join, and joining them would embed live template-conditional tokens in this file.
 #endregion
 
 namespace TemplateConditionalTokenAnalyzer_;

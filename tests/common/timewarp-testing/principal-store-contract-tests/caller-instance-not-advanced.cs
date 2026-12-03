@@ -3,6 +3,10 @@
 // in-memory and EF concrete fixtures so every backend pins the same semantics.
 #endregion
 
+#region Design
+// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
+#endregion
+
 namespace PrincipalStoreContract_;
 
 using TimeWarp.Identity;

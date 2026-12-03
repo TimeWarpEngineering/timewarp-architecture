@@ -2,7 +2,7 @@
 // End-to-end tests for per-request WebAuthn RP-ID selection: the same running host
 // serves passkeys under a second allowlisted host, rejects an unlisted host (by Host or by
 // X-Forwarded-Host), and selects from X-Forwarded-Host when the ingress (or the InteractiveServer
-// self-call, ) sets it — the RP ID is chosen from the public host against
+// self-call) sets it — the RP ID is chosen from the public host against
 // WebAuthnOptions.AllowedRpIds.
 #endregion
 
@@ -20,6 +20,9 @@
 // HttpRequestHostAccessor's Design region). It only SELECTS: an allowlisted forwarded host moves
 // rp.id to it, and an unlisted one is "Host not allowed" even when the real Host is allowlisted —
 // the forged value is never replaced by Host and never expands AllowedRpIds.
+// Post: SocketsHttpHandler checks the certificate name against the request authority, and
+// Headers.Host does not change that authority, so a non-localhost host needs the certificate
+// override. Localhost does not.
 #endregion
 
 namespace PasskeyHostSelection_;

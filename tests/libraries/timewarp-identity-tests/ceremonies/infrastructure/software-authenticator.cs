@@ -17,6 +17,10 @@
 // BuildEc2CoseKey writes kty 2 (EC2), alg -7 (ES256), and crv 1 (P-256).
 // BuildUnsupportedAlgorithmCoseKey uses alg -8 (EdDSA). BuildRsaCoseKey writes kty 3 (RSA)
 // and alg -257 (RS256), then the modulus and the exponent.
+// BuildUnsupportedAlgorithmCoseKey, BuildWeakRsaCoseKey, BuildEmptyModulusRsaCoseKey, and
+// BuildEmptyExponentRsaCoseKey parse as keys, which is how an unsupported algorithm, a weak
+// modulus, an empty modulus, and an empty exponent stay distinct from a malformed key. An empty
+// exponent makes ImportParameters throw IndexOutOfRangeException, so the length guard rejects it first.
 #endregion
 
 namespace TimeWarp.Identity.Tests.Ceremonies.Infrastructure;

@@ -5,6 +5,7 @@
 
 #region Design
 // Multi_credential_per_principal_is_allowed: Snapshot-on-get: caller's original principal is never mutated by AddCredentialAsync.
+// ShouldSkip: an interactive host without Postgres overrides this and soft-skips. CI must throw inside instead.
 #endregion
 
 namespace PrincipalStoreContract_;

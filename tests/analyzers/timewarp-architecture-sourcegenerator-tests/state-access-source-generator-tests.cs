@@ -1,3 +1,8 @@
+#region Purpose
+// Verifies the generator emits typed StateAccess accessors into the shared BaseComponent and
+// BaseHandler partials, plus the marker attribute in the RootNamespace.
+#endregion
+
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using Microsoft.CodeAnalysis.CSharp;

@@ -18,6 +18,8 @@
 // (the inspector's live row; ApplicationState's init is the first). Release: the browser
 // must not request the discovery route or any DevTools.Wasm asset, and nothing must arrive. Both
 // configurations check the discovery route itself.
+// Browser_Should_ExportWasmStoreSpans_OnlyInDebug: the Release branch waits the same window the
+// Debug branch waits, so a late exporter would still show up.
 #endregion
 
 namespace StateDevToolsWasmPlaywright_;

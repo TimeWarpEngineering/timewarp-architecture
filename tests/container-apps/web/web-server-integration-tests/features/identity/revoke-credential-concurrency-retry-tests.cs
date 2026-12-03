@@ -1,6 +1,6 @@
 #region Purpose
-// Handler-seam unit tests for 104-028 showcase: RevokeCredential.Handler's bounded
-// catch-reGet-retry loop over ConcurrencyConflictException.
+// Handler-seam unit tests for RevokeCredential.Handler's bounded catch-reGet-retry loop
+// over ConcurrencyConflictException.
 #endregion
 
 #region Design
@@ -15,6 +15,8 @@
 // Add all behave normally) and only intercepts UpdateCredentialAsync — this keeps the fake honest:
 // the handler's own last-credential / already-revoked / not-found checks all still run against real
 // store state, only the concurrency-conflict PATH is synthetic.
+// The handler alias: RevokeCredential exists on the contract and on the application partial.
+// Importing the application namespace would make the bare name ambiguous, so the using names the handler type.
 #endregion
 
 namespace RevokeCredentialConcurrencyRetry_;

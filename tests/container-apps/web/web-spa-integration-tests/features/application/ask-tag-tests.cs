@@ -6,7 +6,7 @@
 #region Design
 // C-create in-proc SPA ServiceProvider per test (no Aspire), like the @ reference tests: a
 // controllable principal decides which resource references survive. The browser is a FakeItEasy
-// IJSRuntime whose ask-tag.js module arms on Start (or when the test says, ) and answers
+// IJSRuntime whose ask-tag.js module arms on Start (or when the test says) and answers
 // from the test (a candidate's JSON, "" for a cancel, or a pending task the test completes after
 // CancelPick). Choose is driven directly for
 // the chip and payload rules. The chat client is exercised over a recording inner client, so the

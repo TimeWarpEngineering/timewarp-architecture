@@ -7,6 +7,11 @@
 // Should_Keep_Grammar_Registry_In_Sync: Family list must stay in sync with FeatureFilenameGrammarGenerator.Families (tools/dev-cli/services/feature-filename-grammar-generator.cs, run by `dev regenerate-generated`). yarp is a single-project family (no concern trees) and is intentionally excluded (127 precedent).
 // Json_Cs_And_Props_Have_No_Drift: Registered-unrouted layers get a layer item with NO Project metadata, and — the whole point — NO Compile ItemGroup at all (they must not claim a layer project's build).
 // Json_Cs_And_Props_Have_No_Drift: Membership targets must not re-hand-list layer globs; they consume the generated props and define both tree roots + membership scan both.
+// Given_Platform_Handler_Server_IsSilent: TWA0015 and TWA0016 are features-tree-only. A platform
+// handler-server file would false-positive, reading handler as application, on an ASP.NET
+// AuthenticationHandler. The membership guard still requires a layer suffix on platform/.
+// Json_Cs_And_Props_Have_No_Drift: a function registers only against a routed layer. A function
+// pointed at an unrouted layer would name an archetype whose layer compiles nowhere.
 #endregion
 
 namespace FeatureFilenameGrammarAnalyzer_;

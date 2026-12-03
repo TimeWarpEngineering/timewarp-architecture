@@ -7,6 +7,7 @@
 #region Design
 // RepoBuildConfig_Should_SkipSkillPathsAndBuildTheSetupAction: The build rule is PullRequestBuildClassifier.RequiresBuild (TimeWarp.Nuru.DevCli content, not compiled into this project). This repo's half of that rule is .timewarp/dev.jsonc: the skill paths on.push.paths starts a run for must be non-build there, and the CI setup action must build.
 // Builds: A build rule like PullRequestBuildClassifier's: documentation/ and kanban/ do not build.
+// SkillsOnlyDiff_Should_RunFastOnly: ci is off for this diff because of the build rule; the legs say what ci-group would run.
 #endregion
 
 namespace WorkflowPathClasses_;

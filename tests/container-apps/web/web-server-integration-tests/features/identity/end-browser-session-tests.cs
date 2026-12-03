@@ -6,6 +6,8 @@
 // Mirrors passkey-registration-tests isolation of Set-Cookie (shared HostGraph HttpClient jar).
 // The JSON endpoint clears the identity-session cookie for a cookie-jar client. The
 // SPA's browser sign-out reuses the same handler — see sign-out-browser-session-tests.
+// Session_Then_Anonymous_After_End: CookieContainer applies the expired Set-Cookie. Resending
+// the pre-logout Cookie header alone would still present a valid encrypted ticket.
 #endregion
 
 namespace EndBrowserSession_;

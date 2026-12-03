@@ -2,6 +2,11 @@
 // Pins the client-name scan to a temp git repo: clean passes, a planted name fails, an excluded folder passes.
 #endregion
 
+#region Design
+// ExcludedFolder_Should_Pass: the screenshot path guard rejects a quoted board-column path in
+// test source, so the planted path is built by concatenation.
+#endregion
+
 namespace ClientNameScan_;
 
 using TimeWarp.Amuru;

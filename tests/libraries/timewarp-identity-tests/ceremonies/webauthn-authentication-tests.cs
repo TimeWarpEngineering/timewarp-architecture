@@ -1,5 +1,6 @@
 #region Design
 // Public_host_assertion_fails_when_selected_rp_is_localhost: InteractiveServer loopback Host is localhost while the authenticator assertion is bound to the public share host. Empty Origins → origin host must equal selected RP ID.
+// SignCount_regressing_still_passes: Credential keeps no sign count, so a count a cloned authenticator would report still verifies.
 #endregion
 
 namespace WebAuthnAuthentication_;

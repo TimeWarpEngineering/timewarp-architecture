@@ -9,6 +9,7 @@
 // Execution goes through ActionCatalogEntry.Execute (the path the Ctrl-K palette and agent tools
 // use), then re-reads CounterState via Store.GetState: dispatch replaces the state instance.
 // CleanUpOnce: Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
+// Execute_IncrementCounter_Through_Store: "5" is the string an agent tool supplies; the catalog converts it to int.
 #endregion
 
 namespace ActionCatalog_;

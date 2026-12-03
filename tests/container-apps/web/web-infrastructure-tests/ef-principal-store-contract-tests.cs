@@ -1,3 +1,13 @@
+#region Purpose
+// EF fixture for the shared IPrincipalStore contract over ephemeral Postgres.
+#endregion
+
+#region Design
+// CreateStore mints an independent database so multi-store cases stay isolated.
+// CI fails closed when neither Docker nor a connection string is available; an interactive
+// host soft-skips through ShouldSkip. Jaribu discovers static methods only, so each concrete
+// class re-surfaces an instance case as a static that runs a fresh instance.
+#endregion
 
 namespace PrincipalStoreContract_.Ef;
 

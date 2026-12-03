@@ -4,8 +4,8 @@
 #endregion
 
 #region Design
-// Shared by CopyMessage_Should_ and CopyMessageBar_Should_ (,
-// page-local bars). The clipboard is an externality, so IJSRuntime is a recording fake
+// Shared by CopyMessage_Should_ (shell rows) and CopyMessageBar_Should_
+// (page-local bars). The clipboard is an externality, so IJSRuntime is a recording fake
 // (import → module → "WriteText"); throwing a JSException from the module stands in for a
 // denied clipboard, and a TaskCanceledException for a JS-interop timeout.
 // ClickRenderer records every element's onclick handler id and aria-label by data-qa, in render

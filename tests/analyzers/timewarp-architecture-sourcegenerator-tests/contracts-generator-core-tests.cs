@@ -1,9 +1,9 @@
 #region Purpose
-// Verifies the contracts generator emits public marker attributes in TimeWarp.Foundation.Features
+// Verifies the contracts generator emits public marker attributes in TimeWarp.Foundation.Features,
 // discovers them with ForAttributeWithMetadataName, and still generates route
-// members with the correct type mapping plus the two interface implementations. :
-// bare `{Name}` tokens keep the full identifier (colon is required before a constraint).
-// Partial-class predicate, equatable Target, one hint per type; AllowMultiple
+// members with the correct type mapping plus the two interface implementations.
+// Bare `{Name}` tokens keep the full identifier (colon is required before a constraint).
+// The partial-class predicate, equatable Target, and one hint per type: AllowMultiple
 // same-kind attributes keep the first successful Part only so the merged file compiles.
 #endregion
 

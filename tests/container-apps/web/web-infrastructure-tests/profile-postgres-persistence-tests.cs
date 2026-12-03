@@ -1,3 +1,15 @@
+#region Purpose
+// Live Postgres round-trips for the Profile teaching aggregate. Prefers an explicit connection
+// string, else an ephemeral Testcontainers Postgres, never a shared volume.
+#endregion
+
+#region Design
+// SkipIfUnavailableAsync: CI throws when Postgres is unavailable, because a soft-skip would
+// green a broken Docker host. An interactive host without Docker still soft-skips. Jaribu has
+// no public conditional-skip exception, so that path prints and returns. Model-mapping tests
+// run without Postgres.
+#endregion
+
 namespace Profile_Postgres_Persistence_;
 
 using TimeWarp.Architecture.Testing;
