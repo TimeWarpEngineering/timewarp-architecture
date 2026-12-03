@@ -14,7 +14,7 @@
 namespace TimeWarp.Architecture.Features.Applications;
 
 /// <summary>One in-flight wait for the shell lock to drop the browser navigation prompt.</summary>
-public sealed class NavigationPromptGate
+internal sealed class NavigationPromptGate
 {
   private readonly object Gate = new();
   private bool Confirming;

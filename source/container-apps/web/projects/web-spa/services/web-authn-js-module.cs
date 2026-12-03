@@ -25,11 +25,11 @@
 namespace TimeWarp.Architecture.Services;
 
 [SideEffectService]
-public static class WebAuthnJsModule
+internal static class WebAuthnJsModule
 {
-  public const string Specifier = "./js/features/web-authn.js";
+  internal const string Specifier = "./js/features/web-authn.js";
 
-  public sealed class BrowserCeremonyResult
+  internal sealed class BrowserCeremonyResult
   {
     public bool Ok { get; set; }
     public string? CredentialJson { get; set; }
@@ -37,7 +37,7 @@ public static class WebAuthnJsModule
     public string? Message { get; set; }
   }
 
-  public static Task<OneOf<string, PasskeyCeremonyFailure>> CreateCredentialAsync
+  internal static Task<OneOf<string, PasskeyCeremonyFailure>> CreateCredentialAsync
   (
     IJSRuntime jsRuntime,
     string optionsJson,
@@ -46,7 +46,7 @@ public static class WebAuthnJsModule
   ) =>
     InvokeCeremonyAsync(jsRuntime, "CreateCredential", cancellationToken, optionsJson, preferHybrid);
 
-  public static Task<OneOf<string, PasskeyCeremonyFailure>> GetCredentialAsync
+  internal static Task<OneOf<string, PasskeyCeremonyFailure>> GetCredentialAsync
   (
     IJSRuntime jsRuntime,
     string optionsJson,

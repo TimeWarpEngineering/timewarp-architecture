@@ -66,7 +66,7 @@ partial class ProfileState
     [CrossSliceReference(typeof(FeedbackState), "Sign-out clears feedback receipts and the filer's list with profile chrome.")]
 #endif
     [AllowActionSend("ClearDrafts must finish before the browser sign-out POST. A post-pipeline notification runs after this handler returns, and that POST drops the circuit before the post-processor can overwrite session storage.")]
-    public sealed class Handler : BaseHandler<Action>
+    internal sealed class Handler : BaseHandler<Action>
     {
       private readonly IJSRuntime JsRuntime;
       private readonly NavigationManager NavigationManager;

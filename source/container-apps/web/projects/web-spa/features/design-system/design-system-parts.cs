@@ -18,9 +18,9 @@
 namespace TimeWarp.Architecture.Features.DesignSystem;
 
 /// <summary>Design-system parts, in page order, and the slug lookup.</summary>
-public static class DesignSystemParts
+internal static class DesignSystemParts
 {
-  public enum Group
+  internal enum Group
   {
     Foundations,
     Forms,
@@ -30,22 +30,22 @@ public static class DesignSystemParts
     Identity,
   }
 
-  public enum SelectionKind
+  internal enum SelectionKind
   {
     All,
     Part,
     Unknown,
   }
 
-  public sealed record Part(string Slug, string Title, Group Group, string Usage, Type Sample);
+  internal sealed record Part(string Slug, string Title, Group Group, string Usage, Type Sample);
 
   internal static string PaletteName(Part part) => DesignSystemPage.Title + ": " + part.Title;
 
   internal static string Description(Part part) => $"Live {part.Title} sample and its usage snippet ({part.Group}).";
 
-  public readonly record struct Selection(SelectionKind Kind, Part? Part);
+  internal readonly record struct Selection(SelectionKind Kind, Part? Part);
 
-  public static readonly Part[] PageOrder =
+  internal static readonly Part[] PageOrder =
   [
     new
     (

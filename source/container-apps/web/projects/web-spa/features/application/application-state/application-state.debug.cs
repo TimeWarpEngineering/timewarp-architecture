@@ -11,7 +11,7 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class ApplicationState
 {
-  public void Initialize(bool isMenuExpanded)
+  internal void Initialize(bool isMenuExpanded)
   {
     ThrowIfNotTestAssembly(Assembly.GetCallingAssembly());
     IsMenuExpanded = isMenuExpanded;

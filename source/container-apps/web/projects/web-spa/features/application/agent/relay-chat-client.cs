@@ -38,7 +38,7 @@ namespace TimeWarp.Architecture.Features.Applications;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
 /// <summary>Relays chat completions to the authorized web-server endpoint.</summary>
-public sealed class RelayChatClient : IChatClient
+internal sealed class RelayChatClient : IChatClient
 {
   private readonly IWebServerApiService Api;
 

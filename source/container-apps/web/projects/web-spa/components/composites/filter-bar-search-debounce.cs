@@ -14,7 +14,7 @@
 
 namespace TimeWarp.Architecture.Components;
 
-public sealed class SearchDebouncer : IDisposable
+internal sealed class SearchDebouncer : IDisposable
 {
   private readonly TimeProvider Clock;
   private CancellationTokenSource? Pending;

@@ -13,9 +13,9 @@
 namespace TimeWarp.Architecture.Features.DesignSystem;
 
 /// <summary>Finds a design-system part by slug and renders or links it.</summary>
-public static class DesignSystemPartLookup
+internal static class DesignSystemPartLookup
 {
-  public static DesignSystemParts.Selection Resolve(string? slug)
+  internal static DesignSystemParts.Selection Resolve(string? slug)
   {
     if (string.IsNullOrWhiteSpace(slug))
     {
@@ -33,20 +33,14 @@ public static class DesignSystemPartLookup
     return new DesignSystemParts.Selection(DesignSystemParts.SelectionKind.Unknown, null);
   }
 
-  public static bool TryGet(string slug, out DesignSystemParts.Part? part)
+  internal static bool TryGet(string slug, out DesignSystemParts.Part? part)
   {
     DesignSystemParts.Selection selection = Resolve(slug);
     part = selection.Part;
     return selection.Kind == DesignSystemParts.SelectionKind.Part;
   }
 
-  [SuppressMessage
-  (
-    "Design",
-    "CA1055:URI-like return values should not be strings",
-    Justification = "Blazor route hrefs are relative route strings, not URI values."
-  )]
-  public static string Url(DesignSystemParts.Part part) =>
+  internal static string Url(DesignSystemParts.Part part) =>
     string.Concat(DesignSystemPage.GetPageUrl(), "/", part.Slug);
 
   internal static RenderFragment Render(DesignSystemParts.Part part) => builder =>

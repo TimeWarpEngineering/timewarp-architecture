@@ -25,12 +25,12 @@ partial class XaiApiKeyState
     [CommandPaletteOptOut("Clears the site xAI API key from Admin → AI.")]
     public sealed class Action : IBaseAction;
 
-    public sealed class Handler : DefaultApiHandler<Action, Command, Response>
+    internal sealed class Handler : DefaultApiHandler<Action, Command, Response>
     {
-      public const string ConfirmTitle = "Clear the xAI API key?";
-      public const string ConfirmMessage = "Ask stops working until a new key is saved.";
-      public const string ConfirmLabel = "Clear key";
-      public const string CancelLabel = "Cancel";
+      internal const string ConfirmTitle = "Clear the xAI API key?";
+      internal const string ConfirmMessage = "Ask stops working until a new key is saved.";
+      internal const string ConfirmLabel = "Clear key";
+      internal const string CancelLabel = "Cancel";
 
       private readonly IConfirmationService Confirmation;
 

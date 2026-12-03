@@ -21,7 +21,7 @@ namespace TimeWarp.Architecture.Features.Identity;
 using System.Diagnostics;
 using TimeWarp.Architecture.Services;
 
-public enum PasskeyCeremonyKind
+internal enum PasskeyCeremonyKind
 {
   SignIn,
   CreateAccount,
@@ -30,30 +30,30 @@ public enum PasskeyCeremonyKind
   UseExistingAccountForMicrosoft365,
 }
 
-public static class PasskeyCeremonyFailureReporting
+internal static class PasskeyCeremonyFailureReporting
 {
-  public const string ErrorNameTag = "webauthn.error.name";
-  public const string CeremonyKindTag = "webauthn.ceremony";
+  internal const string ErrorNameTag = "webauthn.error.name";
+  internal const string CeremonyKindTag = "webauthn.ceremony";
 
-  public const string GenericFailureTitle = "The browser could not complete the passkey ceremony";
-  public const string NoPasskeyOnDeviceTitle = "No passkey on this device";
-  public const string NoPasskeyOnDeviceBody =
+  internal const string GenericFailureTitle = "The browser could not complete the passkey ceremony";
+  internal const string NoPasskeyOnDeviceTitle = "No passkey on this device";
+  internal const string NoPasskeyOnDeviceBody =
     "This device or browser offered no passkey for this site, or the prompt was dismissed. " +
     "Use the device or password manager that holds the passkey, or check that your phone's passkey provider is the one that holds it.";
 
-  public const string PasskeyNotSavedTitle = "Passkey was not saved";
-  public const string PasskeyNotSavedBody =
+  internal const string PasskeyNotSavedTitle = "Passkey was not saved";
+  internal const string PasskeyNotSavedBody =
     "The prompt was dismissed or this device could not save a passkey.";
 
-  public const string PasskeyAlreadyExistsTitle = "Passkey already exists on this device";
-  public const string PasskeyAlreadyExistsBody =
+  internal const string PasskeyAlreadyExistsTitle = "Passkey already exists on this device";
+  internal const string PasskeyAlreadyExistsBody =
     "This device already has a passkey for this account.";
 
-  public const string SecurityErrorTitle = "This address is not set up for passkeys";
-  public const string SecurityErrorBody =
+  internal const string SecurityErrorTitle = "This address is not set up for passkeys";
+  internal const string SecurityErrorBody =
     "Passkeys cannot be used at this site address because the relying party ID does not match.";
 
-  public static string GetCeremonyKindName(PasskeyCeremonyKind ceremonyKind) =>
+  internal static string GetCeremonyKindName(PasskeyCeremonyKind ceremonyKind) =>
     ceremonyKind switch
     {
       PasskeyCeremonyKind.SignIn => "sign-in",

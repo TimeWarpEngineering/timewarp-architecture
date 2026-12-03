@@ -33,7 +33,7 @@
   /// (no absolute/protocol-relative URLs — open-redirect guard) and never /Login itself
   /// (redirect loop guard). Everything else falls back to home.
   /// </summary>
-  public static string GetSafeReturnUrl(string? returnUrl)
+  internal static string GetSafeReturnUrl(string? returnUrl)
   {
     if (string.IsNullOrEmpty(returnUrl)
       || !returnUrl.StartsWith('/', StringComparison.Ordinal)

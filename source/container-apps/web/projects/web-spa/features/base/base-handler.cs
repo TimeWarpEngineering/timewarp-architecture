@@ -7,8 +7,6 @@
 // instead of every handler calling Store.GetState<T>() inline.
 // Sits at the root of the handler hierarchy (ApiHandler, AuthenticatedHandler derive from it) so
 // cross-cutting handler conveniences have a single home.
-// Public because the integration tests name ApiHandler, and a public derived class cannot
-// inherit an internal base. The StateAccess generator emits the matching public partial.
 #endregion
 
 namespace TimeWarp.Architecture.Features;
@@ -16,7 +14,7 @@ namespace TimeWarp.Architecture.Features;
 /// <summary>
 /// Base Handler that makes it easy to access state
 /// </summary>
-public abstract partial class BaseHandler<TAction> : StateActionHandler<TAction>
+internal abstract partial class BaseHandler<TAction> : StateActionHandler<TAction>
   where TAction : IAction
 {
   /// <summary>

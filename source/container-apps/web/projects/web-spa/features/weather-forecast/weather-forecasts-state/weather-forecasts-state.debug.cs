@@ -13,7 +13,7 @@ using static GetWeatherForecasts;
 
 partial class WeatherForecastsState
 {
-  public void Initialize(List<TWeatherForecast> weatherForecastList)
+  internal void Initialize(List<TWeatherForecast> weatherForecastList)
   {
     ThrowIfNotTestAssembly(Assembly.GetCallingAssembly());
     WeatherForecastList = Guard.Against.Null(weatherForecastList);

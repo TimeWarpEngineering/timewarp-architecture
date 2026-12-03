@@ -28,7 +28,7 @@ partial class UnsavedChangesState
       }
     }
 
-    public class Handler(IStore store) : BaseHandler<Action>(store)
+    internal class Handler(IStore store) : BaseHandler<Action>(store)
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {

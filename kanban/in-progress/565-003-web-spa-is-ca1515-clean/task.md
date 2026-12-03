@@ -43,9 +43,11 @@ to be public, so those stay. The other 503 have not been sorted.
 
 ## Goal (implementer restatement)
 
-web-spa is an application that hides every CA1515 report behind one project `NoWarn`. A public type here means another assembly in this solution names it, or a framework requires the type to be public. I will list the reports, keep Blazor component partials public under one path opt-out (including a `.razor` file that has no code-behind, if those report), and sort the rest into: named by another assembly, required public by a named mechanism, or neither. The neither types become internal, and the project opt-out comes out. A public or protected member on a public component cannot expose an internal type, so that type stays public and the notes name that as its mechanism. If one mechanism covers most of the non-component reports and there is no narrow opt-out for that group, I stop after the counts and write the proposed opt-out shape in the notes.
+web-spa hides every CA1515 report behind one project `NoWarn`. A public type means another assembly in this solution names it, or a framework requires it. I sort the reports, keep Blazor component partials public under one path opt-out (and check a `.razor` file with no code-behind), and put the rest in three buckets: another assembly names it, a named mechanism requires it, or neither. The neither types become internal and the project opt-out comes out. A public or protected member on a public component cannot expose an internal type, so that type stays public and the notes name the member. If one mechanism covers most of the non-component reports and has no narrow opt-out, I stop after the counts and write the proposed shape.
 
-Acceptance: the counts and mechanisms are in the notes; web-spa reports no CA1515 and has no project-wide opt-out; `./bin/dev build` finishes with 0 warnings and `./bin/dev template-smoke` passes; the SPA integration tests still pass.
+The fix pass puts back every type and member that was internal before this task. Test projects already see those through InternalsVisibleTo, and the task does not make an internal type public. The opt-outs and the CA1055 suppression that existed only for that widening come out, and the StateAccess generator emits an internal `BaseHandler` again. Each remaining opt-out names the web-server member or the test type that keeps the type public, and files that share that reason sit in one section. The notes say both directions: public types with no consumer became internal, and nothing that was internal became public.
+
+Acceptance: the counts and mechanisms are in the notes; web-spa reports no CA1515 and has no project-wide opt-out; `./bin/dev build` finishes with 0 warnings and `./bin/dev template-smoke` passes; the SPA integration tests still pass. No previously internal type is public.
 
 ## Checklist
 
@@ -56,28 +58,38 @@ Acceptance: the counts and mechanisms are in the notes; web-spa reports no CA151
 
 ## Results
 
-web-spa no longer suppresses CA1515 for the project. 133 of the 539 reports are now internal. The other 406 stay public for the mechanisms in Notes. The existing InternalsVisibleTo friends are unchanged.
+web-spa no longer suppresses CA1515 for the project. Of the 539 reports, 133 moved from public to internal. The other 406 stay public for the mechanisms in Notes. Nothing moved from internal to public. The types round 1 listed (`SearchDebouncer`, `BaseHandler`, `ApiHandler`, `DesignSystemPartLookup`, and the rest of that list, plus the members on `XaiApiKeyState`, `ApplicationState`, `WeatherForecastsState`, `NotificationState`, `FilterBar`, and `LoginPage`) are internal again. The StateAccess generator emits an internal `BaseHandler`. The existing InternalsVisibleTo friends are unchanged.
 
-`LoginPage.razor` and `FilterBar.razor` changed only the accessibility of `GetSafeReturnUrl`, `OnSearchChanged`, and `OnSearchKeyDown`. Both pages still render.
+`LoginPage.razor` and `FilterBar.razor` match the base again, so this fix does not change a page. The shots from the first pass are still in `evidence/`.
 
 - [evidence/login-page.png](evidence/login-page.png) route `/Login` principal anonymous look at the Sign in card, Sign in with a passkey, and Create account
 - [evidence/filter-bar.png](evidence/filter-bar.png) route `/Admin/Feedback` principal administrator look at the Filter toolbar: search titles, status, kind, severity, and Show closed
 
-Captured with playwright-cli against this worktree's isolated AppHost (web-server `http://localhost:42913`). Ingress had already finished; the SPA was served by web-server. The first passkey account (chip Member, Administrator role) opened Feedback review. No product file changed on this evidence pass, so the build, test, and audit gates were not run again.
-
 ### How to validate
 
-Smoke: `./bin/dev build`, then `./bin/dev test --project web-spa-integration-tests --no-build`, then `./bin/dev template-smoke`.
+Smoke: `./bin/dev build`, then `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/state-access-source-generator-tests.cs --no-build`, then `./bin/dev test --project web-spa-integration-tests --no-build`, then `./bin/dev template-smoke`.
 
-Expect: build exits 0 with no CA1515 warning; the integration suite reports 0 failed; template smoke prints SUCCEEDED.
+Expect: build exits 0 with no CA1515 warning; the generator class reports 3 succeeded; the integration suite reports 0 failed; template smoke prints SUCCEEDED.
 
-Gates:
+Gates (this fix pass):
 
-- `./bin/dev build` — passed, 0 warnings (113s)
+- `./bin/dev build` — passed (98.6s). Template smoke's generated build reported 0 warnings.
 - `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/state-access-source-generator-tests.cs --no-build` — passed, 3 succeeded, 0 failed. The file is not a standalone runfile (no JARIBU_MULTI guard); this command runs that class, and CI runs the project.
 - `./bin/dev test --project web-spa-integration-tests --no-build` — passed, 728 succeeded, 0 failed. The project is not a standalone runfile; CI runs it.
-- `./bin/dev template-smoke` — SUCCEEDED
+- `./bin/dev template-smoke` — SUCCEEDED (0 warnings, 0 errors on the generated build)
 - `ganda repo audit` — pass, 43 passed, 0 failed, 1 warning (vscode-window-icon, already present)
+
+### Review
+
+Round 1 findings M1, M2, and M3 are addressed on this fix pass. Round 2 reviews that diff. Files: `review/review-framework.md` and `review/round-1/merged.md`.
+
+## Learnings
+
+- Review round 1 (2026-12-03): the implementer restatement matches the task, so there was no misread. The problem was in how the work was done. Removing `InternalsVisibleTo` to find which types the test assemblies name is a fine way to find them. The types it finds that are already internal must stay internal once the friends are back. The task's rule *keeps* a public type public and never makes an internal type public (M1).
+
+## Review
+
+- Round 1: M1, M2, and M3 addressed on this fix pass. Round 2 reviews that diff.
 
 ## Notes
 
@@ -102,11 +114,11 @@ Each of the 539 declaration sites is in one bucket:
 
 No single mechanism was most of the 503 in a shape that had to stop the sort. The action sets the tests name sit in the same `*state*.cs` files as the JSON state partials, so the state glob already covers them.
 
-`BaseHandler` was internal, and the StateAccess generator emitted an internal partial. Integration tests name `ApiHandler`, which inherits it, so both the hand-written part and the generated partial are public. `ApiHandler.Publisher` was a protected field; once the class was public that is CA1051, so it is a get-only property. `DesignSystemPartLookup.Url` returns a relative route string. CA1055 is suppressed on that method with the same justification as `IStaticRoute`: Blazor hrefs are route strings, not `Uri` values.
+`BaseHandler` stays internal, and the StateAccess generator emits an internal partial. Integration tests name `ApiHandler` through the existing InternalsVisibleTo friends, so the base stays internal. `ApiHandler.Publisher` stays a protected readonly field. `DesignSystemPartLookup` stays internal, so `Url` has no CA1055 suppression.
 
-InternalsVisibleTo was taken off web-spa while the consumers were compiled, so the compiler named every type another assembly uses. The five existing friend assemblies are restored. No new friend was added.
+InternalsVisibleTo was taken off web-spa while the consumers were compiled, so the compiler named every type another assembly uses. The five existing friend assemblies are restored. No new friend was added. Types that were already internal, and that only the friends name, stayed internal after the friends came back.
 
-The project `NoWarn` for CA1515 is removed. What remains public is opted out per path, with the reason on the section. `.editorconfig` CA1515 sections are 176 (29 before this task). `web-spa.csproj` no longer suppresses CA1515.
+The project `NoWarn` for CA1515 is removed. What remains public is opted out per path, with the consumer or the exposing member on the section. Sections that share one consumer are one brace group. `.editorconfig` CA1515 sections are 96 (29 before this task, 176 after the widening that round 1 sent back). `web-spa.csproj` no longer suppresses CA1515.
 
 ## Depends on
 
@@ -118,3 +130,6 @@ The project `NoWarn` for CA1515 is removed. What remains public is opted out per
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 908927d0-3611-440f-b8e3-dd70df36fcf2, max-turns 500, Done — 2026-12-03T07:33:18Z
 - Evidence pass: captured `evidence/login-page.png` and `evidence/filter-bar.png` with playwright-cli against this worktree's isolated AppHost (web-server `http://localhost:42913`). Anonymous `/Login` shows Sign in with a passkey and Create account. The first passkey account (chip Member, Administrator role) sees the Filter toolbar on `/Admin/Feedback`. Ingress had already finished. The AppHost was stopped after the shots.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session ba46d721-e941-4528-8abc-36e31f772cbf, max-turns 500, Done — 2026-12-03T07:41:54Z
+- Review oracle round 1: Claude Opus 5.5 (claude-opus-5-5), headless review node, effort 3, roster general, turn cap 200. Result: 3 open findings (M1 bug, M2 suggestion, M3 nit). A fix pass was requested. 2026-12-03
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0a137988-f66f-4f4f-a585-f641ba4a91ba, max-turns 200, artifacts general.md, merged.md — 2026-12-03T07:46:11Z
+- Fix pass (implement-fix-2): reverted the internal-to-public widenings, named the consumer on each remaining CA1515 section, and collapsed the blank runs. 2026-12-03
