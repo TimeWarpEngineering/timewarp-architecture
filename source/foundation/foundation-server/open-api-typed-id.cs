@@ -5,7 +5,7 @@
 #region Design
 // The typed-id generator gives each [TypedId] struct a JsonConverter that writes the Guid as a
 // string. System.Text.Json schema export cannot see through a custom converter, so the component
-// was {} plus the XML doc description, and Nullable<T> of one was {}. Kiota and NSwag then emit
+// was {} plus the description from its Description attribute, and Nullable<T> of one was {}. Kiota and NSwag then emit
 // object or any for every id property.
 //
 // The schema transformer sets type string, format uuid on a typed id, and type [null, string],

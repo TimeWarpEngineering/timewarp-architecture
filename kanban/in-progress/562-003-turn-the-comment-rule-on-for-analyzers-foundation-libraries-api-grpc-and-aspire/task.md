@@ -137,6 +137,8 @@ findings were raised. Final counts: bug 3 fixed, suggestion 3 fixed, nit 1 fixed
 0 wontfix. **Disposition: clean** (3 rounds). Files: `review/review-framework.md`,
 `review/round-3/merged.md`, `review/disposition.md`.
 
+2026-12-04: CI fix pass moved the PrincipalId and CredentialId OpenAPI descriptions from removed `///` summaries to `[System.ComponentModel.Description]`; the framework emits it, no schema code added.
+
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6

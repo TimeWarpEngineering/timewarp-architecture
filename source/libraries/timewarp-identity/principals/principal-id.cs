@@ -7,11 +7,13 @@
 // [TypedId] generates the house BCL surface (Value/New/From, STJ JsonConverter as plain Guid string fail-closed on empty,
 // IParsable/ISpanParsable, TypeConverter, IComparable) so call sites cannot mix principal Guids with credential Guids
 // and contracts never fail-open to default(PrincipalId). Empty remains unguardable for default(T) — use IsEmpty at edges.
-// PrincipalId: TypedId attribute namespace: dual-mode MSBuild <Using> in timewarp-identity.csproj.
+// The TypedId attribute namespace comes from a dual-mode MSBuild Using in timewarp-identity.csproj.
+// The OpenAPI schema description comes from the Description attribute.
 #endregion
 
 namespace TimeWarp.Identity;
 
+[System.ComponentModel.Description("Stable typed identity for a principal, server-minted and distinct from CredentialId.")]
 [TypedId]
 public readonly partial record struct PrincipalId;
 
