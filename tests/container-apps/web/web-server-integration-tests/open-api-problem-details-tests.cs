@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 458-004. The host is the OpenAPI pipeline only: FastEndpoints discovers the web-server
+// The host is the OpenAPI pipeline only: FastEndpoints discovers the web-server
 // endpoints plus the probes in this file, with the agent bearer and session cookie registrations
 // web-server passes, so bearer 401 and 403 are in the scan. No mediator graph.
 // The SharedProblemDetails component must declare errors (map of string arrays) and allow
@@ -188,7 +188,6 @@ internal class Document_Given_
   {
     using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
     string json = await response.Content.ReadAsStringAsync();
-    // The document check throws; the developer exception page carries its message here.
     response.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
     using JsonDocument document = JsonDocument.Parse(json);
     return document.RootElement.Clone();

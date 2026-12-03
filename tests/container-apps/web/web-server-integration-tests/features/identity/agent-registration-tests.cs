@@ -5,7 +5,7 @@
 #endregion
 
 #region Design
-// Unlike the passkey suites (104-003), these tests use WebTestServerApplication.GetResponse
+// Unlike the passkey suites, these tests use WebTestServerApplication.GetResponse
 // throughout — no cookie/session is issued by this ceremony (agents get bearer tokens, not browser
 // sessions; see CompleteAgentKeyRegistration.Handler's Design region), so there is nothing here that
 // requires the real-HTTP-vs-ScopedSender distinction those suites needed.
@@ -131,7 +131,6 @@ internal class Returns_
       await Web.GetResponse<CompleteAgentKeyRegistration.Response>(firstCommand, CancellationToken.None);
     first.IsT0.ShouldBeTrue("First registration should succeed.");
 
-    // Same key, a brand-new ceremony/challenge.
     CompleteAgentKeyRegistration.Command secondCommand = await BuildValidCompleteCommand(key);
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> second =
       await Web.GetResponse<CompleteAgentKeyRegistration.Response>(secondCommand, CancellationToken.None);

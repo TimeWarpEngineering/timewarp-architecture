@@ -10,7 +10,7 @@
 // CookieBrowserSessionService.IssueAsync requires an active HttpContext (it throws otherwise), so
 // only the real-HTTP path can exercise a completing ceremony; .Send is what the Roles/TrackEvent
 // suites use precisely because those handlers need no HttpContext.
-// CORRECTED (round-1 finding M6): WebTestServerApplication — and its HttpClient, and that
+// WebTestServerApplication — and its HttpClient, and that
 // HttpClient's cookie container — is constructed ONCE and shared across every test method in this
 // class (one SetupOnce host per class; the sibling integration-software-authenticator.cs Design
 // region documents the same observation, and it is precisely WHY that fixture's CredentialId had to
@@ -20,6 +20,8 @@
 // isolates its own cookie explicitly (GetCurrentSessionWithCookie, using a fresh HttpClient scoped to
 // just the Set-Cookie value this test's own completion response returned) rather than relying on the
 // shared client's ambient state, so no test's session assertion depends on run order.
+// BadRequest_Given_Reused_Challenge: Replaying the exact same completed payload: the challenge was already consumed on the first call (challenge-consume-before-verify is deliberate — see the handler's Design region), so this must fail even though the payload itself is otherwise byte-identical to a valid one.
+// Ok_Given_Http_Localhost_Origin_With_Empty_AllowedOrigins: The browser origin of `dev open --target kubernetes` (a plain-http kubectl port-forward). The host's AllowedOrigins is empty, so the loopback-http fallback must accept it.
 #endregion
 
 namespace PasskeyRegistration_;
@@ -77,8 +79,6 @@ internal class Returns_
       JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(json, ContractSerializationDefaults.Options);
     completeResponse.ShouldNotBeNull();
 
-    // Isolated cookie (see class Design region): proves THIS response's Set-Cookie actually
-    // authenticates, independent of the shared HttpClient's ambient cookie jar.
     GetCurrentSession.Response sessionResponse = await GetCurrentSessionWithCookie(setCookieValues!);
 
     sessionResponse.IsAuthenticated.ShouldBeTrue();
@@ -93,9 +93,6 @@ internal class Returns_
       await Web.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
     first.IsT0.ShouldBeTrue("First completion should succeed.");
 
-    // Replaying the exact same completed payload: the challenge was already consumed on the first
-    // call (challenge-consume-before-verify is deliberate — see the handler's Design region), so this
-    // must fail even though the payload itself is otherwise byte-identical to a valid one.
     OneOf<CompletePasskeyRegistration.Response, FileResponse, SharedProblemDetails> replay =
       await Web.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
 
@@ -131,8 +128,6 @@ internal class Returns_
 
   public static async Task Ok_Given_Http_Localhost_Origin_With_Empty_AllowedOrigins()
   {
-    // The browser origin of `dev open --target kubernetes` (a plain-http kubectl port-forward). The
-    // host's AllowedOrigins is empty, so the loopback-http fallback must accept it (task 340).
     CompletePasskeyRegistration.Command completeCommand =
       await BuildValidCompleteCommand(new IntegrationSoftwareAuthenticator(), origin: "http://localhost:36371");
 
@@ -169,8 +164,6 @@ internal class Returns_
 
   public static async Task ValidationError_Given_Oversized_CredentialId()
   {
-    // Round-1 finding M4: CredentialId is now capped at 2KB — one character past the cap must
-    // trigger the same validator rejection path as an empty field.
     var command = new CompletePasskeyRegistration.Command
     {
       CredentialId = new string('A', (2 * 1024) + 1),
@@ -191,8 +184,6 @@ internal class Returns_
       await Web.GetResponse<CompletePasskeyRegistration.Response>(firstCommand, CancellationToken.None);
     first.IsT0.ShouldBeTrue("First registration should succeed.");
 
-    // Same authenticator instance (same per-instance CredentialId — see IntegrationSoftwareAuthenticator's
-    // Design region), a brand-new ceremony/challenge.
     CompletePasskeyRegistration.Command secondCommand = await BuildValidCompleteCommand(authenticator);
     OneOf<CompletePasskeyRegistration.Response, FileResponse, SharedProblemDetails> second =
       await Web.GetResponse<CompletePasskeyRegistration.Response>(secondCommand, CancellationToken.None);
@@ -232,9 +223,6 @@ internal class Returns_
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 
-  // Isolated-cookie GetCurrentSession call (see class Design region, round-1 finding M6): a fresh
-  // HttpClient carrying only the specific Set-Cookie value the caller captured, never the shared
-  // Web.HttpClient's ambient cookie jar.
   private static async Task<GetCurrentSession.Response> GetCurrentSessionWithCookie(IEnumerable<string> setCookieValues)
   {
     string? sessionCookie = setCookieValues.FirstOrDefault

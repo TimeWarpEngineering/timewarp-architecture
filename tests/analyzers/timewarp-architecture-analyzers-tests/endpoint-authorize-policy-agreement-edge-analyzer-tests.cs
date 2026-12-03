@@ -2,7 +2,6 @@
 // Tests for TWA0024 edge cases: CORS policies, missing policies, client-only, and the diagnostic id.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace EndpointAuthorizePolicyAgreementAnalyzer_;
 
 using TimeWarp.Architecture.Analyzers;

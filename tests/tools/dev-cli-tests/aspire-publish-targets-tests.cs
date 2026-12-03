@@ -3,6 +3,10 @@
 // that selects exactly the publish safety suites (one class per target).
 #endregion
 
+#region Design
+// CombinedFilter_Should_SelectExactlyThePublishSafetySuites: Jaribu's --filter-class is one substring of the class FullName, so the combined filter must hit every target's suite and no other aspire-tests class.
+#endregion
+
 namespace AspirePublishTargets_;
 
 using System.Text.RegularExpressions;
@@ -34,8 +38,6 @@ internal partial class SafetySuiteFilterArguments_Given_
     return Task.CompletedTask;
   }
 
-  // Jaribu's --filter-class is one substring of the class FullName, so the combined filter must hit
-  // every target's suite and no other aspire-tests class.
   public static Task CombinedFilter_Should_SelectExactlyThePublishSafetySuites()
   {
     string suiteDirectory = Path.Combine(RepoRoot(), "tests", "container-apps", "aspire", "aspire-tests");
@@ -46,9 +48,6 @@ internal partial class SafetySuiteFilterArguments_Given_
         .Select(match => (Name: match.Groups["name"].Value, IsPartial: match.Groups["partial"].Success))
         .Where(declaration => declaration.Name.Contains(AspirePublishTargets.SafetySuiteClassSuffix, StringComparison.OrdinalIgnoreCase))
         .GroupBy(declaration => declaration.Name, StringComparer.Ordinal)
-        // A suite split across partial files declares its class once per file; it is still one class.
-        // A repeated name that is not partial everywhere is a second class, so every declaration stays
-        // and the exact-set assertion fails.
         .SelectMany(group => group.All(declaration => declaration.IsPartial) ? group.Take(1) : group)
         .Select(declaration => declaration.Name)
         .Order(StringComparer.Ordinal),

@@ -1,5 +1,5 @@
 #region Purpose
-// Tasks 300 / 537 / 556 / 557 / 558: the sidebar (NavMenu), the account menu (Profile), the shell
+// The sidebar (NavMenu), the account menu (Profile), the shell
 // footer (TimeWarpPage), the Site map page (SiteMapGroups / SiteMapPage), the Ctrl-K palette, and
 // the agent's navigate and site_map tools agree for every principal from one generated
 // PageRegistry, and no second hand-written page list reappears.
@@ -9,21 +9,21 @@
 // C-create in-proc SPA ServiceProvider per principal (the palette tests' container shape), no
 // Aspire. Four principals: administrator (every permission), plain user (the self-service
 // permissions a signed-in person gets), developer, and anonymous. For each:
-// - NavMenu is rendered with HtmlRenderer under the principal's cascaded authentication state and
-//   its internal hrefs must equal NavigationDestinations.ForPlacementAsync(Sidebar + SidebarBottom)
-//   and must exclude the four Account pages (/Profile, /Settings, /AgentLinks, /Feedback).
-// - Profile is rendered with HtmlRenderer under the same auth state and its menu items must equal
-//   NavigationDestinations.ForPlacementAsync(Account) above the hand-written Switch theme / Sign out
-//   actions when signed in, and only Switch theme / Sign-in when signed out.
-// - NavigationDestinations.ForPlacementAsync(Footer) returns /Feedback (for principals with
-//   FeedbackFileSelf when postgres is enabled) and /SiteMap (anonymous).
-// - SiteMapGroups.ForAsync groups the exact NavigationDestinations.ForAsync entries for the
-//   same principal (task 558).
-// - The Ctrl-K palette's Page rows (less Sign in) must equal NavigationDestinations.ForAsync (all
-//   navigable pages across placements), in the same order.
-// - The navigate enum and site_map rows on Home are that list, then every static
-//   PageRegistry.ActionScopes route not already listed and permitted (task 537), then one row per
-//   design-system part when permitted (task 446).
+// NavMenu is rendered with HtmlRenderer under the principal's cascaded authentication state and
+// its internal hrefs must equal NavigationDestinations.ForPlacementAsync(Sidebar + SidebarBottom)
+// and must exclude the four Account pages (/Profile, /Settings, /AgentLinks, /Feedback).
+// Profile is rendered with HtmlRenderer under the same auth state and its menu items must equal
+// NavigationDestinations.ForPlacementAsync(Account) above the hand-written Switch theme / Sign out
+// actions when signed in, and only Switch theme / Sign-in when signed out.
+// NavigationDestinations.ForPlacementAsync(Footer) returns /Feedback (for principals with
+// FeedbackFileSelf when postgres is enabled) and /SiteMap (anonymous).
+// SiteMapGroups.ForAsync groups the exact NavigationDestinations.ForAsync entries for the
+// same principal.
+// The Ctrl-K palette's Page rows (less Sign in) must equal NavigationDestinations.ForAsync (all
+// navigable pages across placements), in the same order.
+// The navigate enum and site_map rows on Home are that list, then every static
+// PageRegistry.ActionScopes route not already listed and permitted, then one row per
+// design-system part when permitted.
 // Signed out, Sign in is the one extra row on the palette, navigate and site_map.
 // Every registry page the principal may not open, unauthorized action page, unpermitted part url,
 // Login while signed in, and unknown url are refused by navigate.

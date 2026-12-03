@@ -1,5 +1,5 @@
 #region Purpose
-// Task 328: the admin Principals actions dispatched headless against a scripted API, asserting
+// The admin Principals actions dispatched headless against a scripted API, asserting
 // what lands in PrincipalState.
 #endregion
 
@@ -249,7 +249,6 @@ internal class PrincipalActions_Should_
     }
   }
 
-  /// <summary>Answers each request type with a scripted response or problem; unscripted requests fail loudly.</summary>
   private sealed class ScriptedApiService : TimeWarp.Architecture.Services.IWebServerApiService
   {
     private readonly Dictionary<Type, Func<IApiRequest, object>> Answers = [];

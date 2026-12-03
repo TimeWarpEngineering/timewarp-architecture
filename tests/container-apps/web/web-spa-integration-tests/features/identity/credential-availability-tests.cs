@@ -1,5 +1,5 @@
 #region Purpose
-// Server-owned availability on the Credentials pages (task 282): CredentialsState holds the server's
+// Server-owned availability on the Credentials pages: CredentialsState holds the server's
 // typed flags (CanRevoke / CanRename per row, CanLinkMicrosoft365), Revoke and Rename dispatch the real
 // actions with the row's id, and Ctrl-K on Settings and Passkeys lists only the normal roster.
 #endregion
@@ -38,8 +38,6 @@ internal class CredentialAvailability_Should_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CredentialAvailability_Should_>();
 
-  // --- flags come from the server -----------------------------------------------------------
-
   public static async Task Hold_The_Servers_Flags_Counting_Every_Active_Kind()
   {
     using AvailabilitySpa spa = new();
@@ -62,14 +60,12 @@ internal class CredentialAvailability_Should_
     CredentialSummary first = spa.AddPasskey("Work laptop", "aaaa1111");
     CredentialSummary second = spa.AddPasskey("Phone", "bbbb2222");
 
-    // Two active passkeys — a client count would allow Revoke — but the server says no.
     spa.Api.CanRevokeOverride = false;
     await OpenAsync(scope, SettingsPath);
     CredentialsState state = scope.Store.GetState<CredentialsState>();
     state.ActivePasskeys.ShouldAllBe(static credential => !credential.CanRevoke);
     Row(state, first).CanRename.ShouldBeTrue("the rest of the server's answer is untouched");
 
-    // The reverse: one active passkey — a client count would forbid Revoke — but the server allows it.
     spa.Api.CanRevokeOverride = true;
     spa.Api.Credentials.Remove(second);
     await scope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
@@ -91,8 +87,6 @@ internal class CredentialAvailability_Should_
     scope.Store.GetState<CredentialsState>().CanLinkMicrosoft365.ShouldBeFalse("an account is linked now");
   }
 
-  // --- buttons dispatch the real actions ----------------------------------------------------
-
   public static async Task Revoke_Dispatches_The_Real_Action_And_Refreshes_The_Flags()
   {
     using AvailabilitySpa spa = new();
@@ -101,7 +95,6 @@ internal class CredentialAvailability_Should_
     CredentialSummary second = spa.AddPasskey(nickname: null, "bbbb2222");
     await OpenAsync(scope, SettingsPath);
 
-    // What the page's Confirm revoke does: RevokeCredential(id), then FetchCredentials.
     await scope.Send(new CredentialsState.RevokeCredentialActionSet.Action(first.Id.Value));
     await scope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
 
@@ -120,7 +113,6 @@ internal class CredentialAvailability_Should_
     CredentialSummary only = spa.AddPasskey("Work laptop", "aaaa1111");
     await OpenAsync(scope, PasskeysPath);
 
-    // What the row's Save does: RenameCredential(id, nickname), then FetchCredentials.
     await scope.Send(new CredentialsState.RenameCredentialActionSet.Action(only.Id.Value, "Desk key"));
     await scope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
 
@@ -130,8 +122,6 @@ internal class CredentialAvailability_Should_
     Messages(scope).ShouldContain("Nickname saved.");
     Row(scope.Store.GetState<CredentialsState>(), only).Nickname.ShouldBe("Desk key");
   }
-
-  // --- Ctrl-K: the normal roster only -------------------------------------------------------
 
   public static async Task Show_Only_The_Normal_Roster_On_Settings_And_Passkeys()
   {
@@ -155,8 +145,6 @@ internal class CredentialAvailability_Should_
     }
   }
 
-  // --- helpers ------------------------------------------------------------------------------
-
   private const string SettingsPath = "/Settings";
   private const string PasskeysPath = "/Passkeys";
 
@@ -179,7 +167,6 @@ internal class CredentialAvailability_Should_
   private static string[] Messages(SpaTestScope scope) =>
     [.. scope.Store.GetState<NotificationState>().Messages.Select(static message => message.Title)];
 
-  /// <summary>In-proc SPA with a signed-in principal, the real catalog and palette, and the scripted credentials BFF.</summary>
   private sealed class AvailabilitySpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }

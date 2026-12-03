@@ -1,9 +1,7 @@
 #region Purpose
-// Round-trip tests for the identity feature contract CredentialType (tasks 104-003,
-// 104-004, 104-005): the wire shape where serialization can actually diverge.
+// Round-trip tests for the identity feature contract CredentialType: the wire shape where serialization can actually diverge.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace IdentityContracts_;
 
 using TimeWarp.Architecture.Web.Contracts.Tests;

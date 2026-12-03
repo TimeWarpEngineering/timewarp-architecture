@@ -8,9 +8,10 @@
 // embedded sample sources are COMPOSED at runtime — the raw byte sequences must never appear in
 // this file or the dotnet-new engine would mangle it at generation (the exact bug class under
 // test). Expected spans are computed from the composed lines rather than hand-counted.
+// Should_Flag_Template_Conditional_Tokens: the sample directive strings stay unjoined. RCS1190
+// wants join, and joining them would embed live template-conditional tokens in this file.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace TemplateConditionalTokenAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -22,8 +23,6 @@ internal class Should_Flag_Template_Conditional_Tokens
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Flag_Template_Conditional_Tokens>();
 
-  // Composed so the raw directive sequences never appear in this file (see Design).
-  // RCS1190 wants join — that would embed live template-conditional tokens here.
 #pragma warning disable RCS1190 // Join string expressions
   private const string If = "#" + "if";
   private const string Endif = "#" + "endif";

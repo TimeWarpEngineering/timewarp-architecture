@@ -1,5 +1,5 @@
 #region Purpose
-// Guards the template repository's release packages (task 533): the packable set is the 12 packages
+// Guards the template repository's release packages: the packable set is the 12 packages
 // (source/ plus the template pack), which master runs publish Packages-* and how (pack-only, carry
 // forward), and the workflow.yml shape that promotes them.
 #endregion
@@ -35,7 +35,6 @@ internal class CandidateProjectPaths_Given_
     return Task.CompletedTask;
   }
 
-  // The real MSBuild evaluation ArchitecturePackableProjectService runs, over this repository.
   public static async Task Repository_Should_PackTheTwelvePackages()
   {
     string root = Repository.Root();
@@ -202,7 +201,6 @@ internal class Workflow_Given_
     packOnly.ShouldContain("needs.classify.outputs.pack == 'true'");
     packOnly.ShouldContain("--phase pack --carry-run");
     packOnly.ShouldContain("name: staged-packages");
-    // Two uploads (ci (publish), pack-only) and the ci job's download.
     Occurrences(Workflow(), "name: staged-packages").ShouldBe(3);
     Occurrences(Job("ci"), "name: staged-packages").ShouldBe(1);
     return Task.CompletedTask;
@@ -219,7 +217,6 @@ internal class Workflow_Given_
 
   private static string Workflow() => File.ReadAllText(Path.Combine(Repository.Root(), WorkflowPath));
 
-  // The job's lines: from its two-space key under jobs: to the next two-space key.
   private static string Job(string name)
   {
     string[] lines = Workflow().Split('\n');

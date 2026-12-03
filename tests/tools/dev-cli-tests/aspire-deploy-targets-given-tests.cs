@@ -3,7 +3,6 @@
 // and which targets need the yarp ingress.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace AspireDeploy_;
 
 internal class Targets_Given_

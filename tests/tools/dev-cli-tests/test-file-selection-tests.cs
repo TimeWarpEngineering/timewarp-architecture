@@ -117,8 +117,6 @@ internal class Select_Given_
     }
     """";
 
-  // Mirrors foundation-domain-tests: entity-tests.cs `Equality` and enumeration-tests.cs
-  // `Equality_Operators` in one namespace (task 523 review M1).
   private const string EntityEquality =
     """
     namespace Domain.Tests;
@@ -296,7 +294,6 @@ internal class Select_Given_
 
   private static string? Read(string path) => Files.GetValueOrDefault(path);
 
-  // Like the dev CLI: every file under the project folder, nested project folders included.
   private static IEnumerable<string> Sources(string projectDirectory) =>
     Files.Where(file => file.Key.StartsWith(projectDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal)).Select(file => file.Value);
 }

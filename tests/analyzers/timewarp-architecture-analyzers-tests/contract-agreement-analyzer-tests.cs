@@ -8,9 +8,9 @@
 // domain as metadata to the application project), so diagnostics carry no location. Drift cases
 // edit a copy of the Roles or Profile shape through Edit, which asserts the replaced text is present
 // (ShouldContain) so a fixture edit cannot silently turn a test vacuous.
+// Given_Out_Of_Slice_Operation_Without_Opt_Out_Flags: The xAI key operations live in AgentChats but share the profile group, so they are checked.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace ContractAgreementAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -55,7 +55,6 @@ internal class Should_Check_Contract_Agreement
 
   public static async Task Given_Details_Member_Missing_On_Root_Flags_TWA0039()
   {
-    // The pre-474 Profile drift: the contract said Alias, the domain says DisplayName.
     string contracts = Edit(ProfileContracts, "string DisplayName { get; set; }\n    string? Email", "string Alias { get; set; }\n    string? Email");
     contracts = Edit(contracts, "public string DisplayName { get; set; }", "public string Alias { get; set; }");
 
@@ -83,8 +82,6 @@ internal class Should_Check_Contract_Agreement
 
   public static async Task Given_Details_Member_Nullability_Disagrees_Flags_TWA0039()
   {
-    // The write side is strict; GetProfile.Response.Email (string? against the root's string) is
-    // read widening and passes TWA0041 (task 475).
     string domain = Edit(ProfileDomain, "public string? Email { get; private set; }", "public string Email { get; private set; } = \"\";");
 
     await Test
@@ -133,7 +130,6 @@ internal class Should_Check_Contract_Agreement
 
   public static async Task Given_Query_Response_Member_Drifts_Flags_TWA0041()
   {
-    // The pre-474 Roles drift: responses said PermissionIds, the root says Permissions.
     string contracts = Edit(RoleContracts, "public List<string> Permissions { get; set; } = [];", "public List<string> PermissionIds { get; set; } = [];");
 
     await Test
@@ -217,7 +213,6 @@ internal class Should_Check_Contract_Agreement
 
   public static async Task Given_Out_Of_Slice_Operation_Without_Opt_Out_Flags()
   {
-    // The xAI key operations live in AgentChats but share the profile group, so they are checked.
     string contracts = Edit(ProfileContracts, "[NotAggregate(\"The key is a protected secret row, not Profile state.\")]", "");
     contracts = Edit(contracts, "[NotAggregate(\"The status reads a protected secret row, not Profile state.\")]", "");
 
@@ -253,7 +248,6 @@ internal class Should_Check_Contract_Agreement
 
   public static async Task Given_A_Reference_That_Joins_Both_Sides_Reports_Once()
   {
-    // web-server sees contracts and domain through web-application; only web-application reports.
     string contracts = Edit(RoleContracts, "[NotAggregate(\"Removes the role; only the route id travels.\")]", "");
     CSharpAnalyzerTest<ContractAgreementAnalyzer, RoslynTestVerifier> test = Test
     (
@@ -271,8 +265,6 @@ internal class Should_Check_Contract_Agreement
 
   public static async Task Given_Group_With_No_Root_In_Its_Slice_IsClean()
   {
-    // Contracts drift freely when no root lives in the slice namespace: nothing is linked.
-    // The same two drifts flag TWA0041 and TWA0042 when the root is in the slice (tests above).
     string contracts = Edit(RoleContracts, "public List<string> Permissions { get; set; } = [];", "public List<string> PermissionIds { get; set; } = [];");
     contracts = Edit(contracts, "[NotAggregate(\"Removes the role; only the route id travels.\")]", "");
     string domain = Edit(RoleDomain, "namespace App.Features.Admin.Roles.Domain", "namespace App.Features.Elsewhere.Domain");

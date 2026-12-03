@@ -26,8 +26,11 @@
 // at the base URI still returns the observed /Feedback route. RelayChatClient is asserted to send
 // tool arguments and tool results as JSON, never a dictionary's CLR type name.
 // site_map and navigate list the design-system parts Ctrl-K lists for a principal who may open the
-// Design System page, and refuse them for one who may not (task 446).
+// Design System page, and refuse them for one who may not.
 #endregion
+// Binds_UpdateSiteSettings_With_String_Enum_And_Schema_Lists_Enum_Members: The seam converter refuses integers, so the schema must advertise the member names.
+// Fake_Client_Refuses_Tool_No_Longer_Offered_On_Current_Page: The person moves on after the modal selected its tools; the approved call must not run.
+// ConfigureServices_Registers_Relay_Without_A_Key: Qualified: Microsoft.Extensions.Configuration is a global using only when the api flag is on.
 #endregion
 
 namespace CatalogAgent_;
@@ -121,7 +124,6 @@ internal partial class CatalogAgent_Should
     bind.EntraAcceptedTenants.ShouldBeEmpty();
     bind.Version.ShouldBe(3);
 
-    // The seam converter refuses integers, so the schema must advertise the member names.
     JsonElement integer = JsonSerializer.Deserialize<JsonElement>
     (
       """{"entraSignInEnabled":true,"entraAllowBootstrap":false,"passkeyPromptMode":1,"version":3}"""
@@ -266,7 +268,6 @@ internal partial class CatalogAgent_Should
     (
       developer, authorization, catalog.Entries, "/Admin/Roles/New", CancellationToken.None
     );
-    // Capture screenshot is a global palette command with no permission (task 303-001).
     Names(developerNewRole).ShouldBe(["Screenshot.CaptureScreenshot", AgentNavigate.ToolName, AgentSiteMap.ToolName]);
     developerNewRole.ShouldNotContain(tool => tool.Name == "Role.CreateRole");
 
@@ -333,7 +334,6 @@ internal partial class CatalogAgent_Should
     using CatalogAgentFunctions functions = CatalogAgentFunctions.Create(await SelectForSessionAsync(scope));
     ChatOptions options = new() { Tools = [.. functions.Tools] };
 
-    // The person moves on after the modal selected its tools; the approved call must not run.
     navigation.NavigateTo("/Settings");
     using ScriptedChatClient approving = new();
     string reply = await RunAsync(approving, scope.ServiceProvider, options, static _ => true)
@@ -346,7 +346,6 @@ internal partial class CatalogAgent_Should
   public static Task ConfigureServices_Registers_Relay_Without_A_Key()
   {
     ServiceCollection services = new();
-    // Qualified: Microsoft.Extensions.Configuration is a global using only when the api flag is on.
     Microsoft.Extensions.Configuration.IConfiguration configuration =
       new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();
     Program.ConfigureServices(services, configuration, "Testing");

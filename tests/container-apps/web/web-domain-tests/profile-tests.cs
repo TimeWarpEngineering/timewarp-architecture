@@ -102,7 +102,6 @@ internal class Create
 
   public static Task Create_with_fixed_id_Should_use_that_id()
   {
-    // Task 148 D5: 1:1 principal key path for GetProfile create-if-missing.
     ProfileId fixedId = ProfileId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
     Profile profile = Profile.Create(fixedId, "Member", "en-US", "US", "system");
 

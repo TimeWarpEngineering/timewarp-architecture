@@ -3,12 +3,15 @@
 #endregion
 
 #region Design
-// Task 239-001: PageRegistry is the single destination source for NavMenu and the Ctrl-K palette.
+// PageRegistry is the single destination source for NavMenu and the Ctrl-K palette.
 // NavMenu renders the registry itself (NavigationDestinations), so this suite pins the registry contents themselves (including that every INavigationDestination type
 // is registered, closing the hand-implemented-marker gap): the unconditional demo/product pages are present,
 // parameterized and auth-ceremony pages are absent, and every entry is a well-formed static
 // destination. Names are compared as strings so the test needs no per-slice usings.
 // ContainsChildPath opens a category for a path under an item Url without making that item active.
+// Match_Prefix_Only_When_A_Template_Has_A_Parameter: Role detail is its own non-navigable page, so the Roles list item stays an exact match.
+// Include_Every_Navigation_Destination: a hand-written INavigationDestination without Navigable
+// set would claim to be a destination and still be missing from the registry.
 #endregion
 
 namespace PageRegistry_;
@@ -102,7 +105,6 @@ internal class All_Should_
     NavigationMatch.For(home).ShouldBe(NavLinkMatch.All);
     home.RouteTemplate.ShouldBe("/");
     roles.RouteTemplates.ShouldBe(["/Admin/Roles"]);
-    // Role detail is its own non-navigable page, so the Roles list item stays an exact match.
     PageRegistry.All.ShouldAllBe(entry =>
       entry.PageType.Name == "DesignSystemPage"
       || entry.RouteTemplates.All(template => !template.Contains('{', StringComparison.Ordinal)));
@@ -139,8 +141,6 @@ internal class All_Should_
 
   public static Task Include_Every_Navigation_Destination()
   {
-    // Reverse direction: a hand-written INavigationDestination without Navigable = true would
-    // claim to be a destination yet be missing from the registry.
     Type[] registered = [.. PageRegistry.All.Select(static e => e.PageType)];
     foreach (Type destination in typeof(PageRegistry).Assembly.GetTypes()
       .Where(static t => t is { IsClass: true, IsAbstract: false } && typeof(INavigationDestination).IsAssignableFrom(t)))

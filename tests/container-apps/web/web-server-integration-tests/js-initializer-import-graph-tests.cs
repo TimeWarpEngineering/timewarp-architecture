@@ -3,9 +3,9 @@
 #endregion
 
 #region Design
-// Task 240: TimeWarp.State.Plus 12.0.0-beta.3 renamed downloadFile.js → download-file.js (and
+// TimeWarp.State.Plus 12.0.0-beta.3 renamed downloadFile.js → download-file.js (and
 // TimeWarp.State kebab-cased Logger.js / Constants.js). A static import 404 rejects the whole
-// module, so window.Spa never assigns. Task 200 only asserts the host list contains
+// module, so window.Spa never assigns. only asserts the host list contains
 // web.spa*.lib.module.js; it does not fetch the module graph. This test boots the in-proc web
 // host, reads /web-server.modules.json (HTML Blazor-Web-Initializers fallback), GETs each
 // initializer, parses static import specifiers, and asserts root-relative targets return JS.

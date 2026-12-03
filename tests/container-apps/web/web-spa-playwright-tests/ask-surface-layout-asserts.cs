@@ -3,6 +3,11 @@
 // geometry and icon buttons, plus the screenshot path shared by the Ask surface helpers.
 #endregion
 
+#region Design
+// AssertAtPickerWithNoTypesAsync: The SPA is signed out here (the mock principal header authenticates API calls only), so the picker opens with no types. AskSignInReprobe_Given_Wasm proves the signed-in flow.
+// AssertDockedPanelAsync: Close the @ picker if it is still open, so the state shots show the docked panel.
+#endregion
+
 namespace AskSurfacePlaywright_;
 
 using static AskSurfacePlaywright_.AskSurfaceInteractionAsserts;
@@ -25,7 +30,6 @@ internal static class AskSurfaceLayoutAsserts
     Math.Abs(glyphBox.Y - sendBox.Y).ShouldBeLessThanOrEqualTo(1);
     (await input.InputValueAsync()).ShouldBeEmpty();
 
-    // The background transitions, so wait for the end color rather than reading it once.
     const string isPrimary = """
       ([selector, wanted]) => {
         const send = document.querySelector(selector);
@@ -73,7 +77,6 @@ internal static class AskSurfaceLayoutAsserts
     double sendInset = composerBox.X + composerBox.Width - (sendBox.X + sendBox.Width);
     sendInset.ShouldBeGreaterThanOrEqualTo(0);
     sendInset.ShouldBeLessThanOrEqualTo(24);
-    // Task 346: Tag sits in the lead slot, on the send row, below the textarea.
     LocatorBoundingBoxResult tagBox = await BoxAsync(page, ".twe-agent-ask [data-qa=AskTag]");
     ((double)tagBox.Y).ShouldBeGreaterThanOrEqualTo(areaBox.Y + areaBox.Height - 2);
     ((double)tagBox.X).ShouldBeLessThan(sendBox.X);
@@ -118,8 +121,6 @@ internal static class AskSurfaceLayoutAsserts
 
   internal static async Task AssertAtPickerWithNoTypesAsync(IPage page)
   {
-    // The SPA is signed out here (the mock principal header authenticates API calls only), so
-    // the picker opens with no types. AskSignInReprobe_Given_Wasm proves the signed-in flow.
     ILocator textarea = page.Locator("textarea.sc-ai-input__textarea");
     await textarea.ClickAsync();
     await textarea.PressSequentiallyAsync("@");
@@ -131,13 +132,11 @@ internal static class AskSurfaceLayoutAsserts
     await page.Keyboard.PressAsync("Escape");
     await picker.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
     (await textarea.InputValueAsync()).ShouldBe("@");
-    // Close renders the picker away first; FocusComposerAsync refocuses the textarea after, so wait for it.
     await page.WaitForFunctionAsync(
       "() => document.activeElement?.classList.contains('sc-ai-input__textarea') === true",
       null,
       new PageWaitForFunctionOptions { Timeout = 10_000 });
 
-    // A mid-word @ (an email address) stays text: no picker, focus stays in the textarea.
     await textarea.FillAsync("");
     await textarea.PressSequentiallyAsync("ada@example.com");
     (await textarea.InputValueAsync()).ShouldBe("ada@example.com");
@@ -163,7 +162,6 @@ internal static class AskSurfaceLayoutAsserts
 
   internal static async Task AssertDockedPanelAsync(IPage page)
   {
-    // Close the @ picker if it is still open, so the state shots show the docked panel.
     ILocator picker = page.Locator("[data-qa=AskReferencePicker]");
     if (await picker.CountAsync() > 0 && await picker.IsVisibleAsync())
     {

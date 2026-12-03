@@ -3,7 +3,6 @@
 // template-repository workflow, and no `dev workflow` mode deploys, migrates a deployment, deprovisions, or opens.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace AspireDeploy_;
 
 internal class ReleaseOnly_Given_
@@ -81,7 +80,6 @@ internal class ReleaseOnly_Given_
     return Task.CompletedTask;
   }
 
-  // A full-line YAML or C# comment names a verb; it does not run one.
   private static bool IsComment(string line)
   {
     string trimmed = line.TrimStart();

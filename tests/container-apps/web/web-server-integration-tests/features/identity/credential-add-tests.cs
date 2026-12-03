@@ -1,5 +1,5 @@
 #region Purpose
-// End-to-end proof of task 104-005's AddPasskey/AddAgentKey endpoints: both attach to the CALLER's
+// End-to-end proof of AddPasskey/AddAgentKey endpoints: both attach to the CALLER's
 // EXISTING principal (never mint a new one), and agent key rotation (add new, revoke old) leaves
 // exactly one active key.
 #endregion
@@ -10,6 +10,7 @@
 // IntegrationSoftwareAgentKey per credential is what makes "add a SECOND credential to the same
 // principal" possible without a handle/KeyId collision against the first (see those fixtures' own
 // Design regions).
+// Conflict_Given_Same_Passkey_Handle_Registered_Twice: Two INDEPENDENT ceremonies (fresh challenge each) but the SAME authenticator instance, so the underlying credential HANDLE collides — a literal replay of one already-submitted command would 400 on the one-time challenge before ever reaching the duplicate-handle check, so this is the only way to exercise that specific 409 path.
 #endregion
 
 namespace CredentialAdd_;
@@ -145,12 +146,10 @@ internal class Returns_
     added.Fingerprint.Length.ShouldBe(CredentialFingerprint.Length);
     added.Fingerprint.ShouldAllBe(c => Uri.IsHexDigit(c) && !char.IsUpper(c));
 
-    // The first credential was registered with no User-Agent and no hints: Unknown, not a guess.
     GetCredentials.CredentialSummary first = list.Credentials.Single(c => c.Id != addResult.CredentialId);
     first.RegisteredWith.IsUnknown.ShouldBeTrue();
     first.Fingerprint.ShouldNotBe(added.Fingerprint);
 
-    // Raw User-Agent must never reach the wire — only the family names.
     listJson.ShouldNotContain("Mozilla");
     listJson.ShouldNotContain("AppleWebKit");
   }
@@ -164,10 +163,6 @@ internal class Returns_
     client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
     var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
 
-    // Two INDEPENDENT ceremonies (fresh challenge each) but the SAME authenticator instance, so the
-    // underlying credential HANDLE collides — a literal replay of one already-submitted command
-    // would 400 on the one-time challenge before ever reaching the duplicate-handle check, so this
-    // is the only way to exercise that specific 409 path.
     var authenticator = new IntegrationSoftwareAuthenticator();
 
     (string firstCredentialId, string firstClientDataJson, string firstAttestationObject) =
@@ -239,8 +234,6 @@ internal class Returns_
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
     var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
 
-    // 1. Discover the original key's CredentialId via the list endpoint (rotation, like a real
-    //    caller, does not already know it — only the KeyId from registration).
     var listBeforeQuery = new GetCredentials.Query();
     HttpResponseMessage listBeforeResponse = await client.GetAsync(listBeforeQuery.GetRouteWithQueryString());
     GetCredentials.Response? listBefore =
@@ -249,7 +242,6 @@ internal class Returns_
     listBefore.Credentials.Count.ShouldBe(1);
     CredentialId originalCredentialId = listBefore.Credentials[0].Id;
 
-    // 2. Add the new key.
     var newKey = new IntegrationSoftwareAgentKey();
     (string publicKey, string challenge, string signature) =
       await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(Web, newKey);
@@ -262,10 +254,6 @@ internal class Returns_
     HttpResponseMessage addResponse = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
     addResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    // 3. Revoke the original key — the bearer token that authorizes this call was issued to the
-    //    ORIGINAL key's proof-of-possession ceremony, but credential-management authorizes the
-    //    PRINCIPAL, not the specific key that was presented, so revoking that same principal's own
-    //    now-superseded key is expected to succeed.
     var revokeCommand = new RevokeCredential.Command { CredentialId = originalCredentialId.Value };
     HttpResponseMessage revokeResponse = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
     revokeResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -279,10 +267,6 @@ internal class Returns_
     listAfter.Credentials[0].Id.ShouldNotBe(originalCredentialId);
   }
 
-  // Round-1 review (M3, security): the same duplicate-handle rejection AddPasskey/AddAgentKey use
-  // when a caller resubmits their OWN already-registered credential must behave IDENTICALLY when
-  // the colliding handle belongs to a DIFFERENT principal — same 409, no attach, no oracle
-  // distinguishing "you already have this" from "someone else already has this."
   public static async Task Conflict_Given_Passkey_Handle_Already_Owned_By_Another_Principal()
   {
     var sharedAuthenticator = new IntegrationSoftwareAuthenticator();
@@ -297,7 +281,6 @@ internal class Returns_
     principalBClient.DefaultRequestHeaders.Add("Cookie", principalBCookie);
     var principalBApiService = new TestApiService(principalBClient, ContractSerializationDefaults.Options, bearerToken: null);
 
-    // Principal B attempts to attach PRINCIPAL A's already-registered handle to itself.
     (string credentialId, string clientDataJson, string attestationObject) =
       await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, sharedAuthenticator, principalBCookie);
     var addCommand = new AddPasskey.Command
@@ -310,7 +293,6 @@ internal class Returns_
     HttpResponseMessage response = await principalBApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
     response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
 
-    // Principal B's own credential count is unchanged — no attach happened.
     using HttpClient principalBReadClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
     principalBReadClient.DefaultRequestHeaders.Add("Cookie", principalBCookie);
     var principalBListQuery = new GetCredentials.Query();
@@ -320,7 +302,6 @@ internal class Returns_
     principalBList.ShouldNotBeNull();
     principalBList.Credentials.Count.ShouldBe(1);
 
-    // Principal A still exclusively owns the original credential, unaffected.
     using HttpClient principalAClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
     principalAClient.DefaultRequestHeaders.Add("Cookie", principalACookie);
     var principalAListQuery = new GetCredentials.Query();
@@ -346,7 +327,6 @@ internal class Returns_
     principalBClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", principalBToken);
     var principalBApiService = new TestApiService(principalBClient, ContractSerializationDefaults.Options, bearerToken: null);
 
-    // Principal B attempts to attach PRINCIPAL A's already-registered key to itself.
     (string publicKey, string challenge, string signature) =
       await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(Web, principalAKey);
     var addCommand = new AddAgentKey.Command { PublicKey = publicKey, Challenge = challenge, Signature = signature };
@@ -354,7 +334,6 @@ internal class Returns_
     HttpResponseMessage response = await principalBApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
     response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
 
-    // Principal B's own credential count is unchanged — no attach happened.
     var principalBListQuery = new GetCredentials.Query();
     HttpResponseMessage principalBListResponse = await principalBClient.GetAsync(principalBListQuery.GetRouteWithQueryString());
     GetCredentials.Response? principalBList = JsonSerializer.Deserialize<GetCredentials.Response>
@@ -362,7 +341,6 @@ internal class Returns_
     principalBList.ShouldNotBeNull();
     principalBList.Credentials.Count.ShouldBe(1);
 
-    // Principal A still exclusively owns the original key, unaffected.
     using HttpClient principalAClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
     principalAClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", principalAToken);
     var principalAListQuery = new GetCredentials.Query();

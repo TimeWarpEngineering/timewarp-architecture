@@ -1,5 +1,5 @@
 #region Purpose
-// Task 293: the Ask readiness mapping and what the Ask panel renders for each probe outcome.
+// The Ask readiness mapping and what the Ask panel renders for each probe outcome.
 #endregion
 
 #region Design
@@ -7,13 +7,13 @@
 // key, a 200 without one, a 401, and the failures that used to read as "AI not configured" (403, 500,
 // the transport's synthetic 499, a file body). The second layer runs the real
 // LoadChatConfiguration handler in an in-proc SPA container (no Aspire, same shape as the command
-// palette tests) with a scripted IWebServerApiService, opens the docked panel (task 292 moved Ask
+// palette tests) with a scripted IWebServerApiService, opens the docked panel ( moved Ask
 // off ModalController) and renders AgentAsk with HtmlRenderer, then checks the markup: the
 // user-secrets command appears only when the server said there is no key, a 401 asks the user to
 // sign in, and an error shows its status and detail with Retry. A server answer copies the panel
 // settings (RecordChats, notice, PrivacyUrl, normalized SupportUrl, credential lifetime) and a failure puts
 // those back to XaiChatDefaults. HtmlRenderer does not run OnAfterRenderAsync, so a configured probe
-// renders "Starting Akili…" here (the default assistant name, task 361); the Playwright test
+// renders "Starting Akili…" here (the default assistant name); the Playwright test
 // proves the chat itself.
 #endregion
 
@@ -324,7 +324,6 @@ internal class AgentAskReadiness_Should_
     return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<AgentAsk>()).ToHtmlString());
   }
 
-  /// <summary>Answers a request from <see cref="Outcomes"/> when the response type is listed, else <see cref="Outcome"/>.</summary>
   private sealed class ScriptedWebServer(object outcome) : IWebServerApiService
   {
     public object Outcome { get; set; } = outcome;
@@ -352,7 +351,6 @@ internal class AgentAskReadiness_Should_
     }
   }
 
-  /// <summary>In-proc SPA container whose web-server API is scripted.</summary>
   private sealed class AskSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }

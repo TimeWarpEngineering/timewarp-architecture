@@ -3,11 +3,11 @@
 #endregion
 
 #region Design
-// Task 363 (2026-10-14 incident: web-server crashed with 42703 on SiteSettings.AssistantName
-// because the AppHost has no wait edge on web-migrations and task 270's probe only checked that
+// (2026-10-14 incident: web-server crashed with 42703 on SiteSettings.AssistantName
+// because the AppHost has no wait edge on web-migrations and probe only checked that
 // identity.site_settings existed). The database is migrated to the second-to-last compiled
 // migration, then a real Web.Server host boots against it on a background task. The boot must
-// still be blocked a few seconds later (before task 363 it started at once, because the table
+// still be blocked a few seconds later ( it started at once, because the table
 // existed), log the pending-migrations wait, and finish only after this test applies the latest
 // migration. No Error-or-above entry may be logged by any category, EF included. The host is
 // created and disposed inside the test (not SetupOnce) because its boot is what is under test.
@@ -65,7 +65,6 @@ internal class Boot_Given_
       configureWeb: services => services.AddSingleton<ILoggerProvider>(logs),
       serviceEndpoints: configuration));
 
-    // Poll for the wait log rather than a fixed delay: host construction time varies by machine.
     DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
     while (!boot.IsCompleted && !HasPendingLog(logs.Messages, latestMigration) && DateTime.UtcNow < deadline)
     {

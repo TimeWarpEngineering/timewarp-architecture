@@ -2,7 +2,6 @@
 // Gates the cluster / kind / registry refusals and their precedence.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace AspireDeploy_;
 
 internal class ClusterChecks_Given_
@@ -42,7 +41,6 @@ internal class ClusterChecks_Given_
 
   public static Task MissingKindCluster_Should_BeRefused()
   {
-    // `kind get clusters` prints "No kind clusters found." to stderr and nothing to stdout.
     string error = AspireDeployCluster.ValidateKindCluster(true, "", "simple").ShouldNotBeNull();
     error.ShouldContain("kind cluster 'simple'");
     error.ShouldContain("kubectl config delete-context kind-simple");

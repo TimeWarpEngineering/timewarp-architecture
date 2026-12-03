@@ -2,7 +2,10 @@
 // Gates the Helm / kubectl preflight refusals of `dev deploy` without deploying.
 #endregion
 
-// ReSharper disable InconsistentNaming
+#region Design
+// UserSecretSubscription_Should_BeatTheAzCliAndBePassedToAspire: Aspire deploy runs as Production and does not load user secrets, so the pinned subscription is copied to Azure__SubscriptionId. The az CLI value is not the one passed.
+#endregion
+
 namespace AspireDeploy_;
 
 internal class Preflight_Given_
@@ -87,8 +90,6 @@ internal class Preflight_Given_
 
   public static Task UserSecretSubscription_Should_BeatTheAzCliAndBePassedToAspire()
   {
-    // aspire deploy runs as Production and does not load user secrets, so the pinned subscription is
-    // copied to Azure__SubscriptionId. The az CLI value is not the one passed.
     AzureSubscriptionChoice choice = AspireDeployAzure.ChooseAzureSubscription(null, "88888888-1111-2222-3333-444444444444", CliAccount);
     choice.SubscriptionId.ShouldBe("88888888-1111-2222-3333-444444444444");
     choice.PassToAspire.ShouldBeTrue();

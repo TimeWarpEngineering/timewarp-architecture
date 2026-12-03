@@ -2,6 +2,11 @@
 // Pins the client-name scan to a temp git repo: clean passes, a planted name fails, an excluded folder passes.
 #endregion
 
+#region Design
+// ExcludedFolder_Should_Pass: the screenshot path guard rejects a quoted board-column path in
+// test source, so the planted path is built by concatenation.
+#endregion
+
 namespace ClientNameScan_;
 
 using TimeWarp.Amuru;
@@ -61,7 +66,6 @@ internal class ScanAsync_Given_
       Write(root, ClientNameScan.NamesFileRelativePath, "acmeclient\n");
       Write(root, "documentation/note.md", "acmeclient\n");
       Write(root, "skills/tw-sample/analysis/note.md", "acmeclient\n");
-      // The screenshot path guard rejects a quoted board-column path in test source.
       string board = string.Concat('k', 'a', 'n', 'b', 'a', 'n');
       Write(root, board + "/done/note.md", "acmeclient\n");
       Write(root, "source/app.cs", "clean\n");

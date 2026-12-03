@@ -1,9 +1,9 @@
 #region Purpose
-// Verifies the contracts generator emits public marker attributes in TimeWarp.Foundation.Features
-// (task 053-004), discovers them with ForAttributeWithMetadataName, and still generates route
-// members with the correct type mapping plus the two interface implementations. Task 053-003:
-// bare `{Name}` tokens keep the full identifier (colon is required before a constraint).
-// Task 053-005: partial-class predicate, equatable Target, one hint per type; AllowMultiple
+// Verifies the contracts generator emits public marker attributes in TimeWarp.Foundation.Features,
+// discovers them with ForAttributeWithMetadataName, and still generates route
+// members with the correct type mapping plus the two interface implementations.
+// Bare `{Name}` tokens keep the full identifier (colon is required before a constraint).
+// The partial-class predicate, equatable Target, and one hint per type: AllowMultiple
 // same-kind attributes keep the first successful Part only so the merged file compiles.
 #endregion
 
@@ -48,7 +48,6 @@ internal class ContractsGenerator_Core_Tests
   {
     string generated = RunAndConcat("TimeWarp.Architecture");
 
-    // min(1) maps to int; parameterized GetRoute plus a forwarding parameterless overload.
     generated.ShouldContain("""public const string RouteTemplate = "api/Roles/{RoleId:min(1)}";""");
     generated.ShouldContain("GetHttpVerb() => global::TimeWarp.Foundation.Features.HttpVerb.Get;");
     generated.ShouldContain("""public string GetRoute(int RoleId) => global::System.FormattableString.Invariant($"api/Roles/{RoleId}");""");
@@ -58,8 +57,6 @@ internal class ContractsGenerator_Core_Tests
     return Task.CompletedTask;
   }
 
-  // Task 458-008: the generator publishes no member a handler did not ask for — no caller id and
-  // no paging members. Route parameters are the only generated properties.
   public static Task Should_Not_Emit_Caller_Or_Paging_Members()
   {
     string generated = RunAndConcat("TimeWarp.Architecture");
@@ -151,7 +148,6 @@ internal class ContractsGenerator_Core_Tests
 
   public static Task Should_Parse_Mixed_Bare_And_Constrained_Params()
   {
-    // Bare and constrained route parameters, plus sibling *Id names, in one template.
     string generated = Run(RouteContract("api/ccc/locations/{LocationId}/exports/{Date}/validate/{ClientId:guid}/{StaffId}/{UserId:string}"));
 
     generated.ShouldContain("public string LocationId { get; set; }");

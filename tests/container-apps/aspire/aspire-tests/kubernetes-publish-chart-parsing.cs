@@ -14,7 +14,6 @@ internal partial class KubernetesPublish_Given_
     await using IDistributedApplicationTestingBuilder appHost =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-k8s", "--output-path", outputDirectory, "--Publish:Target=kubernetes", SigNozUrlArgument, SecondaryOtlpEndpointArgument],
-        // The testing builder defaults to Development; `aspire publish` defaults to Production.
         (_, settings) => settings.EnvironmentName = "Production");
 
     await using DistributedApplication app = await appHost.BuildAsync();
@@ -29,8 +28,6 @@ internal partial class KubernetesPublish_Given_
     return [.. yaml.Documents.Select(document => document.RootNode).OfType<YamlMappingNode>()];
   }
 
-  // Every container env source the chart defines: ConfigMap data, Secret stringData/data, and inline
-  // container env values. Owner is "<Kind>/<name>"; values are resolved against values.yaml.
   private static IEnumerable<(string Owner, string Key, string Value)> EnvironmentEntries()
   {
     foreach (YamlMappingNode manifest in Manifests)
@@ -80,7 +77,6 @@ internal partial class KubernetesPublish_Given_
     Mapping(OfKind(kind).Single(manifest => Component(manifest) == component), section).Children
       .ToDictionary(pair => ((YamlScalarNode)pair.Key).Value!, pair => ((YamlScalarNode)pair.Value).Value ?? "");
 
-  // "{{ .Values.a.b }}" → values.yaml a.b (missing path → the expression itself); anything else as-is.
   private static string Resolve(string value)
   {
     Match match = ValuesReference().Match(value);
@@ -170,7 +166,6 @@ internal partial class KubernetesPublish_Given_
   private static YamlMappingNode Mapping(YamlMappingNode node, string key) =>
     (YamlMappingNode)node.Children[new YamlScalarNode(key)];
 
-  // A values.yaml section a flag combination may not emit (no secret parameters → no `secrets:`).
   private static YamlMappingNode? OptionalMapping(YamlMappingNode node, string key) =>
     node.Children.TryGetValue(new YamlScalarNode(key), out YamlNode? value) ? value as YamlMappingNode : null;
 
@@ -182,21 +177,15 @@ internal partial class KubernetesPublish_Given_
   private static string? Scalar(YamlMappingNode node, string key) =>
     node.Children.TryGetValue(new YamlScalarNode(key), out YamlNode? value) ? ((YamlScalarNode)value).Value : null;
 
-  // Aspire 17 (task 498) writes each ConfigMap/Secret value as `{{ tpl "<template>" . | quote }}`:
-  // Helm renders the inner template and quotes the result. Read it as the quoted inner template,
-  // the shape earlier Aspire wrote directly, so Resolve sees the same "{{ .Values.x }}" strings.
   [GeneratedRegex(@"\{\{-?\s*tpl\s+""((?:[^""\\]|\\.)*)""\s+\.\s*\|\s*quote\s*-?\}\}")]
   private static partial Regex TplQuotedExpression();
 
-  // A whole unquoted scalar that is a Helm expression (e.g. `containerPort: {{ .Values.x | int }}`) —
-  // invalid YAML until rendered. Expressions inside quoted strings are left alone.
   [GeneratedRegex(@"(?<=(:|-)[ \t]+)\{\{[^}]*\}\}(?=[ \t]*$)", RegexOptions.Multiline)]
   private static partial Regex UnquotedTemplateExpression();
 
   [GeneratedRegex(@"^\{\{\s*\.Values\.([A-Za-z0-9_.\-]+)\s*\}\}$")]
   private static partial Regex ValuesReference();
 
-  // scheme://user:password@host — a literal (non-template) password.
   [GeneratedRegex(@"://[^/:@\s]+:(?!\{\{)[^@\s]+@")]
   private static partial Regex UriCredential();
 }

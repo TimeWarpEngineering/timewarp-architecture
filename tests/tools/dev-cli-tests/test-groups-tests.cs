@@ -55,7 +55,6 @@ internal class GroupsOf_Given_
     return Task.CompletedTask;
   }
 
-  // Repo-relative paths of every project `dev test` would run (the tests/ glob, minus bin/obj).
   private static string[] RepoTestProjects()
   {
     string? root = AppContext.BaseDirectory;

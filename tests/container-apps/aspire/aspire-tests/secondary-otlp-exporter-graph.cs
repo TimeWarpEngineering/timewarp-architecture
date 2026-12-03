@@ -23,7 +23,6 @@ internal static class SecondaryOtlpExporterGraph
   {
     ArgumentNullException.ThrowIfNull(host);
 
-    // DependencyInjection is a global using only while the web template flag is on.
     TracerProvider traces = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
       .GetRequiredService<TracerProvider>(host.Services);
     MeterProvider metrics = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions

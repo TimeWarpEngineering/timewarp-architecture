@@ -2,7 +2,6 @@
 // Shared harness (stubs and Test builder) for the TWA0024 policy agreement tests.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace EndpointAuthorizePolicyAgreementAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;

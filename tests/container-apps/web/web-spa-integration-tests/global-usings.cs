@@ -5,7 +5,6 @@
 global using TimeWarp.Features.Cloning;
 global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Configuration;
-// Auth and options: only the api-server client and weather surfaces use them.
 #if(api)
 global using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 global using Microsoft.Extensions.Options;
@@ -13,7 +12,6 @@ global using Microsoft.Extensions.Options;
 global using Microsoft.FluentUI.AspNetCore.Components;
 global using Shouldly;
 global using System.Text.Json;
-// Solution usings
 global using TimeWarp.Architecture.Features.Applications;
 global using TimeWarp.Architecture.Features.Counters;
 #if(api)

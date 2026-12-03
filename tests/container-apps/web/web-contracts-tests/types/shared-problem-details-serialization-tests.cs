@@ -8,7 +8,6 @@
 // the Extensions extension-data catch-all, since that is what the SPA renders for 400 responses.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace SharedProblemDetails_;
 
 using TimeWarp.Architecture.Web.Contracts.Tests;
@@ -43,7 +42,6 @@ internal class SharedProblemDetails_Should
     parsed.Extensions.ShouldContainKey("errors");
     parsed.Extensions.ShouldContainKey("traceId");
 
-    // And back out: what the client re-serializes must still carry the extension data.
     string reserialized = JsonSerializer.Serialize(parsed, ContractSerialization.Options);
     reserialized.ShouldContain("errors");
     reserialized.ShouldContain("traceId");

@@ -1,9 +1,12 @@
 #region Purpose
 // Tests for TWA0006 (routed contract must have an endpoint or an explicit [ClientOnlyContract]
-// opt-out). TWA0005 (MVC verb mismatch) was retired with BaseEndpoint (task 131 F-002).
+// opt-out). TWA0005 (MVC verb mismatch) was retired with BaseEndpoint.
 #endregion
 
-// ReSharper disable InconsistentNaming
+#region Design
+// Should_Enforce_Endpoint_Coverage: Minimal foundation surface so the test compilation resolves the shapes the analyzer matches by metadata name (BaseFastEndpoint`2) and FQN (ApiRouteAttribute in TimeWarp.Foundation.Features) plus simple name (ClientOnlyContractAttribute).
+#endregion
+
 namespace EndpointCoverageAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -15,9 +18,6 @@ internal class Should_Enforce_Endpoint_Coverage
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Enforce_Endpoint_Coverage>();
 
-  // Minimal foundation surface so the test compilation resolves the shapes the analyzer
-  // matches by metadata name (BaseFastEndpoint`2) and FQN (ApiRouteAttribute in
-  // TimeWarp.Foundation.Features) plus simple name (ClientOnlyContractAttribute).
   private const string Stubs =
     """
     #region Purpose
@@ -175,8 +175,6 @@ internal class Should_Enforce_Endpoint_Coverage
 
   public static async Task Given_Compilation_Without_Endpoints_IsClean()
   {
-    // A contracts-only (or SPA) compilation declares routed contracts but no endpoints — the
-    // server-project gate must keep the diagnostic silent.
     const string source =
       """
       #region Purpose

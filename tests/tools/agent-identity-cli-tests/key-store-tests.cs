@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace LocalKeyStore_;
 
 internal class Sidecar_RoundTrip
@@ -47,7 +46,6 @@ internal class Sidecar_RoundTrip
       }
       catch (IOException)
       {
-        // temp cleanup best-effort
       }
     }
 

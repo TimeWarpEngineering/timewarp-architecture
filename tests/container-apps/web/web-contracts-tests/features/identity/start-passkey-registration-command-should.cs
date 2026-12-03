@@ -1,17 +1,15 @@
 #region Purpose
-// Round-trip tests for the identity feature contract StartPasskeyRegistration_Command (tasks 104-003,
-// 104-004, 104-005): the wire shape where serialization can actually diverge.
+// Round-trip tests for the identity feature contract StartPasskeyRegistration_Command: the wire shape where serialization can actually diverge.
 #endregion
 
 #region Design
-// Task 253 pin: neither passkey registration Command carries a PrincipalId/Guid property — the
+// Neither passkey registration Command carries a PrincipalId/Guid property — the
 // pre-allocated account id lives only with the challenge, so there is no wire field a client could
 // use to pick the principal Complete mints. The other Start* Commands/Responses are plain
 // auto-property POCOs and get no test, per the skill's "trivial auto-property POCOs are
 // deliberately not written" guidance.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace IdentityContracts_;
 
 using TimeWarp.Architecture.Features.Identity;

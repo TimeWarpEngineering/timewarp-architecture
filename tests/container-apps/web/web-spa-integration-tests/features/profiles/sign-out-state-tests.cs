@@ -1,6 +1,6 @@
 #region Purpose
-// Task 251: SignOutActionSet clears Profile/Authorization/Credentials/AgentLinks state (and, since
-// task 508, every agent form draft in FormSuggestionState) and hands
+// SignOutActionSet clears Profile/Authorization/Credentials/AgentLinks state (and, since
+// Every agent form draft in FormSuggestionState) and hands
 // sign-out to the browser (sign-out.js form POST) — no server-side BFF call, no soft navigation.
 #endregion
 
@@ -15,8 +15,9 @@
 // agnostic, so one path covers WebAssembly, Server and Auto; the browser-visible cookie outcome is
 // pinned server-side in web-server-integration-tests (sign-out-browser-session-tests).
 // NavigationPromptGate is registered because sign-out waits on it before the browser POST
-// (task 542). A missing registration fails handler activation inside StateTransactionBehavior,
+// A missing registration fails handler activation inside StateTransactionBehavior,
 // which restores the pre-action ProfileState and leaves the seeded profile in place.
+// Seed: The agent draft goes first: Send clones state, so the reflection seeds below come after it.
 #endregion
 
 namespace SignOutState_;
@@ -86,7 +87,6 @@ internal class SignOut_Should_
 
   private static async Task Seed(SpaTestScope scope)
   {
-    // The agent draft goes first: Send clones state, so the reflection seeds below come after it.
     await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(DraftForm, """{"displayName":"Ada"}"""));
     IStore store = scope.Store;
     SetProperty(
@@ -229,7 +229,6 @@ internal class SignOut_Should_
     public string? ImportedSpecifier { get; private set; }
     public RecordingModule Module { get; }
 
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);
@@ -262,7 +261,6 @@ internal class SignOut_Should_
 
     public List<(string Export, object?[] Args)> Calls { get; } = [];
 
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);

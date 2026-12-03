@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace TemplateSmokeContentAssets_;
 
 internal class TryResolve_Given_

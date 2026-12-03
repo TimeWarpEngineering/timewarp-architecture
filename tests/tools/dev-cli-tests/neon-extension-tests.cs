@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 317: Neon Free supports the core Postgres types these migrations use. A migration that adds
+// Neon Free supports the core Postgres types these migrations use. A migration that adds
 // CREATE EXTENSION or HasPostgresExtension has to be checked against
 // https://neon.com/docs/extensions/pg-extensions before it can ship on aca-neon. pg_trgm is only a
 // comment in the profile entity configuration today, and Neon lists it for Postgres 14–18.

@@ -1,6 +1,11 @@
 #region Purpose
-// Task 248-002: Credential.LastUsedAt / MarkUsed — null at create, monotonic, copied by Snapshot,
+// Credential.LastUsedAt / MarkUsed — null at create, monotonic, copied by Snapshot,
 // persisted by the in-memory store's Update CAS.
+#endregion
+
+#region Design
+// Not_Care_About_Revocation: the authentication ladder rejects a revoked credential before any
+// write point runs. MarkUsed itself carries no revoke guard.
 #endregion
 
 namespace CredentialLastUsed_;
@@ -45,8 +50,6 @@ internal class MarkUsed_Should_
 
   public static Task Not_Care_About_Revocation()
   {
-    // Advisory state: the authentication ladder rejects revoked credentials BEFORE any write point
-    // runs; the domain mutation itself carries no revoke guard (Credential's Design region).
     Credential credential = Credential.Create(PrincipalId.New(), CredentialType.Passkey, [1], [2]);
     credential.Revoke();
 

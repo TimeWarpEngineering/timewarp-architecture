@@ -10,6 +10,14 @@
 // a razor-generated tree MUST be analyzed (it carries user @code), while a TimeWarp.State
 // ActionSet dispatcher tree — which calls Sender.Send and carries no GeneratedCodeAttribute —
 // MUST be exempt.
+// Given_Concrete_Receiver_Implementing_ISender_Flags: A concrete Mediator (or a state's Sender property typed as the implementation) must not slip past a check written only against the interface.
+// Given_Generated_ActionSet_Dispatcher_Does_Not_Flag: TimeWarp.State's emitted dispatchers legitimately call Sender.Send and carry NO GeneratedCodeAttribute, so the path-based exemption is what saves them.
+// Given_Unrelated_Send_Does_Not_Flag: Name-only matching would catch HttpClient/SignalR/hub sends; the receiver must be a mediator. Publish on the mediator itself is also out of scope.
+// Given_Nameof_Mediator_Send_Does_Not_Flag: Neighbour of the MethodReference registration: nameof takes a method group but dispatches nothing. The downside is asymmetric here — warnings are errors repo-wide, so a false positive would break the build on an expression with no runtime behaviour at all.
+// Given_Razor_Generated_Tree_Flags: a component's code block compiles into a razor.g.cs tree,
+// which sibling analyzers skip. This analyzer still has to see it.
+// Given_Method_Group_Reference_To_Send_Flags: a method-group conversion produces no invocation,
+// so an invocation-only rule would let a Send wrapper be rebuilt.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
@@ -27,9 +35,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
     build_property.UsingMicrosoftNETSdkBlazorWebAssembly = true
     """;
 
-  // Mirrors TimeWarp.Mediator 15.0.0-beta.5: ISender declares three Send overloads that return
-  // ValueTask and has no CreateStream. ISender<TScope> : ISender. IMediator adds nothing over
-  // ISender + IPublisher. The analyzer keys on the type and method name only.
   private const string MediatorStubs =
     """
     #region Purpose
@@ -95,8 +100,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_Component_Sending_Via_Inherited_Mediator_Flags()
   {
-    // The shape TWA0022 exists for: Mediator is inherited protected from the TimeWarp.State
-    // component base, so no access modifier can prevent this call.
     const string source =
       """
       #region Purpose
@@ -129,7 +132,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_NonComponent_Client_Service_Flags_Every_Send_Overload()
   {
-    // Scope is ALL SPA client code — services, handlers and pipeline behaviors included.
     const string source =
       """
       #region Purpose
@@ -165,8 +167,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_Concrete_Receiver_Implementing_ISender_Flags()
   {
-    // A concrete Mediator (or a state's Sender property typed as the implementation) must not
-    // slip past a check written only against the interface.
     const string source =
       """
       #region Purpose
@@ -195,8 +195,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_Razor_Generated_Tree_Flags()
   {
-    // Pins the divergence from GeneratedCodeAnalysisFlags.None: a component's @code block
-    // compiles into a *_razor.g.cs tree, which sibling analyzers would skip entirely.
     const string source =
       """
       #region Purpose
@@ -226,8 +224,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_Generated_ActionSet_Dispatcher_Does_Not_Flag()
   {
-    // TimeWarp.State's emitted dispatchers legitimately call Sender.Send and carry NO
-    // GeneratedCodeAttribute, so the path-based exemption is what saves them.
     const string source =
       """
       #region Purpose
@@ -257,7 +253,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_No_Blazor_WebAssembly_Property_Does_Not_Flag()
   {
-    // Server-side code (web-server, api-server) legitimately sends through the mediator.
     const string source =
       """
       #region Purpose
@@ -320,8 +315,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_Unrelated_Send_Does_Not_Flag()
   {
-    // Name-only matching would catch HttpClient/SignalR/hub sends; the receiver must be a
-    // mediator. Publish on the mediator itself is also out of scope.
     const string source =
       """
       #region Purpose
@@ -354,9 +347,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_Nameof_Mediator_Send_Does_Not_Flag()
   {
-    // Neighbour of the MethodReference registration: nameof takes a method group but dispatches
-    // nothing. The downside is asymmetric here — warnings are errors repo-wide, so a false
-    // positive would break the build on an expression with no runtime behaviour at all.
     const string source =
       """
       #region Purpose
@@ -381,8 +371,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_Method_Group_Reference_To_Send_Flags()
   {
-    // A method-group conversion produces no Invocation at the reference site, so an
-    // Invocation-only rule would let the deleted BaseComponent.Send wrapper be rebuilt verbatim.
     const string source =
       """
       #region Purpose
@@ -414,8 +402,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_Conditional_Access_Send_Flags()
   {
-    // Null-conditional dispatch derives the receiver name through a different operation shape
-    // (a conditional-access instance reference rather than a plain member reference).
     const string source =
       """
       #region Purpose
@@ -444,8 +430,6 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
 
   public static async Task Given_Dispatch_Through_Public_State_Sender_Flags()
   {
-    // The most reachable bypass left standing: TimeWarp.State exposes Sender on IState, so any
-    // holder of IStore can reach a mediator without ever naming one.
     const string source =
       """
       #region Purpose

@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof for task 511: the Feedback Attachments field opens the file picker from a FluentUI
+// Browser proof: the Feedback Attachments field opens the file picker from a FluentUI
 // "Choose files" button (click, Enter and Space), never shows the browser's own file widget, and
 // spaces its action row and chips with the design-system tokens, in light and dark.
 #endregion
@@ -73,7 +73,6 @@ internal class FeedbackAttachmentPicker_Given_Wasm
     ILocator button = page.Locator(ChooseFiles);
     ILocator attachments = page.Locator("[data-qa=FeedbackAttachment]");
 
-    // The native widget is hidden; the hidden input keeps its name and the picker settings.
     (await input.EvaluateAsync<string>("element => element.tagName")).ShouldBe("INPUT");
     (await input.GetAttributeAsync("type")).ShouldBe("file");
     (await input.GetAttributeAsync("aria-label")).ShouldBe("Attachments");
@@ -91,7 +90,6 @@ internal class FeedbackAttachmentPicker_Given_Wasm
     await page.Locator($"{ChooseFiles}[fluentuiBlazorFileInputHandlerAttached]")
       .WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
 
-    // Keyboard: the button takes focus and Enter and Space each open the picker.
     foreach (string key in new[] { "Enter", " " })
     {
       await button.FocusAsync();
@@ -103,7 +101,6 @@ internal class FeedbackAttachmentPicker_Given_Wasm
       keyed.IsMultiple.ShouldBeTrue();
     }
 
-    // Click opens the picker; the chosen files upload through OnFilesAsync.
     IFileChooser chooser = await page.RunAndWaitForFileChooserAsync(
       () => button.ClickAsync(),
       new PageRunAndWaitForFileChooserOptions { Timeout = 10_000 });
@@ -117,7 +114,6 @@ internal class FeedbackAttachmentPicker_Given_Wasm
     await AssertChipsUnderActionsAsync(page, theme);
     await field.ScreenshotAsync(new LocatorScreenshotOptions { Path = ShotPath($"attachments-two-files-{theme}.png") });
 
-    // A captured page is one chip with its preview.
     await attachments.First.Locator("[data-qa=FeedbackAttachmentRemove]").ClickAsync();
     await Assertions.Expect(attachments).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
     await attachments.First.Locator("[data-qa=FeedbackAttachmentRemove]").ClickAsync();
@@ -132,7 +128,6 @@ internal class FeedbackAttachmentPicker_Given_Wasm
     log.ShouldNotContain("Unhandled exception rendering component");
   }
 
-  // Every button in the action row sits --twe-space-3 (12px) after the one before it on the same line.
   private static async Task AssertActionRowAsync(IPage page, string theme)
   {
     double[] gaps = await page.EvaluateAsync<double[]>(
@@ -155,7 +150,6 @@ internal class FeedbackAttachmentPicker_Given_Wasm
     }
   }
 
-  // The chips list starts --twe-space-2 (8px) under the action row.
   private static async Task AssertChipsUnderActionsAsync(IPage page, string theme)
   {
     double gap = await page.EvaluateAsync<double>(

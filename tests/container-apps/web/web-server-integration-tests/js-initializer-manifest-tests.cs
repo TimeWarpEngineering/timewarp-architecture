@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 200: a stale host list omitted web.spa*.lib.module.js and /Login threw "'Spa' was undefined".
+// A stale host list omitted web.spa*.lib.module.js and /Login threw "'Spa' was undefined".
 // The web-server csproj Error target is the build-time gate; this test reads the generated JSON so
 // `dev test` fails even if someone removes the MSBuild assertion. Looks under the web-server
 // project obj tree (jsmodules.build.manifest.json and *.modules.json). Fingerprinted names

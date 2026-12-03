@@ -2,7 +2,6 @@
 // Tests for TWA0024: literal and permission policies must agree with this server registrations.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace EndpointAuthorizePolicyAgreementAnalyzer_;
 
 using static EndpointAuthorizePolicyAgreementAnalyzer_.EndpointAuthorizePolicyAgreementTestFixture;

@@ -392,11 +392,6 @@ internal class AiPage_Should_
     }
   }
 
-  /// <summary>
-  /// Answers GetSiteSettings from <see cref="Settings"/>, UpdateAssistantName from
-  /// <see cref="Renamed"/>, and UpdateXaiByokMode from <see cref="ByokUpdated"/>.
-  /// Any other response type is a problem that names the type.
-  /// </summary>
   private sealed class ScriptedWebServer : IWebServerApiService
   {
     public GetSiteSettings.Response? Settings { get; set; }

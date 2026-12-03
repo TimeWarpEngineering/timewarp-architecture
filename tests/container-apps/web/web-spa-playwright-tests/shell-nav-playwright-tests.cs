@@ -105,10 +105,8 @@ internal class NavWidth_Given_Shell
     await GotoAsync(page);
     await WaitInteractiveAsync(page);
 
-    // Full column: the collapse toggle must be a normal icon button.
     await AssertToggleSizeAsync(page, "Collapse navigation");
 
-    // Rail: the expand toggle replaces it, centered, still a normal icon button.
     await page.Locator("[data-qa=NavWidthToggle] [aria-label='Collapse navigation']").ClickAsync();
     await page.WaitForFunctionAsync
     (

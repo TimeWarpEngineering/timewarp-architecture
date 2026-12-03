@@ -39,7 +39,6 @@ internal partial class CatalogAgent_Should
     home.ShouldContain(tool => tool.Name == PageAgentContext.ToolName);
     home.ShouldNotContain(tool => tool.Name == "Profile.SignOut");
     home.ShouldNotContain(tool => tool.Name == "Credentials.AddExistingPasskey");
-    // A literal, not the selection algorithm again: the tool list on / that the task promises.
     Names(home).ShouldBe(
     [
       "Credentials.AddPasskey",
@@ -486,7 +485,6 @@ internal partial class CatalogAgent_Should
       Console.WriteLine($"PREFILL-PROOF path={path} tools={string.Join(",", prefill)}");
     }
 
-    // Off the role detail page there is no static route to offer, so UpdateRole is not listed.
     Names(await WebMcpPublisher.DescribeAsync(everyone, authorization, catalog, "/", CancellationToken.None))
       .ShouldNotContain("Prefill.Role.UpdateRole");
   }

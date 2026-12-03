@@ -1,14 +1,15 @@
+#region Purpose
+// Connection-free coverage: Principal and Credential are on the PostgresDbContext model with
+// schema identity, TypedId keys, Version concurrency tokens, bytea field access, and a unique
+// (Type, Handle), and no Docker is required.
+#endregion
+
 namespace Identity_Model_Mapping_;
 
 using Microsoft.EntityFrameworkCore.Metadata;
 using TimeWarp.Architecture.Features.Identity.Infrastructure;
 using TimeWarp.Identity;
 
-/// <summary>
-/// Connection-free coverage: Principal and Credential are on the PostgresDbContext model with
-/// schema identity, TypedId keys, Version concurrency tokens, bytea field access, and unique
-/// (Type, Handle) — no Docker required.
-/// </summary>
 internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -82,12 +83,10 @@ internal class Map
     entityType.FindProperty("RegisteredBrowser").ShouldNotBeNull().GetMaxLength().ShouldBe(RegisteredWith.MaxFamilyLength);
     entityType.FindProperty("RegisteredOs").ShouldNotBeNull().GetMaxLength().ShouldBe(RegisteredWith.MaxFamilyLength);
 
-    // Task 248-002: LastUsedAt is a plain nullable column riding the same Version CAS.
     IProperty lastUsedAt = entityType.FindProperty(nameof(Credential.LastUsedAt)).ShouldNotBeNull();
     lastUsedAt.ClrType.ShouldBe(typeof(DateTimeOffset?));
     lastUsedAt.IsNullable.ShouldBeTrue();
 
-    // The record and the computed fingerprint are projections, never columns.
     entityType.FindProperty(nameof(Credential.RegisteredWith)).ShouldBeNull();
     entityType.FindProperty(nameof(Credential.Fingerprint)).ShouldBeNull();
     entityType.GetNavigations().ShouldNotContain(n => n.Name == nameof(Credential.RegisteredWith));

@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Task 344. Builds a plain HostApplicationBuilder with AddServiceDefaults (no web host, no OTLP
+// Builds a plain HostApplicationBuilder with AddServiceDefaults (no web host, no OTLP
 // endpoint) so the real EnableRedaction + AddRedaction wiring runs. A capturing BaseExporter is
 // attached through ConfigureOpenTelemetryLoggerProvider: it sits at the same point the OTLP exporter
 // would, so an erased attribute there means an erased attribute on the wire. The recipient

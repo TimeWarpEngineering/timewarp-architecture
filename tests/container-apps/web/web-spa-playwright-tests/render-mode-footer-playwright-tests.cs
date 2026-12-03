@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof for task 510: the footer shows the render mode as an icon with a tooltip, not
+// Browser proof: the footer shows the render mode as an icon with a tooltip, not
 // the RendererInfo.Name word, in Static, Server, and WebAssembly, light and dark.
 #endregion
 
@@ -100,7 +100,6 @@ internal class RenderModeFooter_Given_Shell
     await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
-      // The host locale can be en-us@posix, which .NET WASM rejects and never renders the shell.
       Locale = "en-US",
       ColorScheme = scheme,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
@@ -131,7 +130,6 @@ internal class RenderModeFooter_Given_Shell
 
   private static async Task ShootFooterAsync(IPage page, string fileName, int extraAbove = 0)
   {
-    // Let Fluent's web components upgrade, the theme settle, and the fade finish.
     await page.WaitForTimeoutAsync(500);
     LocatorBoundingBoxResult? box = await page.Locator(".fluent-layout-item[area=footer]").BoundingBoxAsync();
     box.ShouldNotBeNull("footer has no box");

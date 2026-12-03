@@ -1,5 +1,5 @@
 #region Purpose
-// Task 536-003: Ask diagnostic lines stay structural, and the browser forwarder posts only the explicit hook.
+// Ask diagnostic lines stay structural, and the browser forwarder posts only the explicit hook.
 #endregion
 
 #region Design

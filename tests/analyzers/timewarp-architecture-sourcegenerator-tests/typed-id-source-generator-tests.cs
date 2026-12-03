@@ -1,3 +1,7 @@
+#region Design
+// Should_Not_Collide_When_Host_Declares_Own_Ids_And_References_Id_Assembly: CS0436 (source type conflicts with imported type) must not appear now that the injected attribute is internal and therefore not exported by the referenced id assembly.
+#endregion
+
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using Microsoft.CodeAnalysis.CSharp;
@@ -5,10 +9,6 @@ using System;
 using System.IO;
 using System.Linq;
 
-// Verifies TypedIdSourceGenerator: internal [TypedId] attribute injection, BCL surface
-// (New/From/Json/Parse), TWE006 on invalid shapes, the [assembly: TypedIdsEmbedded] marker, and EF
-// ValueConverter emission — both for same-compilation ids and for ids in referenced assemblies
-// (internal attribute applications and record-struct shape must survive the metadata round-trip).
 internal class TypedIdSourceGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -77,7 +77,6 @@ internal class TypedIdSourceGenerator_Tests
       Environment.NewLine,
       result.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
 
-  /// <summary>Runs the generator on the sources and returns the referenceable compiled assembly.</summary>
   private static MetadataReference CompileWithGeneratorToReference(string assemblyName, params string[] sources)
   {
     CSharpCompilation compilation = CreateCompilation(assemblyName, sources);
@@ -116,7 +115,6 @@ internal class TypedIdSourceGenerator_Tests
     generated.ShouldContain("IComparable<OrderId>");
     generated.ShouldContain("IParsable<OrderId>");
     generated.ShouldContain("ISpanParsable<OrderId>");
-    // Public so a JsonSerializerContext in another assembly can use it (SYSLIB1220, task 484).
     generated.ShouldContain("public sealed class OrderIdJsonConverter");
     generated.ShouldContain("WriteStringValue(value.Value)");
     generated.ShouldContain("OrderId cannot be empty or invalid.");
@@ -192,9 +190,6 @@ internal class TypedIdSourceGenerator_Tests
     return Task.CompletedTask;
   }
 
-  // The 104-027 review scenarios: an EF host referencing an id assembly must (a) not hit CS0436 from
-  // the injected attribute and (b) still discover the referenced ids through metadata (internal
-  // attribute applications and record-struct shape both survive compilation to metadata).
   public static Task Should_Emit_Ef_Converters_For_Ids_In_Referenced_Assembly()
   {
     MetadataReference idAssembly = CompileWithGeneratorToReference("Sample.Ids", SampleSource);
@@ -230,8 +225,6 @@ internal class TypedIdSourceGenerator_Tests
       generators: ImmutableArray.Create(new TypedIdSourceGenerator().AsSourceGenerator()));
     _ = driver.RunGeneratorsAndUpdateCompilation(host, out Compilation updated, out _);
 
-    // CS0436 (source type conflicts with imported type) must not appear now that the injected
-    // attribute is internal and therefore not exported by the referenced id assembly.
     ImmutableArray<Diagnostic> diagnostics = updated.GetDiagnostics();
     diagnostics.ShouldNotContain(static d => d.Id == "CS0436");
     diagnostics.ShouldNotContain(static d => d.Severity == DiagnosticSeverity.Error);

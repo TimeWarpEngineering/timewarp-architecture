@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 458-003. POST /api/feedback/attachments published each accepted image type with the JSON
+// POST /api/feedback/attachments published each accepted image type with the JSON
 // command, and GET /api/feedback/attachments/{attachmentId} published 200 as application/json,
 // so a generated client POSTed JSON and JSON-parsed an image. The feedback operations are pinned
 // to the exact shape: binary per media type, the required X-File-Name header with its limit, the
@@ -11,6 +11,8 @@
 // not the document: every endpoint whose request or response type carries a Stream must publish
 // no JSON body on that side, so the next file endpoint cannot regress. The host is the OpenAPI
 // pipeline only: FastEndpoints discovers the web-server endpoints. No mediator graph.
+// DocumentRootAsync: a transformer guard throws, and the developer exception page carries that
+// message on the response this helper reads.
 #endregion
 
 namespace OpenApiBinaryContent_;
@@ -223,9 +225,6 @@ internal partial class Document_Given_
     type?.GetProperties(BindingFlags.Instance | BindingFlags.Public)
       .Any(static property => typeof(Stream).IsAssignableFrom(property.PropertyType)) == true;
 
-  /// <summary>
-  /// The response's arms other than SharedProblemDetails, or the type itself when it is not a OneOf.
-  /// </summary>
   private static IEnumerable<Type> SuccessArms(Type? type)
   {
     for (Type? current = type; current is not null; current = current.BaseType)
@@ -275,7 +274,6 @@ internal partial class Document_Given_
   {
     using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
     string json = await response.Content.ReadAsStringAsync();
-    // A transformer guard throws; the developer exception page carries its message here.
     response.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
     using JsonDocument document = JsonDocument.Parse(json);
     return document.RootElement.Clone();

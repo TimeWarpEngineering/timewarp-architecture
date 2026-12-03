@@ -91,8 +91,6 @@ internal partial class CatalogAgent_Should
   {
     using FeedbackSpa spa = new();
     using SpaTestScope scope = SpaTestScope.Create(spa);
-    // Task 521 M1: Routes.razor activates NavigationHistory before the first click. A second
-    // open of /Feedback collapses RouteState's stack; the filing still records the page left.
     _ = scope.ServiceProvider.GetRequiredService<NavigationHistory>();
     NavigationManager navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
     navigation.NavigateTo("/Counter");
@@ -270,7 +268,6 @@ internal partial class CatalogAgent_Should
     Console.WriteLine("PAGE-CONTEXT live /Counter " + described);
   }
 
-  /// <summary>Stands in for the browser: import returns a module whose summarizeJson answers the fixture.</summary>
   private sealed class SurfaceJsRuntime : Microsoft.JSInterop.IJSRuntime, Microsoft.JSInterop.IJSObjectReference
   {
     private readonly string Json;
@@ -282,7 +279,6 @@ internal partial class CatalogAgent_Should
 
     public string? Selector { get; private set; }
 
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);

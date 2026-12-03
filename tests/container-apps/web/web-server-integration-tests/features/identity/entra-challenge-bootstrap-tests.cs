@@ -6,7 +6,7 @@
 // Host and request helpers are in EntraChallengeFixture. Unknown-handle bootstrap parks claims and
 // 302s to /Login/Microsoft365/Choose (no principal). Create is exercised via the real
 // CompleteEntraBootstrapCreate handler mapped on this host. Sync-hit asserts the last-used stamp
-// (task 252). One case switches the tenant row to Any and expects UntrustedTenantId to reach choose.
+// One case switches the tenant row to Any and expects UntrustedTenantId to reach choose.
 #endregion
 
 namespace EntraChallenge_;

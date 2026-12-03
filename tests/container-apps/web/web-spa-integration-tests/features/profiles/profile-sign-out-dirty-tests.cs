@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 542 review M3. The host is StaticRenderHost: no Aspire boot. A recording IJSRuntime
+// Review M3. The host is StaticRenderHost: no Aspire boot. A recording IJSRuntime
 // snapshots AnyDirty when sign-out.js is imported. When the shell lock has already applied a
 // prompt, sign-out waits until NoteApplied(false) before that import. The suite project is
 // not a standalone Jaribu runfile; CI runs it.

@@ -1,5 +1,5 @@
 #region Purpose
-// Task 447: rejecting an Ask approval ends that turn with an answer, and later turns and Retry keep working.
+// Rejecting an Ask approval ends that turn with an answer, and later turns and Retry keep working.
 #endregion
 
 #region Design
@@ -86,7 +86,6 @@ internal class AskRejection_Should
       ShouldBeIdle(context, api);
       api.Replies[^1].ShouldBe("Answered: why didn't you find the route?");
 
-      // A failed turn is retried with the history that failed; the retry must go through.
       api.FailNext = true;
       await context.SendMessageAsync("and the Filter bar route?").WaitAsync(Timeout);
       context.Status.ShouldBe(ConversationStatus.Error);
@@ -95,7 +94,6 @@ internal class AskRejection_Should
       api.Replies[^1].ShouldBe("Answered: and the Filter bar route?");
     }
 
-    // The panel closes and reopens: a rebuilt agent restores the thread and keeps talking.
     using FunctionInvokingChatClient rebuiltClient = CatalogAgentSession.CreateInvokingClient(new RelayChatClient(api), scope.ServiceProvider);
     using UIAgent rebuilt = new(rebuiltClient, agentOptions => Configure(agentOptions, options, thread));
     using AgentContext restored = new(rebuilt);
@@ -210,10 +208,8 @@ internal class AskRejection_Should
       CancellationToken.None
     );
 
-  /// <summary>A tool result that carries a picture, as CatalogAgentFunctions returns for a capture.</summary>
   private sealed record PictureResult(string Summary, [property: JsonIgnore] DataContent? Image) : IToolResultImage;
 
-  /// <summary>web-server's completion endpoint: validates like the real one, then scripts the model.</summary>
   private sealed class ScriptedModelApi : IWebServerApiService
   {
     public const string DeclinedReply = "You declined the screenshot, so I did not look.";

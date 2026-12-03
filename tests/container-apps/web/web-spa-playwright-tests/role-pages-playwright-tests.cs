@@ -8,15 +8,15 @@
 // RoleSave) and no RoleEditForm (no RoleEditName, no RoleEditEmpty). The Administrator detail
 // page /Admin/Roles/{RoleIds.Administrator} shows RoleEditForm bound to the stored role and
 // no create form; Cancel copies the stored name back over an unsaved edit. Each page is shot
-// to test output (PlaywrightScreenshot); task 507 copied those shots into its evidence folder.
-// Task 512: the detail page renders permissions and agent scopes through PermissionTree. The
+// to test output (PlaywrightScreenshot); copied those shots into its evidence folder.
+// The detail page renders permissions and agent scopes through PermissionTree. The
 // Administrator admin.* rows are locked (disabled, checked) and so is their parent. A child row
 // is at most 32px tall and a parent row at most 36px. Clicking a child flips it and makes its
 // parent mixed; ArrowDown and ArrowUp move focus between rows; Space toggles the focused row.
 // Nothing is saved. RowBoxScript outlines each row and prints its height for the evidence shots,
 // taken light, then dark after an OS switch (nothing stored, so Fluent follows it). The
 // design-system shot needs developer.access, so the test grants it before that load.
-// Task 506: the walk starts on /Admin/Roles. New Role is a FluentButton that dispatches
+// The walk starts on /Admin/Roles. New Role is a FluentButton that dispatches
 // RoleState.OpenNewRole (no Href, TWA0050); the list is shot, then the click must land on
 // /Admin/Roles/New.
 #endregion

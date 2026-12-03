@@ -1,5 +1,5 @@
 #region Purpose
-// Host-free tests for WebAuthnRelyingPartySelection.Select (task 104-031): per-request RP-ID
+// Host-free tests for WebAuthnRelyingPartySelection.Select: per-request RP-ID
 // selection from the request host against the allowlist, fail-closed, canonical casing.
 #endregion
 
@@ -27,9 +27,7 @@ internal class Select_Should
     OneOf<WebAuthnRelyingParty, SharedProblemDetails> result = WebAuthnRelyingPartySelection.Select("webauthn-second.test", options);
 
     result.IsT0.ShouldBeTrue();
-    // Canonical allowlist casing, not the request's — see the selection's Design region.
     result.AsT0.Id.ShouldBe("WebAuthn-Second.Test");
-    // RpName and AllowedOrigins flow straight through onto the selected relying party.
     result.AsT0.Name.ShouldBe("Test RP");
     result.AsT0.Origins.ShouldBe(new[] { "https://webauthn-second.test" });
 
@@ -61,7 +59,6 @@ internal class Select_Should
 
     result.IsT1.ShouldBeTrue();
     result.AsT1.Status.ShouldBe(400);
-    // Never echoes the requested host into the response body.
     result.AsT1.Detail!.ShouldNotContain("not-allowed.example");
 
     return Task.CompletedTask;

@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 160: IClaimsTransformation → EffectiveRolesResolver → IPrincipalRoleStore. A throw on
+// IClaimsTransformation → EffectiveRolesResolver → IPrincipalRoleStore. A throw on
 // GetRoleIdsAsync must not be Challenge 401 (PolicyEvaluator treats failed authenticate as
 // Challenge) and must not be empty-roles 403. This class owns its HostGraph (C-create) so it can
 // DI-replace IPrincipalRoleStore with a Get-throwing fake — no live Postgres race. Registration

@@ -10,7 +10,7 @@
 // that each reference Foundation, and the test's main project (the "application") that references
 // all three. Every diagnostic is then Location.None, as in the real build. Each test passes the
 // contracts and domain sources it needs; the Roles and Profile constants are the template's shapes
-// after task 474 (Permissions, DisplayName), so a test that wants drift edits a copy.
+// after (Permissions, DisplayName), so a test that wants drift edits a copy.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers.Tests;

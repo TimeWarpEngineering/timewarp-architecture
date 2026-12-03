@@ -1,5 +1,5 @@
 #region Purpose
-// FastEndpoint assembly-marker + ApiEndpointContractAssemblies allow-list (task 006-001).
+// FastEndpoint assembly-marker + ApiEndpointContractAssemblies allow-list.
 #endregion
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;

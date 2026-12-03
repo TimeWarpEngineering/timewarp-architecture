@@ -5,6 +5,10 @@
 // names the verb, the flag and the marker.
 #endregion
 
+#region Design
+// EachMarker_Should_BeRemovedOnlyByItsOwnOrARequiredFlag: A marker another flag also removes would make the refusal name the wrong flag, unless the feature declares that flag in Requires (checked first).
+#endregion
+
 namespace AppFeatures_;
 
 using System.Text.Json;
@@ -36,8 +40,6 @@ internal class Markers_Given_
     return Task.CompletedTask;
   }
 
-  // A marker another flag also removes would make the refusal name the wrong flag, unless the
-  // feature declares that flag in Requires (checked first).
   public static Task EachMarker_Should_BeRemovedOnlyByItsOwnOrARequiredFlag()
   {
     using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), ".template.config", "template.json")));
@@ -131,7 +133,6 @@ internal class Markers_Given_
     return Task.CompletedTask;
   }
 
-  // A template.json exclude covers a path when it names it or is a "dir/**" glob above it.
   private static bool Covers(string exclude, string path) =>
     exclude == path
     || (exclude.EndsWith("/**", StringComparison.Ordinal) && path.StartsWith(exclude[..^2], StringComparison.Ordinal));

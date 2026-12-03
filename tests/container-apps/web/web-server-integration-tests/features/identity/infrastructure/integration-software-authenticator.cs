@@ -12,7 +12,8 @@
 // across the tests/ tree — would leak a test-only concern across assembly boundaries for the sake of
 // ~150 lines. Only the ES256 keypair is reproduced (the RSA fixture is intentionally omitted — the
 // unit tests already cover the RS256 signature-verification path; nothing here needs a second
-// algorithm). Unlike the unit fixture, the challenge is never a fixture constant: every test reads
+// algorithm). BuildEc2CoseKey writes kty 2 (EC2), alg -7 (ES256), and crv 1 (P-256).
+// Unlike the unit fixture, the challenge is never a fixture constant: every test reads
 // it from a live StartPasskeyRegistration/StartPasskeyAuthentication response, matching a real
 // browser ceremony against the running host.
 // CredentialId is per-instance random here, NOT the unit fixture's fixed constant: this test project's
@@ -37,8 +38,6 @@ using System.Text.Json;
 
 internal sealed class IntegrationSoftwareAuthenticator
 {
-  // Fixed ES256 (P-256) test keypair — identical to the unit-test fixture's, but this is a
-  // deliberate duplicate (see Design region), not a shared constant.
   private static readonly byte[] Es256D =
   [
     57, 98, 112, 3, 49, 30, 186, 227, 241, 223, 145, 248, 211, 242, 39, 195, 59, 75, 114, 255, 248,
@@ -140,11 +139,11 @@ internal sealed class IntegrationSoftwareAuthenticator
     var writer = new CborWriter();
     writer.WriteStartMap(5);
     writer.WriteInt32(1);
-    writer.WriteInt32(2); // kty: EC2
+    writer.WriteInt32(2);
     writer.WriteInt32(3);
-    writer.WriteInt32(-7); // alg: ES256
+    writer.WriteInt32(-7);
     writer.WriteInt32(-1);
-    writer.WriteInt32(1); // crv: P-256
+    writer.WriteInt32(1);
     writer.WriteInt32(-2);
     writer.WriteByteString(x);
     writer.WriteInt32(-3);

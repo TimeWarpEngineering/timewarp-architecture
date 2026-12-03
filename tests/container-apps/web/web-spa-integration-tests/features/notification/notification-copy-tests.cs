@@ -1,5 +1,5 @@
 #region Purpose
-// Task 313: CopyMessage writes a bar's text to the clipboard, confirms with an icon swap, and
+// CopyMessage writes a bar's text to the clipboard, confirms with an icon swap, and
 // reports a clipboard failure as a Warning bar; the MessageBars Copy button dispatches it.
 #endregion
 
@@ -63,7 +63,6 @@ internal class CopyMessage_Should_
     state.NextExpiry.ShouldBe(state.CopiedUntil);
     state.Messages.Count.ShouldBe(1, "a successful copy adds no bar");
 
-    // The host's ExpireMessages timer ends the confirmation; the Error bar itself stays.
     await scope.Send(new ExpireMessagesActionSet.Action(state.CopiedUntil.Value + TimeSpan.FromSeconds(1)));
     state = scope.Store.GetState<NotificationState>();
     state.CopiedMessageId.ShouldBeNull();
@@ -133,7 +132,6 @@ internal class CopyMessage_Should_
     spa.JsRuntime.Module.Calls.ShouldBe([(ClipboardJsModule.WriteTextExport, "Heads up\n\nDetails here.")]);
     scope.Store.GetState<NotificationState>().CopiedMessageId.ShouldNotBeNull();
 
-    // A diff batch carries only changed attributes, so paint a fresh host to read the swapped label.
     await using ClickRenderer fresh = new(scope.ServiceProvider);
     await fresh.RenderAsync<MessageBars>();
     fresh.Labels["MessageBarCopy"].ShouldBe("Copied", "the copied row swaps to the Copied confirmation");

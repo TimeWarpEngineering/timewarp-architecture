@@ -1,5 +1,5 @@
 #region Purpose
-// Production-safety guard over the Kubernetes publish output (task 070-004): runs the AppHost's
+// Production-safety guard over the Kubernetes publish output: runs the AppHost's
 // publish pipeline with Publish:Target=kubernetes and inspects the generated Helm chart.
 // One partial class across files: secrets/storage facts in kubernetes-publish-secrets-tests.cs,
 // publish and chart parsing in kubernetes-publish-chart-parsing.cs. One class keeps one publish per run.
@@ -20,13 +20,13 @@
 // operator's `helm install` would apply with default values.
 // Every rule is conditional on the services the template flags emitted: no ingress (yarp off) means
 // NO cluster Ingress and no externally reachable Service; no postgres/web-server means their rules do
-// not apply. Browser-log forwarding (task 261) and the dashboard REPL (task 262) are gated on the
+// not apply. Browser-log forwarding and the dashboard REPL are gated on the
 // hosting environment, so "absent" means no workload is configured as Development/Testing and the
 // chart carries no dashboard workload at all.
-// State DevTools (task 335-001) is run-mode only: no timewarp-devtools resource and no
-// TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Task 335-002: nor any inspector CORS
+// State DevTools is run-mode only: no timewarp-devtools resource and no
+// TIMEWARP_STATE_DEVTOOLS_ENDPOINT anywhere in the output. Nor any inspector CORS
 // variable (TIMEWARP_STATE_DEVTOOLS_CORS_ORIGINS, TimeWarp__State__DevTools__CorsOrigins).
-// SigNoz (task 417) is run-mode only: the in-proc publish passes Observability:SigNoz:Url, and the
+// SigNoz is run-mode only: the in-proc publish passes Observability:SigNoz:Url, and the
 // chart still has no signoz workload. Without that argument the absence check would pass even if
 // the run-mode gate were removed.
 #endregion
@@ -88,7 +88,6 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_OnlyExposeTheIngressOutsideTheCluster()
   {
-    // No Service is reachable from outside the cluster on its own: ClusterIP only, no host ports.
     foreach (YamlMappingNode service in OfKind("Service"))
     {
       (Scalar(Mapping(service, "spec"), "type") ?? "ClusterIP").ShouldBe("ClusterIP", $"Service '{Name(service)}' is externally reachable");
@@ -105,8 +104,6 @@ internal partial class KubernetesPublish_Given_
       }
     }
 
-    // The single way in is the cluster Ingress, and every backend it names is the YARP ingress
-    // Service. Without the yarp flag there is no ingress at all.
     bool hasIngress = Workloads().Any(workload => Component(workload) == IngressComponent);
     List<YamlMappingNode> ingresses = OfKind("Ingress");
     OfKind("HTTPRoute").ShouldBeEmpty();
@@ -128,9 +125,6 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_StayLoadableByHelm()
   {
-    // Helm loads EVERY file in the chart directory and rejects one over 5 MiB, so a stray large
-    // artifact (the self-contained EF migration bundle) breaks helm lint and `aspire deploy` alike.
-    // Asserted here too so a machine without helm still catches it.
     foreach (string file in Directory.EnumerateFiles(OutputDirectory, "*", SearchOption.AllDirectories))
     {
       new FileInfo(file).Length.ShouldBeLessThanOrEqualTo(HelmMaxFileBytes, $"{Path.GetRelativePath(OutputDirectory, file)} exceeds Helm's chart file limit");
@@ -155,8 +149,6 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_HaveNoStateDevTools()
   {
-    // Task 335-001: the TimeWarp.State DevTools inspector is a run-mode-only resource.
-    // Literals: TimeWarp.State.DevTools.Hosting is absent with web off.
     foreach (YamlMappingNode manifest in Manifests)
     {
       Name(manifest).ShouldNotContain("timewarp-devtools");
@@ -173,8 +165,6 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_HaveNoSigNoz()
   {
-    // Task 417: PublishInProcAsync sets Observability:SigNoz:Url. The chart still has no signoz workload.
-    // Task 536-001: the same publish is given Observability:SigNoz:OtlpEndpoint.
     foreach (YamlMappingNode manifest in Manifests)
     {
       Name(manifest).ShouldNotContain("signoz");
@@ -201,8 +191,6 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_NotRunAnyWorkloadAsDevelopmentOrTesting()
   {
-    // Browser-log forwarding and the Postgres REPL are Development(/Testing)-only; a published
-    // workload running as either environment would switch them back on.
     foreach ((string owner, string key, string value) in EnvironmentEntries())
     {
       if (key is "ASPNETCORE_ENVIRONMENT" or "DOTNET_ENVIRONMENT")
@@ -217,7 +205,6 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_NotLogBelowInformation()
   {
-    // Task 358: a published workload never logs at Debug/Trace (EF Core SQL per query fills disks).
     foreach ((string owner, string key, string value) in EnvironmentEntries().Where(entry => entry.Key.StartsWith("Logging__LogLevel__", StringComparison.OrdinalIgnoreCase)))
     {
       new[] { "Debug", "Trace" }.ShouldNotContain(

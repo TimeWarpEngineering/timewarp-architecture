@@ -14,13 +14,19 @@
 // built by taking this fixture's spec-correct output and deliberately corrupting exactly one field,
 // so a test failure isolates to the one thing WebAuthnRegistration/WebAuthnAuthentication.Verify
 // got wrong.
+// BuildEc2CoseKey writes kty 2 (EC2), alg -7 (ES256), and crv 1 (P-256).
+// BuildUnsupportedAlgorithmCoseKey uses alg -8 (EdDSA). BuildRsaCoseKey writes kty 3 (RSA)
+// and alg -257 (RS256), then the modulus and the exponent.
+// BuildUnsupportedAlgorithmCoseKey, BuildWeakRsaCoseKey, BuildEmptyModulusRsaCoseKey, and
+// BuildEmptyExponentRsaCoseKey parse as keys, which is how an unsupported algorithm, a weak
+// modulus, an empty modulus, and an empty exponent stay distinct from a malformed key. An empty
+// exponent makes ImportParameters throw IndexOutOfRangeException, so the length guard rejects it first.
 #endregion
 
 namespace TimeWarp.Identity.Tests.Ceremonies.Infrastructure;
 
 internal sealed class SoftwareAuthenticator
 {
-  // Fixed ES256 (P-256) test keypair.
   private static readonly byte[] Es256D =
   [
     57, 98, 112, 3, 49, 30, 186, 227, 241, 223, 145, 248, 211, 242, 39, 195, 59, 75, 114, 255, 248,
@@ -39,7 +45,6 @@ internal sealed class SoftwareAuthenticator
     69, 253, 96, 188, 107, 95, 64, 43, 163, 13
   ];
 
-  // Fixed RS256 (RSA-2048) test keypair — supports the plan's "one RS256 path" cases.
   private static readonly byte[] Rs256Modulus =
   [
     250, 165, 20, 227, 188, 107, 240, 169, 145, 63, 198, 174, 253, 194, 16, 141, 79, 252, 45, 47, 48,
@@ -59,9 +64,6 @@ internal sealed class SoftwareAuthenticator
 
   private static readonly byte[] Rs256Exponent = [1, 0, 1];
 
-  // Fixed 512-bit RSA PUBLIC key (round-1 finding M5: weak-modulus rejection vector). Public
-  // components only — nothing signs with this key, it exists solely to be COSE-encoded and rejected
-  // by CoseKey.TryCreateVerifier's MinimumRsaModulusBits check.
   private static readonly byte[] WeakRsa512Modulus =
   [
     187, 49, 140, 131, 19, 15, 51, 23, 114, 201, 232, 217, 21, 217, 45, 46, 166, 136, 31, 16, 20, 25,
@@ -141,7 +143,6 @@ internal sealed class SoftwareAuthenticator
     201, 37, 51, 148, 149, 22, 111, 19, 167, 132, 16, 129, 193, 210, 110, 52, 223, 72, 181, 183, 251
   ];
 
-  // Fixed, not random: reproducible attestedCredentialData across every test run.
   public static readonly byte[] FixedCredentialId = [1, 2, 3, 4, 5, 6, 7, 8];
 
   private readonly bool UseRsa;
@@ -235,23 +236,16 @@ internal sealed class SoftwareAuthenticator
     return ecdsa.SignData(signedData, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
   }
 
-  /// <summary>
-  /// Builds an otherwise-valid EC2/P-256 COSE_Key CBOR map (parses fine, would import fine)
-  /// advertising alg -8 (EdDSA) instead of -7 (ES256) — isolates "algorithm not accepted" from
-  /// "key structurally unparseable"/CoseKey.TryParse failing outright (kty=1/OKP is neither EC2 nor
-  /// RSA, so CoseKey.TryParse itself would return false and the failure would be MalformedCoseKey,
-  /// not UnsupportedAlgorithm).
-  /// </summary>
   public static byte[] BuildUnsupportedAlgorithmCoseKey()
   {
     var writer = new CborWriter();
     writer.WriteStartMap(5);
     writer.WriteInt32(1);
-    writer.WriteInt32(2); // kty: EC2
+    writer.WriteInt32(2);
     writer.WriteInt32(3);
-    writer.WriteInt32(-8); // alg: EdDSA (unsupported)
+    writer.WriteInt32(-8);
     writer.WriteInt32(-1);
-    writer.WriteInt32(1); // crv: P-256
+    writer.WriteInt32(1);
     writer.WriteInt32(-2);
     writer.WriteByteString(Es256X);
     writer.WriteInt32(-3);
@@ -260,28 +254,10 @@ internal sealed class SoftwareAuthenticator
     return writer.Encode();
   }
 
-  /// <summary>
-  /// Builds an otherwise well-formed RSA COSE_Key (parses fine, kty/alg correct) whose modulus is
-  /// only 512 bits — below CoseKey's MinimumRsaModulusBits (2048). Isolates "key too weak" from
-  /// "key unparseable"/"algorithm unsupported".
-  /// </summary>
   public static byte[] BuildWeakRsaCoseKey() => BuildRsaCoseKey(WeakRsa512Modulus, WeakRsa512Exponent);
 
-  /// <summary>
-  /// Round-2 finding M9: an otherwise well-formed RSA COSE_Key (parses fine, kty/alg correct) whose
-  /// modulus `n` is a zero-length byte string — CoseKey.TryParse only null-checks it, so this
-  /// reaches TryCreateVerifier as a non-null, empty byte[]. Must be rejected (UnsupportedAlgorithm),
-  /// never throw.
-  /// </summary>
   public static byte[] BuildEmptyModulusRsaCoseKey() => BuildRsaCoseKey([], WeakRsa512Exponent);
 
-  /// <summary>
-  /// Round-2 finding M9 sibling gap (found auditing the neighborhood the finding flagged): an
-  /// otherwise well-formed RSA COSE_Key with a real, sufficiently-large modulus but a zero-length
-  /// exponent `e`. On this platform RSA.ImportParameters with an empty Exponent throws
-  /// IndexOutOfRangeException (not CryptographicException) — a second, independent crash the same
-  /// length guard must also exclude before ImportParameters is ever called.
-  /// </summary>
   public static byte[] BuildEmptyExponentRsaCoseKey() => BuildRsaCoseKey(Rs256Modulus, []);
 
   private static ECDsa CreateEcdsa()
@@ -319,11 +295,11 @@ internal sealed class SoftwareAuthenticator
     var writer = new CborWriter();
     writer.WriteStartMap(5);
     writer.WriteInt32(1);
-    writer.WriteInt32(2); // kty: EC2
+    writer.WriteInt32(2);
     writer.WriteInt32(3);
-    writer.WriteInt32(-7); // alg: ES256
+    writer.WriteInt32(-7);
     writer.WriteInt32(-1);
-    writer.WriteInt32(1); // crv: P-256
+    writer.WriteInt32(1);
     writer.WriteInt32(-2);
     writer.WriteByteString(x);
     writer.WriteInt32(-3);
@@ -337,13 +313,13 @@ internal sealed class SoftwareAuthenticator
     var writer = new CborWriter();
     writer.WriteStartMap(4);
     writer.WriteInt32(1);
-    writer.WriteInt32(3); // kty: RSA
     writer.WriteInt32(3);
-    writer.WriteInt32(-257); // alg: RS256
+    writer.WriteInt32(3);
+    writer.WriteInt32(-257);
     writer.WriteInt32(-1);
-    writer.WriteByteString(modulus); // n
+    writer.WriteByteString(modulus);
     writer.WriteInt32(-2);
-    writer.WriteByteString(exponent); // e
+    writer.WriteByteString(exponent);
     writer.WriteEndMap();
     return writer.Encode();
   }

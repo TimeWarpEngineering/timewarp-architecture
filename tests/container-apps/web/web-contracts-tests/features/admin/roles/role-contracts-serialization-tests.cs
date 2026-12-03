@@ -4,14 +4,13 @@
 
 #region Design
 // Each test targets a specific deserialization mechanism, not a POCO copy:
-// - ctor+Guard Responses prove System.Text.Json binds camelCase JSON to constructor parameters
-//   AND that Guard invariants run during deserialization (a Guid.Empty payload must throw, not
-//   materialize an invalid Response).
-// - GetRoles.Response proves the ListResponse<T> envelope (base get-only props via derived ctor).
-// - GetRole.Query proves source-generated route properties ([ApiRoute] emits RoleId) serialize.
+// ctor+Guard Responses prove System.Text.Json binds camelCase JSON to constructor parameters
+// AND that Guard invariants run during deserialization (a Guid.Empty payload must throw, not
+// materialize an invalid Response).
+// GetRoles.Response proves the ListResponse<T> envelope (base get-only props via derived ctor).
+// GetRole.Query proves source-generated route properties ([ApiRoute] emits RoleId) serialize.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace RoleContracts_;
 
 using TimeWarp.Architecture.Features;
@@ -56,7 +55,6 @@ internal class CreateRole_Response_Should
 
   public static Task Reject_EmptyGuid_During_Deserialization()
   {
-    // The ctor Guard is the Response's invariant gate; deserialization must not bypass it.
     const string json = """{"roleId":"00000000-0000-0000-0000-000000000000"}""";
 
     Should.Throw<Exception>(() =>
@@ -72,7 +70,6 @@ internal class GetRole_Query_Should
 
   public static Task SerializeAndDeserialize_Including_Generated_RouteProperty()
   {
-    // RoleId is not declared in get-role.cs — [ApiRoute("api/admin/roles/{RoleId:guid}")] generates it.
     Guid roleId = Guid.NewGuid();
     GetRole.Query query = new() { RoleId = roleId };
 

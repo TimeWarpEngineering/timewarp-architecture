@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 233: Settings was the last features page with native buttons. A source scan is cheaper
+// Settings was the last features page with native buttons. A source scan is cheaper
 // than prerender HTML and catches the regression before a host boots. Allow-list is only for
 // shared internals under components/ (empty: features must not wrap a native button).
 #endregion
@@ -13,8 +13,6 @@ namespace RazorRawButtonGuard_;
 [TestTag("Unit")]
 internal class FeaturesRazor_Should_
 {
-  // Allow-list is reserved for a features-local wrapper that must emit a native button.
-  // Shared elements live under web-spa/components/ and are outside this scan.
   private static readonly string[] AllowListedRelativePaths = [];
 
   [System.Runtime.CompilerServices.ModuleInitializer]

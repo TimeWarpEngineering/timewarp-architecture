@@ -3,7 +3,6 @@
 // kebab literal segments, whole-segment parameter tokens).
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace ApiRouteGrammarAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -15,7 +14,6 @@ internal class Should_Enforce_Route_Grammar
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Enforce_Route_Grammar>();
 
-  // ApiRouteAttribute is matched by FQN (HostedRouteDiscovery).
   private const string Stubs =
     """
     #region Purpose

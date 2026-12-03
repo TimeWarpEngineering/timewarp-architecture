@@ -1,5 +1,5 @@
 #region Purpose
-// Fail-closed activation matrix for mock auth (task 145-009).
+// Fail-closed activation matrix for mock auth.
 // Duplicates the pure predicate logic of MockAuthenticationDefaults so foundation-contracts-tests
 // stays free of a Web.Spa reference; keep in sync with MockAuthenticationDefaults.IsMockAuthActive.
 #endregion
@@ -11,7 +11,6 @@ internal class IsMockAuthActive_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IsMockAuthActive_Given_>();
 
-  // Mirror of TimeWarp.Architecture.Services.MockAuthenticationDefaults.IsMockAuthActive
   private static bool IsMockAuthActive(string? environmentName, string? useMockConfigurationValue)
   {
     if (string.IsNullOrEmpty(environmentName))

@@ -3,6 +3,10 @@
 // menu, copy tooltip, clipboard and reference insertion.
 #endregion
 
+#region Design
+// AssertReferenceInsertReplacesTypedAtAsync: One space follows the token unless whitespace already does.
+#endregion
+
 namespace AskSurfacePlaywright_;
 
 using static AskSurfacePlaywright_.AskSurfaceLayoutAsserts;
@@ -24,7 +28,6 @@ internal static class AskSurfaceInteractionAsserts
     pill.X.ShouldBeGreaterThan(tag.X + tag.Width - 2);
   }
 
-  // Enter or Space opens, ArrowDown moves, Enter chooses; Esc closes without a change. Focus returns to the pill.
   internal static async Task AssertEditModeKeyboardAsync(IPage page)
   {
     ILocator pill = page.Locator("[data-qa=AskEditMode]");
@@ -110,7 +113,6 @@ internal static class AskSurfaceInteractionAsserts
     });
   }
 
-  // Showing the Copy tooltip must leave the open menu item visible. The tooltip is a hint popover.
   internal static async Task ShowCopyTooltipMustKeepMenuOpenAsync(IPage page, string menuItemQa)
   {
     string mode = await page.EvaluateAsync<string>(
@@ -222,7 +224,6 @@ internal static class AskSurfaceInteractionAsserts
     copied.ShouldStartWith("You:\none\ntwo\nthree\n\n");
     int second = copied.IndexOf("\n\nYou:\nWhat is on this page?\n\n", StringComparison.Ordinal);
     second.ShouldBeGreaterThan(0, copied);
-    // Each turn has one "{AssistantName}:" paragraph whose answer starts with page_context:.
     (copied[..second].Split(":\npage_context:").Length - 1).ShouldBe(1, copied);
     (copied[second..].Split(":\npage_context:").Length - 1).ShouldBe(1, copied);
     copied.ShouldNotContain("Thumbs up");
@@ -255,7 +256,6 @@ internal static class AskSurfaceInteractionAsserts
       }
       """;
     string result = await page.EvaluateAsync<string>(script);
-    // One space follows the token unless whitespace already does.
     result.ShouldBe("see @profile:ada |see @profile:ada |see @profile:ada now");
   }
 

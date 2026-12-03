@@ -1,5 +1,5 @@
 #region Purpose
-// Integration tests for the browser-facing sign-out (task 251): antiforgery-validated form POST
+// Integration tests for the browser-facing sign-out: antiforgery-validated form POST
 // clears the identity-session cookie in the BROWSER jar and 303s to /Login, in every render mode.
 #endregion
 
@@ -103,7 +103,6 @@ internal class SignOut_
     CookieContainer jar = CreateJar(sessionCookie);
     using HttpClient browser = CreateBrowser(jar);
 
-    // Cross-site forgery shape: a form POST with the ambient session cookie but no token.
     HttpResponseMessage response = await browser.PostAsync(
       SignOutBrowserSession.Path,
       new FormUrlEncodedContent([]));
@@ -118,7 +117,6 @@ internal class SignOut_
   {
     (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
 
-    // Token minted in one browser, replayed from another jar that never received the paired cookie.
     CookieContainer mintingJar = CreateJar(sessionCookie);
     using HttpClient mintingBrowser = CreateBrowser(mintingJar);
     SignOutBrowserSession.AntiforgeryToken token = await GetAntiforgeryTokenAsync(mintingBrowser);
@@ -150,7 +148,6 @@ internal class SignOut_
     CookieContainer jar = CreateJar(sessionCookie);
     using HttpClient browser = CreateBrowser(jar);
 
-    // The InteractiveServer circuit's HttpContext carries the browser's Cookie header.
     DefaultHttpContext circuitContext = new();
     circuitContext.Request.Headers.Cookie = jar.GetCookieHeader(BaseUri);
     circuitContext.Request.Host = new HostString(BaseUri.Authority);
@@ -161,7 +158,6 @@ internal class SignOut_
       })
     { BaseAddress = BaseUri };
 
-    // Old SPA path under Server: EndBrowserSession over the server→server loopback.
     HttpResponseMessage loopbackResponse = await loopback.PostAsync(EndBrowserSession.Command.RouteTemplate, content: null);
     loopbackResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
     loopbackResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? loopbackSetCookies).ShouldBeTrue();
@@ -172,7 +168,6 @@ internal class SignOut_
     HasSessionCookie(jar).ShouldBeTrue("The loopback deletion never reaches the browser jar (the task 251 bug).");
     (await IsAuthenticatedAsync(browser)).ShouldBeTrue("Browser is still signed in after the loopback sign-out.");
 
-    // New path, identical in every render mode: the browser itself posts the sign-out form.
     HttpResponseMessage browserResponse = await PostSignOutFormAsync(browser);
 
     browserResponse.StatusCode.ShouldBe(HttpStatusCode.SeeOther);

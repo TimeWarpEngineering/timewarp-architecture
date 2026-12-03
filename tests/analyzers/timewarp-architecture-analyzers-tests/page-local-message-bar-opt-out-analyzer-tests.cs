@@ -219,8 +219,6 @@ internal class Should_Ban_Page_Local_Outcome_Message_Bars_With_Opt_Out_And_Edge_
 
   public static async Task Given_Nullable_MessageBarIntent_TypeCheck_With_Line_Mapping_Flags()
   {
-    // Real shape from web-spa build: TypeCheck<MessageBarIntent?> with #line mapping split
-    // across nameof and value expressions (nullable variant).
     const string source =
       """
       #region Purpose

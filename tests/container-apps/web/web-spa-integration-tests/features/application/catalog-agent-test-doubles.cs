@@ -25,7 +25,6 @@ using TimeWarp.Foundation.Features;
 internal partial class CatalogAgent_Should
 {
 #if postgres
-  /// <summary>In-proc SPA: real catalog, WebMCP dispatcher, and store; signed-in with every permission; scripted feedback BFF.</summary>
   private sealed class FeedbackSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
@@ -88,7 +87,6 @@ internal partial class CatalogAgent_Should
   }
 #if postgres
 
-  /// <summary>Scripted BFF: answers SubmitFeedback with a fresh id and the server's permalink shape, echoing the command.</summary>
   private sealed class ScriptedFeedbackApiService : TimeWarp.Architecture.Services.IWebServerApiService
   {
     private static readonly DateTimeOffset FiledAt = new(2026, 10, 9, 0, 0, 0, TimeSpan.Zero);
@@ -128,7 +126,6 @@ internal partial class CatalogAgent_Should
         List<ListMyFeedback.Item> items = [];
         for (int index = 1; index <= 21; index++)
         {
-          // Item rejects Guid.Empty. Index 1 is the open-id fixture (...0001) and "Filing 0".
           Guid id = Guid.Parse($"00000000-0000-0000-0000-{index:x12}");
           items.Add
           (
@@ -327,10 +324,6 @@ internal partial class CatalogAgent_Should
     public void Dispose() { }
   }
 
-  /// <summary>
-  /// Answers NavigationManager with a manager that never left the base URI.
-  /// Every other service, including PageAgentRoute and IStore, comes from the shell scope.
-  /// </summary>
   private sealed class StuckNavigationProvider : IServiceProvider
   {
     private readonly IServiceProvider Inner;

@@ -1,5 +1,5 @@
 #region Purpose
-// Host-free validator tests for WebAuthnOptions.AllowedRpIds (task 104-031): entries must be bare
+// Host-free validator tests for WebAuthnOptions.AllowedRpIds: entries must be bare
 // DNS host names, and the list must be non-empty.
 #endregion
 

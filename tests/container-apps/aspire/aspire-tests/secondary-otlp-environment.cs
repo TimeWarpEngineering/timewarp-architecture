@@ -12,7 +12,6 @@
 
 namespace Aspire.Tests;
 
-/// <summary>Serializes process-environment edits for the secondary OTLP tests.</summary>
 internal static class SecondaryOtlpEnvironment
 {
   private static readonly SemaphoreSlim Gate = new(1, 1);

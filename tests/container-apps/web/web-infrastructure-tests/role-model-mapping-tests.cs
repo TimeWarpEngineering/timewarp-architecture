@@ -1,5 +1,7 @@
-// Connection-free EF model coverage for the Role aggregate (task 473): identity.roles, the two
-// owned collections on the pre-existing grant tables (same keys, columns, lengths), field access.
+#region Purpose
+// Connection-free EF model coverage for the Role aggregate: identity.roles, the two owned
+// collections on the pre-existing grant tables, and field access.
+#endregion
 
 namespace Role_Model_Mapping_;
 

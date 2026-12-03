@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// 104-009 tip host is still open; Wave 2 package exit (104-012) covers the same PaymentGate policy
+// 104-009 tip host is still open; Wave 2 package exit covers the same PaymentGate policy
 // against a tip-shaped resource (/api/tip, tip price/description) so CI proves tip economics without
 // live chain or the tip host. Residual: host free-route isolation + tip endpoint wiring stay on 009.
 #endregion

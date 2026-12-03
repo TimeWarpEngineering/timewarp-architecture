@@ -1,12 +1,19 @@
+#region Purpose
+// Live Postgres round-trips for the Profile teaching aggregate. Prefers an explicit connection
+// string, else an ephemeral Testcontainers Postgres, never a shared volume.
+#endregion
+
+#region Design
+// SkipIfUnavailableAsync: CI throws when Postgres is unavailable, because a soft-skip would
+// green a broken Docker host. An interactive host without Docker still soft-skips. Jaribu has
+// no public conditional-skip exception, so that path prints and returns. Model-mapping tests
+// run without Postgres.
+#endregion
+
 namespace Profile_Postgres_Persistence_;
 
 using TimeWarp.Architecture.Testing;
 
-/// <summary>
-/// Live Postgres round-trips for the Profile teaching aggregate. Prefers an explicit connection
-/// string (env), else an ephemeral Testcontainers Postgres (never a shared WithDataVolume).
-/// When neither is available the tests are skipped — same spirit as PostgresDbModule skip-mode.
-/// </summary>
 internal class Round_Trip
 {
   private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
@@ -144,8 +151,6 @@ internal class Round_Trip
       return false;
     }
 
-    // CI must exercise real Postgres concurrency — soft-skip would green a broken Docker host.
-    // Interactive local agents without Docker still soft-skip (model-mapping tests always run).
     if (PostgresTestAvailability.IsCiEnvironment())
     {
       throw new InvalidOperationException(
@@ -153,8 +158,6 @@ internal class Round_Trip
         (availability.SkipReason ?? "no connection"));
     }
 
-    // Jaribu has no public conditional-skip exception used here; print and pass so hosts without
-    // Docker (and without a connection string) still green the suite. Model-mapping tests cover mapping.
     Console.WriteLine($"[SKIP] Profile_Postgres_Persistence: {availability.SkipReason ?? "no connection"}");
     return true;
   }

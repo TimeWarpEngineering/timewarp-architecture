@@ -9,14 +9,14 @@
 // documentPublicWebRoutes is on, as on web-server, so the /api alias and /api/health are in
 // the document. Tip GET and POST share /api/tip and are anonymous, so each publishes security: [].
 // Metered GET requires demo:invoke. A free GET must not gain 402 or 503. The alias operations
-// carry the same responses and parameters as the tip operations (task 458-009). Every paid
-// operation lists PAYMENT-SIGNATURE (request) and PAYMENT-RESPONSE (200). The payment note is its
+// carry the same responses and parameters as the tip operations. Every paid
+// operation lists PAYMENT-SIGNATURE (request) and PAYMENT-RESPONSE 200. The payment note is its
 // own info.description paragraph, its 402 list is the operations with a 402, and the health 503
 // is named as not a payment response. Document checks only: no paid route is called.
 // Stub routes and asserted paths are the contract RouteTemplate values. The host sets
 // TipOptions.Resource and MeteredCapabilityOptions.Resource to paths other than those routes,
 // and the document must repeat the options values. Each 402 and 503 body is allOf over the one
-// SharedProblemDetails component and the payment extension members (task 458-004).
+// SharedProblemDetails component and the payment extension members.
 #endregion
 
 namespace OpenApiPaymentResponses_;
@@ -315,10 +315,6 @@ internal class Document_Given_
     unavailableProperties.TryGetProperty("tip", out _).ShouldBe(includeTip);
   }
 
-  /// <summary>
-  /// The extension members of a payment problem body. The schema is allOf: the one
-  /// SharedProblemDetails component first, then the members the payment gate adds.
-  /// </summary>
   private static JsonElement ProblemMembers(JsonElement response)
   {
     JsonElement allOf = response.GetProperty("content").GetProperty("application/problem+json")

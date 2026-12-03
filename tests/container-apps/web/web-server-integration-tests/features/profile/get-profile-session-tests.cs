@@ -1,16 +1,16 @@
 #region Purpose
-// Regression coverage for task 150: an authorized identity-session cookie must resolve GetProfile
+// Regression coverage: an authorized identity-session cookie must resolve GetProfile
 // to a real store-backed profile, not the anonymous demo mock; an anonymous request must still get
 // the mock.
 #endregion
 
 #region Design
-// Root cause (task 150): the identity-session cookie principal carries only the
+// Root cause: the identity-session cookie principal carries only the
 // timewarp:principal_id claim (cookie-browser-session-service-server.cs /
 // identity-session-defaults-server.cs); foundation's ICurrentUserService reads a "UserId" claim
 // that no scheme ever emits, so GetProfile.Handler always fell through to the anonymous mock for
 // authenticated callers. The fix swaps the handler to ICurrentPrincipalAccessor. The
-// RealProfile_Given_Authorized_Session test below fails without that fix — see task 150's Results
+// RealProfile_Given_Authorized_Session test below fails without that fix — see Results
 // for the observed failing assertion text.
 // Register+authenticate+isolated-cookie pattern is modeled directly on
 // features/identity/passkey-authentication-tests.cs's Returns_.Ok_With_Cookie_And_Session_Given_
@@ -19,6 +19,7 @@
 // Fixture: C-create per class (co-located Jaribu runfiles default, 145-008) — SetupOnce/CleanUpOnce own a fresh
 // HostGraph, same as Passkey_Authentication_Tests.cs; this suite is not expensive/multi-class
 // enough to warrant opting into the session fixture.
+// RealProfile_Given_Authorized_Session: Regression: before the fix, an authorized session still resolved to the anonymous contract mock (DisplayName "alias") because ICurrentUserService's "UserId" claim is never issued.
 #endregion
 
 namespace GetProfileSession_;
@@ -76,8 +77,6 @@ internal class Returns_
 
     GetProfile.Response profileResponse = await GetProfileWithCookie(setCookieValues!);
 
-    // Task 150 regression: before the fix, an authorized session still resolved to the anonymous
-    // contract mock (DisplayName "alias") because ICurrentUserService's "UserId" claim is never issued.
     profileResponse.DisplayName.ShouldBe("Member", "Task 150: authorized session must get the store-backed create-if-missing profile, not the anonymous mock.");
     profileResponse.DisplayName.ShouldNotBe("alias", "Task 150: authorized session must not fall through to the anonymous contract mock.");
     profileResponse.Avatar.ShouldStartWith("data:image/svg+xml;base64,");
@@ -85,10 +84,6 @@ internal class Returns_
 
   public static async Task AnonymousMock_Given_No_Session()
   {
-    // Isolated client, no cookie jar (see class Design region): the shared Web.HttpClient's
-    // ambient cookie container can carry a session cookie left over from another test method in
-    // this class (e.g. RealProfile_Given_Authorized_Session's Set-Cookie), so this test must not
-    // reuse it — an anonymous request must go out with no cookie at all.
     using HttpClient anonymousClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
     HttpResponseMessage response = await anonymousClient.GetAsync(GetProfile.Query.RouteTemplate);
     string json = await response.Content.ReadAsStringAsync();
@@ -134,7 +129,6 @@ internal class Returns_
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
     string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    // Assertions carry no attested credential data — that block is registration-only.
     byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.get", challenge, origin);
     byte[] signature = authenticator.Sign(authenticatorData, clientDataJson);
@@ -155,8 +149,6 @@ internal class Returns_
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 
-  // Isolated-cookie GET (see class Design region) — mirrors Passkey_Authentication_Tests.cs's
-  // GetCurrentSessionWithCookie, targeting GetProfile instead of GetCurrentSession.
   private static async Task<GetProfile.Response> GetProfileWithCookie(IEnumerable<string> setCookieValues)
   {
     string? sessionCookie = setCookieValues.FirstOrDefault

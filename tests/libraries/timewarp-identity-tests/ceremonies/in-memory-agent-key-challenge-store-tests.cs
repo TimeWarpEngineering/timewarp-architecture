@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace InMemoryAgentKeyChallengeStore_;
 
 using InMemoryWebAuthnChallengeStore_;
@@ -94,7 +93,6 @@ internal class CapEviction
     timeProvider.Advance(TimeSpan.FromSeconds(1));
     byte[] second = store.Issue(AgentKeyCeremonyType.Registration);
     timeProvider.Advance(TimeSpan.FromSeconds(1));
-    // Store is at capacity (2); this Issue evicts the oldest (first) before adding.
     byte[] third = store.Issue(AgentKeyCeremonyType.Registration);
 
     store.TryConsume(AgentKeyCeremonyType.Registration, first).ShouldBeFalse();

@@ -18,9 +18,6 @@
 
 namespace TimeWarp.Architecture.Bootstrap;
 
-/// <summary>
-/// The URL-to-app use case model and the skills and sandbox scenarios it points at.
-/// </summary>
 internal static class ArchitectureStartUseCases
 {
   public const string ModelName = "ArchitectureStart";
@@ -30,10 +27,6 @@ internal static class ArchitectureStartUseCases
   public const string CreateApp = "CreateApp";
   public const string SdkVersion = "11.0.100";
 
-  /// <summary>
-  /// Major.minor prefix of <see cref="SdkVersion"/>, including the trailing dot.
-  /// <c>latestFeature</c> roll-forward treats any SDK in this band as satisfying the pin.
-  /// </summary>
   public static string SdkFeatureBand => FeatureBand(SdkVersion);
 
   public const string DiagramRelativePath = "skills/tw-architecture-start/use-case-diagram.mmd";
@@ -46,10 +39,8 @@ internal static class ArchitectureStartUseCases
   public const string AggregateSkill = "tw-aggregate-pattern";
   public const string BlazorSkill = "tw-blazor";
 
-  /// <summary>The command the bootstrap skill runs when <see cref="SdkIsInstalled"/> is false.</summary>
   public static string SdkInstallCommand => $"dotnetup sdk install {SdkVersion}";
 
-  /// <summary>The built model. Build has already run <see cref="DefinitionValidator"/>.</summary>
   public static UseCaseModelDefinition Definition() =>
     UseCaseModel.Named(ModelName)
       .Actor(Human)
@@ -91,13 +82,8 @@ internal static class ArchitectureStartUseCases
       .Extend("VerifyApp", CreateApp, "verify", "the app should be proven")
       .Build();
 
-  /// <summary>Pele <c>usecase-beta</c> text for <see cref="Definition"/>.</summary>
   public static string PeleDiagram => UseCaseDiagram.Emit(Definition());
 
-  /// <summary>
-  /// True when <paramref name="listedSdkLines"/> contains an SDK in <see cref="SdkFeatureBand"/>.
-  /// Each line is one row of <c>dotnet --list-sdks</c>.
-  /// </summary>
   public static bool SdkIsInstalled(IEnumerable<string> listedSdkLines)
   {
     ArgumentNullException.ThrowIfNull(listedSdkLines);
@@ -136,7 +122,6 @@ internal static class ArchitectureStartUseCases
     return sdkVersion[..(secondDot + 1)];
   }
 
-  /// <summary>Every use case, the skill directories it points at, and the sandbox scenario id.</summary>
   public static IReadOnlyList<SkillMap> Maps { get; } =
   [
     new(CreateApp, "generated-app", [BootstrapSkill]),
@@ -153,6 +138,5 @@ internal static class ArchitectureStartUseCases
     new("VerifyApp", "proof-gates", [BootstrapSkill]),
   ];
 
-  /// <summary>One use case's skills and sandbox scenario.</summary>
   internal sealed record SkillMap(string UseCase, string Scenario, IReadOnlyList<string> Skills);
 }

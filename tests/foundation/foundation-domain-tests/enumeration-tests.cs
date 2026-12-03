@@ -1,3 +1,12 @@
+#region Purpose
+// Exercises Enumeration: lookup, ambiguity, comparison, and JSON.
+#endregion
+
+#region Design
+// NameCodeCollision: one member's Name is another member's alternate code, so FromString would
+// be order-dependent.
+#endregion
+
 namespace TimeWarp.Architecture.Foundation.Domain.Tests;
 
 using System;
@@ -5,7 +14,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 
-/// <summary>A concrete <see cref="Enumeration"/> used to exercise the base class.</summary>
 internal sealed class Color : Enumeration
 {
   public static readonly Color Red = new(1, "Red", ["R", "FF0000"]);
@@ -16,7 +24,6 @@ internal sealed class Color : Enumeration
     : base(value, name, alternateCodes) { }
 }
 
-/// <summary>Two members share a Value — the member set is ambiguous.</summary>
 internal sealed class DuplicateValue : Enumeration
 {
   public static readonly DuplicateValue First = new(1, "First", null);
@@ -26,7 +33,6 @@ internal sealed class DuplicateValue : Enumeration
     : base(value, name, alternateCodes) { }
 }
 
-/// <summary>One member's Name is another member's alternate code — FromString would be order-dependent.</summary>
 internal sealed class NameCodeCollision : Enumeration
 {
   public static readonly NameCodeCollision Alpha = new(1, "Alpha", ["Beta"]);
@@ -36,7 +42,6 @@ internal sealed class NameCodeCollision : Enumeration
     : base(value, name, alternateCodes) { }
 }
 
-/// <summary>Two members share an alternate code.</summary>
 internal sealed class SharedCode : Enumeration
 {
   public static readonly SharedCode Alpha = new(1, "Alpha", ["X"]);
@@ -46,7 +51,6 @@ internal sealed class SharedCode : Enumeration
     : base(value, name, alternateCodes) { }
 }
 
-/// <summary>A member whose Name is also its own alternate code is not ambiguous.</summary>
 internal sealed class SelfCode : Enumeration
 {
   public static readonly SelfCode Alpha = new(1, "Alpha", ["Alpha", "A"]);
@@ -55,7 +59,6 @@ internal sealed class SelfCode : Enumeration
     : base(value, name, alternateCodes) { }
 }
 
-/// <summary>Same Value as <see cref="Color.Red"/> but a different type.</summary>
 internal sealed class Shade : Enumeration
 {
   public static readonly Shade Dark = new(1, "Dark", null);
@@ -64,7 +67,6 @@ internal sealed class Shade : Enumeration
     : base(value, name, alternateCodes) { }
 }
 
-/// <summary>A contract-shaped DTO carrying Enumeration members.</summary>
 internal sealed record Swatch(Color Primary, Color? Accent, Dictionary<Color, int> Counts);
 
 internal class GetAll

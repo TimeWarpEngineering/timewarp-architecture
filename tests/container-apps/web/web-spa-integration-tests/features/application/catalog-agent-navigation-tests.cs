@@ -2,6 +2,12 @@
 // site_map and navigate destinations, and the AddPasskey navigate-versus-run behavior.
 #endregion
 
+#region Design
+// AddPasskey_Off_Settings_Offers_Navigation_And_On_Settings_Runs: the closed-box Aspire SPA
+// registers no web-server BFF client, so activation fails. StateTransactionBehavior publishes
+// ExceptionNotification and the dispatcher returns completed. A navigate offer would not add that error bar.
+#endregion
+
 namespace CatalogAgent_;
 
 using System.Security.Claims;
@@ -70,7 +76,6 @@ internal partial class CatalogAgent_Should
     missing.ShouldContain("\"navigated\":false");
     scope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
 
-    // Ask before editing: a permitted url waits for approval, a rejection does not move.
     Task<string> pending = dispatcher.InvokeTool("navigate", """{"url":"/Settings"}""");
     Guid callId = await WaitForPendingAsync(scope, pending);
     await scope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
@@ -83,7 +88,6 @@ internal partial class CatalogAgent_Should
     (await pending.WaitAsync(Timeout)).ShouldContain("\"navigated\":true");
     navigation.Uri.ShouldContain("/Settings");
 
-    // Automatically edit: navigate runs without a prompt.
     navigation.NavigateTo("/");
     await scope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit));
     (await dispatcher.InvokeTool("navigate", """{"url":"/Settings"}""").WaitAsync(Timeout))
@@ -134,7 +138,6 @@ internal partial class CatalogAgent_Should
     moved.Title.ShouldBe("Design System: Filter Bar");
     navigation.Uri.ShouldEndWith("/DesignSystem/filter-bar");
 
-    // Without the Design System page, its parts are neither listed nor reachable.
     ClaimsPrincipal member = Principal(PermissionIds.ProfileRead, PermissionIds.SettingsRead);
     AgentSiteMap.Result memberMap = await AgentSiteMap.InvokeAsync(member, authorization, scope.Store, "/", CancellationToken.None);
     memberMap.Destinations.ShouldNotContain(destination => destination.Parent != null);
@@ -210,10 +213,6 @@ internal partial class CatalogAgent_Should
     (await pending.WaitAsync(Timeout)).ShouldContain("\"approved\":false");
 
     await scope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit));
-    // Mediator 15 resolves the handler inside the pipeline. The closed-box Aspire SPA registers no
-    // web-server BFF client, so activation fails. StateTransactionBehavior publishes
-    // ExceptionNotification and the dispatcher returns completed. A navigate offer would not add
-    // this error bar.
     string executedJson = await dispatcher.InvokeTool("Credentials.AddPasskey", null).WaitAsync(Timeout);
     using (JsonDocument executed = JsonDocument.Parse(executedJson))
     {

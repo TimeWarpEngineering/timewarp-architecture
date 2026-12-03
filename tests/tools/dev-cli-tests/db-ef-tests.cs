@@ -3,7 +3,6 @@
 // model snapshot reconciliation, without running EF.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace DbEf_;
 
 internal class Paths_Given_
@@ -209,7 +208,6 @@ internal class ReconcileSnapshot_Given_
     return Task.CompletedTask;
   }
 
-  /// <summary>Temp repo slice: <c>projects/web-infrastructure</c> beside <c>platform/postgres/migrations</c>.</summary>
   private sealed class Fixture : IDisposable
   {
     private readonly string Root =

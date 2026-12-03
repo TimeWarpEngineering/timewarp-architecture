@@ -1,5 +1,5 @@
 #region Purpose
-// Connection-free EF model coverage for Profile (email column) and AgentHumanLink (task 205).
+// Connection-free EF model coverage for Profile (email column) and AgentHumanLink.
 #endregion
 
 namespace Profile_Model_Mapping_;
@@ -8,12 +8,6 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using TimeWarp.Architecture.Features.AgentLinks.Domain;
 using TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
 
-/// <summary>
-/// Connection-free coverage: the Profile teaching aggregate is on the PostgresDbContext model
-/// with table/schema, TypedId key, optional Email, and Version concurrency token (now supplied by
-/// AggregateVersionConvention, not ProfileEntityTypeConfiguration — task 121). AgentHumanLink
-/// is the optional agent↔human product aggregate (schema agent_links).
-/// </summary>
 internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -75,7 +69,6 @@ internal class Map
 
   private static PostgresDbContext CreateModelOnlyContext()
   {
-    // UseNpgsql builds the full model (including Npgsql type mappings) without opening a connection.
     DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql("Host=127.0.0.1;Database=model-only;Username=unused;Password=unused")
       .Options;

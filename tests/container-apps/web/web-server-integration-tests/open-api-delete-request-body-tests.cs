@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// The role id is the path parameter and the whole request: no body and no query parameter (task
-// 458-008 removed the unread UserId), matching GetRole. A bodyless DELETE (clear xAI key) stays
+// The role id is the path parameter and the whole request: no body and no query parameter,
+// matching GetRole. The user id is not part of the request. A bodyless DELETE (clear xAI key) stays
 // bodyless.
 // Two probe DELETE endpoints in this file cover the other transformer branches: nullable leftover
 // scalars become optional query parameters, and a leftover collection keeps the body with
@@ -130,7 +130,6 @@ internal class DeleteRoles_Given_
     [.. operation.GetProperty("parameters").EnumerateArray()
       .Select(static item => $"{item.GetProperty("in").GetString()}:{item.GetProperty("name").GetString()}")];
 
-  // The OpenAPI writer omits required when it is false.
   private static bool IsRequired(JsonElement element) =>
     element.TryGetProperty("required", out JsonElement required) && required.GetBoolean();
 

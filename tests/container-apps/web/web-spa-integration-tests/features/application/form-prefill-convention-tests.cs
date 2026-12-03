@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 508. FormPrefill derives the Prefill.<Action> tool from the page registry: an action a
+// FormPrefill derives the Prefill.<Action> tool from the page registry: an action a
 // page lists in [Page(AgentActions = ...)] whose Command implements one I*Details interface. The
 // page half is FormPrefillScope<TSubmit> around the form; without it the tool stores a draft no
 // form applies. This test walks PageRegistry.ActionScopes for derived submits and requires each

@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// CreateRole carries [EndpointAuthorize(Policy=PermissionIds.AdminRolesManage)] (task 182-002) — Administrator,
-// not any authenticated principal (task 110's identity-session-only posture is retired). An
+// CreateRole carries [EndpointAuthorize(Policy=PermissionIds.AdminRolesManage)] — Administrator,
+// not any authenticated principal ( identity-session-only posture is retired). An
 // anonymous real-HTTP call 401s before FluentValidation ever runs; a Member-only passkey session
 // 403s. ValidationError_Given_Empty_Name uses ConfirmEndpointValidationError, which IS real
 // HTTP (unlike Ok_With_RoleId_Given_Valid_Command's .Send(), which bypasses the ASP.NET Core auth
@@ -81,8 +81,6 @@ internal class Returns_
 
     Command command = CreateValidCommand();
 
-    // Backend validation: FluentValidationBehavior runs the contract's Validator
-    // (shared RoleDetailsValidator) server-side — the same rules the Blazor form enforced.
     await EnsureAuthenticatedAsync();
     command.Name = "";
 
@@ -113,9 +111,6 @@ internal class Returns_
       await Web.GetResponse<CompletePasskeyRegistration.Response>(registerCommand, CancellationToken.None);
     result.IsT0.ShouldBeTrue("Passkey registration setup for an authenticated Roles test should succeed.");
 
-    // Task 182-002: admin.roles.manage requires that permission (Administrator seed). Fresh passkey principals are Member-only
-    // (roles-authorization-tests proves Member → 403). Roles resolve at request time from the store
-    // (not baked into the cookie), so grant after registration and the ambient-jar session is enough.
     PrincipalId principalId = result.AsT0.PrincipalId;
     await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();

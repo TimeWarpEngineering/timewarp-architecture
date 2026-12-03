@@ -2,7 +2,6 @@
 // Gates the operator-facing texts, including the manual-cleanup guidance.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace AspireDeploy_;
 
 internal class OperatorText_Given_

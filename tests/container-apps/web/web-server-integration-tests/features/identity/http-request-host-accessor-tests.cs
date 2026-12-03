@@ -53,8 +53,6 @@ internal class GetRequestHost_Should
 
   public static Task Return_Forged_X_Forwarded_Host_Unchanged_For_Selection_To_Reject()
   {
-    // The accessor reports; WebAuthnRelyingPartySelection decides. A forged, unapproved value is not
-    // replaced by Request.Host — selection rejects it as "host not allowed" (fail-closed).
     DefaultHttpContext httpContext = new();
     httpContext.Request.Host = new HostString("arch.timewarp.work");
     httpContext.Request.Headers["X-Forwarded-Host"] = "evil.test";

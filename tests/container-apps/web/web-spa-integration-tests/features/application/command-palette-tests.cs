@@ -1,8 +1,8 @@
 #region Purpose
-// Ctrl-K command palette (task 239-003): roster from PageRegistry + the generated ActionRoster (task 301),
+// Ctrl-K command palette: roster from PageRegistry + the generated ActionRoster,
 // permission filter, ranking order, keyboard highlight, Enter navigating / executing, and the overlay open/close render;
-// plus the signed-out Sign in row (task 259), authored [CatalogAction(DisplayName)] labels with the generated
-// fallback (task 268), and derived commands with explicit [CommandPaletteOptOut] and runtime label overrides (task 301).
+// plus the signed-out Sign in row, authored [CatalogAction(DisplayName)] labels with the generated
+// fallback, and derived commands with explicit [CommandPaletteOptOut] and runtime label overrides.
 #endregion
 
 #region Design
@@ -16,7 +16,7 @@
 // needs a browser. Open/close is a static HtmlRenderer render of ModalController with and without
 // ActiveModalId == CommandPalette.ModalId. "Enter executes a parameterless command" runs a probe
 // ActionRosterEntry through the runner so the test observes exactly one Execute.
-// The command set is not a hand list (task 301): it is asserted against ActionRoster.All — every
+// The command set is not a hand list: it is asserted against ActionRoster.All — every
 // action that is not opted out, has no required parameter and is Human-visible is a row, and every
 // other is absent. The guard test fails on an opt-out without a reason, on an action that is both
 // opted out and authored as a Human [CatalogAction] (two contradicting decisions), and on any
@@ -58,7 +58,6 @@ internal partial class CommandPalette_Should_
         ],
         ignoreOrder: true);
 
-    // Derived, not hand-listed (task 301): every eligible roster action is a row, every other is absent.
     Dictionary<Type, ActionCatalogEntry> catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries
       .ToDictionary(static entry => entry.ActionType);
     string[] expected =
@@ -74,19 +73,15 @@ internal partial class CommandPalette_Should_
     expected.ShouldContain("AgentSurface.OpenAskPanel");
     expected.ShouldContain("Profile.SignOut");
 
-    // Task 260: the Settings "Link Microsoft 365" button is a palette command too; task 268: its
-    // label is the authored [CatalogAction(DisplayName)], so the brand casing survives.
     palette.Roster.Single(static row => row.Target == "Credentials.LinkMicrosoft365").Name.ShouldBe("Credentials: Link Microsoft 365");
 
     CommandPaletteRow signOut = palette.Roster.Single(static row => row.Target == "Profile.SignOut");
     signOut.Name.ShouldBe("Profile: Sign out");
     signOut.Description.ShouldBe("Sign the current user out of this browser session.");
 
-    // Signed in: no Sign in row, and Login is still not a registry destination (NavMenu must not list it).
     palette.Roster.ShouldNotContain(static row => row.Target.StartsWith(LoginPage.GetPageUrl(), StringComparison.OrdinalIgnoreCase));
     PageRegistry.All.ShouldNotContain(static page => page.Url == LoginPage.GetPageUrl());
 
-    // Empty query: every row, pages first, highlight on the first.
     palette.Matches.Count.ShouldBe(palette.Roster.Count);
     palette.Matches[0].Kind.ShouldBe(CommandPaletteRowKind.Page);
     palette.Matches[^1].Kind.ShouldBe(CommandPaletteRowKind.Command);
@@ -120,8 +115,6 @@ internal partial class CommandPalette_Should_
       }
     }
 
-    // The roster is complete: every *ActionSet.Action in web-spa that is a TimeWarp.Mediator.IAction is
-    // listed, so no action can leave the palette by being silently skipped by the generator.
     HashSet<Type> listed = [.. ActionRoster.All.Select(static action => action.ActionType)];
     Type[] declared = [.. typeof(ActionRoster).Assembly.GetTypes()
       .Where(static type => type.Name == "Action"
@@ -208,7 +201,6 @@ internal partial class CommandPalette_Should_
 
   public static async Task Hide_Rows_The_Principal_Cannot_Run()
   {
-    // A member: profile + settings read, sign-out, but no developer/admin/credential permissions.
     using PaletteSpa spa = new([PermissionIds.ProfileRead, PermissionIds.SettingsRead]);
     using SpaTestScope scope = SpaTestScope.Create(spa);
 
@@ -309,8 +301,6 @@ internal partial class CommandPalette_Should_
 
     await scope.Send(new CommandPaletteState.FilterActionSet.Action("link"));
 
-    // "link" is a word start in the label, so it ranks with the other "…link…" names, ahead of
-    // every row that matches on its description alone.
     IReadOnlyList<CommandPaletteRow> matches = scope.Store.GetState<CommandPaletteState>().Matches;
     int index = matches.ToList().FindIndex(static row => row.Target == "Credentials.LinkMicrosoft365");
     index.ShouldBeGreaterThanOrEqualTo(0);

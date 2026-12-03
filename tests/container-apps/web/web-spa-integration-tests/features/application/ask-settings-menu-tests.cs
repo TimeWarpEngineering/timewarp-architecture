@@ -1,5 +1,5 @@
 #region Purpose
-// Task 356: the Ask composer's settings menu shows the conversation credential's real status
+// The Ask composer's settings menu shows the conversation credential's real status
 // (active, expired or absent) and sends Configure permissions to the Agent links page.
 #endregion
 
@@ -65,7 +65,6 @@ internal partial class AskSettingsMenu_Should_
     TagOf(html, "AskAgentAccessExpiry")
       .ShouldContain($"datetime=\"{expiresAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)}\"");
     html.ShouldContain("Expires at ");
-    // Task 452: the visible expiry is a local ISO 8601 instant with its offset.
     string expiry = System.Net.WebUtility.HtmlDecode(ExpiryText().Match(html).Groups["expiry"].Value);
     expiry.ShouldMatch(LocalIsoInstant);
     DateTimeOffset.Parse(expiry, CultureInfo.InvariantCulture).ShouldBe(expiresAt.AddTicks(-(expiresAt.Ticks % TimeSpan.TicksPerSecond)));
@@ -86,7 +85,6 @@ internal partial class AskSettingsMenu_Should_
     html.ShouldNotContain("data-qa=\"AskAgentAccessExpiry\"");
     TagOf(html, "AskRenewAgentAccess").ShouldNotBeNull();
 
-    // New conversation is the renewal: it clears the expired credential for the panel to re-mint.
     await scope.Send(new AgentSurfaceState.NewConversationActionSet.Action());
     html = await RenderAsync(scope);
     TagOf(html, "AskSettings").ShouldContain("data-status=\"Absent\"");
@@ -147,7 +145,6 @@ internal partial class AskSettingsMenu_Should_
   [GeneratedRegex("data-qa=\"AskAgentAccessExpiry\"[^>]*>Expires at (?<expiry>[^<]+)<")]
   private static partial Regex ExpiryText();
 
-  /// <summary>In-proc SPA container; the menu needs only state and FluentUI.</summary>
   private sealed class MenuSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
@@ -189,10 +186,8 @@ internal partial class AskSettingsMenu_Should_
     }
   }
 
-  /// <summary>The menu renders without interop; any JS call is a test failure.</summary>
   private sealed class NoJsRuntime : IJSRuntime
   {
-    // Test double: this forwards to the other overload. It is not a browser interop call.
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
       InvokeAsync<TValue>(identifier, CancellationToken.None, args);

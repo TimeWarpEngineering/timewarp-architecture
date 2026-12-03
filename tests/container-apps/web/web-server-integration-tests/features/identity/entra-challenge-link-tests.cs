@@ -4,7 +4,7 @@
 
 #region Design
 // Host and request helpers are in EntraChallengeFixture. Link of a foreign active handle merges;
-// already-on-this-account is 409. Link asserts the last-used stamp end-to-end (task 252).
+// already-on-this-account is 409. Link asserts the last-used stamp end-to-end.
 #endregion
 
 namespace EntraChallenge_;

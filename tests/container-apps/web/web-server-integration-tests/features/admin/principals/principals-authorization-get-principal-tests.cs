@@ -1,11 +1,11 @@
 #region Purpose
 // End-to-end proof that GetPrincipal requires admin.principals.read and gates profile PII on
-// admin.profiles.read (task 328).
+// admin.profiles.read.
 #endregion
 
 #region Design
 // Mirrors roles-authorization-tests: real HTTP, isolated clients, passkey cookie mint, grant via
-// IPrincipalRoleStore. Task 328: GetPrincipal shares admin.principals.read (401 anonymous, 403
+// IPrincipalRoleStore. GetPrincipal shares admin.principals.read (401 anonymous, 403
 // Member, 200 Administrator with the profile). PII gating uses the reachable shape: a
 // non-Administrator role (Operator) granted admin.access + admin.principals.read without
 // admin.profiles.read gets 200 from List and Get, but no display name or email. Administrator

@@ -1,5 +1,5 @@
 #region Purpose
-// Production-safety guard over the aca-neon publish output (task 317): Azure Container Apps, external Neon Postgres.
+// Production-safety guard over the aca-neon publish output: Azure Container Apps, external Neon Postgres.
 #endregion
 
 #region Design
@@ -13,7 +13,7 @@
 // CPU is emitted as json('0.25'). Azure.Provisioning formats the double with the invariant culture.
 // The pooled-string fact compiles only with web and postgres: Neon is declared inside that AppHost block.
 // The passkey-host fact compiles only with web: the ingress host with yarp, web-server's own host
-// without. Without yarp there is no ingress, so web-server is the one external app (task 527). SigNoz (task 417) is run-mode only: the in-proc publish passes
+// without. Without yarp there is no ingress, so web-server is the one external app. SigNoz is run-mode only: the in-proc publish passes
 // Observability:SigNoz:Url, and the Bicep still does not name signoz. Without that argument the
 // absence check would pass even if the run-mode gate were removed.
 // Publish logs MissingParameterValueException while Aspire copies the two
@@ -132,13 +132,10 @@ internal partial class AcaNeonPublish_Given_
     all.ShouldNotContain("AspireDashboard");
     all.ShouldNotContain("Authentication__UseMock");
     all.ShouldNotContain("TIMEWARP_STATE_DEVTOOLS");
-    // Task 417: PublishInProcAsync sets Observability:SigNoz:Url. The Bicep still does not name signoz.
-    // Task 536-001: the same publish is given Observability:SigNoz:OtlpEndpoint.
     all.ShouldNotContain("signoz");
     all.ShouldNotContain("SecondaryOtlp");
     all.ShouldNotContain("otlp.example");
 
-    // Task 527: without the YARP ingress, web-server is the one external app.
     string? publicApp = HasModule("ingress") ? "ingress"
       : HasModule("web-server") ? "web-server"
       : null;
@@ -175,8 +172,6 @@ internal partial class AcaNeonPublish_Given_
     await Task.CompletedTask;
   }
 
-  // Exists only with web: without it there is no web-server to check (Jaribu JARIBU1002 refuses a
-  // test that reaches no assertion). With yarp the public host is the ingress; without, web-server.
 #if web
 #if yarp
   public static async Task Publish_Should_AllowTheIngressHostForPasskeys()

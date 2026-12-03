@@ -1,7 +1,7 @@
 #region Purpose
-// Browser proof for task 465: in dark mode every shell surface and page is dark, and the top-bar
+// Browser proof: in dark mode every shell surface and page is dark, and the top-bar
 // theme button switches Fluent's mode, remembers it, and switches back to the unchanged light shell.
-// Task 471: a first visit on a dark OS paints dark before Blazor starts, and a stored light mode
+// A first visit on a dark OS paints dark before Blazor starts, and a stored light mode
 // on a dark OS stays light.
 #endregion
 
@@ -24,7 +24,7 @@
 // light context and checks those. The button dispatches ApplicationState.ToggleTheme. A reload
 // keeps dark, because Fluent stores the mode, and a second click returns to the same light
 // values. With light stored, an OS switch to dark leaves the page light.
-// First paint (task 471) is the page with blazor.web.js aborted, so neither Fluent nor Blazor runs
+// First paint is the page with blazor.web.js aborted, so neither Fluent nor Blazor runs
 // and only BrandThemeScript can have set the attribute. A fresh context has empty storage. The OS
 // test emulates colorScheme dark, checks the attribute and the dark app bar (--twe-paper, #303030)
 // on that page, then loads normally and checks every dark surface once interactive. Storage must
@@ -32,6 +32,7 @@
 // The stored-light test runs the same two loads on a dark OS and expects the light shell both times.
 // Focus rings and focused-field borders read --twe-focus-ring. Each page check resolves that
 // token and --twe-paper on a probe element and requires the 3:1 non-text contrast of WCAG 1.4.11.
+// SettledDarkFailuresAsync: FluentNav items animate their background, so the first read after the attribute flips can land mid-transition. Poll until the page settles or two seconds pass.
 #endregion
 
 namespace DarkThemePlaywright_;
@@ -48,8 +49,6 @@ internal class DarkTheme_Given_Shell
   private const string LightPaper2 = "rgb(245, 245, 247)";
   private const string LightInk = "#1a1d28";
 
-  // Relative luminance of each computed background, alpha under 0.5 ignored. Accepts rgb() and
-  // the color(srgb …) form that color-mix() computes to. Returns up to 20 offenders.
   private const string BrightSurfacesScript =
     """
     () => {
@@ -80,7 +79,6 @@ internal class DarkTheme_Given_Shell
     }
     """;
 
-  // Contrast ratio of --twe-focus-ring over --twe-paper, both resolved on a probe under body.
   private const string FocusRingContrastScript =
     """
     () => {
@@ -99,7 +97,6 @@ internal class DarkTheme_Given_Shell
     }
     """;
 
-  // The stored choice the theme button leaves behind. BrandThemeScript merges onto it and keeps mode.
   private const string StoreDarkScript =
     "localStorage.setItem('fluentui-blazor:theme-settings', JSON.stringify({ mode: 'dark' }));";
 
@@ -180,7 +177,6 @@ internal class DarkTheme_Given_Shell
     await ClickUntilThemeAsync(page, toggle, dark: false);
     await AssertLightAsync(page);
 
-    // An OS switch to dark does not override the stored light choice.
     await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Dark });
     await page.WaitForTimeoutAsync(500);
     await AssertLightAsync(page);
@@ -208,7 +204,6 @@ internal class DarkTheme_Given_Shell
     (await SettledDarkFailuresAsync(page, "/ on a dark OS")).ShouldBeEmpty();
     (await page.EvaluateAsync<string?>(StoredModeScript)).ShouldBeNull();
 
-    // Nothing stored, so Fluent follows an OS change during the session.
     await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Light });
     await WaitThemeAsync(page, dark: false);
     await AssertLightAsync(page);
@@ -238,7 +233,6 @@ internal class DarkTheme_Given_Shell
     _ = graph;
   }
 
-  // A page whose blazor.web.js is aborted: the prerendered shell plus the classic scripts only.
   private static async Task<IPage> FirstPaintPageAsync(IBrowserContext context)
   {
     IPage page = await context.NewPageAsync();
@@ -270,7 +264,6 @@ internal class DarkTheme_Given_Shell
     await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
-      // The host locale can be en-us@posix, which .NET WASM rejects and never renders the shell.
       Locale = "en-US",
       ColorScheme = scheme,
       ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
@@ -301,7 +294,6 @@ internal class DarkTheme_Given_Shell
       new PageWaitForFunctionOptions { Timeout = 30_000 }
     );
 
-  // The button is live after the first interactive render. Retry until the mode flips.
   private static async Task ClickUntilThemeAsync(IPage page, ILocator toggle, bool dark)
   {
     await toggle.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
@@ -365,8 +357,6 @@ internal class DarkTheme_Given_Shell
     return failures;
   }
 
-  // FluentNav items animate their background, so the first read after the attribute flips can
-  // land mid-transition. Poll until the page settles or two seconds pass.
   private static async Task<List<string>> SettledDarkFailuresAsync(IPage page, string label)
   {
     List<string> failures = await DarkFailuresAsync(page, label);

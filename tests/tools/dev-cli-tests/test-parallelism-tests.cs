@@ -3,6 +3,13 @@
 // and the AppHost lane: derived classification plus guards over the monorepo's tests/ and source/ trees.
 #endregion
 
+#region Design
+// BootsAppHost_Given_: Projects in the monorepo that must run in the exclusive AppHost lane. Pinned so a derivation regression (for example a regex that stops matching) shows up as a diff, not a silent flake.
+// EveryProjectThatBootsAnAppHostInSource_Should_BeClassifiedExclusive: Independent of the csproj derivation: any project whose own sources (its folder plus literal Compile includes) call an AppHost boot must be classified exclusive.
+// AppHostBoot: a boot call, not a mention. Design regions and this guard name the types without calling them.
+// CoLocatedSourceTests_Should_NotBootAnAppHost: the *-jaribu-tests aggregators glob co-located tests from source/, which the scan of a project's own sources does not follow, so no co-located test may boot an AppHost.
+#endregion
+
 namespace TestParallelism_;
 
 using TimeWarp.Architecture.Testing;
@@ -100,8 +107,6 @@ internal class Limits_Given_
 
 internal partial class BootsAppHost_Given_
 {
-  // Projects in the monorepo that must run in the exclusive AppHost lane. Pinned so a derivation
-  // regression (for example a regex that stops matching) shows up as a diff, not a silent flake.
   private static readonly string[] ExpectedAppHostSuites =
   [
     "tests/container-apps/api/api-server-integration-tests/api-server-integration-tests.csproj",
@@ -172,8 +177,6 @@ internal partial class BootsAppHost_Given_
     return Task.CompletedTask;
   }
 
-  // Independent of the csproj derivation: any project whose own sources (its folder plus literal
-  // Compile includes) call an AppHost boot must be classified exclusive.
   public static Task EveryProjectThatBootsAnAppHostInSource_Should_BeClassifiedExclusive()
   {
     string root = RepoRoot();
@@ -189,8 +192,6 @@ internal partial class BootsAppHost_Given_
     return Task.CompletedTask;
   }
 
-  // The *-jaribu-tests aggregators glob co-located tests from source/, which the scan above does not
-  // follow, so no co-located test may boot an AppHost.
   public static Task CoLocatedSourceTests_Should_NotBootAnAppHost()
   {
     string root = RepoRoot();
@@ -221,7 +222,6 @@ internal partial class BootsAppHost_Given_
     return own.Concat(included);
   }
 
-  // A boot call, not a mention: Design regions and this guard name the types without calling them.
   [System.Text.RegularExpressions.GeneratedRegex(@"\b(DistributedApplicationTestingBuilder|ClosedBoxAppHost)\.CreateAsync\b")]
   private static partial System.Text.RegularExpressions.Regex AppHostBoot();
 
@@ -246,7 +246,6 @@ internal partial class BootsAppHost_Given_
     return root;
   }
 
-  // Repo-relative paths of every project `dev test` would run (the tests/ glob, minus bin/obj).
   private static string[] TestProjects(string root) =>
     [.. Directory
       .GetFiles(Path.Combine(root, "tests"), "*.csproj", SearchOption.AllDirectories)

@@ -1,5 +1,5 @@
 #region Purpose
-// PostgresRetryPolicy recovers from backends killed under a live context (task 255) — pool and mid-transaction.
+// PostgresRetryPolicy recovers from backends killed under a live context — pool and mid-transaction.
 #endregion
 
 #region Design
@@ -10,6 +10,7 @@
 // assertion would be vacuous). The claim test terminates its own backend from inside the
 // serializable transaction via a command interceptor, proving the execution strategy replays the
 // whole unit and still commits.
+// Concurrent_claims_under_retry_policy_elect_exactly_one_administrator: Serialization failures 40001 are transient: losers replay, re-read, and return false instead of throwing.
 #endregion
 
 namespace PostgresConnectionRecovery_;
@@ -53,7 +54,6 @@ file static class RecoveryDatabase
     Availability.Value.GetAwaiter().GetResult().AdminConnectionString
     ?? throw new InvalidOperationException("Postgres is not available for connection recovery tests.");
 
-  /// <summary>Creates and migrates a fresh database; returns its connection string.</summary>
   public static string CreateMigratedDatabase()
   {
     string databaseName = "ef_recovery_" + Guid.NewGuid().ToString("N");
@@ -97,7 +97,6 @@ file static class RecoveryDatabase
     return new PostgresDbContext(builder.Options);
   }
 
-  /// <summary>Terminates every backend connected to <paramref name="connectionString"/>'s database.</summary>
   public static async Task<int> TerminateBackendsAsync(string connectionString)
   {
     string databaseName = new NpgsqlConnectionStringBuilder(connectionString).Database
@@ -124,7 +123,6 @@ file static class RecoveryDatabase
   }
 }
 
-/// <summary>Kills the executing command's own backend the first time a principal_roles read runs.</summary>
 file sealed class TerminateOnceInterceptor : DbCommandInterceptor
 {
   public int Terminations { get; private set; }
@@ -161,7 +159,6 @@ file sealed class TerminateOnceInterceptor : DbCommandInterceptor
 
     Terminations++;
     await RecoveryDatabase.TerminateBackendAsync(connection.ProcessID).ConfigureAwait(false);
-    // Give the server a moment to deliver the termination before the command is written.
     await Task.Delay(200).ConfigureAwait(false);
   }
 }
@@ -231,8 +228,6 @@ internal class Connection_recovery
     {
       PrincipalId[] principals = Enumerable.Range(0, claimants).Select(_ => PrincipalId.New()).ToArray();
 
-      // Serialization failures (40001) are transient: losers replay, re-read, and return false
-      // instead of throwing.
       bool[] results = await Task.WhenAll(
         contexts.Select((context, index) =>
           new EfPrincipalRoleStore(context).TryClaimFirstAdministratorAsync(principals[index])));

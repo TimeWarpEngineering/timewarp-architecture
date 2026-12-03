@@ -1,24 +1,24 @@
 #region Purpose
 // Proves the Settings and Passkeys prerender facts: Microsoft 365 offered flag, Link / Unlink / Revoke
-// availability and hints follow the server flags (tasks 229, 246, 282, 253).
+// availability and hints follow the server flags.
 #endregion
 
 #region Design
 // Real HTTP through the ASP.NET pipeline: an isolated no-redirect HttpClient per test fetches the
 // prerendered page with a passkey session cookie (minted via CredentialCeremonyHelpers), and the
 // assertions read the rendered button tags.
-// Task 229: Settings prerender fetches credentials so Link is hidden when an EntraAccount is
+// Settings prerender fetches credentials so Link is hidden when an EntraAccount is
 // linked, Unlink is disabled (with hint) when it is the last active credential, and Unlink is
 // enabled when a passkey remains.
-// Task 246: the passkey row action is Revoke and it is disabled (with the RevokePasskeyHint text)
+// The passkey row action is Revoke and it is disabled (with the RevokePasskeyHint text)
 // when the row is the last active credential of ANY kind — an agent key on the same principal
 // re-enables it even though the page lists only passkeys (same count as RevokeCredential.Handler).
 // Pinned on Settings (Member) and on the Developer-gated /Passkeys demo page.
-// Task 282: Link, Unlink and Revoke follow the server's GetCredentials availability flags (no client
+// Link, Unlink and Revoke follow the server's GetCredentials availability flags (no client
 // predicate), so these prerender facts prove the real handler's flags reach the rendered buttons end to end.
-// Task 253: Settings prerender shows "Signed in · TimeWarp account · <fingerprint>" — the hosted
+// Settings prerender shows "Signed in · TimeWarp account · <fingerprint>" — the hosted
 // auth-state provider derives the fingerprint claim from the cookie principal (no HTTP loopback).
-// The redirect, forbid and Ok_Page_* tripwire cases (tasks 154, 183) are in
+// The redirect, forbid and Ok_Page_* tripwire cases are in
 // protected-page-deep-link-pages-tests.
 #endregion
 

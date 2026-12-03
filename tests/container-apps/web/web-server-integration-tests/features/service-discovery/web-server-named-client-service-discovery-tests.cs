@@ -1,11 +1,11 @@
 #region Purpose
-// Regression (task 312): Web.Server's server-side named HttpClients resolve through Aspire service
+// Regression: Web.Server's server-side named HttpClients resolve through Aspire service
 // discovery when the deployment publishes http only — the shape Compose, Kubernetes and ACA emit.
 #endregion
 
 #region Design
 // The host boots with HttpOnlyServiceEndpoints (Services:web-server:http:0 only, no https entry),
-// exactly what a published target injects as services__web-server__http__0. Before task 312 the
+// exactly what a published target injects as services__web-server__http__0. the
 // named client read services__web-server__https__0 by hand, so BaseAddress was null and every
 // InteractiveServer call failed with "An invalid request URI was provided" — this class failed then.
 // The call goes through the production client registration (https+http://web-server plus
@@ -48,8 +48,6 @@ internal class Resolves_
 
     using HttpResponseMessage response = await webServerClient.GetAsync("api/health");
 
-    // The only configured endpoint is http, so a 200 means discovery resolved it. (The discovery
-    // handler restores the logical https+http://web-server URI on RequestMessage afterwards.)
     response.StatusCode.ShouldBe(HttpStatusCode.OK);
   }
 }

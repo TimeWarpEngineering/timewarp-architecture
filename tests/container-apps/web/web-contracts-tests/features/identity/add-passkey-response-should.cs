@@ -1,9 +1,7 @@
 #region Purpose
-// Round-trip tests for the identity feature contract AddPasskey_Response (tasks 104-003,
-// 104-004, 104-005): the wire shape where serialization can actually diverge.
+// Round-trip tests for the identity feature contract AddPasskey_Response: the wire shape where serialization can actually diverge.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace IdentityContracts_;
 
 using TimeWarp.Architecture.Features.Identity;

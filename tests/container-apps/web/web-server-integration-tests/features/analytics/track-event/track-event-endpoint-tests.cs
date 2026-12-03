@@ -56,11 +56,7 @@ internal class Returns_
     result.Switch
     (
       response => response.ShouldNotBeNull(),
-      problemDetails =>
-      {
-        // This should not happen in a successful case
-        problemDetails.ShouldBeNull("The SignIn handler returned SharedProblemDetails instead of a successful response.");
-      }
+      problemDetails => problemDetails.ShouldBeNull("The SignIn handler returned SharedProblemDetails instead of a successful response.")
     );
   }
 

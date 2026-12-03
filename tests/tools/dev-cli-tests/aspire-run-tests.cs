@@ -1,4 +1,3 @@
-// ReSharper disable InconsistentNaming
 namespace AspireRun_;
 
 internal class BuildRunArguments_Given_

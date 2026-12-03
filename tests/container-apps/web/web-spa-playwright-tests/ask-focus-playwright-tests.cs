@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof that the Ask composer has focus whenever the panel opens (task 381): the top-bar
+// Browser proof that the Ask composer has focus whenever the panel opens: the top-bar
 // button, close and reopen, and the expand toggle each leave the caret in the textarea so typing
 // works with no click; a send returns focus to it once the answer lands; close hands focus back
 // to the top-bar button that opened the panel.
@@ -40,7 +40,6 @@ internal class AskFocus_Given_Wasm
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
-      // The host locale can be en-us@posix, which .NET WASM rejects and never renders the shell.
       Locale = "en-US",
       ExtraHTTPHeaders = new Dictionary<string, string>
       {
@@ -56,7 +55,6 @@ internal class AskFocus_Given_Wasm
     ILocator button = page.Locator("[data-qa=AskAiButton]");
     await button.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
 
-    // The button is interactive after the shell's first WebAssembly render. Retry until Ask opens.
     ILocator input = page.Locator(ComposerSelector);
     bool opened = false;
     for (int attempt = 0; attempt < 15 && !opened; attempt++)
@@ -74,24 +72,20 @@ internal class AskFocus_Given_Wasm
 
     opened.ShouldBeTrue("The top-bar Ask button did not open the panel with a composer");
 
-    // Open from the top-bar button: the caret is in the composer.
     await ExpectComposerFocusedAsync(input);
     await page.Keyboard.TypeAsync("markdown sample");
     await Assertions.Expect(input).ToHaveValueAsync("markdown sample");
 
-    // Send with the button, so focus leaves the textarea; the answer returns it.
     await page.Locator(".twe-agent-ask .sc-ai-input__send").ClickAsync();
     await page.Locator(".twe-agent-ask .sc-ai-message--assistant [data-qa=AskReplyMarkdown] strong")
       .WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await ExpectComposerFocusedAsync(input);
 
-    // Expand takes focus when clicked; the composer gets it back.
     await page.Locator("[data-qa=AskExpand]").ClickAsync();
     await ExpectComposerFocusedAsync(input);
     await page.Keyboard.TypeAsync("expanded");
     (await input.InputValueAsync()).ShouldEndWith("expanded");
 
-    // Close hands focus back to the opener.
     await page.Locator("[data-qa=AgentAskClose]").ClickAsync();
     await page.Locator("[data-qa=AgentAsk]").WaitForAsync(new LocatorWaitForOptions
     {
@@ -100,7 +94,6 @@ internal class AskFocus_Given_Wasm
     });
     await Assertions.Expect(button).ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 10_000 });
 
-    // Reopen: a second open focuses too.
     await button.ClickAsync();
     await ExpectComposerFocusedAsync(input);
     await page.Keyboard.TypeAsync("again");

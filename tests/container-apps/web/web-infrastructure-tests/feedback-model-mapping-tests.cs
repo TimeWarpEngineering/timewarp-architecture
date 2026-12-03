@@ -8,10 +8,6 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using TimeWarp.Architecture.Features.Feedback.Domain;
 using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-/// <summary>
-/// FeedbackItem is on PostgresDbContext: schema feedback, table feedback_items, TypedId key,
-/// string kind, and the aggregate Version concurrency token.
-/// </summary>
 internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -46,7 +42,6 @@ internal class Map
       index => index.Properties.Count == 1 && index.Properties[0] == lastActivityAt,
       "ActivityFrom filters on LastActivityAt (task 520)");
 
-    // Task 521: filing context columns are nullable so rows filed before them keep null.
     IProperty appVersion = entityType.FindProperty(nameof(FeedbackItem.AppVersion)).ShouldNotBeNull();
     appVersion.IsNullable.ShouldBeTrue();
     appVersion.GetMaxLength().ShouldBe(FeedbackItem.MaxAppVersionLength);

@@ -1,5 +1,5 @@
 #region Purpose
-// Task 536-003: wiring proofs for ask-diag lines from the real tool, form scope, and Ask panel.
+// Wiring proofs for ask-diag lines from the real tool, form scope, and Ask panel.
 #endregion
 
 #region Design

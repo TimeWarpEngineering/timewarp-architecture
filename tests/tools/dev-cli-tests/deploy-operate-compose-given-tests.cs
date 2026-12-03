@@ -2,7 +2,6 @@
 // Gates the compose per-target command construction for `dev open` / `dev deploy migrate`.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
 internal class Compose_Given_
@@ -84,7 +83,6 @@ internal class Compose_Given_
     DeployCompose.BuildComposeMigrateArguments(project, DeployMigrationHistory.PsqlHistoryCommand)[^1].ShouldContain("-At ");
     DeployCompose.BuildComposeMigrateArguments(project, DeployMigrationHistory.PsqlHistoryCommand)[^1].ShouldContain("FROM \"__EFMigrationsHistory\"");
 
-    // The runtime is the executable the command chooses (ASPIRE_CONTAINER_RUNTIME); the arguments never name one.
     DeployCompose.BuildComposeMigrateArguments(project, DeployMigrationHistory.PsqlQuietCommand).ShouldNotContain("docker");
     DeployOperate.MigrationArtifact(AspireDeploy.Compose).ShouldBe("efmigrations/web-migrations.sql");
     return Task.CompletedTask;

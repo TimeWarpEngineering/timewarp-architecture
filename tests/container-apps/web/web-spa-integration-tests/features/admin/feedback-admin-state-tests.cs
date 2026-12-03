@@ -1,5 +1,5 @@
 #region Purpose
-// Task 314: the admin feedback actions dispatched headless against a scripted API, asserting
+// The admin feedback actions dispatched headless against a scripted API, asserting
 // what lands in FeedbackAdminState.
 #endregion
 
@@ -9,7 +9,7 @@
 // replaces instances). Covers the filter-to-query path, mutations storing the returned item,
 // the reply/note success flags, the non-revealing 404, paging (a filter change resets Page),
 // opening another item clearing the previous one, a failed fetch clearing the rows, and the
-// task 327 sort (SetSort lands on the query and resets Page), and the task 336 owner display
+// Sort (SetSort lands on the query and resets Page), and the owner display
 // name reaching state on list rows and on the open item (kept after a mutation).
 #endregion
 
@@ -297,7 +297,6 @@ internal class FeedbackAdminActions_Should_
     }
   }
 
-  /// <summary>Answers each request type with a scripted response or problem; unscripted requests fail loudly.</summary>
   private sealed class ScriptedApiService : TimeWarp.Architecture.Services.IWebServerApiService
   {
     private readonly Dictionary<Type, Func<IApiRequest, object>> Answers = [];

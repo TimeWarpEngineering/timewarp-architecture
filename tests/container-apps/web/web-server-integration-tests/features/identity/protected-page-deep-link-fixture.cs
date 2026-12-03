@@ -1,12 +1,13 @@
 #region Purpose
 // Shared host factory, HTML fetch, role / credential seeding and assertion helpers for the protected-page
-// deep-link test classes (task 154).
+// deep-link test classes.
 #endregion
 
 #region Design
 // C-create: each test class owns its HostGraph (CreateHostAsync in SetupOnce, DisposeAsync in
 // CleanUpOnce) and passes its WebTestServerApplication to the helpers that touch the host. The
 // fixture keeps no host state, so no host is shared across classes.
+// AddAgentKeyAsync: Store-level insert (same shape as AddEntraAccountAsync): the count under test is "active credentials of any kind", so the material only needs to be a distinct AgentKey row.
 #endregion
 
 namespace ProtectedPageDeepLink_;
@@ -23,10 +24,6 @@ using TimeWarp.Identity;
 
 internal static class ProtectedPageDeepLinkFixture
 {
-  /// <summary>
-  /// Builds the host graph a test class owns for its lifetime (C-create): the class stores it in its
-  /// SetupOnce and disposes it in its CleanUpOnce.
-  /// </summary>
   public static Task<HostGraph> CreateHostAsync() =>
 #if(api)
     HostGraphFactory.CreateWebWithApiAsync();
@@ -93,13 +90,10 @@ internal static class ProtectedPageDeepLinkFixture
 
   public static async Task SetRolesAsync(WebTestServerApplication web, PrincipalId principalId, Guid[] roleIds)
   {
-    // Scope required: under postgres IPrincipalRoleStore is scoped (EfPrincipalRoleStore).
     await using AsyncServiceScope scope = web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     await roleStore.SetRoleIdsAsync(principalId, roleIds);
   }
-
-  // Task 250 shape: Label is the provider, the linked account is AccountHint (the row's context line).
 
   public static async Task AddEntraAccountAsync(WebTestServerApplication web, PrincipalId principalId, string accountHint)
   {
@@ -118,8 +112,6 @@ internal static class ProtectedPageDeepLinkFixture
 
   public static async Task AddAgentKeyAsync(WebTestServerApplication web, PrincipalId principalId, string label)
   {
-    // Store-level insert (same shape as AddEntraAccountAsync): the count under test is "active
-    // credentials of any kind", so the material only needs to be a distinct AgentKey row.
     await using AsyncServiceScope scope = web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalStore principalStore = scope.ServiceProvider.GetRequiredService<IPrincipalStore>();
     byte[] keyId = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
@@ -216,7 +208,6 @@ internal static class ProtectedPageDeepLinkFixture
       ? response.Headers.Location.PathAndQuery
       : response.Headers.Location.OriginalString;
 
-    // Exact shape from IdentitySessionCookieChallenge.BuildLoginRedirectTarget.
     string expected =
       IdentitySessionCookieChallenge.LoginPath
       + $"?{IdentitySessionCookieChallenge.ReturnUrlQueryParameter}"

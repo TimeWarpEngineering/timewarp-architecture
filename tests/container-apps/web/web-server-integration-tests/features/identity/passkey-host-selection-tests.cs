@@ -1,8 +1,8 @@
 #region Purpose
-// End-to-end tests for per-request WebAuthn RP-ID selection (task 104-031): the same running host
+// End-to-end tests for per-request WebAuthn RP-ID selection: the same running host
 // serves passkeys under a second allowlisted host, rejects an unlisted host (by Host or by
 // X-Forwarded-Host), and selects from X-Forwarded-Host when the ingress (or the InteractiveServer
-// self-call, task 312) sets it — the RP ID is chosen from the public host against
+// self-call) sets it — the RP ID is chosen from the public host against
 // WebAuthnOptions.AllowedRpIds.
 #endregion
 
@@ -20,6 +20,9 @@
 // HttpRequestHostAccessor's Design region). It only SELECTS: an allowlisted forwarded host moves
 // rp.id to it, and an unlisted one is "Host not allowed" even when the real Host is allowlisted —
 // the forged value is never replaced by Host and never expands AllowedRpIds.
+// Post: SocketsHttpHandler checks the certificate name against the request authority, and
+// Headers.Host does not change that authority, so a non-localhost host needs the certificate
+// override. Localhost does not.
 #endregion
 
 namespace PasskeyHostSelection_;
@@ -66,7 +69,6 @@ internal class Returns_
   {
     IntegrationSoftwareAuthenticator authenticator = new();
 
-    // Register a passkey scoped to the second allowlisted RP ID.
     byte[] registerChallenge = await StartCeremony(StartPasskeyRegistration.Command.RouteTemplate, new StartPasskeyRegistration.Command(), SecondHost);
 
     byte[] registerAuthData = authenticator.BuildAuthenticatorData(SecondHost, includeAttestedCredentialData: true);
@@ -83,7 +85,6 @@ internal class Returns_
     HttpResponseMessage registerResponse = await Post(CompletePasskeyRegistration.Command.RouteTemplate, completeRegister, SecondHost);
     registerResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    // Authenticate the same passkey, still under the second host.
     byte[] authChallenge = await StartCeremony(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command(), SecondHost);
 
     byte[] assertAuthData = authenticator.BuildAuthenticatorData(SecondHost, includeAttestedCredentialData: false);
@@ -118,8 +119,6 @@ internal class Returns_
 
   public static async Task Selection_Follows_Allowed_XForwardedHost()
   {
-    // Behind the ingress Host is the destination and X-Forwarded-Host carries the public host, so the
-    // minted options' rp.id is the forwarded (allowlisted) host.
     HttpResponseMessage response = await Post
     (
       StartPasskeyRegistration.Command.RouteTemplate,
@@ -135,8 +134,6 @@ internal class Returns_
 
   public static async Task BadRequest_StartRegistration_Given_Unlisted_XForwardedHost()
   {
-    // A forged, unapproved forwarded host never falls back to the (allowlisted) real Host and never
-    // expands the allowlist: fail-closed "Host not allowed".
     HttpResponseMessage response = await Post
     (
       StartPasskeyRegistration.Command.RouteTemplate,
@@ -179,14 +176,6 @@ internal class Returns_
   {
     string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.Options);
 
-    // Cert override is REQUIRED here, empirically verified (removing it fails all three non-localhost
-    // cases with AuthenticationException at TLS CompleteHandshake): SocketsHttpHandler derives the TLS
-    // target host used for server-CERTIFICATE-NAME validation from the request authority, which
-    // Headers.Host overrides — so with Host="webauthn-second.test" the localhost dev cert no longer
-    // name-matches and the handshake aborts. The TCP connection still targets the in-proc web
-    // listener (InProcTestPorts.WebHostUrl; localhost:<base>). Accept the
-    // dev cert regardless of the mismatched name — this test exercises RP-ID selection, not TLS.
-    // (This is why the localhost case passes without the override and the others do not.)
     using var handler = new HttpClientHandler
     {
       CheckCertificateRevocationList = true,

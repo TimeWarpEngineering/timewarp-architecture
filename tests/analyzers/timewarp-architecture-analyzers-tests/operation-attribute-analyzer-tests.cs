@@ -3,7 +3,6 @@
 // Description, gets a warning.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace OperationAttributeAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -15,8 +14,6 @@ internal class Should_Require_Operation
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Require_Operation>();
 
-  // ApiRouteAttribute and OperationAttribute are matched by FQN; ApiEndpointAttribute and
-  // ClientOnlyContractAttribute by simple name (HostedRouteDiscovery).
   private const string Stubs =
     """
     #region Purpose

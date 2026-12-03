@@ -4,6 +4,12 @@
 // REFERENCED assemblies, so each contract set is compiled into its own named metadata assembly.
 #endregion
 
+#region Design
+// IngressRoutePrefixGenerator_Exclusion_Tests: FQN match only: Other.Lib.ApiRouteAttribute shares the simple name but must not be discovered by HostedRouteDiscovery.IsApiRouteAttribute. Fully qualify — harness has global using TimeWarp.Foundation.Features.
+// Should_Exclude_ApiEndpoint_With_Nested_ClientOnlyContract: ClientOnlyContract on the nested
+// request still excludes the route. An outer-only check would include it.
+#endregion
+
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using static TimeWarp.Architecture.SourceGenerator.Tests.IngressRoutePrefixGeneratorTestFixture;
@@ -21,7 +27,6 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
 
     string generated = GeneratedSource(runResult);
 
-    // Exactly the four owned prefixes, in Ordinal order (uppercase before lowercase).
     generated.ShouldContain("public static class WebServerApiRoutePrefixes");
     int hello = generated.IndexOf("\"api/Hello\"", System.StringComparison.Ordinal);
     int roles = generated.IndexOf("\"api/Roles\"", System.StringComparison.Ordinal);
@@ -44,10 +49,8 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
 
     string generated = GeneratedSource(runResult);
 
-    // Five api/identity/* operations collapse to exactly one prefix entry.
     int count = generated.Split(new[] { "\"api/identity\"" }, System.StringSplitOptions.None).Length - 1;
     count.ShouldBe(1);
-    // The nested identity paths never appear as their own prefixes.
     generated.ShouldNotContain("\"api/identity/session\"");
     generated.ShouldNotContain("\"api/identity/credentials\"");
 
@@ -60,15 +63,11 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
 
     GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
 
-    // GetCurrentUser is [ClientOnlyContract] — it never reaches the server, so no ingress route.
     GeneratedSource(runResult).ShouldNotContain("GetCurrentUser");
 
     return Task.CompletedTask;
   }
 
-  // Belt-and-braces: [ApiEndpoint] on the outer type but [ClientOnlyContract] on the NESTED request
-  // must still be excluded (either placement means "not hosted"). An outer-only check would wrongly
-  // include this.
   private const string ApiEndpointWithNestedClientOnly = """
     using TimeWarp.Architecture;
     using TimeWarp.Architecture.Attributes;
@@ -98,9 +97,6 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
     return Task.CompletedTask;
   }
 
-  // FQN match only: Other.Lib.ApiRouteAttribute shares the simple name but must not be discovered
-  // by HostedRouteDiscovery.IsApiRouteAttribute (task 053-004). Fully qualify — harness has
-  // global using TimeWarp.Foundation.Features.
   private const string ApiEndpointWithForeignApiRoute = """
     using TimeWarp.Architecture.Attributes;
 
@@ -143,8 +139,6 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
 
     GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
 
-    // Analytics/TrackEvent's first segment is not "api" — the Web.Server catch-all serves it, so it
-    // is not an ingress carve-out.
     GeneratedSource(runResult).ShouldNotContain("Analytics");
 
     return Task.CompletedTask;

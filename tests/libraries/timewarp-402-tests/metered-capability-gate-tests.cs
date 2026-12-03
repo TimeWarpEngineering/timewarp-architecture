@@ -212,11 +212,9 @@ internal class EvaluateAsync
     MeteredCapabilityGate gate = CreateGate(facilitator, ledger);
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
 
-    // First invoke: credit by receipt then debit → balance 0.
     (await gate.EvaluateAsync(principal, ReadyOptions(), signature))
       .ShouldBeOfType<MeteredCapabilityGranted>();
 
-    // Seed extra credit and re-apply same receipt id via ledger (simulates settle retry credit).
     await ledger.CreditAsync(principal, 0.10m, tx);
     (await ledger.GetBalanceAsync(principal)).ShouldBe(0m);
   }

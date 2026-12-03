@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 542. RegisterLocationChangingHandler calls SetNavigationLockState, and the base
+// RegisterLocationChangingHandler calls SetNavigationLockState, and the base
 // implementation throws until a manager overrides it. TestNavigationManager stays as it is:
 // its NavigateToCore still does not notify location-changing handlers, so the unsaved-changes
 // tests call HandleLocationChangingAsync directly. This manager is registered only by those

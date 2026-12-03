@@ -2,6 +2,10 @@
 // ApplicationState.Clone identity and value semantics under the SPA test host.
 #endregion
 
+#region Design
+// CleanUpOnce: Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
+#endregion
+
 namespace ApplicationState_;
 
 [TestTag("Integration")]
@@ -21,7 +25,6 @@ internal class Clone_Should
 
   public static Task CleanUpOnce()
   {
-    // Session-owned: the Jaribu session hook disposes SpaSessionFixture; do not dispose here.
     Session = null;
     Spa = null;
     return Task.CompletedTask;

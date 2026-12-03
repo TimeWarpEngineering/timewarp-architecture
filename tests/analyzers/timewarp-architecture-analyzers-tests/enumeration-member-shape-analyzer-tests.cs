@@ -7,7 +7,6 @@
 // since the analyzer matches the base class by name + namespace rather than an assembly reference.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace EnumerationMemberShapeAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;

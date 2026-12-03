@@ -1,5 +1,5 @@
 #region Purpose
-// Contract-seam options keep Enumeration out of contracts: no Enumeration converter is registered (task 105).
+// Contract-seam options keep Enumeration out of contracts: no Enumeration converter is registered.
 #endregion
 
 namespace ContractSerializationDefaults_;

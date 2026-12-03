@@ -1,5 +1,5 @@
 #region Purpose
-// GetCredentials availability flags (task 282): CanRevoke only while the caller holds more than one active
+// GetCredentials availability flags: CanRevoke only while the caller holds more than one active
 // credential, CanRename on every active credential, and CanLinkMicrosoft365 only while Microsoft 365 sign-in
 // is offered and none is linked — the same CredentialRules the handlers enforce — and a stale Revoke is still 409.
 #endregion
@@ -129,7 +129,6 @@ internal class GetCredentialsAvailability_Returns_
     GetCredentials.Response snapshot = await ListAsync(client);
     snapshot.Credentials.ShouldAllBe(static credential => credential.CanRevoke);
 
-    // Act on the old snapshot twice: both rows said CanRevoke, but only the first may go.
     (await RevokeAsync(client, snapshot.Credentials[0].Id.Value)).StatusCode.ShouldBe(HttpStatusCode.OK);
     HttpResponseMessage stale = await RevokeAsync(client, snapshot.Credentials[1].Id.Value);
 
@@ -139,7 +138,6 @@ internal class GetCredentialsAvailability_Returns_
 
   public static async Task No_CanLinkMicrosoft365_Given_Entra_Not_Offered()
   {
-    // The in-proc host starts with Entra disabled: GetSignInMethods omits Microsoft365.
     using HttpClient client = await PrincipalWithCredentialsAsync(1);
 
     GetCredentials.Response response = await ListAsync(client);
@@ -177,11 +175,9 @@ internal class GetCredentialsAvailability_Returns_
     return testApiService.GetHttpResponseMessage(revoke, CancellationToken.None);
   }
 
-  /// <summary>A fresh principal holding <paramref name="credentialCount"/> passkeys, as a client carrying its session cookie.</summary>
   private static async Task<HttpClient> PrincipalWithCredentialsAsync(int credentialCount) =>
     (await PrincipalAsync(credentialCount)).Client;
 
-  /// <summary>As <see cref="PrincipalWithCredentialsAsync"/>, also returning the principal's id.</summary>
   private static async Task<(PrincipalId PrincipalId, HttpClient Client)> PrincipalAsync(int credentialCount)
   {
     (PrincipalId principalId, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
@@ -205,8 +201,6 @@ internal class GetCredentialsAvailability_Returns_
     return (principalId, client);
   }
 
-  // Store-level insert, same shape as the protected-page-deep-link tests: linking needs a real Entra
-  // round trip, but the link rule only needs an active EntraAccount row.
   private static async Task AddEntraAccountAsync(PrincipalId principalId)
   {
     await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
@@ -222,7 +216,6 @@ internal class GetCredentialsAvailability_Returns_
         accountHint: "linked@example.test"));
   }
 
-  /// <summary>Turns Microsoft 365 sign-in on in-proc (method listed + site policy on); disposing restores both.</summary>
   private static async Task<IAsyncDisposable> EnableMicrosoft365OfferedAsync()
   {
     AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();

@@ -1,5 +1,5 @@
 #region Purpose
-// Task 445: every page-local message bar copies through the shared MessageBar control.
+// Every page-local message bar copies through the shared MessageBar control.
 // CopyMessageBar writes the bar's text, confirms with the "Copied" icon swap, and reports a
 // clipboard failure as a Warning bar; the control's Copy button dispatches it.
 #endregion
@@ -72,7 +72,6 @@ internal class CopyMessageBar_Should_
     await scope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
     DateTimeOffset copiedUntil = scope.Store.GetState<NotificationState>().CopiedUntil!.Value;
 
-    // The bar is not a NotificationState row; an expiry pass before CopiedUntil must keep it.
     await scope.Send(new ExpireMessagesActionSet.Action(copiedUntil - TimeSpan.FromSeconds(1)));
 
     scope.Store.GetState<NotificationState>().CopiedMessageId.ShouldBe("bar-1");
@@ -202,8 +201,6 @@ internal class CopyMessageBar_Should_
     spa.JsRuntime.Module.Calls.Count.ShouldBe(expected.Length);
   }
 
-  // A Success row added one second before its auto-dismiss, so it expires before a copy made now
-  // stops showing Copied. Backdating AddMessage stands in for waiting out the dismiss interval.
   private static NotificationMessage AddSuccessRowNearItsExpiry(SpaTestScope scope)
   {
     NotificationState state = scope.Store.GetState<NotificationState>();

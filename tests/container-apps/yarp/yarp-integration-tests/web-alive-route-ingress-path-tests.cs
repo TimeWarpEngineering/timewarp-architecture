@@ -1,7 +1,7 @@
 #region Purpose
 // Build check that the yarp Development WebAliveRoute (path match and PathSet) agrees with
 // IngressPaths.WebServerAlivePath and HealthEndpointPaths.Alive, the probe path the AppHost ingress
-// health check and its publish-mode route use (task 377).
+// health check and its publish-mode route use.
 #endregion
 
 #region Design

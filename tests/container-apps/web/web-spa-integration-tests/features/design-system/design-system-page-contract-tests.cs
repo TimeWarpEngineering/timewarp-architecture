@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Sibling ports added a card and a leaf render test, and left this page contract for task 379-017.
+// Sibling ports added a card and a leaf render test, and left this page contract.
 // HtmlRenderer over StaticRenderHost, shared with TimeWarpPage_Should_, shows the catalog
 // without a browser. Scope attributes change with the stylesheet, so the contract is structure
 // and sample text. A closed drawer omits its title. The form fields are the only stored choice.
@@ -256,8 +256,6 @@ internal partial class DesignSystemPage_Should_
     foreach (string file in FeatureFiles())
     {
       string source = File.ReadAllText(file);
-      // ValueChanged="@…" also contains the Changed=" substring, so both assertions
-      // skip the catalog filter. The product-name scan still reads that file.
       if (!file.EndsWith("DesignSystemCatalog.razor", StringComparison.Ordinal))
       {
         source.ShouldNotContain("Changed=\"");

@@ -11,22 +11,15 @@
 
 namespace TimeWarp.Architecture.Testing;
 
-/// <summary>
-/// A class that contains a common set of methods used when testing Web APIs
-/// </summary>
 public class WebApiTestService : IWebApiTestService
 {
   private readonly TestApiService ApiService;
 
-  /// <summary>
-  /// A class that contains a common set of methods used when testing Web APIs
-  /// </summary>
   public WebApiTestService(TestApiService apiService)
   {
     ApiService = apiService;
   }
 
-  /// <inheritdoc/>
   public async Task ConfirmEndpointValidationError<TResponse>
   (
     IApiRequest apiRequest,

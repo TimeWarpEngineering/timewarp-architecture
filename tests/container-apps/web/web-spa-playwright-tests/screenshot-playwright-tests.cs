@@ -1,5 +1,5 @@
 #region Purpose
-// Browser proof for task 303-001: the app draws its own page to a real PNG, masks data-no-capture,
+// Browser proof: the app draws its own page to a real PNG, masks data-no-capture,
 // and both Ask and Feedback attach the capture as a removable thumbnail and send it.
 #endregion
 
@@ -19,6 +19,7 @@
 // (CaptureForFeedback) each add a removable preview through the normal upload action; one is removed, the item is filed, and
 // its permalink shows exactly one attachment image whose size matches the capture. The PNG and the
 // panel and form shots go to test output (PlaywrightScreenshot).
+// SignInWithNewPasskeyAsync: A platform authenticator that always verifies the user, so the passkey ceremony completes headless.
 #endregion
 
 namespace ScreenshotPlaywright_;
@@ -36,7 +37,6 @@ internal class Screenshot_Given_Wasm
 
   public static async Task Capture_Should_DrawThePage_MaskSecrets_And_FeedAskAndFeedback()
   {
-    // Task 522: filing feedback needs Postgres (no in-memory feedback store).
 #if postgres
     await using HostGraph graph = await PostgresWebHost.CreateWebAsync(services =>
 #else
@@ -52,7 +52,6 @@ internal class Screenshot_Given_Wasm
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
-      // The host locale can be en-us@posix, which .NET WASM rejects and never renders the shell.
       Locale = "en-US",
     });
     IPage page = await context.NewPageAsync();
@@ -74,7 +73,6 @@ internal class Screenshot_Given_Wasm
     await page.Locator(".twe-page__body").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await InjectProbesAsync(page);
 
-    // Ask: capture the page behind the panel.
     await page.Locator("[data-qa=AskAiButton]").ClickAsync();
     ILocator input = page.Locator(".sc-ai-input__textarea");
     await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000, State = WaitForSelectorState.Visible });
@@ -139,7 +137,6 @@ internal class Screenshot_Given_Wasm
     pixels[5].ShouldBeGreaterThan(8, "the capture must not be a blank picture");
     await page.Locator("[data-qa=AgentAsk]").ScreenshotAsync(new LocatorScreenshotOptions { Path = ScreenshotPath("ask-screenshot-thumbnail.png") });
 
-    // Removable, then attached again and sent with the message.
     await page.Locator("[data-qa=AskScreenshotRemove]").ClickAsync();
     await chip.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 10_000 });
     await page.Locator("[data-qa=AskCapture]").ClickAsync();
@@ -158,15 +155,12 @@ internal class Screenshot_Given_Wasm
     await page.Locator("[data-qa=AgentAskClose]").ClickAsync();
 #if postgres
 
-    // Feedback: the page behind is the /Settings capture; this page can be captured too.
     await page.EvaluateAsync("() => Blazor.navigateTo('/Feedback')");
     await page.Locator("[data-qa=FeedbackBody]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await page.Locator("[data-qa=FeedbackTitle]").Locator("input").FillAsync("Settings looks off");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").FillAsync("See the screenshot.");
     ILocator behind = page.Locator("[data-qa=FeedbackAttachPageBehind]");
     (await behind.InnerTextAsync()).ShouldContain("/Settings");
-    // The attachment buttons are disabled while the page is busy (loading "Your filings" from
-    // Postgres since task 522); a click on a disabled fluent-button is dropped, so wait first.
     await WaitEnabledAsync(page, "FeedbackAttachPageBehind");
     await behind.ClickAsync();
     ILocator attachments = page.Locator("[data-qa=FeedbackAttachment]");
@@ -236,7 +230,6 @@ internal class Screenshot_Given_Wasm
     );
   }
 
-  /// <summary>The first image on the last user turn of a completion request body.</summary>
   private static (string MediaType, string Data) LastUserImage(string body)
   {
     using JsonDocument document = JsonDocument.Parse(body);
@@ -270,7 +263,6 @@ internal class Screenshot_Given_Wasm
 
   private static async Task SubmitFeedbackAsync(IPage page)
   {
-    // Submit is disabled while any action runs. Click once, after it has stayed enabled for 500ms.
     await page.WaitForFunctionAsync(
       """
       () => {
@@ -290,7 +282,6 @@ internal class Screenshot_Given_Wasm
 
   private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext context)
   {
-    // A platform authenticator that always verifies the user, so the passkey ceremony completes headless.
     ICDPSession cdp = await context.NewCDPSessionAsync(page);
     await cdp.SendAsync("WebAuthn.enable");
     await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>

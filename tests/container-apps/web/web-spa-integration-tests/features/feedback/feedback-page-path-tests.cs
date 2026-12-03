@@ -1,6 +1,6 @@
 #region Purpose
 // FeedbackPagePath picks the page a filing records: the current page, or the newest page visited
-// before the feedback pages, path only (task 521).
+// before the feedback pages, path only.
 #endregion
 
 #region Design

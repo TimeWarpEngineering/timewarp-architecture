@@ -1,6 +1,6 @@
 #region Purpose
-// End-to-end proof that admin Roles endpoints require permissions (task 182-002), not any
-// authenticated principal (task 110's identity-session-only posture is retired for Roles).
+// End-to-end proof that admin Roles endpoints require permissions, not any
+// authenticated principal ( identity-session-only posture is retired for Roles).
 #endregion
 
 #region Design
@@ -19,9 +19,10 @@
 // WebTestServerApplication.HttpClient) for the SAME per-class-fixture-sharing reason documented in
 // Passkey_Registration_Tests.cs's Design region — an anonymous-request test and an
 // authenticated-request test must not leak cookies between them via an ambient jar.
-// Task 182-002: Member-only → 403; Administrator seed permissions → Get 200; Administrator with
+// Member-only → 403; Administrator seed permissions → Get 200; Administrator with
 // admin.roles.read only (manage stripped via IRolePermissionStore) → Create 403. Agent bearer
 // still 401 on cookie-only admin routes (scheme isolation).
+// Forbidden_Given_Passkey_Member_Only_Session: First human passkey claims Administrator — force Member-only for this case.
 #endregion
 
 namespace RolesAuthorization_;
@@ -90,7 +91,6 @@ internal class Returns_
   public static async Task Forbidden_Given_Passkey_Member_Only_Session()
   {
     (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie();
-    // Task 180: first human passkey claims Administrator — force Member-only for this case.
     await ForceMemberOnlyAsync(principalId);
 
     using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
@@ -122,7 +122,6 @@ internal class Returns_
   {
     (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie();
 
-    // Scope required: under postgres IPrincipalRoleStore is scoped (EfPrincipalRoleStore).
     await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
     IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     await roleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
@@ -140,8 +139,6 @@ internal class Returns_
 
   public static async Task Forbidden_Create_Given_Administrator_With_Roles_Read_Only()
   {
-    // Proves admin.roles.read ≠ admin.roles.manage: hold Administrator role but strip manage
-    // from the role's permission set for this process (restore seed grants in finally).
     (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie();
 
     await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
@@ -190,7 +187,6 @@ internal class Returns_
 
     using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
     client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    // Deliberately NO Cookie header — only the bearer token.
 
     HttpResponseMessage response = await client.GetAsync("api/admin/roles");
 

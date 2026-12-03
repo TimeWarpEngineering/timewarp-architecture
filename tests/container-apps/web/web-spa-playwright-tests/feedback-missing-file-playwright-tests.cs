@@ -3,8 +3,8 @@
 #endregion
 
 #region Design
-// Task 522: two production items kept attachment rows after their bytes were lost (bytes were
-// held in memory before task 352). This test makes the same state on purpose. It files an item
+// Two production items kept attachment rows after their bytes were lost (bytes were
+// held in memory ). This test makes the same state on purpose. It files an item
 // over its own Postgres database (PostgresWebHost) with a pasted image the body shows inline and a
 // text file the body does not mention, so the file is listed under the body. It then deletes both
 // files' bytes through the host's IFeedbackAttachmentBlobStore, leaving the rows, as the restart
@@ -61,8 +61,6 @@ internal class FeedbackMissingFile_Given_Wasm
     await Assertions.Expect(page.Locator("[data-qa=FeedbackAttachment]"))
       .ToHaveCountAsync(2, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
 
-    // Keep the pasted image inline and drop the text file's line, so the body shows one file and
-    // the page lists the other under it.
     ILocator details = page.Locator("[data-qa=FeedbackBody]").Locator("textarea");
     string body = await details.InputValueAsync();
     string kept = string.Join('\n', body.Split('\n').Where(static line => !line.Contains("console-log.txt", StringComparison.Ordinal)));
@@ -116,7 +114,6 @@ internal class FeedbackMissingFile_Given_Wasm
     await page.Locator("[data-qa=FeedbackAttachment]").First.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
   }
 
-  /// <summary>Deletes every linked file's bytes and keeps the rows, as a restart did before task 352.</summary>
   private static async Task<int> DeleteFileBytesAsync(HostGraph graph, Guid itemId)
   {
     await using AsyncServiceScope scope = graph.Web!.WebApplicationHost.ServiceProvider.CreateAsyncScope();

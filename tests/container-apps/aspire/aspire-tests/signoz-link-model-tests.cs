@@ -1,5 +1,5 @@
 #region Purpose
-// AppHost model inspection (task 417): a configured absolute https URL adds a run-mode signoz
+// AppHost model inspection: a configured absolute https URL adds a run-mode signoz
 // link; unset adds nothing; an invalid value fails startup; publish mode never adds the resource.
 #endregion
 

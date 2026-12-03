@@ -7,7 +7,6 @@
 // supplied via a global analyzer config file so tests do not depend on file paths.
 #endregion
 
-// ReSharper disable InconsistentNaming
 namespace SliceIsolationAnalyzer_;
 
 using Microsoft.CodeAnalysis.CSharp.Testing;
@@ -86,7 +85,6 @@ internal class Should_Enforce_Slice_Isolation
       ("alpha-state.cs", AlphaSource),
       (betaPath, betaSource));
 
-    // AlphaState type identifier and Poke member both resolve into the Alphas product slice.
     test.ExpectedDiagnostics.Add(Flag(betaPath, 5, 49, 59, "Betas", "AlphaState", "Alphas"));
     test.ExpectedDiagnostics.Add(Flag(betaPath, 5, 60, 64, "Betas", "AlphaState", "Alphas"));
 
@@ -299,7 +297,6 @@ internal class Should_Enforce_Slice_Isolation
 
   public static async Task Given_Metadata_Reference_IsClean()
   {
-    // System.String is metadata — same-assembly filter skips it even from product code.
     const string betaSource =
       """
       namespace App.Features.Betas;
@@ -344,7 +341,6 @@ internal class Should_Enforce_Slice_Isolation
       ("gamma-state.cs", gammaSource),
       (betaPath, betaSource));
 
-    // Alpha opted out; Gamma still flags (two identifiers).
     test.ExpectedDiagnostics.Add(Flag(betaPath, 7, 49, 59, "Betas", "GammaState", "Gammas"));
     test.ExpectedDiagnostics.Add(Flag(betaPath, 7, 60, 64, "Betas", "GammaState", "Gammas"));
 
@@ -399,7 +395,6 @@ internal class Should_Enforce_Slice_Isolation
       ("alpha-state.cs", AlphaSource),
       (betaPath, betaSource));
 
-    // AlphaState appears as a generic type argument (SimpleNameSyntax).
     test.ExpectedDiagnostics.Add(Flag(betaPath, 7, 48, 58, "Betas", "AlphaState", "Alphas"));
 
     await test.RunAsync();
@@ -418,7 +413,6 @@ internal class Should_Enforce_Slice_Isolation
       """;
 
     CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> test = new();
-    // No AnalyzerConfigFiles → no RootNamespace → analyzer no-ops.
     test.TestState.Sources.Add(("alpha-state.cs", AlphaSource));
     test.TestState.Sources.Add(("beta-state.cs", betaSource));
     await test.RunAsync();

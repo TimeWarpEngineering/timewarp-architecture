@@ -1,5 +1,5 @@
 #region Purpose
-// Composition-path regression test for task 145-009 R2-1 (round-2 review, CRITICAL): proves the
+// Proves the
 // fail-closed mock-auth gate cannot be spoofed via IConfiguration content when the REAL host
 // environment is Production.
 #endregion
@@ -12,8 +12,7 @@
 // — the IModule-required 2-arg overload, the SAME path WebApplicationHost&lt;TProgram&gt; (the
 // generic test harness) and Program.Main both ultimately go through — and inspects the resulting
 // IServiceCollection.
-//
-// Round-2 review reproduced this exact shape dynamically: a genuinely Production-booted host
+// A genuinely Production-booted host
 // (WebApplicationOptions.EnvironmentName = Production, so builder.Environment.EnvironmentName stays
 // Production) with a LATER config source setting ASPNETCORE_ENVIRONMENT=Development and
 // Authentication:UseMock=true used to activate mock auth anyway — the old 2-arg
@@ -24,11 +23,10 @@
 // IHostEnvironment WebApplicationBuilder pre-registers into Services before Build() (see
 // Web.Server.Program.ResolveRealEnvironmentName's Design region) — later config additions can no
 // longer move it.
-//
 // Only IServiceCollection is inspected (no ServiceProvider is built): the full web-server
 // composition also registers FastEndpoints/SignalR/EF/Mediator, none of which need to resolve for
 // this assertion, and building a real provider would make the test needlessly fragile. Secrets.json
-// sources are stripped for the same hermeticity reason as WebApplicationHost (task 104-031) — this
+// sources are stripped for the same hermeticity reason as WebApplicationHost — this
 // builder shares Web.Server's ApplicationName/ContentRootPath, so a developer's own Web.Server user
 // secrets must not silently affect the assertion.
 #endregion
@@ -61,9 +59,6 @@ internal class ConfigureServices_Given_
         }
       );
 
-    // Hermeticity (mirrors WebApplicationHost, task 104-031): this builder shares Web.Server's
-    // ApplicationName/ContentRootPath, so strip any secrets.json source before it can pull in a
-    // developer's own user secrets.
     IList<IConfigurationSource> configurationSources = builder.Configuration.Sources;
     for (int index = configurationSources.Count - 1; index >= 0; index--)
     {
@@ -86,9 +81,6 @@ internal class ConfigureServices_Given_
   {
     WebApplicationBuilder builder = CreateBuilder(Environments.Production);
 
-    // Reproduce round-2's exact repro shape: config content ALONE claims Development + UseMock=true,
-    // layered on AFTER host-builder creation — exactly what a later-loaded provider (appsettings,
-    // CLI args, an untrusted/attacker-influenced source) could do to a real Production host.
     builder.Configuration.AddInMemoryCollection
     (
       new Dictionary<string, string?>
@@ -99,8 +91,6 @@ internal class ConfigureServices_Given_
       }
     );
 
-    // The IModule-required 2-arg overload — the path every generic caller (WebApplicationHost<TProgram>)
-    // must use; Program.Main passes environmentName explicitly instead (belt-and-suspenders).
     WebServerProgram.ConfigureServices(builder.Services, builder.Configuration);
 
     HasMockAuthenticationStateProviderRegistration(builder.Services).ShouldBeFalse

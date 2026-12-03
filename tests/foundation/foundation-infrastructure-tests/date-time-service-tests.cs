@@ -7,10 +7,8 @@ internal class NextUtcNow_Returns
 
   public static Task No_Duplicates()
   {
-    // Arrange
     var dateTimeService = new DateTimeService();
 
-    // Act
     var trigger = new ManualResetEvent(false);
     Task<List<DateTime>>[] tasks =
       Enumerable.Range(1, 10)
@@ -28,12 +26,10 @@ internal class NextUtcNow_Returns
       .Where(x => x.Count() > 1)
       .ToArray();
 
-    // Assert
     counts.Length.ShouldBe(0);
 
     return Task.CompletedTask;
 
-    // Local Functions
     List<DateTime> GetDates(ManualResetEvent trigger)
     {
       const int numberOfDates = 100_000;
