@@ -50,6 +50,7 @@ it and Arrange / Act / Assert markers add nothing.
 - Implemented: comments outside Purpose, Design, and Open Questions removed from tests; both rules set to warning (2026-12-04)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session d1cd72ef-b002-4270-8c29-d953b5e15a4f, max-turns 500, Done — 2026-12-03T18:39:32Z
 - Evidence gate: captured `evidence/page-registry-tests.png` from this worktree's isolated AppHost home page (2026-12-04)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 43890fca-af15-4398-bcf4-7f67e70d2a3e, max-turns 500, Done — 2026-12-03T18:46:22Z
 
 ## Results
 
