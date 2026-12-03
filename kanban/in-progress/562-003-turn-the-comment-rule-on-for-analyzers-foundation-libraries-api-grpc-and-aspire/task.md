@@ -73,6 +73,7 @@ Review round 2 leaves three comment repairs. Seven Design sentences are still br
 - Review oracle round 3: Claude Opus 5.5 (ganda task-work print mode), effort 2, roster general
   (single pass), 2026-12-03. Outcome: 0 open; disposition clean. Files: `review/round-3/`,
   `review/disposition.md`.
+- Installed ganda changed during this walk: was 11776 bytes bb7cc8b2a9085fb90036f838a4ae1dbb3d7e0f08cd165dd7188502718ef14f17; now 11776 bytes ce4dee8c37d702eee4d122f60898d88e2ec0f5fe22f0126a1c2d25b6d3ba9b0c
 
 ## Results
 
