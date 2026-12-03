@@ -5,7 +5,7 @@
 #endregion
 
 #region Design
-// Task 110: the FastEndpoint generator's default flipped fail-closed (no marker -> emit nothing ->
+// the FastEndpoint generator's default flipped fail-closed (no marker -> emit nothing ->
 // FastEndpoints requires authentication by default). This analyzer is what makes that default
 // unreachable in a clean build — every [ApiEndpoint] contract must carry exactly one of
 // [EndpointAuthorize] / [EndpointAllowAnonymous], so "what does this endpoint require" is always a
@@ -19,8 +19,8 @@
 //   (b) [EndpointAllowAnonymous] present while the nested Query/Command implements the
 //       IAuthApiRequest marker (detected via AllInterfaces by SIMPLE NAME). A contract whose
 //       Query/Command says "I serve an authenticated caller" but whose endpoint says "anyone may
-//       call this anonymously" is the contradiction task 110 surfaces. IAuthApiRequest carries no
-//       members (task 458-008) and does not secure the server; [EndpointAuthorize] does.
+// call this anonymously" is the contradiction surfaces. IAuthApiRequest carries no
+// members and does not secure the server; [EndpointAuthorize] does.
 // TWA0020 — [ApiEndpoint] + [ClientOnlyContract] (outer or nested Query/Command): generators skip
 // ClientOnly contracts (not hosted), so the generation opt-in contradicts the client-only opt-out.
 // Location = the [ApiEndpoint] attribute application — the contract's own declaration is where an
@@ -30,19 +30,18 @@
 // cross-reference walk, so the finer-grained per-symbol registration is both simpler and (per
 // Roslyn's incremental analyzer model) cheaper to re-run on unrelated edits.
 // ClientOnly checks use HostedRouteDiscovery (linked shared source).
+// Analyze: TWA0020 — [ApiEndpoint] + [ClientOnlyContract] on outer or nested.
+// Analyze: Still useful to surface auth-posture issues after ClientOnly is resolved, but stop here
+// so authors fix the hosting contradiction first without diagnostic noise.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Roslyn analyzer for TWA0013/TWA0014/TWA0020: [ApiEndpoint] contracts must declare a coherent auth posture.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0013 (missing auth posture marker).</summary>
   public const string MissingPostureId = "TWA0013";
-  /// <summary>Diagnostic identifier TWA0014 (conflicting auth posture).</summary>
   public const string ConflictingPostureId = "TWA0014";
-  /// <summary>Diagnostic identifier TWA0020 ([ApiEndpoint] combined with [ClientOnlyContract]).</summary>
   public const string ClientOnlyContradictionId = "TWA0020";
 
   private const string Category = "Design";
@@ -83,11 +82,9 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
       description: "Task 131-001 F-004: [ApiEndpoint] opts a contract into FastEndpoint generation; [ClientOnlyContract] opts it out of server hosting (TWA0006). Both on the same operation (outer or nested Query/Command) is a contradiction — generators skip ClientOnly and TWA0006 treats it as coverage opt-out."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
     ImmutableArray.Create(MissingPosture, ConflictingPosture, ClientOnlyContradiction);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0013, TWA0014, and TWA0020.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -109,7 +106,6 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
     INamedTypeSymbol? requestType = type.GetTypeMembers()
       .FirstOrDefault(static m => m.Name is "Query" or "Command");
 
-    // TWA0020 — [ApiEndpoint] + [ClientOnlyContract] on outer or nested.
     bool clientOnlyOuter = HostedRouteDiscovery.HasClientOnly(type);
     bool clientOnlyNested = requestType is not null && HostedRouteDiscovery.HasClientOnly(requestType);
     if (clientOnlyOuter || clientOnlyNested)
@@ -122,8 +118,6 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
         location,
         type.ToDisplayString(),
         where));
-      // Still useful to surface auth-posture issues after ClientOnly is resolved, but stop here so
-      // authors fix the hosting contradiction first without diagnostic noise.
       return;
     }
 
@@ -132,7 +126,6 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
     AttributeData? endpointAllowAnonymous = type.GetAttributes()
       .FirstOrDefault(static a => a.AttributeClass?.Name == "EndpointAllowAnonymousAttribute");
 
-    // TWA0014(a) — both markers present.
     if (endpointAuthorize is not null && endpointAllowAnonymous is not null)
     {
       context.ReportDiagnostic(Diagnostic.Create(
@@ -143,14 +136,12 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
       return;
     }
 
-    // TWA0013 — neither marker present.
     if (endpointAuthorize is null && endpointAllowAnonymous is null)
     {
       context.ReportDiagnostic(Diagnostic.Create(MissingPosture, location, type.ToDisplayString()));
       return;
     }
 
-    // TWA0014(b) — [EndpointAllowAnonymous] while the nested Query/Command declares IAuthApiRequest.
     if (endpointAllowAnonymous is not null && requestType is not null && DeclaresAuthApiRequest(requestType))
     {
       context.ReportDiagnostic(Diagnostic.Create(

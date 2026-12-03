@@ -19,10 +19,5 @@
 
 namespace TimeWarp.Architecture.Attributes;
 
-/// <summary>
-/// Declares that a query response member, or a whole class TWA0041 walks (the response, a list
-/// item, a child class, or a wrapped projection class), is computed by the handler, not projected
-/// from the operation group's aggregate root. TWA0041 does not check it.
-/// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
 public sealed class ComputedAttribute : Attribute;

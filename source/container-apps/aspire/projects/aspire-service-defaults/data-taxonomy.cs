@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 344. Two classes, kept deliberately small: PersonalData (identifies a person — email, name,
+// Two classes, kept deliberately small: PersonalData (identifies a person — email, name,
 // phone, address, account or client numbers) and SensitiveData (free text or secrets a person
 // supplied — feedback bodies, notes, tokens). Both map to the erasing redactor in AddLogRedaction,
 // so a separate class only matters when a team later wants a different redactor (for example an

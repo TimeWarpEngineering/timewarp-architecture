@@ -13,20 +13,12 @@
 
 namespace TimeWarp.Foundation;
 
-/// <summary>
-/// Agent bearer facts the host already owns. Foundation does not store product policy or scope strings.
-/// </summary>
 public sealed class OpenApiAgentBearer
 {
-  /// <summary>ASP.NET scheme name the endpoint lists, such as the host's agent-token constant.</summary>
   public string SchemeName { get; }
 
-  /// <summary>Policy name → scope string required on the bearer.</summary>
   public IReadOnlyDictionary<string, string> PolicyScopes { get; }
 
-  /// <summary>
-  /// Copies <paramref name="policyScopes"/> with an ordinal comparer.
-  /// </summary>
   public OpenApiAgentBearer(string schemeName, IReadOnlyDictionary<string, string> policyScopes)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(schemeName);
@@ -43,10 +35,6 @@ public sealed class OpenApiAgentBearer
     PolicyScopes = copy;
   }
 
-  /// <summary>
-  /// Invert scope → permission (or policy) ids into policy → scope.
-  /// </summary>
-  /// <exception cref="InvalidOperationException">A permission id is granted by two different scopes.</exception>
   public static Dictionary<string, string> PolicyScopesFromGrants
   (
     IReadOnlyDictionary<string, IReadOnlyList<string>> scopeGrants

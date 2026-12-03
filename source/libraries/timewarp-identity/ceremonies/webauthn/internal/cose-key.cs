@@ -15,17 +15,16 @@
 // (bad curve point, wrong-length modulus, etc.) and their CryptographicException becomes a false
 // return rather than propagating — every failure in this file is a Try* bool, never a throw, so
 // WebAuthnRegistration/WebAuthnAuthentication.Verify stay exception-free on the adversarial path.
-// RS256 additionally rejects moduli below MinimumRsaModulusBits (2048) — a round-1 security review
-// noted RSA.ImportParameters happily imports a structurally-valid-but-weak (e.g. 512-bit) modulus
-// with no minimum-strength check. Registration only mints a NEW Principal for the presenter, so a
+// RS256 additionally rejects moduli below MinimumRsaModulusBits 2048. RSA.ImportParameters
+// imports a structurally valid but weak modulus (for example a 512-bit modulus) with no
+// minimum-strength check. Registration only mints a NEW Principal for the presenter, so a
 // weak key is self-inflicted (defense-in-depth, not an exploitable gap), but a trust kernel
 // shouldn't default to accepting sub-2048-bit RSA keys. The check happens in TryCreateVerifier (not
 // TryParse) so a weak key still maps to WebAuthnFailureReason.UnsupportedAlgorithm — the same
 // reason an unsupported alg/curve produces — rather than a new reason, since "this key is
 // structurally parseable but this verifier will not use it" is the same failure class either way.
-// Zero-length Modulus/Exponent are rejected BEFORE any indexing or RSA import (round-2 finding M9,
-// plus a same-family gap found auditing the neighborhood it flagged): TryParse's RSA branch only
-// null-checks the byte strings it reads (:117), so an attacker-supplied key with an empty `n` or
+// Zero-length Modulus/Exponent are rejected BEFORE any indexing or RSA import. TryParse's RSA
+// branch only null-checks the byte strings it reads, so an attacker-supplied key with an empty `n` or
 // `e` reaches TryCreateVerifier as a non-null, zero-length byte[]. Two independent crashes were
 // possible here before this guard, confirmed on this platform's OpenSSL-backed RSA: an empty
 // Modulus made the bit-length helper below index modulus[0] out of range, and — discovered while
@@ -36,6 +35,15 @@
 // The EC2 path does NOT need the equivalent guard: an empty X/Y ECPoint reaches ECDsa.Create, which
 // throws the expected CryptographicException (verified empirically on this platform, both members
 // empty and only X empty) — already caught by this method's existing catch clause.
+// TryCreateVerifier: Reject empty byte strings before either the bit-length helper or
+// ImportParameters dereferences them
+// GetModulusBitLength: Exact bit length, ignoring leading zero bytes/bits — COSE/DER-derived moduli
+// are not guaranteed to be minimal-length encodings, so `Modulus.Length * 8` alone could
+// over-report by up to a byte.
+// GetModulusBitLength: Defense-in-depth. TryCreateVerifier's caller-side guard
+// above already excludes an empty modulus before calling this method, but this method stays safe to
+// call on its own — a zero-length modulus has 0 bits, which is trivially below any minimum, without
+// dereferencing modulus[0] on an empty array.
 #endregion
 
 namespace TimeWarp.Identity;
@@ -164,9 +172,6 @@ internal sealed class CoseKey
 
       if (Algorithm == AlgorithmRs256 && KeyType == KeyTypeRsa && Modulus is not null && Exponent is not null)
       {
-        // Reject empty byte strings before either the bit-length helper or ImportParameters
-        // dereferences them — see Design region (round-2 finding M9 + the sibling empty-Exponent
-        // gap found auditing it).
         if (Modulus.Length == 0 || Exponent.Length == 0) return false;
 
         if (GetModulusBitLength(Modulus) < MinimumRsaModulusBits) return false;
@@ -188,14 +193,8 @@ internal sealed class CoseKey
     }
   }
 
-  // Exact bit length, ignoring leading zero bytes/bits — COSE/DER-derived moduli are not guaranteed
-  // to be minimal-length encodings, so `Modulus.Length * 8` alone could over-report by up to a byte.
   private static int GetModulusBitLength(byte[] modulus)
   {
-    // Defense-in-depth (round-2 finding M9): TryCreateVerifier's caller-side guard above already
-    // excludes an empty modulus before calling this method, but this method stays safe to call on
-    // its own — a zero-length modulus has 0 bits, which is trivially below any minimum, without
-    // dereferencing modulus[0] on an empty array.
     if (modulus.Length == 0) return 0;
 
     int index = 0;

@@ -8,8 +8,8 @@
 // 402). Hosts short-circuit free/discovery paths before calling EvaluateAsync.
 //
 // Policy order (locked product decision 8 + tip spike):
-// 1. !Ready config → PaymentUnavailable (503) — never emit PAYMENT-REQUIRED
-// 2. No / empty PAYMENT-SIGNATURE → PaymentChallenge (402)
+// 1. !Ready config → PaymentUnavailable HTTP 503 — never emit PAYMENT-REQUIRED
+// 2. No / empty PAYMENT-SIGNATURE → PaymentChallenge HTTP 402
 // 3. Signature present → facilitator Verify then Settle
 // 4. Invalid verify or failed settle → PaymentRejected (402 + challenge for retry)
 // 5. Success → PaymentSettled (200 + PAYMENT-RESPONSE)
@@ -23,7 +23,6 @@ namespace TimeWarp.X402;
 
 using System.Text.Json;
 
-/// <summary>Orchestrates config policy, challenge building, and facilitator verify/settle.</summary>
 public sealed class PaymentGate
 {
   private static readonly JsonSerializerOptions JsonOptions = new()
@@ -34,15 +33,11 @@ public sealed class PaymentGate
 
   private readonly IFacilitatorClient Facilitator;
 
-  /// <summary>Creates a payment gate that uses the given facilitator for verify and settle.</summary>
   public PaymentGate(IFacilitatorClient facilitator)
   {
     Facilitator = facilitator ?? throw new ArgumentNullException(nameof(facilitator));
   }
 
-  /// <summary>
-  /// Evaluates a paid-resource request. Pass the raw <c>PAYMENT-SIGNATURE</c> header value when present.
-  /// </summary>
   public async Task<PaymentGateOutcome> EvaluateAsync(
     PaymentOptions options,
     string? paymentSignatureHeader,

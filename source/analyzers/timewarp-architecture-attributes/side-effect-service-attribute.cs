@@ -13,9 +13,5 @@
 
 namespace TimeWarp.Architecture.Attributes;
 
-/// <summary>
-/// Declares that calling this service is a side effect that belongs in a TimeWarp.State action
-/// handler; components that call it directly are reported by TWA0026.
-/// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Interface, AllowMultiple = false, Inherited = false)]
 public sealed class SideEffectServiceAttribute : Attribute;

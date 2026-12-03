@@ -10,6 +10,10 @@
 // Origins are placeholders; replace them when instantiating the template.
 #endregion
 
+#region Open Questions
+// Q1 (2026-12-03, implementer): Apply: #TODO add all of your domains we are using localhost here
+#endregion
+
 namespace TimeWarp.Foundation.CorsPolicies;
 
 public partial class CorsPolicy
@@ -28,17 +32,13 @@ public partial class CorsPolicy
             CorsPolicy.Example.Name,
             builder =>
             {
-              // #TODO add all of your domains we are using localhost here 
               string[] allowedDomains = new[]
               {
-                // Development 
-                "https://localhost:5060", // Example.Studio.Server
-                "http://localhost:5061", // Example.Api.Server
+                "https://localhost:5060",
+                "http://localhost:5061",
 
-                // Staging
                 "https://example.azurewebsites.net",
 
-                // Production
                 "https://YourApp.Example.com"
               };
 

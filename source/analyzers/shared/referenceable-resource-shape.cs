@@ -19,7 +19,7 @@
 // Query, Response and item type must be public (with public containing types), Query must
 // implement IApiRequest, have a public parameterless constructor and no required member besides
 // Search, and Response must be a reference type. The generated search sets Search only: a
-// request does not name its caller (task 458-008), so the handler resolves the user from the
+// request does not name its caller, so the handler resolves the user from the
 // authenticated principal, as GetCredentials does.
 #endregion
 
@@ -47,7 +47,6 @@ internal sealed class ReferenceableResourceShape
   public static AttributeData? FindAttribute(INamedTypeSymbol type) =>
     type.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == AttributeSimpleName);
 
-  /// <summary>Reads the contract; returns null and a problem sentence when the shape is wrong.</summary>
   public static ReferenceableResourceShape? Read(INamedTypeSymbol contract, AttributeData attribute, out string? problem)
   {
     problem = null;

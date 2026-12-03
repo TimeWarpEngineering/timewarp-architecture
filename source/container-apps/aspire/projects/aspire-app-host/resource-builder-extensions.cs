@@ -38,7 +38,6 @@ internal static class ResourceBuilderExtensions
         {
           try
           {
-            //Base URL
             EndpointReference endpoint = resourceBuilder.GetEndpoint("https");
             string url = $"{endpoint.Url}/{openApiUiPath}";
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });

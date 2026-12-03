@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 345. The registry is derived, never hand-maintained: marking a list query contract is
+// The registry is derived, never hand-maintained: marking a list query contract is
 // what makes it referenceable. Assemblies are the marked hosted-contract assemblies plus this
 // compilation (HostedRouteDiscovery, the same rule as the mock-factory registry). Emission is
 // gated on the compilation declaring the hand-written ResourceReferenceType (the SPA), and the
@@ -19,13 +19,11 @@ namespace TimeWarp.Architecture.Analyzers;
 
 using System.Collections.Generic;
 
-/// <summary>Source generator that emits the Ask @ resource-type registry from [ReferenceableResource] contracts.</summary>
 [Generator]
 public sealed class ResourceReferenceRegistryGenerator : IIncrementalGenerator
 {
   private const string HostTypeName = "ResourceReferenceType";
 
-  /// <summary>Registers incremental generator steps for resource-reference registry emission.</summary>
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     context.RegisterSourceOutput(context.CompilationProvider, static (spc, compilation) => Execute(spc, compilation));

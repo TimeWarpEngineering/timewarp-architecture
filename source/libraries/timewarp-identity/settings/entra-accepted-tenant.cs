@@ -7,13 +7,13 @@
 // in EntraTenantIds.TryNormalize, which also owns domain shape. This record does not validate:
 // callers pass raw input through TryNormalize so an empty GUID or a bad domain is a result,
 // not a constructor throw.
+// The OpenAPI schema description is the Description attribute.
 #endregion
 
 namespace TimeWarp.Identity;
 
-/// <summary>An accepted Entra tenant id and the optional primary domain it was resolved from.</summary>
+[System.ComponentModel.Description("An accepted Entra tenant id and the optional primary domain it was resolved from.")]
 public sealed record EntraAcceptedTenant(Guid TenantId, string? Domain)
 {
-  /// <summary>A tenant id entered by hand, with no domain.</summary>
   public static EntraAcceptedTenant IdOnly(Guid tenantId) => new(tenantId, null);
 }

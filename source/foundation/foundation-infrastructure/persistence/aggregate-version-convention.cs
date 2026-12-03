@@ -6,7 +6,7 @@
 #region Design
 // Registered once by AggregateDbContext's sealed ConfigureConventions (see aggregate-db-context.cs) —
 // this is the mechanism that turns the Version concurrency contract from two-party (host must
-// remember .IsConcurrencyToken()) into one-party (AggregateDbContext supplies it unconditionally).
+// remember .IsConcurrencyToken) into one-party (AggregateDbContext supplies it unconditionally).
 // IModelFinalizingConvention.ProcessModelFinalizing runs at model-finalizing time: strictly after
 // OnModelCreating, ApplyConfigurationsFromAssembly, and every other convention/explicit mapping
 // call, regardless of ordering. That closes the latent gap the previous OnModelCreating-loop
@@ -15,8 +15,8 @@
 // after that loop already ran and would silently miss the pin. Model-finalizing time has no
 // "before/after" for a given entity type; it always sees the complete model.
 // Scope is IAggregateRoot only, matching AggregateDbContext.SaveChanges's own enforcement boundary.
-// Store-CAS entities that are not IAggregateRoot (TimeWarp.Identity Principal/Credential,
-// 104-032) keep their own manual .IsConcurrencyToken() in their entity configurations — this
+// Store-CAS entities that are not IAggregateRoot (TimeWarp.Identity Principal and Credential)
+// keep their own manual IsConcurrencyToken() in their entity configurations — this
 // convention must never reach them, since AggregateDbContext does not auto-increment their Version.
 // A missing "Version" property is not an error here: SaveChanges (IncrementModifiedVersions) is
 // the fail-closed enforcement point for a misdeclared aggregate root, not this convention —

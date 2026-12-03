@@ -23,7 +23,7 @@
 // Silence bias (false negatives preferred over false positives): if the Intent value cannot
 // be statically resolved to a MessageBarIntent.Error or MessageBarIntent.Success enum member
 // (e.g. a ternary, a property reference, or a method call), the analyzer does NOT report.
-// A ternary like `IsRequired ? MessageBarIntent.Success : MessageBarIntent.Info` is too complex
+// A ternary like `IsRequired ? MessageBarIntent.Success: MessageBarIntent.Info` is too complex
 // to prove violates the rule, so it is silently approved. This bias prevents false positives
 // in edge cases where control flow is too intricate to analyze safely.
 //
@@ -38,17 +38,25 @@
 // segment is Components (the root namespace is renamed per generated app). TWA0037 makes every
 // product bar a MessageBar, so matching only FluentMessageBar would miss them all. The control
 // itself passes Intent="@Intent", a property reference, so the silence bias leaves it alone.
+// Initialize: Deliberately NOT GeneratedCodeAnalysisFlags.None — razor `@code` blocks live in
+// generated trees and are the primary target of this rule.
+// AnalyzeOpenComponent: Exempt non-razor generated code (only analyze razor/@code and ordinary .cs
+// files).
+// AnalyzeOpenComponent: Exempt components with [PageLocalMessageBar] opt-out attribute.
+// ResolveEnumMember: Case 1: IFieldReferenceOperation (e.g., MessageBarIntent.Error).
+// ResolveEnumMember: Case 2: Constant value with MessageBarIntent enum type (or nullable variant).
+// ResolveEnumMember: Handle nullable MessageBarIntent? — unwrap to underlying type
+// IsExemptGeneratedCode: Razor/cshtml-generated trees carry user-authored @code — analyze them.
+// HasOptOutAttribute: Match by simple name to avoid ProjectReference dependency.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using Microsoft.CodeAnalysis.Operations;
 
-/// <summary>Roslyn analyzer for TWA0025: operation-outcome message bars belong in the shell's MessageBars host.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0025.</summary>
   public const string DiagnosticId = "TWA0025";
 
   private const string BlazorWasmSdkProperty = "build_property.UsingMicrosoftNETSdkBlazorWebAssembly";
@@ -77,14 +85,10 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
       description: "Each page has exactly one notification region: the shell's MessageBars.razor component, fed by NotificationState. Pages and feature components must dispatch operation outcomes through NotificationState (AddNotification / ReportProblem from a component, or OutcomeNotification / ProblemDetailsNotification published from a handler), never render their own Error/Success message bars."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0025.</summary>
   public override void Initialize(AnalysisContext context)
   {
-    // Deliberately NOT GeneratedCodeAnalysisFlags.None — razor `@code` blocks live in generated
-    // trees and are the primary target of this rule. See the Design region.
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static startContext =>
@@ -104,7 +108,6 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
   {
     var invocation = (IInvocationOperation)context.Operation;
 
-    // Check if this is an OpenComponent invocation with FluentMessageBar or MessageBar as type argument.
     if (!string.Equals(invocation.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
       return;
 
@@ -115,20 +118,16 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
     if (!IsFluentMessageBarType(componentType))
       return;
 
-    // Exempt non-razor generated code (only analyze razor/@code and ordinary .cs files).
     if (IsExemptGeneratedCode(context))
       return;
 
-    // Exempt components with [PageLocalMessageBar] opt-out attribute.
     if (HasPageLocalMessageBarOptOut(context.ContainingSymbol))
       return;
 
-    // Walk forward through parent block to find Intent parameter.
     IBlockOperation? block = GetEnclosingBlock(invocation);
     if (block is null)
       return;
 
-    // Find this invocation's index by checking which statement contains it
     int openComponentIndex = -1;
     for (int i = 0; i < block.Operations.Length; i++)
     {
@@ -142,23 +141,19 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
     if (openComponentIndex < 0)
       return;
 
-    // Scan forward from the OpenComponent statement to CloseComponent.
     for (int i = openComponentIndex + 1; i < block.Operations.Length; i++)
     {
       IOperation operation = block.Operations[i];
 
-      // Extract any invocation from expression statements
       IInvocationOperation? invocationOp = ExtractInvocationFromStatement(operation);
       if (invocationOp is null)
         continue;
 
-      // Stop at CloseComponent.
       if (string.Equals(invocationOp.TargetMethod.Name, CloseComponentMethodName, StringComparison.Ordinal))
       {
         break;
       }
 
-      // Check for AddComponentParameter or AddAttribute with Intent.
       CheckIntentParameter(invocationOp, context);
     }
   }
@@ -197,7 +192,6 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
       return;
     }
 
-    // Argument 1 (index 1) should be the parameter name.
     if (invocation.Arguments.Length < 3)
       return;
 
@@ -206,15 +200,12 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
     if (!string.Equals(paramName, IntentParameterName, StringComparison.Ordinal))
       return;
 
-    // Argument 2 (index 2) is the Intent value.
     IArgumentOperation valueArg = invocation.Arguments[2];
     IOperation valueOperation = UnwrapOperation(valueArg.Value);
 
-    // Try to resolve to an Error or Success enum member.
     string? resolvedEnumMember = ResolveEnumMember(valueOperation);
     if (resolvedEnumMember is not null and ("Error" or "Success"))
     {
-      // Check if this is in the MessageBars host (exempt if so).
       if (IsMessageBarsHostForOperation(valueOperation))
         return;
 
@@ -226,11 +217,9 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
   {
     string filePath = operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
 
-    // Check the direct file path (normalized).
     if (IsMessageBarsHostPath(filePath))
       return true;
 
-    // Check the #line-mapped path from the syntax location.
     FileLinePositionSpan span = operation.Syntax.GetLocation().GetMappedLineSpan();
     if (span.HasMappedPath)
     {
@@ -243,7 +232,6 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 
   private static string? ResolveEnumMember(IOperation operation)
   {
-    // Case 1: IFieldReferenceOperation (e.g., MessageBarIntent.Error).
     if (operation is IFieldReferenceOperation fieldRef)
     {
       if (IsMessageBarIntentEnum(fieldRef.Field.ContainingType))
@@ -254,11 +242,9 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
       return null;
     }
 
-    // Case 2: Constant value with MessageBarIntent enum type (or nullable variant).
     if (operation.ConstantValue.HasValue && operation.Type is not null)
     {
       ITypeSymbol checkType = operation.Type;
-      // Handle nullable MessageBarIntent? — unwrap to underlying type
       if (checkType is INamedTypeSymbol namedType
         && namedType.OriginalDefinition?.Name == "Nullable`1"
         && namedType.TypeArguments.Length == 1)
@@ -268,7 +254,6 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 
       if (IsMessageBarIntentEnum(checkType))
       {
-        // Map the constant integer to enum member name.
         object? constVal = operation.ConstantValue.Value;
         if (constVal is int enumInt)
         {
@@ -294,11 +279,9 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
   {
     string path = context.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
 
-    // Razor/cshtml-generated trees carry user-authored @code — analyze them.
     if (IsRazorGeneratedPath(path))
       return false;
 
-    // Other generated trees are exempt.
     if (IsGeneratedPath(path))
       return true;
 
@@ -328,7 +311,6 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
       operation = paren.Operand;
     }
 
-    // Unwrap TypeCheck calls.
     if (operation is IInvocationOperation invocation
       && string.Equals(invocation.TargetMethod.Name, TypeCheckMethodName, StringComparison.Ordinal)
       && invocation.Arguments.Length > 0)
@@ -384,15 +366,12 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 
   private static bool IsMessageBarsHostPath(string path)
   {
-    // Normalize backslashes to forward slashes.
     path = path.Replace("\\", "/", StringComparison.Ordinal);
 
-    // Case-insensitive file name check.
     string fileName = Path.GetFileName(path);
     if (string.Equals(fileName, "MessageBars.razor", StringComparison.OrdinalIgnoreCase))
       return true;
 
-    // Check for generated-tree suffixes (components_MessageBars_razor.g.cs, etc.).
     if (path.Contains("MessageBars_razor", StringComparison.OrdinalIgnoreCase)
       || path.Contains("MessageBars.razor", StringComparison.OrdinalIgnoreCase))
     {
@@ -404,7 +383,6 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 
   private static bool HasPageLocalMessageBarOptOut(ISymbol? symbol)
   {
-    // Walk up through containing types.
     for (ISymbol? current = symbol; current is not null; current = current.ContainingSymbol)
     {
       if (current is INamespaceSymbol)
@@ -424,10 +402,8 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
   {
     foreach (AttributeData attribute in type.GetAttributes())
     {
-      // Match by simple name to avoid ProjectReference dependency.
       if (attribute.AttributeClass?.Name == PageLocalMessageBarAttributeName)
       {
-        // Check if reason is non-empty.
         if (attribute.ConstructorArguments.Length > 0)
         {
           TypedConstant reasonArg = attribute.ConstructorArguments[0];

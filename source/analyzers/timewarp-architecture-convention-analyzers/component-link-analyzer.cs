@@ -5,16 +5,16 @@
 #endregion
 
 #region Design
-// Task 506 closes the markup gap in TWA0026 (component-side-effect-analyzer.cs). TWA0026 matches
+// closes the markup gap in TWA0026 (component-side-effect-analyzer.cs). TWA0026 matches
 // method calls, so `Href="…"` never reached it: Razor compiles markup into RenderTreeBuilder calls
 // whose attribute names are strings. This analyzer reads those calls.
 //
 // What is read, inside a ComponentBase-derived type (the nearest containing named type, as TWA0026):
-//   - AddComponentParameter / AddAttribute named `href` (any case) or `To` under an OpenComponent<T>:
+// AddComponentParameter / AddAttribute named `href` (any case) or `To` under an OpenComponent<T>:
 //     FluentAnchorButton, FluentAnchor, FluentLink, FluentButton Href, FluentNavItem, NavLink href.
-//   - AddAttribute named `href` under OpenElement "a". Other elements are not links (`<link href>`,
+// AddAttribute named `href` under OpenElement "a". Other elements are not links (`<link href>`,
 //     `<base href>`, SVG `<use href>`), so they are not read.
-//   - AddMarkupContent: Razor folds a fully static subtree into one markup string, so a static
+// AddMarkupContent: Razor folds a fully static subtree into one markup string, so a static
 //     `<a href="/">` never becomes an AddAttribute call. Each `<a …>` tag in the string is parsed.
 // The owning element is found by walking the statements of the enclosing block back to the
 // nearest Open* call: Razor emits an element's attributes as consecutive statements right after
@@ -35,6 +35,12 @@
 // The diagnostic sits on the attribute value, which Razor's #line pragmas map to the .razor line;
 // a literal value sits on a hidden line, so that diagnostic points into the generated file.
 // Severity is Error: a link that bypasses the store is invisible to Ask AI's action catalog.
+// AttributeFrameMethods: Calls Razor emits between an Open* and the element's first child frame.
+// Initialize: Razor markup compiles into generated trees, the only place this rule looks.
+// Unwrap: Strips the casts, parentheses and RuntimeHelpers.TypeCheck<T>(value) Razor wraps around
+// values.
+// FindOpenerIndex: Index of the Open* call that owns the attribute statement at attributeIndex, or
+// 1.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -42,11 +48,9 @@ namespace TimeWarp.Architecture.Analyzers;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis.Operations;
 
-/// <summary>Roslyn analyzer for TWA0050: component links are State navigate actions.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0050.</summary>
   public const string DiagnosticId = "TWA0050";
 
   private const string ComponentBaseFullName = "Microsoft.AspNetCore.Components.ComponentBase";
@@ -57,7 +61,6 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
   private const string OpenElementName = "OpenElement";
   private const string OpenComponentName = "OpenComponent";
 
-  // Calls Razor emits between an Open* and the element's first child frame.
   private static readonly ImmutableHashSet<string> AttributeFrameMethods =
     ImmutableHashSet.Create
     (
@@ -96,13 +99,10 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
       description: "Every SPA user interaction is a TimeWarp.State action. A Href, NavLink, or <a href> in component markup navigates outside the store, so the action catalog and Ask AI cannot see it. External links that open a new tab or say rel=\"external\" are not reported."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
-  /// <summary>Registers the RenderTreeBuilder invocation action that reports TWA0050.</summary>
   public override void Initialize(AnalysisContext context)
   {
-    // Razor markup compiles into generated trees, the only place this rule looks. See Design.
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static startContext =>
@@ -262,7 +262,6 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
     return unwrapped.ConstantValue.HasValue ? unwrapped.ConstantValue.Value as string : null;
   }
 
-  // Strips the casts, parentheses and RuntimeHelpers.TypeCheck<T>(value) Razor wraps around values.
   private static IOperation Unwrap(IOperation operation)
   {
     IOperation current = operation;
@@ -333,7 +332,6 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
     return new Element(elementName: null, componentName, attributes.ToImmutable());
   }
 
-  // Index of the Open* call that owns the attribute statement at attributeIndex, or -1.
   private static int FindOpenerIndex(IBlockOperation block, int attributeIndex)
   {
     for (int i = attributeIndex - 1; i >= 0; i--)

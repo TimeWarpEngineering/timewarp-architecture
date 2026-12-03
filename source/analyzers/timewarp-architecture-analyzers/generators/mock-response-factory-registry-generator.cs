@@ -1,12 +1,12 @@
 #region Purpose
-// Generates the MockWebApiService factory registry from every contract exposing GetMockResponseFactory().
+// Generates the MockWebApiService factory registry from every contract exposing GetMockResponseFactory.
 #endregion
 
 #region Design
 // Removes the hand-maintained Dictionary<Type, Delegate> registration step (a contract could
 // define a factory that was never registered — agreement by memory). The registry is derived:
 // any type on a marked hosted-contracts assembly (or this compilation) with a public static
-// parameterless GetMockResponseFactory() and a nested Query/Command gets an entry keyed by that
+// parameterless GetMockResponseFactory and a nested Query/Command gets an entry keyed by that
 // request type. Assembly filter is HostedRouteDiscovery.GetMarkedReferencedAssemblies — the same
 // [assembly: ApiEndpointsEmbedded] participate rule FastEndpoint and ingress use.
 // Emission is gated on the compilation declaring a MockWebApiService class (the SPA), so server
@@ -19,14 +19,12 @@ namespace TimeWarp.Architecture.Analyzers;
 
 using System.Collections.Generic;
 
-/// <summary>Source generator that emits the MockWebApiService factory registry from GetMockResponseFactory contracts.</summary>
 [Generator]
 public sealed class MockResponseFactoryRegistryGenerator : IIncrementalGenerator
 {
   private const string HostTypeName = "MockWebApiService";
   private const string FactoryMethodName = "GetMockResponseFactory";
 
-  /// <summary>Registers incremental generator steps for mock-response factory registry emission.</summary>
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
     context.RegisterSourceOutput(context.CompilationProvider, static (spc, compilation) => Execute(spc, compilation));

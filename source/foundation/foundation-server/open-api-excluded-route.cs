@@ -11,11 +11,4 @@
 
 namespace TimeWarp.Foundation;
 
-/// <summary>
-/// A served route listed in <c>x-timewarp-excluded-routes</c> and the document description.
-/// </summary>
-/// <param name="Method">HTTP method, upper case.</param>
-/// <param name="Path">Path on the public origin.</param>
-/// <param name="Reason">Why the route is not an operation, and what it returns.</param>
-/// <param name="See">Optional path that documents the route.</param>
 public sealed record OpenApiExcludedRoute(string Method, string Path, string Reason, string? See = null);

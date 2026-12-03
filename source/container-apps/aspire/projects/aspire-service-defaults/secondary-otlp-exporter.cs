@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 536-001. OpenTelemetry.Exporter.OpenTelemetryProtocol 1.21 throws NotSupportedException from
+// OpenTelemetry.Exporter.OpenTelemetryProtocol 1.21 throws NotSupportedException from
 // AddOtlpExporter when UseOtlpExporter has already registered the cross-cutting exporter. While a
 // secondary endpoint is configured this type registers the primary exporter (when
 // OTEL_EXPORTER_OTLP_ENDPOINT is set) and one named exporter per signal (secondary-traces,
@@ -18,6 +18,14 @@
 // other text leaves the protocol the process environment already selected. Export failures,
 // including an unreachable collector, stay inside the batch exporter and do not fail host startup
 // or request handling.
+// TryAddSecondaryOtlpExporters: Registers one named secondary OTLP exporter per signal when
+// Observability:SecondaryOtlp:Endpoint is an absolute http or https URL. when the secondary
+// exporter is registered. The caller must not also call UseOtlpExporter; OpenTelemetry 1.21 throws
+// when both are registered.
+// ConfigureSecondary: The Endpoint setter clears signal-path appending. Http gets the full signal
+// URL. gRPC gets the base URI and appends its service path itself.
+// ConfigureSecondary: Empty when unset so the dashboard API key inherited from the process
+// environment is not sent.
 #endregion
 
 namespace Microsoft.Extensions.Hosting;
@@ -25,7 +33,6 @@ namespace Microsoft.Extensions.Hosting;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
 
-/// <summary>Secondary OTLP export beside <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> (task 536-001).</summary>
 public static class SecondaryOtlpExporterExtensions
 {
   private const string EndpointKey = "Observability:SecondaryOtlp:Endpoint";
@@ -39,14 +46,6 @@ public static class SecondaryOtlpExporterExtensions
   private const string MetricsSignalPath = "v1/metrics";
   private const string LogsSignalPath = "v1/logs";
 
-  /// <summary>
-  /// Registers one named secondary OTLP exporter per signal when
-  /// <c>Observability:SecondaryOtlp:Endpoint</c> is an absolute http or https URL.
-  /// </summary>
-  /// <returns>
-  /// <see langword="true"/> when the secondary exporter is registered. The caller must not also call
-  /// <c>UseOtlpExporter</c>; OpenTelemetry 1.21 throws when both are registered.
-  /// </returns>
   public static bool TryAddSecondaryOtlpExporters(this IHostApplicationBuilder builder)
   {
     ArgumentNullException.ThrowIfNull(builder);
@@ -69,13 +68,10 @@ public static class SecondaryOtlpExporterExtensions
         options.Protocol = protocol.Value;
       }
 
-      // The Endpoint setter clears signal-path appending. Http gets the full signal URL.
-      // gRPC gets the base URI and appends its service path itself.
       options.Endpoint = options.Protocol == OtlpExportProtocol.HttpProtobuf
         ? WithSignalPath(endpoint, signalPath)
         : endpoint;
 
-      // Empty when unset so the dashboard API key inherited from the process environment is not sent.
       options.Headers = headers ?? "";
     }
 

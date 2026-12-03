@@ -10,7 +10,7 @@
 // XML docs and <example> tags flow into the generated OpenAPI description.
 // TWeatherForecast guards its invariants in the constructor so an invalid forecast cannot be
 // constructed.
-// [EndpointAllowAnonymous] (task 110): public demo data, no security surface — the template's
+// [EndpointAllowAnonymous]: public demo data, no security surface — the template's
 // canonical "hello world" style reference contract is meant to be reachable with zero setup.
 #endregion
 
@@ -25,10 +25,6 @@ public static partial class GetWeatherForecasts
   public sealed partial class Query : IQuery<OneOf<Response, SharedProblemDetails>>, IQueryStringRouteProvider,
     IApiRequest
   {
-    /// <summary>
-    /// The Number of days of forecasts to get
-    /// </summary>
-    /// <example>5</example>
     public int? Days { get; set; }
 
     public string GetRouteWithQueryString()
@@ -41,40 +37,19 @@ public static partial class GetWeatherForecasts
 
   public sealed class Response(IEnumerable<TWeatherForecast> WeatherForecasts) : BaseResponse
   {
-    /// <summary>The forecasts, one per day.</summary>
     public IEnumerable<TWeatherForecast> WeatherForecasts { get; init; } = WeatherForecasts;
   }
 
-  /// <summary>
-  /// The weather forecast
-  /// </summary>
   public sealed class TWeatherForecast : ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>
-    /// The forecast for this Date
-    /// </summary>
-    /// <example>2020-06-08T12:32:39.9828696+07:00</example>
     public DateTime Date { get; }
 
-    /// <summary>
-    /// Summary of the forecast
-    /// </summary>
-    /// <example>Cool</example>
     public string Summary { get; }
 
-    /// <summary>
-    /// Temperature in Celsius
-    /// </summary>
-    /// <example>24</example>
     public int TemperatureC { get; }
 
-    /// <summary>
-    /// Temperature in Fahrenheit
-    /// </summary>
-    /// <example>75</example>
     public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
 
     public TWeatherForecast(DateTime date, string summary, int temperatureC)

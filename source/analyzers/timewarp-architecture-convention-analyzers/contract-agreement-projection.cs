@@ -5,7 +5,7 @@
 #endregion
 
 #region Design
-// Task 475 (FeedbackItem, the second shape after Roles and Profile) added two walks to the 474
+// (FeedbackItem, the second shape after Roles and Profile) added two walks to the 474
 // member check; names still match exactly and every leaf still uses ContractAgreementTypes.
 //   Child projection: a response member and the root member of the same name whose types are both
 //     classes (or both collections of classes) that are not otherwise compatible are walked member
@@ -29,16 +29,13 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-/// <summary>Query-response projection walk for ContractAgreementAnalyzer (TWA0041).</summary>
 internal static class ContractAgreementProjection
 {
   private const string ComputedAttributeName = "ComputedAttribute";
   private const string ListResponseName = "ListResponse";
 
-  /// <summary>One response member that does not project: the class that declares it, the member, the type it should project from, and why.</summary>
   public sealed record Problem(INamedTypeSymbol Projected, IPropertySymbol Member, INamedTypeSymbol Source, string Reason);
 
-  /// <summary>Every member of <paramref name="response"/> (see Design) that does not project from <paramref name="root"/>.</summary>
   public static List<Problem> Problems(INamedTypeSymbol root, INamedTypeSymbol response)
   {
     List<Problem> problems = [];
@@ -62,7 +59,6 @@ internal static class ContractAgreementProjection
     return problems;
   }
 
-  /// <summary>True when <paramref name="response"/> wraps its projection in its one non-computed member (see Design).</summary>
   private static bool TryGetWrapper(INamedTypeSymbol response, INamedTypeSymbol root, out INamedTypeSymbol wrapped)
   {
     wrapped = null!;

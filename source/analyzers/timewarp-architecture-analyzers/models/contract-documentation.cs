@@ -9,6 +9,7 @@
 // index answers the documentation id the symbol would have had. A file that is not a
 // compiler documentation document is skipped. Wrapped lines become one line because the
 // endpoint generator emits the text inside a C# string literal.
+// Normalize: Trim before dropping empties: the line before a closing tag is indentation only.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers.Models;
@@ -97,7 +98,6 @@ internal sealed class ContractDocumentation
       return string.Empty;
     }
 
-    // Trim before dropping empties: the line before a closing tag is indentation only.
     IEnumerable<string> lines = value
       .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
       .Select(static line => line.Trim())

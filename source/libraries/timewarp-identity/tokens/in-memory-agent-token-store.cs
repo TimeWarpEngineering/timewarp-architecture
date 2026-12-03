@@ -18,31 +18,27 @@
 // reusing that generic core: a token entry's shape — PrincipalId + CredentialId + Scopes, no ceremony type — differs
 // enough, and Validate's non-consuming semantics differ enough from TryConsume, that sharing would
 // need a second generic parameter/behavior flag for no real duplication savings at this size).
-// At-cap eviction consequence (round-1 finding M3): EvictOldest removes the entry with the earliest
+// At-cap eviction consequence: EvictOldest removes the entry with the earliest
 // ExpiresAt among what remains AFTER PruneExpired already swept anything actually expired — so under
 // a token-store flood at MaxEntries (100k), the entry it drops is a still-VALID token (just the
 // soonest-to-expire one), not a stale one. A legitimate agent holding that token gets an early 401
 // before its stated ExpiresInSeconds elapses. This is the accepted DoS posture, not a bug: recovery
 // is cheap (re-run the token-issuance ceremony — the agent's key still works, it just re-signs a
-// fresh challenge), and real capacity limits are 104-015's job, not this store's.
+// fresh challenge), and real capacity limits belong to the host, not this store.
+// InMemoryAgentTokenStore: Process-local that stores SHA-256(token) hashes, never raw bearer
+// values.
 #endregion
 
 namespace TimeWarp.Identity;
 
 using System.Collections.Concurrent;
 
-/// <summary>
-/// Process-local <see cref="IAgentTokenStore"/> that stores SHA-256(token) hashes, never raw bearer values.
-/// </summary>
 public sealed class InMemoryAgentTokenStore : IAgentTokenStore
 {
   private readonly ConcurrentDictionary<string, Entry> Tokens = new(StringComparer.Ordinal);
   private readonly TimeProvider TimeProvider;
   private readonly int MaxEntries;
 
-  /// <summary>
-  /// Creates a store with optional clock and capacity bound (evicts soonest-expiring when full).
-  /// </summary>
   public InMemoryAgentTokenStore(TimeProvider? timeProvider = null, int maxEntries = 100_000)
   {
     ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maxEntries, 0);
@@ -51,7 +47,6 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
     MaxEntries = maxEntries;
   }
 
-  /// <inheritdoc />
   public string Issue(PrincipalId principalId, CredentialId credentialId, IReadOnlyCollection<string> scopes, TimeSpan lifetime)
   {
     ArgumentNullException.ThrowIfNull(scopes);
@@ -72,7 +67,6 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
     return token;
   }
 
-  /// <inheritdoc />
   public AgentTokenGrant? Validate(string token)
   {
     if (string.IsNullOrEmpty(token))

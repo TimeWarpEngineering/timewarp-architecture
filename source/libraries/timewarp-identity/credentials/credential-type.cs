@@ -8,24 +8,19 @@
 // (RFC 219 D2 A′). Join key is Handle = UTF-8 "{tid}:{oid}" (EntraAccountHandle); never email, UPN, or OIDC sub.
 // PublicMaterial for EntraAccount is issuer URI bytes (EntraIssuerMaterial), not a public key — hosts must never
 // feed EntraAccount rows into WebAuthnAuthentication.Verify or AgentKeyProof.Verify.
+// The OpenAPI schema description is the Description attribute.
 #endregion
 
 namespace TimeWarp.Identity;
 
-/// <summary>
-/// Kind of authentication material bound to a principal (passkey, agent key, or Entra account).
-/// </summary>
+[System.ComponentModel.Description("Kind of authentication material bound to a principal (passkey, agent key, or Entra account).")]
 public enum CredentialType
 {
-  /// <summary>Uninitialized value; rejected by <see cref="Credential.Create"/>.</summary>
   None = 0,
 
-  /// <summary>WebAuthn passkey; handle is credential id, public material is COSE key bytes.</summary>
   Passkey = 1,
 
-  /// <summary>Agent ECDSA P-256 key; handle is server-computed key id, public material is SPKI DER.</summary>
   AgentKey = 2,
 
-  /// <summary>Linked Entra (tid, oid); handle is <c>{tid}:{oid}</c>, public material is issuer URI bytes.</summary>
   EntraAccount = 3,
 }

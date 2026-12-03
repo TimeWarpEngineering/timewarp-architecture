@@ -14,21 +14,21 @@
 // so a public GET is not mistaken for a dropped 401.
 // Tags default to the leaf namespace under Features (…Features.Admin.Roles → "Roles"), keeping
 // OpenAPI grouping aligned with the vertical-slice Id without per-endpoint annotation.
-// [OpenApiTags] is additive; Distinct() de-dupes.
-// HttpVerb is resolved via enum member name (metadata stores the underlying int — Value.ToString()
-// would emit "1" for Post). Fail-closed (F-008): unknown/unresolvable verbs leave VerbUnresolved
+// [OpenApiTags] is additive; Distinct de-dupes.
+// HttpVerb is resolved via enum member name (metadata stores the underlying int — Value.ToString
+// would emit "1" for Post). Fail-closed: unknown or unresolvable verbs leave VerbUnresolved
 // true and never default to Get — the generator reports TWE007 and skips emission.
 // RequestTypeName is the nested "Query" or "Command" so BaseFastEndpoint<TRequest,TResponse>
 // binds the correct request type.
-// Authorization (task 110 — fail-closed default): [EndpointAuthorize] drives Policies/Roles/
+// Authorization: [EndpointAuthorize] drives Policies/Roles/
 // AuthSchemes. [EndpointAllowAnonymous] (and ONLY that attribute) sets AllowAnonymous=true.
 // Absence of BOTH markers leaves AllowAnonymous=false with no Policy/Roles/Schemes, so
 // BuildAuthConfiguration emits nothing — FastEndpoints then requires authentication by default.
 // When both markers are present, [EndpointAuthorize] wins (TWA0014 separately flags that as a
 // contract-author error — the generator picks a deterministic winner).
-// F-005: no CustomEndpointType — emission always uses BaseFastEndpoint.
-// Record shape supports Collect() + in-batch route-conflict detection without static
-// cross-compilation state (F-003). Equals/GetHashCode SequenceEqual Tags: ImmutableArray<T>'s
+// No custom endpoint type: emission always uses BaseFastEndpoint.
+// Record shape supports Collect plus in-batch route-conflict detection without static
+// cross-compilation state. Equals/GetHashCode SequenceEqual Tags: ImmutableArray<T>'s
 // IEquatable is reference equality of the backing array, which would rebuild every
 // *Endpoint.g.cs on unrelated host edits even when tag content is unchanged.
 // [Operation] (TimeWarp.Contracts.OperationAttribute) on the nested request supplies
@@ -40,6 +40,11 @@
 // DestructiveAttribute and OpenWorldAttribute are read by metadata name. Absent is null,
 // not false. The FastEndpoint template does not read these values, so HTTP endpoint
 // emission is unchanged and none of them prefixes the route.
+// FromSymbol: callers filter ClientOnly contracts through HostedRouteDiscovery before calling.
+// This method does not apply that filter. A whitespace route, a missing [ApiRoute], or incomplete
+// constructor arguments report TWE007 and never emit Get.
+// CollectTags: Default OpenAPI tag = leaf namespace when Features is an ancestor
+// (…Features.WeatherForecast → WeatherForecast; …Features.Admin.Roles → Roles).
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers.Models;
@@ -146,10 +151,6 @@ internal sealed record EndpointEmitModel(
     return hashCode.ToHashCode();
   }
 
-  /// <summary>
-  /// Builds an emit model from an [ApiEndpoint] outer type. ClientOnly contracts should be
-  /// filtered by the caller via <see cref="HostedRouteDiscovery"/> before calling this.
-  /// </summary>
   public static EndpointEmitModel FromSymbol(INamedTypeSymbol symbol, ContractDocumentation? documentation = null)
   {
     string className = symbol.Name;
@@ -200,7 +201,6 @@ internal sealed record EndpointEmitModel(
       route = apiRouteAttribute.ConstructorArguments[0].Value?.ToString() ?? string.Empty;
       if (string.IsNullOrWhiteSpace(route))
       {
-        // Align with HostedRouteDiscovery (whitespace route is not hosted) — report TWE007, never silent skip.
         verbUnresolved = true;
         unresolvedVerbDisplay = "<empty route>";
         route = string.Empty;
@@ -227,7 +227,6 @@ internal sealed record EndpointEmitModel(
     }
     else
     {
-      // No [ApiRoute] or incomplete ctor args — TWE007 (never emit Get, never silent skip).
       verbUnresolved = true;
       unresolvedVerbDisplay = "<missing ApiRoute>";
     }
@@ -301,10 +300,6 @@ internal sealed record EndpointEmitModel(
       AnonymousReason: anonymousReason);
   }
 
-  /// <summary>
-  /// Positional reason on [EndpointAllowAnonymous]. Whitespace is treated as absent.
-  /// [EndpointAuthorize] wins when both markers are present, so this is not called then.
-  /// </summary>
   private static string? ReadAnonymousReason(AttributeData attribute)
   {
     if (attribute.ConstructorArguments.Length == 0)
@@ -344,10 +339,6 @@ internal sealed record EndpointEmitModel(
       ReadBoolHint(requestClass, OpenWorldAttributeFullName));
   }
 
-  /// <summary>
-  /// Constructor argument of a tri-state hint attribute. True when the argument is omitted.
-  /// Null when the attribute is absent.
-  /// </summary>
   private static bool? ReadBoolHint(INamedTypeSymbol requestClass, string attributeFullName)
   {
     foreach (AttributeData attribute in requestClass.GetAttributes())
@@ -368,8 +359,6 @@ internal sealed record EndpointEmitModel(
   {
     var tags = new List<string>();
 
-    // Default OpenAPI tag = leaf namespace when Features is an ancestor
-    // (…Features.WeatherForecast → WeatherForecast; …Features.Admin.Roles → Roles).
     INamespaceSymbol? walk = symbol.ContainingNamespace;
     bool underFeatures = false;
     while (walk is not null)

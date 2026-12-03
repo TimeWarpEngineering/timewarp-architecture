@@ -5,14 +5,14 @@
 #region Design
 // One operation transformer owns operation.Security so the requirement list cannot drift from
 // EndpointDefinition.AuthSchemeNames, the list ASP.NET authorizes with.
-// - An anonymous verb (AllowAnonymous) gets security: [] so a reader sees it is public on
+// An anonymous verb (AllowAnonymous) gets security: [] so a reader sees it is public on
 //   purpose. Microsoft.OpenApi writes an empty list for OpenAPI 3.x.
-// - The agent scheme listed → JWTBearerAuth with the scopes OpenApiBearerSecurity derives, plus
+// The agent scheme listed → JWTBearerAuth with the scopes OpenApiBearerSecurity derives, plus
 //   its 401/403 problem responses.
-// - The session scheme listed, or no scheme listed when the session is the host's
+// The session scheme listed, or no scheme listed when the session is the host's
 //   DefaultScheme → IdentitySessionCookie with no scopes.
-// - Both → two requirement objects, bearer first. OpenAPI reads them as alternatives.
-// - A scheme this host did not describe (for example mock-identity-session alone, or Entra) is
+// Both → two requirement objects, bearer first. OpenAPI reads them as alternatives.
+// A scheme this host did not describe (for example mock-identity-session alone, or Entra) is
 //   left without security; the document test fails when such an operation documents 401.
 // The operation description gets one sentence naming what is accepted.
 // The schemes are added to components by a document transformer here, not FastEndpoints
@@ -27,9 +27,6 @@ namespace TimeWarp.Foundation;
 
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Documents which credentials each OpenAPI operation accepts.
-/// </summary>
 internal static class OpenApiOperationSecurity
 {
   internal const string SessionSchemeName = "IdentitySessionCookie";

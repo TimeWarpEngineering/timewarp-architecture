@@ -13,7 +13,6 @@ namespace TimeWarp.X402;
 
 using System.Text;
 using System.Text.Json;
-/// <summary>Builds payment-required challenges from <see cref="PaymentOptions"/>.</summary>
 public static class PaymentChallengeBuilder
 {
   private static readonly JsonSerializerOptions SerializerOptions = new()
@@ -22,10 +21,6 @@ public static class PaymentChallengeBuilder
     DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
   };
 
-  /// <summary>
-  /// Builds the payment-required payload and its Base64 header value.
-  /// Throws <see cref="InvalidOperationException"/> if options are not <see cref="PaymentConfigStatus.Ready"/>.
-  /// </summary>
   public static (PaymentRequiredPayload Payload, string HeaderValue) Build(PaymentOptions options)
   {
     ArgumentNullException.ThrowIfNull(options);
@@ -65,14 +60,12 @@ public static class PaymentChallengeBuilder
     return (payload, header);
   }
 
-  /// <summary>Encodes an arbitrary settlement/response object as a Base64 JSON header value.</summary>
   public static string EncodeHeaderPayload<T>(T value)
   {
     string json = JsonSerializer.Serialize(value, SerializerOptions);
     return Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
   }
 
-  /// <summary>Decodes a Base64 JSON header into UTF-8 JSON text. Returns null if malformed.</summary>
   public static string? TryDecodeHeaderPayload(string? headerValue)
   {
     if (string.IsNullOrWhiteSpace(headerValue))

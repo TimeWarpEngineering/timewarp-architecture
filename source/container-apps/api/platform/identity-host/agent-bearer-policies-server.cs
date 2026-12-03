@@ -15,7 +15,6 @@ using TimeWarp.Architecture.Configuration;
 using TimeWarp.Foundation;
 using TimeWarp.Identity;
 
-/// <summary>OpenAPI policy-to-scope map for api-server agent bearer routes.</summary>
 internal static class AgentBearerPolicies
 {
   internal static OpenApiAgentBearer OpenApiBearer()

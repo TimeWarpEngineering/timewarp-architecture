@@ -10,7 +10,7 @@
 // pre-listing candidate credential ids (which would require knowing the user's identity before
 // authentication starts — exactly what a discoverable flow avoids).
 // hints: client-device then hybrid (WebAuthn Level 3 / Chrome 128+) so the modal can offer
-// "Passkeys from a nearby device" / phone QR without pinning authenticatorAttachment (task 165).
+// "Passkeys from a nearby device" / phone QR without pinning authenticatorAttachment.
 // Verify is the only place in this library that performs an actual cryptographic signature check:
 // ECDsa.VerifyData(authenticatorData ‖ SHA-256(clientDataJSON), signature, SHA256,
 // DSASignatureFormat.Rfc3279DerSequence) for ES256 (WebAuthn ECDSA signatures are DER-encoded), or
@@ -22,20 +22,19 @@
 // manager that only proves possession) must still succeed; only UP (user-present) is required.
 // signCount is parsed but ignored (see authenticator-data.cs) — 0-and-regressing both pass by
 // design for synced passkeys.
+// BuildOptionsJson: Soft preference order: this device first, then cross-device hybrid (QR / nearby
+// phone). Hints are not policy — browsers may ignore them (e.g. Windows system UI).
+// Verify: Explicit try/finally (not a using declaration): CA2000 cannot prove `algorithm` is null
+// on CoseKey.TryCreateVerifier's false path, so the canonical "local declared before try, disposed
+// unconditionally in finally" shape is what satisfies the analyzer here.
 #endregion
 
 namespace TimeWarp.Identity;
 
-/// <summary>
-/// Builds <c>navigator.credentials.get</c> options and verifies a completed WebAuthn assertion.
-/// </summary>
 public static class WebAuthnAuthentication
 {
   private const string GetCeremonyType = "webauthn.get";
 
-  /// <summary>
-  /// Serializes discoverable-credential authentication options for the browser (empty allowCredentials).
-  /// </summary>
   public static string BuildOptionsJson(WebAuthnRelyingParty rp, byte[] challenge)
   {
     ArgumentNullException.ThrowIfNull(rp);
@@ -46,8 +45,6 @@ public static class WebAuthnAuthentication
       rpId = rp.Id,
       allowCredentials = Array.Empty<object>(),
       userVerification = "preferred",
-      // Soft preference order: this device first, then cross-device hybrid (QR / nearby phone).
-      // Hints are not policy — browsers may ignore them (e.g. Windows system UI).
       hints = new[] { "client-device", "hybrid" },
       timeout = 60_000
     };
@@ -55,9 +52,6 @@ public static class WebAuthnAuthentication
     return JsonSerializer.Serialize(options);
   }
 
-  /// <summary>
-  /// Verifies client data, RP binding, user presence, and the assertion signature against the stored COSE key.
-  /// </summary>
   public static WebAuthnAssertionResult Verify(WebAuthnRelyingParty rp, byte[] expectedChallenge, byte[] storedCosePublicKey, byte[] clientDataJson, byte[] authenticatorData, byte[] signature)
   {
     ArgumentNullException.ThrowIfNull(rp);
@@ -95,9 +89,6 @@ public static class WebAuthnAuthentication
     if (!CoseKey.TryParse(new CborReader(storedCosePublicKey), out CoseKey? coseKey) || coseKey is null)
       return WebAuthnAssertionResult.Failure(WebAuthnFailureReason.MalformedCoseKey);
 
-    // Explicit try/finally (not a using declaration): CA2000 cannot prove `algorithm` is null on
-    // CoseKey.TryCreateVerifier's false path, so the canonical "local declared before try, disposed
-    // unconditionally in finally" shape is what satisfies the analyzer here.
     AsymmetricAlgorithm? algorithm = null;
     try
     {

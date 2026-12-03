@@ -3,11 +3,15 @@
 #endregion
 
 #region Design
-// Code-first gRPC (AddCodeFirstGrpc, protobuf-net.Grpc) chosen over proto-first so contracts live in a shared
-// assembly; the stock AddGrpc/GreeterService lines remain commented as the proto-first alternative.
+// Code-first gRPC (AddCodeFirstGrpc, protobuf-net.Grpc) so contracts live in a shared assembly.
+// Proto-first is the other path: AddGrpc, AddGrpcReflection, MapGrpcService, and
+// MapGrpcReflectionService, plus AddHostedService<ProtobufGenerationHostedService>() when schema
+// export is wanted.
 // UseGrpcWeb(DefaultEnabled) plus CorsPolicy.Any with the Grpc-* headers exposed are required for browser
 // callers — tighten the CORS policy per deployment.
 // Code-first reflection service is mapped so grpcurl and similar tooling can discover the contract.
+// macOS needs extra Kestrel and gRPC client configuration:
+// https://go.microsoft.com/fwlink/?linkid=2099682
 // The entry point is internal. No other assembly names this Program.
 #endregion
 
@@ -21,11 +25,6 @@ internal sealed partial class Program
 
     webApplicationBuilder.AddServiceDefaults();
 
-    // Additional configuration is required to successfully run gRPC on macOS.
-    // For instructions on how to configure Kestrel and gRPC clients on macOS,
-    // visit https://go.microsoft.com/fwlink/?linkid=2099682
-
-    // Add services to the container.
     ConfigureServices(webApplicationBuilder.Services);
 
     WebApplication webApplication = webApplicationBuilder.Build();
@@ -37,8 +36,6 @@ internal sealed partial class Program
 
     static void ConfigureServices(IServiceCollection serviceCollection)
     {
-      //serviceCollection.AddGrpc();
-      //serviceCollection.AddGrpcReflection();
       serviceCollection.AddCodeFirstGrpc();
       serviceCollection.AddCodeFirstGrpcReflection();
 
@@ -51,7 +48,6 @@ internal sealed partial class Program
         "Grpc-Accept-Encoding"
       );
 
-      //serviceCollection.AddHostedService<ProtobufGenerationHostedService>();
     }
 
     static void ConfigurePipeline(WebApplication webApplication)
@@ -60,9 +56,7 @@ internal sealed partial class Program
       webApplication.UseGrpcWeb(new GrpcWebOptions() { DefaultEnabled = true });
       webApplication.UseCors(CorsPolicy.Any.Name);
 
-      //webApplication.MapGrpcService<GreeterService>().RequireCors("AllowAll").EnableGrpcWeb();
       webApplication.MapGrpcService<SuperheroService>().RequireCors(CorsPolicy.Any.Name);
-      //webApplication.MapGrpcReflectionService();
       webApplication.MapCodeFirstGrpcReflectionService();
       webApplication.MapGet("/", () => "Communication with gRPC endpoints must be made through a gRPC client. To learn how to create a client, visit: https://go.microsoft.com/fwlink/?linkid=2086909");
     }

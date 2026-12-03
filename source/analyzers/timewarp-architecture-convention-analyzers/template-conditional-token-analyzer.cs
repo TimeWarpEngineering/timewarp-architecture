@@ -7,7 +7,7 @@
 // This repo IS the dotnet-new template: the engine runs C# conditional-processing over every
 // generated .cs file and treats the directive tokens as live even inside comments and strings —
 // an unmatched one strips content to the next end-directive or EOF, producing CS1513 in every
-// generated app (the 086 incident). Real preprocessor directives are directive trivia, which this
+// generated app. Real preprocessor directives are directive trivia, which this
 // analyzer never scans, so only misread occurrences are flagged.
 // Not an absolute ban: the engine's own escape (the cnd:noEmit comment marker pair) disables
 // conditional processing for a region, so occurrences inside such a region are exempt — that is
@@ -19,6 +19,16 @@
 // Known gap: the convention-analyzers project cannot analyze itself (a project cannot be its own
 // analyzer), so THIS project's sources — where the original incident happened — are guarded only
 // by the composition discipline above. Everything else in source/ and tests/ is enforced.
+// Hash: Composed so the raw token sequences never appear in this file.
+// TokenPattern: Pattern keeps # and "if" non-adjacent (#\s*(if|…)) so the template engine does not
+// see a live directive. GeneratedRegex (SYSLIB1045) — source-generated; CultureInvariant matches
+// the prior Compiled instance.
+// IsTextBearingToken: String-literal token kinds in all their forms, plus doc-comment text (doc
+// comments are structured trivia, so their prose arrives as XML text tokens rather than comment
+// trivia).
+// CollectNoEmitSpans: Spans between a disable marker comment and the next enable marker (or EOF)
+// are exempt — the template engine skips conditional processing there, so tokens inside are
+// harmless.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -26,20 +36,15 @@ namespace TimeWarp.Architecture.Analyzers;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
-/// <summary>Roslyn analyzer for TWA0008: template-conditional tokens must not appear in comments or string literals.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public partial class TemplateConditionalTokenAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0008.</summary>
   public const string DiagnosticId = "TWA0008";
 
-  // Composed so the raw token sequences never appear in this file (see Design).
   private const string Hash = "#";
-  private const string DisableMarker = "-:cnd:noEmit"; // full form: "//" + DisableMarker
+  private const string DisableMarker = "-:cnd:noEmit";
   private const string EnableMarker = "+:cnd:noEmit";
 
-  // Pattern keeps # and "if" non-adjacent (#\s*(if|…)) so the template engine does not see a live directive.
-  // GeneratedRegex (SYSLIB1045) — source-generated; CultureInvariant matches the prior Compiled instance.
   [GeneratedRegex(@"#\s*(if|elif|else|endif)\b", RegexOptions.CultureInvariant)]
   private static partial Regex TokenPattern();
 
@@ -61,10 +66,8 @@ public partial class TemplateConditionalTokenAnalyzer : DiagnosticAnalyzer
         "disable conditional processing for the region with the cnd:noEmit comment-marker pair."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0008.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -99,8 +102,6 @@ public partial class TemplateConditionalTokenAnalyzer : DiagnosticAnalyzer
     }
   }
 
-  // String-literal token kinds in all their forms, plus doc-comment text (doc comments are
-  // structured trivia, so their prose arrives as XML text tokens rather than comment trivia).
   private static bool IsTextBearingToken(SyntaxToken token) =>
     token.Kind() is
       SyntaxKind.StringLiteralToken or
@@ -129,8 +130,6 @@ public partial class TemplateConditionalTokenAnalyzer : DiagnosticAnalyzer
     }
   }
 
-  // Spans between a disable marker comment and the next enable marker (or EOF) are exempt —
-  // the template engine skips conditional processing there, so tokens inside are harmless.
   private static List<TextSpan> CollectNoEmitSpans(SyntaxNode root)
   {
     var spans = new List<TextSpan>();

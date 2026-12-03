@@ -7,6 +7,18 @@
 #region Design
 // [Page] routing, Policy, and Navigable key off attribute syntax (see PageSourceGenerator Design).
 // Typed [Nav(group, Order = n)] collection and cross-page Order validation live in PageNavCollector.
+// RouteParam: {name:type}? — page route tokens carry real C# type names (Guid, int, …), used
+// directly. An untyped token ({name}) is a string; the previous greedy pattern split its name
+// instead.
+// GetPage: Primary route: first positional argument (or named RouteTemplate) — string literal only.
+// GetPage: Additional routes: every further positional argument (params string[]).
+// GetPage: Agreement is checked against every token seen so far, so two aliases cannot give one
+// alias-only token different types (the [Parameter] property has exactly one).
+// GetPage: Tokens only an additional route declares still need a [Parameter] for Blazor to bind.
+// GetPage: A hand-written [Route] on the same declaration that repeats a [Page] route is the same
+// ambiguous-route bug; distinct hand-written aliases stay legal.
+// GetPage: Navigable judges the primary route only; parameterized additional routes are plain
+// aliases.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
@@ -15,13 +27,10 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
-/// <summary>Builds PageModel values from [Page] class declarations.</summary>
 internal static partial class PageCollector
 {
   private const string AttributeName = "Page";
 
-  // {name:type}? — page route tokens carry real C# type names (Guid, int, …), used directly.
-  // An untyped token ({name}) is a string; the previous greedy pattern split its name instead.
   [GeneratedRegex(@"\{(\w+)\s*(?::\s*(\w+))?\}")]
   private static partial Regex RouteParam();
 
@@ -95,7 +104,6 @@ internal static partial class PageCollector
 
       string? literal = arg.Expression is LiteralExpressionSyntax lit && lit.Token.Value is string value ? value : null;
 
-      // Primary route: first positional argument (or named RouteTemplate) — string literal only.
       if (route is null && (argName is null || argName == "RouteTemplate"))
       {
         if (literal is null) return null;
@@ -103,7 +111,6 @@ internal static partial class PageCollector
         continue;
       }
 
-      // Additional routes: every further positional argument (params string[]).
       if (argName is null)
       {
         if (literal is null)
@@ -143,8 +150,6 @@ internal static partial class PageCollector
 
     foreach ((string additional, SyntaxNode node) in additionalRoutes)
     {
-      // Agreement is checked against every token seen so far, so two aliases cannot give one
-      // alias-only token different types (the [Parameter] property has exactly one).
       PageParsedRoute parsed = ParseRoute(additional, parameters, out string? conflict);
       if (conflict is not null)
       {
@@ -161,7 +166,6 @@ internal static partial class PageCollector
       seen[parsed.ShapeKey] = additional;
       additionalAttributes.Add(parsed.RouteAttribute);
 
-      // Tokens only an additional route declares still need a [Parameter] for Blazor to bind.
       foreach ((string Type, string Name) p in parsed.Parameters)
       {
         if (!parameters.Any(existing => string.Equals(existing.Name, p.Name, StringComparison.OrdinalIgnoreCase)))
@@ -169,8 +173,6 @@ internal static partial class PageCollector
       }
     }
 
-    // A hand-written [Route] on the same declaration that repeats a [Page] route is the same
-    // ambiguous-route bug; distinct hand-written aliases stay legal (the pre-096 workaround).
     foreach (AttributeSyntax routeAttr in allAttributes.Where(static a => StripAttribute(a.Name.ToString()) == "Route"))
     {
       if (routeAttr.ArgumentList?.Arguments.FirstOrDefault()?.Expression is LiteralExpressionSyntax { Token.Value: string handWritten }
@@ -188,7 +190,6 @@ internal static partial class PageCollector
       ? policyExpression!
       : "Policies.Anonymous";
 
-    // Navigable judges the primary route only; parameterized additional routes are plain aliases.
     PageDiagnostic? navigableDiagnostic = null;
     if (invalidNavigable is not null)
     {
@@ -213,10 +214,6 @@ internal static partial class PageCollector
       NavPlacements: navPlacements, NavDiagnostics: navDiagnostics, AgentActions: [.. agentActions]);
   }
 
-  /// <summary>
-  /// Renders one route template. For an additional route (<paramref name="knownParameters"/> set),
-  /// a token named like an earlier route's token inherits its type when untyped and must agree when typed.
-  /// </summary>
   private static PageParsedRoute ParseRoute(string route, List<(string Type, string Name)>? knownParameters, out string? conflict)
   {
     conflict = null;
@@ -268,10 +265,6 @@ internal static partial class PageCollector
     return result;
   }
 
-  /// <summary>
-  /// Accepts only const-style field references: <c>Policies.X</c>, <c>AuthorizationConstants.Policies.X</c>,
-  /// or a simple <c>IdentifierName</c> (e.g. after <c>using static</c>).
-  /// </summary>
   private static bool TryGetConstPolicyExpression(ExpressionSyntax expression, out string expressionText)
   {
     expressionText = "";

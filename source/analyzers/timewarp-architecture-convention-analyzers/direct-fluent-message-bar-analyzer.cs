@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Every message bar carries the icon-only Copy button (task 313 on shell rows, task 445 on
+// Every message bar carries the icon-only Copy button on shell rows, on
 // page-local bars). MessageBar.razor paints it once; this rule turns "remember to use the
 // control" into a build failure (standing directive: prefer analyzers over convention-by-memory).
 //
@@ -25,17 +25,23 @@
 // there is no exemption.
 // No opt-out attribute: a bar that should not offer Copy is a MessageBar parameter, not a raw
 // FluentMessageBar.
+// Initialize: Deliberately NOT GeneratedCodeAnalysisFlags.None: razor markup lives in generated
+// trees.
+// ReportLocation: Razor emits OpenComponent under #line hidden, so its own location points into the
+// .g.cs. The component's parameters carry #line mappings to the .razor tag; report on the first one
+// before CloseComponent so the error lands on the markup. Fall back to the invocation.
+// IsHostType: The outermost type containing the render call. Razor emits BuildRenderTree on the
+// component class itself; walking out of nested types keeps a helper type inside the control
+// exempt.
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using Microsoft.CodeAnalysis.Operations;
 
-/// <summary>Roslyn analyzer for TWA0037: FluentMessageBar renders only inside the shared MessageBar control and the shell host.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DirectFluentMessageBarAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0037.</summary>
   public const string DiagnosticId = "TWA0037";
 
   private const string BlazorWasmSdkProperty = "build_property.UsingMicrosoftNETSdkBlazorWebAssembly";
@@ -59,13 +65,10 @@ public sealed class DirectFluentMessageBarAnalyzer : DiagnosticAnalyzer
       description: "Every message bar offers an icon-only Copy button that copies its title and body. The shared MessageBar component paints that button once, so pages, feature components, and the shell MessageBars host render <MessageBar>, never a raw FluentMessageBar."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
-  /// <summary>Registers the operation action that reports TWA0037.</summary>
   public override void Initialize(AnalysisContext context)
   {
-    // Deliberately NOT GeneratedCodeAnalysisFlags.None: razor markup lives in generated trees.
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static startContext =>
@@ -116,9 +119,6 @@ public sealed class DirectFluentMessageBarAnalyzer : DiagnosticAnalyzer
     context.ReportDiagnostic(Diagnostic.Create(Rule, ReportLocation(invocation)));
   }
 
-  // Razor emits OpenComponent under #line hidden, so its own location points into the .g.cs.
-  // The component's parameters carry #line mappings to the .razor tag; report on the first one
-  // before CloseComponent so the error lands on the markup. Fall back to the invocation.
   private static Location ReportLocation(IInvocationOperation invocation)
   {
     Location fallback = invocation.Syntax.GetLocation();
@@ -154,8 +154,6 @@ public sealed class DirectFluentMessageBarAnalyzer : DiagnosticAnalyzer
     type.Name == FluentMessageBarTypeName
     && type.ContainingNamespace.ToDisplayString() == FluentUiNamespace;
 
-  // The outermost type containing the render call. Razor emits BuildRenderTree on the component
-  // class itself; walking out of nested types keeps a helper type inside the control exempt.
   private static bool IsHostType(ISymbol containingSymbol, string hostNamespace)
   {
     INamedTypeSymbol? type = containingSymbol as INamedTypeSymbol ?? containingSymbol.ContainingType;

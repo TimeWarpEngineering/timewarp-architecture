@@ -11,18 +11,18 @@
 // one-way: product may use it; platform/substrate must not use product) · Product (symmetric).
 // Same-assembly only; contracts/metadata free. SimpleNameSyntax walk covers generics.
 // [CrossSliceReference(typeof(T), reason)] is edge-scoped and partial-safe via semantic
-// GetAttributes(). Razor/generated trees out (GeneratedCodeAnalysisFlags.None).
+// GetAttributes. Razor/generated trees out (GeneratedCodeAnalysisFlags.None).
+// AnalyzeFile: Opt-out only applies when the target is a product slice (edge into that id).
+// IsForbidden: platform / substrate must not reach product without opt-out
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using System.Collections.Generic;
 
-/// <summary>Roslyn analyzer for TWA0009: product slices must not reference types owned by another product slice.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class SliceIsolationAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0009.</summary>
   public const string DiagnosticId = "TWA0009";
 
   private const string OptOutAttributeFullName = "CrossSliceReferenceAttribute";
@@ -45,10 +45,8 @@ public class SliceIsolationAnalyzer : DiagnosticAnalyzer
       description: "Slices are independently removable vertical units. A reference from one product slice into another couples them so neither can be deleted cleanly; genuinely shared code belongs in Components or a contracts assembly. Product may depend on the Applications platform slice one-way."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0009.</summary>
   public override void Initialize(AnalysisContext context)
   {
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
@@ -104,7 +102,6 @@ public class SliceIsolationAnalyzer : DiagnosticAnalyzer
 
       if (!IsForbidden(source, target)) continue;
 
-      // Opt-out only applies when the target is a product slice (edge into that id).
       if (target is { Kind: SliceKind.Product, Id: string targetId } &&
           HasOptOutForTarget(containingType, targetId, sliceRoot))
       {
@@ -120,10 +117,8 @@ public class SliceIsolationAnalyzer : DiagnosticAnalyzer
   private static bool IsForbidden(Slice source, Slice target) =>
     (source.Kind, target.Kind) switch
     {
-      // product A → product B (A ≠ B)
       (SliceKind.Product, SliceKind.Product) =>
         !string.Equals(source.Id, target.Id, System.StringComparison.Ordinal),
-      // platform / substrate must not reach product without opt-out
       (SliceKind.Platform, SliceKind.Product) => true,
       (SliceKind.Substrate, SliceKind.Product) => true,
       _ => false
@@ -163,7 +158,6 @@ public class SliceIsolationAnalyzer : DiagnosticAnalyzer
     return symbol.ContainingNamespace?.ToDisplayString() ?? symbol.Name;
   }
 
-  // TryGetSliceId per task 091 §2.1
   internal static Slice SliceOf(string? namespaceDisplayString, string sliceRoot)
   {
     if (string.IsNullOrEmpty(namespaceDisplayString)) return Slice.Outside;

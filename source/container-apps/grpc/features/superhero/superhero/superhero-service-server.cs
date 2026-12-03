@@ -8,6 +8,7 @@
 // Template consumers replace this body with a real implementation while keeping the shared
 // ISuperheroService contract, which clients bind to directly.
 // Internal. program.cs maps it with MapGrpcService in this assembly.
+// GenerateName: b starts at 2: the first consonant+vowel pair is already in the name.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Superheros;
@@ -41,7 +42,6 @@ internal sealed class SuperheroService : ISuperheroService
     string name = "";
     name += consonants[random.Next(consonants.Length)].ToUpper();
     name += vowels[random.Next(vowels.Length)];
-    // b starts at 2: the first consonant+vowel pair is already in the name.
     for (int b = 2; b < length; b += 2)
     {
       name += consonants[random.Next(consonants.Length)];

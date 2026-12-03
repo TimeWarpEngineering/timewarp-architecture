@@ -10,15 +10,12 @@
 // with the problem's own Status (default 400), so clients never see the union wrapper.
 // SharedProblemDetailsHttp writes the problem; it passes the media type to WriteAsJsonAsync,
 // which otherwise replaces the Content-Type with application/json.
-// MVC BaseEndpoint was removed (task 131 F-002): the template's only HTTP ingress for contracts
+// MVC BaseEndpoint was removed: the template's only HTTP ingress for contracts
 // is generated FastEndpoints; reintroduce MVC only via a deliberate future decision.
 #endregion
 
 namespace TimeWarp.Foundation.Features;
 
-/// <summary>
-/// FastEndpoints bridge that dispatches <typeparamref name="TRequest"/> through the mediator OneOf pipeline.
-/// </summary>
 public abstract class BaseFastEndpoint<TRequest, TResponse> : Endpoint<TRequest, OneOf<TResponse, SharedProblemDetails>>
   where TRequest : IRequest<OneOf<TResponse, SharedProblemDetails>>
   where TResponse : class
@@ -26,9 +23,6 @@ public abstract class BaseFastEndpoint<TRequest, TResponse> : Endpoint<TRequest,
   private ISender Sender => HttpContext?.RequestServices.GetRequiredService<ISender>()
     ?? throw new InvalidOperationException("ISender is not available.");
 
-  /// <summary>
-  /// Sends the request via mediator and writes JSON success or problem+json failure.
-  /// </summary>
   public override async Task HandleAsync(TRequest request, CancellationToken cancellationToken)
   {
     OneOf<TResponse, SharedProblemDetails> oneOfResponse = await Sender.Send(request, cancellationToken).ConfigureAwait(false);

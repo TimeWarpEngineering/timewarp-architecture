@@ -8,7 +8,7 @@
 // Status 501 (Not Implemented) is the frozen platform semantic for "no backend for this call."
 // Fixed Title/Detail — products that need custom copy write their own three-line type.
 // Do not auto-register in DI; product composition chooses:
-//   MockWebApiService → NullApiService   (mock-first, no transport)
+// MockWebApiService → NullApiService (mock-first, no transport)
 //   MockWebApiService → WebServerApiService (mock + real host)
 // Detail always includes the request type name; verb/route are best-effort so incomplete
 // request types still return a problem arm instead of throwing inside this service.
@@ -16,16 +16,11 @@
 
 namespace TimeWarp.Foundation;
 
-/// <summary>
-/// Terminal <see cref="IApiService"/> that always returns a 501 problem details arm.
-/// Use as the inner service under a mock decorator when no real API transport exists.
-/// </summary>
 public sealed class NullApiService : IApiService
 {
   private const string DefaultTitle = "No API backend";
   private const int NotImplementedStatus = (int)HttpStatusCode.NotImplemented;
 
-  /// <inheritdoc />
   public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
     IApiRequest request,

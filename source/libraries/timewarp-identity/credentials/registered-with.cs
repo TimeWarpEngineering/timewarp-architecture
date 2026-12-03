@@ -3,29 +3,25 @@
 #endregion
 
 #region Design
-// Task 248-001: three passkeys from the same provider render identically without this. Browser and
+// three passkeys from the same provider render identically without this. Browser and
 // Os are SHORT FAMILY NAMES parsed server-side ("Chrome", "Windows") — never the raw User-Agent, which
 // is high-entropy and would put a tracking-grade string on every credential row and on the wire.
 // Value object (record): equality by value; immutable after Create (there is no "re-register" — a
 // new ceremony is a new credential). Unknown is the fail-safe for agent keys / Entra accounts / a
 // request with no usable User-Agent. Family strings are trimmed and capped at MaxFamilyLength so a
 // hostile UA cannot inflate a column; empty normalizes to null.
+// The OpenAPI schema description and the property descriptions are the Description attributes.
 #endregion
 
 namespace TimeWarp.Identity;
 
-/// <summary>
-/// Immutable registration context: attachment, browser family, OS family.
-/// </summary>
+[System.ComponentModel.Description("Immutable registration context: attachment, browser family, OS family.")]
 public sealed record RegisteredWith
 {
-  /// <summary>Upper bound for <see cref="Browser"/> and <see cref="Os"/> after trimming.</summary>
   public const int MaxFamilyLength = 32;
 
-  /// <summary>Nothing captured — agent keys, Entra accounts, or a request that exposed no context.</summary>
   public static RegisteredWith Unknown { get; } = new(AuthenticatorAttachment.Unknown, browser: null, os: null);
 
-  /// <summary>Creates a context; family strings are trimmed, capped, and empty normalizes to null.</summary>
   public RegisteredWith(AuthenticatorAttachment attachment, string? browser, string? os)
   {
     if (!Enum.IsDefined(attachment))
@@ -38,16 +34,16 @@ public sealed record RegisteredWith
     Os = NormalizeFamily(os);
   }
 
-  /// <summary>Platform / cross-platform / unknown.</summary>
+  [System.ComponentModel.Description("Platform / cross-platform / unknown.")]
   public AuthenticatorAttachment Attachment { get; }
 
-  /// <summary>Browser family ("Chrome", "Safari") or null when not captured.</summary>
+  [System.ComponentModel.Description("Browser family (\"Chrome\", \"Safari\") or null when not captured.")]
   public string? Browser { get; }
 
-  /// <summary>OS family ("Windows", "iOS") or null when not captured.</summary>
+  [System.ComponentModel.Description("OS family (\"Windows\", \"iOS\") or null when not captured.")]
   public string? Os { get; }
 
-  /// <summary>True when nothing was captured.</summary>
+  [System.ComponentModel.Description("True when nothing was captured.")]
   public bool IsUnknown => Attachment == AuthenticatorAttachment.Unknown && Browser is null && Os is null;
 
   private static string? NormalizeFamily(string? value)

@@ -14,16 +14,10 @@
 
 namespace TimeWarp.Identity;
 
-/// <summary>Entra v2 issuer URL rules for tenant-id discovery.</summary>
 public static class EntraIssuer
 {
-  /// <summary>Host of a v2 issuer.</summary>
   public const string Host = "login.microsoftonline.com";
 
-  /// <summary>
-  /// Reads the tenant id from <paramref name="issuer"/>.
-  /// Blank input is <see cref="EntraIssuerParseFailure.Malformed"/>.
-  /// </summary>
   public static bool TryParse(string? issuer, out Guid tenantId, out EntraIssuerParseFailure failure)
   {
     tenantId = Guid.Empty;

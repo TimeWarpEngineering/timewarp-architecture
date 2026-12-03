@@ -10,14 +10,14 @@
 // missing entry is not read as a missing route. Its responses (content and headers), parameters,
 // and request body are shallow copies of the /api/tip operation of the same verb, taken after the
 // operation transformers ran (a host's payment 402/503 included), so the alias cannot document
-// less than the route it rewrites to (task 458-009).
-// Operation ids follow the contracts' <resource>.<action> style (task 458-005): health.get, and
+// less than the route it rewrites to.
+// Operation ids follow the contracts' <resource>.<action> style: health.get, and
 // each alias is its /api/tip operation's id plus -alias (tip.get-alias, tip.submit-alias), so a
 // renamed tip operation renames its alias.
 // /.well-known discovery documents are excluded. info.description is what Scalar renders, and
 // x-timewarp-excluded-routes is the same list for a reader that does not parse markdown.
 // Both point at /llms.txt.
-// Liveness (task 458-007) is listed, not an operation: it reports the process, not this API. Its
+// Liveness is listed, not an operation: it reports the process, not this API. Its
 // entry and the health description both read IngressPaths.WebServerAlivePath, so they cannot name
 // different probes. The host adds its own non-operation routes (OpenApiExcludedRoute) from the
 // constants its Map calls use. info.description names the families that are not listed (Razor
@@ -35,9 +35,6 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Adds the public web routes that are not generated FastEndpoints operations.
-/// </summary>
 internal static class OpenApiDiscoveryCoverage
 {
   internal const string ExtensionName = "x-timewarp-excluded-routes";
@@ -183,11 +180,6 @@ internal static class OpenApiDiscoveryCoverage
     document.Paths.Add(TipAliasPath, pathItem);
   }
 
-  /// <summary>
-  /// The alias operation for one verb. Responses, parameters, and the request body are copies of
-  /// the /api/tip operation of that verb, so a transformer that documents /api/tip documents the
-  /// alias too. Without that operation the alias says only that it follows /api/tip.
-  /// </summary>
   private static OpenApiOperation AliasOperation
   (
     OpenApiDocument document,
@@ -228,10 +220,6 @@ internal static class OpenApiDiscoveryCoverage
     return operation;
   }
 
-  /// <summary>
-  /// The alias of the /api/tip operation <c>tip.submit</c> is <c>tip.submit-alias</c>. Without
-  /// a named tip operation it is <c>tip.&lt;verb&gt;-alias</c>.
-  /// </summary>
   private static string AliasOperationId(OpenApiOperation? tip, HttpMethod method) =>
     OpenApiOperationNames.IsOperationId(tip?.OperationId)
       ? tip!.OperationId + "-alias"

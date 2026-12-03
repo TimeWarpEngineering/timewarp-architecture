@@ -19,31 +19,20 @@ namespace TimeWarp.Foundation;
 
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Contact, license, and tag descriptions for the OpenAPI document.
-/// </summary>
 public sealed class OpenApiDocumentInfo
 {
-  /// <summary>AssemblyMetadata key that holds the contact URL (PackageProjectUrl, else RepositoryUrl).</summary>
   public const string ContactUrlMetadataKey = "OpenApiContactUrl";
 
-  /// <summary>AssemblyMetadata key that holds the SPDX license expression (PackageLicenseExpression).</summary>
   public const string LicenseMetadataKey = "OpenApiLicense";
 
   private const string MetadataProps = "msbuild/open-api-document-metadata.props";
 
-  /// <summary>Absolute http(s) URL for info.contact.url.</summary>
   public Uri ContactUrl { get; }
 
-  /// <summary>SPDX license expression for info.license.</summary>
   public string License { get; }
 
-  /// <summary>
-  /// Description per operation tag. Null leaves root tags without descriptions and skips the description check.
-  /// </summary>
   public IReadOnlyDictionary<string, string>? TagDescriptions { get; }
 
-  /// <summary>Creates the document facts.</summary>
   public OpenApiDocumentInfo(Uri contactUrl, string license, IReadOnlyDictionary<string, string>? tagDescriptions)
   {
     ArgumentNullException.ThrowIfNull(contactUrl);
@@ -58,10 +47,6 @@ public sealed class OpenApiDocumentInfo
     TagDescriptions = tagDescriptions;
   }
 
-  /// <summary>
-  /// Reads contact URL and license from <paramref name="assembly"/>'s AssemblyMetadata, written by
-  /// <c>msbuild/open-api-document-metadata.props</c>.
-  /// </summary>
   public static OpenApiDocumentInfo FromAssembly(Assembly assembly, IReadOnlyDictionary<string, string>? tagDescriptions)
   {
     ArgumentNullException.ThrowIfNull(assembly);

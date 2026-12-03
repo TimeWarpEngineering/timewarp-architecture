@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Proof of possession (task 104-004 §1): the agent signs UTF8(prefix) ‖ challenge, where prefix is
+// Proof of possession: the agent signs UTF8(prefix) ‖ challenge, where prefix is
 // ceremony-typed and DOMAIN-SEPARATED:
 //   "TimeWarp.Identity.AgentKey.Register.v1:"
 //   "TimeWarp.Identity.AgentKey.Token.v1:"
@@ -17,28 +17,29 @@
 // sign, and a private/duplicated construction would risk silently drifting from what Verify checks.
 // GetPrefix is public for the same reason: the onboarding prompt and tests must copy the
 // domain-separated strings Verify checks, not a second copy of those literals.
-// Signature format is DER (Rfc3279DerSequence) ONLY, matching 104-003's WebAuthn assertion path —
+// Signature format is DER (Rfc3279DerSequence) ONLY, matching the WebAuthn assertion path —
 // P1363 (raw r‖s) is deliberately not accepted: supporting both formats for the same curve is a
 // documented malleability/confusion surface for no Wave-1 benefit (single format, one way to verify).
 // Verify's check order: TryImport (malformed/wrong-algorithm — never throws, see agent-public-key.cs)
 // BEFORE the signature check — a key that doesn't parse or isn't P-256 fails fast without ever
 // reaching VerifyData. Empirically verified (see agent-public-key.cs's Design region) that
 // ECDsa.VerifyData never throws for a malformed/empty signature on this platform — it returns false
-// — so no additional guard is needed around that call specifically, but the ecdsa import itself is
+// so no additional guard is needed around that call specifically, but the ecdsa import itself is
 // still wrapped in try/finally-dispose (CA2000; mirrors cose-key.cs's TryCreateVerifier shape).
+// Verify: Explicit try/finally (not a using declaration): CA2000 cannot prove `ecdsa` is disposed
+// on TryImport's false path when the out-param call happens before the try region — the canonical
+// "local declared before try, disposed unconditionally in finally" shape (same as cose-key.cs's
+// TryCreateVerifier callers) is what satisfies the analyzer here.
+// GetPrefix: None and any unnamed value fail closed. Same exception the discard already threw.
 #endregion
 
 namespace TimeWarp.Identity;
 
-/// <summary>
-/// Builds and verifies domain-separated agent-key signatures over a one-time challenge (browser-less proof of possession).
-/// </summary>
 public static class AgentKeyProof
 {
   private const string RegistrationPrefix = "TimeWarp.Identity.AgentKey.Register.v1:";
   private const string TokenIssuancePrefix = "TimeWarp.Identity.AgentKey.Token.v1:";
 
-  /// <summary>Builds UTF8(prefix) ‖ challenge for the given ceremony type — the exact bytes an agent must sign.</summary>
   public static byte[] BuildSignedData(AgentKeyCeremonyType ceremonyType, byte[] challenge)
   {
     ArgumentNullException.ThrowIfNull(challenge);
@@ -47,19 +48,12 @@ public static class AgentKeyProof
     return [.. prefixBytes, .. challenge];
   }
 
-  /// <summary>
-  /// Verifies a DER ECDSA P-256 signature over <see cref="BuildSignedData"/> for the given SPKI public key.
-  /// </summary>
   public static AgentKeyProofResult Verify(AgentKeyCeremonyType ceremonyType, byte[] publicKeySpki, byte[] challenge, byte[] signature)
   {
     ArgumentNullException.ThrowIfNull(publicKeySpki);
     ArgumentNullException.ThrowIfNull(challenge);
     ArgumentNullException.ThrowIfNull(signature);
 
-    // Explicit try/finally (not a using declaration): CA2000 cannot prove `ecdsa` is disposed on
-    // TryImport's false path when the out-param call happens before the try region — the canonical
-    // "local declared before try, disposed unconditionally in finally" shape (same as
-    // cose-key.cs's TryCreateVerifier callers in 104-003) is what satisfies the analyzer here.
     ECDsa? ecdsa = null;
     try
     {
@@ -86,13 +80,10 @@ public static class AgentKeyProof
     }
   }
 
-  /// <summary>Domain-separated prefix for one ceremony. Sign UTF-8 of this prefix followed by the raw challenge.</summary>
-  /// <exception cref="ArgumentOutOfRangeException"><paramref name="ceremonyType"/> is <see cref="AgentKeyCeremonyType.None"/> or an unnamed value.</exception>
   public static string GetPrefix(AgentKeyCeremonyType ceremonyType) => ceremonyType switch
   {
     AgentKeyCeremonyType.Registration => RegistrationPrefix,
     AgentKeyCeremonyType.TokenIssuance => TokenIssuancePrefix,
-    // None and any unnamed value fail closed. Same exception the discard already threw.
     AgentKeyCeremonyType.None => throw new ArgumentOutOfRangeException(nameof(ceremonyType), ceremonyType, "AgentKeyCeremonyType must be Registration or TokenIssuance."),
     _ => throw new ArgumentOutOfRangeException(nameof(ceremonyType), ceremonyType, "AgentKeyCeremonyType must be Registration or TokenIssuance.")
   };

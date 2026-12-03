@@ -8,18 +8,15 @@
 // Any accepts every non-empty tid. Personal Microsoft accounts are not a third mode: they arrive
 // only when the OIDC authority is common or consumers, and their tid is EntraTenantIds.Consumers.
 // There is no blocklist.
+// The OpenAPI schema description is the Description attribute.
 #endregion
 
 namespace TimeWarp.Identity;
 
-/// <summary>
-/// Which Entra tenant ids may complete sign-in, link, and bootstrap.
-/// </summary>
+[System.ComponentModel.Description("Which Entra tenant ids may complete sign-in, link, and bootstrap.")]
 public enum EntraTenantAcceptanceMode
 {
-  /// <summary>Accept only tenant ids in the site-settings list. An empty list accepts none.</summary>
   Restricted = 0,
 
-  /// <summary>Accept any non-empty tenant id. The issuer is still pinned to that id.</summary>
   Any = 1
 }

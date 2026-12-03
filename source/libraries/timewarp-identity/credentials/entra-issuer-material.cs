@@ -11,16 +11,8 @@
 
 namespace TimeWarp.Identity;
 
-/// <summary>
-/// Builds the Entra v2.0 issuer URI bytes stored as <see cref="Credential.PublicMaterial"/> for EntraAccount rows.
-/// </summary>
 public static class EntraIssuerMaterial
 {
-  /// <summary>
-  /// UTF-8 Entra v2.0 issuer URI pinned as <see cref="Credential.PublicMaterial"/> for
-  /// <see cref="CredentialType.EntraAccount"/> rows. Verification is OIDC token validation against
-  /// this issuer, not a public-key verify.
-  /// </summary>
   public static byte[] FromTenantId(Guid tenantId)
   {
     string issuer = $"https://login.microsoftonline.com/{tenantId:D}/v2.0";

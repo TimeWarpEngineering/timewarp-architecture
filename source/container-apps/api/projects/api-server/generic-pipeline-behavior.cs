@@ -5,7 +5,7 @@
 #region Design
 // Exemplar for generated apps: a no-op behavior registered before FluentValidationBehavior
 // (registration order is execution order). Logs with LoggerMessage (not Console.WriteLine) so
-// the template does not teach host logging anti-patterns (task 131 F-017). Replace with real
+// the template does not teach host logging anti-patterns. Replace with real
 // concerns (metrics, transactions) rather than stacking more demo behaviors.
 // Lives in the api-server artifact folder as host bootstrap exemplar; move under features/
 // or platform/ if it grows real product logic.

@@ -7,7 +7,7 @@
 // Access modifiers cannot enforce this: Mediator is a protected member inherited from
 // TimeWarp.State's base component, a derived class cannot reduce inherited visibility, and
 // `private new` shadowing is defeated by a base-type cast. Hence an analyzer, per the standing
-// "prefer analyzers over convention-by-memory" directive (task 196).
+// "prefer analyzers over convention-by-memory" directive.
 //
 // Scope is ALL SPA client code with no carve-out for handlers or pipeline behaviors.
 // A client-side direct send is replaceable, including inside an IRequestHandler:
@@ -42,17 +42,26 @@
 //
 // No escape-hatch attribute in v1 — `#pragma warning disable TWA0022` remains the standard Roslyn
 // valve if a legitimate case ever appears.
+// Initialize: Deliberately NOT GeneratedCodeAnalysisFlags.None — razor `@code` blocks live in
+// generated trees and are the primary target of this rule.
+// Initialize: Method-group conversions never produce an Invocation at the reference site, so
+// without this the deleted BaseComponent.Send wrapper could be rebuilt as `Func<IRequest,
+// CancellationToken, ValueTask> dispatch = Mediator.Send;` and dispatch unflagged.
+// AnalyzeInvocation: Report the receiver's declared type so the message names what the author
+// actually wrote (Mediator, Sender, MediatorSender, ...), falling back to the declaring interface.
+// IsSenderType: Covers IMediator (: ISender), ISender<TScope>, and concrete implementations.
+// IsExemptGeneratedCode: Razor/cshtml-generated trees carry user-authored @code — analyze them.
+// IsExemptGeneratedCode: Secondary net for generators that mark their output (the TimeWarp.State
+// ActionSet dispatchers do not, which is why the path check above is load-bearing).
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;
 
 using Microsoft.CodeAnalysis.Operations;
 
-/// <summary>Roslyn analyzer for TWA0022: SPA client code must dispatch through TimeWarp.State ActionSet methods, not mediator Send.</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
 {
-  /// <summary>Diagnostic identifier TWA0022.</summary>
   public const string DiagnosticId = "TWA0022";
 
   private const string BlazorWasmSdkProperty = "build_property.UsingMicrosoftNETSdkBlazorWebAssembly";
@@ -73,14 +82,10 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
       description: "Client-side dispatch goes through the TimeWarp.State generated ActionSet methods, which link the component's CancellationToken into the action. A raw Mediator/ISender Send skips that wiring and cannot be prevented by access modifiers, because Mediator is inherited protected."
     );
 
-  /// <summary>Diagnostics this analyzer reports.</summary>
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
-  /// <summary>Registers syntax/compilation actions that report TWA0022.</summary>
   public override void Initialize(AnalysisContext context)
   {
-    // Deliberately NOT GeneratedCodeAnalysisFlags.None — razor `@code` blocks live in generated
-    // trees and are the primary target of this rule. See the Design region.
     context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.Analyze | GeneratedCodeAnalysisFlags.ReportDiagnostics);
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static startContext =>
@@ -99,9 +104,6 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
         OperationKind.Invocation
       );
 
-      // Method-group conversions never produce an Invocation at the reference site, so without
-      // this the deleted BaseComponent.Send wrapper could be rebuilt as
-      // `Func<IRequest, CancellationToken, ValueTask> dispatch = Mediator.Send;` and dispatch unflagged.
       startContext.RegisterOperationAction
       (
         operationContext => AnalyzeMethodReference(operationContext, senderInterface, scopedSenderInterface),
@@ -129,8 +131,6 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
     if (!IsSenderType(method.ContainingType, senderInterface, scopedSenderInterface)) return;
     if (IsExemptGeneratedCode(context)) return;
 
-    // Report the receiver's declared type so the message names what the author actually wrote
-    // (Mediator, Sender, MediatorSender, ...), falling back to the declaring interface.
     string receiverName =
       invocation.Instance?.Type?.Name
       ?? method.ContainingType.Name;
@@ -171,7 +171,6 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
     if (MatchesSender(containingType.OriginalDefinition, senderInterface, scopedSenderInterface))
       return true;
 
-    // Covers IMediator (: ISender), ISender<TScope>, and concrete implementations.
     return containingType.AllInterfaces
       .Any(i => MatchesSender(i.OriginalDefinition, senderInterface, scopedSenderInterface));
   }
@@ -197,13 +196,10 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
   {
     string path = context.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
 
-    // Razor/cshtml-generated trees carry user-authored @code — analyze them.
     if (IsRazorGeneratedPath(path)) return false;
 
     if (IsGeneratedPath(path)) return true;
 
-    // Secondary net for generators that mark their output (the TimeWarp.State ActionSet
-    // dispatchers do not, which is why the path check above is load-bearing).
     return HasGeneratedCodeAttribute(context.ContainingSymbol);
   }
 

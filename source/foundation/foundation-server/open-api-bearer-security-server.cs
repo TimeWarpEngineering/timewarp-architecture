@@ -9,7 +9,7 @@
 // The host passes OpenApiAgentBearer: the scheme name and the policy → scope map. This
 // file has no product policy names, scope strings, or scheme name.
 // Scopes are the OpenAPI reading of the policy already on the endpoint, not Roles and
-// not runtime Scopes() checks. An unmapped policy still requires the bearer and an empty
+// not runtime Scopes checks. An unmapped policy still requires the bearer and an empty
 // scope list.
 // 401 and 403 bodies are application/problem+json and reference the one SharedProblemDetails
 // component (OpenApiProblemDetails), which is what the bearer handlers write. WWW-Authenticate follows RFC 6750 when
@@ -26,9 +26,6 @@ namespace TimeWarp.Foundation;
 
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Agent bearer scheme, scopes, and failure responses for the OpenAPI document.
-/// </summary>
 internal static class OpenApiBearerSecurity
 {
   internal const string SchemeName = "JWTBearerAuth";

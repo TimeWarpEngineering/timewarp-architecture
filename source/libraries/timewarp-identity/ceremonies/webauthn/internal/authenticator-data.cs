@@ -9,7 +9,7 @@
 // signCount is parsed but deliberately not exposed as an enforced invariant: synced/cloud passkeys
 // commonly report 0 on every use (no hardware counter to increment), so a strict "must be
 // monotonically increasing" check would reject legitimate synced-passkey authentications. Credential
-// has no sign-count field to persist against; revisit if/when 104-005/104-006 add cloned-credential
+// has no sign-count field to persist against; revisit if/when / add cloned-credential
 // detection.
 // The trailing "remaining bytes" handed back as CosePublicKey is NOT validated to be exactly one
 // CBOR value — if the ED (extension data) flag were set, extension bytes would trail the COSE key
@@ -17,6 +17,7 @@
 // implemented; CoseKey.TryParse simply stops consuming once it has read one complete CBOR map, and
 // any trailing bytes (which should not occur under this posture) are silently unexamined rather
 // than causing a parse failure — matches the same "ignore what we don't use" posture as attStmt.
+// TryParse: must have at least some bytes for the COSE public key
 #endregion
 
 namespace TimeWarp.Identity;
@@ -83,7 +84,7 @@ internal readonly struct AuthenticatorData
     byte[] credentialId = data[offset..(offset + credentialIdLength)];
     offset += credentialIdLength;
 
-    if (offset >= data.Length) return false; // must have at least some bytes for the COSE public key
+    if (offset >= data.Length) return false;
 
     byte[] cosePublicKey = data[offset..];
 

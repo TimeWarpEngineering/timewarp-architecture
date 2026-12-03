@@ -7,21 +7,18 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211
 
-// Co-located Jaribu in-proc Api tests (tasks 135/145-002/145-005). Replaces the Fixie twins under
-// tests/container-apps/api/api-server-integration-tests/features/weather-forecast/get/ (endpoint +
-// handler + validator). Real in-proc Api host (InProcTestPorts; api = base+255, override
-// TIMEWARP_TEST_PORT_BASE); `dev test` serializes suites that share one base.
-// Run: dotnet run source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs
-
 #region Purpose
 // In-proc lane: HTTP endpoint happy path + validation, mediator Send happy path, and FluentValidation
-// unit rules for GetWeatherForecasts (task 145-005 two-lane split).
+// unit rules for GetWeatherForecasts.
+// Run: dotnet run source/container-apps/api/features/weather-forecast/get-weather-forecasts/get-weather-forecasts-tests.cs
 #endregion
 
 #region Design
 // C-create: one HostGraph per host-using class (CreateApiAsync). Validator class is host-free.
 // Closed-box OpenAPI coverage lives in suite-shaped api-server-integration-tests (Aspire process
 // isolation), not here.
+// Real in-proc Api host (InProcTestPorts; api = base+255, override TIMEWARP_TEST_PORT_BASE);
+// `dev test` serializes suites that share one base.
 #endregion
 
 //-:cnd:noEmit
@@ -137,4 +134,4 @@ namespace TimeWarp.Architecture.Features.WeatherForecasts
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.WeatherForecasts
+}

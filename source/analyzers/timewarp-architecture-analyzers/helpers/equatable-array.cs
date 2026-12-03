@@ -14,7 +14,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 
-/// <summary>An immutable array that compares by its elements.</summary>
 internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnumerable<T>
   where T : IEquatable<T>
 {

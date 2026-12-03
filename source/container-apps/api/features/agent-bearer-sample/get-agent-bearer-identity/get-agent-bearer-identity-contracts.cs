@@ -4,19 +4,21 @@
 #endregion
 
 #region Design
-// Teaching/capability sample (task 104-030), NOT a dual of web's GET api/identity/agent/me.
+// Teaching/capability sample, NOT a dual of web's GET api/identity/agent/me.
 // Ceremonies (register key, issue token) stay on web-server; this route only needs a valid
 // bearer already present in THIS host's IAgentTokenStore (in-memory = host-local until Redis).
 // Response carries PrincipalKind + TrustTier so the first enum-bearing api-server FastEndpoint
-// can assert task 108's string-enum shape through FE (not integers).
+// can assert the string-enum shape through FE (not integers).
 // Route deliberately under api/agent/bearer/* so host-split docs can list web vs api surfaces
 // without path collision.
 // No GetMockResponseFactory — SPA mock mode does not exercise this api-server sample.
-// AuthenticationSchemes = agent-token (task 161): api-server's IdentityReadPolicy already lists
+// AuthenticationSchemes = agent-token: api-server's IdentityReadPolicy already lists
 // that scheme via AddAuthenticationSchemes, which Combine copies onto the FastEndpoints
 // Policies-only path, so this declaration is redundant with the policy today. It is still set
 // so a future policy-registration change cannot silently drop the only non-default scheme
 // (web permission policies already have no scheme list — see AuthenticationSchemeNames).
+// GetAgentBearerIdentity: matches AgentTokenDefaults.IdentityReadPolicy
+// GetAgentBearerIdentity: matches AgentTokenDefaults.Scheme —
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentBearerSamples;
@@ -26,8 +28,8 @@ using TimeWarp.Identity;
 [ApiEndpoint]
 [EndpointAuthorize
 (
-  Policy = "agent-scope:identity:read", // matches AgentTokenDefaults.IdentityReadPolicy
-  AuthenticationSchemes = "agent-token" // matches AgentTokenDefaults.Scheme — task 161
+  Policy = "agent-scope:identity:read",
+  AuthenticationSchemes = "agent-token"
 )]
 public static partial class GetAgentBearerIdentity
 {
@@ -39,13 +41,9 @@ public static partial class GetAgentBearerIdentity
 
   public sealed class Response
   {
-    /// <summary>Id of the principal.</summary>
     public PrincipalId PrincipalId { get; }
-    /// <summary>Whether the principal is a human or an agent.</summary>
     public PrincipalKind Kind { get; }
-    /// <summary>How the principal proved its identity.</summary>
     public TrustTier TrustTier { get; }
-    /// <summary>Scopes granted on the bearer token.</summary>
     public IReadOnlyList<string> Scopes { get; }
 
     public Response(PrincipalId principalId, PrincipalKind kind, TrustTier trustTier, IReadOnlyList<string> scopes)

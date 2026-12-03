@@ -11,29 +11,21 @@
 // TResponse is only known as a generic parameter here, so the OneOf<TSuccess, SharedProblemDetails>
 // is built via reflection (FromT1); this requires every response type in the pipeline to be that
 // two-arm OneOf shape.
+// Handle: Construct SharedProblemDetails matching ASP.NET Core's ValidationProblemDetails format
 #endregion
 
 namespace TimeWarp.Foundation.Behaviors;
 
-/// <summary>
-/// Mediator pipeline behavior that returns FluentValidation failures as a <see cref="SharedProblemDetails"/> OneOf arm.
-/// </summary>
 public class FluentValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
     where TRequest : notnull
 {
   private readonly IValidator<TRequest>[] Validators;
 
-  /// <summary>
-  /// Creates the behavior with the validators registered for <typeparamref name="TRequest"/>.
-  /// </summary>
   public FluentValidationBehavior(IEnumerable<IValidator<TRequest>> validators)
   {
     Validators = validators.ToArray();
   }
 
-  /// <summary>
-  /// Runs validators and short-circuits to a problem details result on failure; otherwise continues the pipeline.
-  /// </summary>
   public async ValueTask<TResponse> Handle
   (
       TRequest request,
@@ -56,7 +48,6 @@ public class FluentValidationBehavior<TRequest, TResponse> : IPipelineBehavior<T
     if (validationFailures.Count == 0)
       return await next(request, cancellationToken);
 
-    // Group validation errors by property name
     var errors = validationFailures
         .GroupBy(e => e.PropertyName.ToLower())
         .ToDictionary(
@@ -64,7 +55,6 @@ public class FluentValidationBehavior<TRequest, TResponse> : IPipelineBehavior<T
             g => g.Select(e => e.ErrorMessage).ToArray()
         );
 
-    // Construct SharedProblemDetails matching ASP.NET Core's ValidationProblemDetails format
     SharedProblemDetails problemDetails = new()
     {
       Title = "One or more validation errors occurred",
@@ -77,7 +67,6 @@ public class FluentValidationBehavior<TRequest, TResponse> : IPipelineBehavior<T
       }
     };
 
-    // Create OneOf with SharedProblemDetails
     Type successType = typeof(TResponse).GetGenericArguments()[0];
     Type oneOfType = typeof(OneOf<,>).MakeGenericType(successType, typeof(SharedProblemDetails));
     return (TResponse)oneOfType.GetMethod("FromT1")!.Invoke(null, new object[] { problemDetails })!;

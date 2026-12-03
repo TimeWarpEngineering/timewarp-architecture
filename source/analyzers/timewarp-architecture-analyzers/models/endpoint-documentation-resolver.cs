@@ -4,7 +4,7 @@
 #endregion
 
 #region Design
-// Summary resolution order (task 458-005, which flipped task 472's order). The first non-empty
+// Summary resolution order. The first non-empty
 // source wins:
 //   1. [Operation(Description = ...)] on the nested Query/Command (the caller passes the value
 //      it read). TWA0035 requires it on every hosted contract.
@@ -32,7 +32,6 @@ internal static class EndpointDocumentationResolver
 {
   private static readonly ContractMemberDocumentation None = new(string.Empty, string.Empty);
 
-  /// <summary>Returns the endpoint summary and description in the order the Design region states.</summary>
   public static (string Summary, string Description) Resolve(
     INamedTypeSymbol outerClass,
     INamedTypeSymbol requestClass,
@@ -60,7 +59,6 @@ internal static class EndpointDocumentationResolver
     return (summary, string.Join(" ", parts));
   }
 
-  /// <summary>Same sentence, ignoring case and a trailing period.</summary>
   private static bool SameText(string left, string right) =>
     string.Equals(left.TrimEnd('.'), right.TrimEnd('.'), StringComparison.OrdinalIgnoreCase);
 

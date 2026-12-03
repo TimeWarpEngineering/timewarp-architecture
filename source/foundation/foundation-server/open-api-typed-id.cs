@@ -5,11 +5,14 @@
 #region Design
 // The typed-id generator gives each [TypedId] struct a JsonConverter that writes the Guid as a
 // string. System.Text.Json schema export cannot see through a custom converter, so the component
-// was {} plus the XML doc description, and Nullable<T> of one was {}. Kiota and NSwag then emit
-// object or any for every id property.
+// was {} and Nullable<T> of one was {}. Kiota and NSwag then emit object or any for every id
+// property.
 //
 // The schema transformer sets type string, format uuid on a typed id, and type [null, string],
-// format uuid on Nullable<T> of one. The description and the component name stay as they are.
+// format uuid on Nullable<T> of one. The converter hides the schema, so a Description attribute
+// on the struct is copied here after type and format are set. OpenApiDescription copies a
+// Description the generator left blank on every other type and property. The component name
+// stays as it is.
 //
 // A typed id is recognized from what the generator stamps on it, not from a list: the
 // TypedIdAttribute it injects, matched by simple name because each assembly that runs the
@@ -27,11 +30,9 @@
 namespace TimeWarp.Foundation;
 
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using Microsoft.OpenApi;
 
-/// <summary>
-/// Publishes <c>[TypedId]</c> types as <c>string</c> with format <c>uuid</c>.
-/// </summary>
 internal static class OpenApiTypedId
 {
   private const string TypedIdAttributeName = "TypedIdAttribute";
@@ -39,19 +40,12 @@ internal static class OpenApiTypedId
 
   private static readonly ConcurrentDictionary<Type, bool> TypedIds = new();
 
-  /// <summary>
-  /// Registers the typed-id schema transformer on the document.
-  /// </summary>
   internal static void Register(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
     openApiOptions.AddSchemaTransformer(TransformSchemaAsync);
   }
 
-  /// <summary>
-  /// True when <paramref name="type"/> is a struct the typed-id generator emitted: it carries
-  /// <c>[TypedId]</c> and a <see cref="Guid"/> <c>Value</c> property.
-  /// </summary>
   internal static bool IsTypedId(Type type)
   {
     ArgumentNullException.ThrowIfNull(type);
@@ -79,6 +73,19 @@ internal static class OpenApiTypedId
 
     schema.Type = underlying is null ? JsonSchemaType.String : JsonSchemaType.Null | JsonSchemaType.String;
     schema.Format = UuidFormat;
+    CopyDescription(schema, underlying ?? type);
     return Task.CompletedTask;
+  }
+
+  private static void CopyDescription(OpenApiSchema schema, Type type)
+  {
+    string? description = type.GetCustomAttributes(inherit: false)
+      .OfType<DescriptionAttribute>()
+      .Select(static attribute => attribute.Description)
+      .FirstOrDefault(static text => !string.IsNullOrWhiteSpace(text));
+    if (description is not null)
+    {
+      schema.Description = description;
+    }
   }
 }
