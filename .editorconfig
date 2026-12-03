@@ -409,6 +409,26 @@ dotnet_diagnostic.TWA0016.severity = none
 [tools/dev-cli/services/template-smoke/**.cs]
 dotnet_diagnostic.TWA0008.severity = none
 
+# Api.Server.Program stays public: timewarp-testing names it (WebApplicationHost<Api.Server.Program>).
+[source/container-apps/api/projects/api-server/program.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Yarp.Server.Program stays public: timewarp-testing names it (WebApplicationHost<Yarp.Server.Program>).
+[source/container-apps/yarp/program.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# TrustedProxyForwardedHeaders stays public: yarp-integration-tests calls UseTrustedProxyForwardedHeaders.
+[source/container-apps/yarp/trusted-proxy-forwarded-headers.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# InProcTestPorts and BaseSource stay public: other assemblies call them. The dev CLI links this file into an application.
+[tests/common/timewarp-testing/in-proc-test-ports.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Co-located Jaribu runfiles are applications. Public test types there are task 565-004.
+[source/container-apps/**/*-tests.cs]
+dotnet_diagnostic.CA1515.severity = none
+
 [ganda.audit]
 # documentation/ retired (210-005); regions + skills are the record (see AGENTS.md §Documentation).
 directory-structure.exclude = documentation

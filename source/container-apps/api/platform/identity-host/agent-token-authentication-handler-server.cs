@@ -16,6 +16,7 @@
 // row usually lives on web-server, so the Get returns null and the call is a no-op; behind a
 // shared durable store it stamps exactly like web.
 // Namespace is TimeWarp.Architecture.Api.Server (platform cluster, not Features.Identity).
+// Internal: Program registers the scheme against this handler. No other assembly names the class.
 #endregion
 
 namespace TimeWarp.Architecture.Api.Server;
@@ -30,7 +31,7 @@ using TimeWarp.Architecture.Configuration;
 using TimeWarp.Foundation.Types;
 using TimeWarp.Identity;
 
-public sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
+internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
   private readonly IAgentTokenStore TokenStore;
   private readonly IPrincipalStore PrincipalStore;

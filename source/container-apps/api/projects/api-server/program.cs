@@ -19,6 +19,8 @@
 // Scalar maps after UseFastEndpoints so endpoint metadata is available.
 // AllowEmptyRequestDtos=true so FE.OpenApi accepts propertyless request DTOs (EmptyRequestBinder
 // already handles runtime binding; without the flag document generation throws).
+// The Program class stays public because timewarp-testing names Api.Server.Program
+// (WebApplicationHost<TProgram>). CA1515 is opted out on this file for that caller.
 // Agent bearer (task 104-030): named agent-token scheme + scope policies (parity with web-server),
 // AgentBearerStoresModule for IAgentTokenStore/IPrincipalStore, pipeline
 // UseAuthentication → UseAuthorization → UseFastEndpoints. Ceremonies stay on web-server;

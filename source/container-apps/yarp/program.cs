@@ -33,6 +33,8 @@
 // Implements IAspNetProgram so every container app shares the same Configure* phase structure,
 // keeping the template's entry points uniform; unused phases stay as empty methods rather than
 // being removed.
+// The Program class stays public because timewarp-testing names Yarp.Server.Program
+// (WebApplicationHost<TProgram>). CA1515 is opted out on this file for that caller.
 #endregion
 
 namespace TimeWarp.Architecture.Yarp.Server;

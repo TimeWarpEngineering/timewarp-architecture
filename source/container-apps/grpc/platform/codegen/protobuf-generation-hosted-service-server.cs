@@ -8,11 +8,12 @@
 // Registration is opt-in (its AddHostedService line stays commented in program.cs) because schema export is a
 // dev-time task, not a runtime concern.
 // Each contract needs an explicit GetSchema<T> call until reflection-based discovery replaces the manual list.
+// The class is internal. Only that registration site names it.
 #endregion
 
 namespace TimeWarp.Architecture.HostedServices;
 
-public class ProtobufGenerationHostedService : IHostedService
+internal sealed class ProtobufGenerationHostedService : IHostedService
 {
   private readonly ILogger Logger;
 

@@ -47,13 +47,52 @@ tree, a project that has been cleaned can regress with no build error.
 - CA1515 has a code fix. Use fix-all where it applies, then repair what breaks.
 - Gates: `dev build` 0 warnings; `dev template-smoke` when template output changes.
 
+## Goal (implementer restatement)
+
+api-server, grpc-server, yarp, and the dev CLI stop hiding public types behind a tree-wide CA1515 silence. A type in those applications stays public only when another assembly in this solution names it. The rest become internal. No new InternalsVisibleTo.
+
+Callers that keep a type public: timewarp-testing's `WebApplicationHost<Api.Server.Program>` and `WebApplicationHost<Yarp.Server.Program>`; yarp-integration-tests' call to `UseTrustedProxyForwardedHeaders`; and the assemblies that call `InProcTestPorts` and `BaseSource` (that file is also linked into the dev CLI application). Each of those files gets a path-scoped CA1515 opt-out and a one-line reason. The four Nuru route-group bases become internal with their commands.
+
+The container-apps `Directory.Build.props` CA1515 line goes away. web-spa and web-server, still unsorted, each take a project opt-out whose reason names task 565-003 and task 565-002. The dev CLI drops CA1515 from its project-wide `NoWarn`. `.timewarp/suppression-baseline.json` records the same moves: the two tree lines come out, and the new project and file opt-outs go in.
+
+`./bin/dev build` finishes with 0 warnings. `./bin/dev template-smoke` passes, because the template ships these hosts. Co-located Jaribu runfiles under `source/container-apps` are applications too. They keep one path opt-out (`**/*-tests.cs`) whose reason names task 565-004, so removing the tree silence does not fail their standalone `dotnet run`.
+
 ## Checklist
 
-- [ ] api-server, grpc-server, yarp and dev-cli report no CA1515 with no project-wide opt-out
-- [ ] Each type left public has a named outside caller or mechanism
-- [ ] The container-apps tree opt-out is gone; web-spa and web-server each carry their own
-- [ ] `dev build` 0 warnings; `dev template-smoke` passes
+- [x] api-server, grpc-server, yarp and dev-cli report no CA1515 with no project-wide opt-out
+- [x] Each type left public has a named outside caller or mechanism
+- [x] The container-apps tree opt-out is gone; web-spa and web-server each carry their own
+- [x] `dev build` 0 warnings; `dev template-smoke` passes
 
 ## Session
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-03)
+- Implement: four small hosts sorted; tree CA1515 opt-out moved to web-spa and web-server (2026-12-03)
+
+## Results
+
+api-server, grpc-server, yarp, and the dev CLI no longer take a project-wide CA1515 silence. Types with no outside caller are internal. grpc-server's five types are also sealed, because CA1852 fired once they were no longer public.
+
+Left public, each with a path opt-out and the caller named in `.editorconfig`:
+
+- `Api.Server.Program` — timewarp-testing `WebApplicationHost<Api.Server.Program>`
+- `Yarp.Server.Program` — timewarp-testing `WebApplicationHost<Yarp.Server.Program>`
+- `TrustedProxyForwardedHeaders` — yarp-integration-tests calls `UseTrustedProxyForwardedHeaders`
+- `InProcTestPorts` and `BaseSource` — other assemblies call them, and the dev CLI links that file into an application
+
+`source/container-apps/Directory.Build.props` and `tools/dev-cli/Directory.Build.props` no longer list CA1515. web-spa's project opt-out says "not yet sorted, task 565-003". web-server's says "not yet sorted, task 565-002". Co-located Jaribu runfiles (`source/container-apps/**/*-tests.cs`) keep one path opt-out naming task 565-004: standalone `dotnet run` compiles each file as its own application, and the tree silence was what had been covering them. `.timewarp/suppression-baseline.json` drops the two removed lines and records the new ones (`.editorconfig` CA1515 count 5, plus one each on the web-spa and web-server projects). The tests-tree CA1515 line is unchanged.
+
+`trusted-proxy-configuration-tests.cs` is not a standalone runfile (no `#if !JARIBU_MULTI`). CI runs it. The type it calls stayed public.
+
+### How to validate
+
+Smoke: `./bin/dev build`, then `./bin/dev template-smoke`.
+
+Expect: the build finishes with 0 warnings. Template smoke prints `Template smoke SUCCEEDED`. api-server, grpc-server, yarp, and the dev CLI report no CA1515 and have no project-wide opt-out. web-spa and web-server still carry theirs.
+
+- `dotnet run --file tools/dev-cli/dev.cs -- self-install` — exit 0 (fresh `./bin/dev` after the dev CLI edit)
+- `./bin/dev build` — first run exit 1, CA1852 on the five new internal grpc types; after sealing them, exit 0
+- `dotnet run --file tests/common/timewarp-testing-tests/in-proc-test-ports-tests.cs` — 11 passed
+- `dotnet run --file source/container-apps/web/features/admin/roles/create-role/create-role-tests.cs` — 6 passed (co-located runfile opt-out)
+- `./bin/dev template-smoke` — first run exit 1, CA1515 on the three co-located runfiles; after the `**/*-tests.cs` opt-out, exit 0 (`Template smoke SUCCEEDED`)
+- `ganda repo audit` — exit 0, 43 passed, 0 failed, 1 warning (`vscode-window-icon`, pre-existing advisory)
