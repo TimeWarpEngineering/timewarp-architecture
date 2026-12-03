@@ -162,6 +162,10 @@ Fix-pass gates:
 - csproj test files have no `#if !JARIBU_MULTI` guard; CI runs them
 - `tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs` — standalone runfile, not executed (one test, 2 hour clean-sandbox scenario)
 
+Audit-fix gate (no product files changed, so build and tests were not re-run):
+
+- `ganda repo audit` — passed, exit 0. Reused the recorded pass for tree `f6c684787e31` and re-ran `kanban-landed`: live claim kitchens match origin-home. The land was `ganda kanban reconcile --task-id 565-004 --accept-remote`. A plain reconcile refused because origin/master had touched `task.md` since the merge base (0-line change). The three lines the branch replaces are the unchecked checklist items, now checked.
+
 Gates:
 
 - `./bin/dev build` — passed, exit 0 (149.1s, after the Terminal and SourceGenerators pins; warnings are errors)
