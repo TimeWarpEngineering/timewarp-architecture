@@ -14,7 +14,7 @@ using TimeWarp.Architecture.Abstractions;
 using TimeWarp.Identity;
 
 /// <summary>Maps <see cref="IAgentCallerContext"/> to <see cref="IAgentPermissionScopeSource"/>.</summary>
-public sealed class AgentCallerPermissionScopeSource : IAgentPermissionScopeSource
+internal sealed class AgentCallerPermissionScopeSource : IAgentPermissionScopeSource
 {
   private readonly IAgentCallerContext AgentCallerContext;
 

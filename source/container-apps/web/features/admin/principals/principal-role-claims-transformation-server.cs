@@ -27,7 +27,7 @@ using TimeWarp.Architecture.Configuration;
 using TimeWarp.Identity;
 
 /// <summary>Projects effective roles onto human-session principals as ClaimTypes.Role.</summary>
-public sealed class PrincipalRoleClaimsTransformation : IClaimsTransformation
+internal sealed class PrincipalRoleClaimsTransformation : IClaimsTransformation
 {
   private readonly IEffectiveRolesResolver EffectiveRolesResolver;
 

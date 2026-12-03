@@ -38,7 +38,7 @@ using TimeWarp.Architecture.Configuration;
 /// <summary>
 /// Hosted override of the SPA identity-session auth state provider for web-server prerender.
 /// </summary>
-public sealed class HostedIdentitySessionAuthenticationStateProvider
+internal sealed class HostedIdentitySessionAuthenticationStateProvider
   : IdentitySessionAuthenticationStateProvider
 {
   private readonly IHttpContextAccessor HttpContextAccessor;

@@ -11,7 +11,7 @@
 
 namespace TimeWarp.Architecture.Features.Chat;
 
-public sealed class ChatHubService : IChatHubService
+internal sealed class ChatHubService : IChatHubService
 {
   private readonly IHubContext<ChatHub> HubContext;
 

@@ -38,7 +38,7 @@ using Microsoft.Extensions.Logging;
 using TimeWarp.Architecture.Features.Identity.Application;
 using TimeWarp.Architecture.Persistence;
 
-public sealed class SiteSettingsSeedHostedService : IHostedLifecycleService
+internal sealed class SiteSettingsSeedHostedService : IHostedLifecycleService
 {
   private const int MaxAttempts = 180;
   private const int QuietAttempts = 120;
