@@ -20,7 +20,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public class Avatar_Should_
+internal class Avatar_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Avatar_Should_>();

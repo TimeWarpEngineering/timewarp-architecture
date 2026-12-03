@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace PasskeyProviderNames_;
 
-public class Resolve
+internal class Resolve
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Resolve>();

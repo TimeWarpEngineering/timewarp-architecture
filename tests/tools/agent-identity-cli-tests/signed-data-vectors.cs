@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace AgentSigning_;
 
-public class BuildSignedData_And_Sign
+internal class BuildSignedData_And_Sign
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

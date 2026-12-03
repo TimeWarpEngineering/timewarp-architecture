@@ -19,7 +19,7 @@ using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Identity.GetCredentials;
 
 [TestTag("Unit")]
-public class Row_Should_
+internal class Row_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Row_Should_>();

@@ -5,7 +5,7 @@
 // ReSharper disable InconsistentNaming
 namespace LoopbackHost_;
 
-public class IsLoopback
+internal class IsLoopback
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

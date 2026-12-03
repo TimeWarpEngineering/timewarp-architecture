@@ -36,7 +36,7 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Application")]
-  public class SeedOnReadSiteSettingsStore_Given_
+  internal class SeedOnReadSiteSettingsStore_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SeedOnReadSiteSettingsStore_Given_>();

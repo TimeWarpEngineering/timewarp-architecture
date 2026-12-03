@@ -23,7 +23,7 @@ using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.Foundation.Features;
 
 [TestTag("Unit")]
-public class RoleState_Contract_Actions_Should
+internal class RoleState_Contract_Actions_Should
 {
   private static readonly Guid RoleId = Guid.Parse("5b0c4a0e-7c6b-4d43-9a54-1f2d1c0a9e01");
 

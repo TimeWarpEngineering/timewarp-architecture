@@ -44,7 +44,7 @@ namespace TimeWarp.Architecture.Features.Profiles
   using DomainProfile = TimeWarp.Architecture.Features.Profiles.Domain.Profile;
 
   [TestTag("Contracts")]
-  public class UpdateProfileCommand_Given_
+  internal class UpdateProfileCommand_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UpdateProfileCommand_Given_>();
@@ -273,7 +273,7 @@ namespace TimeWarp.Architecture.Features.Profiles
   }
 
   [TestTag("Handler")]
-  public class UpdateProfileHandler_Given_
+  internal class UpdateProfileHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UpdateProfileHandler_Given_>();

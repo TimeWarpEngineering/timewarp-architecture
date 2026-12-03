@@ -30,7 +30,7 @@ using TimeWarp.Identity;
 using static AdminFeedbackAuthorization_.AdminFeedbackAuthorizationFixture;
 using IRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.IRoleStore;
 
-public class Human_Returns_
+internal class Human_Returns_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

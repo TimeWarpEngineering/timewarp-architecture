@@ -47,7 +47,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
   using DomainProfile = TimeWarp.Architecture.Features.Profiles.Domain.Profile;
 
   [TestTag("Contracts")]
-  public class ListPrincipalsResponse_Given_
+  internal class ListPrincipalsResponse_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<ListPrincipalsResponse_Given_>();
@@ -151,7 +151,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
   }
 
   [TestTag("Handler")]
-  public class ListPrincipalsHandler_Given_
+  internal class ListPrincipalsHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<ListPrincipalsHandler_Given_>();

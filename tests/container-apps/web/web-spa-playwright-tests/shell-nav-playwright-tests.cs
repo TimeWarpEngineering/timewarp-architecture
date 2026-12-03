@@ -16,7 +16,7 @@ namespace ShellNavPlaywright_;
 using Microsoft.Extensions.Options;
 using TimeWarp.Architecture.Configuration;
 
-public class NavWidth_Given_Shell
+internal class NavWidth_Given_Shell
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 

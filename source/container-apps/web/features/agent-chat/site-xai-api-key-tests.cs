@@ -32,7 +32,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Unit")]
-  public class SiteXaiApiKey_Given_
+  internal class SiteXaiApiKey_Given_
   {
     private const string Secret = "xai-test-key-398-aaaa";
     private const string Replacement = "xai-test-key-398-bbbb";

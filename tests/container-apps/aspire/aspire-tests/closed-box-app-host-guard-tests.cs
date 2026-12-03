@@ -20,7 +20,7 @@
 namespace ClosedBoxAppHostGuard_;
 
 [TestTag("Unit")]
-public partial class ClosedBoxAppHost_Should_
+internal partial class ClosedBoxAppHost_Should_
 {
   private const string DirectBoot = "DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>";
 #if yarp

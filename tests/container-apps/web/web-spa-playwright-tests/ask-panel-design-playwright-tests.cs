@@ -14,7 +14,7 @@
 
 namespace AskPanelDesignPlaywright_;
 
-public class AskPanelDesign_Given_Wasm
+internal class AskPanelDesign_Given_Wasm
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 

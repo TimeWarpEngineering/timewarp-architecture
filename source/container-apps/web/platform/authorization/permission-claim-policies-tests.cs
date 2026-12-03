@@ -36,7 +36,7 @@ namespace TimeWarp.Architecture.Authorization
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  public class PermissionClaimPolicies_Given_
+  internal class PermissionClaimPolicies_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<PermissionClaimPolicies_Given_>();

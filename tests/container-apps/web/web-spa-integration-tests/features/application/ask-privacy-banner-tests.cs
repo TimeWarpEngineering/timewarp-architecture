@@ -28,7 +28,7 @@ using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.Foundation.Features;
 
 [TestTag("Unit")]
-public class AskPrivacyBanner_Should_
+internal class AskPrivacyBanner_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AskPrivacyBanner_Should_>();

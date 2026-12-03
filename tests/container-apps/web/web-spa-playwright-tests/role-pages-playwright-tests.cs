@@ -26,7 +26,7 @@ namespace RolePagesPlaywright_;
 using DesignSystemDrawerPlaywright_;
 using TimeWarp.Architecture.Features;
 
-public class RolePages_Given_Wasm
+internal class RolePages_Given_Wasm
 {
   private const string RowBoxScript =
     """

@@ -21,7 +21,7 @@ using TimeWarp.Architecture.Features.Superheros;
 using TimeWarp.Architecture.Services;
 using TimeWarp.Foundation.Configuration;
 
-public class Channel_
+internal class Channel_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Channel_>();

@@ -9,7 +9,7 @@ using System.Linq;
 // (New/From/Json/Parse), TWE006 on invalid shapes, the [assembly: TypedIdsEmbedded] marker, and EF
 // ValueConverter emission — both for same-compilation ids and for ids in referenced assemblies
 // (internal attribute applications and record-struct shape must survive the metadata round-trip).
-public class TypedIdSourceGenerator_Tests
+internal class TypedIdSourceGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TypedIdSourceGenerator_Tests>();

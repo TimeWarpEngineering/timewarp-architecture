@@ -5,7 +5,7 @@
 // ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
-public partial class AppHostAgreement_Given_
+internal partial class AppHostAgreement_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AppHostAgreement_Given_>();

@@ -28,7 +28,7 @@ using System.Net;
 using TimeWarp.Architecture.Persistence;
 
 [TestTag("Settings")]
-public class Boot_Given_
+internal class Boot_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Boot_Given_>();

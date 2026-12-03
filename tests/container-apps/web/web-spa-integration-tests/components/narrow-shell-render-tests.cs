@@ -28,7 +28,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Applications;
 
 [TestTag("Unit")]
-public sealed class NarrowShell_Should_
+internal sealed class NarrowShell_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<NarrowShell_Should_>();

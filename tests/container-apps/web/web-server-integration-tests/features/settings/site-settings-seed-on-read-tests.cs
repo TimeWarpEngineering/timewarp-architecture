@@ -22,7 +22,7 @@ using TimeWarp.Architecture.Features.Settings;
 using TimeWarp.Identity;
 using static TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure.CredentialCeremonyHelpers;
 
-public class Given_Emptied_Store_
+internal class Given_Emptied_Store_
 {
   private static readonly EmptiableSiteSettingsStore Store = new();
   private static readonly CapturingLoggerProvider Logs = new();

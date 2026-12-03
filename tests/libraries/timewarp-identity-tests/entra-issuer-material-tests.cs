@@ -1,6 +1,6 @@
 namespace EntraIssuerMaterial_;
 
-public class FromTenantId
+internal class FromTenantId
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

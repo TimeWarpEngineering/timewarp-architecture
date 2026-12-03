@@ -1,6 +1,6 @@
 namespace Principal_;
 
-public class Create
+internal class Create
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -65,7 +65,7 @@ public class Create
   }
 }
 
-public class SetDisplayName
+internal class SetDisplayName
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -97,7 +97,7 @@ public class SetDisplayName
   }
 }
 
-public class Promote
+internal class Promote
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -160,7 +160,7 @@ public class Promote
   }
 }
 
-public class RecordCredentialAttached
+internal class RecordCredentialAttached
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -196,7 +196,7 @@ public class RecordCredentialAttached
   }
 }
 
-public class QuarantineLifecycle
+internal class QuarantineLifecycle
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -238,7 +238,7 @@ public class QuarantineLifecycle
   }
 }
 
-public class MergeInto
+internal class MergeInto
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

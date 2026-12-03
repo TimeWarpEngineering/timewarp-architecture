@@ -17,7 +17,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Logging.Abstractions;
 
 [TestTag("Unit")]
-public class ChartLegendItem_Should_
+internal class ChartLegendItem_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ChartLegendItem_Should_>();

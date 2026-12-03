@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace TemplateNupkg_;
 
-public class IsArchitectureTemplateNupkgFileName_Given_
+internal class IsArchitectureTemplateNupkgFileName_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IsArchitectureTemplateNupkgFileName_Given_>();
@@ -29,7 +29,7 @@ public class IsArchitectureTemplateNupkgFileName_Given_
   }
 }
 
-public class FindArchitectureTemplateNupkg_Given_
+internal class FindArchitectureTemplateNupkg_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FindArchitectureTemplateNupkg_Given_>();

@@ -32,7 +32,7 @@ namespace FeedbackAttachmentPlaywright_;
 
 using static FeedbackAttachmentPlaywright_.FeedbackAttachmentTestFixture;
 
-public class FeedbackAttachmentAdmin_Given_Wasm
+internal class FeedbackAttachmentAdmin_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FeedbackAttachmentAdmin_Given_Wasm>();

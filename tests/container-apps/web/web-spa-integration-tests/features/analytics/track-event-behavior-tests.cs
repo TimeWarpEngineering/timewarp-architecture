@@ -21,7 +21,7 @@ using static TimeWarp.Architecture.Features.Applications.ApplicationState;
 using static TimeWarp.Architecture.Features.Counters.CounterState;
 
 [TestTag("Integration")]
-public class Handle_Should
+internal class Handle_Should
 {
   private static AnalyticsSpaTestApplication? Spa;
 

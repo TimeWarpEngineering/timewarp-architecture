@@ -27,7 +27,7 @@ using TimeWarp.Architecture.Features.AgentChats;
 using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.Foundation.Features;
 
-public partial class AskAgentSession_Should_
+internal partial class AskAgentSession_Should_
 {
   private sealed class RemountSignal
   {

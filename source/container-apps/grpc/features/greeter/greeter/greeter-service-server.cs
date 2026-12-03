@@ -11,11 +11,12 @@
 // namespace to match its base class's. HelloRequest is ambiguous with the code-first
 // TimeWarp.Architecture.Features.Hellos.HelloRequest once this file leaves GrpcServer's
 // namespace nesting (both are project-global-used in grpc-server), so it stays fully qualified.
+// Internal. No other assembly names the class. The MapGrpcService<GreeterService> line in program.cs is inactive.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Greeters;
 
-public class GreeterService : Greeter.GreeterBase
+internal sealed class GreeterService : Greeter.GreeterBase
 {
   public override Task<HelloReply> SayHello(TimeWarp.Architecture.GrpcServer.HelloRequest helloRequest, ServerCallContext serverCallContext) =>
     Task.FromResult(new HelloReply { Message = "Hello " + helloRequest.Name });

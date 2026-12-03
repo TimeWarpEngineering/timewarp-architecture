@@ -21,7 +21,7 @@ using TimeWarp.Architecture.Features.Admin.Ai;
 using TimeWarp.Architecture.Features.Admin.SiteSettings;
 
 [TestTag("Unit")]
-public class AssistantSettingsPlacement_Should_
+internal class AssistantSettingsPlacement_Should_
 {
   private const string AssistantDescription =
     "The name the in-app assistant goes by on the top-bar button, Ctrl-K, the panel and its greeting. Its avatar is generated from the name.";

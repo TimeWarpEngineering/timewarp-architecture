@@ -2,7 +2,7 @@ namespace Hello_Validator;
 
 using static TimeWarp.Architecture.Features.Hellos.Hello;
 
-public class Validate_Should
+internal class Validate_Should
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

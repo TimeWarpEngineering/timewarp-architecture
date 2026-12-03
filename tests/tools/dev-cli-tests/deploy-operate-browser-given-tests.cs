@@ -5,7 +5,7 @@
 // ReSharper disable InconsistentNaming
 namespace DeployOperate_;
 
-public class Browser_Given_
+internal class Browser_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Browser_Given_>();

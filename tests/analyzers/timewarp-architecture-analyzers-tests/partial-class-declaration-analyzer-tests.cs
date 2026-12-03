@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using TimeWarp.Architecture.Analyzers;
 using TimeWarp.Architecture.Analyzers.Tests;
 
-public class Should_Trigger_PartialClassDeclaration
+internal class Should_Trigger_PartialClassDeclaration
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Trigger_PartialClassDeclaration>();

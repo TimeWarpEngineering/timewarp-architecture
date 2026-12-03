@@ -5,7 +5,7 @@
 
 namespace WebAuthnOptionsValidator_;
 
-public class Validate_Should
+internal class Validate_Should
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

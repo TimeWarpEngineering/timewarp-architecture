@@ -22,7 +22,7 @@ using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.Foundation.Features;
 
 [TestTag("Integration")]
-public partial class CatalogAgent_Should
+internal partial class CatalogAgent_Should
 {
 #if postgres
   /// <summary>In-proc SPA: real catalog, WebMCP dispatcher, and store; signed-in with every permission; scripted feedback BFF.</summary>

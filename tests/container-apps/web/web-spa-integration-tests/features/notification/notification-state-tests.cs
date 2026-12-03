@@ -21,7 +21,7 @@ using TimeWarp.Features.Routing;
 using static TimeWarp.Architecture.Features.NotificationState;
 
 [TestTag("Integration")]
-public class Should
+internal class Should
 {
   private static SpaSessionFixture? Session;
   private static AspireSpaTestApplication? Spa;

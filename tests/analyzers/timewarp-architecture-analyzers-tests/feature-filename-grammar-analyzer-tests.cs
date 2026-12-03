@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.CSharp.Testing;
 using TimeWarp.Architecture.Analyzers;
 using TimeWarp.Architecture.Analyzers.Tests;
 
-public class Should_Enforce_Feature_Filename_Grammar
+internal class Should_Enforce_Feature_Filename_Grammar
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Enforce_Feature_Filename_Grammar>();
@@ -221,7 +221,7 @@ public class Should_Enforce_Feature_Filename_Grammar
   }
 }
 
-public class Should_Keep_Grammar_Registry_In_Sync
+internal class Should_Keep_Grammar_Registry_In_Sync
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Keep_Grammar_Registry_In_Sync>();

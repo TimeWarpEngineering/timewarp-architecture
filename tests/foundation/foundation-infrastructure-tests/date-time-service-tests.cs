@@ -1,6 +1,6 @@
 namespace DateTimeService_;
 
-public class NextUtcNow_Returns
+internal class NextUtcNow_Returns
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<NextUtcNow_Returns>();

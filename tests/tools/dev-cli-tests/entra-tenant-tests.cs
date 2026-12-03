@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace EntraTenants_;
 
-public class FormatTenantLine_Given_
+internal class FormatTenantLine_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FormatTenantLine_Given_>();
@@ -43,7 +43,7 @@ public class FormatTenantLine_Given_
   }
 }
 
-public class TryReadOrganization_Given_
+internal class TryReadOrganization_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TryReadOrganization_Given_>();
@@ -68,7 +68,7 @@ public class TryReadOrganization_Given_
   }
 }
 
-public class TryReadTenantIdsFromTenantList_Given_
+internal class TryReadTenantIdsFromTenantList_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TryReadTenantIdsFromTenantList_Given_>();
@@ -88,7 +88,7 @@ public class TryReadTenantIdsFromTenantList_Given_
   }
 }
 
-public class CollectTenantIds_Given_
+internal class CollectTenantIds_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CollectTenantIds_Given_>();
@@ -107,7 +107,7 @@ public class CollectTenantIds_Given_
   }
 }
 
-public class MergeTenant_Given_
+internal class MergeTenant_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<MergeTenant_Given_>();
@@ -128,7 +128,7 @@ public class MergeTenant_Given_
   }
 }
 
-public class SelectTenant_Given_
+internal class SelectTenant_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SelectTenant_Given_>();
@@ -223,7 +223,7 @@ public class SelectTenant_Given_
   }
 }
 
-public class DefaultAppDisplayName_Given_
+internal class DefaultAppDisplayName_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<DefaultAppDisplayName_Given_>();
@@ -242,7 +242,7 @@ public class DefaultAppDisplayName_Given_
   }
 }
 
-public class AppLookupNames_Given_
+internal class AppLookupNames_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AppLookupNames_Given_>();
@@ -266,7 +266,7 @@ public class AppLookupNames_Given_
   }
 }
 
-public class ResolveExistingApp_Given_
+internal class ResolveExistingApp_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ResolveExistingApp_Given_>();
@@ -308,7 +308,7 @@ public class ResolveExistingApp_Given_
   }
 }
 
-public class PublicOriginMissingFromRedirectUris_Given_
+internal class PublicOriginMissingFromRedirectUris_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PublicOriginMissingFromRedirectUris_Given_>();
@@ -338,7 +338,7 @@ public class PublicOriginMissingFromRedirectUris_Given_
   }
 }
 
-public class SignInAudienceSummary_Given_
+internal class SignInAudienceSummary_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SignInAudienceSummary_Given_>();

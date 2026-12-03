@@ -78,7 +78,7 @@ file sealed class MigrationDatabase
   }
 }
 
-public class Convert_Given_
+internal class Convert_Given_
 {
   private static readonly Guid First = Guid.Parse("00000000-0000-0000-0000-000000000001");
   private static readonly Guid Second = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");

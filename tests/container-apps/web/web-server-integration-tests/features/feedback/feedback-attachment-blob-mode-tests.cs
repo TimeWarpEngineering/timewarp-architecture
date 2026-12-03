@@ -19,7 +19,7 @@ using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 using TimeWarp.Architecture.Modules;
 
 [TestTag("Feedback")]
-public class Selection_Given_
+internal class Selection_Given_
 {
   private const string PostgresConnection = "Host=localhost;Database=never-opened;Username=u;Password=p";
   private const string AzureConnection = "UseDevelopmentStorage=true";

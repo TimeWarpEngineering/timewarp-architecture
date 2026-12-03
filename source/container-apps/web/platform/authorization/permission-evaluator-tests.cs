@@ -33,7 +33,7 @@ namespace TimeWarp.Architecture.Authorization
   using static TimeWarp.Architecture.Authorization.PermissionEvaluatorFactory;
 
   [TestTag("Application")]
-  public class PermissionEvaluator_Given_
+  internal class PermissionEvaluator_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<PermissionEvaluator_Given_>();
@@ -352,7 +352,7 @@ namespace TimeWarp.Architecture.Authorization
   }
 
   [TestTag("Application")]
-  public class InMemoryRolePermissionStore_Given_
+  internal class InMemoryRolePermissionStore_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<InMemoryRolePermissionStore_Given_>();

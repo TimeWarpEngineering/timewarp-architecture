@@ -24,7 +24,7 @@ using TimeWarp.Architecture;
 using TimeWarp.Architecture.Web.Spa;
 
 [TestTag("Unit")]
-public partial class AskEditModePill_Should_
+internal partial class AskEditModePill_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AskEditModePill_Should_>();

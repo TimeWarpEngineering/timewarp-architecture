@@ -6,7 +6,7 @@ namespace CreditLedger_;
 
 using TimeWarp.Identity;
 
-public class InMemoryCreditLedgerTests
+internal class InMemoryCreditLedgerTests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<InMemoryCreditLedgerTests>();

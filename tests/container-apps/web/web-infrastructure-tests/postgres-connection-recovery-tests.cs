@@ -166,7 +166,7 @@ file sealed class TerminateOnceInterceptor : DbCommandInterceptor
   }
 }
 
-public class Connection_recovery
+internal class Connection_recovery
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Connection_recovery>();

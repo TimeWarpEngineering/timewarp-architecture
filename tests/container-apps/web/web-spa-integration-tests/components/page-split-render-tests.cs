@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public class PageSplit_Should_
+internal class PageSplit_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PageSplit_Should_>();

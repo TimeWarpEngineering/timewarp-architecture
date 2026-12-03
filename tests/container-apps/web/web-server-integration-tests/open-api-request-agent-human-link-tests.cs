@@ -26,7 +26,7 @@ using TimeWarp.Architecture.Web.Server;
 using TimeWarp.Foundation;
 
 [TestTag("OpenApi")]
-public class RequestAgentHumanLink_Given_
+internal class RequestAgentHumanLink_Given_
 {
   private const string EndpointName = "RequestAgentHumanLinkEndpoint";
 

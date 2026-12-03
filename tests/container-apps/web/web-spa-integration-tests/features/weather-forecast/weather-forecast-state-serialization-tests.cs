@@ -6,7 +6,7 @@ namespace TWeatherForecast_;
 
 using static TimeWarp.Architecture.Features.WeatherForecasts.GetWeatherForecasts;
 
-public class Should
+internal class Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should>();

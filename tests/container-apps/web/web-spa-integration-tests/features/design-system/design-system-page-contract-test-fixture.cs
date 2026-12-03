@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 using TimeWarp.Architecture.Features.DesignSystem;
 
 [TestTag("Unit")]
-public partial class DesignSystemPage_Should_
+internal partial class DesignSystemPage_Should_
 {
 
   private static string Catalog(string html) =>

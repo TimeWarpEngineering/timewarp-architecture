@@ -8,6 +8,7 @@
 // IdentityReadPolicy restricts AuthenticationSchemes to ONLY "agent-token".
 // Claim type constants come from api AgentTokenDefaults (PrincipalIdClaimType matches web's
 // IdentitySessionDefaults.PrincipalIdClaimType).
+// Internal: Program registers it against IAgentCallerContext. No other assembly names the class.
 #endregion
 
 namespace TimeWarp.Architecture.Services;
@@ -17,7 +18,7 @@ using TimeWarp.Architecture.Abstractions;
 using TimeWarp.Architecture.Configuration;
 using TimeWarp.Identity;
 
-public sealed class AgentCallerContext : IAgentCallerContext
+internal sealed class AgentCallerContext : IAgentCallerContext
 {
   private readonly IHttpContextAccessor HttpContextAccessor;
 

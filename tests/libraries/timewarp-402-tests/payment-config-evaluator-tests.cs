@@ -4,7 +4,7 @@
 
 namespace PaymentConfigEvaluator_;
 
-public class Evaluate
+internal class Evaluate
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Evaluate>();

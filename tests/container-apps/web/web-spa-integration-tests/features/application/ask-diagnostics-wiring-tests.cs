@@ -28,7 +28,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Admin.Roles;
 using TimeWarp.Architecture.Web.Spa;
 
-public partial class AskDiagnostics_Should_
+internal partial class AskDiagnostics_Should_
 {
   public static async Task Invoke_Writes_Tool_Lines_Without_Typed_Values()
   {

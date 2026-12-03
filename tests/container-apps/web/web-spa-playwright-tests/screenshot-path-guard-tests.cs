@@ -15,7 +15,7 @@ namespace ScreenshotPathGuard_;
 using System.Text.RegularExpressions;
 
 [TestTag("Unit")]
-public partial class TestSources_Should_
+internal partial class TestSources_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TestSources_Should_>();

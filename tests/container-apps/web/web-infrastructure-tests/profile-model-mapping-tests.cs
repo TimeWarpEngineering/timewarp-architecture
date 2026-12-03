@@ -14,7 +14,7 @@ using TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
 /// AggregateVersionConvention, not ProfileEntityTypeConfiguration — task 121). AgentHumanLink
 /// is the optional agent↔human product aggregate (schema agent_links).
 /// </summary>
-public class Map
+internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Map>();

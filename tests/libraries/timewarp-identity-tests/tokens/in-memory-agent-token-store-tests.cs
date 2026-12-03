@@ -3,7 +3,7 @@ namespace InMemoryAgentTokenStore_;
 
 using InMemoryWebAuthnChallengeStore_;
 
-public class Issue_And_Validate
+internal class Issue_And_Validate
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -76,7 +76,7 @@ public class Issue_And_Validate
   }
 }
 
-public class Expiry
+internal class Expiry
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -119,7 +119,7 @@ public class Expiry
   }
 }
 
-public class CapEviction
+internal class CapEviction
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

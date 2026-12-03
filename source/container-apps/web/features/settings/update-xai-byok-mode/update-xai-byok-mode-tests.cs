@@ -41,7 +41,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using UpdateHandler = TimeWarp.Architecture.Features.Settings.Application.UpdateXaiByokMode.Handler;
 
   [TestTag("Contracts")]
-  public class UpdateXaiByokModeCommand_Given_
+  internal class UpdateXaiByokModeCommand_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UpdateXaiByokModeCommand_Given_>();
@@ -121,7 +121,7 @@ namespace TimeWarp.Architecture.Features.Settings
   }
 
   [TestTag("Application")]
-  public class UpdateXaiByokModeHandler_Given_
+  internal class UpdateXaiByokModeHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UpdateXaiByokModeHandler_Given_>();

@@ -23,7 +23,7 @@ using TimeWarp.Architecture.Web.Spa;
 using TimeWarp.Foundation.Features;
 
 [TestTag("Integration")]
-public class FeedbackAdminActions_Should_
+internal class FeedbackAdminActions_Should_
 {
   private static readonly Guid ItemId = Guid.Parse("11111111-1111-1111-1111-111111111111");
 

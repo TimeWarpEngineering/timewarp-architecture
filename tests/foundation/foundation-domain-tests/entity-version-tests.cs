@@ -1,6 +1,6 @@
 namespace EntityVersion_;
 
-public class Next
+internal class Next
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Next>();

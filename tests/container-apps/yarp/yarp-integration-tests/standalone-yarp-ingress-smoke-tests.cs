@@ -26,7 +26,7 @@ namespace StandaloneYarpIngress_;
 /// Ingress request smoke through the standalone YARP gateway (in-proc).
 /// </summary>
 [TestTag("Integration")]
-public class Smoke_Given_
+internal class Smoke_Given_
 {
   private static HostGraph? Graph;
 

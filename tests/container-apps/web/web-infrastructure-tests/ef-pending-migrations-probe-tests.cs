@@ -98,7 +98,7 @@ file sealed class CapturingLoggerProvider : ILoggerProvider
   }
 }
 
-public class Probe_Given_
+internal class Probe_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Probe_Given_>();
@@ -159,7 +159,7 @@ public class Probe_Given_
   }
 }
 
-public class Store_Read_Control
+internal class Store_Read_Control
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Store_Read_Control>();

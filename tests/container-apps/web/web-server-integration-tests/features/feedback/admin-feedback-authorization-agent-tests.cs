@@ -30,7 +30,7 @@ using TimeWarp.Architecture.Features.Feedback;
 using TimeWarp.Identity;
 using static AdminFeedbackAuthorization_.AdminFeedbackAuthorizationFixture;
 
-public class Agent_Returns_
+internal class Agent_Returns_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

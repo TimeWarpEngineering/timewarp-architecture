@@ -30,7 +30,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  public class SetPrincipalRolesCommand_Given_
+  internal class SetPrincipalRolesCommand_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SetPrincipalRolesCommand_Given_>();
@@ -79,7 +79,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
   }
 
   [TestTag("Contracts")]
-  public class SetPrincipalRolesResponse_Given_
+  internal class SetPrincipalRolesResponse_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SetPrincipalRolesResponse_Given_>();

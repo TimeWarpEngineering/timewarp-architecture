@@ -10,7 +10,7 @@
 
 namespace PostgresRetryPolicy_;
 
-public class Resolve_Given_
+internal class Resolve_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Resolve_Given_>();

@@ -29,7 +29,7 @@ namespace DesignSystemPageContract_;
 using TimeWarp.Architecture.Features.DesignSystem;
 
 [TestTag("Unit")]
-public partial class DesignSystemPage_Should_
+internal partial class DesignSystemPage_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<DesignSystemPage_Should_>();

@@ -29,7 +29,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  public class SetPrincipalAgentScopesCommand_Given_
+  internal class SetPrincipalAgentScopesCommand_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SetPrincipalAgentScopesCommand_Given_>();

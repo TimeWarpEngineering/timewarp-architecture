@@ -8,7 +8,7 @@ namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using System.Linq;
 
-public class FastEndpointSourceGenerator_Summary_Tests
+internal class FastEndpointSourceGenerator_Summary_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_Summary_Tests>();

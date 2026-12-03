@@ -9,7 +9,7 @@ namespace ReleasePackages_;
 using System.Text.Json;
 using TimeWarp.Amuru;
 
-public class CandidateProjectPaths_Given_
+internal class CandidateProjectPaths_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CandidateProjectPaths_Given_>();
@@ -82,7 +82,7 @@ public class CandidateProjectPaths_Given_
   }
 }
 
-public class MasterPackages_Given_
+internal class MasterPackages_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<MasterPackages_Given_>();
@@ -142,7 +142,7 @@ public class MasterPackages_Given_
   }
 }
 
-public class Workflow_Given_
+internal class Workflow_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Workflow_Given_>();

@@ -10,7 +10,7 @@ using TimeWarp.Architecture;
 using TimeWarp.Architecture.Features;
 
 [TestTag("Unit")]
-public partial class CommandPalette_Should_
+internal partial class CommandPalette_Should_
 {
 
   public static async Task Enter_On_Sign_In_Navigates_To_Login_With_The_Current_Path_As_Return_Url()

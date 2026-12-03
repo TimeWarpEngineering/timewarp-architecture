@@ -13,7 +13,7 @@
 
 namespace CredentialUsageRecorder_;
 
-public class Record_Should_
+internal class Record_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Record_Should_>();

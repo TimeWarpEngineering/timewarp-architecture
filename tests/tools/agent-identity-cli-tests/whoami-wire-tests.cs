@@ -1,7 +1,7 @@
 // ReSharper disable InconsistentNaming
 namespace CliJson_;
 
-public class WhoAmI_Wire_Shape
+internal class WhoAmI_Wire_Shape
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

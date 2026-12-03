@@ -32,7 +32,7 @@ using TimeWarp.Foundation;
 using TimeWarp.Foundation.Types;
 
 [TestTag("OpenApi")]
-public class Document_Given_
+internal class Document_Given_
 {
   private const string ProblemJson = "application/problem+json";
   private const string ProblemComponent = "TimeWarpFoundationTypesSharedProblemDetails";
@@ -195,17 +195,17 @@ public class Document_Given_
   }
 }
 
-public sealed class ProblemProbeRequest
+internal sealed class ProblemProbeRequest
 {
   public string Name { get; set; } = null!;
 }
 
-public sealed class ProblemProbeResponse
+internal sealed class ProblemProbeResponse
 {
   public string Message { get; set; } = string.Empty;
 }
 
-public sealed class ProblemProbeRequestValidator : AbstractValidator<ProblemProbeRequest>
+internal sealed class ProblemProbeRequestValidator : AbstractValidator<ProblemProbeRequest>
 {
   public ProblemProbeRequestValidator()
   {
@@ -213,7 +213,7 @@ public sealed class ProblemProbeRequestValidator : AbstractValidator<ProblemProb
   }
 }
 
-public sealed class ProblemProbeValidatedEndpoint : Endpoint<ProblemProbeRequest, OneOf<ProblemProbeResponse, SharedProblemDetails>>
+internal sealed class ProblemProbeValidatedEndpoint : Endpoint<ProblemProbeRequest, OneOf<ProblemProbeResponse, SharedProblemDetails>>
 {
   internal const string Route = "/probe/problem-validated";
 
@@ -231,7 +231,7 @@ public sealed class ProblemProbeValidatedEndpoint : Endpoint<ProblemProbeRequest
   }
 }
 
-public sealed class ProblemProbeExplicitStatusEndpoint : EndpointWithoutRequest<OneOf<ProblemProbeResponse, SharedProblemDetails>>
+internal sealed class ProblemProbeExplicitStatusEndpoint : EndpointWithoutRequest<OneOf<ProblemProbeResponse, SharedProblemDetails>>
 {
   internal const string Route = "/probe/problem-explicit-status";
 

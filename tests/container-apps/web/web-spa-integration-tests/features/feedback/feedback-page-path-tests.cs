@@ -15,7 +15,7 @@ namespace FeedbackPagePath_;
 using TimeWarp.Architecture.Features.Feedback;
 
 [TestTag("Unit")]
-public class FeedbackPagePath_Should_
+internal class FeedbackPagePath_Should_
 {
   private const string Base = "https://app.example/";
   private static readonly Uri BaseUri = new(Base);

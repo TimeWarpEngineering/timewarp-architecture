@@ -95,7 +95,7 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
   }
 
   [TestTag("Integration")]
-  public class HostGraphFactory_CreateWebWithApi_Given_
+  internal class HostGraphFactory_CreateWebWithApi_Given_
   {
     private static HostGraph? Graph;
     private static bool OverrideInvoked;

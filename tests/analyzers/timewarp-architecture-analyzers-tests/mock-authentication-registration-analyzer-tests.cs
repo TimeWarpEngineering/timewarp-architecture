@@ -7,7 +7,7 @@ namespace TimeWarp.Architecture.Analyzers.Tests;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Testing;
 
-public class Should_Restrict_Mock_Auth_Registration
+internal class Should_Restrict_Mock_Auth_Registration
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Restrict_Mock_Auth_Registration>();

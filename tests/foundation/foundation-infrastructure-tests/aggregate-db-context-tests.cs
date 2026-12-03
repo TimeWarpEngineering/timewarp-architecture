@@ -13,7 +13,7 @@ using TimeWarp.Foundation.Application.Exceptions;
 using TimeWarp.Foundation.Entities;
 using TimeWarp.Foundation.Persistence;
 
-public class SaveChanges_Hook
+internal class SaveChanges_Hook
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SaveChanges_Hook>();
@@ -274,7 +274,7 @@ internal sealed class VersionlessDbContext : AggregateDbContext
 /// Version.IsConcurrencyToken + PropertyAccessMode.Property for free, with no host mapping call
 /// and regardless of how the entity type reached the model.
 /// </summary>
-public class ConcurrencyConvention
+internal class ConcurrencyConvention
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ConcurrencyConvention>();

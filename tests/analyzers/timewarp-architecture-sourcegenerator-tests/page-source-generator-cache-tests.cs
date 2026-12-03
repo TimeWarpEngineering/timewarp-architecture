@@ -12,7 +12,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.PageSourceGeneratorTestFixture;
 
-public class PageSourceGenerator_Cache_Tests
+internal class PageSourceGenerator_Cache_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PageSourceGenerator_Cache_Tests>();

@@ -47,7 +47,7 @@ using TipContract = TimeWarp.Architecture.Features.Tip.SubmitTip;
 /// <summary>Program 104 exit criterion — three sunny paths, mock payment chain.</summary>
 [TestTag("Program104Sunny")]
 [TestTag("Integration")]
-public class SunnyPaths_
+internal class SunnyPaths_
 {
   private const string RpId = "localhost";
   private const string DeadPayTo = "0x000000000000000000000000000000000000dEaD";

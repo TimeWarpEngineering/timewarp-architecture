@@ -12,7 +12,7 @@ using TimeWarp.Architecture.Features.Feedback.Infrastructure;
 /// FeedbackItem is on PostgresDbContext: schema feedback, table feedback_items, TypedId key,
 /// string kind, and the aggregate Version concurrency token.
 /// </summary>
-public class Map
+internal class Map
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Map>();

@@ -23,7 +23,7 @@ using TimeWarp.Foundation.Types;
 using TimeWarp.Identity;
 using static EntraTicketProcessor_.EntraTicketProcessorFixture;
 
-public class Bootstrap_Given_
+internal class Bootstrap_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Bootstrap_Given_>();

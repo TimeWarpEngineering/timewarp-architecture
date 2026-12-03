@@ -28,7 +28,7 @@ using TimeWarp.Features.JavaScriptInterop;
 using static TimeWarp.Architecture.Features.Counters.CounterState;
 
 [TestTag("Integration")]
-public partial class JsDispatch_Should
+internal partial class JsDispatch_Should
 {
   private static AnalyticsSpaTestApplication? Spa;
 

@@ -40,7 +40,7 @@ using TimeWarp.Foundation.Features;
 using TimeWarp.Identity;
 
 [TestTag("Unit")]
-public class AiPage_Should_
+internal class AiPage_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AiPage_Should_>();

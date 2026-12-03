@@ -15,7 +15,7 @@ namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
 using Microsoft.AspNetCore.Components;
 
-public sealed class LockingTestNavigationManager : NavigationManager
+internal sealed class LockingTestNavigationManager : NavigationManager
 {
   public LockingTestNavigationManager()
   {

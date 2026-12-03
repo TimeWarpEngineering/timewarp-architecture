@@ -15,13 +15,14 @@
 // web-server assemblies are not referenced by api-server (separate deployables). Behavior and
 // string constants track web's AgentTokenAuthenticationHandler / AgentTokenDefaults — change both
 // when changing claim types, scheme name, or policy names.
+// Internal: only api-server reads these constants. web-server keeps its own copy.
 #endregion
 
 namespace TimeWarp.Architecture.Configuration;
 
 using TimeWarp.Identity;
 
-public static class AgentTokenDefaults
+internal static class AgentTokenDefaults
 {
   public const string Scheme = "agent-token";
   public const string ScopeClaimType = "timewarp:scope";

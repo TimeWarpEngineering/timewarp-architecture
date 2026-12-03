@@ -7,7 +7,7 @@ namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using static TimeWarp.Architecture.SourceGenerator.Tests.ContractsGeneratorTestFixture;
 
-public class ContractsGenerator_Route_Tests
+internal class ContractsGenerator_Route_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ContractsGenerator_Route_Tests>();

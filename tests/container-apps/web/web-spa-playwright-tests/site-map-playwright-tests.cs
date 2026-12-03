@@ -32,7 +32,7 @@ using TimeWarp.Architecture.Configuration;
 using TimeWarp.Architecture.Features.Applications;
 using static NarrowShellPlaywright_.NarrowShellLayoutMetrics;
 
-public partial class SiteMap_Given_Principals
+internal partial class SiteMap_Given_Principals
 {
   [GeneratedRegex("/SiteMap$", RegexOptions.IgnoreCase)]
   private static partial Regex SiteMapRoute();

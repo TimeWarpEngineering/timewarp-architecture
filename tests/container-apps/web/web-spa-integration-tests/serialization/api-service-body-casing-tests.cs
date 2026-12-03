@@ -17,7 +17,7 @@ using System.Net.Http;
 using System.Text;
 using TimeWarp.Architecture.Features.TodoItems;
 
-public class RequestBody_Should
+internal class RequestBody_Should
 {
   private sealed class CapturingHandler : HttpMessageHandler
   {

@@ -20,7 +20,7 @@ using TimeWarp.Foundation.Types;
 using TimeWarp.Identity;
 using static EntraTicketProcessor_.EntraTicketProcessorFixture;
 
-public class Link_Given_
+internal class Link_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Link_Given_>();

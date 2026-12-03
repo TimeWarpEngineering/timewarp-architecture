@@ -20,7 +20,7 @@ namespace FeedbackAttachmentPlaywright_;
 
 using static FeedbackAttachmentPlaywright_.FeedbackAttachmentTestFixture;
 
-public class FeedbackAttachmentPicker_Given_Wasm
+internal class FeedbackAttachmentPicker_Given_Wasm
 {
   private const string StoreDarkScript =
     "localStorage.setItem('fluentui-blazor:theme-settings', JSON.stringify({ mode: 'dark' }));";

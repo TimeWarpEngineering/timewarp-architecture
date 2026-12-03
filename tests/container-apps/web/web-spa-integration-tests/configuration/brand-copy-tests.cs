@@ -15,7 +15,7 @@ namespace BrandOptions_;
 using System.Globalization;
 
 [TestTag("Unit")]
-public class BrandCopy_Should_
+internal class BrandCopy_Should_
 {
   private const string TemplateCompany = "TimeWarp Enterprises";
 

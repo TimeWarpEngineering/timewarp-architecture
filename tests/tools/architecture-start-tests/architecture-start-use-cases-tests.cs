@@ -4,7 +4,7 @@
 
 namespace ArchitectureStartUseCases_;
 
-public class Definition_Given_
+internal class Definition_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Definition_Given_>();
@@ -89,7 +89,7 @@ public class Definition_Given_
   }
 }
 
-public class SkillMap_Given_
+internal class SkillMap_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SkillMap_Given_>();
@@ -130,7 +130,7 @@ public class SkillMap_Given_
   }
 }
 
-public class PeleDiagram_Given_
+internal class PeleDiagram_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PeleDiagram_Given_>();
@@ -150,7 +150,7 @@ public class PeleDiagram_Given_
   }
 }
 
-public class SdkProbe_Given_
+internal class SdkProbe_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SdkProbe_Given_>();

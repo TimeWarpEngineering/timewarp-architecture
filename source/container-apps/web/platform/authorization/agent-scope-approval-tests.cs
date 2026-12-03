@@ -30,7 +30,7 @@ namespace TimeWarp.Architecture.Authorization
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Application")]
-  public class AgentScopeApproval_Given_
+  internal class AgentScopeApproval_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<AgentScopeApproval_Given_>();

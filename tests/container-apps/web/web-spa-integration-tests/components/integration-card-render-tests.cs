@@ -27,7 +27,7 @@ using TimeWarp.Architecture.Components;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 [TestTag("Unit")]
-public class IntegrationCard_Should_
+internal class IntegrationCard_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IntegrationCard_Should_>();

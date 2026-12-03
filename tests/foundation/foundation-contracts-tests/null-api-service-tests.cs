@@ -9,7 +9,7 @@ using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 
-public class NullApiService_GetResponse
+internal class NullApiService_GetResponse
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<NullApiService_GetResponse>();

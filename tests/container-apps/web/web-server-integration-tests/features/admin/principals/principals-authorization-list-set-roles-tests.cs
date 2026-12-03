@@ -23,7 +23,7 @@ using TimeWarp.Identity;
 using static PrincipalsAuthorization_.PrincipalsAuthorizationFixture;
 using IRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.IRoleStore;
 
-public class List_And_Set_Roles_Returns_
+internal class List_And_Set_Roles_Returns_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

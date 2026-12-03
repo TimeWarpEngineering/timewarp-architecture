@@ -10,7 +10,7 @@ using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Architecture.Web.Contracts.Tests;
 using TimeWarp.Identity;
 
-public class CompleteAgentTokenIssuance_Command_Should
+internal class CompleteAgentTokenIssuance_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CompleteAgentTokenIssuance_Command_Should>();

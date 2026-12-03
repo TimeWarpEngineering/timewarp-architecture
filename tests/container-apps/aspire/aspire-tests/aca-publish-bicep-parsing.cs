@@ -5,7 +5,7 @@
 
 namespace Aspire.Tests;
 
-public partial class AcaPublish_Given_
+internal partial class AcaPublish_Given_
 {
   private static async Task PublishInProcAsync(string outputDirectory)
   {

@@ -8,7 +8,7 @@ namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 using static TimeWarp.Architecture.SourceGenerator.Tests.IngressRoutePrefixGeneratorTestFixture;
 
-public class IngressRoutePrefixGenerator_Exclusion_Tests
+internal class IngressRoutePrefixGenerator_Exclusion_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IngressRoutePrefixGenerator_Exclusion_Tests>();

@@ -24,7 +24,7 @@ using TimeWarp.Architecture.Features.Profiles;
 using TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
 [TestTag("Unit")]
-public class Persist_Should_
+internal class Persist_Should_
 {
   private const string Form = "draft-form";
 

@@ -22,7 +22,7 @@ using Npgsql;
 using TimeWarp.Architecture.Persistence;
 
 [TestTag("DataProtection")]
-public class KeyRing_Given_
+internal class KeyRing_Given_
 {
   private const string Purpose = "TimeWarp.Architecture.DataProtection.Restart";
   private const string Payload = "auth-cookie-stand-in";

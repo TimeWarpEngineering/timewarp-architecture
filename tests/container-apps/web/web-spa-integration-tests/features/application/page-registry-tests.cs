@@ -20,7 +20,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Applications;
 
 [TestTag("Unit")]
-public class All_Should_
+internal class All_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<All_Should_>();

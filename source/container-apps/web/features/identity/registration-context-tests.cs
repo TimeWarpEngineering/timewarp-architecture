@@ -31,7 +31,7 @@ namespace TimeWarp.Architecture.Features.Identity
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Application")]
-  public class RegistrationContextAttachment_Given_
+  internal class RegistrationContextAttachment_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<RegistrationContextAttachment_Given_>();
@@ -62,7 +62,7 @@ namespace TimeWarp.Architecture.Features.Identity
   }
 
   [TestTag("Application")]
-  public class RegistrationContextUserAgent_Given_
+  internal class RegistrationContextUserAgent_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<RegistrationContextUserAgent_Given_>();

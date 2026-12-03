@@ -50,7 +50,7 @@ using TimeWarp.Architecture.Components;
 using TimeWarp.Architecture.Features;
 
 [TestTag("Unit")]
-public partial class Destinations_Should_
+internal partial class Destinations_Should_
 {
   private static readonly string[] PlainUser =
   [

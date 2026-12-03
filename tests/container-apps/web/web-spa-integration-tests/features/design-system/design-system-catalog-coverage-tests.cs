@@ -17,7 +17,7 @@ namespace DesignSystemCatalogCoverage_;
 using System.Text.RegularExpressions;
 
 [TestTag("Unit")]
-public class DesignSystemCatalog_Should_
+internal class DesignSystemCatalog_Should_
 {
   private static readonly string[] RawControls = ["FluentCheckbox", "FluentTreeView", "FluentRadioGroup"];
 

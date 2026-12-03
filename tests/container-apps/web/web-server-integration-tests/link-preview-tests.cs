@@ -10,7 +10,7 @@ namespace LinkPreview_;
 using Microsoft.AspNetCore.Http;
 using TimeWarp.Architecture.Configuration;
 
-public class Resolve_Should
+internal class Resolve_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Resolve_Should>();

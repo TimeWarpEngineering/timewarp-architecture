@@ -21,7 +21,7 @@ using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infra
 using TimeWarp.Identity;
 using IRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.IRoleStore;
 
-public class Refuses_
+internal class Refuses_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

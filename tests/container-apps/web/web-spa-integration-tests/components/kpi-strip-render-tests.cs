@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using TimeWarp.Architecture.Components;
 
 [TestTag("Unit")]
-public class KpiStrip_Should_
+internal class KpiStrip_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<KpiStrip_Should_>();

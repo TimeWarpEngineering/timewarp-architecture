@@ -19,7 +19,7 @@ namespace BreadcrumbPlaywright_;
 using TimeWarp.Architecture.Features;
 using TimeWarp.Identity;
 
-public class Breadcrumb_Given_Wasm
+internal class Breadcrumb_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Breadcrumb_Given_Wasm>();

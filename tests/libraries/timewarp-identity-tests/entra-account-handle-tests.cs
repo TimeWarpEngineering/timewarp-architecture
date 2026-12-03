@@ -1,6 +1,6 @@
 namespace EntraAccountHandle_;
 
-public class Encode
+internal class Encode
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -19,7 +19,7 @@ public class Encode
   }
 }
 
-public class TryDecode
+internal class TryDecode
 {
 
   [System.Runtime.CompilerServices.ModuleInitializer]

@@ -34,7 +34,7 @@ using TimeWarp.Foundation.Features;
 using TimeWarp.Identity;
 
 [TestTag("Integration")]
-public class SignInActions_Should_
+internal class SignInActions_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SignInActions_Should_>();

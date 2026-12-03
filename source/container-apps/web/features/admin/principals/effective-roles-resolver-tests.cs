@@ -29,7 +29,7 @@ namespace TimeWarp.Architecture.Features
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Application")]
-  public class EffectiveRolesResolver_Given_
+  internal class EffectiveRolesResolver_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<EffectiveRolesResolver_Given_>();
@@ -332,7 +332,7 @@ namespace TimeWarp.Architecture.Features
   }
 
   [TestTag("Application")]
-  public class InMemoryPrincipalRoleStore_FirstAdministrator_Given_
+  internal class InMemoryPrincipalRoleStore_FirstAdministrator_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<InMemoryPrincipalRoleStore_FirstAdministrator_Given_>();

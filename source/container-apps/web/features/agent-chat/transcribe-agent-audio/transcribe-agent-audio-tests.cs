@@ -39,7 +39,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   using static TimeWarp.Architecture.Features.AgentChats.TranscribeAgentAudio;
 
   [TestTag("Unit")]
-  public class DictationRelayGiven
+  internal class DictationRelayGiven
   {
     private const int Rate = 16000;
 
@@ -331,7 +331,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   }
 
   [TestTag("Unit")]
-  public class XaiSpeechGiven
+  internal class XaiSpeechGiven
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<XaiSpeechGiven>();
@@ -396,7 +396,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   }
 
   [TestTag("Unit")]
-  public class DictationTranscriptGiven
+  internal class DictationTranscriptGiven
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<DictationTranscriptGiven>();
@@ -435,7 +435,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
   }
 
   [TestTag("Unit")]
-  public class DictationMessagesGiven
+  internal class DictationMessagesGiven
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<DictationMessagesGiven>();

@@ -32,7 +32,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
 using TimeWarp.Architecture.Configuration;
 
-public partial class FirstPaint_Given_PrerenderedShell
+internal partial class FirstPaint_Given_PrerenderedShell
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
   private const string BrandPurple = "rgb(85, 64, 156)";
@@ -374,9 +374,9 @@ public partial class FirstPaint_Given_PrerenderedShell
     PlaywrightScreenshot.PathFor<FirstPaint_Given_PrerenderedShell>(fileName);
 }
 
-public sealed record Box(int X, int Y, int Width, int Height);
+internal sealed record Box(int X, int Y, int Width, int Height);
 
-public sealed record RailLayout(
+internal sealed record RailLayout(
   int NavWidth,
   int NavRight,
   int MenuRight,
@@ -386,7 +386,7 @@ public sealed record RailLayout(
   string? GitHubTitle,
   string GitHubText);
 
-public sealed record ShellMetrics(
+internal sealed record ShellMetrics(
   Box AppBar,
   Box Logo,
   Box Search,

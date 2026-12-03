@@ -12,7 +12,7 @@
 namespace DarkDangerTint_;
 
 [TestTag("Unit")]
-public class DarkDangerTint_Should_
+internal class DarkDangerTint_Should_
 {
   private const string DangerTint =
     "--twe-danger-tint: color-mix(in srgb, var(--twe-danger) 12%, var(--twe-paper));";

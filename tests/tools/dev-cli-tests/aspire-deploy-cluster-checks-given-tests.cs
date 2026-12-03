@@ -5,7 +5,7 @@
 // ReSharper disable InconsistentNaming
 namespace AspireDeploy_;
 
-public class ClusterChecks_Given_
+internal class ClusterChecks_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ClusterChecks_Given_>();

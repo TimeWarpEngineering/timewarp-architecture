@@ -30,7 +30,7 @@ using TimeWarp.Foundation.Features;
 using TimeWarp.Foundation.Types;
 
 [TestTag("Unit")]
-public class AssistantIdentity_Should_
+internal class AssistantIdentity_Should_
 {
   private const string ZawadiAvatar = "data:image/svg+xml;base64,PHN2Zy8+";
 

@@ -21,7 +21,7 @@ using Microsoft.Extensions.Configuration;
 using TimeWarp.Architecture.Configuration;
 
 [TestTag("Unit")]
-public class BrandOptions_Should_
+internal class BrandOptions_Should_
 {
   private const string TokensCssPath = "source/container-apps/web/projects/web-spa/wwwroot/css/tokens.css";
 

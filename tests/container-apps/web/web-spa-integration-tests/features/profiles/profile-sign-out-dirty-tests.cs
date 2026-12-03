@@ -15,7 +15,7 @@ using Microsoft.JSInterop;
 using TimeWarp.Architecture.Features.Profiles;
 
 [TestTag("Unit")]
-public class SignOut_Given_
+internal class SignOut_Given_
 {
   private const string Form = "test-form";
 

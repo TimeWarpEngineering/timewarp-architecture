@@ -24,7 +24,7 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Feedback;
 
 [TestTag("Unit")]
-public partial class AskTag_Should_
+internal partial class AskTag_Should_
 {
   private const string FeedbackId = "11111111-1111-1111-1111-111111111111";
 

@@ -27,7 +27,7 @@ using global::Aspire.Hosting.Testing;
 /// <summary>
 /// Creates the closed-box run-mode AppHost testing builder with the standard test arguments.
 /// </summary>
-public static class ClosedBoxAppHost
+internal static class ClosedBoxAppHost
 {
   /// <summary>
   /// Standard closed-box AppHost arguments followed by <paramref name="extraArgs"/>.

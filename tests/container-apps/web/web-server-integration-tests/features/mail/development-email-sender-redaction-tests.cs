@@ -22,7 +22,7 @@ using OpenTelemetry;
 using OpenTelemetry.Logs;
 using TimeWarp.Architecture.Mail;
 
-public class SendAsync_Should
+internal class SendAsync_Should
 {
   private const string Recipient = "client.person@example.com";
   private const string Subject = "Quarterly statement ready";

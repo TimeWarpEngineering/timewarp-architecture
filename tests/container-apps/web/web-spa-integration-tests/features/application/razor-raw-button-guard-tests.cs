@@ -11,7 +11,7 @@
 namespace RazorRawButtonGuard_;
 
 [TestTag("Unit")]
-public class FeaturesRazor_Should_
+internal class FeaturesRazor_Should_
 {
   // Allow-list is reserved for a features-local wrapper that must emit a native button.
   // Shared elements live under web-spa/components/ and are outside this scan.

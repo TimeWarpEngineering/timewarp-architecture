@@ -9,7 +9,7 @@ namespace IdentityContracts_;
 using TimeWarp.Architecture.Web.Contracts.Tests;
 using TimeWarp.Identity;
 
-public class CredentialType_Should
+internal class CredentialType_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CredentialType_Should>();

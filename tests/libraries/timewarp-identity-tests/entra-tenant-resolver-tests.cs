@@ -20,7 +20,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-public class Issuer_Given_
+internal class Issuer_Given_
 {
   private static readonly Guid Tenant = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
@@ -92,7 +92,7 @@ public class Issuer_Given_
   }
 }
 
-public class Lookup_Given_
+internal class Lookup_Given_
 {
   private static readonly Guid Tenant = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
 

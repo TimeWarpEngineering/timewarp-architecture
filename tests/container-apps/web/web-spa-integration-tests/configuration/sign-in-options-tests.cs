@@ -19,7 +19,7 @@ using SignInOptions = TimeWarp.Architecture.Features.Identity.Application.SignIn
 using SignInOptionsValidator = TimeWarp.Architecture.Features.Identity.Application.SignInOptionsValidator;
 
 [TestTag("Unit")]
-public class SignInOptions_Should_
+internal class SignInOptions_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SignInOptions_Should_>();

@@ -39,7 +39,7 @@ namespace TimeWarp.Architecture.Features.Settings
   using UpdateHandler = TimeWarp.Architecture.Features.Settings.Application.UpdateAssistantName.Handler;
 
   [TestTag("Contracts")]
-  public class UpdateAssistantNameCommand_Given_
+  internal class UpdateAssistantNameCommand_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UpdateAssistantNameCommand_Given_>();
@@ -126,7 +126,7 @@ namespace TimeWarp.Architecture.Features.Settings
   }
 
   [TestTag("Application")]
-  public class UpdateAssistantNameHandler_Given_
+  internal class UpdateAssistantNameHandler_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<UpdateAssistantNameHandler_Given_>();

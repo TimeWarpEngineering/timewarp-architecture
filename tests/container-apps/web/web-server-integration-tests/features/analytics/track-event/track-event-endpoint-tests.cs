@@ -2,7 +2,7 @@ namespace TrackEventEndpoint_;
 
 using static TimeWarp.Architecture.Features.Analytics.TrackEvent;
 
-public class Returns_
+internal class Returns_
 {
 
   private static HostGraph? Graph;

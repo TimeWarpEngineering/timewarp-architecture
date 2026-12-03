@@ -8,7 +8,7 @@ namespace WorkflowPathClasses_;
 
 using System.Text.Json;
 
-public class IsSkillPath_Given_
+internal class IsSkillPath_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IsSkillPath_Given_>();
@@ -65,7 +65,7 @@ public class IsSkillPath_Given_
   }
 }
 
-public class IsTemplatePath_Given_
+internal class IsTemplatePath_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IsTemplatePath_Given_>();
@@ -119,7 +119,7 @@ public class IsTemplatePath_Given_
   }
 }
 
-public class TryReadPushShas_Given_
+internal class TryReadPushShas_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TryReadPushShas_Given_>();
@@ -154,7 +154,7 @@ public class TryReadPushShas_Given_
   }
 }
 
-public class Classify_Given_
+internal class Classify_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Classify_Given_>();
@@ -239,7 +239,7 @@ public class Classify_Given_
   }
 }
 
-public class ClassifyCiLegs_Given_
+internal class ClassifyCiLegs_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ClassifyCiLegs_Given_>();
@@ -366,7 +366,7 @@ public class ClassifyCiLegs_Given_
   }
 }
 
-public class Workflow_Given_
+internal class Workflow_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Workflow_Given_>();

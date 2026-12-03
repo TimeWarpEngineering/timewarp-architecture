@@ -12,7 +12,7 @@ namespace HttpFacilitatorClient_;
 using System.Net;
 using System.Net.Http.Json;
 
-public class VerifySettleSupported
+internal class VerifySettleSupported
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<VerifySettleSupported>();

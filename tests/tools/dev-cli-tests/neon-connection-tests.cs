@@ -4,7 +4,7 @@
 
 namespace NeonConnection_;
 
-public class Problems_Given_
+internal class Problems_Given_
 {
   private const string Parameter = "neon-pooled-connection-string";
   private const string Secret = "s3cret-value";
@@ -101,7 +101,7 @@ public class Problems_Given_
     "Host=ep-example.neon.tech;Database=app;Username=app;Password=" + Secret + ";SSL Mode=VerifyFull;Connection Timeout=30";
 }
 
-public class RegionDistance_Given_
+internal class RegionDistance_Given_
 {
   private const string Secret = "s3cret-value";
   private const string Endpoint = "ep-secret-pooler";

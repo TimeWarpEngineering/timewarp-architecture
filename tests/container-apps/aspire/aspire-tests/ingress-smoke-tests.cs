@@ -38,7 +38,7 @@ namespace Aspire.Tests;
 /// Ingress request smoke through the running AppHost (closed-box).
 /// </summary>
 [TestTag("Integration")]
-public partial class IngressSmoke_Given_
+internal partial class IngressSmoke_Given_
 {
   private static DistributedApplication? App;
   private static readonly ConcurrentQueue<string> WebServerLogLines = new();
@@ -444,7 +444,7 @@ public partial class IngressSmoke_Given_
 /// Compile-time proof that generated ingress prefixes include identity and Hello carve-outs.
 /// </summary>
 [TestTag("Unit")]
-public class GeneratedIngressRoutes_Given_
+internal class GeneratedIngressRoutes_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GeneratedIngressRoutes_Given_>();

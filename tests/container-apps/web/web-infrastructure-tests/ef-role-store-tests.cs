@@ -68,7 +68,7 @@ file static class RoleDatabase
       .Options);
 }
 
-public class Role_store
+internal class Role_store
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Role_store>();
@@ -191,7 +191,7 @@ public class Role_store
   }
 }
 
-public class Role_grant_read_ports
+internal class Role_grant_read_ports
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Role_grant_read_ports>();
@@ -222,7 +222,7 @@ public class Role_grant_read_ports
   }
 }
 
-public class Add_roles_migration
+internal class Add_roles_migration
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Add_roles_migration>();

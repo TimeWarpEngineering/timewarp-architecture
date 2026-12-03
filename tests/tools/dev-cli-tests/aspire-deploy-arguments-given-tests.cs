@@ -5,7 +5,7 @@
 // ReSharper disable InconsistentNaming
 namespace AspireDeploy_;
 
-public class Arguments_Given_
+internal class Arguments_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Arguments_Given_>();

@@ -14,7 +14,7 @@ namespace LoginPage_;
 using TimeWarp.Architecture.Features.Identity;
 
 [TestTag("Unit")]
-public class GetSafeReturnUrl_Should
+internal class GetSafeReturnUrl_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetSafeReturnUrl_Should>();

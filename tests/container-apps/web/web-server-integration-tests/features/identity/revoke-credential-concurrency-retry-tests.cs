@@ -28,7 +28,7 @@ using TimeWarp.Identity;
 // `RevokeCredential` ambiguous between the two.
 using RevokeCredentialHandler = TimeWarp.Architecture.Features.Identity.Application.RevokeCredential.Handler;
 
-public class Returns_
+internal class Returns_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();

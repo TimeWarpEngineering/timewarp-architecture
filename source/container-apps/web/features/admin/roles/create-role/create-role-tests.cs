@@ -48,7 +48,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   using static TimeWarp.Jaribu.TestRunner;
 
   [TestTag("Contracts")]
-  public class CreateRoleCommand_Given_
+  internal class CreateRoleCommand_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<CreateRoleCommand_Given_>();
@@ -72,7 +72,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   }
 
   [TestTag("Contracts")]
-  public class CreateRoleResponse_Given_
+  internal class CreateRoleResponse_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<CreateRoleResponse_Given_>();
@@ -100,7 +100,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   }
 
   [TestTag("Validation")]
-  public class CreateRoleValidator_Given_
+  internal class CreateRoleValidator_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<CreateRoleValidator_Given_>();
@@ -136,7 +136,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
   }
 
   [TestTag("Contracts")]
-  public class GetRoleResponse_Given_
+  internal class GetRoleResponse_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetRoleResponse_Given_>();

@@ -7,7 +7,7 @@ namespace EndpointAuthorizePolicyAgreementAnalyzer_;
 
 using static EndpointAuthorizePolicyAgreementAnalyzer_.EndpointAuthorizePolicyAgreementTestFixture;
 
-public class Should_Enforce_Policy_Agreement
+internal class Should_Enforce_Policy_Agreement
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Enforce_Policy_Agreement>();

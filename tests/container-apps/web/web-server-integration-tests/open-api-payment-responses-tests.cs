@@ -40,7 +40,7 @@ using MeteredCapabilityOptions = TimeWarp.Architecture.Features.MeteredCapabilit
 using TipOptions = TimeWarp.Architecture.Features.Tip.Application.TipOptions;
 
 [TestTag("OpenApi")]
-public class Document_Given_
+internal class Document_Given_
 {
   private const string ProblemSchema = "#/components/schemas/TimeWarpFoundationTypesSharedProblemDetails";
   private const string ConfiguredTipResource = "/pay/configured-tip";
@@ -358,7 +358,7 @@ public class Document_Given_
     App!.Services.GetRequiredService<IOptions<MeteredCapabilityOptions>>().Value.Resource;
 }
 
-public sealed class TipGetEndpoint : EndpointWithoutRequest
+internal sealed class TipGetEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -373,7 +373,7 @@ public sealed class TipGetEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class TipPostEndpoint : EndpointWithoutRequest
+internal sealed class TipPostEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -388,7 +388,7 @@ public sealed class TipPostEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class MeteredCapabilityEndpoint : EndpointWithoutRequest
+internal sealed class MeteredCapabilityEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {
@@ -404,7 +404,7 @@ public sealed class MeteredCapabilityEndpoint : EndpointWithoutRequest
   }
 }
 
-public sealed class HelloEndpoint : EndpointWithoutRequest
+internal sealed class HelloEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
   {

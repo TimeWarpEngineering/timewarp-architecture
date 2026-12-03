@@ -4,7 +4,7 @@
 
 namespace SharedProblemDetails_;
 
-public class Assembly_Given_
+internal class Assembly_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Assembly_Given_>();

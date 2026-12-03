@@ -28,7 +28,7 @@ using Microsoft.Extensions.Logging;
 using TimeWarp.Architecture.Features.Feedback;
 
 [TestTag("Unit")]
-public class FeedbackListPage_Dirty_Should_
+internal class FeedbackListPage_Dirty_Should_
 {
   private static readonly string Form =
     FormSuggestionState.KeyFor(typeof(FeedbackState.SubmitFeedbackActionSet.Action));

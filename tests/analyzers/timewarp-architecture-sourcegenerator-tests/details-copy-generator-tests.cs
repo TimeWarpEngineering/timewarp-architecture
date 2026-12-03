@@ -16,7 +16,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using TimeWarp.Foundation.Contracts.Generators;
 
-public class DetailsCopyGenerator_Tests
+internal class DetailsCopyGenerator_Tests
 {
   [ModuleInitializer]
   internal static void Register() => RegisterTests<DetailsCopyGenerator_Tests>();

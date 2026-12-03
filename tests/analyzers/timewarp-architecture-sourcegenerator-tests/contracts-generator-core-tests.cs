@@ -14,7 +14,7 @@ using System;
 using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.ContractsGeneratorTestFixture;
 
-public class ContractsGenerator_Core_Tests
+internal class ContractsGenerator_Core_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ContractsGenerator_Core_Tests>();

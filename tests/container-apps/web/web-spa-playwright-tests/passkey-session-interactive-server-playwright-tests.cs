@@ -30,7 +30,7 @@ using Microsoft.Extensions.Options;
 using TimeWarp.Architecture.Configuration;
 using TimeWarp.Architecture.Features.Identity;
 
-public class PasskeySession_Given_InteractiveServer
+internal class PasskeySession_Given_InteractiveServer
 {
   private const string SessionCookieName = ".timewarp.identity.session";
 

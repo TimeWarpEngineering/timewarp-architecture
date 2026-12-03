@@ -51,7 +51,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   using SubmitHandler = TimeWarp.Architecture.Features.Feedback.Application.SubmitFeedback.Handler;
 
   [TestTag("Handler")]
-  public class FeedbackFiling_Given_
+  internal class FeedbackFiling_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<FeedbackFiling_Given_>();

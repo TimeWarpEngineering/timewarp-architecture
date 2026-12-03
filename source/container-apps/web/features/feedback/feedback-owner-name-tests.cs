@@ -56,7 +56,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   using SubmitHandler = TimeWarp.Architecture.Features.Feedback.Application.SubmitFeedback.Handler;
 
   [TestTag("Handler")]
-  public class FeedbackOwnerName_Given_
+  internal class FeedbackOwnerName_Given_
   {
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<FeedbackOwnerName_Given_>();
@@ -236,7 +236,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   }
 
   [TestTag("Handler")]
-  public class FeedbackFilingContext_Given_
+  internal class FeedbackFilingContext_Given_
   {
     private const string ServerVersion = "9.8.7-test+0123abc";
 

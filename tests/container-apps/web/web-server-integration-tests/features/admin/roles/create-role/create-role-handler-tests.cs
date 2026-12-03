@@ -6,7 +6,7 @@ namespace CreateRoleHandler_;
 
 using static TimeWarp.Architecture.Features.Admin.Roles.CreateRole;
 
-public class Handle_Returns
+internal class Handle_Returns
 {
 
   private static HostGraph? Graph;

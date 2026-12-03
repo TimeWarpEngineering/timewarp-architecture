@@ -8,7 +8,7 @@ namespace Aspire.Tests;
 
 using YamlDotNet.RepresentationModel;
 
-public partial class KubernetesPublish_Given_
+internal partial class KubernetesPublish_Given_
 {
   public static async Task Publish_Should_KeepSecretsInSecretObjects()
   {

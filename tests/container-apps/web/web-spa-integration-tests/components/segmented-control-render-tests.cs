@@ -16,7 +16,7 @@ using TimeWarp.Architecture.Components;
 using TimeWarp.Architecture.Web.Spa.Integration.Tests.Components;
 
 [TestTag("Unit")]
-public class SegmentedControl_Should_
+internal class SegmentedControl_Should_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SegmentedControl_Should_>();

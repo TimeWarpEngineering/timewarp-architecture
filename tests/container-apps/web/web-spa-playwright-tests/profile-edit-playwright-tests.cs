@@ -13,7 +13,7 @@ namespace ProfileEditPlaywright_;
 
 using DesignSystemDrawerPlaywright_;
 
-public class ProfileEdit_Given_Wasm
+internal class ProfileEdit_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ProfileEdit_Given_Wasm>();

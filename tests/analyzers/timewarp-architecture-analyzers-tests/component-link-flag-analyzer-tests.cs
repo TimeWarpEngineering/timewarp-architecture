@@ -14,7 +14,7 @@ namespace TimeWarp.Architecture.Analyzers.Tests;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using static TimeWarp.Architecture.Analyzers.Tests.ComponentLinkTestFixture;
 
-public class Should_Flag_Component_Markup_Links
+internal class Should_Flag_Component_Markup_Links
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Flag_Component_Markup_Links>();

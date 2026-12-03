@@ -29,7 +29,7 @@ using TimeWarp.Architecture.Secrets;
 using TimeWarp.Identity;
 using static TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure.CredentialCeremonyHelpers;
 
-public class Returns_
+internal class Returns_
 {
   private const string Secret = "xai-test-key-398-aaaa";
   private const string Replacement = "xai-test-key-398-bbbb";

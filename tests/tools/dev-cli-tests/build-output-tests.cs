@@ -7,7 +7,7 @@
 
 namespace BuildOutput_;
 
-public class Select_Given_
+internal class Select_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Select_Given_>();
@@ -37,7 +37,7 @@ public class Select_Given_
   }
 }
 
-public class SuccessSummary_Given_
+internal class SuccessSummary_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SuccessSummary_Given_>();
@@ -52,7 +52,7 @@ public class SuccessSummary_Given_
   }
 }
 
-public class DevCliRunfile_Given_
+internal class DevCliRunfile_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<DevCliRunfile_Given_>();

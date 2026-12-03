@@ -36,7 +36,7 @@ namespace Aspire.Tests;
 using YamlDotNet.RepresentationModel;
 
 [TestTag("Integration")]
-public partial class KubernetesPublish_Given_
+internal partial class KubernetesPublish_Given_
 {
   internal const string OutputEnvironmentVariable = "TIMEWARP_HELM_OUTPUT";
   private const string IngressComponent = "ingress";

@@ -5,6 +5,7 @@
 #region Design
 // Same shape as DbGroup: [NuruRouteGroup] on an abstract base, single-literal [NuruRoute] on
 // each command. Local Entra setup is a named-scheme companion to 219-002, not DefaultScheme.
+// Internal. Nuru's generator and the command subclasses in this assembly are the only readers.
 #endregion
 
 namespace DevCli.Commands;
@@ -13,4 +14,4 @@ using TimeWarp.Nuru;
 
 /// <summary>Base for <c>dev entra …</c> commands.</summary>
 [NuruRouteGroup("entra", Description = "Entra: local app registration and Web.Server user secrets")]
-public abstract class EntraGroup;
+internal abstract class EntraGroup;

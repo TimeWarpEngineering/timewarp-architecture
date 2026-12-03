@@ -18,7 +18,7 @@ using System.Net.Http.Headers;
 using TimeWarp.Architecture.Configuration;
 
 [TestTag("Integration")]
-public class Serve_Given_
+internal class Serve_Given_
 {
   private const string TestTitle = "Integration Test Site";
 

@@ -21,7 +21,7 @@ using TimeWarp.Architecture.Features.AgentChats.Application;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 using static XaiChatUpstream_.XaiChatUpstreamFixture;
 
-public class XaiChatUpstream_Fake_Given_
+internal class XaiChatUpstream_Fake_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<XaiChatUpstream_Fake_Given_>();

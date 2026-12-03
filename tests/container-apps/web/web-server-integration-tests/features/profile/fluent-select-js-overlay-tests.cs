@@ -18,7 +18,7 @@ using System.Net;
 using System.Net.Http.Headers;
 
 [TestTag("Build")]
-public class OverlaySource_Given_
+internal class OverlaySource_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<OverlaySource_Given_>();
@@ -104,7 +104,7 @@ public class OverlaySource_Given_
 }
 
 [TestTag("Integration")]
-public class Serve_Given_
+internal class Serve_Given_
 {
   private static HostGraph? Graph;
   private static WebTestServerApplication Web => Graph!.Web!;

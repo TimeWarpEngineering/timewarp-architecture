@@ -16,7 +16,7 @@ using TimeWarp.Architecture.Components;
 using TimeWarp.Architecture.Configuration;
 
 [TestTag("Unit")]
-public partial class TimeWarpPage_Should_
+internal partial class TimeWarpPage_Should_
 {
 
   private static void SetProperty(object target, string name, object? value)

@@ -8,7 +8,7 @@ namespace EndpointAuthorizePolicyAgreementAnalyzer_;
 using TimeWarp.Architecture.Analyzers;
 using static EndpointAuthorizePolicyAgreementAnalyzer_.EndpointAuthorizePolicyAgreementTestFixture;
 
-public class Should_Enforce_Policy_Agreement_Edge_Cases
+internal class Should_Enforce_Policy_Agreement_Edge_Cases
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should_Enforce_Policy_Agreement_Edge_Cases>();
