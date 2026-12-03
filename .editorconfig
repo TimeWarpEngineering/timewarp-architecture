@@ -525,6 +525,590 @@ dotnet_diagnostic.CA1515.severity = none
 [source/container-apps/web/platform/identity-host/local-return-url-server.cs]
 dotnet_diagnostic.CA1515.severity = none
 
+# Blazor component partials stay public. The .razor generator emits a public partial class,
+# and a code-behind cannot be internal. .razor files with no code-behind do not report CA1515.
+[source/container-apps/web/projects/web-spa/**/*.razor.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# BaseComponent stays public: the StateAccess generator emits public partial class BaseComponent,
+# and public components inherit it. The diagnostic is reported on each partial file.
+[source/container-apps/web/projects/web-spa/features/base/base-component.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/features/base/base-component.auth.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/features/base/base-component.css.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/features/base/base-component.state-accessors.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# SafeMarkdown stays public: it is a Blazor component class used from markup. There is no .razor file.
+[source/container-apps/web/projects/web-spa/components/composites/safe-markdown.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# IBaseAction stays public: public FormPrefillScope<TSubmit> constrains TSubmit to it.
+[source/container-apps/web/projects/web-spa/features/base/i-base-action.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# RovingValueGroup stays public: public Tabs and SegmentedControl inherit it.
+[source/container-apps/web/projects/web-spa/components/composites/roving-value-group.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# These types stay public: a public component's public parameter or record constructor exposes them.
+[source/container-apps/web/projects/web-spa/components/shell-search-mode.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/composites/period-step.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/badge-status.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/chart-series-tone.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/drawer-side.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/drawer-size.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/empty-state-variant.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/initials-avatar-size.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/integration-card-tone.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/integration-card-variant.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/kpi-tone.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/line-chart-series.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/permission-group.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/permission-item.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/permission-tree-group.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/sla-tone.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/trend-direction.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/forms/agent-filled-fields.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# CredentialRename stays public: public CredentialList.OnRename exposes it.
+[source/container-apps/web/projects/web-spa/features/identity/components/credential-row-presenter.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# brand-options stays public: required public (0122: BrandOptions)
+[source/container-apps/web/projects/web-spa/configuration/brand-options.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# identity-session-authentication-state-provider stays public: required public (0122: IdentitySessionAuthenticationStateProvider)
+[source/container-apps/web/projects/web-spa/services/identity-session-authentication-state-provider.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# web-server-api-service stays public: required public (0122: IWebServerApiService)
+[source/container-apps/web/projects/web-spa/services/api-services/web-server-api-service.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# blazor-settings stays public: required public (0122: BlazorSettings)
+[source/container-apps/web/projects/web-spa/configuration/blazor-settings.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: web-spa exposes or names BrandTokenOptions (brand-options.cs)
+[source/container-apps/web/projects/web-spa/configuration/brand-token-options.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: web-server exposes or names WebMcpDiscoveryCatalog (web-mcp-discovery-endpoint.cs)
+[source/container-apps/web/projects/web-spa/features/application/agent/web-mcp-discovery-catalog.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: web-spa exposes or names MockAuthenticationDefaults (identity-session-cookie-forwarding-server.cs)
+[source/container-apps/web/projects/web-spa/services/mocks/mock-authentication-defaults.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: web-server exposes or names BrandStylesheet (web-server-open-api-excluded-routes.cs)
+[source/container-apps/web/projects/web-spa/configuration/brand-stylesheet.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: web-server exposes or names BrandDocument (web-server-open-api-excluded-routes.cs)
+[source/container-apps/web/projects/web-spa/configuration/brand-document.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: web-server exposes or names WebManifest (web-server-open-api-excluded-routes.cs)
+[source/container-apps/web/projects/web-spa/configuration/web-manifest.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: web-server exposes or names StateJsonContext (web-server-state-dev-tools.cs)
+[source/container-apps/web/projects/web-spa/state-json-context.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: web-server exposes or names ShellNavScript (App.razor)
+[source/container-apps/web/projects/web-spa/configuration/shell-nav-script.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: web-server exposes or names BrandThemeScript (App.razor)
+[source/container-apps/web/projects/web-spa/configuration/brand-theme-script.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: web-server exposes or names Program (program.cs)
+[source/container-apps/web/projects/web-spa/program.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: public StateJsonContext or a public component exposes it
+[source/container-apps/web/projects/web-spa/features/application/agent/agent-conversation-credential.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: public StateJsonContext or a public component exposes it
+[source/container-apps/web/projects/web-spa/features/application/agent/agent-edit-mode.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+
+
+
+
+
+# stays public: public StateJsonContext or a public component exposes it
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-tag.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+
+# stays public: public StateJsonContext or a public component exposes it
+[source/container-apps/web/projects/web-spa/features/application/agent-surface-state/ask-voice-phase.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+
+# stays public: public StateJsonContext or a public component exposes it
+[source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-readiness.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+
+# stays public: public StateJsonContext or a public component exposes it
+[source/container-apps/web/projects/web-spa/features/application/command-palette/command-palette-row.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+
+
+
+
+
+
+
+
+
+
+
+# stays public: public StateJsonContext or a public component exposes it
+[source/container-apps/web/projects/web-spa/features/application/agent/resource-reference-item.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# stays public: public StateJsonContext or a public component exposes it
+[source/container-apps/web/projects/web-spa/features/application/agent/resource-reference-type-row.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+
+# stays public: public StateJsonContext or a public component exposes it
+[source/container-apps/web/projects/web-spa/features/application/screenshot-state/screenshot-capture.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+
+
+
+
+
+
+
+
+# stays public: public StateJsonContext or a public component exposes it
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-tag-candidate.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+
+# TimeWarp.State types serialized by the public StateJsonContext stay public. web-server
+# reads StateJsonContext.Default. The generator emits public JsonTypeInfo properties, so
+# each serialized state, the nested types those properties expose, and BaseCacheableState
+# stay public. CA1515 reports every partial, including the action files.
+[source/container-apps/web/projects/web-spa/features/**/*state*.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# MockAccessTokenProvider stays public: timewarp-testing registers it as IAccessTokenProvider.
+[source/container-apps/web/projects/web-spa/services/mocks/mock-access-token-provider.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/confirmation-service.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# BaseHandler stays public: integration tests name ApiHandler, which inherits it.
+# The StateAccess generator emits the matching public partial.
+[source/container-apps/web/projects/web-spa/features/base/base-handler.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# PageBreadcrumbTrail stays public: integration tests name it. Build returns Crumb.
+[source/container-apps/web/projects/web-spa/components/page-breadcrumb-trail.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/components/composites/filter-bar-search-debounce.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-conversation-thread.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-tool.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/agent-image-outcome.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/i-web-mcp-model-context.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/command-palette/i-action-display-override.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-functions.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/command-palette/action-display.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/form-draft-state/form-draft-session.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/base/api-handler.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/web-authn-js-module.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/superhero-grpc-service-provider.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/unsaved-changes-state/navigation-prompt-gate.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/identity/passkey-ceremony-failure-reporting.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-agent-session.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/web-mcp-tool-descriptor.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/screenshot-js-module.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/web-mcp-apply-result.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/page-agent-route.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-conversation-threads.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/base/default-api-handler.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/components/elements/avatar-initials.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/components/render-mode-badge.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/components/composites/roving-selection.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/authorization/policy-registration.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/agent-call-outcome.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/web-mcp-approval-gate.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/web-mcp-dispatcher.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/js-web-mcp-model-context.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/web-mcp-publisher.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/chat-readiness-probe.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/configuration/brand-options-validator.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-starter-prompt-icons.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/resource-reference-registry.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/resource-reference-type.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-privacy-notice.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/agent-links/agent-link-onboarding-prompt.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/modals/assembly-info/assembly-info-text.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/mocks/mock-authentication-registration.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/api-services/api-server-api-service.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/navigation/navigation-history.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-diagnostics.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/form-prefill.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/command-palette/command-palette-runner.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/form-draft-state/form-draft-json.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-approval.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-schema.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-arguments.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/feedback/feedback-page-path.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/command-palette/command-palette-ranker.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/components/interfaces/i-navigation-destination.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/authorization/authorization-constants.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/agent-navigate.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/identity/passkey-soft-prompt.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/passkey-ceremony-failure.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/components/page-agent-context.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-session.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/relay-chat-client.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-assistant-display-override.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/navigation/nav-group.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/navigation/site-map-groups.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/clipboard-js-module.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/navigation/navigation-match.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/command-palette/command-palette-roster.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/agent-ask-instructions.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/catalog-agent-tool-set.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/notification/notification-state/problem-details-notification.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/sign-out-js-module.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/components/composites/safe-markdown-policy.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/mocks/mock-web-api-service.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/identity/sign-in-copy.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/page-agent-scope.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/agent-site-map.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/passkey-ceremony-client.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/design-system/design-system-parts.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/design-system/design-system-part-lookup.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/agent-conversation-credential-issuer.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/navigation/navigation-destinations.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-tag-chat-client.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-tag-payload.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/components/ask-tag-mark.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/agent-conversation-authority.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-support-link.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/agent-argument-text.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-screenshot-chat-client.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/web-mcp-registration.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/api-services/base-api-service.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/resource-reference-search.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# AskVoiceCopy stays public: web-spa playwright tests name it.
+[source/container-apps/web/projects/web-spa/features/application/agent-surface-state/ask-voice-copy.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# SpaGeneratedMediator stays public: integration tests call AddWebSpaGeneratedMediator.
+# AddGeneratedMediator is internal to the emitting assembly, so this wrapper is the entry.
+[source/container-apps/web/projects/web-spa/spa-generated-mediator.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Stays public: web-server or a web-spa test project names a type here, or a public member exposes it.
+[source/container-apps/web/projects/web-spa/services/mocks/mock-authentication-state-provider.cs]
+dotnet_diagnostic.CA1515.severity = none
+
 # Standalone dotnet run compiles these runfiles as applications. Jaribu discovers an internal
 # test class (task 565-004). CA1852 stays off, same as tests/Directory.Build.props.
 [source/container-apps/**/*-tests.cs]

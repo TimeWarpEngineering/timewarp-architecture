@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Architecture.Common.Interfaces;
 
-public interface INavigableComponent
+internal interface INavigableComponent
 {
   static abstract string Title { get; }
   static abstract Icon? NavIcon { get; }

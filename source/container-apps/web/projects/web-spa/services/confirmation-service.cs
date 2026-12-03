@@ -23,7 +23,7 @@ namespace TimeWarp.Architecture.Services;
 
 /// <summary>Yes/no question a handler asks before it does something destructive.</summary>
 [SideEffectService]
-internal interface IConfirmationService
+public interface IConfirmationService
 {
   /// <summary>True when the person chooses the confirm label. False on cancel or Escape.</summary>
   Task<bool> ConfirmAsync

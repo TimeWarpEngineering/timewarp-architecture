@@ -14,10 +14,10 @@ namespace TimeWarp.Architecture.Features.Chat;
 
 partial class ChatState
 {
-  public static class SendMessageToServerActionSet
+  internal static class SendMessageToServerActionSet
   {
     [TrackAction]
-    public class Action : IBaseAction
+    internal class Action : IBaseAction
     {
       public SendMessage.Command SendMessageCommand { get; set; }
       public Action(SendMessage.Command SendMessageCommand)

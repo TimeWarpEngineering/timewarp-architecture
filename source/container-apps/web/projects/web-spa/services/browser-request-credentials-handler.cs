@@ -17,7 +17,7 @@ using Microsoft.AspNetCore.Components.WebAssembly.Http;
 /// <summary>
 /// Marks outgoing WASM requests to include same-origin cookies.
 /// </summary>
-public sealed class BrowserRequestCredentialsHandler : DelegatingHandler
+internal sealed class BrowserRequestCredentialsHandler : DelegatingHandler
 {
   protected override Task<HttpResponseMessage> SendAsync(
     HttpRequestMessage request,

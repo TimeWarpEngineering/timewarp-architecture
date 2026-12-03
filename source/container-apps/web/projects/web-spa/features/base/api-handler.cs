@@ -24,7 +24,7 @@
 
 namespace TimeWarp.Architecture.Features;
 
-internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<TAction>
+public abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<TAction>
   where TAction : IBaseAction
   where TRequest : IApiRequest
   where TResponse : class
@@ -32,7 +32,7 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
   private readonly AuthenticationStateProvider? AuthenticationStateProvider;
   private readonly IApiService ApiService;
   private readonly ILogger<ApiHandler<TAction, TRequest, TResponse>> Logger;
-  protected readonly IPublisher<ClientPipeline> Publisher;
+  protected IPublisher<ClientPipeline> Publisher { get; }
   private readonly IValidator<TRequest>? Validator;
   private bool RequiresAuthentication => AuthenticationStateProvider is not null;
 

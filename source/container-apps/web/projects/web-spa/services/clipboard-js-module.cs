@@ -19,11 +19,11 @@
 namespace TimeWarp.Architecture.Services;
 
 [SideEffectService]
-internal static class ClipboardJsModule
+public static class ClipboardJsModule
 {
-  internal const string Specifier = "./js/features/clipboard.js";
-  internal const string WriteTextExport = "WriteText";
-  internal const string DeniedBody = "The browser blocked clipboard access. Select the text and copy it instead.";
+  public const string Specifier = "./js/features/clipboard.js";
+  public const string WriteTextExport = "WriteText";
+  public const string DeniedBody = "The browser blocked clipboard access. Select the text and copy it instead.";
 
   internal enum WriteResult
   {

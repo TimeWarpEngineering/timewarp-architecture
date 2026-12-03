@@ -80,7 +80,9 @@ public sealed class StateAccessSourceGenerator : IIncrementalGenerator
       .Append(" => GetState<").Append(state.FullName).Append(">(false);\n");
     sb.Append("}\n\n");
 
-    sb.Append("internal abstract partial class BaseHandler<TAction>\n{\n");
+    // Public: web-spa integration tests name ApiHandler, which inherits BaseHandler.
+    // A public derived class cannot have an internal base, so this partial matches the public hand-written part.
+    sb.Append("public abstract partial class BaseHandler<TAction>\n{\n");
     sb.Append("  protected ").Append(state.FullName).Append(' ').Append(state.SimpleName)
       .Append(" => Store.GetState<").Append(state.FullName).Append(">();\n");
     sb.Append("}\n");

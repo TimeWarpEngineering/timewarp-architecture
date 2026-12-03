@@ -12,7 +12,7 @@
 namespace TimeWarp.Architecture.Services;
 
 /// <summary>One microphone start or stop.</summary>
-public sealed class AskVoiceCaptureResult
+internal sealed class AskVoiceCaptureResult
 {
   /// <summary>Null when the call worked. Otherwise a browser code or a server error code.</summary>
   public string? Error { get; set; }

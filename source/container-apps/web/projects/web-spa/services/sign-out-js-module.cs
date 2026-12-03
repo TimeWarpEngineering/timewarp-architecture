@@ -17,10 +17,10 @@ namespace TimeWarp.Architecture.Services;
 using TimeWarp.Architecture.Features.Identity;
 
 [SideEffectService]
-internal static class SignOutJsModule
+public static class SignOutJsModule
 {
-  internal const string Specifier = "./js/features/sign-out.js";
-  internal const string ExportName = "SignOut";
+  public const string Specifier = "./js/features/sign-out.js";
+  public const string ExportName = "SignOut";
 
   internal static async Task SignOutAsync(IJSRuntime jsRuntime, CancellationToken cancellationToken)
   {

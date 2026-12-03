@@ -15,11 +15,11 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class ApplicationState
 {
-  public static class TwoSecondTaskActionSet
+  internal static class TwoSecondTaskActionSet
   {
     [TrackAction]
     [CommandPaletteOptOut("Busy-indicator demo driven by its own page button.")]
-    public sealed class Action : IAction;
+    internal sealed class Action : IAction;
 
     internal sealed class Handler : StateActionHandler<Action>
     {

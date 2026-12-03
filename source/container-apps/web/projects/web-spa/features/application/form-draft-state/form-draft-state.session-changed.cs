@@ -28,7 +28,7 @@ partial class FormDraftState
       }
     }
 
-    internal sealed class Handler(IStore store) : BaseHandler<Action>(store)
+    public sealed class Handler(IStore store) : BaseHandler<Action>(store)
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {

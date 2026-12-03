@@ -19,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 /// <summary>
 /// Registers SPA providers for first-party identity-session authentication (no Entra).
 /// </summary>
-public static class IdentitySessionAuthenticationRegistration
+internal static class IdentitySessionAuthenticationRegistration
 {
   public static void AddSpaIdentitySessionAuthentication(IServiceCollection serviceCollection)
   {

@@ -18,7 +18,7 @@ using static UpdateRole;
 
 partial class RoleState
 {
-  public static class UpdateRoleActionSet
+  internal static class UpdateRoleActionSet
   {
     [CatalogAction
     (
@@ -27,7 +27,7 @@ partial class RoleState
       Visibility = ActionVisibility.Agent
     )]
     [TrackAction]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public Command Command { get; }
 

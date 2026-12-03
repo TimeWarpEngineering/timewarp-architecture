@@ -16,16 +16,16 @@
 
 namespace TimeWarp.Architecture.Components;
 
-internal static class RovingSelection
+public static class RovingSelection
 {
-  internal readonly record struct MoveResult(int Index, string Item, bool Raise);
+  public readonly record struct MoveResult(int Index, string Item, bool Raise);
 
   internal const string ArrowLeftKey = "ArrowLeft";
   internal const string ArrowRightKey = "ArrowRight";
   internal const string HomeKey = "Home";
   internal const string EndKey = "End";
 
-  internal static readonly IReadOnlyList<string> HandledKeys =
+  public static readonly IReadOnlyList<string> HandledKeys =
   [
     ArrowLeftKey,
     ArrowRightKey,
@@ -33,7 +33,7 @@ internal static class RovingSelection
     EndKey
   ];
 
-  internal static readonly string CancelScript = BuildCancelScript();
+  public static readonly string CancelScript = BuildCancelScript();
 
   public static int Next(int count, int current) => Step(count, current, 1);
 

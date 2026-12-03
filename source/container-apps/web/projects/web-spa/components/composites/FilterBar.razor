@@ -53,13 +53,13 @@
     BaselineReady = true;
   }
 
-  internal Task OnSearchChanged(string? value)
+  public Task OnSearchChanged(string? value)
   {
     string text = value ?? "";
     return ScheduleAsync(text, immediate: text.Length == 0);
   }
 
-  internal Task OnSearchKeyDown(KeyboardEventArgs args)
+  public Task OnSearchKeyDown(KeyboardEventArgs args)
   {
     if (!string.Equals(args.Key, "Escape", StringComparison.Ordinal))
     {

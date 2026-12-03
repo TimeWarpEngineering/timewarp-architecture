@@ -1,7 +1,7 @@
 {
   "files": {
     ".editorconfig": {
-      "CA1515": 29,
+      "CA1515": 176,
       "CA1852": 1,
       "IDE0290": 1,
       "RCS1043": 1,
@@ -764,7 +764,6 @@
       "BL0013": 1
     },
     "source/container-apps/web/projects/web-spa/web-spa.csproj": {
-      "CA1515": 1,
       "CA1848": 1,
       "CA1873": 1,
       "CA2254": 1

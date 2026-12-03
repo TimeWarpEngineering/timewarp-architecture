@@ -18,7 +18,7 @@ namespace TimeWarp.Architecture;
 using TimeWarp.Architecture.Features;
 using static AuthorizationConstants.Policies;
 
-internal static class PolicyRegistration
+public static class PolicyRegistration
 {
   public static void AddPolicies(AuthorizationOptions options)
   {

@@ -63,7 +63,7 @@ internal class StateAccessSourceGenerator_Tests
   {
     string generated = RunAndConcat("TimeWarp.Architecture");
 
-    generated.ShouldContain("internal abstract partial class BaseHandler<TAction>");
+    generated.ShouldContain("public abstract partial class BaseHandler<TAction>");
     generated.ShouldContain("protected global::Test.Features.Counters.CounterState CounterState => Store.GetState<global::Test.Features.Counters.CounterState>();");
     return Task.CompletedTask;
   }

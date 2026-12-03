@@ -16,17 +16,17 @@
 namespace TimeWarp.Architecture.Services;
 
 [SideEffectService]
-internal static class ScreenshotJsModule
+public static class ScreenshotJsModule
 {
   internal const string Specifier = "./js/features/screenshot.js";
-  internal const string CaptureExport = "capture";
-  internal const string TakeBytesExport = "takeBytes";
+  public const string CaptureExport = "capture";
+  public const string TakeBytesExport = "takeBytes";
   internal const string Unavailable = "unavailable";
 
   /// <summary>What the browser drew, or the reason it did not.</summary>
   internal sealed record Result(byte[] Png, int Width, int Height, int Masked, string? Error);
 
-  internal sealed class BrowserCapture
+  public sealed class BrowserCapture
   {
     public string Token { get; set; } = "";
     public int Width { get; set; }

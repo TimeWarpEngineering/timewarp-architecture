@@ -7,7 +7,7 @@ namespace TimeWarp.Architecture;
 /// <summary>
 /// Contains constants for JavaScript interop functions.
 /// </summary>
-public static class JavaScriptInteropConstants
+internal static class JavaScriptInteropConstants
 {
   /// <summary>
   /// The name of the JavaScript function to download a file from a stream.

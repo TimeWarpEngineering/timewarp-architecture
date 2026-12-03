@@ -108,7 +108,7 @@ public sealed partial class NotificationState : State<NotificationState>
     return (title, body);
   }
 
-  internal void AddMessage(MessageBarIntent intent, string title, string? body, DateTimeOffset now)
+  public void AddMessage(MessageBarIntent intent, string title, string? body, DateTimeOffset now)
   {
     string normalizedTitle = title.Trim();
     string? normalizedBody = string.IsNullOrWhiteSpace(body) ? null : body.Trim();

@@ -12,10 +12,10 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class UnsavedChangesState
 {
-  public static class AnswerLeavePromptActionSet
+  internal static class AnswerLeavePromptActionSet
   {
     [CommandPaletteOptOut("Answers the leave question. The dialog buttons run it.")]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public int PromptId { get; }
 

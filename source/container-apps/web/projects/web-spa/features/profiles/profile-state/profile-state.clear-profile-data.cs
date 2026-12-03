@@ -12,10 +12,10 @@ namespace TimeWarp.Architecture.Features.Profiles;
 partial class ProfileState
 {
 
-  public static class ClearProfileDataActionSet
+  internal static class ClearProfileDataActionSet
   {
     [CommandPaletteOptOut("State reset run by sign-out and session changes.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler
     (

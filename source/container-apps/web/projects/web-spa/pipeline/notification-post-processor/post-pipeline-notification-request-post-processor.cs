@@ -10,7 +10,7 @@
 
 namespace TimeWarp.Architecture.Pipeline.NotificationPostProcessor;
 
-public class PostPipelineNotificationRequestPostProcessor<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+internal class PostPipelineNotificationRequestPostProcessor<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull
 {
   private readonly ILogger Logger;

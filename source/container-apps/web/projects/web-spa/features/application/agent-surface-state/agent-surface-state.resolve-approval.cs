@@ -14,9 +14,9 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class AgentSurfaceState
 {
-  public static class ResolveApprovalActionSet
+  internal static class ResolveApprovalActionSet
   {
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public Guid CallId { get; }
 

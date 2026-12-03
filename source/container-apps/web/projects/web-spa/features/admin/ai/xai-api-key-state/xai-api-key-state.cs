@@ -70,7 +70,7 @@ public sealed partial class XaiApiKeyState : State<XaiApiKeyState>
     SetupHint = "";
   }
 
-  internal void Apply(IXaiApiKeyStatus status)
+  public void Apply(IXaiApiKeyStatus status)
   {
     ArgumentNullException.ThrowIfNull(status);
     HasSnapshot = true;

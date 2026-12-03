@@ -13,10 +13,10 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class ApplicationState
 {
-  public static class LoadShellNavActionSet
+  internal static class LoadShellNavActionSet
   {
     [CommandPaletteOptOut("Startup read of the shell nav preference; the shell runs it.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler
     (

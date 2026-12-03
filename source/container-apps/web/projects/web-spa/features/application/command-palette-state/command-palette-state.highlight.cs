@@ -6,9 +6,9 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class CommandPaletteState
 {
-  public static class HighlightActionSet
+  internal static class HighlightActionSet
   {
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public int Index { get; }
 

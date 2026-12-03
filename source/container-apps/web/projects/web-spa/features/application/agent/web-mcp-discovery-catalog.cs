@@ -162,12 +162,12 @@ public static class WebMcpDiscoveryCatalog
   }
 
   /// <summary>One generated route row.</summary>
-  public sealed record WebMcpRouteTools(
+  internal sealed record WebMcpRouteTools(
     [property: JsonPropertyName("routeTemplate")] string RouteTemplate,
     [property: JsonPropertyName("tools")] IReadOnlyList<string> Tools);
 
   /// <summary>The well-known WebMCP document.</summary>
-  public sealed record WebMcpDiscoveryDocument(
+  internal sealed record WebMcpDiscoveryDocument(
     [property: JsonPropertyName("transport")] string Transport,
     [property: JsonPropertyName("backendMcp")] WebMcpBackendCard BackendMcp,
     [property: JsonPropertyName("entryPoints")] IReadOnlyList<string> EntryPoints,
@@ -178,13 +178,13 @@ public static class WebMcpDiscoveryCatalog
     [property: JsonPropertyName("inspector")] WebMcpInspector Inspector);
 
   /// <summary>Pointer at the backend MCP card. capabilities.tools stays false.</summary>
-  public sealed record WebMcpBackendCard(
+  internal sealed record WebMcpBackendCard(
     [property: JsonPropertyName("card")] string Card,
     [property: JsonPropertyName("capabilitiesTools")] bool CapabilitiesTools,
     [property: JsonPropertyName("note")] string Note);
 
   /// <summary>How a person inspects WebMCP in a browser.</summary>
-  public sealed record WebMcpInspector(
+  internal sealed record WebMcpInspector(
     [property: JsonPropertyName("featureDetect")] string FeatureDetect,
     [property: JsonPropertyName("chromeFlag")] string ChromeFlag,
     [property: JsonPropertyName("polyfill")] string Polyfill,
