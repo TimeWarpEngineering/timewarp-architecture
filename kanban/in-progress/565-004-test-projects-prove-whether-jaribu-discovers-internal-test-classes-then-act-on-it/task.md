@@ -43,15 +43,9 @@ CA1515 applies to applications only, so every class library reports 0. 827 of th
 
 ## Goal (implementer restatement)
 
-The tests tree turns CA1515 off with the reason "must be public for test discovery", and nobody has checked that. I will check it on both shapes this repo uses: one small test project, and one co-located `*-tests.cs` runfile. Each check records the command and whether Jaribu still discovers and passes the same tests when one test class is `internal`.
+The tests tree used to silence CA1515 because someone assumed Jaribu only discovers public test classes. This task checks that assumption on a csproj test project and on a co-located `*-tests.cs` runfile, then applies the result: internal test types and no CA1515 silence when discovery works, or one honest opt-out when it does not. Methods stay `public static`. `timewarp-testing` stays a public library. No `InternalsVisibleTo`. The build finishes with 0 warnings.
 
-Jaribu registers classes with `RegisterTests<T>()` and then looks up `public static` methods. The methods stay public. The question is only the class.
-
-If an internal class is discovered, the test types under `tests/` and the co-located runfiles become internal, the CA1515 line leaves `tests/Directory.Build.props`, and the `[source/container-apps/**/*-tests.cs]` silence goes away or its reason is rewritten to whatever the check actually showed. `.timewarp/suppression-baseline.json` matches those edits. `timewarp-testing` is a library and keeps its public test API. A type another assembly calls stays public, with the narrowest opt-out and a one-line reason. No `InternalsVisibleTo`.
-
-If discovery needs the class to be public, no type changes. One tests-tree opt-out stays, and its reason names Jaribu and the check. Jaribu itself is not changed from this task; the notes say what it would need.
-
-`./bin/dev build` finishes with 0 warnings. Affected tests still discover and pass the same counts as before the visibility change.
+A class Jaribu stops registering does not fail the run. It only lowers the count. The acceptance check is a before → after total for every project whose test classes became internal, including the web and api Jaribu aggregators. Before totals come from the last master CI run that executed the suites (product tree matches this branch's parent). After totals come from running those projects on this branch. Playwright and any suite that cannot run here names the CI job that reports its count. The counts match, or a real discovery miss gets fixed on this id.
 
 ## Checklist
 
@@ -60,6 +54,10 @@ If discovery needs the class to be public, no type changes. One tests-tree opt-o
       checked reason
 - [x] `dev build` 0 warnings; every affected test project still discovers and passes the same
       number of tests as before (counts in the notes)
+
+## Review
+
+- Round 1: M1 (missing per-project before/after counts) is answered in Notes. Round 2 has not run.
 
 ## Notes
 
@@ -84,6 +82,41 @@ A standalone `dotnet run` of an internal test class reports CA1852. `source/cont
 
 Csproj test files have no `#if !JARIBU_MULTI` guard. CI runs them.
 
+### Per-project counts (review M1)
+
+A class Jaribu skips does not fail the run. It only lowers the total. Before totals are from the last master CI run that executed the suites: [run 46926059053](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/46926059053), commit `230526ce4`, jobs `ci (fast)` and `ci (integration)`. No test `.cs` file changed between that commit and this branch's parent (`bd69dd9f4`). This branch's test diff is `public` to `internal`. After totals are from this worktree on 2026-12-03.
+
+| Project | Before | After |
+| --- | ---: | ---: |
+| agent-identity-cli-tests | 11 | 11 |
+| api-jaribu-tests | 9 | 9 |
+| api-server-integration-tests | 2 | 2 |
+| architecture-start-tests | 10 | 10 |
+| aspire-tests | 112 | 112 |
+| dev-cli-tests | 484 | 484 |
+| foundation-application-tests | 13 | 13 |
+| foundation-contracts-tests | 25 | 25 |
+| foundation-domain-tests | 62 | 62 |
+| foundation-infrastructure-tests | 11 | 11 |
+| timewarp-402-tests | 50 | 50 |
+| timewarp-architecture-analyzers-tests | 325 | 325 |
+| timewarp-architecture-sourcegenerator-tests | 184 | 184 |
+| timewarp-identity-tests | 316 | 316 |
+| timewarp-testing-tests | 18 | 18 |
+| web-contracts-tests | 48 | 48 |
+| web-domain-tests | 57 | 57 |
+| web-infrastructure-tests | 104 | 104 |
+| web-jaribu-tests | 518 | 518 |
+| web-server-integration-tests | 519 | 519 |
+| web-spa-integration-tests | 728 | 728 |
+| yarp-integration-tests | 19 | 19 |
+
+Every one of those passed with 0 failed. `web-jaribu-tests` 518 and `api-jaribu-tests` 9 are the co-located runfile aggregators, so the runfile shape has a before figure too.
+
+`web-spa-playwright-tests` is not in those jobs. The pull-request matrix leaves the playwright group out, and the nightly template-smoke run [46810087642](https://github.com/TimeWarpEngineering/timewarp-architecture/actions/runs/46810087642) failed before it reported a count. Local after: 51 discovered, 50 passed, 1 failed. The failure is `ScreenshotPathGuard_.TestSources_Should_.Not_Reference_Kanban_As_A_Path`. The same guard and the same `"kanban/..."` literals in `green-key-tests.cs` and `workflow-path-classes-tests.cs` are already at `bd69dd9f4`. The diff in the playwright project only changes type visibility. 51 is every parameterless `public static Task` test on a registered class (fixture `*Once` methods and helpers that take arguments or return `Task<T>` are not tests). Nothing was dropped.
+
+`tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs` is a runfile, not one of the CI projects. Its one test walks a clean sandbox with a 2 hour timeout, so it was not run. The diff makes `Run_Given_` and `ArchitectureStartSandbox` internal. `ClosedBoxAppHost` is a helper, not a suite. The build still succeeds with it internal. `timewarp-testing` is the library and was not made internal. The fast run reports no tests for it.
+
 `package-pin-currency` failed on the pre-existing `TimeWarp.Terminal` pin `2.0.0-beta.3` (agent-identity-cli references it with no `PrivateAssets=all`). The pin is now `2.0.0-beta.4`. The commit hook then failed the same check on `TimeWarp.SourceGenerators` `1.0.0-beta.17`, which nuget.org had just moved to `1.0.0-beta.18`. That pin moved too. It stays `PrivateAssets=all`.
 
 ## Session
@@ -93,18 +126,37 @@ Csproj test files have no `#if !JARIBU_MULTI` guard. CI runs them.
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 87d03a2c-5f95-4d37-b55d-08103452033a, max-turns 500, Done — 2026-12-03T04:00:40Z
 - Evidence gate: captured `evidence/page-registry-tests.png` from the isolated AppHost home page (2026-12-03)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 42a4b4ed-4685-478c-8f70-c0b35c2ebb62, max-turns 500, Done — 2026-12-03T04:07:35Z
+- Review oracle round 1: Claude Code (claude-opus-5-5), effort 3, roster general. 1 open bug (M1: no per-project before/after test counts), fix pass requested (2026-12-03)
+- Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fd297e76-dca9-4d9b-bd85-f1585284c203, max-turns 200, artifacts general.md, merged.md — 2026-12-03T04:10:55Z
+- Fix pass: recorded the per-project before/after totals for review M1. Fast and integration match CI run 46926059053. Playwright discovered 51; the one failure is the pre-existing kanban path guard (2026-12-03)
 
 ## Results
 
 Jaribu discovers internal test classes. Test types under `tests/` and the co-located `*-tests.cs` runfiles are internal. `tests/Directory.Build.props` no longer silences CA1515. `[source/container-apps/**/*-tests.cs]` silences CA1852, the warning a standalone compile raises once those types are internal. `timewarp-testing` stays public. `TimeWarp.Terminal` is pinned to `2.0.0-beta.4` so the audit pin check passes.
 
+No product change: every affected suite discovered the same total as the last master CI run, so no test type went back to public. The per-project table is in Notes.
+
+Review M1 is answered by that table. Before is CI run 46926059053 (`230526ce4`, jobs `ci (fast)` and `ci (integration)`). After is this worktree. All 22 projects match, including `web-jaribu-tests` 518 → 518 and `api-jaribu-tests` 9 → 9. `web-spa-playwright-tests` is outside those jobs; the local run discovered 51 and failed 1 on the pre-existing kanban path guard. The sandbox runfile was not executed (one test, 2 hour timeout).
+
 Evidence: [evidence/page-registry-tests.png](evidence/page-registry-tests.png) route `/` principal anonymous signed-out visitor look at the home page with the command palette open. The palette lists the page-registry destinations that visitor can open: Home (`/`), Sign in (`/Login`), and Site map (`/SiteMap`). The primary nav shows Home. Captured with playwright-cli against this worktree's isolated AppHost (web-server `http://localhost:45799`). Ingress had already exited; the SPA was served by web-server. No product file changed on this pass, so the build, test, and audit gates were not run again.
+
+Review: round 1 (effort 3, roster general). Counts: bug 1 open, suggestion 0, nit 0. No disposition yet. M1: the checklist claims per-project before/after test counts, but the notes have them only for `foundation-infrastructure-tests` and the permission-ids runfile. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
 ### How to validate
 
-Smoke: `./bin/dev build`, then `./bin/dev test --project foundation-infrastructure-tests`, then `dotnet run --file source/container-apps/web/features/authorization/permission-ids-tests.cs`.
+Smoke: `./bin/dev build`, then `./bin/dev test --group fast --no-build`, then `./bin/dev test --group integration --no-build`. Compare each project's `total:` to the table in Notes.
 
-Expect: the build finishes with 0 warnings. The project reports 11 passed. The runfile reports 8 passed, including the internal class `PermissionIds_GroupsByPrefix_Given_`.
+Expect: the build finishes with 0 warnings. Fast reports 15 of 15 projects passed and integration reports 8 of 8. Each total matches the before column, including `foundation-infrastructure-tests` 11, `web-jaribu-tests` 518, and `api-jaribu-tests` 9.
+
+Fix-pass gates:
+
+- `./bin/dev build` — passed, exit 0 (127.3s, warnings are errors)
+- `./bin/dev test --group fast --no-build` — passed, exit 0, 15 of 15 projects, totals match the before column
+- `./bin/dev test --group integration --no-build` — passed, exit 0, 8 of 8 projects, totals match the before column (web-jaribu-tests 518, api-jaribu-tests 9)
+- `./bin/dev test --project web-spa-playwright-tests --no-build` — exit 1, 51 discovered, 50 passed, 1 failed (`Not_Reference_Kanban_As_A_Path`, pre-existing at `bd69dd9f4`)
+- `ganda repo audit` — passed, exit 0 (reused the recorded pass for tree `25d7b794d6d3`; ran the kanban checks, 5 passed, 0 failed, glossary-stale skipped)
+- csproj test files have no `#if !JARIBU_MULTI` guard; CI runs them
+- `tests/tools/architecture-start-sandbox/architecture-start-sandbox-tests.cs` — standalone runfile, not executed (one test, 2 hour clean-sandbox scenario)
 
 Gates:
 
