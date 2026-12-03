@@ -154,8 +154,8 @@
 // Declare: `aspire publish` emits a Helm chart; `aspire deploy` runs helm upgrade --install against
 // the current kubectl context. Namespace, release name and chart version are parameters; namespace,
 // release name and the registry parameters below are value-less here and committed in
-// appsettings.json Parameters ( No dashboard: it would be a second workload with an unauthenticated
-// UI beside the app.
+// appsettings.json Parameters. WithDashboard stays off: it would be a second workload with an
+// unauthenticated UI beside the app.
 // Declare: Images are pushed to the operator's registry (endpoint + repository parameters).
 // Container registries are preview in Aspire 13.6; suppressed here only, where the registry is
 // attached.

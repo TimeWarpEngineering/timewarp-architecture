@@ -16,7 +16,7 @@
 // alias-only token different types (the [Parameter] property has exactly one).
 // GetPage: Tokens only an additional route declares still need a [Parameter] for Blazor to bind.
 // GetPage: A hand-written [Route] on the same declaration that repeats a [Page] route is the same
-// ambiguous-route bug; distinct hand-written aliases stay legal (a hand-written alias).
+// ambiguous-route bug; distinct hand-written aliases stay legal.
 // GetPage: Navigable judges the primary route only; parameterized additional routes are plain
 // aliases.
 #endregion

@@ -37,7 +37,6 @@
 // syntax or validator bodies. Metadata is enough.
 // ContractProperties walks the type and base types in the same assembly. Foundation bases
 // (BaseResponse, ListResponse) live in another assembly and are skipped.
-
 #endregion
 
 namespace TimeWarp.Architecture.Analyzers;

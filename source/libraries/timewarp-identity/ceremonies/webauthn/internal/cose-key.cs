@@ -15,9 +15,9 @@
 // (bad curve point, wrong-length modulus, etc.) and their CryptographicException becomes a false
 // return rather than propagating — every failure in this file is a Try* bool, never a throw, so
 // WebAuthnRegistration/WebAuthnAuthentication.Verify stay exception-free on the adversarial path.
-// RS256 additionally rejects moduli below MinimumRsaModulusBits 2048 — a round-1 security review
-// noted RSA.ImportParameters happily imports a structurally-valid-but-weak (e.g. 512-bit) modulus
-// with no minimum-strength check. Registration only mints a NEW Principal for the presenter, so a
+// RS256 additionally rejects moduli below MinimumRsaModulusBits 2048. RSA.ImportParameters
+// imports a structurally valid but weak modulus (for example a 512-bit modulus) with no
+// minimum-strength check. Registration only mints a NEW Principal for the presenter, so a
 // weak key is self-inflicted (defense-in-depth, not an exploitable gap), but a trust kernel
 // shouldn't default to accepting sub-2048-bit RSA keys. The check happens in TryCreateVerifier (not
 // TryParse) so a weak key still maps to WebAuthnFailureReason.UnsupportedAlgorithm — the same

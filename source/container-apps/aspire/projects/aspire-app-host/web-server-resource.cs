@@ -35,10 +35,10 @@
 // AddRunModeTooling: External in run mode here (dashboard links straight to Web.Server). Published,
 // the ingress is the single host-exposed service; an external web-server would publish its own host
 // port. The one published exception is aca/aca-neon without the yarp flag
-// (PublishAsContainerAppsEdge). Null in publish mode; the ingress block adds its origins to the
-// inspector's CORS list.
-// AddRunModeTooling: the packaged TimeWarp.State DevTools inspector, run mode only ( web-server
-// gets TIMEWARP_STATE_DEVTOOLS_ENDPOINT and waits for the inspector.
+// (PublishAsContainerAppsEdge). AddRunModeTooling returns null in publish mode; the ingress block
+// adds its origins to the inspector's CORS list.
+// AddRunModeTooling: the packaged TimeWarp.State DevTools inspector runs in run mode only.
+// web-server gets TIMEWARP_STATE_DEVTOOLS_ENDPOINT and waits for the inspector.
 // PublishAsContainerAppsEdge: ContainerAppPublicHost is null outside aca/aca-neon, which also
 // covers run mode (PublishTarget reads Publish:Target in publish mode only).
 // AddPublishedEntraSettings: published Entra settings are parameters, never literals. Defaults keep

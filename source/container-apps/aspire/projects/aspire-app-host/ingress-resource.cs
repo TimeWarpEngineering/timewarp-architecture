@@ -126,15 +126,15 @@
 // services__web-server__* so that address resolves. The http health check probes the WebAliveRoute
 // (IngressPaths.WebServerAlivePath -> web-server /alive), not the SPA shell; with web excluded that
 // route does not exist, so neither does the check.
-// the browser loads the SPA from the ingress, so the WASM exporter's span posts carry
-// the ingress origin. WithTimeWarpStateDevTools allows only web-server's own endpoints; add the
+// AddRunModeProject: the browser loads the SPA from the ingress, so the WASM exporter's span posts
+// carry the ingress origin. WithTimeWarpStateDevTools allows only web-server's own endpoints; add the
 // ingress https and http origins (and the public display URL when set) to the inspector's CORS
 // list. projects.StateDevTools is always set here (run mode, web on).
-// The ingress forwards web routes over the HTTP endpoint — TLS terminates at the
-// ingress edge (and at Caddy on the public chain), not on this hop. This dates from the original-Host
-// forwarding (an https hop validated Web.Server's localhost dev cert against the PUBLIC hostname
-// and 502'd); sends the destination host instead but keeps the plain HTTP hop on run, Compose and
-// Kubernetes. api/grpc routes stay on their default (https) endpoints. Under Publish:Target=aca the
+// ConfigureRoutes: the ingress forwards web routes over the HTTP endpoint. TLS terminates at the
+// ingress edge (and at Caddy on the public chain), not on this hop. Forwarding the original Host
+// on an https hop validated Web.Server's localhost dev cert against the public hostname and
+// returned 502. ForwardPublicHost sends the destination host instead and keeps the plain HTTP hop
+// on run, Compose, and Kubernetes. api/grpc routes stay on their default (https) endpoints. Under Publish:Target=aca the
 // same named-endpoint address resolves to the https internal ingress (Aspire's https upgrade),
 // which works: Host is the destination (ACA routes and validates TLS by it) and the public host
 // travels in X-Forwarded-Host. No aca-specific web route. NOTE (13.4.6):
@@ -164,8 +164,8 @@
 // Web-gated: with web excluded there is no web-server, so the route and check are not emitted.
 // AppHost health checks run only while the AppHost runs the app (local dev + testing); publish mode
 // emits a manifest and never executes them, so deployments are unaffected.
-// Web.Server owns these top-level /api prefixes (generated:
-// WebServerApiRoutePrefixes.All from the web-contracts ApiRoute templates Each literal segment
+// ConfigureRoutes: Web.Server owns these top-level /api prefixes. WebServerApiRoutePrefixes.All
+// is generated from the web-contracts ApiRoute templates. Each literal segment
 // outranks the Api.Server catch-all above, so they win regardless of order. ForwardPublicHost: Host
 // stays the destination; X-Forwarded-Host is SET (client value dropped) to the browser's public
 // host, which HttpRequestHostAccessor reads for passkey RP-ID selection against the allowlist.

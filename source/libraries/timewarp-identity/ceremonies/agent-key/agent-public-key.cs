@@ -20,7 +20,7 @@
 // Guards run BEFORE any BCL import call, not caught afterward. cose-key.cs showed the failure
 // mode: an empty byte[] passed into RSA import threw
 // IndexOutOfRangeException on this platform, NOT CryptographicException, escaping a
-// catch-CryptographicException-only guard). Empirically verified for THIS API on this platform
+// catch-CryptographicException-only guard. Empirically verified for THIS API on this platform
 // before writing this guard (not assumed): ECDsa.ImportSubjectPublicKeyInfo throws
 // CryptographicException — never IndexOutOfRangeException or another type — for empty input,
 // garbage bytes, truncated DER, and a non-EC (RSA) SPKI; the explicit `Length == 0` check here is

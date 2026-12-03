@@ -62,7 +62,7 @@
 //   since Blazor fails to bind a route value with no matching property.
 // TWE010: two routes of one page that Blazor treats as the same route (case-insensitive,
 //   token-name-free shape), including a hand-written [Route] repeating a [Page] route. Distinct
-//   hand-written [Route] aliases stay legal (a hand-written alias still compiles). Shape
+//   hand-written [Route] aliases stay legal. Shape
 //   normalization covers the {name} / {name:type} tokens RouteParam recognizes; catch-all ({*x}),
 //   optional ({id?}) and parameterized-constraint tokens are not [Page] route grammar (no
 //   [Parameter] is generated for them) and compare as literal text.

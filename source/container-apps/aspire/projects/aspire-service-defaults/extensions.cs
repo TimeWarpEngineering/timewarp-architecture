@@ -12,7 +12,6 @@
 // and MapPrometheusScrapingEndpoint. Azure Monitor: Azure.Monitor.OpenTelemetry.AspNetCore, then
 // UseAzureMonitor. gRPC client spans: OpenTelemetry.Instrumentation.GrpcNetClient, then
 // AddGrpcClientInstrumentation.
-
 // AddMeter(AnalyticsMeters.MeterName) is a deliberate deviation: this project must register
 // the analytics meter for OTLP export without referencing a web feature. The name constant lives
 // in TimeWarp.Foundation.Configuration (same home as ServiceNames).
