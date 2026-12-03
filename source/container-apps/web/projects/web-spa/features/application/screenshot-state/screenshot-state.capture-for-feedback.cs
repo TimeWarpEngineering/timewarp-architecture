@@ -20,11 +20,11 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class ScreenshotState
 {
-  public static class CaptureForFeedbackActionSet
+  internal static class CaptureForFeedbackActionSet
   {
     [CommandPaletteOptOut("Feedback's Capture this page button; the palette offers Capture screenshot.")]
     [TrackAction]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler
     (

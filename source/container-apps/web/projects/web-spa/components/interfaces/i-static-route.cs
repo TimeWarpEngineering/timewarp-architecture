@@ -4,7 +4,7 @@
 
 namespace TimeWarp.Architecture.Common.Interfaces;
 
-public interface IStaticRoute
+internal interface IStaticRoute
 {
   [SuppressMessage
   (

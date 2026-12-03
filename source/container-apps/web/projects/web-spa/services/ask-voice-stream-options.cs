@@ -11,7 +11,7 @@
 namespace TimeWarp.Architecture.Services;
 
 /// <summary>Options for <c>StartVoiceCapture</c> in ask-ai.ts.</summary>
-public sealed class AskVoiceStreamOptions
+internal sealed class AskVoiceStreamOptions
 {
   /// <summary>WebSocket path on the web server.</summary>
   public string Path { get; init; } = TranscribeAgentAudio.StreamPath;

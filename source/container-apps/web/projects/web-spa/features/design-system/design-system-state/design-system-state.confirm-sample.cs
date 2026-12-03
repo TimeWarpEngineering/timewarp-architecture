@@ -14,11 +14,11 @@ namespace TimeWarp.Architecture.Features.DesignSystem;
 partial class DesignSystemState
 {
   /// <summary>Opens the sample confirmation.</summary>
-  public static class ConfirmSampleActionSet
+  internal static class ConfirmSampleActionSet
   {
     /// <summary>No arguments.</summary>
     [CommandPaletteOptOut("Design system sample. The Confirmations card is the opener.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler(IStore store, IConfirmationService confirmation, IPublisher<ClientPipeline> publisher)
       : BaseHandler<Action>(store)

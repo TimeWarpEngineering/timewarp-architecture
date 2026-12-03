@@ -13,10 +13,10 @@ using static ApproveAgentHumanLink;
 
 partial class AgentLinksState
 {
-  public static class ApproveActionSet
+  internal static class ApproveActionSet
   {
     [TrackAction]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public Guid LinkId { get; }
 

@@ -6,9 +6,9 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class ScreenshotState
 {
-  public static class RemoveFromAskActionSet
+  internal static class RemoveFromAskActionSet
   {
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public int CaptureId { get; }
 

@@ -23,10 +23,10 @@ using TimeWarp.Architecture.Services;
 
 partial class AgentSurfaceState
 {
-  public static class DictateActionSet
+  internal static class DictateActionSet
   {
     [CommandPaletteOptOut("Ask composer's microphone; it needs the open panel and the browser mic, and it does not send a prompt.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler
     (

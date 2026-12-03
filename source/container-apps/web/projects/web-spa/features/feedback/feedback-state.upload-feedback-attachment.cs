@@ -14,7 +14,7 @@ using static UploadFeedbackAttachment;
 
 partial class FeedbackState
 {
-  public static class UploadFeedbackAttachmentActionSet
+  internal static class UploadFeedbackAttachmentActionSet
   {
     [CatalogAction
     (
@@ -23,7 +23,7 @@ partial class FeedbackState
       Visibility = ActionVisibility.Human
     )]
     [TrackAction]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public Action(string fileName, string contentType, byte[] content)
       {

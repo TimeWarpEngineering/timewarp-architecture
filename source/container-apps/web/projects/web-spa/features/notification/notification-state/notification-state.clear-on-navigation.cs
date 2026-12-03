@@ -13,10 +13,10 @@ namespace TimeWarp.Architecture.Features;
 
 partial class NotificationState
 {
-  public static class ClearOnNavigationActionSet
+  internal static class ClearOnNavigationActionSet
   {
     [CommandPaletteOptOut("Navigation plumbing that clears the shell message region on route change.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal class Handler
     (

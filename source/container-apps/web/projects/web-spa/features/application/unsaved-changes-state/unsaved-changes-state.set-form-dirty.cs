@@ -13,10 +13,10 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class UnsavedChangesState
 {
-  public static class SetFormDirtyActionSet
+  internal static class SetFormDirtyActionSet
   {
     [CommandPaletteOptOut("Editors report a dirty-bit flip. A person never runs it.")]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public string Form { get; }
 

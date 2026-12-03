@@ -525,6 +525,267 @@ dotnet_diagnostic.CA1515.severity = none
 [source/container-apps/web/platform/identity-host/local-return-url-server.cs]
 dotnet_diagnostic.CA1515.severity = none
 
+# Blazor component partials stay public. The .razor generator emits a public partial class,
+# and a code-behind cannot be internal. .razor files with no code-behind do not report CA1515.
+[source/container-apps/web/projects/web-spa/**/*.razor.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# BaseComponent stays public: the StateAccess generator emits public partial class BaseComponent,
+# and public components inherit it. The diagnostic is reported on each partial file.
+[source/container-apps/web/projects/web-spa/features/base/base-component.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/features/base/base-component.auth.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/features/base/base-component.css.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/features/base/base-component.state-accessors.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# SafeMarkdown stays public: it is a Blazor component class used from markup. There is no .razor file.
+[source/container-apps/web/projects/web-spa/components/composites/safe-markdown.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# IBaseAction stays public: public FormPrefillScope<TSubmit> constrains TSubmit to it.
+[source/container-apps/web/projects/web-spa/features/base/i-base-action.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# RovingValueGroup stays public: public Tabs and SegmentedControl inherit it.
+[source/container-apps/web/projects/web-spa/components/composites/roving-value-group.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# These types stay public: a public component's public parameter or record constructor exposes them.
+[source/container-apps/web/projects/web-spa/components/shell-search-mode.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/composites/period-step.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/badge-status.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/chart-series-tone.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/drawer-side.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/drawer-size.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/empty-state-variant.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/initials-avatar-size.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/integration-card-tone.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/integration-card-variant.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/kpi-tone.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/line-chart-series.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/permission-group.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/permission-item.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/permission-tree-group.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/sla-tone.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/elements/trend-direction.cs]
+dotnet_diagnostic.CA1515.severity = none
+[source/container-apps/web/projects/web-spa/components/forms/agent-filled-fields.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# CredentialRename stays public: public CredentialList.OnRename exposes it.
+[source/container-apps/web/projects/web-spa/features/identity/components/credential-row-presenter.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# BrandOptions stays public: web-server App.razor and LinkPreviewMeta inject IOptions<BrandOptions>.
+# An internal type is CS0122 (inaccessible due to its protection level) in web-server.
+[source/container-apps/web/projects/web-spa/configuration/brand-options.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# IdentitySessionAuthenticationStateProvider stays public: web-server WebServerAuthentication
+# compares typeof(IdentitySessionAuthenticationStateProvider). An internal type is CS0122
+# (inaccessible due to its protection level) there.
+[source/container-apps/web/projects/web-spa/services/identity-session-authentication-state-provider.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# IWebServerApiService stays public: web-server HostedIdentitySessionAuthenticationStateProvider
+# takes it in its constructor. An internal type is CS0122 (inaccessible due to its protection level) there.
+[source/container-apps/web/projects/web-spa/services/api-services/web-server-api-service.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# BlazorSettings stays public: web-server App.razor injects IOptions<BlazorSettings> and switches on RenderMode.
+# An internal type is CS0122 (inaccessible due to its protection level) there.
+[source/container-apps/web/projects/web-spa/configuration/blazor-settings.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# BrandTokenOptions stays public: public BrandOptions.Tokens exposes it.
+[source/container-apps/web/projects/web-spa/configuration/brand-token-options.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# WebMcpDiscoveryCatalog stays public: web-server WebMcpDiscoveryEndpoint calls DocumentJsonAsync and DocumentPath.
+[source/container-apps/web/projects/web-spa/features/application/agent/web-mcp-discovery-catalog.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# MockAuthenticationDefaults stays public: web-server MockIdentityPrincipalHandler and
+# IdentitySessionCookieForwardingHandler call IsMockAuthActive and MockPrincipalIdHeader.
+[source/container-apps/web/projects/web-spa/services/mocks/mock-authentication-defaults.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# BrandStylesheet stays public: web-server BrandEndpoints and WebServerOpenApiExcludedRoutes call Path and Render.
+[source/container-apps/web/projects/web-spa/configuration/brand-stylesheet.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# BrandDocument stays public: web-server BrandEndpoints and WebServerOpenApiExcludedRoutes call Path and Render.
+[source/container-apps/web/projects/web-spa/configuration/brand-document.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# WebManifest stays public: web-server BrandEndpoints and WebServerOpenApiExcludedRoutes call Path and Render.
+[source/container-apps/web/projects/web-spa/configuration/web-manifest.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# StateJsonContext stays public: web-server WebServerStateDevTools reads StateJsonContext.Default.
+[source/container-apps/web/projects/web-spa/state-json-context.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# ShellNavScript stays public: web-server App.razor calls ShellNavScript.Render.
+[source/container-apps/web/projects/web-spa/configuration/shell-nav-script.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# BrandThemeScript stays public: web-server App.razor calls BrandThemeScript.Render.
+[source/container-apps/web/projects/web-spa/configuration/brand-theme-script.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# Web.Spa.Program stays public: web-server Program calls Web.Spa.Program.ConfigureServices.
+[source/container-apps/web/projects/web-spa/program.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# These types stay public because a public property on a state in StateJsonContext exposes them,
+# and System.Text.Json emits a public JsonTypeInfo for that graph.
+# AgentSurfaceState.Conversation, EditMode, ChatReadiness, and VoicePhase;
+# AskTagState.Attached and Sent; AskReferenceState.Types and Chosen;
+# CommandPaletteState.Roster and Matches; ScreenshotState.Latest.
+[source/container-apps/web/projects/web-spa/{features/application/agent/agent-conversation-credential,features/application/agent/agent-edit-mode,features/application/agent/ask-tag,features/application/agent-surface-state/ask-voice-phase,features/application/agent/catalog-agent-readiness,features/application/command-palette/command-palette-row,features/application/agent/resource-reference-item,features/application/agent/resource-reference-type-row,features/application/screenshot-state/screenshot-capture}.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# AskTagCandidate stays public: public AskTagState.DescribeAsync takes it.
+[source/container-apps/web/projects/web-spa/features/application/agent/ask-tag-candidate.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# TimeWarp.State types serialized by the public StateJsonContext stay public. web-server
+# reads StateJsonContext.Default. The generator emits public JsonTypeInfo properties, so
+# each serialized state, the nested types those properties expose, and BaseCacheableState
+# stay public. CA1515 reports every partial, including the action files.
+[source/container-apps/web/projects/web-spa/features/**/*state*.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# MockAccessTokenProvider stays public: timewarp-testing registers it as IAccessTokenProvider.
+[source/container-apps/web/projects/web-spa/services/mocks/mock-access-token-provider.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# PageBreadcrumbTrail stays public: web-spa-integration-tests PageBreadcrumbTrail_Should_
+# (page-breadcrumb-trail-tests.cs) calls Build, which returns Crumb.
+[source/container-apps/web/projects/web-spa/components/page-breadcrumb-trail.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# These types stay public: web-spa-integration-tests names them.
+# AskAgentSession_Should_ (ask-agent-session-tests.cs), AgentAskReadiness_Should_
+# (agent-ask-readiness-tests.cs), CatalogAgent_Should (catalog-agent-feedback-page-context-tests.cs),
+# AskTag_Should_ (ask-tag-tests.cs), AskReference_Should_ (ask-reference-tests.cs),
+# AskRejection_Should (ask-rejection-tests.cs), AskDiagnostics_Should_ (ask-diagnostics-tests.cs),
+# Refuses_ (agent-scope-approval-tests.cs), and AssistantIdentity_Should_ (assistant-identity-tests.cs).
+[source/container-apps/web/projects/web-spa/{features/application/agent/ask-conversation-thread,features/application/agent/catalog-agent-tool,features/application/agent/agent-image-outcome,features/application/agent/i-web-mcp-model-context,features/application/agent/catalog-agent-functions,features/application/agent/ask-agent-session,features/application/agent/web-mcp-tool-descriptor,features/application/agent/web-mcp-apply-result,features/application/agent/page-agent-route,features/application/agent/ask-conversation-threads,features/application/agent/agent-call-outcome,features/application/agent/web-mcp-approval-gate,features/application/agent/web-mcp-dispatcher,features/application/agent/web-mcp-publisher,features/application/agent/chat-readiness-probe,features/application/agent/ask-starter-prompt-icons,features/application/agent/resource-reference-registry,features/application/agent/resource-reference-type,features/application/agent/ask-privacy-notice,features/application/agent/ask-diagnostics,features/application/agent/form-prefill,features/application/agent/catalog-agent-approval,features/application/agent/catalog-agent-schema,features/application/agent/catalog-agent-arguments,features/application/agent/agent-navigate,features/application/agent/catalog-agent-session,features/application/agent/ask-assistant-display-override,features/application/agent/agent-ask-instructions,features/application/agent/catalog-agent-tool-set,features/application/agent/page-agent-scope,features/application/agent/agent-site-map,features/application/agent/agent-conversation-credential-issuer,features/application/agent/ask-tag-chat-client,features/application/agent/ask-tag-payload,features/application/agent/agent-conversation-authority,features/application/agent/ask-support-link,features/application/agent/agent-argument-text,features/application/agent/ask-screenshot-chat-client,features/application/agent/web-mcp-registration,services/js-web-mcp-model-context,components/page-agent-context,components/ask-tag-mark}.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# ResourceReferenceSearch stays public: public ResourceReferenceType.SearchAsync returns it.
+[source/container-apps/web/projects/web-spa/features/application/agent/resource-reference-search.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# These types stay public: web-spa-integration-tests CommandPalette_Should_
+# (command-palette-navigation-tests.cs and command-palette-test-fixture.cs) names them.
+[source/container-apps/web/projects/web-spa/{features/application/command-palette/i-action-display-override,features/application/command-palette/action-display,features/application/command-palette/command-palette-runner,features/application/command-palette/command-palette-ranker,features/application/command-palette/command-palette-roster}.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# These types stay public: web-spa-integration-tests All_Should_ (page-registry-tests.cs)
+# and Destinations_Should_ (navigation-destinations-tests.cs) name them.
+# Public page partials also implement INavigationDestination.
+[source/container-apps/web/projects/web-spa/{features/application/navigation/navigation-history,components/interfaces/i-navigation-destination,features/application/navigation/nav-group,features/application/navigation/site-map-groups,features/application/navigation/navigation-match,features/application/navigation/navigation-destinations}.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# FormDraftSession and FormDraftJson stay public: web-spa-integration-tests PrincipalDetailPage_Dirty_Should_
+# (principal-detail-dirty-tests.cs) names them.
+[source/container-apps/web/projects/web-spa/{features/application/form-draft-state/form-draft-session,features/application/form-draft-state/form-draft-json}.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# These types stay public: web-spa-integration-tests ShouldShow_Given_ (passkey-soft-prompt-tests.cs)
+# and PasskeyBrowserFailure_Should_ (passkey-ceremony-failure-tests.cs) name them.
+[source/container-apps/web/projects/web-spa/{features/identity/passkey-soft-prompt,services/passkey-ceremony-failure,services/passkey-ceremony-client}.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# These types stay public: web-spa-integration-tests AvatarInitials_Should_ (avatar-initials-tests.cs),
+# RenderModeBadge_Should_ (render-mode-badge-tests.cs), and SafeMarkdown_Should_ (safe-markdown-render-tests.cs)
+# name them.
+[source/container-apps/web/projects/web-spa/{components/elements/avatar-initials,components/render-mode-badge,components/composites/safe-markdown-policy}.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# SignInCopy stays public: web-spa-integration-tests SignInChoices_Should_ (sign-in-choices-render-tests.cs) names it.
+[source/container-apps/web/projects/web-spa/features/identity/sign-in-copy.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# AuthorizationConstants stays public: web-spa-integration-tests ShouldShow_Given_ (passkey-soft-prompt-tests.cs)
+# and CommandPalette_Should_ (command-palette-tests.cs) read Policies.
+[source/container-apps/web/projects/web-spa/features/authorization/authorization-constants.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# FeedbackPagePath stays public: web-spa-integration-tests FeedbackPagePath_Should_ (feedback-page-path-tests.cs) names it.
+[source/container-apps/web/projects/web-spa/features/feedback/feedback-page-path.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# AssemblyInfoText stays public: web-spa-integration-tests AssemblyInfoCopy_Should_ (assembly-info-copy-tests.cs) names it.
+[source/container-apps/web/projects/web-spa/features/application/modals/assembly-info/assembly-info-text.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# AgentLinkOnboardingPrompt stays public: web-spa-integration-tests Build_Should (agent-link-onboarding-prompt-tests.cs) names it.
+[source/container-apps/web/projects/web-spa/features/agent-links/agent-link-onboarding-prompt.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# ProblemDetailsNotification stays public: web-spa-integration-tests Should (notification-state-tests.cs) names it.
+[source/container-apps/web/projects/web-spa/features/notification/notification-state/problem-details-notification.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# SuperheroGrpcServiceProvider stays public: web-spa-integration-tests Channel_ (superhero-grpc-service-provider-tests.cs) names it.
+[source/container-apps/web/projects/web-spa/services/superhero-grpc-service-provider.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# MockAuthenticationRegistration stays public: web-spa-integration-tests AspireSpaTestApplication calls TryAddSpaMockAuthentication.
+[source/container-apps/web/projects/web-spa/services/mocks/mock-authentication-registration.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# ApiServerApiService and IApiServerApiService stay public: web-spa-integration-tests AspireSpaTestApplication
+# registers IApiServerApiService.
+[source/container-apps/web/projects/web-spa/services/api-services/api-server-api-service.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# MockWebApiService stays public: web-spa-integration-tests AskReference_Should_ (ask-reference-tests.cs) constructs it.
+[source/container-apps/web/projects/web-spa/services/mocks/mock-web-api-service.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# BaseApiService stays public: public ApiServerApiService inherits it. A public class cannot have an internal base.
+[source/container-apps/web/projects/web-spa/services/api-services/base-api-service.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# MockAuthenticationStateProvider stays public: web-spa-integration-tests ConfigureServices_Given_
+# (mock-auth-composition-tests.cs) names it.
+[source/container-apps/web/projects/web-spa/services/mocks/mock-authentication-state-provider.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# AskVoiceCopy stays public: web-spa-playwright-tests AskVoiceInput_Given_Wasm (ask-voice-input-playwright-tests.cs)
+# reads Dictate, Stop, and Retry.
+[source/container-apps/web/projects/web-spa/features/application/agent-surface-state/ask-voice-copy.cs]
+dotnet_diagnostic.CA1515.severity = none
+
+# SpaGeneratedMediator stays public: web-spa-integration-tests AspireSpaTestApplication calls AddWebSpaGeneratedMediator.
+# AddGeneratedMediator is internal to the emitting assembly, so this wrapper is the entry.
+[source/container-apps/web/projects/web-spa/spa-generated-mediator.cs]
+dotnet_diagnostic.CA1515.severity = none
+
 # Standalone dotnet run compiles these runfiles as applications. Jaribu discovers an internal
 # test class (task 565-004). CA1852 stays off, same as tests/Directory.Build.props.
 [source/container-apps/**/*-tests.cs]

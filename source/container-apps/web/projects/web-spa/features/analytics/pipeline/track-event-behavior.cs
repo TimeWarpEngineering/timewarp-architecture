@@ -30,7 +30,7 @@ using Guard = Ardalis.GuardClauses.Guard;
 /// <typeparam name="TRequest">The pipeline request type.</typeparam>
 /// <typeparam name="TResponse">The pipeline response type.</typeparam>
 /// <remarks>Skip <see cref="TrackEventActionSet.Action"/> or the behavior would recurse forever.</remarks>
-public class TrackEventBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
+internal class TrackEventBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull, IAction
 {
   private readonly ILogger Logger;

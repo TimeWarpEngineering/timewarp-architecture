@@ -22,7 +22,7 @@ namespace TimeWarp.Architecture.Features;
 /// <summary>Generates a contract-bound action set on this state for each contract.</summary>
 /// <param name="contracts">The [ApiEndpoint] contract classes this state sends.</param>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
-public sealed class ContractStateAttribute(params Type[] contracts) : GeneratedRequestPatternAttribute(contracts)
+internal sealed class ContractStateAttribute(params Type[] contracts) : GeneratedRequestPatternAttribute(contracts)
 {
   /// <summary>The generated Action, per contract.</summary>
   public const string RequestTypeName = "{Host}.{Contract}ActionSet.Action";

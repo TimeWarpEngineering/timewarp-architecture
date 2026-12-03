@@ -10,7 +10,7 @@
 
 namespace TimeWarp.Architecture.Components;
 
-public class InputSelectNumber<T> : InputSelect<T>
+internal class InputSelectNumber<T> : InputSelect<T>
 {
   protected override bool TryParseValueFromString(string? value, [MaybeNullWhen(false)] out T result, [NotNullWhen(false)] out string? validationErrorMessage)
   {

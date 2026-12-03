@@ -28,7 +28,7 @@
 
 namespace TimeWarp.Architecture.Hubs;
 
-public sealed class ChatHubConnection : IDisposable
+internal sealed class ChatHubConnection : IDisposable
 {
   private readonly HubConnection HubConnection;
   private readonly IStore Store;

@@ -1,0 +1,2 @@
+- evidence/login-page.png route /Login principal anonymous look at the Sign in card, Sign in with a passkey, and Create account
+- evidence/filter-bar.png route /Admin/Feedback principal administrator look at the Filter toolbar search, status, kind, severity, and Show closed

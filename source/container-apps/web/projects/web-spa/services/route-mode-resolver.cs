@@ -11,7 +11,7 @@
 
 namespace TimeWarp.Architecture.Services;
 
-public static partial class RouteModeResolver
+internal static partial class RouteModeResolver
 {
   [GeneratedRegex("/.*/(New|Edit|View)(/|$)")]
   private static partial Regex EditModeRegex();

@@ -12,9 +12,9 @@ namespace TimeWarp.Architecture.Features.Identity;
 
 partial class CredentialsState
 {
-  public static class SetPendingNicknameActionSet
+  internal static class SetPendingNicknameActionSet
   {
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public Action(Guid credentialId, string providerLabel)
       {

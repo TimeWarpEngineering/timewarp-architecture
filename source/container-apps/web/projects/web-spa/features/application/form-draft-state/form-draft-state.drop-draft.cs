@@ -12,10 +12,10 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class FormDraftState
 {
-  public static class DropDraftActionSet
+  internal static class DropDraftActionSet
   {
     [CommandPaletteOptOut("Drops one form draft. The form runs it.")]
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public string Form { get; }
 

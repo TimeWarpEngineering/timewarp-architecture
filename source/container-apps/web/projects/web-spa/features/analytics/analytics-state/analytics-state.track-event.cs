@@ -19,9 +19,9 @@ using static TrackEvent;
 
 partial class AnalyticsState
 {
-  public static class TrackEventActionSet
+  internal static class TrackEventActionSet
   {
-    public sealed class Action : IBaseAction
+    internal sealed class Action : IBaseAction
     {
       public string EventName { get; }
 

@@ -14,7 +14,7 @@
 namespace TimeWarp.Architecture.Features.Applications;
 
 /// <summary>Ask readiness for the palette and the modal.</summary>
-public static class CatalogAgentAvailability
+internal static class CatalogAgentAvailability
 {
   /// <summary>Probe result. Unknown until <c>LoadChatConfiguration</c> finishes.</summary>
   public static CatalogAgentReadiness Readiness(AgentSurfaceState state)

@@ -17,7 +17,7 @@ namespace TimeWarp.Architecture.Features.Applications;
 using System.Text.Json.Nodes;
 
 /// <summary>A state that contributes page_context facts for the pages that declare its actions.</summary>
-public interface IAgentPageFacts
+internal interface IAgentPageFacts
 {
   /// <summary>Adds this state's facts to the page_context <paramref name="document"/>.</summary>
   void AddAgentPageFacts(JsonObject document, string path);

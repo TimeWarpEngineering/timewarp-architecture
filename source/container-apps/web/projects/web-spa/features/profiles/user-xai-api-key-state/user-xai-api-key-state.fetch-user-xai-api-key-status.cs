@@ -13,12 +13,12 @@ using static GetUserXaiApiKeyStatus;
 partial class UserXaiApiKeyState
 {
   /// <summary>Loads the personal key status.</summary>
-  public static class FetchUserXaiApiKeyStatusActionSet
+  internal static class FetchUserXaiApiKeyStatusActionSet
   {
     /// <summary>No arguments.</summary>
     [TrackAction]
     [CommandPaletteOptOut("Page load for Profile. The status is not a command.")]
-    public sealed class Action : IBaseAction;
+    internal sealed class Action : IBaseAction;
 
     internal sealed class Handler : DefaultApiHandler<Action, Query, Response>
     {
