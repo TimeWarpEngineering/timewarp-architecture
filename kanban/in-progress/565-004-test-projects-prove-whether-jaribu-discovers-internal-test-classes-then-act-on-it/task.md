@@ -84,7 +84,7 @@ A standalone `dotnet run` of an internal test class reports CA1852. `source/cont
 
 Csproj test files have no `#if !JARIBU_MULTI` guard. CI runs them.
 
-`package-pin-currency` failed on the pre-existing `TimeWarp.Terminal` pin `2.0.0-beta.3` (agent-identity-cli references it with no `PrivateAssets=all`). The pin is now `2.0.0-beta.4`.
+`package-pin-currency` failed on the pre-existing `TimeWarp.Terminal` pin `2.0.0-beta.3` (agent-identity-cli references it with no `PrivateAssets=all`). The pin is now `2.0.0-beta.4`. The commit hook then failed the same check on `TimeWarp.SourceGenerators` `1.0.0-beta.17`, which nuget.org had just moved to `1.0.0-beta.18`. That pin moved too. It stays `PrivateAssets=all`.
 
 ## Session
 
@@ -103,10 +103,10 @@ Expect: the build finishes with 0 warnings. The project reports 11 passed. The r
 
 Gates:
 
-- `./bin/dev build` — passed, exit 0 (97.1s, after the Terminal pin; warnings are errors)
+- `./bin/dev build` — passed, exit 0 (149.1s, after the Terminal and SourceGenerators pins; warnings are errors)
 - `./bin/dev test --project foundation-infrastructure-tests --no-build` — passed, 11/11
 - `./bin/dev template-smoke` — passed, exit 0 (`Template smoke SUCCEEDED`; generated build 0 warnings; web-jaribu-tests 518/518, api-jaribu-tests 9/9, timewarp-testing-tests 18/18)
-- `ganda repo audit` — failed once (`package-pin-currency`, Terminal beta.3 behind beta.4), then passed after the pin bump (43 passed, 0 failed, 1 pre-existing warning: vscode-window-icon)
+- `ganda repo audit` — failed once (`package-pin-currency`, Terminal beta.3 behind beta.4), then passed after that pin (43 passed, 0 failed, 1 pre-existing warning: vscode-window-icon). The commit hook ran the audit again and failed on `TimeWarp.SourceGenerators` beta.17 behind beta.18; that pin moved in the follow-up commit
 - csproj test files have no `#if !JARIBU_MULTI` guard; CI runs them
 - `dotnet run --file source/container-apps/web/features/authorization/permission-ids-tests.cs` — passed, 8/8
 - `dotnet run --file source/container-apps/web/features/admin/principals/effective-roles-resolver-tests.cs` — passed
