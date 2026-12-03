@@ -92,6 +92,7 @@ Csproj test files have no `#if !JARIBU_MULTI` guard. CI runs them.
 - Implementation: discovery proven on both shapes, test types made internal (2026-12-03)
 - Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 87d03a2c-5f95-4d37-b55d-08103452033a, max-turns 500, Done — 2026-12-03T04:00:40Z
 - Evidence gate: captured `evidence/page-registry-tests.png` from the isolated AppHost home page (2026-12-03)
+- Implement oracle: implemented by implementer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 42a4b4ed-4685-478c-8f70-c0b35c2ebb62, max-turns 500, Done — 2026-12-03T04:07:35Z
 
 ## Results
 
