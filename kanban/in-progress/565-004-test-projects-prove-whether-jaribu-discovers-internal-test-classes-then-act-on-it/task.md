@@ -57,8 +57,8 @@ A class Jaribu stops registering does not fail the run. It only lowers the count
 
 ## Review
 
-- Round 1: M1 (missing per-project before/after counts) is answered in Notes. Round 2 has not run.
-
+- Round 1: M1 (missing per-project before/after counts) is answered in Notes.
+- Round 2: Done
 ## Notes
 
 Jaribu discovers an internal test class. `RegisterTests<T>()` records the type from a module initializer, and `DiscoverTests` looks up `public static` methods. The methods stay public. MTP reads `RegisteredTestClasses`. Both shapes kept the same counts.
@@ -129,6 +129,7 @@ Every one of those passed with 0 failed. `web-jaribu-tests` 518 and `api-jaribu-
 - Review oracle round 1: Claude Code (claude-opus-5-5), effort 3, roster general. 1 open bug (M1: no per-project before/after test counts), fix pass requested (2026-12-03)
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session fd297e76-dca9-4d9b-bd85-f1585284c203, max-turns 200, artifacts general.md, merged.md — 2026-12-03T04:10:55Z
 - Fix pass: recorded the per-project before/after totals for review M1. Fast and integration match CI run 46926059053. Playwright discovered 51; the one failure is the pre-existing kanban path guard (2026-12-03)
+- Review oracle round 2: Claude Code (claude-opus-5-5), effort 1, roster general, turn cap 80. M1 fixed, no new findings, disposition clean (2026-12-03)
 
 ## Results
 
@@ -141,6 +142,8 @@ Review M1 is answered by that table. Before is CI run 46926059053 (`230526ce4`, 
 Evidence: [evidence/page-registry-tests.png](evidence/page-registry-tests.png) route `/` principal anonymous signed-out visitor look at the home page with the command palette open. The palette lists the page-registry destinations that visitor can open: Home (`/`), Sign in (`/Login`), and Site map (`/SiteMap`). The primary nav shows Home. Captured with playwright-cli against this worktree's isolated AppHost (web-server `http://localhost:45799`). Ingress had already exited; the SPA was served by web-server. No product file changed on this pass, so the build, test, and audit gates were not run again.
 
 Review: round 1 (effort 3, roster general). Counts: bug 1 open, suggestion 0, nit 0. No disposition yet. M1: the checklist claims per-project before/after test counts, but the notes have them only for `foundation-infrastructure-tests` and the permission-ids runfile. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+
+Review disposition: **clean**. 2 rounds, effort 1 in round 2, roster general. Final counts: bug 0 open / 1 fixed / 0 wontfix; suggestion 0; nit 0. M1 was fixed in `1b56a3d4c` by the per-project table. Round 2 checked with read-only git that the before source `230526ce4` is an ancestor of base `bd69dd9f4`, and that the playwright guard failure was already there at the base. It found nothing new. Paths: `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ### How to validate
 

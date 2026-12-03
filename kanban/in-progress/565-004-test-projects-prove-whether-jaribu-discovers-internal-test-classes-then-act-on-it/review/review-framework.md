@@ -2,21 +2,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 1942
-- Effort: 3
+- Lines changed: 156
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
-
-# Review framework — task 565-004
-
-**Date:** 2026-12-03
-**Host task:** kanban/in-progress/565-004-test-projects-prove-whether-jaribu-discovers-internal-test-classes-then-act-on-it/
-**Diff scope:** branch `task/565-004-test-projects-prove-whether-jaribu-discovers`, task commits `bd69dd9f4..99fd21b4c` (the 565-001 merge `bd69dd9f4` is the start; earlier branch commits belong to 565-001)
-**Plan / brief:** prove Jaribu discovers internal test classes on both shapes, then make test types internal, drop the tests-tree CA1515 opt-out, and rewrite the co-located runfile `.editorconfig` section
-**Effort:** 3 (by-diff budget above); roster axis general only
-**Reviewer roster:** general (review oracle, inline)
-**Session IDs:** review oracle Claude Code, claude-opus-5-5 (session id not exposed to this oracle)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
