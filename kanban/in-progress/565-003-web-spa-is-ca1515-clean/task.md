@@ -47,7 +47,9 @@ web-spa hides every CA1515 report behind one project `NoWarn`. A public type mea
 
 The fix pass puts back every type and member that was internal before this task. Test projects already see those through InternalsVisibleTo, and the task does not make an internal type public. The opt-outs and the CA1055 suppression that existed only for that widening come out, and the StateAccess generator emits an internal `BaseHandler` again. Each remaining opt-out names the web-server member or the test type that keeps the type public, and files that share that reason sit in one section. The notes say both directions: public types with no consumer became internal, and nothing that was internal became public.
 
-Acceptance: the counts and mechanisms are in the notes; web-spa reports no CA1515 and has no project-wide opt-out; `./bin/dev build` finishes with 0 warnings and `./bin/dev template-smoke` passes; the SPA integration tests still pass. No previously internal type is public.
+This pass corrects the `IWebServerApiService` reason. `web-spa-integration-tests` is already a friend, so `ScriptedProfileApi` does not force the interface to stay public. web-server is not a friend. `HostedIdentitySessionAuthenticationStateProvider` takes `IWebServerApiService` in its constructor, and that `-server` file compiles into web-server. The opt-out names that constructor. The interface stays public.
+
+Acceptance: the counts and mechanisms are in the notes; web-spa reports no CA1515 and has no project-wide opt-out; `./bin/dev build` finishes with 0 warnings and `./bin/dev template-smoke` passes; the SPA integration tests still pass. No previously internal type is public. The `IWebServerApiService` section names web-server's `HostedIdentitySessionAuthenticationStateProvider` constructor.
 
 ## Checklist
 
@@ -55,10 +57,13 @@ Acceptance: the counts and mechanisms are in the notes; web-spa reports no CA151
 - [x] web-spa reports no CA1515 with no project-wide opt-out
 - [x] `dev build` 0 warnings; `dev template-smoke` passes
 - [x] The SPA still runs: the web integration tests pass
+- [x] The `IWebServerApiService` opt-out names web-server's `HostedIdentitySessionAuthenticationStateProvider` constructor
 
 ## Results
 
 web-spa no longer suppresses CA1515 for the project. Of the 539 reports, 133 moved from public to internal. The other 406 stay public for the mechanisms in Notes. Nothing moved from internal to public. The types round 1 listed (`SearchDebouncer`, `BaseHandler`, `ApiHandler`, `DesignSystemPartLookup`, and the rest of that list, plus the members on `XaiApiKeyState`, `ApplicationState`, `WeatherForecastsState`, `NotificationState`, `FilterBar`, and `LoginPage`) are internal again. The StateAccess generator emits an internal `BaseHandler`. The existing InternalsVisibleTo friends are unchanged.
+
+This fix pass changes one comment. The `IWebServerApiService` section names web-server's `HostedIdentitySessionAuthenticationStateProvider` constructor. `web-spa-integration-tests` is a friend (`web-spa.csproj`), so `ScriptedProfileApi` is not the reason the interface stays public. The constructor is in `hosted-identity-session-authentication-state-provider-server.cs`, which the server layer compiles into web-server. No page, type, or member changed.
 
 `LoginPage.razor` and `FilterBar.razor` match the base again, so this fix does not change a page. The shots from the first pass are still in `evidence/`.
 
@@ -67,29 +72,28 @@ web-spa no longer suppresses CA1515 for the project. Of the 539 reports, 133 mov
 
 ### How to validate
 
-Smoke: `./bin/dev build`, then `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/state-access-source-generator-tests.cs --no-build`, then `./bin/dev test --project web-spa-integration-tests --no-build`, then `./bin/dev template-smoke`.
+Smoke: `./bin/dev build`, then read the `IWebServerApiService` section in `.editorconfig`.
 
-Expect: build exits 0 with no CA1515 warning; the generator class reports 3 succeeded; the integration suite reports 0 failed; template smoke prints SUCCEEDED.
+Expect: build exits 0; the section names `HostedIdentitySessionAuthenticationStateProvider`'s constructor and does not name `ScriptedProfileApi`.
 
-Gates (this fix pass):
+Gates (implement-fix-3):
 
-- `./bin/dev build` — passed (98.6s). Template smoke's generated build reported 0 warnings.
-- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/state-access-source-generator-tests.cs --no-build` — passed, 3 succeeded, 0 failed. The file is not a standalone runfile (no JARIBU_MULTI guard); this command runs that class, and CI runs the project.
-- `./bin/dev test --project web-spa-integration-tests --no-build` — passed, 728 succeeded, 0 failed. The project is not a standalone runfile; CI runs it.
-- `./bin/dev template-smoke` — SUCCEEDED (0 warnings, 0 errors on the generated build)
+- `./bin/dev build` — passed (133.7s)
+- No test file added or edited. The diff is the comment on the existing CA1515 section; no production type changed, so no covering test was run.
 - `ganda repo audit` — pass, 43 passed, 0 failed, 1 warning (vscode-window-icon, already present)
 
-### Review
-
-Round 1 findings M1, M2, and M3 are addressed on this fix pass. Round 2 reviews that diff. Files: `review/review-framework.md` and `review/round-1/merged.md`.
+The prior fix pass still stands for the visibility edits: generator class 3 succeeded, web-spa integration tests 728 succeeded, template smoke SUCCEEDED. This diff does not touch those files.
 
 ## Learnings
 
 - Review round 1 (2026-12-03): the implementer restatement matches the task, so there was no misread. The problem was in how the work was done. Removing `InternalsVisibleTo` to find which types the test assemblies name is a fine way to find them. The types it finds that are already internal must stay internal once the friends are back. The task's rule *keeps* a public type public and never makes an internal type public (M1).
+- Review round 2 M4 (2026-12-03): a friend assembly is not the consumer that keeps a type public. Name the non-friend member. `web-spa-integration-tests` already sees `IWebServerApiService`; web-server's `HostedIdentitySessionAuthenticationStateProvider` constructor is the consumer.
 
 ## Review
 
 - Round 1: M1, M2, and M3 addressed on this fix pass. Round 2 reviews that diff.
+- Round 2 (2026-12-03, general, effort 3): M1, M2, and M3 are fixed. New finding M4 (nit): the `IWebServerApiService` opt-out named a friend test as its consumer. Counts: bug 0 open / 1 fixed; suggestion 0 open / 1 fixed; nit 1 open / 1 fixed. See `review/round-2/merged.md`.
+- Round 2 M4 is addressed on this fix pass. The section names web-server's `HostedIdentitySessionAuthenticationStateProvider` constructor. Round 3 reviews that diff.
 
 ## Notes
 
@@ -133,3 +137,5 @@ The project `NoWarn` for CA1515 is removed. What remains public is opted out per
 - Review oracle round 1: Claude Opus 5.5 (claude-opus-5-5), headless review node, effort 3, roster general, turn cap 200. Result: 3 open findings (M1 bug, M2 suggestion, M3 nit). A fix pass was requested. 2026-12-03
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 0a137988-f66f-4f4f-a585-f641ba4a91ba, max-turns 200, artifacts general.md, merged.md — 2026-12-03T07:46:11Z
 - Fix pass (implement-fix-2): reverted the internal-to-public widenings, named the consumer on each remaining CA1515 section, and collapsed the blank runs. 2026-12-03
+- Review oracle round 2: Claude Opus 5.5 (claude-opus-5-5), headless review node, effort 3, roster general, turn cap 200. Result: M1, M2, and M3 fixed; 1 open finding (M4 nit). Fix pass requested. Artifacts in `review/round-2/` (general.md, merged.md). No gates run. 2026-12-03
+- Fix pass (implement-fix-3): the `IWebServerApiService` CA1515 comment names web-server's `HostedIdentitySessionAuthenticationStateProvider` constructor. 2026-12-03

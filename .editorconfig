@@ -606,9 +606,8 @@ dotnet_diagnostic.CA1515.severity = none
 [source/container-apps/web/projects/web-spa/services/identity-session-authentication-state-provider.cs]
 dotnet_diagnostic.CA1515.severity = none
 
-# IWebServerApiService stays public: web-spa-integration-tests FetchAndUpdate_Should_.ScriptedProfileApi
-# (profile-state-tests.cs) implements it. An assembly that is not a friend reports CS0122
-# (inaccessible due to its protection level).
+# IWebServerApiService stays public: web-server HostedIdentitySessionAuthenticationStateProvider
+# takes it in its constructor. An internal type is CS0122 (inaccessible due to its protection level) there.
 [source/container-apps/web/projects/web-spa/services/api-services/web-server-api-service.cs]
 dotnet_diagnostic.CA1515.severity = none
 
