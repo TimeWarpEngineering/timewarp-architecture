@@ -28,6 +28,7 @@ CA1515 applies to applications only, so every class library reports 0. 827 of th
   its reason to name Jaribu discovery and how it was checked. Do not change Jaribu from this
   task: record what Jaribu would need in the notes and stop there.
 - If the two shapes differ, apply each answer to its own shape.
+- The co-located runfile shape is silenced by the `.editorconfig` section `[source/container-apps/**/*-tests.cs]` (added by 565-001). This task removes that section or rewrites its reason, together with the `tests/Directory.Build.props` CA1515 line and the matching `.timewarp/suppression-baseline.json` counts.
 
 ### Rules every child follows
 - A type stays public only when another assembly in the solution uses it, or a framework

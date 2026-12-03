@@ -8,11 +8,12 @@
 // UseGrpcWeb(DefaultEnabled) plus CorsPolicy.Any with the Grpc-* headers exposed are required for browser
 // callers — tighten the CORS policy per deployment.
 // Code-first reflection service is mapped so grpcurl and similar tooling can discover the contract.
+// The entry point is internal. No other assembly names this Program.
 #endregion
 
 namespace TimeWarp.Architecture.Grpc.Server;
 
-public partial class Program
+internal sealed partial class Program
 {
   private static void Main(string[] args)
   {

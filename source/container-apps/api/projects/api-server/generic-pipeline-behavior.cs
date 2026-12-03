@@ -9,11 +9,12 @@
 // concerns (metrics, transactions) rather than stacking more demo behaviors.
 // Lives in the api-server artifact folder as host bootstrap exemplar; move under features/
 // or platform/ if it grows real product logic.
+// Internal: only this assembly registers it (MediatorBehavior on mediator-behaviors.cs).
 #endregion
 
 namespace TimeWarp.Architecture.Api.Server;
 
-public partial class GenericPipelineBehavior<TRequest, TResponse>(ILogger<GenericPipelineBehavior<TRequest, TResponse>> logger)
+internal partial class GenericPipelineBehavior<TRequest, TResponse>(ILogger<GenericPipelineBehavior<TRequest, TResponse>> logger)
   : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull
 {

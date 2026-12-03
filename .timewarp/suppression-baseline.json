@@ -1,6 +1,7 @@
 {
   "files": {
     ".editorconfig": {
+      "CA1515": 5,
       "IDE0290": 1,
       "RCS1043": 1,
       "RCS1093": 1,
@@ -99,7 +100,6 @@
       "CA1304": 1,
       "CA1305": 1,
       "CA1311": 1,
-      "CA1515": 1,
       "CA1725": 1,
       "CA1819": 1,
       "CA2007": 1,
@@ -710,6 +710,9 @@
     "source/container-apps/web/projects/web-server/web-server-authentication.cs": {
       "IDE0200": 1
     },
+    "source/container-apps/web/projects/web-server/web-server.csproj": {
+      "CA1515": 1
+    },
     "source/container-apps/web/projects/web-spa/features/admin/principals/principal-state/principal-state.set-principal-roles.cs": {
       "BL0013": 1
     },
@@ -763,6 +766,7 @@
       "BL0013": 1
     },
     "source/container-apps/web/projects/web-spa/web-spa.csproj": {
+      "CA1515": 1,
       "CA1848": 1,
       "CA1873": 1,
       "CA2254": 1
@@ -1080,7 +1084,6 @@
       "CA1034": 1,
       "CA1303": 1,
       "CA1508": 1,
-      "CA1515": 1,
       "CA1849": 1,
       "CA2000": 1,
       "CA2007": 1,

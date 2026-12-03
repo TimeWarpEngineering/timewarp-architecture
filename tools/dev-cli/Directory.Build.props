@@ -11,7 +11,7 @@
          for this repo's own CLI code. IDE0005 is the exception: it needs the XML documentation file
          to run on build, and the dev CLI turns that file off (below), so the SDK would report
          EnableGenerateDocumentationFile instead. -->
-    <NoWarn>$(NoWarn);CA1031;CA1034;CA1303;CA1508;CA1515;CA1849;CA2007;CA2016;CA2000;CA5399;RCS1046;IDE0005;IDE0211</NoWarn>
+    <NoWarn>$(NoWarn);CA1031;CA1034;CA1303;CA1508;CA1849;CA2007;CA2016;CA2000;CA5399;RCS1046;IDE0005;IDE0211</NoWarn>
 
     <!-- No XML documentation file. The root props turn GenerateDocumentationFile on only so IDE0005
          (unnecessary usings) can run during build (Roslyn #41640). The dev CLI does not keep the

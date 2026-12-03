@@ -28,6 +28,8 @@
 // lives here, not in `dev test`, so plain `dotnet test`/`dotnet run` and runfiles get it too.
 // `dev test` and template-smoke compile this file in (tools/dev-cli/Directory.Build.props) and
 // export the resolved base to every child, so one source decides the number.
+// The class and BaseSource stay public: other assemblies call them. This file opts out of CA1515
+// because that dev CLI compile is an application. A library compile does not report CA1515.
 // No ganda dependency: the hash is self-contained (ganda is private).
 // URL properties stay strings (CA1056 suppressed) — Kestrel UseUrls and YARP DestinationConfig.Address
 // take strings; matches the prior const string WebHostUrl surface.

@@ -19,7 +19,6 @@
     <NoWarn>$(NoWarn);CA1304</NoWarn>   <!-- Culture-aware string APIs in gRPC demo services (with CA1311) -->
     <NoWarn>$(NoWarn);CA1305</NoWarn>   <!-- IFormatProvider on generated/route formatting -->
     <NoWarn>$(NoWarn);CA1311</NoWarn>   <!-- Same culture group as CA1304 -->
-    <NoWarn>$(NoWarn);CA1515</NoWarn>   <!-- Public types in the SPA/host — template surface, not a single-file app -->
     <NoWarn>$(NoWarn);CA1725</NoWarn>   <!-- Parameter names on gRPC service overrides of generated/base members -->
     <NoWarn>$(NoWarn);CA1819</NoWarn>   <!-- Options/DTO properties return arrays for binding -->
     <NoWarn>$(NoWarn);CA2007</NoWarn>   <!-- ConfigureAwait — ASP.NET and Blazor WASM; no sync-context contract -->

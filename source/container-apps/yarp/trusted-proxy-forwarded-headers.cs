@@ -17,6 +17,8 @@
 // startup. X-Forwarded-For is not applied: Web.Server rate limiting reads Connection.RemoteIpAddress
 // and does not consume that header. ASPNETCORE_FORWARDEDHEADERS_ENABLED is not used: it clears the
 // allow-lists and does not honor X-Forwarded-Host.
+// The type stays public because yarp-integration-tests calls UseTrustedProxyForwardedHeaders.
+// CA1515 is opted out on this file for that caller.
 #endregion
 
 namespace TimeWarp.Architecture.Yarp.Server;
