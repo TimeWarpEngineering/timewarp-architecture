@@ -37,14 +37,16 @@ internal static class ContractsGeneratorTestFixture
     }
     """;
 
-  internal static MetadataReference[] RealOperationReferences()
-  {
-    string runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+  private static string RuntimeFacadePath() =>
+    ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
       .Split(Path.PathSeparator)
       .First(static path => Path.GetFileName(path).Equals("System.Runtime.dll", StringComparison.OrdinalIgnoreCase));
+
+  internal static MetadataReference[] RealOperationReferences()
+  {
     return
     [
-      MetadataReference.CreateFromFile(runtime),
+      MetadataReference.CreateFromFile(RuntimeFacadePath()),
       MetadataReference.CreateFromFile(typeof(TimeWarp.Contracts.OperationAttribute).Assembly.Location)
     ];
   }
@@ -55,7 +57,12 @@ internal static class ContractsGeneratorTestFixture
 
   internal static CSharpCompilation CreateCompilation(string source, MetadataReference[]? extraReferences = null)
   {
-    List<MetadataReference> references = [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)];
+    List<MetadataReference> references =
+    [
+      MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+      MetadataReference.CreateFromFile(RuntimeFacadePath()),
+      MetadataReference.CreateFromFile(typeof(System.ComponentModel.DescriptionAttribute).Assembly.Location)
+    ];
     if (extraReferences is not null)
     {
       references.AddRange(extraReferences);
