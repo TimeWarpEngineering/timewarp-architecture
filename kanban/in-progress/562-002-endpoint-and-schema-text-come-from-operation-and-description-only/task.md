@@ -180,6 +180,56 @@ the routed gate (`TryGetRoutedRequest`: `[ApiRoute]`, not client-only), so a con
 serves with a hand-written endpoint (the feedback attachment upload and download) is covered too.
 No new id was needed.
 
+## Results
+
+OpenAPI text now has one source per piece. The FastEndpoint generator takes the summary from
+`[Operation].Description` and the description from the new `[Operation].Details`
+(TimeWarp.Contracts pinned to 2.0.0-beta.36). The generated endpoint no longer carries a `///`
+block. Schema and parameter text comes from `[Description]`, with the `I*Details` interface fallback
+(`OpenApiMemberDescription` replaces the XML reader), and the contracts generator's route members
+carry `[Description]`. The resolver, `ContractDocumentation`, the AdditionalFile targets and their
+host imports are deleted. Every web contract's `///` text moved word for word: 19 `Details`, 417
+property and 10 type `[Description]` attributes, and one `[Example]` (a new foundation-contracts
+attribute with an `OpenApiExample` transformer). FastEndpoints.OpenApi reads any `<assembly>.xml`
+beside an assembly, so no `.xml` reaches a host or test bin any more. TWA0035 now covers every
+routed contract, and `tw-web-api-contracts` says where the text goes. The web-server document is
+unchanged except for the six schema-level differences and three whitespace-only differences listed
+under Notes; all 80 operation summaries and 42 descriptions are identical.
+
+Boy-scout: the audit's `package-pin-currency` failed on the dev-only TimeWarp.SourceGenerators pin
+(beta.18, beta.19 released 2026-12-03). Taking beta.19 adds 1600+ TWA0023/TW0007 build errors, so
+that work is task 566. `.editorconfig` holds the pin at beta.18 with a reason and that task id.
+
+### How to validate
+
+Smoke: `./bin/dev build`, then
+`./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-operation-names-tests.cs`
+and the generator summary tests; open a generated `*Endpoint.g.cs` under `artifacts/generated/web-server`.
+
+Expect: the build has 0 warnings. The generated endpoint has no `///` and its `s.Summary` and
+`s.Description` equal the contract's `[Operation]` `Description` and `Details`. `/openapi/v1.json`
+on the web server shows the same summaries, descriptions and property descriptions as before (for
+example `roles.create` request `name` reads "The role's display name." from `IRoleDetails`, and
+`agent-human-links.request` `humanPrincipalId` still has its uuid example). No `.xml` is in
+`source/container-apps/web/projects/web-server/bin/Release/net11.0`. A routed contract without
+`[Operation(Description = ...)]` fails the build with TWA0035.
+
+### Gates
+
+- `./bin/dev build`: passed, 0 warnings, 0 errors (rerun after the Directory.Build.targets fix below: passed).
+- `./bin/dev test tests/analyzers/timewarp-architecture-analyzers-tests/operation-attribute-analyzer-tests.cs`: 11/11 passed.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/fast-endpoint-source-generator-summary-tests.cs`: 6/6 passed.
+- `./bin/dev test tests/analyzers/timewarp-architecture-sourcegenerator-tests/fast-endpoint-source-generator-more-tests.cs`: passed (3 of 3 classes, 0 failed).
+- `./bin/dev test tests/container-apps/web/web-server-integration-tests/open-api-request-agent-human-link-tests.cs`: 2/2 passed.
+- Covering tests for unedited production code (OpenApiOperationNames, OpenApiDescription, ContractsEmitter), one `./bin/dev test` run: `contracts-generator-route-tests.cs` and the 20 `web-server-integration-tests/open-api-*-tests.cs` files (21 files, 24 classes): 24 of 24 passed.
+- None of these test files is a standalone runfile (no `#if !JARIBU_MULTI` guard); each ran through `./bin/dev test <file>`.
+- `./bin/dev lint-skills`: passed (17 skills).
+- `./bin/dev check-version`: source 2.0.0-beta.36 is new, no bump needed.
+- `./bin/dev template-smoke`: first run failed with NU5026 (pack needs a packable project's own `.xml` in its bin). Fixed by keeping `CopyDocumentationFileToOutputDirectory=false` for non-packable projects only (Directory.Build.targets); rerun: SUCCEEDED.
+- `ganda repo audit`: 44 passed, 0 failed, 0 warnings (after the `package-pin-currency.hold` above).
+
 ## Session
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-02)
+- Implemented: ganda task work implement node (2026-12-04). Filed task 566 for the
+  TimeWarp.SourceGenerators beta.19 adoption the audit asked for.
