@@ -10,11 +10,11 @@
 
 ## Budget (by-diff)
 
-- Lines changed: 78509
-- Effort: 3
+- Lines changed: 158
+- Effort: 1
 - TCB hits: none
 - Roster axes: general
-- Turn cap: 200 (--max-turns; cursor uncapped)
+- Turn cap: 80 (--max-turns; cursor uncapped)
 
 ## Ground rules
 
@@ -26,4 +26,11 @@
 - Exception: one targeted command may check one suspected bug; the finding names the command and the reason. A full build, full test run, or audit is never that command
 - A missing or thin recorded result is a finding, not a reason to run the gates
 - Prior rounds are immutable; new work goes in `round-(N+1)/`
-- Screenshots listed for this round are judged as product pages (title against the content, placement, and copy), and each file is named in `review/round-1/merged.md` ## Evidence
+- Screenshots listed for a round are judged as product pages (title against the content, placement, and copy). Round 1 names each file in `review/round-1/merged.md` ## Evidence. Round 2 names each file in `review/round-2/merged.md` ## Evidence.
+
+## Round 2
+
+**Date:** 2026-12-05
+**Diff scope:** delta since round 1 (`3697b8e39..HEAD`). Product edits are the three M1 test fixes: `enumeration-tests.cs`, `open-api-typed-id-tests.cs`, `form-prefill-convention-tests.cs`. The kitchen records the fast and integration group runs. The same 37 screenshots are judged again; no product UI file changed in this delta.
+**Effort:** 1 (general), matching the by-diff budget above (158 lines, turn cap 80)
+**Session:** grok session `ed252705-f2a5-4801-bfbf-e1cc0a4af6ee` (GANDA_SESSION 1704192)

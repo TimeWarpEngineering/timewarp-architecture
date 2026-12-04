@@ -130,6 +130,8 @@ Acceptance:
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 5e77a72d-582a-476e-bab7-cdbb236bda8e, max-turns 200, artifacts general.md, merged.md — 2026-12-04T18:30:31Z
 - 2026-12-05 implement-fix-2 (M1): ran `dev workflow --phase test --group fast` and `--group integration`. They found three tests still on pre-rename names (two JSON wire names, one reflection-bound property); fixed and reran. See Results.
 - Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e5d638a5-7ad4-4055-8fc5-ea4b5f8eb242, max-turns 500, Done — 2026-12-04T18:45:01Z
+- Review oracle: round 2, effort 1, roster general (2026-12-05). M1 stays fixed. No new findings. Disposition clean.
+- Review oracle: review-2 by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session ed252705-f2a5-4801-bfbf-e1cc0a4af6ee, max-turns 80, artifacts general.md, merged.md, disposition.md — 2026-12-05
 
 ## Learnings
 
@@ -138,7 +140,7 @@ The Goal restatement's acceptance says "Tests touched by the change pass." The t
 ## Review
 
 - Round 1: M1 fixed in implement-fix-2 (fast and integration groups run; three stale tests fixed)
-
+- Round 2: Done
 ## Notes
 
 ### Resolved: TWA0023 reports names an interface or Blazor fixes (2026-12-04, second walk)
@@ -437,7 +439,7 @@ Expect:
 
 ### Review
 
-Round 1, effort 3, roster general. Counts: 0 open, 1 fixed, 0 wontfix. M1 fixed in implement-fix-2: the fast and integration groups ran, and the three tests they caught are fixed (see Gate record). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+Rounds 1 and 2, roster general. Round 1 effort 3. Round 2 effort 1 (the M1 fix delta). Final counts: 0 open, 1 fixed, 0 wontfix. Disposition: clean. M1 (fast and integration groups) was fixed in implement-fix-2 and re-verified in round 2; the three tests those groups caught follow the renamed contracts. No wontfix and no escalation. Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Blocked
 
