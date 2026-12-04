@@ -12,9 +12,6 @@ namespace DevCli.Services;
 
 using static DevCli.Services.SourceNameLiteralScanSets;
 
-/// <summary>
-/// Platform CPM pin rewrite and equality, plus sourceName rewrite scans of monorepo and generated content.
-/// </summary>
 internal sealed class TemplateSmokePlatformPins
 {
   private readonly ITerminal Terminal;
@@ -28,10 +25,6 @@ internal sealed class TemplateSmokePlatformPins
     Suffixes = suffixes;
   }
 
-  /// <summary>
-  /// Rewrites platform PackageVersion pins in generated Directory.Packages.props to
-  /// <paramref name="targetVersion"/>. Hard-fails if zero platform pins matched.
-  /// </summary>
   public bool RewriteCpmPins(string outputDir, string targetVersion)
   {
     string packagesProps = Path.Combine(outputDir, "Directory.Packages.props");
@@ -90,11 +83,6 @@ internal sealed class TemplateSmokePlatformPins
     return true;
   }
 
-  /// <summary>
-  /// Scans monorepo template-shipped consumer content (including .cs) for continuous
-  /// TimeWarp.Architecture.&lt;suffix&gt; literals that sourceName would rewrite. Suffix set is
-  /// derived from msbuild/timewarp-platform-packages.props.
-  /// </summary>
   public bool AssertNoUnsafePlatformNamespaceLiterals()
   {
     Terminal.WriteLine("Scanning monorepo template-shipped content for unsafe platform namespace literals...");
@@ -171,10 +159,6 @@ internal sealed class TemplateSmokePlatformPins
     }
   }
 
-  /// <summary>
-  /// sourceName rewrite of package IDs produces e.g. SmokeDefault.Analyzers — nonexistent.
-  /// Scoped to MSBuild/JSON (not .cs). Also requires generated platform props composition file.
-  /// </summary>
   public bool AssertPackageIdsNotRewritten(string appName, string outputDir)
   {
     IReadOnlyList<string> fragments = Suffixes.GetForbiddenRewrittenFragments();
@@ -230,10 +214,6 @@ internal sealed class TemplateSmokePlatformPins
     return true;
   }
 
-  /// <summary>
-  /// Collects rewritten continuous platform tokens under <paramref name="root"/> using the
-  /// sourceName-literal extension set (includes .cs). Used by smoke package-mode belt check.
-  /// </summary>
   public List<string> CollectRewrittenPlatformTokenHits(string appName, string root)
   {
     IReadOnlyList<string> fragments = Suffixes.GetForbiddenRewrittenFragments();

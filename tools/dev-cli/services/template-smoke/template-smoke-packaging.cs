@@ -7,15 +7,18 @@
 // local feed (TimeWarp.Contracts still restores from nuget.org). Work dir: artifacts/template-smoke/.
 // Prefer `dotnet run tools/dev-cli/dev.cs -- template-smoke` (or re-self-install) over a stale AOT
 // `./bin/dev`; CI always uses the runfile path. Process calls are Amuru wrappers of dotnet.
+// InstallTemplateAsync takes exclude fragments from the props SSOT. It uninstalls
+// first so an older identity does not win, and ignores a missing-template failure.
+// WriteLocalNuGetConfig writes an absolute feed path so restore works from any directory.
+// PurgeStaleSmokeCacheEntries removes the 2.0.0-smoke folders from the global NuGet cache. A restore
+// reuses an extracted copy of that fixed version, so a local smoke would test stale platform code.
+// CI has a cold cache.
 #endregion
 
 namespace DevCli.Services;
 
 using static DevCli.Services.TemplateSmokeMatrix;
 
-/// <summary>
-/// Pack, install and feed-configuration steps for template-smoke.
-/// </summary>
 internal sealed class TemplateSmokePackaging
 {
   private readonly ITerminal Terminal;
@@ -64,14 +67,6 @@ internal sealed class TemplateSmokePackaging
     return true;
   }
 
-  /// <summary>
-  /// The constant 2.0.0-smoke version defends against nuget.org shadowing but NOT against
-  /// previous smoke runs: once NuGet's global cache extracts a 2.0.0-smoke package, every
-  /// later restore reuses it, so local smoke silently tests stale platform bits (observed:
-  /// a week-old TimeWarp.Identity without ListPrincipalsAsync — task 104-035). Evict the
-  /// smoke-version cache folder for every id just packed so restore re-extracts this run's
-  /// bits. CI is unaffected (cold caches); this makes local runs equally trustworthy.
-  /// </summary>
   private void PurgeStaleSmokeCacheEntries()
   {
     string globalPackages = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
@@ -117,7 +112,6 @@ internal sealed class TemplateSmokePackaging
 
   public async Task<bool> InstallTemplateAsync(CancellationToken ct)
   {
-    // Nupkg exclude fragments (e.g. .Analyzers.) derived from props SSOT — not hand lists.
     if (!Suffixes.TryEnsure(out _))
       return false;
 
@@ -136,13 +130,12 @@ internal sealed class TemplateSmokePackaging
     }
 
     Terminal.WriteLine($"Installing template from {nupkg}...");
-    // Force reinstall so an older conflicting identity does not win.
     CommandOutput uninstall = await DotNet.New()
       .WithWorkingDirectory(RepoRoot)
       .Uninstall(TemplatePackageId)
       .WithNoValidation()
       .CaptureAsync(ct);
-    _ = uninstall; // may fail if not installed
+    _ = uninstall;
 
     CommandOutput result = await DotNet.New()
       .WithWorkingDirectory(RepoRoot)
@@ -164,7 +157,6 @@ internal sealed class TemplateSmokePackaging
 
   public void WriteLocalNuGetConfig(string outputDir)
   {
-    // Absolute path so restore from any working directory resolves the feed.
     string feedPath = PackagesDir;
     string configPath = Path.Combine(outputDir, "NuGet.config");
     string xml =
@@ -196,10 +188,6 @@ internal sealed class TemplateSmokePackaging
     Terminal.WriteLine($"Wrote {configPath} (platform packages → smoke-local; TimeWarp.Contracts → nuget.org).");
   }
 
-  /// <summary>
-  /// Monorepo template.json must not declare the removed source-mode package symbols
-  /// (generated apps never receive .template.config, so this is the authoritative check).
-  /// </summary>
   public bool AssertRemovedPackageSymbolsGoneFromTemplateConfig()
   {
     string templateJson = Path.Combine(RepoRoot, ".template.config", "template.json");

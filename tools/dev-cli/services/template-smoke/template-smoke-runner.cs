@@ -22,6 +22,8 @@
 // Task 288: every matrix entry asserts the AppHost's committed deploy parameters carry the app's
 // kebab name, and a generate-only Contoso.Shop proves the dotted-name -> contoso-shop derivation
 // without paying for another restore/build.
+// Matrix names have no separators, so the kebab name the loop asserts, name.ToLowerInvariant, is the
+// lower-cased name.
 // Task 373: a web-off entry skips AssertMockAuthFailClosedSurfaces.
 // Task 513: the generate-only Contoso.Shop output also takes a configuration-only rebrand
 // (TemplateSmokeBrandSurfaces) and fails on any template brand left in its brand surfaces.
@@ -37,15 +39,13 @@
 // Task 530: every variant asserts the dev CLI shipped (after generate) and runs it from its runfile
 // after the solution build: `--help` lists the app commands, then `dev build` passes.
 // Task 531: every variant asserts the app's CI workflow and setup-ci shipped (after generate).
+// HasFlagOff is true when the extra arguments set that template flag to false.
 #endregion
 
 namespace DevCli.Services;
 
 using static DevCli.Services.TemplateSmokeMatrix;
 
-/// <summary>
-/// Runs the template-smoke gate end to end for the selected variants.
-/// </summary>
 internal sealed class TemplateSmokeRunner
 {
   private readonly ITerminal Terminal;
@@ -126,7 +126,6 @@ internal sealed class TemplateSmokeRunner
     Terminal.WriteLine("\nTemplate smoke SUCCEEDED".Green());
   }
 
-  // True when extraArgs turns the template flag off (`--<flag> false`).
   private static bool HasFlagOff(string[] extraArgs, string flag)
   {
     int index = Array.IndexOf(extraArgs, $"--{flag}");
@@ -180,10 +179,6 @@ internal sealed class TemplateSmokeRunner
     return true;
   }
 
-  /// <summary>
-  /// Task 311: each generation draws its own ingress-port. The generator is random, so two apps may collide by chance;
-  /// every generation of the run sharing one value means the port was not regenerated.
-  /// </summary>
   private bool AssertIngressPortsRegenerated()
   {
     if (IngressPorts.Count < 2)
@@ -227,33 +222,24 @@ internal sealed class TemplateSmokeRunner
         if (!Harness.Content.AssertKanbanSkeletonShipped(outputDir))
           return Task.FromResult(false);
 
-        // Task 530: the dev CLI ships without its template-only files.
         if (!Harness.DevCli.AssertDevCliShipped(outputDir, dbExpected))
           return Task.FromResult(false);
 
-        // Task 531: the app's CI workflow and setup-ci ship, and the workflow has the app's shape.
         if (!Harness.CiWorkflow.AssertCiWorkflowShipped(outputDir))
           return Task.FromResult(false);
 
-        // Task 288: matrix names carry no separators, so the kebab name is the lower-cased name.
         if (!Harness.Content.AssertDeployParametersUseAppKebabName(outputDir, name.ToLowerInvariant()))
           return Task.FromResult(false);
 
-        // Task 311: the ingressPort port generator gave this app its own ingress-port.
         if (!RecordIngressPort(outputDir))
           return Task.FromResult(false);
 
-        // Task 145-009: Production appsettings must not enable mock auth; mock registration
-        // type must exist so fail-closed is a product surface, not a missing feature.
         if (!excludedFamilies.Contains("web") && !Checks.AssertMockAuthFailClosedSurfaces(name, outputDir))
           return Task.FromResult(false);
 
-        // Tier 1 (cheap): the JARIBU_MULTI guard must survive dotnet-new generation verbatim —
-        // check right after generate, before spending time on restore/build (task 135).
         if (!Harness.TestRuns.AssertCoLocatedTestFilesSurviveGeneration(outputDir, excludedFamilies))
           return Task.FromResult(false);
 
-        // Task 528: flag-owned test projects and files follow the excluded families.
         if (!Harness.TestRuns.AssertFamilyTestArtifacts(outputDir, excludedFamilies))
           return Task.FromResult(false);
 
@@ -271,32 +257,18 @@ internal sealed class TemplateSmokeRunner
     if (outputDirForTier2 is null)
       return false;
 
-    // Task 240: generated SPA initializer `_content` specifiers must exist in the NuGet cache
-    // (State.Plus kebab-case rename). Host-free; the HTTP graph smoke lives in web-server tests.
     if (!Harness.InitializerAssets.AssertInitializerImportGraphResolves(outputDirForTier2))
       return false;
 
-    // Task 530: the generated dev CLI compiles from its runfile, lists the app commands, and
-    // `dev build` passes through it.
     if (!await Harness.DevCli.RunGeneratedCliAsync(outputDirForTier2, dbExpected, Ct))
       return false;
-
-    // Tier 2 (authoritative): `dotnet run` each generated co-located test standalone and
-    // confirm it actually passes end to end post-generation (task 135). Runs after the solution
-    // build succeeds — the co-located files compile into no layer project, so the solution
-    // build itself is structurally blind to them; this is the only step that runs them standalone.
 
     if (!await Harness.TestRuns.AssertCoLocatedTestFilesRunAsync(outputDirForTier2, excludedFamilies, Ct))
       return false;
 
-    // Tier 3 (task 136): family JARIBU_MULTI aggregators — multi-mode compile + MTP bare
-    // `dotnet test` from each project dir. Not in .slnx. TIMEWARP_TEST_PORT_BASE isolates
-    // generated-app hosts from monorepo `dev test` (task 245). Flag-off entries assert
-    // excluded families' aggregators are absent (review R2-1).
     if (!await Harness.TestRuns.AssertJaribuFamilyAggregatorsAsync(outputDirForTier2, excludedFamilies, Ct))
       return false;
 
-    // Task 375: opt-in generated-app test projects (nightly CI).
     return !AppTests || await Harness.TestRuns.AssertGeneratedAppTestSuitesAsync(outputDirForTier2, Ct);
   }
 }

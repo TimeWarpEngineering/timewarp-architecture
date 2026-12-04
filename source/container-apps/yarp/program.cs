@@ -24,7 +24,9 @@
 // the ingress origin. Paths: IngressPaths (see its Design region).
 // AddServiceDiscoveryDestinationResolver lets cluster destinations use Aspire logical service
 // names instead of hard-coded addresses.
-// Task 305: UseTrustedProxyForwardedHeaders runs before MapReverseProxy. It copies
+// Task 305: ConfigureMiddleware runs before MapDefaultEndpoints, and
+// UseTrustedProxyForwardedHeaders runs before MapReverseProxy. A Use after Map does not run
+// for a matched request, so the health endpoints are mapped after that middleware. It copies
 // X-Forwarded-Proto and X-Forwarded-Host onto the request only when the peer is listed under
 // TrustedProxy (loopback when that section is absent). Set then forwards those values, so a
 // client that is not a trusted proxy still cannot inject them. X-Forwarded-For is not consumed.
@@ -35,12 +37,12 @@
 // being removed.
 // The Program class stays public because timewarp-testing names Yarp.Server.Program
 // (WebApplicationHost<TProgram>). CA1515 is opted out on this file for that caller.
+// The web usings are global::Yarp because this namespace contains Yarp, so a bare
+// Yarp would bind here instead of the package root.
 #endregion
 
 namespace TimeWarp.Architecture.Yarp.Server;
 #if web
-// global:: — inside namespace TimeWarp.Architecture.Yarp.Server, a bare "Yarp" binds to the app's
-// own namespace, not the YARP package root.
 using global::Yarp.ReverseProxy.Configuration;
 using TimeWarp.Foundation.Configuration;
 #endif
@@ -51,7 +53,6 @@ public class Program : IAspNetProgram
   {
     WebApplicationBuilder builder = WebApplication.CreateBuilder(argumentArray);
 
-    // This line should be sufficient for HTTPS configuration in Aspire with .NET 8
     builder.WebHost.UseKestrelHttpsConfiguration();
 
     builder.AddServiceDefaults();
@@ -60,8 +61,6 @@ public class Program : IAspNetProgram
 
     WebApplication webApplication = builder.Build();
 
-    // Forwarded-headers middleware has to be registered before any Map* call. A Use after Map
-    // does not run for a matched request, so the health endpoints are mapped second.
     ConfigureMiddleware(webApplication);
     webApplication.MapDefaultEndpoints();
     ConfigureEndpoints(webApplication);
@@ -87,10 +86,6 @@ public class Program : IAspNetProgram
       .AddReverseProxy()
       .LoadFromConfig(configuration.GetSection("ReverseProxy"));
 #if web
-    // Task 107: add the generated Web.Server /api carve-outs as in-memory routes (see Design region).
-    // Each prefix becomes /{prefix}/{**catch-all} on the config-defined "Web.Server" cluster, with the
-    // X-Forwarded Set transform so passkey RP-ID selection sees the public host (task 070-008). Their
-    // literal segments outrank the config "/api/{**catch-all}" -> Api.Server by route precedence.
     var forwardPublicHostTransform = new List<IReadOnlyDictionary<string, string>>
     {
       new Dictionary<string, string> { ["X-Forwarded"] = "Set" },
@@ -106,8 +101,6 @@ public class Program : IAspNetProgram
       })
       .ToList();
 
-    // Tip discovery alias (104-020) and public health (task 439): exact routes to Web.Server.
-    // One alias route only: "/api" also matches /api/, and a second "/api/" route ties with it.
     generatedWebRoutes.Add(new RouteConfig
     {
       RouteId = "TipDiscoveryAlias-api",

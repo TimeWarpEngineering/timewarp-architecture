@@ -24,15 +24,10 @@ namespace DevCli.Services;
 
 using System.Globalization;
 
-/// <summary>Shape checks for the Neon connection strings <c>dev deploy --target aca-neon</c> requires.</summary>
 internal static class NeonConnection
 {
   internal const int MinimumTimeoutSeconds = 30;
 
-  /// <summary>
-  /// Problems with <paramref name="connectionString"/>. <paramref name="parameterName"/> is the only
-  /// text from the caller that the messages include.
-  /// </summary>
   internal static string[] Problems(string parameterName, string connectionString, bool pooled)
   {
     if (string.IsNullOrWhiteSpace(connectionString))
@@ -100,12 +95,6 @@ internal static class NeonConnection
     return [.. problems];
   }
 
-  /// <summary>
-  /// Warning when <paramref name="connectionString"/>'s AWS region is far from <paramref name="azureLocation"/>,
-  /// or when the location is unset and a nearby Azure region is known. Null when the host has no
-  /// <c>.aws.neon.tech</c> region, or the location is one of the nearby Azure regions. The text never
-  /// contains the connection string or the endpoint id.
-  /// </summary>
   internal static string? RegionDistanceWarning(string? connectionString, string? azureLocation)
   {
     string? awsRegion = AwsRegion(connectionString);
@@ -133,7 +122,6 @@ internal static class NeonConnection
       : $"aca-neon: Neon is in AWS region {awsRegion}, far from Azure location {azureLocation!.Trim()}. Use {nearby} instead (set Azure:Location or Azure__Location). Warning only; deploy continues.";
   }
 
-  /// <summary>The AWS region label in a Neon host (<c>….&lt;region&gt;.aws.neon.tech</c>), or null.</summary>
   internal static string? AwsRegion(string? connectionString)
   {
     if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("://", StringComparison.Ordinal))
@@ -162,7 +150,6 @@ internal static class NeonConnection
     return null;
   }
 
-  /// <summary>The Azure region to prefer for an AWS region Neon uses, or null when none is paired.</summary>
   internal static string? NearbyAzureRegion(string awsRegion) =>
     NearbyAzureRegions.TryGetValue(awsRegion.Trim().ToLowerInvariant(), out string[]? azureRegions) && azureRegions.Length > 0
       ? azureRegions[0]
@@ -208,10 +195,6 @@ internal static class NeonConnection
     return new string(buffer[..length]);
   }
 
-  /// <summary>
-  /// Nearby Azure regions for each AWS region Neon commonly places a project in.
-  /// The first entry is the region a warning names.
-  /// </summary>
   private static readonly Dictionary<string, string[]> NearbyAzureRegions = new(StringComparer.Ordinal)
   {
     ["us-east-1"] = ["eastus", "eastus2"],
@@ -307,7 +290,6 @@ internal static class NeonConnection
   private static bool IsChannelBindingDisabled(string value) =>
     value.Equals("Disable", StringComparison.OrdinalIgnoreCase);
 
-  /// <summary>Npgsql accepts Host and Server. Host wins when both are set.</summary>
   private static string? ReadHost(Dictionary<string, string> pairs)
   {
     if (pairs.TryGetValue("host", out string? host) && host.Length > 0)

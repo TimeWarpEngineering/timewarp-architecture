@@ -28,6 +28,7 @@ ship in every app. Removing one is `tw-slice-isolation`.
   (TWA0035 suggests it; `tw-web-api-contracts`).
 - Purpose regions are analyzer **TWA0004** (every source file; generated code is exempt).
   `tw-agent-context-regions` uses that id. Maintenance rule: that skill.
+- A C# comment is allowed only inside a file's Purpose, Design, or Open Questions region, and `///` is not an exception (TWA0053, TWA0054).
 - When two things must agree, generate one from the other or add a build check.
 - Work that changes this repo is a kanban task (`tw-kanban`). Do not hand-number task files.
 

@@ -18,18 +18,12 @@
 
 namespace DevCli.Services;
 
-/// <summary>Compares the migration ids in the source with those in the published script, and words the stale-script warning and refusal.</summary>
 internal static partial class DeployStaleScript
 {
-  /// <summary>Under an app folder (a sibling of the AppHost's tree): where EF writes that app's Postgres migrations.</summary>
   internal static readonly string SourceMigrationsSubpath = Path.Combine("platform", "postgres", "migrations");
 
   internal const string RelativeToPublishedScript = "relative to the published script";
 
-  /// <summary>
-  /// The <c>platform/postgres/migrations</c> folders of the AppHost's sibling apps: the nearest ancestor of the AppHost
-  /// (up to <paramref name="repoRoot"/>) with a child app holding one. Empty when none exists (an app without postgres).
-  /// </summary>
   internal static string[] FindSourceMigrationFolders(string appHostProject, string repoRoot)
   {
     string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repoRoot));
@@ -50,10 +44,6 @@ internal static partial class DeployStaleScript
     return [];
   }
 
-  /// <summary>
-  /// Migration ids from a migrations folder's file names: <c>&lt;timestamp&gt;_&lt;Name&gt;.cs</c>, without the
-  /// <c>.Designer.cs</c> files and the model snapshot; ordered.
-  /// </summary>
   internal static string[] ParseSourceMigrationIds(IEnumerable<string> fileNames) =>
   [
     .. fileNames
@@ -64,7 +54,6 @@ internal static partial class DeployStaleScript
       .Order(StringComparer.Ordinal),
   ];
 
-  /// <summary>The ids the published script records: each migration's <c>__EFMigrationsHistory</c> insert's <c>'&lt;MigrationId&gt;'</c>.</summary>
   internal static string[] ParseScriptMigrationIds(string script) =>
   [
     .. ScriptHistoryInsertPattern().Matches(script)
@@ -73,34 +62,26 @@ internal static partial class DeployStaleScript
       .Order(StringComparer.Ordinal),
   ];
 
-  /// <summary>Source ids the script lacks, ordered: non-empty means the published script is older than the source.</summary>
   internal static string[] MigrationsMissingFromScript(IEnumerable<string> sourceIds, IEnumerable<string> scriptIds)
   {
     HashSet<string> published = new(scriptIds, StringComparer.Ordinal);
     return [.. sourceIds.Where(id => !published.Contains(id)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
   }
 
-  /// <summary>The warning printed before the confirmation when the published script is stale.</summary>
   internal static string StaleScriptWarning(DeployTarget target, IReadOnlyList<string> missing) =>
     $"⚠ Published script is stale: source has {missing.Count} migration(s) the script does not\n"
     + $"  ({string.Join(", ", missing)}). Run `dev publish {target.Name}` first,\n"
     + "  then redeploy so the app and schema match.";
 
-  /// <summary>Unattended (<c>--yes</c>) runs never apply a stale script unless <c>--allow-stale</c> says so.</summary>
   internal static bool RefuseStaleUnattended(bool stale, bool yes, bool allowStale) => stale && yes && !allowStale;
 
   internal static string StaleUnattendedRefusal(DeployTarget target) =>
     $"Not migrating: the published script is stale and --yes was passed. Run `dev publish {target.Name}` and redeploy, "
     + "or pass --allow-stale to apply the old script anyway.";
 
-  /// <summary>Printed for aca when no script sits beside the bundle: the bundle's own migrations are not listed.</summary>
   internal const string BundleStaleCheckUnavailable =
     "Stale check not available for the bundle: no web-migrations.sql beside it to read its migration ids from; skipped.";
 
-  /// <summary>
-  /// A successful report qualified "relative to the published script" (after a stale warning): the "Up to date" and
-  /// "Applied" lines say what they are measured against.
-  /// </summary>
   internal static string[] QualifyRelativeToPublishedScript(IReadOnlyList<string> lines) =>
   [
     .. lines.Select(line =>

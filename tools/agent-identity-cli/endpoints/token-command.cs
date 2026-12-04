@@ -4,6 +4,7 @@
 #region Design
 // Domain-separated from registration (AgentKeyCeremonyType.TokenIssuance / Token.v1 prefix).
 // Default scope identity:read matches the GetAgentIdentity policy. Bearer is stored in the sidecar.
+// The token handler writes KeyId when the store was empty before the call.
 #endregion
 
 namespace AgentIdentityCli.Commands;
@@ -82,7 +83,6 @@ internal sealed class TokenCommand : ICommand<Unit>
 
         TokenResponse token = complete.Value;
         Store.UpdateToken(keyFile, token.AccessToken, token.TokenType, token.ExpiresInSeconds, token.Scopes, token.PrincipalId);
-        // Ensure KeyId is present even when the store was empty before this call.
         AgentStoreRecord? updated = Store.TryLoad(keyFile);
         if (updated is not null && string.IsNullOrWhiteSpace(updated.KeyId))
         {

@@ -30,6 +30,7 @@
 // DeployBrowserChoice.BrowserLaunchers (WSL: wslview, then explorer.exe, then xdg-open). --no-browser,
 // a non-interactive terminal, or no launcher on PATH prints the URL and is not a failure.
 // Pure decisions live in services/deploy/ (DeployOperate and its siblings; dev-cli-tests).
+// OpenKubernetesAsync treats a signal exit as the normal Ctrl+C end of the forward.
 #endregion
 
 namespace DevCli.Commands;
@@ -172,7 +173,6 @@ internal sealed class OpenCommand : ICommand<Unit>
         return;
       }
 
-      // Ctrl+C ends the forward with a signal exit code; that is the normal way out.
       if (!result.Success && !ct.IsCancellationRequested && result.ExitCode is not (130 or -1))
       {
         Fail($"kubectl port-forward failed (exit {result.ExitCode}).", result.ExitCode);
@@ -255,7 +255,6 @@ internal sealed class OpenCommand : ICommand<Unit>
       }
     }
 
-    /// <summary>True once localhost:<paramref name="port"/> accepts a connection; false if the forward ended first or never listened.</summary>
     private static async Task<bool> WaitForListenerAsync(int port, Task forward, CancellationToken ct)
     {
       DateTime deadline = DateTime.UtcNow.AddSeconds(ListenerTimeoutSeconds);

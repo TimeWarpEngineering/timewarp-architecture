@@ -44,7 +44,9 @@
 // process environment as Parameters__<name> because Production does not load user secrets.
 // The passkey host (Parameters:passkey-rp-host) is a hostname, not a secret. A user-secret value is
 // copied the same way and handed to aspire publish and aspire deploy. A value that is not a bare DNS
-// name refuses the deploy. aca-neon warns (and continues) when the Neon host's AWS region is far from
+// name refuses the deploy.
+// PublishEnvironment carries only that passkey host. Secret values stay on the deploy process and are
+// never written into the publish output. aca-neon warns (and continues) when the Neon host's AWS region is far from
 // Azure:Location. The warning does not print the connection string.
 // Confirmation: --yes deploys with `--non-interactive`. Without --yes the plan (with the forwarded
 // parameters) and the step list are printed and the operator is asked; when stdin is not a terminal
@@ -60,13 +62,8 @@
 
 namespace DevCli.Services;
 
-/// <summary>Runs the <c>dev deploy</c> path: preflight, plan, confirmation, then publish, deploy, migrate and smoke.</summary>
 internal static class DeployRunner
 {
-  /// <summary>
-  /// Runs <c>dev deploy</c> for <paramref name="target"/> (null = the default). <paramref name="migrate"/> runs
-  /// <c>dev deploy migrate</c> for a target name with <c>--yes</c>; it reports failure through <see cref="Environment.ExitCode"/>.
-  /// </summary>
   internal static async Task RunAsync(
     ITerminal terminal,
     string? target,
@@ -208,7 +205,6 @@ internal static class DeployRunner
       || string.Equals(answer?.Trim(), "yes", StringComparison.OrdinalIgnoreCase);
   }
 
-  /// <summary>The extra passkey host when one is set and it is not localhost. A hostname, so it may be printed.</summary>
   private static string? PasskeyHost(DeployPreflight preflight)
   {
     string variable = AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter);
@@ -223,10 +219,6 @@ internal static class DeployRunner
     return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ? null : host;
   }
 
-  /// <summary>
-  /// Environment for the file publish. The passkey host only: secret values stay on the deploy process
-  /// and are not written into the publish directory.
-  /// </summary>
   private static Dictionary<string, string>? PublishEnvironment(DeployPreflight preflight)
   {
     string variable = AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter);

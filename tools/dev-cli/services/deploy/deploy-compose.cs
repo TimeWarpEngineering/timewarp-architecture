@@ -16,10 +16,8 @@ namespace DevCli.Services;
 
 using System.Text.Json;
 
-/// <summary>The Compose half of <c>dev open</c> / <c>dev deploy migrate</c>: published .env, running projects and <c>compose exec</c>.</summary>
 internal static class DeployCompose
 {
-  /// <summary>The value of <paramref name="name"/> in a <c>.env</c> file; null when absent or blank (the published .env leaves parameters blank).</summary>
   internal static string? ParseEnvValue(string envText, string name)
   {
     foreach (string raw in envText.Split('\n'))
@@ -41,20 +39,14 @@ internal static class DeployCompose
     return null;
   }
 
-  /// <summary>
-  /// The Compose host port: <c>--port</c>, else <c>INGRESS_PORT</c> in the published <c>.env</c>, else the resolved
-  /// <c>ingress-port</c> parameter. Returns the port and where it came from; (null, null) when none is set.
-  /// </summary>
   internal static (string? Port, string? Source) ChooseComposePort(string? option, string? envValue, ResolvedDeployParameter? parameter) =>
     !string.IsNullOrWhiteSpace(option) ? (option.Trim(), "--port")
     : envValue is not null ? (envValue, $"{DeployOperate.IngressPortVariable} in the published .env")
     : parameter is not null ? (parameter.Value, $"{DeployOperate.IngressPortParameter} from the {parameter.Source}")
     : (null, null);
 
-  /// <summary><c>&lt;runtime&gt; compose ls --format json</c>: the running Compose projects.</summary>
   internal static string[] BuildComposeListArguments() => ["compose", "ls", "--format", "json"];
 
-  /// <summary>Parses <c>compose ls --format json</c> (Name, Status, ConfigFiles comma-separated); empty when unparseable.</summary>
   internal static ComposeProject[] ParseComposeProjects(string json)
   {
     try
@@ -88,10 +80,6 @@ internal static class DeployCompose
         : "";
   }
 
-  /// <summary>
-  /// The project to migrate: <paramref name="requested"/> when given (it must be running), else the one whose compose file
-  /// is under <paramref name="repoRoot"/>, else the only running project; otherwise a refusal naming the candidates.
-  /// </summary>
   internal static ComposeProjectChoice ChooseComposeProject(IReadOnlyList<ComposeProject> projects, string? requested, string repoRoot, string runtime)
   {
     if (!string.IsNullOrWhiteSpace(requested))
@@ -127,10 +115,6 @@ internal static class DeployCompose
       ? $"`{runtime} compose ls` lists no running project."
       : $"Running (`{runtime} compose ls`): {string.Join(", ", projects.Select(project => project.Name))}.";
 
-  /// <summary>
-  /// <c>&lt;runtime&gt; compose … exec -T postgres</c> of <paramref name="psqlCommand"/> for <paramref name="project"/>, stdin
-  /// attached for the script.
-  /// </summary>
   internal static string[] BuildComposeMigrateArguments(ComposeProject project, string psqlCommand) =>
   [
     "compose", "--project-name", project.Name,

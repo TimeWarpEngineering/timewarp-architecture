@@ -25,9 +25,6 @@ using System.Text.Json;
 using TimeWarp.Amuru;
 using TimeWarp.Terminal;
 
-/// <summary>
-/// Shipped-file and run checks for the dev CLI in a generated app.
-/// </summary>
 internal sealed class TemplateSmokeDevCli
 {
   internal const string DevCliRunfile = BuildOutput.DevCliRunfile;
@@ -42,7 +39,6 @@ internal sealed class TemplateSmokeDevCli
     ".envrc",
   ];
 
-  // Present only when postgres and web are both on (template.json condition (!postgres || !web)).
   private const string DbGroupFile = "tools/dev-cli/endpoints/db-group.cs";
 
   private static readonly string[] AppCommands =
@@ -61,7 +57,6 @@ internal sealed class TemplateSmokeDevCli
     "release",
   ];
 
-  // dev db and its top-level db-update alias.
   private static readonly string[] DbCommands = ["db", "db-update"];
 
   private static readonly string[] ScannedRoots = ["tools", ".timewarp"];
@@ -78,7 +73,6 @@ internal sealed class TemplateSmokeDevCli
     RepoRoot = repoRoot;
   }
 
-  /// <summary>File-level checks on the generated app's dev CLI. <paramref name="dbExpected"/> is postgres and web on.</summary>
   public bool AssertDevCliShipped(string outputDir, bool dbExpected)
   {
     bool ok = true;
@@ -130,10 +124,6 @@ internal sealed class TemplateSmokeDevCli
     return ok;
   }
 
-  /// <summary>
-  /// Runs the generated CLI from its runfile: `--capabilities` lists the app commands and no
-  /// template-only command, then `dev build` exits 0.
-  /// </summary>
   public async Task<bool> RunGeneratedCliAsync(string outputDir, bool dbExpected, CancellationToken ct)
   {
     if (!Directory.Exists(Path.Combine(outputDir, ".git")))
@@ -189,9 +179,6 @@ internal sealed class TemplateSmokeDevCli
     return true;
   }
 
-  // The first word of each endpoint pattern in the `--capabilities` JSON; null when it does not parse.
-  // A first `dotnet run` prints its build warnings to stdout ahead of the JSON. The JSON object
-  // starts a line of its own. A colored warning can leave an ANSI sequence on that same line.
   internal static HashSet<string>? ListedCommands(string stdout)
   {
     int start = IndexOfCapabilitiesJson(stdout);
@@ -251,7 +238,6 @@ internal sealed class TemplateSmokeDevCli
       .WithWorkingDirectory(outputDir)
       .WithNoValidation();
 
-  // tools/ entries of the template.json modifier whose condition is (true).
   private string[]? ReadUnconditionalToolExcludes()
   {
     string path = Path.Combine(RepoRoot, ".template.config", "template.json");

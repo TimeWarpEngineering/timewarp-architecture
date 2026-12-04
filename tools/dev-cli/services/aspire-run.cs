@@ -14,7 +14,9 @@
 // Microsoft.NET.Sdk project that takes DCP and the dashboard from the Aspire CLI bundle
 // (ASPIRE013), so an older CLI cannot run it. That minimum also covers --launch-profile (added in
 // CLI 13.6). The repo-version warning applies to every dev run. Profile names
-// come from launchSettings.json at run time — never a hard-coded list. JsonDocument keeps the
+// come from launchSettings.json at run time — never a hard-coded list.
+// ValidateLaunchProfile matches those names with StringComparer.Ordinal, because launchSettings.json
+// profile names are case-sensitive to dotnet run and aspire run. JsonDocument keeps the
 // launch-settings parse AOT-safe (no reflection serializer). The AspireVersion read is a string
 // scan of the property element, also AOT-safe. The numeric core before '-' or '+' is the compared
 // version, so a prerelease property still runs the verbs. A present value that is not a version is
@@ -24,7 +26,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>Builds and validates the <c>aspire run</c> invocation for <c>dev run</c>.</summary>
 internal static class AspireRun
 {
   internal const string AppHostProject =
@@ -33,13 +34,8 @@ internal static class AspireRun
   internal const string LaunchSettingsFile =
     "source/container-apps/aspire/projects/aspire-app-host/Properties/launchSettings.json";
 
-  /// <summary>
-  /// First Aspire CLI whose bundle (DCP and the dashboard) runs this Aspire 17 AppHost. It also
-  /// accepts <c>--launch-profile</c> (added in 13.6).
-  /// </summary>
   internal static readonly Version MinimumRunVersion = new(17, 0);
 
-  /// <summary>What <see cref="MinimumRunVersion"/> is required for, in the refusal text.</summary>
   internal const string RunRequirement =
     "`dev run` (the AppHost takes DCP and the dashboard from the Aspire CLI bundle)";
 
@@ -54,7 +50,6 @@ internal static class AspireRun
   internal const string MissingRepoVersionMessage =
     "Could not read <AspireVersion> from Directory.Packages.props. That property is the repo's Aspire version.";
 
-  /// <summary>Hard-minimum refusal, and a warning when the CLI is older than the repo Aspire version.</summary>
   internal readonly record struct CliVersionAssessment(string? Error, string? Warning);
 
   internal static string[] BuildRunArguments(string appHostProject, string? launchProfile) =>
@@ -62,7 +57,6 @@ internal static class AspireRun
       ? ["run", "--apphost", appHostProject]
       : ["run", "--apphost", appHostProject, "--launch-profile", launchProfile];
 
-  /// <summary>Profile names in declaration order from launchSettings.json content.</summary>
   internal static string[] ReadLaunchProfileNames(string launchSettingsJson)
   {
     using var document = System.Text.Json.JsonDocument.Parse(
@@ -78,10 +72,8 @@ internal static class AspireRun
     return [.. profiles.EnumerateObject().Select(profile => profile.Name)];
   }
 
-  /// <summary>Error message when <paramref name="launchProfile"/> is not declared; null when valid.</summary>
   internal static string? ValidateLaunchProfile(string launchProfile, IReadOnlyCollection<string> profileNames)
   {
-    // launchSettings.json profile names are matched case-sensitively by dotnet run / aspire run.
     if (profileNames.Contains(launchProfile, StringComparer.Ordinal))
     {
       return null;
@@ -91,14 +83,8 @@ internal static class AspireRun
     return $"Unknown launch profile '{launchProfile}'. Valid profiles in {LaunchSettingsFile}: {valid}";
   }
 
-  /// <summary>Parses <c>aspire --version</c> output (e.g. <c>13.6.0+56f3e9c0</c>, <c>13.6.0-preview.1</c>).</summary>
   internal static Version? ParseCliVersion(string versionOutput) => ParseVersionCore(versionOutput);
 
-  /// <summary>
-  /// Error message when the installed CLI (from <c>aspire --version</c> output) is older than
-  /// <paramref name="minimum"/> or unparseable; null when <paramref name="requirement"/> can run.
-  /// Shared by every dev verb that needs a newer Aspire CLI (dev run -lp, dev db nuke).
-  /// </summary>
   internal static string? ValidateCliVersion(string versionOutput, Version minimum, string requirement)
   {
     Version? version = ParseCliVersion(versionOutput);
@@ -117,11 +103,6 @@ internal static class AspireRun
     return null;
   }
 
-  /// <summary>
-  /// <see cref="ValidateCliVersion"/> plus a warning when the parsed CLI is older than
-  /// <paramref name="repoVersion"/>. The warning is set even when the hard minimum also fails,
-  /// so a verb that does not enforce the minimum still reports the lag.
-  /// </summary>
   internal static CliVersionAssessment AssessCliVersion(
     string versionOutput, Version minimum, string requirement, Version repoVersion)
   {
@@ -131,7 +112,6 @@ internal static class AspireRun
     return new(error, warning);
   }
 
-  /// <summary>Warning when <paramref name="installed"/> is older than <paramref name="repoVersion"/>; null otherwise.</summary>
   internal static string? LagWarning(Version installed, Version repoVersion)
   {
     if (installed >= repoVersion)
@@ -143,16 +123,11 @@ internal static class AspireRun
       + $"Update with `{ToolUpdateCommand}`.";
   }
 
-  /// <summary>The <c>AspireVersion</c> property in Directory.Packages.props text; null when it is missing or not a version.</summary>
   internal static Version? ParseRepoAspireVersion(string directoryPackagesProps) =>
     TryReadAspireVersionElement(directoryPackagesProps, out string value)
       ? ParseVersionCore(value)
       : null;
 
-  /// <summary>
-  /// Refusal when <paramref name="directoryPackagesProps"/> has no usable <c>AspireVersion</c>.
-  /// Names a value that is present but not a version.
-  /// </summary>
   internal static string DescribeMissingRepoAspireVersion(string directoryPackagesProps)
   {
     if (!TryReadAspireVersionElement(directoryPackagesProps, out string value))
@@ -163,10 +138,6 @@ internal static class AspireRun
     return $"<AspireVersion> is '{value}', which is not a version.";
   }
 
-  /// <summary>
-  /// Refusal for <see cref="ReadRepoAspireVersion"/> returning null.
-  /// Names a property value that is present but not a version.
-  /// </summary>
   internal static string ReadRepoAspireVersionError(string repoRoot)
   {
     string path = Path.Combine(repoRoot, DirectoryPackagesPropsFile);
@@ -184,14 +155,12 @@ internal static class AspireRun
     return $"<AspireVersion> is '{value}', which is not a version. That property is the repo's Aspire version.";
   }
 
-  /// <summary>Reads <see cref="ParseRepoAspireVersion"/> from <paramref name="repoRoot"/>; null when the file or property is absent.</summary>
   internal static Version? ReadRepoAspireVersion(string repoRoot)
   {
     string path = Path.Combine(repoRoot, DirectoryPackagesPropsFile);
     return File.Exists(path) ? ParseRepoAspireVersion(File.ReadAllText(path)) : null;
   }
 
-  /// <summary>Numeric core before the first <c>+</c>, <c>-</c>, or whitespace.</summary>
   private static Version? ParseVersionCore(string text)
   {
     string trimmed = text.Trim();

@@ -8,9 +8,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Secret parameters for one target. CommittedToAppSettings names a value found in an appsettings file; that value is never used.
-/// </summary>
 internal sealed record SecretResolution(
   IReadOnlyList<ResolvedDeployParameter> Resolved,
   IReadOnlyList<string> Missing,

@@ -8,15 +8,8 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Path helpers for smoke tree walks.
-/// </summary>
 internal static class TemplateSmokePaths
 {
-  /// <summary>
-  /// True when <paramref name="file"/> is under bin/, obj/, or artifacts/ relative to
-  /// <paramref name="root"/> (any path segment, case-insensitive).
-  /// </summary>
   public static bool IsBinObjOrArtifacts(string root, string file)
   {
     string relative = Path.GetRelativePath(root, file);

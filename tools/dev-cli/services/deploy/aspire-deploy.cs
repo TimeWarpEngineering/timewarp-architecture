@@ -29,7 +29,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>Targets and the <c>aspire deploy</c> / <c>aspire destroy</c> argument builders for <c>dev deploy</c> / <c>dev deprovision</c>.</summary>
 internal static class AspireDeploy
 {
   internal static readonly Version MinimumCliVersion = new(17, 0);
@@ -47,27 +46,17 @@ internal static class AspireDeploy
 
   internal static readonly DeployTarget[] Targets = [Compose, Kubernetes, ContainerApps, ContainerAppsNeon];
 
-  /// <summary>aca and aca-neon both provision an Azure Container Apps environment.</summary>
   internal static bool IsAzureContainerApps(DeployTarget target) => target == ContainerApps || target == ContainerAppsNeon;
 
-  /// <summary>
-  /// True when <paramref name="targetName"/> (null is the default target) is served through the yarp
-  /// ingress: compose and kubernetes. aca and aca-neon expose web-server without the yarp flag
-  /// (task 527). An unknown name is false, so the preflight reports it.
-  /// </summary>
   internal static bool ServesThroughIngress(string? targetName) =>
     ResolveTarget(targetName) is { } target && !IsAzureContainerApps(target);
 
-  /// <summary>Flexible Server and its Key Vault exist only on the aca target.</summary>
   internal static bool UsesFlexibleServer(DeployTarget target) => target == ContainerApps;
 
-  /// <summary>The published EF bundle is the migration artifact for both Azure Container Apps targets.</summary>
   internal static bool UsesMigrationBundle(DeployTarget target) => IsAzureContainerApps(target);
 
-  /// <summary>The AppHost's Publish:Target default.</summary>
   internal static DeployTarget DefaultTarget => Compose;
 
-  /// <summary>Resolves <paramref name="name"/> (null = the default); null when it is not a target.</summary>
   internal static DeployTarget? ResolveTarget(string? name) =>
     string.IsNullOrWhiteSpace(name)
       ? DefaultTarget
@@ -76,10 +65,6 @@ internal static class AspireDeploy
   internal static string UnknownTargetMessage(string name) =>
     $"Unknown deploy target '{name}'. Valid targets: {string.Join(", ", Targets.Select(target => target.Name))} (default: {DefaultTarget.Name}).";
 
-  /// <summary>
-  /// <c>aspire deploy</c>; <c>--non-interactive</c> only when the operator passed <c>--yes</c>. The resolved deploy
-  /// parameters follow the target after <c>--</c> as <c>--Parameters:&lt;name&gt;=&lt;value&gt;</c>.
-  /// </summary>
   internal static string[] BuildDeployArguments(string appHostProject, DeployTarget target, bool nonInteractive, IReadOnlyList<ResolvedDeployParameter> parameters) =>
   [
     "deploy", "--apphost", appHostProject, "--environment", DeployEnvironment,
@@ -88,10 +73,6 @@ internal static class AspireDeploy
     .. parameters.Select(parameter => $"--{AspireDeployParameters.ParameterConfigurationKey(parameter.Name)}={parameter.Value}"),
   ];
 
-  /// <summary>
-  /// Same arguments as the parameter overload. <paramref name="secrets"/> are not forwarded.
-  /// A secret name on <paramref name="parameters"/> is refused.
-  /// </summary>
   internal static string[] BuildDeployArguments(
     string appHostProject,
     DeployTarget target,
@@ -103,16 +84,9 @@ internal static class AspireDeploy
     return BuildDeployArguments(appHostProject, target, nonInteractive, parameters);
   }
 
-  /// <summary>
-  /// aca migrate still needs <c>az login</c>. aca-neon migrate uses only the direct Neon string.
-  /// </summary>
   internal static bool ProbesAzureAccount(DeployTarget target, PreflightScope scope) =>
     IsAzureContainerApps(target) && !(target == ContainerAppsNeon && scope == PreflightScope.Migrate);
 
-  /// <summary>
-  /// <c>aspire destroy</c>; <c>--yes --non-interactive</c> only when the operator passed <c>--yes</c>, else Aspire asks. Any
-  /// deploy parameter the operator has set follows the target as <c>--Parameters:&lt;name&gt;=&lt;value&gt;</c>.
-  /// </summary>
   internal static string[] BuildDestroyArguments(string appHostProject, DeployTarget target, bool yes, IReadOnlyList<ResolvedDeployParameter> parameters) =>
   [
     "destroy", "--apphost", appHostProject, "--environment", DeployEnvironment,
@@ -121,7 +95,6 @@ internal static class AspireDeploy
     .. parameters.Select(parameter => $"--{AspireDeployParameters.ParameterConfigurationKey(parameter.Name)}={parameter.Value}"),
   ];
 
-  /// <summary>Container runtime Aspire uses for Compose: ASPIRE_CONTAINER_RUNTIME, else docker.</summary>
   internal static string ContainerRuntime(string? configured) =>
     string.IsNullOrWhiteSpace(configured) ? DefaultContainerRuntime : configured.Trim();
 

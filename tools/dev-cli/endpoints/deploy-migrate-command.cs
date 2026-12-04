@@ -297,7 +297,6 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
       return output.ExitCode;
     }
 
-    /// <summary>__EFMigrationsHistory through the run's own exec path; null when it cannot be read (empty on a fresh database).</summary>
     private static async Task<string[]?> ReadMigrationHistoryAsync(string executable, string[] arguments, string repoRoot, CancellationToken ct)
     {
       CommandOutput output = await Shell.Builder(executable)
@@ -309,10 +308,6 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
       return DeployMigrationHistory.ParseMigrationHistory(output.ExitCode, output.Stdout, output.Stderr);
     }
 
-    /// <summary>
-    /// Compares the source migration ids with <paramref name="script"/>'s and warns when the script lacks some; false
-    /// (after printing the refusal) when --yes without --allow-stale must not apply a stale script.
-    /// </summary>
     private async Task<bool> CheckStaleAsync(DeployMigrateCommand command, DeployPreflight preflight, string script, CancellationToken ct)
     {
       string[] folders = DeployStaleScript.FindSourceMigrationFolders(preflight.AppHostProject, preflight.RepoRoot);

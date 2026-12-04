@@ -40,7 +40,6 @@ internal sealed record FeatureFilenameGrammarRegistry(
   IReadOnlyList<string> UnroutedLayers,
   IReadOnlyList<KeyValuePair<string, string>> Functions)
 {
-  /// <summary>Routed layers, then unrouted layers not already routed (JSON order).</summary>
   internal IReadOnlyList<string> AllLayers =>
     [.. Layers, .. UnroutedLayers.Where(layer => !Layers.Contains(layer, StringComparer.Ordinal))];
 }
@@ -116,7 +115,6 @@ internal static class FeatureFilenameGrammarGenerator
     }
   }
 
-  /// <summary>Returns the first rule violation, or null when the registry is valid.</summary>
   internal static string? Validate(FeatureFilenameGrammarRegistry registry)
   {
     foreach (KeyValuePair<string, string> function in registry.Functions)
@@ -245,7 +243,6 @@ internal static class FeatureFilenameGrammarGenerator
     string functionItems = string.Join("\n", SortedFunctions(registry).Select(function =>
       $"    <FeatureFilenameGrammarFunction Include=\"{function.Key}\" Layer=\"{function.Value}\" />"));
 
-    // Compile groups come from routed layers only; an unrouted layer claims no layer project.
     string compileGroups = string.Join("\n", registry.Layers.Select(layer => $$"""
         <ItemGroup Condition="'$(MSBuildProjectName)' == '{{prefixLower}}-{{layer}}'">
           <Compile Include="$({{prefix}}FeatureTreeRoot)/**/*-{{layer}}.cs"

@@ -17,19 +17,14 @@
 
 namespace DevCli.Services;
 
-/// <summary>Resolves the secret deploy parameters (the aca-neon connection strings) and words their refusals. Never carries a value into text.</summary>
 internal static class AspireDeploySecrets
 {
   internal const string NeonPooledConnectionStringParameter = "neon-pooled-connection-string";
   internal const string NeonDirectConnectionStringParameter = "neon-direct-connection-string";
 
-  /// <summary>Secret parameters Aspire reads itself. Never forwarded and never printed.</summary>
   internal static string[] SecretParameters(DeployTarget target) =>
     SecretParameters(target, PreflightScope.Deploy);
 
-  /// <summary>
-  /// Secret parameters for one verb. aca-neon migrate needs only the direct string. Deploy needs both.
-  /// </summary>
   internal static string[] SecretParameters(DeployTarget target, PreflightScope scope)
   {
     if (target != AspireDeploy.ContainerAppsNeon)
@@ -42,9 +37,6 @@ internal static class AspireDeploySecrets
       : [NeonPooledConnectionStringParameter, NeonDirectConnectionStringParameter];
   }
 
-  /// <summary>
-  /// Resolves secret parameters from the environment, then user secrets. A value in appsettings is reported and not used.
-  /// </summary>
   internal static SecretResolution ResolveSecrets(
     IReadOnlyList<string> names,
     Func<string, string?> environment,
@@ -84,7 +76,6 @@ internal static class AspireDeploySecrets
     return new SecretResolution(resolved, missing, committed);
   }
 
-  /// <summary>Refusal lines for secret parameters. Never includes a secret value and never suggests appsettings.</summary>
   internal static string[] CollectSecretProblems(
     string appHostProject, DeployTarget target, SecretResolution resolution, string? userSecretsFailure)
   {

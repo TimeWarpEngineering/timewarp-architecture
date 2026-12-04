@@ -50,7 +50,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-/// <summary>Green-key manifest, marker, and skip rules for <c>dev workflow --phase classify</c>.</summary>
 internal static class GreenKey
 {
   internal const string FormatId = "green-key-v1";
@@ -61,17 +60,14 @@ internal static class GreenKey
   internal const string GateSkill = "skill";
   internal const string GateTemplate = "template";
 
-  /// <summary>GITHUB_OUTPUT name of the key. Empty when no key was computed.</summary>
   internal const string KeyOutputName = "green_key";
 
-  /// <summary>GITHUB_OUTPUT name that lets the green-key job upload markers (true or false).</summary>
   internal const string WriterOutputName = "green_key_writer";
 
   private const string KanbanRoot = "kanban/";
 
   private static readonly string[] KanbanColumns = ["backlog", "to-do", "in-progress", "done", "archived"];
 
-  /// <summary>True when <paramref name="path"/> (repo-relative) is hashed into the key.</summary>
   internal static bool IsKeyInputPath(string path)
   {
     path = path.Replace('\\', '/').Trim();
@@ -80,12 +76,11 @@ internal static class GreenKey
     if (!path.StartsWith(KanbanRoot, StringComparison.Ordinal)) return true;
 
     string[] segments = path[KanbanRoot.Length..].Split('/');
-    if (segments.Length == 1) return true; // kanban/overview.md, readme.md, task-template.md
+    if (segments.Length == 1) return true;
 
     return segments.Length == 2 && KanbanColumns.Contains(segments[0], StringComparer.Ordinal) && segments[1] == ".gitkeep";
   }
 
-  /// <summary>Key inputs from <c>git ls-tree -r HEAD</c> output: blob and submodule entries only.</summary>
   internal static IReadOnlyList<GreenKeyEntry> ParseLsTree(string? stdout)
   {
     List<GreenKeyEntry> entries = [];
@@ -105,7 +100,6 @@ internal static class GreenKey
     return entries;
   }
 
-  /// <summary>The canonical manifest. Tree lines are sorted by ordinal path, so input order does not matter.</summary>
   internal static string Manifest(string sdkVersion, string runner, IEnumerable<GreenKeyEntry> tree)
   {
     ArgumentNullException.ThrowIfNull(tree);
@@ -121,20 +115,16 @@ internal static class GreenKey
     return builder.ToString();
   }
 
-  /// <summary>Lowercase SHA-256 hex of <paramref name="manifest"/>.</summary>
   internal static string Hash(string manifest)
   {
     ArgumentNullException.ThrowIfNull(manifest);
     return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(manifest)));
   }
 
-  /// <summary>True for a 64-character hex digest.</summary>
   internal static bool IsKey(string? key) => key is { Length: 64 } && key.All(char.IsAsciiHexDigit);
 
-  /// <summary>Marker artifact name for one gate and key.</summary>
   internal static string ArtifactName(string gate, string key) => $"{FormatId}-{gate}-{key.ToLowerInvariant()}";
 
-  /// <summary>The runner line. See the Design region for the order of sources.</summary>
   internal static string RunnerDescription(
     string? overrideImage,
     string? environment,
@@ -150,10 +140,6 @@ internal static class GreenKey
     return string.Join('|', parts);
   }
 
-  /// <summary>
-  /// Whether this event may look up and write markers. <paramref name="headRepository"/> is
-  /// pull_request.head.repo.full_name (null when the event has none).
-  /// </summary>
   internal static GreenKeyEventClass ClassifyEvent(string? eventName, string? repository, string? headRepository) =>
     eventName switch
     {
@@ -165,7 +151,6 @@ internal static class GreenKey
       _ => new GreenKeyEventClass(false, eventName),
     };
 
-  /// <summary>Reads pull_request.head.<paramref name="property"/> (sha) or head.repo.full_name (property "repo").</summary>
   internal static string? ReadPullRequestHead(string? json, string property)
   {
     if (string.IsNullOrWhiteSpace(json)) return null;
@@ -204,18 +189,10 @@ internal static class GreenKey
     }
   }
 
-  /// <summary>
-  /// True when any line of <paramref name="trailerValues"/> (<c>git log -1
-  /// --format=%(trailers:key=Green-Key,valueonly)</c>) is <c>full-run</c>, ignoring case.
-  /// </summary>
   internal static bool IsForceFullRun(string? trailerValues) =>
     !string.IsNullOrWhiteSpace(trailerValues)
     && trailerValues.Split('\n').Any(line => string.Equals(line.Trim(), ForceTrailerValue, StringComparison.OrdinalIgnoreCase));
 
-  /// <summary>
-  /// The earliest live marker among artifact rows, one JSON object per line
-  /// (<c>{id, expired, created_at, run_id, head_sha}</c>). Null when none is live.
-  /// </summary>
   internal static GreenKeyMarker? SelectMarker(IEnumerable<string> jsonLines)
   {
     ArgumentNullException.ThrowIfNull(jsonLines);
@@ -229,7 +206,6 @@ internal static class GreenKey
     return best;
   }
 
-  /// <summary>Turns off each path-gated job whose gate hit a marker.</summary>
   internal static WorkflowJobs ApplyHits(WorkflowJobs jobs, IReadOnlyCollection<string> hitGates)
   {
     ArgumentNullException.ThrowIfNull(hitGates);
@@ -239,10 +215,6 @@ internal static class GreenKey
       jobs.Template && !hitGates.Contains(GateTemplate));
   }
 
-  /// <summary>
-  /// The green_key and green_key_writer output lines for <paramref name="jobs"/> (after
-  /// <see cref="ApplyHits"/>). The writer is on only for a candidate with a key and a gate left on.
-  /// </summary>
   internal static string[] OutputLines(GreenKeyObservation green, WorkflowJobs jobs)
   {
     ArgumentNullException.ThrowIfNull(green);
@@ -294,25 +266,14 @@ internal static class GreenKey
   }
 }
 
-/// <summary>
-/// Which path-gated CI jobs run: ci-group, and in the template repository skill-lint and
-/// template-smoke. A generated app has the ci gate only, so its Skill and Template are false.
-/// </summary>
 internal readonly record struct WorkflowJobs(bool Ci, bool Skill, bool Template);
 
-/// <summary>One hashed tree entry.</summary>
 internal readonly record struct GreenKeyEntry(string Path, string Blob);
 
-/// <summary>Whether an event is a ledger candidate, and why.</summary>
 internal readonly record struct GreenKeyEventClass(bool Candidate, string Reason);
 
-/// <summary>An earlier green marker: its artifact, run, and commit.</summary>
 internal sealed record GreenKeyMarker(long ArtifactId, long RunId, string Commit, DateTimeOffset Created);
 
-/// <summary>
-/// One classify run's ledger result. <c>Key</c> is empty when none was computed; <c>Writer</c> lets
-/// the green-key job upload markers; <c>HitGates</c> lists the gates that already passed on the key.
-/// </summary>
 internal sealed record GreenKeyObservation(string Key, bool Writer, IReadOnlyList<string> HitGates)
 {
   internal static GreenKeyObservation None { get; } = new("", false, []);

@@ -17,7 +17,6 @@ namespace DevCli.Services;
 
 using System.Text.RegularExpressions;
 
-/// <summary>Skill-spec lint shared by <c>dev lint-skills</c> and the CI agreement check.</summary>
 internal static partial class SkillSpecLint
 {
   internal const string VersionFileRelativePath = "tools/dev-cli/vally-cli.version";
@@ -26,22 +25,18 @@ internal static partial class SkillSpecLint
 
   internal const string LintSkillsCommand = "dotnet run --file tools/dev-cli/dev.cs -- lint-skills";
 
-  /// <summary>The classify call whose <c>skill</c> output gates the CI skill-lint job.</summary>
   internal const string ClassifyCommand = "workflow --phase classify";
 
   internal static readonly string[] SkillLintArguments = ["lint", "skills"];
 
-  /// <summary><c>npm install -g @microsoft/vally-cli@&lt;version&gt;</c> for <paramref name="pinnedVersion"/>.</summary>
   internal static string InstallCommand(string pinnedVersion) =>
     $"npm install -g {PackageName}@{pinnedVersion}";
 
-  /// <summary>Refusal when <c>vally</c> is not on <c>PATH</c>. Names Node.js and the pinned install.</summary>
   internal static string MissingExecutableMessage(string pinnedVersion) =>
     "vally is not on PATH. Skill spec lint needs Node.js and the pinned CLI "
     + $"({VersionFileRelativePath}). Install Node.js (https://nodejs.org/), then:\n"
     + InstallCommand(pinnedVersion);
 
-  /// <summary>Refusal when the <c>vally</c> on <c>PATH</c> is not <paramref name="pinnedVersion"/>.</summary>
   internal static string VersionMismatchMessage(string? actual, string pinnedVersion)
   {
     string found = actual is null
@@ -52,7 +47,6 @@ internal static partial class SkillSpecLint
       + InstallCommand(pinnedVersion);
   }
 
-  /// <summary>Trimmed pin from <see cref="VersionFileRelativePath"/>, or null when the file is missing or not a version.</summary>
   internal static string? ReadPinnedVersion(string repoRoot)
   {
     string path = Path.Combine(repoRoot, VersionFileRelativePath);
@@ -66,7 +60,6 @@ internal static partial class SkillSpecLint
     return version is not null && string.Equals(version, text, StringComparison.Ordinal) ? version : null;
   }
 
-  /// <summary>The first semantic version in <paramref name="text"/>, or null.</summary>
   internal static string? ParseVallyVersion(string? text)
   {
     if (string.IsNullOrWhiteSpace(text))
@@ -86,7 +79,6 @@ internal static partial class SkillSpecLint
     return null;
   }
 
-  /// <summary>Repo-relative <c>skills/*/evals/eval.yaml</c> paths, forward slashes, ordinal order.</summary>
   internal static IReadOnlyList<string> EvalSpecRelativePaths(string repoRoot)
   {
     string skillsDirectory = Path.Combine(repoRoot, "skills");
@@ -103,11 +95,9 @@ internal static partial class SkillSpecLint
       .ToArray();
   }
 
-  /// <summary>Arguments for <c>vally lint --eval-spec &lt;relativeSpec&gt;</c>.</summary>
   internal static string[] EvalLintArguments(string relativeSpec) =>
     ["lint", "--eval-spec", relativeSpec];
 
-  /// <summary>True when <paramref name="executable"/> is a file on <paramref name="path"/>.</summary>
   internal static bool IsOnPath(string executable, string? path) =>
     (path ?? "")
       .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
@@ -115,12 +105,6 @@ internal static partial class SkillSpecLint
         File.Exists(Path.Combine(directory, executable))
         || File.Exists(Path.Combine(directory, executable + ".exe")));
 
-  /// <summary>
-  /// Null when CI reads <see cref="VersionFileRelativePath"/>, installs that package version,
-  /// runs <see cref="LintSkillsCommand"/>, and does not invoke <c>vally lint</c> itself.
-  /// The job is gated on <c>dev workflow --phase classify</c>, whose skill rule
-  /// (<c>WorkflowPathClasses.IsSkillPath</c>) includes the dev CLI files <c>dev lint-skills</c> runs.
-  /// </summary>
   internal static string? WorkflowDriftError(string workflowYaml)
   {
     string code = WithoutYamlComments(workflowYaml);

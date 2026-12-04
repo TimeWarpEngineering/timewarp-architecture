@@ -15,7 +15,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>Shipped-file and shape checks for the generated app's CI workflow.</summary>
 internal sealed class TemplateSmokeCiWorkflow
 {
   private const string GitHubDirectory = ".github";
@@ -29,7 +28,6 @@ internal sealed class TemplateSmokeCiWorkflow
     RepoRoot = repoRoot;
   }
 
-  /// <summary>True when the generated app's .github/ is the app workflow and setup-ci, and the workflow passes the shape check.</summary>
   public bool AssertCiWorkflowShipped(string outputDir)
   {
     string[] expected = [AppCiWorkflowShape.AppRelativePath, AspireVersionSources.SetupActionRelativePath];

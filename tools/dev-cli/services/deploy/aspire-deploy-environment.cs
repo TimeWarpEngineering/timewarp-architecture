@@ -16,14 +16,8 @@
 
 namespace DevCli.Services;
 
-/// <summary>Copies AppHost user secrets into the aspire process environment, because Production does not load user secrets.</summary>
 internal static class AspireDeployEnvironment
 {
-  /// <summary>
-  /// Copies resolved secret values into <paramref name="aspireEnvironment"/> as <c>Parameters__&lt;name&gt;</c> when that
-  /// variable is unset. Deploy runs as <see cref="AspireDeploy.DeployEnvironment"/>, which does not load AppHost user secrets.
-  /// A variable already set is inherited and left alone. Nothing here is printed or placed on argv.
-  /// </summary>
   internal static void AddSecretParameterEnvironment(
     IDictionary<string, string> aspireEnvironment,
     IReadOnlyList<ResolvedDeployParameter> secrets,
@@ -35,10 +29,6 @@ internal static class AspireDeployEnvironment
     }
   }
 
-  /// <summary>
-  /// Copies <c>Parameters:passkey-rp-host</c> into <c>Parameters__passkey-rp-host</c> when that variable is unset.
-  /// Production does not load user secrets. The value is a hostname, not a secret; it is still not printed here.
-  /// </summary>
   internal static void CopyPasskeyHostWhenUnset(
     IDictionary<string, string> aspireEnvironment,
     Func<string, string?> environment,
@@ -50,10 +40,6 @@ internal static class AspireDeployEnvironment
       AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter), AspireDeployParameters.ParameterConfigurationKey(AspireDeployParameters.PasskeyRpHostParameter));
   }
 
-  /// <summary>
-  /// Copies Azure location, resource group and the Entra client secret from AppHost user secrets when the matching
-  /// environment variable is unset. Same reason as <see cref="AddSecretParameterEnvironment"/>.
-  /// </summary>
   internal static void AddAzureUserSecretEnvironment(
     IDictionary<string, string> aspireEnvironment,
     Func<string, string?> environment,

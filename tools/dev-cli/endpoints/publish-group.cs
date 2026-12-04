@@ -13,6 +13,5 @@ namespace DevCli.Commands;
 
 using TimeWarp.Nuru;
 
-/// <summary>Base for <c>dev publish …</c> commands.</summary>
 [NuruRouteGroup("publish", Description = "Generate deployment artifacts with `aspire publish` and check them for production safety")]
 internal abstract class PublishGroup;

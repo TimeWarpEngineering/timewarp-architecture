@@ -9,15 +9,8 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Platform PackageVersion pin matching shared by template-smoke and template-publish-smoke.
-/// </summary>
 internal static partial class PlatformPinRules
 {
-  /// <summary>
-  /// PackageVersion Include fragments treated as platform pins (rewrite / equality asserts).
-  /// Hand list by design — not full props derivation (task 131-003).
-  /// </summary>
   public static readonly string[] PlatformPinIncludeFragments =
   [
     "TwArchitectureAnalyzersPackageId",
@@ -33,10 +26,6 @@ internal static partial class PlatformPinRules
     PlatformPinIncludeFragments.Any(fragment =>
       include.Contains(fragment, StringComparison.Ordinal));
 
-  /// <summary>
-  /// Returns true only when at least one platform pin was found and every platform pin's Version
-  /// equals <paramref name="expectedVersion"/>.
-  /// </summary>
   public static bool TryEvaluatePlatformPins(
     string packagesPropsText,
     string expectedVersion,
@@ -64,10 +53,6 @@ internal static partial class PlatformPinRules
     return pinCount > 0 && failures.Count == 0;
   }
 
-  /// <summary>
-  /// Rewrites every platform PackageVersion pin in <paramref name="packagesPropsText"/> to
-  /// <paramref name="targetVersion"/>; non-platform pins are returned unchanged.
-  /// </summary>
   public static string RewritePins(string packagesPropsText, string targetVersion) =>
     PackageVersionIncludeAnyVersion().Replace(
       packagesPropsText,

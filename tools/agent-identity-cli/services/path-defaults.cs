@@ -2,7 +2,7 @@
 // Default server URL and key-file path for agent-identity CLI commands.
 #endregion
 #region Design
-// Server default is web-server launchSettings HTTPS (63611), NOT the YARP port —
+// Server default is web-server launchSettings HTTPS port 63611, NOT the YARP port —
 // agents talk to the identity host that implements the ceremony endpoints.
 // Key material lives under XDG-ish ~/.config/timewarp/agent-identity/ so it is
 // out of the repo tree and never committed by accident.

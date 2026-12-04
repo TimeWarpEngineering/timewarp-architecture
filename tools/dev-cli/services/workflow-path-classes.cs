@@ -41,20 +41,16 @@ namespace DevCli.Services;
 
 using System.Text.Json;
 
-/// <summary>Skill-lint and template-smoke path rules for <c>dev workflow --phase classify</c>.</summary>
 internal static class WorkflowPathClasses
 {
-  /// <summary>Roots whose change turns on every CI job.</summary>
   internal static readonly string[] CiRoots = [".github/workflows/", ".github/actions/"];
 
-  /// <summary>The ci-group legs in matrix order.</summary>
   internal static readonly string[] CiLegNames = ["fast", "integration", "publish"];
 
   private const string DevCliRoot = "tools/dev-cli/";
 
   private static readonly string[] SkillRoots = ["evals/", "skills/"];
 
-  // Dev CLI files every verb compiles with or that run the ci-group phases.
   private static readonly string[] HostDevCliPaths =
   [
     "tools/dev-cli/dev.cs",
@@ -87,7 +83,6 @@ internal static class WorkflowPathClasses
     "tools/dev-cli/services/aspire-publish",
   ];
 
-  // Paths whose tests run in ci (fast) only.
   private static readonly string[] FastOnlyRoots = [DevCliRoot, "tests/tools/dev-cli-tests/"];
 
   private static readonly string[] TemplateRoots =
@@ -96,10 +91,6 @@ internal static class WorkflowPathClasses
   private static readonly string[] TemplateRootFiles =
     ["Directory.Build.props", "Directory.Packages.props", "timewarp-architecture.slnx", ".timewarp/dev.jsonc", ".envrc"];
 
-  /// <summary>
-  /// The classify outputs. A null <paramref name="changed"/> (diff not read) turns on every job;
-  /// otherwise ci is <paramref name="requiresBuild"/> over the diff.
-  /// </summary>
   internal static WorkflowJobs Classify(IReadOnlyList<string>? changed, Func<IReadOnlyList<string>, bool> requiresBuild)
   {
     ArgumentNullException.ThrowIfNull(requiresBuild);
@@ -108,7 +99,6 @@ internal static class WorkflowPathClasses
     return new WorkflowJobs(requiresBuild(changed), changed.Any(IsSkillPath), changed.Any(IsTemplatePath));
   }
 
-  /// <summary>True when <paramref name="path"/> should run the skill-lint job.</summary>
   internal static bool IsSkillPath(string path)
   {
     path = Normalize(path);
@@ -121,7 +111,6 @@ internal static class WorkflowPathClasses
       || StartsWithAny(path, HostDevCliPaths);
   }
 
-  /// <summary>True when <paramref name="path"/> should run the template-smoke job.</summary>
   internal static bool IsTemplatePath(string path)
   {
     path = Normalize(path);
@@ -130,12 +119,6 @@ internal static class WorkflowPathClasses
       || StartsWithAny(path, CiRoots);
   }
 
-  /// <summary>
-  /// Which ci-group legs run beside ci (fast) (see the Design region). Every leg runs unless
-  /// <paramref name="pullRequest"/> and <paramref name="changed"/> is known; then a leg runs when a
-  /// changed path outside the fast-only roots builds (<paramref name="requiresBuild"/>), or a dev CLI
-  /// file that leg runs changed.
-  /// </summary>
   internal static CiLegs ClassifyCiLegs(IReadOnlyList<string>? changed, bool pullRequest, Func<IReadOnlyList<string>, bool> requiresBuild)
   {
     ArgumentNullException.ThrowIfNull(requiresBuild);
@@ -150,10 +133,6 @@ internal static class WorkflowPathClasses
       Publish: full || host || normalized.Any(path => StartsWithAny(path, PublishDevCliPaths)));
   }
 
-  /// <summary>
-  /// Reads a push event's <c>before</c> and <c>after</c>. False when either is missing, not a SHA,
-  /// or <c>before</c> is all zeros (a new branch has no base to diff).
-  /// </summary>
   internal static bool TryReadPushShas(string? json, out string before, out string after)
   {
     before = "";
@@ -207,23 +186,16 @@ internal static class WorkflowPathClasses
     roots.Any(root => path.StartsWith(root, StringComparison.Ordinal));
 }
 
-/// <summary>
-/// Whether ci (integration) and ci (publish) run beside ci (fast). <see cref="Full"/> is every leg:
-/// only such a run may write the ci green-key marker.
-/// </summary>
 internal readonly record struct CiLegs(bool Integration, bool Publish)
 {
-  /// <summary>GITHUB_OUTPUT name of the JSON list of legs (the ci-group matrix).</summary>
   internal const string LegsOutputName = "ci_legs";
 
-  /// <summary>GITHUB_OUTPUT name that lets the green-key job upload the ci marker.</summary>
   internal const string MarkerOutputName = "ci_marker";
 
   internal static CiLegs All { get; } = new(Integration: true, Publish: true);
 
   internal bool Full => Integration && Publish;
 
-  /// <summary>The leg names in matrix order; fast is always first.</summary>
   internal string[] Names
   {
     get
@@ -235,10 +207,6 @@ internal readonly record struct CiLegs(bool Integration, bool Publish)
     }
   }
 
-  /// <summary>
-  /// The ci_legs and ci_marker output lines. <paramref name="ci"/> is the ci output after green-key
-  /// hits: the marker needs ci-group to run every leg.
-  /// </summary>
   internal string[] OutputLines(bool ci) =>
     [$"{LegsOutputName}=[{string.Join(',', Names.Select(name => $"\"{name}\""))}]", $"{MarkerOutputName}={(ci && Full ? "true" : "false")}"];
 }

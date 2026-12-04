@@ -9,9 +9,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Cached architecture package suffixes and the rewrite and nupkg fragments built from them.
-/// </summary>
 internal sealed class TemplateSmokeArchitectureSuffixes
 {
   private readonly ITerminal Terminal;
@@ -24,9 +21,6 @@ internal sealed class TemplateSmokeArchitectureSuffixes
     RepoRoot = repoRoot;
   }
 
-  /// <summary>
-  /// Ensures suffixes are derived and cached. Fail-closed (ExitCode + error line) on props drift.
-  /// </summary>
   public bool TryEnsure(out IReadOnlyList<string> suffixes)
   {
     if (Cached is not null)
@@ -61,10 +55,6 @@ internal sealed class TemplateSmokeArchitectureSuffixes
     return PlatformPackagePropsSsot.ToNupkgExcludeFragments(suffixes);
   }
 
-  /// <summary>
-  /// True when the nupkg file name is a platform sibling of the template package
-  /// (e.g. TimeWarp.Architecture.Analyzers.*.nupkg).
-  /// </summary>
   public bool IsExcludedPlatformNupkgFileName(string fileName)
   {
     IReadOnlyList<string> fragments = GetNupkgExcludeFragments();

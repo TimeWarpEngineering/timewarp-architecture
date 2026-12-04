@@ -16,27 +16,18 @@ namespace DevCli.Services;
 
 using System.Text.Json;
 
-/// <summary>The kubernetes half of <c>dev open</c> / <c>dev deploy migrate</c>: forward port, ingress controller Service and <c>kubectl exec</c>.</summary>
 internal static class DeployKubernetes
 {
   internal const int IngressControllerPort = 80;
   internal const string IngressControllerNamespace = "ingress-nginx";
   internal const string IngressControllerService = "ingress-nginx-controller";
 
-  /// <summary>
-  /// <paramref name="value"/> as a TCP port; an error naming <paramref name="origin"/> (e.g. <c>--port</c>) when it is not one.
-  /// Returns the port or the error, never both.
-  /// </summary>
   internal static (int? Port, string? Error) ParsePort(string value, string origin) =>
     int.TryParse(value.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int port)
       && port is > 0 and <= 65535
       ? (port, null)
       : (null, $"{origin} '{value}' is not a TCP port (1-65535).");
 
-  /// <summary>
-  /// The kubernetes forward port: <c>--port</c>, else the resolved <c>ingress-port</c> parameter. Returns the port and where it
-  /// came from, or (null, the error) when the chosen value is not a TCP port or neither is set.
-  /// </summary>
   internal static (int? Port, string Detail) ChooseForwardPort(string? option, ResolvedDeployParameter? parameter, string appHostProject)
   {
     if (!string.IsNullOrWhiteSpace(option))
@@ -55,7 +46,6 @@ internal static class DeployKubernetes
     return (parameterPort, parameterError ?? source);
   }
 
-  /// <summary>Refusal when neither <c>--port</c> nor the AppHost's <c>ingress-port</c> parameter gives a port.</summary>
   internal static string NoIngressPortMessage(string appHostProject) =>
     $"No ingress port: the AppHost parameter {DeployOperate.IngressPortParameter} is not set. Commit it in the {AspireDeployParameters.ParametersSection} section of "
     + $"{Path.Combine(Path.GetDirectoryName(appHostProject) ?? "", AspireDeployParameters.AppSettingsFileName)}, set it per machine with "
@@ -64,18 +54,12 @@ internal static class DeployKubernetes
   internal static string PortInUseMessage(int port) =>
     $"Port {port} on localhost is already in use, so kubectl cannot forward to it. Pick a free one: dev open --target kubernetes --port <n>";
 
-  /// <summary>Reads the ingress controller's Service, to see whether it has an external (LoadBalancer) address.</summary>
   internal static string[] BuildControllerServiceArguments(string context, string controllerNamespace, string controllerService) =>
     ["--context", context, "get", "service", controllerService, "--namespace", controllerNamespace, "--output", "json"];
 
-  /// <summary>Forwards <paramref name="port"/> on localhost to the controller's port 80, in the foreground.</summary>
   internal static string[] BuildPortForwardArguments(string context, string controllerNamespace, string controllerService, int port) =>
     ["--context", context, "port-forward", "--namespace", controllerNamespace, $"service/{controllerService}", $"{port}:{IngressControllerPort}"];
 
-  /// <summary>
-  /// The external address of a <c>LoadBalancer</c> Service from <c>kubectl get service -o json</c> (the first
-  /// <c>status.loadBalancer.ingress</c> hostname or ip); null for any other type, a pending address or unparseable JSON.
-  /// </summary>
   internal static string? ParseLoadBalancerAddress(string serviceJson)
   {
     try
@@ -112,7 +96,6 @@ internal static class DeployKubernetes
   private static JsonElement? Child(JsonElement? element, string name) =>
     element is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty(name, out JsonElement child) ? child : null;
 
-  /// <summary>An external controller address is opened directly; otherwise the verb forwards <paramref name="port"/>.</summary>
   internal static OpenPlan DecideKubernetesOpen(string? loadBalancerAddress, string controllerNamespace, string controllerService, int port) =>
     loadBalancerAddress is not null
       ? new OpenPlan(
@@ -124,16 +107,11 @@ internal static class DeployKubernetes
         PortForward: true,
         $"service/{controllerService} ({controllerNamespace}) has no external address — forwarding localhost:{port} → :{IngressControllerPort} (Ctrl+C stops it)");
 
-  /// <summary>Refusal when the controller Service cannot be read: the recipe's install command, or the override options.</summary>
   internal static string ControllerServiceMissingMessage(string context, string controllerNamespace, string controllerService, string reason) =>
     $"Cannot read the ingress controller Service {controllerService} in namespace {controllerNamespace} (context {context}: {reason}). "
     + "Install ingress-nginx (step 4 of the kind recipe in the tw-deploy skill), or name your controller: "
     + "dev open --target kubernetes --controller-namespace <namespace> --controller-service <service>";
 
-  /// <summary>
-  /// <c>kubectl exec</c> of <paramref name="psqlCommand"/> (<see cref="DeployMigrationHistory.PsqlScriptCommand"/> or <see cref="DeployMigrationHistory.PsqlHistoryCommand"/>)
-  /// in the postgres StatefulSet of <paramref name="kubernetesNamespace"/>, stdin attached for the script.
-  /// </summary>
   internal static string[] BuildKubectlMigrateArguments(string context, string kubernetesNamespace, string psqlCommand) =>
     ["--context", context, "exec", "-i", "--namespace", kubernetesNamespace, DeployOperate.PostgresStatefulSet, "--", "sh", "-c", psqlCommand];
 

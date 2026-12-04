@@ -8,6 +8,8 @@
 // discovery and user-secrets list work under --dry-run; token stdout and Authorization headers
 // are never printed (Bearer values masked as ******** when an invocation line is shown). az on
 // PATH is PathResolver, not a thrown process start.
+// The runner captures stdout instead of streaming it: passwords and tokens live there.
+// MaskedArguments replaces argument index 3, the value passed to user-secrets set.
 #endregion
 
 namespace DevCli.Services;
@@ -57,21 +59,12 @@ internal sealed class EntraCli
   internal Task<CommandOutput> CaptureAzSecretAsync(IReadOnlyList<string> arguments) =>
     CaptureAsync("az", arguments, skipOnDryRun: true, maskArguments: false, maskAuthorizationHeader: false);
 
-  /// <summary>
-  /// Always executes (including under --dry-run). Prints a dry-run invocation line when dry-run.
-  /// </summary>
   internal Task<CommandOutput> CaptureAzReadOnlyAsync(IReadOnlyList<string> arguments) =>
     CaptureAsync("az", arguments, skipOnDryRun: false, maskArguments: false, maskAuthorizationHeader: false);
 
-  /// <summary>
-  /// Always executes Graph/az rest calls that may carry a Bearer header. Masks the header in dry-run lines.
-  /// </summary>
   internal Task<CommandOutput> CaptureAzReadOnlyMaskedAsync(IReadOnlyList<string> arguments) =>
     CaptureAsync("az", arguments, skipOnDryRun: false, maskArguments: false, maskAuthorizationHeader: true);
 
-  /// <summary>
-  /// Always executes get-access-token. Never prints stdout (the token). Dry-run still prints the invocation.
-  /// </summary>
   internal Task<CommandOutput> CaptureAzTokenAsync(IReadOnlyList<string> arguments) =>
     CaptureAsync("az", arguments, skipOnDryRun: false, maskArguments: false, maskAuthorizationHeader: false, printStdoutNever: true);
 
@@ -90,10 +83,6 @@ internal sealed class EntraCli
     return CaptureAsync("dotnet", arguments, skipOnDryRun: true, maskArguments: false, maskAuthorizationHeader: false);
   }
 
-  /// <summary>
-  /// Always executes (including under --dry-run). Listing is read-only; the mint decision
-  /// compares stored ClientId/TenantId against the target app.
-  /// </summary>
   internal Task<CommandOutput> ListUserSecretsAsync()
   {
     string[] arguments = ["user-secrets", "list", "--project", WebServerProjectPath];
@@ -137,7 +126,6 @@ internal sealed class EntraCli
       }
     }
 
-    // Never stream stdout: credential-reset password and access tokens live there.
     return await Shell.Builder(executable)
       .WithArguments([.. arguments])
       .WithWorkingDirectory(RepoRoot)
@@ -148,7 +136,6 @@ internal sealed class EntraCli
 
   private static IReadOnlyList<string> MaskedArguments(IReadOnlyList<string> arguments)
   {
-    // `dotnet user-secrets set <key> <value> --project <path>` — index 3 is the value.
     if (arguments.Count < 4)
     {
       return arguments;

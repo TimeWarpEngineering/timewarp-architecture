@@ -9,9 +9,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Scan sets used by the platform namespace-literal and package-id rewrite asserts.
-/// </summary>
 internal static class SourceNameLiteralScanSets
 {
   public static readonly string[] SourceNameLiteralScanExtensions =
@@ -24,10 +21,6 @@ internal static class SourceNameLiteralScanSets
     ".props", ".csproj", ".targets", ".slnx", ".json",
   ];
 
-  /// <summary>
-  /// Roots under the monorepo that ship into generated apps (or root wiring they inherit).
-  /// Platform source trees (foundation/analyzers/libraries) are template-excluded and not scanned.
-  /// </summary>
   public static readonly string[] SourceNameLiteralScanRelativeRoots =
   [
     "source/container-apps",

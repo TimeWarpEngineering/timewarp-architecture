@@ -18,14 +18,12 @@
 
 namespace DevCli.Services;
 
-/// <summary>One AppHost publish target and the aspire-tests class that guards its output.</summary>
 internal sealed record AspirePublishTarget(
   string Name,
   string OutputDirectory,
   string SafetySuiteClass,
   string OutputEnvironmentVariable);
 
-/// <summary>The publish targets and the <c>dotnet test</c> arguments for their safety suites.</summary>
 internal static class AspirePublishTargets
 {
   internal const string SafetySuiteClassSuffix = "Publish_Given_";
@@ -54,14 +52,8 @@ internal static class AspirePublishTargets
     SafetySuiteClass: "AcaNeonPublish_Given_",
     OutputEnvironmentVariable: "TIMEWARP_ACA_NEON_OUTPUT");
 
-  /// <summary>Every target, in the order `dev publish all` publishes them.</summary>
   internal static readonly AspirePublishTarget[] All = [Compose, Kubernetes, Aca, AcaNeon];
 
-  /// <summary>
-  /// The arguments after the typed <c>dotnet test -c Release</c> options (DotNet.Test() in
-  /// aspire-publish.cs adds --no-build --no-restore) that run the safety suites of
-  /// <paramref name="targets"/> in one invocation.
-  /// </summary>
   internal static string[] SafetySuiteFilterArguments(IReadOnlyList<AspirePublishTarget> targets)
   {
     string filter = targets.Count == 1 ? targets[0].SafetySuiteClass : SafetySuiteClassSuffix;

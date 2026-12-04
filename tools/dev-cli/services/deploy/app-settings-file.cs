@@ -8,5 +8,4 @@
 
 namespace DevCli.Services;
 
-/// <summary>An AppHost appsettings file (<see cref="FileName"/> beside the project) and its JSON text.</summary>
 internal sealed record AppSettingsFile(string FileName, string Json);

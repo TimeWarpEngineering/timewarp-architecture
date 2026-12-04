@@ -44,7 +44,6 @@ internal sealed class DemoCommand : ICommand<Unit>
       {
         NarrateHeader(server, keyFile);
 
-        // ── 1. keygen ──────────────────────────────────────────────────────
         Step("1/4  keygen — create a local ECDSA P-256 keypair");
         Terminal.WriteLine(
           "Agents authenticate without a browser. The only secret is a private key that never leaves this machine.");
@@ -59,7 +58,6 @@ internal sealed class DemoCommand : ICommand<Unit>
 
         using LoadedKey key = AgentSigning.LoadKey(keyFile);
 
-        // ── 2. register ────────────────────────────────────────────────────
         Step("2/4  register — prove possession of the NEW key (Register.v1)");
         Terminal.WriteLine(
           "The server mints a one-time challenge. We sign UTF8(\"TimeWarp.Identity.AgentKey.Register.v1:\") ‖ challenge.");
@@ -96,7 +94,6 @@ internal sealed class DemoCommand : ICommand<Unit>
         Terminal.WriteLine($"  PrincipalId {reg.Value.PrincipalId}".Green());
         Terminal.WriteLine($"  KeyId       {reg.Value.KeyId}".Green());
 
-        // ── 3. token ───────────────────────────────────────────────────────
         Step("3/4  token — prove possession again for a bearer (Token.v1)");
         Terminal.WriteLine(
           "Token issuance uses a DIFFERENT ceremony type and prefix: \"TimeWarp.Identity.AgentKey.Token.v1:\".");
@@ -138,7 +135,6 @@ internal sealed class DemoCommand : ICommand<Unit>
         Terminal.WriteLine($"  scopes     {string.Join(", ", tok.Value.Scopes)}".Green());
         Terminal.WriteLine($"  access     {tok.Value.AccessToken}");
 
-        // ── 4. whoami ──────────────────────────────────────────────────────
         Step("4/4  whoami — call a protected resource with the bearer");
         Terminal.WriteLine(
           "Authorization: Bearer <accessToken>. The server validates the opaque token and requires identity:read.");

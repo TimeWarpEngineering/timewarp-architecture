@@ -37,9 +37,6 @@ internal readonly record struct AggregatorSummaryDecision(
 
 internal static partial class JaribuAggregatorSummaryGate
 {
-  // MTP `dotnet test` summary (case-insensitive). Prefer multi-line host lines
-  // (`total: N` / `succeeded: N` / `failed: N` / `skipped: N` alone on a line) but also
-  // accept the compact form `Test summary: total: N, failed: …, succeeded: N, skipped: N`.
   [GeneratedRegex(
     @"(?:^\s*total:\s*(\d+)\s*$|Test summary:\s*total:\s*(\d+))",
     RegexOptions.Multiline | RegexOptions.IgnoreCase)]
@@ -60,11 +57,6 @@ internal static partial class JaribuAggregatorSummaryGate
     RegexOptions.Multiline | RegexOptions.IgnoreCase)]
   private static partial Regex MtpSkippedLine();
 
-  /// <summary>
-  /// Parses Microsoft.Testing.Platform <c>dotnet test</c> summary (multi-line host lines or
-  /// compact <c>Test summary: total: N, failed: N, succeeded: N, skipped: N</c>). Uses the last
-  /// match of each. <c>failed:</c> is required; missing <c>skipped:</c> is 0.
-  /// </summary>
   internal static bool TryParseMtpSummary(string plainOutput, out MtpSummary mtpSummary)
   {
     mtpSummary = default;
@@ -87,11 +79,6 @@ internal static partial class JaribuAggregatorSummaryGate
     return true;
   }
 
-  /// <summary>
-  /// Decides whether a parsed MTP aggregator summary (or a failed parse) satisfies the
-  /// zero-failure, at-least-one-test gate. Does not consider process exit code — that is a
-  /// harness precondition.
-  /// </summary>
   internal static AggregatorSummaryDecision Decide(MtpSummary? mtpSummary)
   {
     if (mtpSummary is not { } summary)

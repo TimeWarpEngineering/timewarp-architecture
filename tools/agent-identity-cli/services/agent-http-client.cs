@@ -5,7 +5,7 @@
 // CLI-local paths (not generated RouteTemplates) so this tool has zero web-contracts coupling.
 // On non-2xx: return status + raw body (problem details) — never hide errors. Empty-body POSTs
 // send "{}" because some hosts reject a truly empty application/json body.
-// Metered GET (104-014) returns headers (PAYMENT-REQUIRED / PAYMENT-RESPONSE) for the money path;
+// Metered GET returns headers (PAYMENT-REQUIRED / PAYMENT-RESPONSE) for the money path;
 // x402 header names are protocol constants (PAYMENT-*) — hard-coded here, not a TimeWarp.X402 ref.
 #endregion
 
@@ -20,13 +20,10 @@ internal sealed class AgentHttpClient
   public const string MePath = "/api/identity/agent/me";
   public const string MeteredCapabilityPath = "/api/demo/metered-capability";
 
-  /// <summary>x402 v2 challenge header (server → client). Matches TimeWarp.X402.PaymentHeaders.</summary>
   public const string PaymentRequiredHeader = "PAYMENT-REQUIRED";
 
-  /// <summary>x402 v2 payment payload header (client → server).</summary>
   public const string PaymentSignatureHeader = "PAYMENT-SIGNATURE";
 
-  /// <summary>x402 v2 settlement response header (server → client).</summary>
   public const string PaymentResponseHeader = "PAYMENT-RESPONSE";
 
   private readonly CliJson Json;
@@ -51,10 +48,6 @@ internal sealed class AgentHttpClient
   public Task<HttpResult<WhoAmIResponse>> GetMeAsync(string server, string accessToken, CancellationToken ct)
     => GetAsync<WhoAmIResponse>(server, MePath, accessToken, ct);
 
-  /// <summary>
-  /// GET metered capability with optional PAYMENT-SIGNATURE. Always returns status + headers + body
-  /// (including 402) so callers can narrate the money path without treating 402 as a hard fail.
-  /// </summary>
   public async Task<MeteredHttpResult> GetMeteredAsync(
     string server,
     string accessToken,
@@ -172,7 +165,6 @@ internal sealed class HttpResult<T>
   public static HttpResult<T> Fail(int statusCode, string rawBody) => new(false, statusCode, default, rawBody);
 }
 
-/// <summary>Raw metered GET outcome including x402 headers (402 is a normal step on the money path).</summary>
 internal sealed class MeteredHttpResult
 {
   public MeteredHttpResult(
