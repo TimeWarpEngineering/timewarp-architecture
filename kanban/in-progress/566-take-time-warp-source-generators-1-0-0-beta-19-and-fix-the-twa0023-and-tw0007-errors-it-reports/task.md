@@ -30,6 +30,22 @@ projects were not reached, so the full count is larger. Examples:
   and stop rather than suppress it here.
 - Remove the `package-pin-currency.hold` entry for TimeWarp.SourceGenerators from `.editorconfig`.
 
+## Goal (implementer restatement)
+
+Move the `TimeWarp.SourceGenerators` pin in `Directory.Packages.props` from 1.0.0-beta.18 to the
+newest release on nuget.org (1.0.0-beta.19 on 2026-12-04), and make the whole tree build clean
+under it: rename identifiers that TWA0023 flags so they end with their type stem, and move the
+`using` directives TW0007 flags into each project's `global-usings.cs`. No new suppression, no
+severity downgrade. If a rule is wrong for a case, report it upstream and stop.
+
+Acceptance:
+
+- The pin is the newest TimeWarp.SourceGenerators release.
+- `./bin/dev build` finishes with 0 warnings and 0 errors.
+- The `package-pin-currency.hold` line for TimeWarp.SourceGenerators is gone from `.editorconfig`
+  and `ganda repo audit` passes.
+- The suppression baseline does not rise.
+
 ## Checklist
 
 - [ ] Pin is the newest TimeWarp.SourceGenerators release
@@ -39,5 +55,53 @@ projects were not reached, so the full count is larger. Examples:
 ## Session
 
 - Created: 2759297 (2026-12-04), filed from task 562-002 when its audit failed on this pin
+- 2026-12-04 implement node: measured beta.19 across all projects (12,295 TWA0023, 3,306 TW0007, 118 TWA0055 sites); stopped as Blocked per the spec, see Notes. Pin and hold unchanged.
 
 ## Notes
+
+### Blocked: three beta.19 rules are wrong for cases in this tree (2026-12-04, implement node)
+
+The spec says: if a rule looks wrong for a case, report it to timewarp-source-generators and stop
+rather than suppress it here. The implement node stopped. No product change is committed. The pin
+and the `.editorconfig` hold are unchanged.
+
+Method: the pin set to 1.0.0-beta.19 and the hold removed, then one exploratory
+`dotnet build timewarp-architecture.slnx -p:TreatWarningsAsErrors=false` so every project compiles
+and reports (`./bin/dev build` stops in the first project). Counts are unique file:line sites.
+
+| Rule | Sites | Turned on by |
+|------|-------|--------------|
+| TWA0023 type-stem identifiers | 12,295 | beta.19 default (this repo had it off) |
+| TW0007 global usings | 3,306 | beta.19 default (this repo had it off) |
+| TWA0055 override calls base | 118 | new in beta.19 |
+
+beta.19 release notes: "A package bump also turns these rules on." The spec's 1,600 count was only
+the first project, `timewarp-architecture-convention-analyzers`.
+
+Cases where the rule looks wrong:
+
+1. **TWA0023 on wire and schema names.** It covers properties, so a fix renames serialized members.
+   `get-role-contracts.cs(52)` `Guid RoleId` must end in `Guid`. `get-weather-forecasts-contracts.cs(47)`
+   `DateTime Date` must end in `DateTime`. `superhero-dto-contracts.cs(25)` (gRPC) `DateTime BirthDate`.
+   Renaming changes JSON names, `[ApiRoute]` route parameters, protobuf members, and EF column names.
+   1,244 sites are PascalCase fields or properties.
+2. **TWA0023 against tw-csharp.** The skill says type-stem naming does not apply to primitives and
+   untyped boxes and rejects Hungarian (`titleString`). The analyzer does not skip `Guid` (489 sites),
+   `DateTimeOffset` (174), `DateTime`, `OneOf` (258), or `JsonElement` (497). Its fix makes
+   `tenantIdGuid`, `nowDateTimeOffset`, `resultOneOf`. The skill and the analyzer disagree. One of them
+   changes upstream first.
+3. **TWA0055 where the base throws or is not meant to be called.** `NavigationManager.NavigateToCore`
+   (test navigation managers, `sign-in-state-tests.cs(486)`), FastEndpoints `EndpointWithoutRequest.HandleAsync`
+   and `BaseEndpoint.Configure` (36 + 26 sites, `challenge-entra-endpoint-server.cs(99)`), and
+   `ComponentBase.BuildRenderTree` in hand-written render components (`safe-markdown.cs(61)`).
+   Calling base changes behavior or throws.
+4. **TW0007 in standalone runfiles.** 2,262 of the 3,306 sites are under `tests/`. Many are Jaribu
+   runfiles that `dotnet run --file` compiles alone. Moving their usings to a project
+   `global-usings.cs` needs a check that the standalone run still sees them (or an
+   `excluded_files` entry, which is a configuration choice for Steven, not this walk).
+
+What unblocks this walk: a decision from Steven on cases 1 to 4. Either timewarp-source-generators
+ships a release that skips them (value-like types and boxes for TWA0023, serialized members or an
+opt-in for properties, known throwing bases for TWA0055), or Steven rules that this repo sets
+`severity = none` for a rule (the spec forbids that without his say). After that, 12k+ renames need a
+Roslyn rename tool, not hand edits; consider splitting the sweep per project.
