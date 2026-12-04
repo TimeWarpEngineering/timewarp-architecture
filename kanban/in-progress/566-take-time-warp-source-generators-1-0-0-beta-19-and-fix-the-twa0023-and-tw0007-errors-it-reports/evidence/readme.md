@@ -1,0 +1,41 @@
+# Evidence
+
+Captured 2026-12-05 with playwright-cli (headless Chromium, 1280x900) against this worktree's isolated AppHost (`aspire start --isolated`, `Postgres__UseDataVolume=false`; web-server `http://localhost:36453`). The account is the first passkey account, created through a CDP virtual authenticator; the first account gets Administrator, and Developer was added on its principal page so the developer-only pages render. One feedback item was filed first so the feedback pages have content. The AppHost was stopped after the shots.
+
+- evidence/page.png route / principal first passkey account (Member, Administrator, Developer) look at the signed-in home page: Welcome, Built with, and Signed in cards
+- evidence/home-page.png route / principal first passkey account (Member, Administrator, Developer) look at the HomePage cards and the Settings and Admin links
+- evidence/time-warp-page.png route / principal first passkey account (Member, Administrator, Developer) look at the TimeWarpPage shell: app bar, sidebar groups, breadcrumb, footer
+- evidence/shell-user-card.png route / principal first passkey account (Member, Administrator, Developer) look at the ShellUserCard at the bottom of the sidebar (M avatar, Member)
+- evidence/profile.png route / principal first passkey account (Member, Administrator, Developer) look at the open account menu: Profile, Settings, Agent links, Feedback, Sign out
+- evidence/command-palette.png route / principal first passkey account (Member, Administrator, Developer) look at the Ctrl-K command palette listing the pages this account can open
+- evidence/agent-ask.png route / principal first passkey account (Member, Administrator, Developer) look at the Ask Akili panel with the greeting and four starter prompts
+- evidence/ask-edit-mode-pill.png route / principal first passkey account (Member, Administrator, Developer) look at the open edit-mode pill menu (Ask before editing, Automatically edit)
+- evidence/ask-settings-menu.png route / principal first passkey account (Member, Administrator, Developer) look at the Ask settings menu: Agent access active, expiry, Configure permissions
+- evidence/ask-reference-picker.png route / principal first passkey account (Member, Administrator, Developer) look at the @ reference picker listing Credentials, Feedback items, My feedback, Principals, Roles
+- evidence/ask-tag-chips.png route / principal first passkey account (Member, Administrator, Developer) look at the open tag chip "Card: Welcome to TimeWarp.Architecture" with its Text and Page fields
+- evidence/link-preview-meta.png route / principal anonymous (view-source of the server-rendered page) look at the description, og:* and twitter:* meta tags LinkPreviewMeta writes in the head
+- evidence/ai-page.png route /Admin/AI principal first passkey account (Member, Administrator, Developer) look at Assistant name, the xAI API key section, and the Ask API key policy
+- evidence/admin-feedback.png route /Admin/Feedback principal first passkey account (Member, Administrator, Developer) look at the Filter toolbar and the filed item with Kind Complaint and Status New
+- evidence/feedback-admin-list-page.png route /Admin/Feedback principal first passkey account (Member, Administrator, Developer) look at the FeedbackAdminListPage table columns Title, Kind, Status, Severity, Filed, Owner
+- evidence/feedback-admin-item-page.png route /Admin/Feedback/01a24240-ac83-7a01-8366-de91a7e1dbd5 principal first passkey account (Member, Administrator, Developer) look at the item fields Kind, Status, Severity, Owner, the rendered markdown body, and Set severity
+- evidence/admin-principals.png route /Admin/Principals principal first passkey account (Member, Administrator, Developer) look at the principals list with the one passkey principal
+- evidence/principals-page.png route /Admin/Principals principal first passkey account (Member, Administrator, Developer) look at the PrincipalsPage table and its filter
+- evidence/principal-detail-page.png route /Admin/Principals/01a2423f-4dd4-7aae-9f88-abc724af3dee principal first passkey account (Member, Administrator, Developer) look at Status (Kind Human, Trust Keyed, Roles), Profile, and the Roles checkboxes
+- evidence/admin-roles.png route /Admin/Roles principal first passkey account (Member, Administrator, Developer) look at the four seeded roles with their permission prefixes
+- evidence/role-detail-page.png route /Admin/Roles/80ee3e0c-a8b6-45d6-ba27-7dee2691aa42 principal first passkey account (Member, Administrator, Developer) look at the Developer role page heading, breadcrumb, and intro
+- evidence/role-edit-form.png route /Admin/Roles/80ee3e0c-a8b6-45d6-ba27-7dee2691aa42 principal first passkey account (Member, Administrator, Developer) look at the RoleEditForm Name and Description fields, Save and Cancel, and the Permissions tree
+- evidence/authentication-page.png route /Admin/Authentication principal first passkey account (Member, Administrator, Developer) look at the site authentication settings form
+- evidence/settings-page.png route /Settings principal first passkey account (Member, Administrator, Developer) look at the signed-in line and the Passkeys section with Create a passkey and Add an existing passkey
+- evidence/credential-list.png route /Settings principal first passkey account (Member, Administrator, Developer) look at the CredentialList row for the virtual-authenticator passkey
+- evidence/design-system.png route /DesignSystem principal first passkey account (Member, Administrator, Developer) look at the design system part list and the All view
+- evidence/design-system-page.png route /DesignSystem principal first passkey account (Member, Administrator, Developer) look at the DesignSystemPage with the Developer sidebar group open
+- evidence/design-system-part.png route /DesignSystem/chart-frame principal first passkey account (Member, Administrator, Developer) look at the single Chart frame part and its breadcrumb
+- evidence/line-chart.png route /DesignSystem/chart-frame principal first passkey account (Member, Administrator, Developer) look at the LineChart: three series, W1 to W5 axis labels, legend
+- evidence/message-bars.png route /DesignSystem/notifications principal first passkey account (Member, Administrator, Developer) look at the Success and Warning message bars at the top of the page with Dismiss
+- evidence/feedback-list-page.png route /Feedback principal first passkey account (Member, Administrator, Developer) look at the File feedback form (Kind, Title, Details) and Your filings with the filed item
+- evidence/feedback-item-page.png route /Feedback/01a24240-ac83-7a01-8366-de91a7e1dbd5 principal first passkey account (Member, Administrator, Developer) look at the filer's view of the item and its fields
+- evidence/feedback-body.png route /Feedback/01a24240-ac83-7a01-8366-de91a7e1dbd5 principal first passkey account (Member, Administrator, Developer) look at the FeedbackBody markdown: bold Expected and the link to the counter
+- evidence/passkeys-page.png route /Passkeys principal first passkey account (Member, Administrator, Developer) look at the Passkey ceremony demo and Passkeys on this account with the one credential
+- evidence/profile-page.png route /Profile principal first passkey account (Member, Administrator, Developer) look at the profile form fields
+- evidence/form-prefill-scope.png route /Profile principal first passkey account (Member, Administrator, Developer) look at the profile form inside FormPrefillScope, prefilled from the saved profile
+- evidence/add-passkey-prompt.png route /Profile principal first passkey account (Member, Administrator, Developer) look at the space above the page content where AddPasskeyPrompt renders; it is absent because this account signed in with a passkey (it shows only when SignInState.PasskeyOffered, after an Entra sign-in)
