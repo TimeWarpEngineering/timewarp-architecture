@@ -22,6 +22,8 @@
 // Task 288: every matrix entry asserts the AppHost's committed deploy parameters carry the app's
 // kebab name, and a generate-only Contoso.Shop proves the dotted-name -> contoso-shop derivation
 // without paying for another restore/build.
+// Matrix names have no separators, so the kebab name the loop asserts, name.ToLowerInvariant, is the
+// lower-cased name.
 // Task 373: a web-off entry skips AssertMockAuthFailClosedSurfaces.
 // Task 513: the generate-only Contoso.Shop output also takes a configuration-only rebrand
 // (TemplateSmokeBrandSurfaces) and fails on any template brand left in its brand surfaces.

@@ -10,6 +10,9 @@
 // InstallTemplateAsync takes exclude fragments from the props SSOT. It uninstalls
 // first so an older identity does not win, and ignores a missing-template failure.
 // WriteLocalNuGetConfig writes an absolute feed path so restore works from any directory.
+// PurgeStaleSmokeCacheEntries removes the 2.0.0-smoke folders from the global NuGet cache. A restore
+// reuses an extracted copy of that fixed version, so a local smoke would test stale platform code.
+// CI has a cold cache.
 #endregion
 
 namespace DevCli.Services;

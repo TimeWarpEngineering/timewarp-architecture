@@ -9,7 +9,8 @@
 // a JaribuFamilyAggregators entry.
 // Task 528: FamilyTestArtifacts names the flag-owned test projects and files outside those two tables
 // (the api and yarp integration projects, the grpc superhero tests), so an excluded grpc or yarp family
-// has something to assert absent. Each entry lists every flag whose exclude removes it (template.json
+// has something to assert absent. Tier 1 also checks that each path is present: a renamed path would
+// make the flag-off absence check pass vacuously. Each entry lists every flag whose exclude removes it (template.json
 // excludes tests/container-apps/yarp/** under !web as well as !yarp), so the presence half holds in
 // every variant.
 // CoLocatedTestFiles includes hello because that runfile is web-only, so a

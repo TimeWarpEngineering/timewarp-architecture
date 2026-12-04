@@ -14,7 +14,9 @@
 // Microsoft.NET.Sdk project that takes DCP and the dashboard from the Aspire CLI bundle
 // (ASPIRE013), so an older CLI cannot run it. That minimum also covers --launch-profile (added in
 // CLI 13.6). The repo-version warning applies to every dev run. Profile names
-// come from launchSettings.json at run time — never a hard-coded list. JsonDocument keeps the
+// come from launchSettings.json at run time — never a hard-coded list.
+// ValidateLaunchProfile matches those names with StringComparer.Ordinal, because launchSettings.json
+// profile names are case-sensitive to dotnet run and aspire run. JsonDocument keeps the
 // launch-settings parse AOT-safe (no reflection serializer). The AspireVersion read is a string
 // scan of the property element, also AOT-safe. The numeric core before '-' or '+' is the compared
 // version, so a prerelease property still runs the verbs. A present value that is not a version is

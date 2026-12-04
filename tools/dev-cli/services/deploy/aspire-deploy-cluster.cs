@@ -10,7 +10,8 @@
 //
 // Which cluster checks run and which refusals reach the report (CollectClusterProblems,
 // CollectKubernetesProblems) is decided here, so it is tested; the process half only gathers probe
-// results. Every probe has a timeout (ProbeTimeout): an exec credential plugin waiting for an
+// results. CollectClusterProblems reports a missing kind cluster instead of an unreachable API,
+// because the missing cluster is the root cause. Every probe has a timeout (ProbeTimeout): an exec credential plugin waiting for an
 // interactive login or a wedged Docker daemon is reported as timed out, not waited on.
 //
 // The process half (services/aspire-deploy-preflight.cs) runs the probes with these argument builders and hands

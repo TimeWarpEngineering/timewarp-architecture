@@ -15,7 +15,9 @@
 // helm upgrade --install), a current kubectl context whose API answers (printed so the operator sees
 // where the deploy goes), for a kind context the kind cluster, and for `dev deploy` (requireParameters)
 // every required deploy parameter plus — on kind — a registry answering at registry-endpoint (task
-// 286); `dev deprovision` resolves the parameters too but only forwards the ones set. This file only
+// 286). RegistryAnswersAsync counts any HTTP response, a 401 included, as answering: a registry that
+// requires auth is still listening. `dev deprovision` resolves the parameters too but only forwards
+// the ones set. This file only
 // gathers probe results; which refusals they produce, and their precedence, is decided by the pure
 // AspireDeployParameters/Secrets/Cluster Collect*Problems (tested). Kubernetes problems are collected into one report instead of
 // stopping at the first; aca needs `az login` and prints the

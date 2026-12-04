@@ -17,7 +17,8 @@
 // PlatformPackageProjects packs identity and TimeWarp.402 because generated apps
 // take them as packages. Without that pack, the published identity floor collides
 // with the smoke pins. ExcludedFamilies is what a flag-off tier asserts absent.
-// DottedSmokeName has no separator, so the kebab name comes from appNameKebab.
+// DottedSmokeName is generate-only. It asserts that appNameKebab turns the dotted name into
+// DottedSmokeKebabName.
 #endregion
 
 namespace DevCli.Services;

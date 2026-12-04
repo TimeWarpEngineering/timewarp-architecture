@@ -24,7 +24,9 @@
 // the ingress origin. Paths: IngressPaths (see its Design region).
 // AddServiceDiscoveryDestinationResolver lets cluster destinations use Aspire logical service
 // names instead of hard-coded addresses.
-// Task 305: UseTrustedProxyForwardedHeaders runs before MapReverseProxy. It copies
+// Task 305: ConfigureMiddleware runs before MapDefaultEndpoints, and
+// UseTrustedProxyForwardedHeaders runs before MapReverseProxy. A Use after Map does not run
+// for a matched request, so the health endpoints are mapped after that middleware. It copies
 // X-Forwarded-Proto and X-Forwarded-Host onto the request only when the peer is listed under
 // TrustedProxy (loopback when that section is absent). Set then forwards those values, so a
 // client that is not a trusted proxy still cannot inject them. X-Forwarded-For is not consumed.

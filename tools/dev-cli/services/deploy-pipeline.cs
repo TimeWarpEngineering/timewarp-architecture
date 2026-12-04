@@ -13,6 +13,7 @@
 // Smoke is the two anonymous paths the Neon guide documents (web-server's own /alive in place of
 // the ingress's /web-server/alive when web-server is the public aca app). It retries transport failures
 // and HTTP 5xx inside a budget so a Neon wake-up or a scale-to-zero start can finish.
+// SmokeAttemptTimeout is 90 seconds because a Neon cold start can spend most of one request inside it.
 // It never requests /api/health. Secrets are not part of these strings.
 // After smoke succeeds, FollowUpAfterSmoke says whether to open the browser.
 // A temporary kubernetes port-forward does not call it. That path prints CompleteMessage,

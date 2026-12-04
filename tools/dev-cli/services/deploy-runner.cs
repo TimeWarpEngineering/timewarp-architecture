@@ -44,7 +44,9 @@
 // process environment as Parameters__<name> because Production does not load user secrets.
 // The passkey host (Parameters:passkey-rp-host) is a hostname, not a secret. A user-secret value is
 // copied the same way and handed to aspire publish and aspire deploy. A value that is not a bare DNS
-// name refuses the deploy. aca-neon warns (and continues) when the Neon host's AWS region is far from
+// name refuses the deploy.
+// PublishEnvironment carries only that passkey host. Secret values stay on the deploy process and are
+// never written into the publish output. aca-neon warns (and continues) when the Neon host's AWS region is far from
 // Azure:Location. The warning does not print the connection string.
 // Confirmation: --yes deploys with `--non-interactive`. Without --yes the plan (with the forwarded
 // parameters) and the step list are printed and the operator is asked; when stdin is not a terminal
