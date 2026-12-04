@@ -8,9 +8,15 @@
 **Reviewer roster:** general
 **Session IDs:** review grok `66b6398f-91a0-4798-91d1-cfd183fe7751` (ganda `2986472`); implementer-claude `bbfa786a-2beb-462b-aae0-465bf902b8d7`
 
+## Round 2
+
+**Date:** 2026-12-04
+**Diff scope:** same branch vs `master`. Product delta since round 1 is `tests/analyzers/timewarp-architecture-sourcegenerator-tests/contracts-generator-test-fixture.cs` (`a3fe36cb8`). Later commits are kanban land and a merge of `origin/master`.
+**Session IDs:** review grok `5e927e44-b927-469a-8890-082b31433bd0` (ganda `3110317`); implementer-claude `eb2661e8-8e59-4529-9051-306705ae72c0`
+
 ## Budget (by-diff)
 
-- Lines changed: 2410
+- Lines changed: 2124
 - Effort: 3
 - TCB hits: none
 - Roster axes: general
