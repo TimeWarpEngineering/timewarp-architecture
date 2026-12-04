@@ -49,25 +49,18 @@ using TimeWarp.Architecture.Testing;
 
 internal static partial class TestParallelism
 {
-  /// <summary>Integration-group projects running at once unless <c>--max-integration</c> says otherwise.</summary>
   internal const int DefaultIntegrationMaxParallel = 3;
 
   private static readonly string[] StartOrder = [TestGroups.Playwright, TestGroups.Integration, TestGroups.Fast];
 
-  /// <summary>Default worker count: the CPU count, at least 1 and at most <paramref name="slotLimit"/>.</summary>
   internal static int DefaultMaxParallel(int processorCount, int slotLimit) =>
     Math.Clamp(processorCount, 1, Math.Max(1, slotLimit));
 
-  /// <summary>How many distinct port bases are available for workers starting from this base.</summary>
   internal static int SlotLimit(int basePort, InProcTestPorts.BaseSource source) =>
     source == InProcTestPorts.BaseSource.Derived
       ? InProcTestPorts.DerivedSlotCount
       : ((65535 - InProcTestPorts.PortSpan - basePort) / InProcTestPorts.DerivedStep) + 1;
 
-  /// <summary>
-  /// One port base per worker, <paramref name="count"/> in all, never sharing a port. The first is
-  /// <paramref name="basePort"/>. <paramref name="count"/> must not exceed <see cref="SlotLimit"/>.
-  /// </summary>
   internal static int[] PortBases(int basePort, InProcTestPorts.BaseSource source, int count)
   {
     if (count < 1 || count > SlotLimit(basePort, source))
@@ -88,14 +81,9 @@ internal static partial class TestParallelism
     return bases;
   }
 
-  /// <summary>The group's own concurrency cap, or null when only the worker count limits it.</summary>
   internal static int? GroupCap(string group, int integrationMaxParallel) =>
     group == TestGroups.Integration ? integrationMaxParallel : null;
 
-  /// <summary>
-  /// Projects in start order: playwright, integration, fast; AppHost suites first within a group,
-  /// then ordinal path.
-  /// </summary>
   internal static (string Project, string Group, bool BootsAppHost)[] Order(
     IEnumerable<(string Project, string Group, bool BootsAppHost)> projects) =>
     [.. projects
@@ -103,11 +91,6 @@ internal static partial class TestParallelism
       .ThenBy(p => p.BootsAppHost ? 0 : 1)
       .ThenBy(p => p.Project, StringComparer.Ordinal)];
 
-  /// <summary>
-  /// True when the project at <paramref name="projectPath"/> boots an Aspire AppHost: it, or a project
-  /// it references, has an Aspire.Hosting.Testing PackageReference or compiles closed-box-app-host.cs.
-  /// <paramref name="readProject"/> returns a csproj's text, or null when the file does not exist.
-  /// </summary>
   internal static bool BootsAppHost(string projectPath, Func<string, string?> readProject)
   {
     ArgumentNullException.ThrowIfNull(readProject);

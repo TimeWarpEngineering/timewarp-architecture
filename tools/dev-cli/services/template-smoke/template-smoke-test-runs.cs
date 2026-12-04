@@ -20,15 +20,15 @@
 // Task 375: AssertGeneratedAppTestSuitesAsync runs every other generated test project (aspire-tests,
 // integration, Playwright, pure suites) under the tier-3 gate. Opt-in (`--app-tests`): the suites
 // need Docker and minutes per variant, so CI runs them nightly, not per PR.
+// AssertCoLocatedTestFilesSurviveGeneration fails when a flag-off family's file shipped.
+// AssertJaribuFamilyAggregatorsAsync fails when a flag-off aggregator directory shipped,
+// because that project would reference family projects the template removed.
 #endregion
 
 namespace DevCli.Services;
 
 using static DevCli.Services.TemplateSmokeTestTables;
 
-/// <summary>
-/// Runs and gates the generated app's co-located tests, Jaribu aggregators and test suites.
-/// </summary>
 internal sealed class TemplateSmokeTestRuns
 {
   private readonly ITerminal Terminal;
@@ -40,11 +40,6 @@ internal sealed class TemplateSmokeTestRuns
     RepoRoot = repoRoot;
   }
 
-  /// <summary>
-  /// Tier 1 (cheap): asserts every co-located test file that shipped into the generated app
-  /// still contains the JARIBU_MULTI guard lines verbatim. Run right after generation, before
-  /// restore/build, so a regression here is reported before spending time on a build.
-  /// </summary>
   public bool AssertCoLocatedTestFilesSurviveGeneration(string outputDir, IReadOnlyCollection<string> excludedFamilies)
   {
     bool ok = true;
@@ -55,8 +50,6 @@ internal sealed class TemplateSmokeTestRuns
 
       if (excludedFamilies.Contains(family))
       {
-        // Flag-off entry: the family's co-located test must NOT ship — its presence means the
-        // template's family exclude no longer covers it (orphaned file, broken generated build).
         if (File.Exists(generatedPath))
         {
           Terminal.WriteErrorLine(
@@ -92,10 +85,6 @@ internal sealed class TemplateSmokeTestRuns
     return ok;
   }
 
-  /// <summary>
-  /// Tier 1 (task 528): every FamilyTestArtifacts path is absent when any required family is
-  /// excluded and present otherwise. Reports every mismatch before returning.
-  /// </summary>
   public bool AssertFamilyTestArtifacts(string outputDir, IReadOnlyCollection<string> excludedFamilies)
   {
     bool ok = true;
@@ -127,11 +116,6 @@ internal sealed class TemplateSmokeTestRuns
     return ok;
   }
 
-  /// <summary>
-  /// In-proc port base for generated-app tier 2/3 hosts (tasks 245, 330): the generated app's
-  /// derived base, never equal to this checkout's derived base, so smoke can run beside
-  /// monorepo <c>dev test</c> and beside another worktree's smoke.
-  /// </summary>
   private string TemplateSmokeInProcTestPortBase(string outputDir)
   {
     int repoBase = InProcTestPorts.DeriveBase(RepoRoot);
@@ -142,13 +126,6 @@ internal sealed class TemplateSmokeTestRuns
     return smokeBase.ToString(System.Globalization.CultureInfo.InvariantCulture);
   }
 
-  /// <summary>
-  /// Tier 2 (authoritative): `dotnet run` each generated co-located runfile standalone and assert
-  /// exit 0 with a nonzero, all-passing Jaribu grand total. Proves the file is not just textually
-  /// intact but genuinely compiles and runs end to end post-generation (sourceName namespace
-  /// rewrite, contract shape, everything). Runs files one at a time (shared smoke port base);
-  /// hosts use TemplateSmokeInProcTestPortBase.
-  /// </summary>
   public async Task<bool> AssertCoLocatedTestFilesRunAsync(
     string outputDir,
     IReadOnlyCollection<string> excludedFamilies,
@@ -159,11 +136,11 @@ internal sealed class TemplateSmokeTestRuns
     foreach ((string family, string relativePath) in CoLocatedTestFiles)
     {
       if (excludedFamilies.Contains(family))
-        continue; // absence already asserted by tier 1
+        continue;
 
       string generatedPath = Path.Combine(outputDir, relativePath.Replace('/', Path.DirectorySeparatorChar));
       if (!File.Exists(generatedPath))
-        continue; // already reported by tier 1
+        continue;
 
       Terminal.WriteLine($"Running generated co-located test standalone: {relativePath}...");
 
@@ -192,14 +169,6 @@ internal sealed class TemplateSmokeTestRuns
     return ok;
   }
 
-  /// <summary>
-  /// Tier 3 (task 136): assert each family JARIBU_MULTI aggregator exists in the generated app
-  /// and that bare <c>dotnet test -c Release</c> from that project directory exits 0, reports
-  /// zero failures, a nonzero total, and total == succeeded + skipped. Aggregators are not in
-  /// .slnx (solution build never compiles them); this is the multi-mode / MTP regression gate.
-  /// Uses TemplateSmokeInProcTestPortBase so hosts do not collide with monorepo <c>dev test</c>
-  /// (tasks 245, 330).
-  /// </summary>
   public async Task<bool> AssertJaribuFamilyAggregatorsAsync(
     string outputDir,
     IReadOnlyCollection<string> excludedFamilies,
@@ -216,8 +185,6 @@ internal sealed class TemplateSmokeTestRuns
       string[] missingRequiredFamilies = requiredFamilies.Where(excludedFamilies.Contains).ToArray();
       if (missingRequiredFamilies.Length > 0)
       {
-        // Flag-off entry: an orphaned aggregator would reference stripped family projects and
-        // break the generated app — absence is the pass condition here.
         string flags = string.Join(", ", missingRequiredFamilies.Select(family => $"--{family} false"));
         if (Directory.Exists(projectDir))
         {
@@ -285,13 +252,6 @@ internal sealed class TemplateSmokeTestRuns
     return ok;
   }
 
-  /// <summary>
-  /// Task 375 (<c>template-smoke --app-tests</c>): bare <c>dotnet test -c Release</c> from every
-  /// generated test project directory under tests/, one at a time, with the same MTP summary gate
-  /// as tier 3. Skips tier-3 aggregators (already run) and projects declaring
-  /// <c>&lt;IsTestProject&gt;false&lt;/IsTestProject&gt;</c> (support libraries). Runs every
-  /// project even after a failure, so one run reports every broken suite.
-  /// </summary>
   public async Task<bool> AssertGeneratedAppTestSuitesAsync(string outputDir, CancellationToken ct)
   {
     HashSet<string> aggregatorDirs = [.. JaribuFamilyAggregators

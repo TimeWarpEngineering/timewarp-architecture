@@ -12,6 +12,5 @@ namespace DevCli.Commands;
 
 using TimeWarp.Nuru;
 
-/// <summary>Base for <c>dev entra …</c> commands.</summary>
 [NuruRouteGroup("entra", Description = "Entra: local app registration and Web.Server user secrets")]
 internal abstract class EntraGroup;

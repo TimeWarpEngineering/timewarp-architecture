@@ -8,6 +8,8 @@
 // Do NOT reimplement Verify here — call AgentKeyProof.Verify from tests only.
 // Wire encoding is System.Buffers.Text.Base64Url for challenge/publicKey/signature/keyId.
 // Private key PEM is PKCS#8; never logged.
+// WriteKeyFile treats a chmod failure as best-effort. LoadKey re-imports the PEM
+// into a caller-owned instance because the instance used to parse it is disposed.
 #endregion
 
 namespace AgentIdentityCli.Services;
@@ -53,7 +55,7 @@ internal static class AgentSigning
       }
       catch (Exception ex)
       {
-        _ = ex; // Best-effort permissions.
+        _ = ex;
       }
     }
   }
@@ -76,7 +78,6 @@ internal static class AgentSigning
       throw new InvalidOperationException("Key file SPKI is not a valid agent P-256 public key (AgentPublicKey.TryParse failed).");
     }
 
-    // Re-import into a caller-owned instance (the using above disposes).
     var owned = ECDsa.Create();
     owned.ImportFromPem(pem);
     return new LoadedKey(owned, spki, keyId);
@@ -87,7 +88,6 @@ internal static class AgentSigning
     ArgumentNullException.ThrowIfNull(ecdsa);
     ArgumentNullException.ThrowIfNull(challengeBytes);
 
-    // Library pin — exact construction Verify checks.
     byte[] signedData = AgentKeyProof.BuildSignedData(ceremonyType, challengeBytes);
     return ecdsa.SignData(signedData, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
   }

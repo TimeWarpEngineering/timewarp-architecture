@@ -19,35 +19,27 @@ namespace DevCli.Services;
 
 using System.Globalization;
 
-/// <summary>How <c>dev build</c> handles MSBuild output.</summary>
 internal enum BuildOutputMode
 {
-  /// <summary>Capture MSBuild output; print it only when the step fails.</summary>
   Capture,
 
-  /// <summary>Stream MSBuild output to the terminal as it runs.</summary>
   Stream,
 }
 
-/// <summary>Output rules for <c>dev build</c>.</summary>
 internal static class BuildOutput
 {
   internal const string SuccessText = "Build completed successfully!";
 
-  /// <summary>The dev CLI runfile, relative to the repository root. It is not in the solution.</summary>
   internal const string DevCliRunfile = "tools/dev-cli/dev.cs";
 
-  /// <summary>The step line <c>dev build</c> prints before it compiles the dev CLI runfile.</summary>
   internal const string DevCliStepText = $"Building {DevCliRunfile} (dev CLI runfile, Release, no NativeAOT link)...";
 
-  /// <summary>Picks the output mode from the <c>--verbose</c> and <c>--quiet</c> flags.</summary>
   internal static BuildOutputMode Select(bool verbose, bool quiet)
   {
-    _ = quiet; // --quiet names the default; kept so existing callers still parse.
+    _ = quiet;
     return verbose ? BuildOutputMode.Stream : BuildOutputMode.Capture;
   }
 
-  /// <summary>The line a successful build prints: elapsed seconds, repository root, success text.</summary>
   internal static string SuccessSummary(string repoRoot, TimeSpan elapsed)
   {
     string seconds = elapsed.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);

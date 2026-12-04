@@ -15,7 +15,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>The 12-package set: every IsPackable project under source/ plus TimeWarp.Architecture.</summary>
 internal sealed class ArchitecturePackableProjectService : IPackableProjectService
 {
   private readonly ITerminal Terminal;

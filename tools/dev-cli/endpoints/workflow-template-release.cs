@@ -34,7 +34,6 @@ namespace DevCli.Commands;
 using System.ComponentModel;
 using System.Text.Json;
 
-/// <summary>Release mode: tag-gate -> check-version -> locate-run -> download-artifact -> verify -> push -> template-publish-smoke.</summary>
 internal sealed class WorkflowTemplateRelease
 {
   private const string MasterRef = "origin/master";

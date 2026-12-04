@@ -18,10 +18,6 @@ internal static class TemplateSmokeContentAssets
   private const string TimeWarpStateContentPackageId = "TimeWarp.State";
   private const string TimeWarpStateBlazorPackageId = "TimeWarp.State.Blazor";
 
-  /// <summary>
-  /// Resolves a root-relative <c>/_content/...</c> specifier to an existing static web asset.
-  /// Non-content specifiers return false with a null error so the caller can skip them.
-  /// </summary>
   internal static bool TryResolve(
     string specifier,
     IReadOnlyDictionary<string, string> packageVersions,

@@ -16,9 +16,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Composition root for the template smoke gates' shared helpers.
-/// </summary>
 internal sealed class TemplateSmokeHarness
 {
   public TemplateSmokeHarness(ITerminal terminal, string repoRoot)

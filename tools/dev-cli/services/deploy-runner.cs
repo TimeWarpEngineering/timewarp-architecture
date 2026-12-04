@@ -60,13 +60,8 @@
 
 namespace DevCli.Services;
 
-/// <summary>Runs the <c>dev deploy</c> path: preflight, plan, confirmation, then publish, deploy, migrate and smoke.</summary>
 internal static class DeployRunner
 {
-  /// <summary>
-  /// Runs <c>dev deploy</c> for <paramref name="target"/> (null = the default). <paramref name="migrate"/> runs
-  /// <c>dev deploy migrate</c> for a target name with <c>--yes</c>; it reports failure through <see cref="Environment.ExitCode"/>.
-  /// </summary>
   internal static async Task RunAsync(
     ITerminal terminal,
     string? target,
@@ -208,7 +203,6 @@ internal static class DeployRunner
       || string.Equals(answer?.Trim(), "yes", StringComparison.OrdinalIgnoreCase);
   }
 
-  /// <summary>The extra passkey host when one is set and it is not localhost. A hostname, so it may be printed.</summary>
   private static string? PasskeyHost(DeployPreflight preflight)
   {
     string variable = AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter);
@@ -223,10 +217,6 @@ internal static class DeployRunner
     return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ? null : host;
   }
 
-  /// <summary>
-  /// Environment for the file publish. The passkey host only: secret values stay on the deploy process
-  /// and are not written into the publish directory.
-  /// </summary>
   private static Dictionary<string, string>? PublishEnvironment(DeployPreflight preflight)
   {
     string variable = AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter);

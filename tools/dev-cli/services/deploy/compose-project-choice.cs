@@ -8,5 +8,4 @@
 
 namespace DevCli.Services;
 
-/// <summary>The Compose project to exec into, or why there is none.</summary>
 internal sealed record ComposeProjectChoice(ComposeProject? Project, string? Refusal);

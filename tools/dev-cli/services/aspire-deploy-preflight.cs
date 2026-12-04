@@ -38,25 +38,13 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Resolved preflight for one deploy target: the AppHost, the detail line printed before acting, and the environment
-/// variables the aspire process needs (aca: Azure__SubscriptionId when only the az CLI chose the subscription).
-/// Also the user-secret copies Production will not load itself: Azure location and resource group, the Entra
-/// client secret, and aca-neon's Neon connection strings (migrate: the direct string only; never printed, never on argv).
-/// </summary>
 internal sealed record DeployPreflight(
   string RepoRoot, string AppHostProject, DeployTarget Target, string Detail, IReadOnlyDictionary<string, string> AspireEnvironment,
   IReadOnlyList<ResolvedDeployParameter> Parameters, string? KubectlContext = null, string? AzureSubscriptionId = null,
   IReadOnlyList<ResolvedDeployParameter>? Secrets = null);
 
-/// <summary>Runs the read-only probes both deploy verbs share.</summary>
 internal static class AspireDeployPreflight
 {
-  /// <summary>
-  /// Resolves the AppHost and target and runs the probes <paramref name="scope"/> asks for; null after printing the refusal.
-  /// Every verb resolves the target's deploy parameters; RequireParameters (dev deploy, dev deploy migrate) refuses when any
-  /// is unset, while dev deprovision and dev open only use the ones that are set. Only dev deploy probes the kind registry.
-  /// </summary>
   internal static async Task<DeployPreflight?> RunAsync(ITerminal terminal, string verb, string? targetName, PreflightScope scope, CancellationToken cancellationToken)
   {
     bool requireParameters = scope.RequireParameters;
@@ -271,7 +259,6 @@ internal static class AspireDeployPreflight
       repoRoot, appHostProject, target, detail, aspireEnvironment, parameters.Resolved, kubectlContext, azureSubscriptionId, resolvedSecrets);
   }
 
-  /// <summary>Gathers the cluster probe results; which refusals they produce is AspireDeployCluster.CollectClusterProblems'.</summary>
   private static async Task<ClusterProbeResults> ProbeClusterAsync(
     string context, DeployParameterResolution parameters, bool deploying, CancellationToken cancellationToken)
   {
@@ -300,7 +287,6 @@ internal static class AspireDeployPreflight
     return probes;
   }
 
-  /// <summary>GETs the registry's /v2/; any HTTP status (401 included) means something is listening. Otherwise, why not.</summary>
   private static async Task<(bool Answered, string? Failure)> RegistryAnswersAsync(string endpoint, CancellationToken cancellationToken)
   {
     Uri? uri = AspireDeployCluster.BuildRegistryProbeUri(endpoint);
@@ -321,19 +307,16 @@ internal static class AspireDeployPreflight
     }
     catch (System.Net.Http.HttpRequestException exception) when (!cancellationToken.IsCancellationRequested)
     {
-      // e.g. "The SSL connection could not be established" with the certificate problem as the inner exception.
       return (false, exception.InnerException is null ? exception.Message : $"{exception.Message} {exception.InnerException.Message}");
     }
   }
 
-  /// <summary>One AppHost user secret (<c>dotnet user-secrets list</c>), or null when unset or the list failed.</summary>
   internal static async Task<string?> ReadUserSecretAsync(string appHostProject, string key, CancellationToken cancellationToken)
   {
     CommandOutput? secrets = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
     return AspireDeployParameters.ParseUserSecret(secrets?.Success == true, secrets?.Stdout ?? "", key);
   }
 
-  /// <summary>Resolves one AppHost parameter exactly as `dev deploy` resolves its required ones; null when nobody set it.</summary>
   internal static async Task<ResolvedDeployParameter?> ResolveParameterAsync(string appHostProject, string name, CancellationToken cancellationToken)
   {
     CommandOutput? secrets = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
@@ -343,7 +326,6 @@ internal static class AspireDeployPreflight
     return resolution.Resolved.Count > 0 ? resolution.Resolved[0] : null;
   }
 
-  /// <summary>The process environment as a dictionary, for the case-insensitive Parameters__&lt;name&gt; lookup.</summary>
   private static Dictionary<string, string> EnvironmentVariables()
   {
     Dictionary<string, string> variables = new(StringComparer.Ordinal);
@@ -369,10 +351,6 @@ internal static class AspireDeployPreflight
     return null;
   }
 
-  /// <summary>
-  /// Runs a read-only probe bounded by <see cref="AspireDeployCluster.ProbeTimeout"/> (a timed-out probe reports TimedOut and fails);
-  /// null when <paramref name="executable"/> is not on PATH.
-  /// </summary>
   internal static async Task<CommandOutput?> ProbeAsync(string executable, string[] arguments, CancellationToken cancellationToken) =>
     PathResolver.ResolveExecutable(executable) is null
       ? null
@@ -382,7 +360,6 @@ internal static class AspireDeployPreflight
         .WithNoValidation()
         .CaptureAsync(cancellationToken);
 
-  /// <summary>The AppHost appsettings files beside <paramref name="appHostProject"/> that exist, highest precedence first.</summary>
   private static AppSettingsFile[] ReadAppSettings(string appHostProject)
   {
     string directory = Path.GetDirectoryName(appHostProject)!;

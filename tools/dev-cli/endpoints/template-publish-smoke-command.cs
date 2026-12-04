@@ -34,6 +34,8 @@
 //
 // Monorepo namespace-literal pre-scan runs before network wait (same gate as template-smoke) so
 // the publish path cannot pass what smoke would fail on sourceName-rewritable literals.
+// InstallPublishedTemplateAsync uses the @ package separator and uninstalls first
+// so an older template identity does not win.
 #endregion
 
 namespace DevCli.Commands;
@@ -44,18 +46,10 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
   private const string TemplatePackageId = "TimeWarp.Architecture";
   private const string TemplateShortName = "timewarp-architecture";
 
-  // Run 40728399501 (v2.0.0-beta.28, 2026-10-28): nuget.org took about 15 minutes to list
-  // TimeWarp.Architecture. One span is the deadline and the budget line.
   private static readonly TimeSpan FlatcontainerWaitBudget = TimeSpan.FromMinutes(90);
 
-  // Doubling past a minute would hide a package that appeared just after a poll.
   private static readonly TimeSpan FlatcontainerPollDelayCap = TimeSpan.FromMinutes(1);
 
-  // Run 30332386426 (v2.0.0-beta.8, 2026-07-28): flatcontainer saw all packages live at attempt 9,
-  // but the immediately-following `dotnet new install` still 103'd as "not found in NuGet feeds" —
-  // the registration/search index it resolves through lagged past flatcontainer. A manual
-  // `--failed` rerun ~20 min later passed. Sized generously above the observed lag, and
-  // independent of FlatcontainerWaitBudget.
   private static readonly TimeSpan InstallRetryBudget = TimeSpan.FromMinutes(15);
 
   private static readonly string[] RequiredPublishedPackageIds =
@@ -132,7 +126,6 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
       Terminal.WriteLine($"\nTemplate publish smoke — version {Version}".Cyan());
       Terminal.WriteLine($"Work root: {SmokeRoot}\n");
 
-      // Same monorepo pre-scan as template-smoke — before network wait so local failures fail fast.
       if (!Harness.Pins.AssertNoUnsafePlatformNamespaceLiterals()) return Unit.Value;
 
       PrepareArtifactDirs();
@@ -202,10 +195,6 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
       Terminal.WriteLine($"Prepared isolation dirs under {SmokeRoot}.");
     }
 
-    /// <summary>
-    /// Always-on: synthetic Directory.Packages.props must pass with matching pins and fail with
-    /// stale or zero platform pins — proves the assert logic itself before relying on it.
-    /// </summary>
     private bool AssertPinLogicSelfCheck()
     {
       Terminal.WriteLine("Pin-assert self-check...");
@@ -252,7 +241,6 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
         return false;
       }
 
-      // Zero platform pins: Evaluate returns false when pinCount == 0.
       if (PlatformPinRules.TryEvaluatePlatformPins(noPlatformPins, expected, out _, out int emptyCount) || emptyCount != 0)
       {
         Terminal.WriteErrorLine("Pin-assert self-check failed: zero platform pins should hard-fail.".Red());
@@ -338,11 +326,9 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
 
     private async Task<bool> InstallPublishedTemplateAsync()
     {
-      // Prefer @ separator (dotnet new deprecates ::).
       string packageRef = $"{TemplatePackageId}@{Version}";
       Terminal.WriteLine($"Installing published template {packageRef} (isolated hive)...");
 
-      // Force reinstall so an older conflicting identity does not win.
       CommandOutput uninstall = await DotNet.New()
         .WithWorkingDirectory(RepoRoot)
         .WithEnvironmentVariable("DOTNET_CLI_HOME", CliHomeDir)
@@ -350,13 +336,8 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
         .Uninstall(TemplatePackageId)
         .WithNoValidation()
         .CaptureAsync(Ct);
-      _ = uninstall; // may fail if not installed
+      _ = uninstall;
 
-      // dotnet new install resolves through nuget.org's search/registration index, which lags
-      // flatcontainer (see task 130 / run 30332386426 in the class Design region and
-      // InstallRetryBudget above). The install attempt itself is the availability probe for that
-      // index, so retry it directly with the same bounded-backoff shape as WaitForFlatcontainerAsync
-      // instead of polling a second endpoint ahead of time.
       Terminal.WriteLine(
         $"Installing (template install / registration index, budget {InstallRetryBudget.TotalMinutes:0} min)...");
 
@@ -437,8 +418,6 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
 
     private async Task<bool> GitInitAsync(string outputDir)
     {
-      // Task 124: TimeWarp.Build.Tasks git-metadata needs a real HEAD (init alone still warns on
-      // empty repos). Local identity via -c so we never touch the developer's git config.
       CommandOutput init = await Shell.Builder("git")
         .WithArguments("init")
         .WithWorkingDirectory(outputDir)

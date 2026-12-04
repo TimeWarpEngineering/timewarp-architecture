@@ -36,13 +36,14 @@
 // `aspire destroy` sees the deployment's configuration if its pipeline resolves parameters; it never
 // refuses on a missing one (destroy works from Aspire's recorded deployment state) and never probes
 // the registry.
+// ParseAppSettingsParameter treats objects, arrays, and null as absent.
+// FindProperty keeps the last case-insensitive match, as the JSON provider does.
 #endregion
 
 namespace DevCli.Services;
 
 using System.Text.Json;
 
-/// <summary>Resolves the AppHost deploy parameters (environment, user secrets, appsettings) and words the refusals for missing ones.</summary>
 internal static class AspireDeployParameters
 {
   internal const string HelmReleaseNameParameter = "helm-release-name";
@@ -54,43 +55,26 @@ internal static class AspireDeployParameters
   internal const string ParametersSection = "Parameters";
   internal const string EntraClientSecretParameter = "entra-client-secret";
 
-  /// <summary>Optional extra passkey RP host (a custom domain or a non-localhost ingress). Not a secret.</summary>
   internal const string PasskeyRpHostParameter = "passkey-rp-host";
 
-  /// <summary>The AppHost parameters a deploy of <paramref name="target"/> needs and that have no default.</summary>
   internal static string[] RequiredParameters(DeployTarget target) =>
     target == AspireDeploy.Kubernetes
       ? [KubernetesNamespaceParameter, HelmReleaseNameParameter, RegistryEndpointParameter, RegistryRepositoryParameter]
       : [];
 
-  /// <summary>Configuration key of an AppHost parameter: <c>Parameters:&lt;name&gt;</c>.</summary>
   internal static string ParameterConfigurationKey(string name) => $"Parameters:{name}";
 
-  /// <summary>Environment variable of an AppHost parameter: <c>Parameters__&lt;name&gt;</c>.</summary>
   internal static string ParameterEnvironmentVariable(string name) => $"Parameters__{name}";
 
-  /// <summary>
-  /// Environment lookup that matches names case-insensitively, like .NET configuration does (an exact match wins when
-  /// two variables differ only by case).
-  /// </summary>
   internal static Func<string, string?> CaseInsensitiveEnvironment(IReadOnlyDictionary<string, string> variables) =>
     name => variables.TryGetValue(name, out string? exact)
       ? exact
       : variables.FirstOrDefault(pair => string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
 
-  /// <summary>
-  /// The AppHost appsettings files Aspire reads for a deploy, highest precedence first:
-  /// <c>appsettings.&lt;DeployEnvironment&gt;.json</c>, then <c>appsettings.json</c>.
-  /// </summary>
   internal static string[] AppSettingsFileNames() => [$"appsettings.{AspireDeploy.DeployEnvironment}.json", AppSettingsFileName];
 
-  /// <summary>Source label of a value read from an AppHost appsettings file.</summary>
   internal static string AppSettingsSource(string fileName) => $"AppHost {fileName}";
 
-  /// <summary>
-  /// The value of <c>Parameters:&lt;name&gt;</c> in appsettings JSON (section and key matched case-insensitively, like .NET
-  /// configuration), or null when the JSON is unparseable, the key is absent or its value is blank.
-  /// </summary>
   internal static string? ParseAppSettingsParameter(string json, string name)
   {
     try
@@ -107,7 +91,6 @@ internal static class AspireDeployParameters
       {
         JsonValueKind.String => value.GetString(),
         JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False => value.GetRawText(),
-        // Objects, arrays, null, and undefined are absent parameters, same as the former discard.
         JsonValueKind.Undefined or JsonValueKind.Object or JsonValueKind.Array or JsonValueKind.Null => null,
         _ => null,
       };
@@ -124,7 +107,6 @@ internal static class AspireDeployParameters
     JsonElement? found = null;
     foreach (JsonProperty property in element.EnumerateObject())
     {
-      // Last one wins, like the JSON configuration provider.
       if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
       {
         found = property.Value;
@@ -134,11 +116,6 @@ internal static class AspireDeployParameters
     return found;
   }
 
-  /// <summary>
-  /// Resolves the target's required parameters in Aspire's configuration order: the <c>Parameters__&lt;name&gt;</c> environment
-  /// variable, else the AppHost user secret <c>Parameters:&lt;name&gt;</c> (from <c>dotnet user-secrets list</c> output), else
-  /// the first of <paramref name="appSettings"/> (highest precedence first) that sets it. Blank values count as missing.
-  /// </summary>
   internal static DeployParameterResolution ResolveParameters(
     DeployTarget target,
     Func<string, string?> environment,
@@ -147,7 +124,6 @@ internal static class AspireDeployParameters
     IReadOnlyList<AppSettingsFile>? appSettings = null) =>
     ResolveParameters(RequiredParameters(target), environment, userSecretsProbeSucceeded, userSecretsOutput, appSettings);
 
-  /// <summary>Resolves the named AppHost parameters in the same order as the target overload (used by `dev open` for ingress-port).</summary>
   internal static DeployParameterResolution ResolveParameters(
     IReadOnlyList<string> names,
     Func<string, string?> environment,
@@ -184,7 +160,6 @@ internal static class AspireDeployParameters
     return new DeployParameterResolution(resolved, missing);
   }
 
-  /// <summary>The refusal for unset deploy parameters: each one with the pwsh command that sets it.</summary>
   internal static string[] BuildMissingParameterLines(string appHostProject, DeployTarget target, IReadOnlyList<string> missing) =>
   [
     $"Missing deploy parameter{(missing.Count == 1 ? "" : "s")} for {target.Name}: {string.Join(", ", missing)}. "
@@ -194,10 +169,6 @@ internal static class AspireDeployParameters
     .. missing.Select(name => $"  ${{env:{ParameterEnvironmentVariable(name)}}} = '<value>'"),
   ];
 
-  /// <summary>
-  /// Deploy refusal lines for unset parameters: none when all are set; else, when the user secrets could not be read
-  /// (<paramref name="userSecretsFailure"/>), that first, then the missing list with the command to set each.
-  /// </summary>
   internal static string[] CollectParameterProblems(
     string appHostProject, DeployTarget target, DeployParameterResolution parameters, string? userSecretsFailure) =>
     parameters.Missing.Count == 0
@@ -208,19 +179,13 @@ internal static class AspireDeployParameters
         string.Join('\n', BuildMissingParameterLines(appHostProject, target, parameters.Missing)),
       ];
 
-  /// <summary>The AppHost user secrets could not be listed, so a "missing" parameter may in fact be set.</summary>
   internal static string UserSecretsUnreadableMessage(string appHostProject, string reason) =>
     $"Could not read the AppHost user secrets (`dotnet user-secrets list --project '{appHostProject}'` failed: {reason}), "
     + "so parameters set there are not visible. Fix that first (e.g. `dotnet restore` the AppHost); the list below may already be set.";
 
-  /// <summary><c>dotnet user-secrets list</c> for the AppHost: where an operator pins <c>Azure:SubscriptionId</c>.</summary>
   internal static string[] BuildUserSecretsListArguments(string appHostProject) =>
     ["user-secrets", "list", "--project", appHostProject];
 
-  /// <summary>
-  /// The value of <paramref name="key"/> (case-insensitive, like .NET configuration) in <c>dotnet user-secrets list</c>
-  /// output (<c>Key = Value</c> lines), or null when the probe failed, the key is absent or its value is blank.
-  /// </summary>
   internal static string? ParseUserSecret(bool probeSucceeded, string output, string key)
   {
     if (!probeSucceeded)
@@ -241,7 +206,6 @@ internal static class AspireDeployParameters
     return null;
   }
 
-  /// <summary>One line per forwarded parameter: name, value and source (forwarded parameters are never secret).</summary>
   internal static string[] BuildParameterLines(IReadOnlyList<ResolvedDeployParameter> parameters) =>
     [.. parameters.Select(parameter => $"  Parameter:   {parameter.Name}={parameter.Value} (from the {parameter.Source})")];
 }

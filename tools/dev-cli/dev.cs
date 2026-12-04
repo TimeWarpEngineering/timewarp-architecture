@@ -1,19 +1,4 @@
 #!/usr/bin/env -S dotnet --
-// ═══════════════════════════════════════════════════════════════════════════════
-// DEV CLI - timewarp-architecture DEVELOPMENT TOOL
-// ═══════════════════════════════════════════════════════════════════════════════
-//
-// Usage:
-//   As runfile:  dotnet run tools/dev-cli/dev.cs -- <command>
-//   As AOT:      ./bin/dev <command>
-//
-// Run `./bin/dev --help` for available commands.
-//
-// To bootstrap:
-//   dotnet run tools/dev-cli/dev.cs -- self-install
-//   direnv allow
-//   dev --help
-// ═══════════════════════════════════════════════════════════════════════════════
 
 #region Purpose
 // Entry point for the dev CLI

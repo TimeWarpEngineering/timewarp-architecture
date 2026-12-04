@@ -8,5 +8,4 @@
 
 namespace DevCli.Services;
 
-/// <summary>A browser opener candidate: executable plus the arguments before the URL.</summary>
 internal sealed record BrowserLauncher(string Executable, IReadOnlyList<string> Arguments);

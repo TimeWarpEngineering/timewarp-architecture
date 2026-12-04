@@ -15,64 +15,42 @@
 // and WARNINGs print; --verbose keeps psql's full transcript. psql's DO lines are never parsed. ACA has no
 // psql on the operator's machine; the bundle's own `Applying migration '…'` lines (EF's log output) give
 // its summary.
+// BuildBundleReport treats the last Applying migration line as the failure. Each
+// migration runs in its own transaction, so the lines before it did apply.
 #endregion
 
 namespace DevCli.Services;
 
-/// <summary>The psql commands, <c>__EFMigrationsHistory</c> parsing and migration reports of <c>dev deploy migrate</c>.</summary>
 internal static partial class DeployMigrationHistory
 {
-  /// <summary>psql inside the postgres container; the password comes from the container's environment.</summary>
   private const string Psql = "PGPASSWORD=\"$POSTGRES_PASSWORD\" psql -U postgres -d " + DeployOperate.PostgresDatabaseName;
 
-  /// <summary>
-  /// The script run with psql's full transcript (<c>--verbose</c>): every statement tag and NOTICE, as psql prints them.
-  /// </summary>
   internal const string PsqlTranscriptCommand = Psql + " -v ON_ERROR_STOP=1";
 
-  /// <summary>
-  /// The script run quietly (the default): <c>-q</c> drops the statement tags and <c>client_min_messages=warning</c> drops the
-  /// NOTICEs (the idempotent script's "__EFMigrationsHistory already exists, skipping"); errors and WARNINGs still print.
-  /// </summary>
   internal const string PsqlQuietCommand =
     "PGPASSWORD=\"$POSTGRES_PASSWORD\" PGOPTIONS='-c client_min_messages=warning' psql -U postgres -d " + DeployOperate.PostgresDatabaseName
     + " -q -v ON_ERROR_STOP=1";
 
   internal const string MigrationHistoryTable = "__EFMigrationsHistory";
 
-  /// <summary>
-  /// Reads EF's applied migration ids, one per line, oldest first. <c>VERBOSITY=sqlstate</c> makes a missing table (fresh
-  /// database) print <see cref="UndefinedTableSqlState"/> instead of localized text.
-  /// </summary>
   internal const string PsqlHistoryCommand =
     Psql + " -At -v VERBOSITY=sqlstate -c 'SELECT \"MigrationId\" FROM \"" + MigrationHistoryTable + "\" ORDER BY \"MigrationId\"'";
 
-  /// <summary>PostgreSQL's SQLSTATE for undefined_table.</summary>
   internal const string UndefinedTableSqlState = "42P01";
 
-  /// <summary>The psql command that runs the script: quiet unless <paramref name="verbose"/>.</summary>
   internal static string PsqlScriptCommand(bool verbose) => verbose ? PsqlTranscriptCommand : PsqlQuietCommand;
 
-  /// <summary>
-  /// The applied ids from <see cref="PsqlHistoryCommand"/>: its lines on success, empty when the table does not exist yet
-  /// (<see cref="UndefinedTableSqlState"/>, a fresh database), null when the history could not be read.
-  /// </summary>
   internal static string[]? ParseMigrationHistory(int exitCode, string stdout, string stderr) =>
     exitCode == 0 ? stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
     : stderr.Contains(UndefinedTableSqlState, StringComparison.Ordinal) ? []
     : null;
 
-  /// <summary>The ids in <paramref name="after"/> that are not in <paramref name="before"/>, in <paramref name="after"/>'s order.</summary>
   internal static string[] NewlyAppliedMigrations(IReadOnlyList<string> before, IReadOnlyList<string> after)
   {
     HashSet<string> already = new(before, StringComparer.Ordinal);
     return [.. after.Where(id => !already.Contains(id))];
   }
 
-  /// <summary>
-  /// What the run changed, from <c>__EFMigrationsHistory</c> read before and after it (null = unreadable): the ids applied,
-  /// the count already applied and the latest id; or "Up to date"; or, on failure, the last id applied before it failed.
-  /// </summary>
   internal static string[] BuildMigrationReport(IReadOnlyList<string>? before, IReadOnlyList<string>? after, int exitCode)
   {
     if (exitCode != 0)
@@ -102,10 +80,6 @@ internal static partial class DeployMigrationHistory
     static IEnumerable<string> AppliedLines(string[] ids) => [$"Applied {ids.Length} migration(s):", .. ids.Select(id => $"  {id}")];
   }
 
-  /// <summary>
-  /// The ACA summary from the EF bundle's own output: the ids of its <c>Applying migration '…'</c> lines, or "Up to date"
-  /// when there are none; on failure, the last id it started.
-  /// </summary>
   internal static string[] BuildBundleReport(string bundleOutput, int exitCode)
   {
     string[] applying =
@@ -117,7 +91,6 @@ internal static partial class DeployMigrationHistory
     ];
     if (exitCode != 0)
     {
-      // The last "Applying migration" is the one that failed (each runs in its own transaction); the ones before it applied.
       if (applying.Length == 0) return ["Failed before any migration was applied"];
       string[] appliedBeforeFailure = applying[..^1];
       return appliedBeforeFailure.Length == 0

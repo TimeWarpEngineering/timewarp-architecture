@@ -146,7 +146,6 @@ internal sealed class BuildCommand : ICommand<Unit>
 
       if (!await ExecuteAsync(command, "Build failed!")) return false;
 
-      // One at a time, like dev test's build phase: these share obj/ and bin/ folders with the solution's projects.
       foreach (string project in await UnlistedProjectsAsync())
       {
         WriteStepLine($"Building {Path.GetFileNameWithoutExtension(project)} (not in the solution, Release)...");
@@ -158,7 +157,6 @@ internal sealed class BuildCommand : ICommand<Unit>
         if (!await ExecuteAsync(build, $"Build failed: {Path.GetFileNameWithoutExtension(project)}")) return false;
       }
 
-      // dotnet build, never publish: no NativeAOT link, and the output stays out of ./bin/dev.
       WriteStepLine(BuildOutput.DevCliStepText);
       CommandResult devCli = DotNet.Build()
         .WithProject(DevCliRunfile)
@@ -176,7 +174,6 @@ internal sealed class BuildCommand : ICommand<Unit>
         DotNetTestArguments.TestProjects(Path.Combine(RepoRoot, "tests")), solutionProjects);
     }
 
-    // Streamed output needs a blank line between steps; captured output prints the step line alone.
     private void WriteStepLine(string message) =>
       Terminal.WriteLine(Mode == BuildOutputMode.Stream ? "\n" + message : message);
 

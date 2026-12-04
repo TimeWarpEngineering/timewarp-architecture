@@ -14,6 +14,8 @@
 // DeployBrowser, the same launcher as `dev open`; --no-browser prints the URL and opens nothing, and
 // no terminal, or no opener on PATH, prints the URL and is not a failure. The port-forward and the az
 // and kubectl probes are wrappers of the real tools (Amuru); nothing reconstructs their internals.
+// The temporary forward stops by cancelling its token. The hint names dev open,
+// which is the command that keeps a foreground forward.
 #endregion
 
 namespace DevCli.Services;
@@ -21,7 +23,6 @@ namespace DevCli.Services;
 using System.Net;
 using System.Net.Sockets;
 
-/// <summary>Smokes a finished <c>dev deploy</c> through the target's ingress URL and opens it in the browser.</summary>
 internal static class DeploySmokeRunner
 {
   private const int ListenerTimeoutSeconds = 30;
@@ -206,18 +207,12 @@ internal static class DeploySmokeRunner
       }
       catch (OperationCanceledException)
       {
-        // Cancelling the token is how the temporary forward is stopped.
       }
 
-      // No foreground forward. The hint names `dev open`, which is what keeps one.
       terminal.WriteLine(DeployPipeline.TemporaryForwardStopped(preflight.Target).Yellow());
     }
   }
 
-  /// <summary>
-  /// Prints the smoke summary and, when <see cref="SmokeFollowUp.OpenBrowser"/> is set, opens the URL
-  /// through <see cref="DeployBrowser"/>. A temporary kubernetes forward does not call this method.
-  /// </summary>
   private static async Task AnnounceAsync(
     ITerminal terminal,
     DeployTarget target,
@@ -259,7 +254,6 @@ internal static class DeploySmokeRunner
     }
   }
 
-  /// <summary>True once localhost:<paramref name="port"/> accepts a connection.</summary>
   private static async Task<bool> WaitForListenerAsync(int port, Task forward, CancellationToken ct)
   {
     DateTime deadline = DateTime.UtcNow.AddSeconds(ListenerTimeoutSeconds);

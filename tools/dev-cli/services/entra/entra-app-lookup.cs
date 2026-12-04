@@ -106,10 +106,6 @@ internal static class EntraAppLookup
     return "Sign in with an account from this tenant (single-tenant app). Other tenants' accounts must be invited as guests first.";
   }
 
-  /// <summary>
-  /// Printed by <c>dev entra setup</c>. The created app is AzureADMyOrg; accepting other tenants
-  /// is an admin SiteSettings policy plus a multi-tenant app registration and authority.
-  /// </summary>
   internal static string MultiTenantAcceptanceNote() =>
     "Tenant acceptance is set on /Admin/Authentication (a restricted list, or any tenant), not by Authentication:Entra:TenantId. "
     + "This app is AzureADMyOrg, so only the home tenant can finish sign-in. "

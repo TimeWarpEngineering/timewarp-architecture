@@ -262,7 +262,6 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       };
     }
 
-    // PR / merge: tests gate here.
 #if templateRepository
     private async Task RunPrAsync(string phase, string? group, bool pack)
 #else
@@ -308,7 +307,6 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       WorkflowCommand.RunStepAsync(Terminal, stepName, step);
   }
 
-  /// <summary>Prints each line and appends it to GITHUB_OUTPUT when that is set.</summary>
   internal static async Task WriteOutputsAsync(ITerminal terminal, string[] outputs, CancellationToken ct)
   {
     string? outputPath = Environment.GetEnvironmentVariable("GITHUB_OUTPUT");
@@ -321,7 +319,6 @@ internal sealed class WorkflowCommand : ICommand<Unit>
 
   internal static string Bool(bool value) => value ? "true" : "false";
 
-  /// <summary>Awaits one pipeline step; false (with the failure line) when it left a non-zero exit code.</summary>
   internal static async Task<bool> RunStepAsync(ITerminal terminal, string stepName, ValueTask<Unit> step)
   {
     await step;

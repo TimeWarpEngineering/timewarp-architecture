@@ -8,5 +8,4 @@
 
 namespace DevCli.Services;
 
-/// <summary>A deploy parameter value and where it came from (environment variable, AppHost user secret or appsettings file).</summary>
 internal sealed record ResolvedDeployParameter(string Name, string Value, string Source);

@@ -17,7 +17,6 @@ namespace DevCli.Services;
 
 using TimeWarp.Amuru;
 
-/// <summary>Tracked-file client-name scan shared by <c>dev check-client-names</c>, <c>dev build</c>, and <c>dev lint-skills</c>.</summary>
 internal static class ClientNameScan
 {
   internal const string NamesFileRelativePath = "documentation/developer/client-names.txt";
@@ -33,7 +32,6 @@ internal static class ClientNameScan
     internal static ScanOutcome Failed(string error) => new(error, []);
   }
 
-  /// <summary>Writes failures and sets <see cref="Environment.ExitCode"/> when the scan does not pass.</summary>
   internal static async Task<bool> ReportAsync(
     string repoRoot,
     Action<string> info,
@@ -127,7 +125,6 @@ internal static class ClientNameScan
       }
       catch (IOException)
       {
-        // A leftover temp pattern file is outside the repo and is not a scan hit.
       }
     }
   }

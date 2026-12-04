@@ -11,7 +11,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>Nupkg file-name filter for the architecture template package id.</summary>
 internal static class TemplateNupkg
 {
   internal const string PackageId = "TimeWarp.Architecture";

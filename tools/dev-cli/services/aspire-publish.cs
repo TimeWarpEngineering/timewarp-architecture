@@ -32,16 +32,11 @@
 
 namespace DevCli.Services;
 
-/// <summary>Runs <c>aspire publish</c> for publish targets and their production-safety suites.</summary>
 internal static class AspirePublish
 {
   internal const string SafetySuiteDirectory = "tests/container-apps/aspire/aspire-tests";
   private static readonly Version MinimumCliVersion = new(17, 0);
 
-  /// <summary>
-  /// Publishes every target, then checks them all in one safety-suite run. Returns the output
-  /// directories in target order, or null after reporting a failure.
-  /// </summary>
   internal static async Task<IReadOnlyList<string>?> PublishAndCheckAsync(
     ITerminal terminal,
     IReadOnlyList<AspirePublishTarget> targets,
@@ -104,14 +99,6 @@ internal static class AspirePublish
       : Fail(terminal, $"{names} publish output failed the production-safety checks.");
   }
 
-  /// <summary>
-  /// Writes one target's publish output (wiping the directory first). Does not run the safety suite.
-  /// <paramref name="environment"/> is copied onto the aspire process for values the AppHost reads while
-  /// publishing (the passkey host). Do not put secrets in it; they belong on <c>aspire deploy</c> only.
-  /// <paramref name="warnWhenOlder"/> prints the lag warning. <c>dev deploy</c> passes false because
-  /// preflight already printed it.
-  /// Returns the aspire exit code, or 1 when the CLI version or the target name is refused.
-  /// </summary>
   internal static async Task<int> PublishFilesAsync(
     ITerminal terminal,
     string repoRoot,
@@ -192,7 +179,6 @@ internal static class AspirePublish
     return false;
   }
 
-  /// <summary>Runs <c>helm lint</c> on the chart when Helm is installed; false after reporting a lint failure.</summary>
   internal static async Task<bool> HelmLintAsync(ITerminal terminal, string chartDirectory, CancellationToken cancellationToken)
   {
     if (!IsOnPath("helm"))
@@ -213,7 +199,6 @@ internal static class AspirePublish
     return false;
   }
 
-  /// <summary>Reports <paramref name="message"/> as an error and sets a failing exit code.</summary>
   internal static IReadOnlyList<string>? Fail(ITerminal terminal, string message)
   {
     terminal.WriteErrorLine(message.Red());

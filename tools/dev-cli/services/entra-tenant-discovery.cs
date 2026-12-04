@@ -7,6 +7,7 @@
 // get-access-token failures never abort enumeration — unresolved tenants keep the GUID and an
 // az login --tenant hint. Does not run az login or az config set. Always executes under
 // --dry-run (read-only). Bearer headers go through CaptureAzReadOnlyMaskedAsync.
+// PrintCandidateTable also prints full lines: WriteTable truncates to the width.
 #endregion
 
 namespace DevCli.Services;
@@ -139,7 +140,6 @@ internal sealed class EntraTenantDiscovery
       }
     );
 
-    // WriteTable truncates to the terminal width; print full lines for --tenant copy-paste.
     terminal.WriteLine("Full values for --tenant:");
     foreach (EntraTenant tenant in tenants)
     {

@@ -15,24 +15,19 @@
 
 namespace DevCli.Services;
 
-/// <summary>Builds the <c>aspire stop</c> invocation and the operator text for <c>dev db nuke</c>.</summary>
 internal static class DbNuke
 {
-  /// <summary>First Aspire CLI version whose <c>aspire stop</c> accepts <c>--force --volumes</c>.</summary>
   internal static readonly Version MinimumCliVersion = new(13, 6);
 
   internal const string Requirement = "`dev db nuke` (aspire stop --force --volumes)";
 
-  /// <summary>Environment variable Aspire reads to pick the container runtime CLI.</summary>
   internal const string ContainerRuntimeVariable = "ASPIRE_CONTAINER_RUNTIME";
 
-  /// <summary>Aspire's default container runtime when <see cref="ContainerRuntimeVariable"/> is unset.</summary>
   internal const string DefaultContainerRuntime = "docker";
 
   internal static string[] BuildStopArguments(string appHostProject) =>
     ["stop", "--apphost", appHostProject, "--force", "--volumes", "--non-interactive", "--nologo"];
 
-  /// <summary>What <c>dev db nuke</c> prints (and refuses) when <c>--yes</c> is absent.</summary>
   internal static string[] BuildRefusalLines(string appHostProject) =>
   [
     "Refusing to nuke without --yes. `dev db nuke --yes` stops the AppHost and deletes its Aspire-owned volumes:",
@@ -41,11 +36,9 @@ internal static class DbNuke
     "To keep the volume and only wipe the schema inside a running AppHost, use `dev db reset --yes`.",
   ];
 
-  /// <summary>Container CLI named in the hint: <paramref name="containerRuntime"/> when set, else Aspire's default.</summary>
   internal static string ContainerRuntimeCli(string? containerRuntime) =>
     string.IsNullOrWhiteSpace(containerRuntime) ? DefaultContainerRuntime : containerRuntime.Trim();
 
-  /// <summary>Printed after <c>aspire stop</c>: how to remove a pre-13.6 volume Aspire adopted rather than owned.</summary>
   internal static string[] BuildAdoptedVolumeHintLines(string? containerRuntime)
   {
     string cli = ContainerRuntimeCli(containerRuntime);

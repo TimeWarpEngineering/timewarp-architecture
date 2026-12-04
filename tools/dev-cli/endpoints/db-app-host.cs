@@ -14,13 +14,11 @@
 
 namespace DevCli.Commands;
 
-/// <summary>Constants + runner for Aspire EF migration resource commands.</summary>
 internal static class DbAppHost
 {
   internal const string AppHostProject =
     "source/container-apps/aspire/projects/aspire-app-host/aspire-app-host.csproj";
 
-  /// <summary>Equals <c>WebMigrationsResourceName</c> in AppHost constants.cs.</summary>
   internal const string MigrationsResourceName = "web-migrations";
 
   internal const string CommandUpdate = "ef-database-update";

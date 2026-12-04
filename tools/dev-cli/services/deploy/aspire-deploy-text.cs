@@ -18,17 +18,14 @@
 
 namespace DevCli.Services;
 
-/// <summary>Operator text for <c>dev deploy</c> / <c>dev deprovision</c>: preflight report, plan, confirmation lines and manual cleanup.</summary>
 internal static class AspireDeployText
 {
-  /// <summary>One report for every preflight problem found, so the operator fixes them in one pass.</summary>
   internal static string[] BuildPreflightReport(string verb, IReadOnlyList<string> problems) =>
   [
     $"{verb} preflight failed ({problems.Count} problem{(problems.Count == 1 ? "" : "s")}); nothing was run:",
     .. problems.Select(problem => $"- {problem}"),
   ];
 
-  /// <summary>What `dev deploy` is about to do, printed before the confirmation.</summary>
   internal static string[] BuildDeployPlanLines(string appHostProject, DeployTarget target, string preflightDetail, IReadOnlyList<ResolvedDeployParameter> parameters) =>
   [
     $"dev deploy → aspire deploy ({target.Name})",
@@ -39,10 +36,6 @@ internal static class AspireDeployText
     $"  {preflightDetail}",
   ];
 
-  /// <summary>
-  /// Same plan as the parameter overload. Secret values are not printed.
-  /// A secret name on <paramref name="parameters"/> is refused.
-  /// </summary>
   internal static string[] BuildDeployPlanLines(
     string appHostProject,
     DeployTarget target,
@@ -57,13 +50,11 @@ internal static class AspireDeployText
   internal const string DeployConfirmationRefusal =
     "Not deploying: no confirmation. Re-run with --yes to deploy non-interactively, or from a terminal to answer the prompt.";
 
-  /// <summary>Printed when the operator answers anything but yes at the deploy prompt.</summary>
   internal const string DeployDeclined = "Not deploying: declined at the prompt. Nothing was run.";
 
   internal const string DestroyConfirmationRefusal =
     "Not destroying: no confirmation. Re-run with --yes to destroy non-interactively, or from a terminal to answer Aspire's prompt.";
 
-  /// <summary>Printed after a failed <c>aspire destroy</c>: how to remove the deployment by hand.</summary>
   internal static string[] BuildManualCleanupLines(DeployTarget target, string containerRuntime) =>
   [
     "`aspire destroy` only knows deployments recorded on the machine (and checkout) that ran `aspire deploy`. If the stack is still running, remove it by hand — this deletes its data:",
@@ -98,7 +89,6 @@ internal static class AspireDeployText
         $"  {containerRuntime} compose --project-name <project> down --volumes",
       ];
 
-  // A deleted Key Vault is soft-deleted and keeps its name; the Bicep names it from the resource group.
   private static readonly string[] KeyVaultPurgeLines =
   [
     "Then purge the soft-deleted Key Vault, or a redeploy into a same-named resource group fails on the reserved vault name:",
@@ -106,7 +96,6 @@ internal static class AspireDeployText
     "  az keyvault purge --name <vault>",
   ];
 
-  /// <summary>Kubernetes: the claim can outlive `helm uninstall`; aca: the Key Vault outlives the group. Tell the operator how to check.</summary>
   internal static string[] BuildPostDestroyLines(DeployTarget target) =>
     target == AspireDeploy.ContainerApps
       ? KeyVaultPurgeLines

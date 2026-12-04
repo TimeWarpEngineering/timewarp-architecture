@@ -34,10 +34,6 @@ internal static class TestGroups
 
   internal static bool IsGroup(string name) => Names.Contains(name, StringComparer.Ordinal);
 
-  /// <summary>
-  /// Every group the project at <paramref name="relativeProjectPath"/> (repo-relative, '/' or '\'
-  /// separators) belongs to. A well-formed tree yields exactly one.
-  /// </summary>
   internal static string[] GroupsOf(string relativeProjectPath)
   {
     string path = relativeProjectPath.Replace('\\', '/');
