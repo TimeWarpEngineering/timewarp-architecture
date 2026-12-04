@@ -233,3 +233,4 @@ example `roles.create` request `name` reads "The role's display name." from `IRo
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-02)
 - Implemented: ganda task work implement node (2026-12-04). Filed task 566 for the
   TimeWarp.SourceGenerators beta.19 adoption the audit asked for.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session bbfa786a-2beb-462b-aae0-465bf902b8d7, max-turns 500, Done — 2026-12-04T00:58:34Z
