@@ -444,9 +444,3 @@ Rounds 1 and 2, roster general. Round 1 effort 3. Round 2 effort 1 (the M1 fix d
 ## Blocked
 
 2026-12-04: A TimeWarp.SourceGenerators release in which TWA0023 skips (1) members that implicitly implement an interface member and the parameters of such methods (it already skips overrides and explicit implementations; CA1725 fixes those parameter names), and (2) Microsoft.AspNetCore.Components.EventCallback / EventCallback<T> (it already skips Action and Func; Blazor binding needs `XChanged`). That release clears the last 119 sites. The other way to unblock is Steven ruling that those 119 sites take [TypeStemIdentifier(reason)] here instead.
-
-## Parked
-
-2026-12-04 at implement: A TimeWarp.SourceGenerators release in which TWA0023 skips (1) members that implicitly implement an interface member and the parameters of such methods (it already skips overrides and explicit implementations; CA1725 fixes those parameter names), and (2) Microsoft.AspNetCore.Components.EventCallback / EventCallback<T> (it already skips Action and Func; Blazor binding needs `XChanged`). That release clears the last 119 sites. The other way to unblock is Steven ruling that those 119 sites take [TypeStemIdentifier(reason)] here instead.
-
-No failing command output.
