@@ -129,6 +129,7 @@ Acceptance:
 - Review oracle: round 1, effort 3, roster general (2026-12-05). One open bug, M1. Disposition not written.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 5e77a72d-582a-476e-bab7-cdbb236bda8e, max-turns 200, artifacts general.md, merged.md — 2026-12-04T18:30:31Z
 - 2026-12-05 implement-fix-2 (M1): ran `dev workflow --phase test --group fast` and `--group integration`. They found three tests still on pre-rename names (two JSON wire names, one reflection-bound property); fixed and reran. See Results.
+- Implement oracle: implement-fix-2 by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e5d638a5-7ad4-4055-8fc5-ea4b5f8eb242, max-turns 500, Done — 2026-12-04T18:45:01Z
 
 ## Learnings
 
