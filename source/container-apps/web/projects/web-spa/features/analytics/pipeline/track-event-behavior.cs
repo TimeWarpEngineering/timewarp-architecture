@@ -23,13 +23,6 @@ namespace TimeWarp.Architecture.Features.Analytics;
 using static AnalyticsState;
 using Guard = Ardalis.GuardClauses.Guard;
 
-/// <summary>
-/// After a successful <see cref="IAction"/>, posts the request type name when it is marked
-/// <see cref="TrackEventAttribute"/>.
-/// </summary>
-/// <typeparam name="TRequest">The pipeline request type.</typeparam>
-/// <typeparam name="TResponse">The pipeline response type.</typeparam>
-/// <remarks>Skip <see cref="TrackEventActionSet.Action"/> or the behavior would recurse forever.</remarks>
 internal class TrackEventBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull, IAction
 {

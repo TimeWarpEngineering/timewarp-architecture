@@ -20,14 +20,13 @@
 // Human-only actions may be listed; the visibility filter, not this type, drops them.
 // StateTypesFor gives the states that own the page's actions; PageAgentContext asks each one that
 // implements IAgentPageFacts for its facts, so page_context has no per-route cases either.
+// TokenAccepts: An unknown constraint never matches, so actions are never offered on a path Blazor would not route.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Page-bound agent actions, from the generated <see cref="PageRegistry.ActionScopes"/>.</summary>
 public static class PageAgentScope
 {
-  /// <summary>Static routes of pages that declare agent actions.</summary>
   public static IReadOnlyCollection<string> KnownRoutes
   {
     get
@@ -48,17 +47,14 @@ public static class PageAgentScope
     }
   }
 
-  /// <summary>True when some page declares <paramref name="actionType"/>.</summary>
   public static bool IsPageBound(Type actionType) => PrimaryScope(actionType, requireStatic: false) is not null;
 
-  /// <summary>The static route that executes <paramref name="actionType"/>, or null when it is not page-bound.</summary>
   public static string? PrimaryPage(Type actionType)
   {
     PageActionScope? scope = PrimaryScope(actionType, requireStatic: true);
     return scope is null ? null : StaticRoute(scope);
   }
 
-  /// <summary>True when the action may run on <paramref name="path"/>.</summary>
   public static bool Serves(string? path, Type actionType)
   {
     ArgumentNullException.ThrowIfNull(actionType);
@@ -79,7 +75,6 @@ public static class PageAgentScope
     return false;
   }
 
-  /// <summary>Action types the page on <paramref name="path"/> declares, in declaration order.</summary>
   public static IReadOnlyList<Type> ActionTypesFor(string? path)
   {
     string normalized = Normalize(path);
@@ -103,7 +98,6 @@ public static class PageAgentScope
     return types;
   }
 
-  /// <summary>The state types that own the page's actions on <paramref name="path"/>.</summary>
   public static IReadOnlyList<Type> StateTypesFor(string? path)
   {
     List<Type> states = [];
@@ -166,7 +160,6 @@ public static class PageAgentScope
     return Normalize(string.IsNullOrEmpty(relative) ? "/" : relative);
   }
 
-  /// <summary>True when <paramref name="template"/> (a [Page] route template) matches the normalized <paramref name="path"/>.</summary>
   public static bool Matches(string template, string path)
   {
     ArgumentNullException.ThrowIfNull(template);
@@ -206,7 +199,6 @@ public static class PageAgentScope
       "long" => long.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out _),
       "bool" => bool.TryParse(value, out _),
       "" or "string" => true,
-      // An unknown constraint never matches, so actions are never offered on a path Blazor would not route.
       _ => false,
     };
   }

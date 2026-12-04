@@ -10,10 +10,8 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Visibility rule for the Ask privacy notice.</summary>
 public static class AskPrivacyNotice
 {
-  /// <summary>Browser local-storage key that remembers the dismissal.</summary>
   public const string DismissedStorageKey = "twe.ask.privacy-notice-dismissed";
 
   public static bool ShouldShow(bool recordChats, bool dismissed, string? notice) =>

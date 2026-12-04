@@ -37,9 +37,6 @@ using TimeWarp.Architecture.Features.Tip;
 using TimeWarp.Identity;
 using TimeWarp.X402;
 
-/// <summary>
-/// Adds the paid-route payment responses to the web OpenAPI document.
-/// </summary>
 internal static class OpenApiPaymentResponses
 {
   private static readonly string TipRoute = Normalize(SubmitTip.Query.RouteTemplate);
@@ -90,9 +87,6 @@ internal static class OpenApiPaymentResponses
     return Task.CompletedTask;
   }
 
-  /// <summary>
-  /// The info.description payment paragraph, built from the operations in the finished document.
-  /// </summary>
   private static string PaymentNote(OpenApiDocument document)
   {
     List<string> paid = [];
@@ -229,9 +223,6 @@ internal static class OpenApiPaymentResponses
     operation.Responses["200"] = new OpenApiResponse { Description = note };
   }
 
-  /// <summary>
-  /// Optional PAYMENT-SIGNATURE on the request and PAYMENT-RESPONSE on the 200.
-  /// </summary>
   private static void DocumentPaymentHeaders(OpenApiOperation operation)
   {
     operation.Parameters ??= [];
@@ -370,9 +361,6 @@ internal static class OpenApiPaymentResponses
     OpenApiProblemDetails.SetContent(response, UnavailableSchema(problem, includeTip));
   }
 
-  /// <summary>
-  /// SharedProblemDetails plus the 402 extension members the payment gate writes.
-  /// </summary>
   private static OpenApiSchema PaymentRequiredSchema(IOpenApiSchema problem, bool includeTip)
   {
     Dictionary<string, IOpenApiSchema> members = new()
@@ -383,9 +371,6 @@ internal static class OpenApiPaymentResponses
     return WithMembers(problem, members, includeTip);
   }
 
-  /// <summary>
-  /// SharedProblemDetails plus the 503 extension members the payment gate writes.
-  /// </summary>
   private static OpenApiSchema UnavailableSchema(IOpenApiSchema problem, bool includeTip)
   {
     Dictionary<string, IOpenApiSchema> members = new()

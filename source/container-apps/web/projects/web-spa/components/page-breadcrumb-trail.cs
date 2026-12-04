@@ -17,16 +17,10 @@
 
 namespace TimeWarp.Architecture.Components;
 
-/// <summary>Location crumbs for one path, derived from registered page routes.</summary>
 public static class PageBreadcrumbTrail
 {
-  /// <summary>One crumb. <paramref name="Href"/> is null on the current page.</summary>
   public readonly record struct Crumb(string Label, string? Href);
 
-  /// <summary>
-  /// The registered route that is the longest literal prefix of <paramref name="routeOrPath"/>,
-  /// or null when none is.
-  /// </summary>
   public static string? ParentRoute(string routeOrPath, IReadOnlyList<string> routes)
   {
     string subject = Normalize(routeOrPath);
@@ -48,7 +42,6 @@ public static class PageBreadcrumbTrail
     return best;
   }
 
-  /// <summary>Home, ancestors, and the current page for <paramref name="relativePath"/>.</summary>
   public static IReadOnlyList<Crumb> Build
   (
     string relativePath,

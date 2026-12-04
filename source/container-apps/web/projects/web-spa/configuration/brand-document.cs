@@ -21,12 +21,10 @@ namespace TimeWarp.Architecture.Configuration;
 using System.Text;
 using System.Text.Json;
 
-/// <summary>The <c>/brand.json</c> document and the WebAssembly loader that reads it.</summary>
 public static class BrandDocument
 {
   public const string Path = "/brand.json";
 
-  /// <summary>Configuration JSON with one <see cref="BrandOptions.SectionName"/> section.</summary>
   public static string Render(BrandOptions brand)
   {
     ArgumentNullException.ThrowIfNull(brand);
@@ -58,10 +56,6 @@ public static class BrandDocument
     return Encoding.UTF8.GetString(stream.ToArray());
   }
 
-  /// <summary>
-  /// Reads <see cref="Path"/> from <paramref name="baseAddress"/> and adds it to
-  /// <paramref name="configuration"/>. Throws when the server does not answer 200.
-  /// </summary>
   public static async Task LoadAsync
   (
     IConfigurationBuilder configuration,
@@ -73,7 +67,6 @@ public static class BrandDocument
     ArgumentNullException.ThrowIfNull(baseAddress);
     using HttpClient client = new() { BaseAddress = baseAddress };
     byte[] body = await client.GetByteArrayAsync(Path.TrimStart('/'), cancellationToken).ConfigureAwait(false);
-    // The JSON provider reads the stream when the source is added; it is not disposed here.
     configuration.AddJsonStream(new MemoryStream(body, writable: false));
   }
 

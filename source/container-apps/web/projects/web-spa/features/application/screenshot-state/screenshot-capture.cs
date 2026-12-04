@@ -14,7 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>A capture taken by ScreenshotState.CaptureAsync.</summary>
 public sealed class ScreenshotCapture
 {
   public ScreenshotCapture
@@ -58,9 +57,7 @@ public sealed class ScreenshotCapture
 
   public string ImageSource { get; }
 
-  /// <summary>The attachment name Feedback uploads it under; the id keeps two captures in one second apart.</summary>
   public string FileName => $"screenshot-{CapturedAt.UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture)}-{Id}.png";
 
-  /// <summary>Short text for a thumbnail caption: size and route.</summary>
   public string Caption => $"{Width}×{Height} of {Path}";
 }

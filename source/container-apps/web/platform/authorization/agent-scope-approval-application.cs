@@ -15,7 +15,6 @@ namespace TimeWarp.Architecture.Authorization;
 using TimeWarp.Architecture.Features;
 using TimeWarp.Identity;
 
-/// <summary>Approved agent scopes for one principal.</summary>
 public sealed class AgentScopeApproval : IAgentScopeApproval
 {
   private readonly IEffectiveRolesResolver EffectiveRoles;

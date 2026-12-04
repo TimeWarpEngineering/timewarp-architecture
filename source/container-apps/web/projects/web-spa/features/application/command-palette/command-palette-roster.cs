@@ -59,7 +59,6 @@ using TimeWarp.Architecture.Features.DesignSystem;
 [CrossSliceReference(typeof(DesignSystemParts), "Ctrl-K lists each design-system part from the one part table (task 424).")]
 public static class CommandPaletteRoster
 {
-  /// <summary>The palette roster: pages plus commands derived from <paramref name="actions"/> (the generated ActionRoster).</summary>
   public static Task<IReadOnlyList<CommandPaletteRow>> BuildAsync
   (
     ClaimsPrincipal user,
@@ -98,10 +97,6 @@ public static class CommandPaletteRoster
     return BuildRowsAsync(user, authorizationService, pages, commands, currentPath);
   }
 
-  /// <summary>
-  /// Pages plus the cataloged commands only: the agent tool set's view of the palette, where every
-  /// command row must resolve to an <see cref="ActionCatalogEntry"/> to become a tool.
-  /// </summary>
   public static Task<IReadOnlyList<CommandPaletteRow>> BuildAsync
   (
     ClaimsPrincipal user,
@@ -145,8 +140,6 @@ public static class CommandPaletteRoster
       deepLinks.AddRange(DeepLinks(page));
     }
 
-    // Parts follow the pages. The same policy filter that hid the Design System page hides its parts,
-    // and a caller that passed no pages (a command-only probe) does not grow a catalog.
     foreach (PageDeepLink link in deepLinks)
     {
       rows.Add(new CommandPaletteRow(link.Title, $"Go to {link.Route}", CommandPaletteRowKind.Page, link.Route));
@@ -170,10 +163,8 @@ public static class CommandPaletteRoster
 
   private sealed record Command(string Name, string Label, string Description, IReadOnlyList<string> Permissions);
 
-  /// <summary>A deep link into a permitted page: its title, route and what it shows.</summary>
   public sealed record PageDeepLink(string Title, string Route, string Description);
 
-  /// <summary>The deep links under <paramref name="page"/>: each design-system part for the Design System page, else none.</summary>
   public static IReadOnlyList<PageDeepLink> DeepLinks(PageRegistryEntry page)
   {
     ArgumentNullException.ThrowIfNull(page);
@@ -193,7 +184,6 @@ public static class CommandPaletteRoster
     ];
   }
 
-  /// <summary>The signed-out Sign in row; <paramref name="currentPath"/> becomes the login ?returnUrl.</summary>
   public static CommandPaletteRow SignInRow(string currentPath)
   {
     string loginUrl = LoginPage.GetPageUrl();
@@ -203,33 +193,27 @@ public static class CommandPaletteRoster
     return new CommandPaletteRow(LoginPage.Title, $"Log in: go to {loginUrl}", CommandPaletteRowKind.Page, target);
   }
 
-  /// <summary>True when the action carries a non-blank [CommandPaletteOptOut] reason.</summary>
   public static bool IsOptedOut(ActionRosterEntry action) => !string.IsNullOrWhiteSpace(action.OptOutReason);
 
-  /// <summary>Not opted out, runnable without arguments, and Human-visible (no catalog metadata = Human).</summary>
   public static bool IsPaletteCommand(ActionRosterEntry action, ActionCatalogEntry? metadata) =>
     !IsOptedOut(action)
     && action.Execute is not null
     && (metadata?.Visibility ?? ActionVisibility.Human).HasFlag(ActionVisibility.Human);
 
-  /// <summary>Human-visible and runnable without arguments (the catalog-only view).</summary>
   public static bool IsPaletteCommand(ActionCatalogEntry action) =>
     action.Visibility.HasFlag(ActionVisibility.Human)
     && action.Parameters.All(static parameter => !parameter.IsRequired);
 
-  /// <summary>"Owner: " + the authored <see cref="ActionCatalogEntry.DisplayName"/>, else the generated label.</summary>
   public static string Label(ActionRosterEntry action, ActionCatalogEntry? metadata) =>
     metadata?.DisplayName is { } displayName
       ? WithOwner(action.Name, displayName)
       : DisplayName(action.Name);
 
-  /// <summary>The same label for a catalog entry (agent offers name the action as the palette does).</summary>
   public static string Label(ActionCatalogEntry entry) =>
     entry.DisplayName is { } displayName
       ? WithOwner(entry.Name, displayName)
       : DisplayName(entry.Name);
 
-  /// <summary>"Profile.SignOut" → "Profile: Sign out"; "AgentSurface.OpenAskPanel" → "Agent surface: Open ask panel".</summary>
   public static string DisplayName(string catalogName)
   {
     int dot = catalogName.IndexOf('.', StringComparison.Ordinal);
@@ -242,7 +226,6 @@ public static class CommandPaletteRoster
     return dot < 0 ? label : $"{Words(catalogName[..dot])}: {label}";
   }
 
-  // PascalCase → sentence case: an upper-case letter or the start of a digit run starts a new word.
   private static string Words(string pascal)
   {
     StringBuilder words = new();
@@ -266,11 +249,9 @@ public static class CommandPaletteRoster
     return words.ToString();
   }
 
-  /// <summary>True when <paramref name="user"/> passes every one of the catalog entry's Permissions.</summary>
   public static Task<bool> IsPermittedAsync(ClaimsPrincipal user, IAuthorizationService authorizationService, ActionCatalogEntry entry) =>
     IsPermittedAsync(user, authorizationService, entry.Permissions);
 
-  /// <summary>True when <paramref name="user"/> passes every one of <paramref name="permissions"/> (policy name == permission id).</summary>
   public static async Task<bool> IsPermittedAsync(ClaimsPrincipal user, IAuthorizationService authorizationService, IEnumerable<string> permissions)
   {
     foreach (string permission in permissions)

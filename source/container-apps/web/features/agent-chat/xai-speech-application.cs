@@ -21,16 +21,12 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 using System.Text;
 using System.Text.Json;
 
-/// <summary>xAI streaming speech-to-text URI and event reading.</summary>
 public static class XaiSpeech
 {
-  /// <summary>Upstream type sent once the session can take audio.</summary>
   public const string CreatedType = "transcript.created";
 
-  /// <summary>Text message that asks the upstream to flush and finish.</summary>
   public const string AudioDoneMessage = """{"type":"audio.done"}""";
 
-  /// <summary>Streaming URI for PCM16 mono at <paramref name="sampleRate"/>.</summary>
   public static Uri StreamUri(string? endpoint, int sampleRate)
   {
     if (!TranscribeAgentAudio.IsSupportedSampleRate(sampleRate))
@@ -61,10 +57,8 @@ public static class XaiSpeech
     return new Uri(socketRoot + XaiChatDefaults.SpeechToTextPath + query);
   }
 
-  /// <summary>True when <paramref name="json"/> is the transcript.created event.</summary>
   public static bool IsCreated(string json) => TypeOf(json) == CreatedType;
 
-  /// <summary>Reads one upstream event. Malformed JSON is an error.</summary>
   public static SpeechEvent Parse(string json)
   {
     try
@@ -119,7 +113,6 @@ public static class XaiSpeech
     element.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.True;
 }
 
-/// <summary>Builds one dictation's text from upstream events.</summary>
 public sealed class DictationTranscript
 {
   private readonly List<string> Utterances = [];
@@ -127,7 +120,6 @@ public sealed class DictationTranscript
   private string Interim = string.Empty;
   private string DoneText = string.Empty;
 
-  /// <summary>Applies one event. Returns true when the visible text changed.</summary>
   public bool Apply(SpeechEvent speechEvent)
   {
     string before = Text;
@@ -156,7 +148,6 @@ public sealed class DictationTranscript
     return !string.Equals(before, Text, StringComparison.Ordinal);
   }
 
-  /// <summary>Utterances, then locked chunks, then the interim text, one space apart.</summary>
   public string Text
   {
     get

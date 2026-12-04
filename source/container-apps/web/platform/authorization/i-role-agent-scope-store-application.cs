@@ -13,15 +13,12 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-/// <summary>Reads the agent scopes granted to a product role.</summary>
 public interface IRoleAgentScopeStore
 {
-  /// <summary>Stored agent scopes for the role — empty when nothing has been granted.</summary>
   Task<IReadOnlyList<string>> GetScopesForRoleAsync(
     Guid roleId,
     CancellationToken cancellationToken = default);
 
-  /// <summary>Stored agent scopes for each requested role. Roles with none are omitted.</summary>
   Task<IReadOnlyDictionary<Guid, IReadOnlyList<string>>> GetScopesForRolesAsync(
     IReadOnlyCollection<Guid> roleIds,
     CancellationToken cancellationToken = default);

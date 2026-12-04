@@ -11,15 +11,9 @@
 
 namespace TimeWarp.Architecture.Features;
 
-/// <summary>
-/// Base Handler that makes it easy to access state
-/// </summary>
 internal abstract partial class BaseHandler<TAction> : StateActionHandler<TAction>
   where TAction : IAction
 {
-  /// <summary>
-  /// Base Handler that makes it easy to access state
-  /// </summary>
   protected BaseHandler(IStore store) : base(store) { }
   protected RouteState RouteState => Store.GetState<RouteState>();
 }

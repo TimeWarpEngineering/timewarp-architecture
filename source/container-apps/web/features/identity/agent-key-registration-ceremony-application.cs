@@ -37,10 +37,6 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 
 internal static class AgentKeyRegistrationCeremony
 {
-  /// <summary>
-  /// Verified registration materials ready for Credential.Create. keyId is the server-computed
-  /// handle from AgentPublicKey.TryParse; publicKeyBytes is the decoded SPKI DER.
-  /// </summary>
   internal sealed class Materials
   {
     public Materials(byte[] keyId, byte[] publicKeyBytes)

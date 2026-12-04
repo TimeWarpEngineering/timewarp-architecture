@@ -71,7 +71,6 @@ partial class PrincipalState
         PrincipalState.LastSetPrincipalRolesSucceeded = true;
         if (AuthenticationStateProvider is IdentitySessionAuthenticationStateProvider identitySession)
         {
-          // One read to see whether the edited principal is the signed-in user.
 #pragma warning disable BL0013
           AuthenticationState authState =
             await AuthenticationStateProvider.GetAuthenticationStateAsync();

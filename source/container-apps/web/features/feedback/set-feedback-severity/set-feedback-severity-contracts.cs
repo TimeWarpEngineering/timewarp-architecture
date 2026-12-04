@@ -4,7 +4,7 @@
 
 #region Design
 // Task 378. feedback.severity on the human session schemes and the agent-token scheme.
-// Unset is refused (400): nothing returns an item to "not reviewed". The current severity is
+// Unset is refused 400: nothing returns an item to "not reviewed". The current severity is
 // 409. The change is a filer-invisible SeverityChange entry. It does not move status and sends
 // no email. The response is the updated admin view. Administrator holds the permission, so the
 // admin page can call it.

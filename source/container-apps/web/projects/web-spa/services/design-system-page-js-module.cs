@@ -33,7 +33,6 @@ internal static class DesignSystemPageJsModule
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
     {
-      // The circuit left before the scroller could move.
     }
     finally
     {
@@ -60,8 +59,6 @@ internal static class DesignSystemPageJsModule
     ArgumentNullException.ThrowIfNull(names);
     try
     {
-      // A string[] binds to params object[] as the argument list. One wrapper keeps
-      // the names as a single array for readTokenColors.
       return await module.InvokeAsync<string[]>("readTokenColors", CancellationToken.None, [names]);
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
@@ -81,7 +78,6 @@ internal static class DesignSystemPageJsModule
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
     {
-      // The circuit left before the theme watch could start.
     }
   }
 
@@ -94,7 +90,6 @@ internal static class DesignSystemPageJsModule
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
     {
-      // The circuit is already gone.
     }
   }
 
@@ -107,7 +102,6 @@ internal static class DesignSystemPageJsModule
     }
     catch (JSDisconnectedException)
     {
-      // The circuit is already gone.
     }
   }
 }

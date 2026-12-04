@@ -14,9 +14,6 @@ namespace TimeWarp.Architecture.Services;
 
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 
-/// <summary>
-/// Marks outgoing WASM requests to include same-origin cookies.
-/// </summary>
 internal sealed class BrowserRequestCredentialsHandler : DelegatingHandler
 {
   protected override Task<HttpResponseMessage> SendAsync(

@@ -25,10 +25,8 @@ internal static class CommandPaletteJsModule
   internal const string ScrollIntoViewExport = "ScrollIntoView";
   internal const string DisposeExport = "Dispose";
 
-  /// <summary>Marks the element whose focus or click opens the palette.</summary>
   internal const string TriggerAttribute = "data-command-palette-trigger";
 
-  /// <summary>Marks the palette query input (ArrowUp/ArrowDown caret movement is suppressed on it).</summary>
   internal const string InputAttribute = "data-command-palette-input";
 
   internal static async Task<IJSObjectReference> RegisterAsync<THost>
@@ -58,7 +56,6 @@ internal static class CommandPaletteJsModule
         }
         catch (JSDisconnectedException)
         {
-          // The circuit is already gone.
         }
       }
     }
@@ -73,7 +70,6 @@ internal static class CommandPaletteJsModule
     }
     catch (JSDisconnectedException)
     {
-      // Server: the circuit is gone, and the listeners with it.
     }
   }
 }

@@ -10,13 +10,10 @@
 // the pipeline sees.
 // Features substrate (bare …Features namespace): any product slice can tag an action without
 // [CrossSliceReference]. TrackEventBehavior and AnalyticsState stay in Features.Analytics.
+// TrackEventAttribute: Marks a TimeWarp.State action so the analytics TrackEvent pipeline behavior posts the action's type name to the analytics endpoint after the action succeeds.
 #endregion
 
 namespace TimeWarp.Architecture.Features;
 
-/// <summary>
-/// Marks a TimeWarp.State action so the analytics TrackEvent pipeline behavior posts
-/// the action's type name to the analytics endpoint after the action succeeds.
-/// </summary>
 [AttributeUsage(AttributeTargets.Class, Inherited = false, AllowMultiple = false)]
 internal sealed class TrackEventAttribute : Attribute;

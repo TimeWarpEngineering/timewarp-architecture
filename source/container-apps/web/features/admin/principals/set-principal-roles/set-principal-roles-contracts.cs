@@ -11,6 +11,7 @@
 // PrincipalId comes from the route segment (source-generated on partial Command).
 // AuthenticationSchemes (task 158): identity-session + mock-identity-session — see
 // AuthenticationSchemeNames' Design region.
+// constructor: Fully qualify product RoleIds — Command.RoleIds property would otherwise shadow the type.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
@@ -43,7 +44,6 @@ public static partial class SetPrincipalRoles
     {
       RuleFor(x => x.PrincipalId).NotEmpty();
       RuleFor(x => x.RoleIds).NotNull();
-      // Fully qualify product RoleIds — Command.RoleIds property would otherwise shadow the type.
       RuleForEach(x => x.RoleIds)
         .Must(static id => global::TimeWarp.Architecture.Features.RoleIds.All.Contains(id))
         .WithMessage("Each RoleId must be a product role (RoleIds.All).");

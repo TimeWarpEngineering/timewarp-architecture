@@ -16,24 +16,23 @@
 // scope in this assembly. Product slices are not named here. Normalization and apply live on the
 // other part of this type. Approval is Ask before editing on the page, and never for the
 // off-page navigate offer. The form copies fields locally and then clears the suggestion.
+// ArgumentsMustBeObjectError: The error when prefill arguments are not a JSON object.
+// Result: Draft result. Drafted is false when the arguments are not a draft.
+// SuggestionTypes: The draft storage action type when the catalog has it. It is never an agent tool.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
 using System.Text.Json.Serialization;
 
-/// <summary>Prefill tools and the draft they store for a page's edit form.</summary>
 public static partial class FormPrefill
 {
   public const string Prefix = "Prefill.";
 
-  /// <summary>The error when prefill arguments are not a JSON object.</summary>
   public const string ArgumentsMustBeObjectError = "Prefill arguments must be a JSON object.";
 
-  /// <summary>The start of the error when no supplied key matches a form field.</summary>
   public const string NoFieldMatchedPrefix = "No field matched.";
 
-  /// <summary>Draft result. <see cref="Drafted"/> is false when the arguments are not a draft.</summary>
   public sealed record Result(
     [property: JsonPropertyName("drafted")] bool Drafted,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -46,7 +45,6 @@ public static partial class FormPrefill
     return Prefix + actionName;
   }
 
-  /// <summary>The draft storage action type when the catalog has it. It is never an agent tool.</summary>
   public static HashSet<Type> SuggestionTypes(IEnumerable<ActionCatalogEntry> entries)
   {
     ArgumentNullException.ThrowIfNull(entries);
@@ -62,10 +60,6 @@ public static partial class FormPrefill
     return types;
   }
 
-  /// <summary>
-  /// The I*Details interface an edit form binds for <paramref name="actionType"/>, read from the
-  /// action's public Command property. Null when there is no Command or not exactly one such interface.
-  /// </summary>
   public static Type? DetailsType(Type actionType)
   {
     ArgumentNullException.ThrowIfNull(actionType);
@@ -94,7 +88,6 @@ public static partial class FormPrefill
     return found;
   }
 
-  /// <summary>True when a page lists <paramref name="actionType"/> and its Command binds an I*Details interface.</summary>
   public static bool IsEditFormSubmit(Type actionType)
   {
     ArgumentNullException.ThrowIfNull(actionType);

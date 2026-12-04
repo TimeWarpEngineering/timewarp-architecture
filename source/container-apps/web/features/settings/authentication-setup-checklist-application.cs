@@ -22,7 +22,6 @@ namespace TimeWarp.Architecture.Features.Settings.Application;
 using TimeWarp.Architecture.Features.Settings;
 using TimeWarp.Identity;
 
-/// <summary>Evaluates the authentication setup checklist from current sign-in state.</summary>
 public static class AuthenticationSetupChecklist
 {
   private readonly record struct Entry(
@@ -64,11 +63,9 @@ public static class AuthenticationSetupChecklist
         settings.EntraSignInEnabled && settings.EntraTenantAcceptanceMode == EntraTenantAcceptanceMode.Any),
   ];
 
-  /// <summary>Every catalog row, in catalog order, whether or not its condition holds.</summary>
   public static IReadOnlyList<AuthenticationSetupChecklistItem> Definitions { get; } =
     Catalog.Select(static entry => new AuthenticationSetupChecklistItem(entry.Id, entry.Text, entry.Anchor)).ToArray();
 
-  /// <summary>Rows whose condition holds and that are not marked intended.</summary>
   public static List<AuthenticationSetupChecklistItem> Visible(
     SiteSettings settings,
     bool microsoft365Configured)
@@ -87,7 +84,6 @@ public static class AuthenticationSetupChecklist
     return visible;
   }
 
-  /// <summary>True when <paramref name="itemId"/> is a catalog row whose condition holds.</summary>
   public static bool ConditionHolds(string? itemId, SiteSettings settings, bool microsoft365Configured)
   {
     ArgumentNullException.ThrowIfNull(settings);
@@ -108,10 +104,6 @@ public static class AuthenticationSetupChecklist
     return false;
   }
 
-  /// <summary>
-  /// Ids from <paramref name="itemIds"/> whose conditions still hold, in ordinal order.
-  /// Unknown ids and ids whose conditions are false are dropped.
-  /// </summary>
   public static List<string> IntendedStillInEffect(
     IEnumerable<string> itemIds,
     SiteSettings settings,

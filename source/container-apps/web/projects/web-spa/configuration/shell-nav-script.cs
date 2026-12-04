@@ -9,35 +9,29 @@
 // first paint. The value is a raw token, not Blazored JSON, because the script runs before the
 // runtime. ToggleMenu and LoadShellNav call the same window functions. An absent key leaves the
 // attribute unset and the breakpoint default stands. A storage failure leaves the breakpoint too.
+// StorageKey: localStorage key. Raw full or rail, not a JSON string.
+// ReadAsync: Reads the stored choice. Null when it is absent or the runtime cannot call the page.
+// IsWideAsync: True at 1280px and wider. True when the page cannot answer, matching the wide default.
 #endregion
 
 namespace TimeWarp.Architecture.Configuration;
 
-/// <summary>Head script and browser calls for the shell nav width preference.</summary>
 public static class ShellNavScript
 {
-  /// <summary>localStorage key. Raw <c>full</c> or <c>rail</c>, not a JSON string.</summary>
   public const string StorageKey = "twe.shellNav";
 
-  /// <summary>Stored and attribute value for the 240px column.</summary>
   public const string Full = "full";
 
-  /// <summary>Stored and attribute value for the icon rail.</summary>
   public const string Rail = "rail";
 
-  /// <summary>Attribute on <c>html</c> that tokens.css turns into <c>--twe-nav-rail</c>.</summary>
   public const string AttributeName = "data-twe-nav";
 
-  /// <summary>window function that writes the key and the attribute.</summary>
   public const string ApplyName = "tweShellNavApply";
 
-  /// <summary>window function that returns <c>full</c>, <c>rail</c>, or null.</summary>
   public const string ReadName = "tweShellNavRead";
 
-  /// <summary>window function that is true at 1280px and wider.</summary>
   public const string WideName = "tweShellNavWide";
 
-  /// <summary>Script body with no surrounding script element.</summary>
   public static string Render() =>
     "(function () {\n"
     + "  var key = \"" + StorageKey + "\";\n"
@@ -66,7 +60,6 @@ public static class ShellNavScript
     + "  apply(read());\n"
     + "})();\n";
 
-  /// <summary>Reads the stored choice. Null when it is absent or the runtime cannot call the page.</summary>
   public static async Task<string?> ReadAsync(IJSRuntime jsRuntime, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
@@ -80,7 +73,6 @@ public static class ShellNavScript
     }
   }
 
-  /// <summary>True at 1280px and wider. True when the page cannot answer, matching the wide default.</summary>
   public static async Task<bool> IsWideAsync(IJSRuntime jsRuntime, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
@@ -94,7 +86,6 @@ public static class ShellNavScript
     }
   }
 
-  /// <summary>Persists <paramref name="choice"/> and sets <c>data-twe-nav</c>. A storage failure keeps the in-memory state.</summary>
   public static async Task ApplyAsync(IJSRuntime jsRuntime, string choice, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);

@@ -23,10 +23,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using static TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration;
 
-/// <summary>Handles <see cref="Query"/>.</summary>
 public sealed class GetAgentChatConfiguration
 {
-  /// <summary>Reads <see cref="IAgentChatUpstream.IsConfiguredAsync"/> for the current principal.</summary>
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
@@ -35,7 +33,6 @@ public sealed class GetAgentChatConfiguration
     private readonly IHostEnvironment Environment;
     private readonly ISiteXaiApiKey Keys;
 
-    /// <summary>Creates the handler.</summary>
     public Handler
     (
       ICurrentPrincipalAccessor currentPrincipalAccessor,
@@ -52,7 +49,6 @@ public sealed class GetAgentChatConfiguration
       Keys = keys;
     }
 
-    /// <summary>Returns configured, the setup command, and the model id.</summary>
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle
     (
       Query request,

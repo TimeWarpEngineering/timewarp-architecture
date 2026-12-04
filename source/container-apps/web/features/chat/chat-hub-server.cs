@@ -36,6 +36,4 @@ internal class ChatHub : Hub
     }
   }
 
-  // Add more methods for handling other chat interactions as required
-
 }

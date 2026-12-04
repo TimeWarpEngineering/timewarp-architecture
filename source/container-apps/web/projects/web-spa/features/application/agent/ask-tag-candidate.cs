@@ -11,7 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>The element chosen in pick mode, as the browser described it.</summary>
 public sealed record AskTagCandidate
 (
   string Kind,

@@ -5,12 +5,12 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Pins locked 104 decision 1 / task 205: passkey register, agent-key register, token issuance,
-// and metered (paid) capability do not take IProfileStore or IAgentHumanLinkStore.
-// Run standalone:  dotnet run source/container-apps/web/features/identity/identity-progressive-profile-gate-tests.cs
-
 #region Purpose
 // Jaribu runfile: progressive profile and agent-human link are never register/session/payment gates.
+#endregion
+
+#region Design
+// Pins locked 104 decision 1 /: passkey register, agent-key register, token issuance, and metered (paid) capability do not take IProfileStore or IAgentHumanLinkStore.
 #endregion
 
 //-:cnd:noEmit
@@ -81,4 +81,4 @@ namespace TimeWarp.Architecture.Features.Identity.ProgressiveProfileGate
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.Identity.ProgressiveProfileGate
+}

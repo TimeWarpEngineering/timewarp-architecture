@@ -7,9 +7,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu tests for the Ask configuration hint. No xAI key and no network.
-// Run standalone: dotnet run source/container-apps/web/features/agent-chat/get-agent-chat-configuration/get-agent-chat-configuration-tests.cs
-
 #region Purpose
 // Proves the setup hint is the user-secrets command in Development and the XAI__ApiKey hint
 // everywhere else, and that the configuration handler follows the host environment.

@@ -12,22 +12,17 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-/// <summary>Identity and bounds of the site xAI API key.</summary>
+[Description("Identity and bounds of the site xAI API key.")]
 public static class SiteXaiApiKeyNames
 {
-  /// <summary>Row name. One site key.</summary>
   public const string Name = "site.xai.api-key";
 
-  /// <summary>Data Protection purpose. Not reused for any other secret.</summary>
   public const string Purpose = "TimeWarp.Architecture.XaiApiKey";
 
-  /// <summary>Shortest accepted key. Longer than the displayed suffix.</summary>
   public const int MinimumLength = 8;
 
-  /// <summary>Longest accepted key.</summary>
   public const int MaximumLength = 512;
 
-  /// <summary>True when <paramref name="apiKey"/> can be stored without the suffix becoming the secret.</summary>
   public static bool IsAcceptable(string? apiKey)
   {
     if (string.IsNullOrWhiteSpace(apiKey))

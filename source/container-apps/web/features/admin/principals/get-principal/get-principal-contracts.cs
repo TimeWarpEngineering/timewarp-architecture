@@ -13,6 +13,7 @@
 // grants), each source marked default, role, or principal (task 466). GetMockResponseFactory
 // serves the SPA offline.
 // AuthenticationSchemes (task 158): identity-session + mock-identity-session.
+// Clone: Immutable (get-only members), so a State clone can share the instance.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
@@ -58,7 +59,6 @@ public static partial class GetPrincipal
 
   public sealed class PrincipalDetailDto : ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
     [Description("Id of the principal.")]
@@ -105,7 +105,7 @@ public static partial class GetPrincipal
     }
   }
 
-  /// <summary>Wire values for <see cref="ApprovedAgentScopeSourceDto.Kind"/>.</summary>
+  [Description("Wire values for Kind.")]
   public static class AgentScopeSourceKinds
   {
     public const string Default = "default";
@@ -143,7 +143,6 @@ public static partial class GetPrincipal
 
   public sealed class PrincipalProfileDto : ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
     [Description("Name shown for the principal.")]

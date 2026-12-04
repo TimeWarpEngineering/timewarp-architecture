@@ -23,7 +23,6 @@ using System.Collections.Concurrent;
 using TimeWarp.Architecture.Authorization;
 using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 
-/// <summary>In-memory Role store (zero-infra default), seeded with the product roles.</summary>
 public sealed class InMemoryRoleStore : IRoleStore
 {
   private readonly ConcurrentDictionary<RoleId, Role> Roles = new();

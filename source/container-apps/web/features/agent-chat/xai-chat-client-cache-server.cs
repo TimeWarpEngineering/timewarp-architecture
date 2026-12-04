@@ -19,10 +19,8 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 
 using Microsoft.Extensions.AI;
 
-/// <summary>A bounded per-key cache of xAI chat clients with use counting.</summary>
 internal sealed class XaiChatClientCache : IDisposable
 {
-  /// <summary>Live chat clients kept per key. Older keys are evicted past this count.</summary>
   internal const int MaxCachedClients = 8;
 
   private readonly IXaiChatClientFactory Clients;
@@ -36,7 +34,6 @@ internal sealed class XaiChatClientCache : IDisposable
     Clients = clients;
   }
 
-  /// <summary>The client for <paramref name="apiKey"/>, counted as in use until <see cref="Release"/>.</summary>
   public IChatClient Rent(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
   {
     lock (Gate)
@@ -79,7 +76,6 @@ internal sealed class XaiChatClientCache : IDisposable
     }
   }
 
-  /// <summary>Ends one use of <paramref name="client"/>. An evicted client is disposed at its last use.</summary>
   public void Release(IChatClient client)
   {
     lock (Gate)
@@ -103,7 +99,6 @@ internal sealed class XaiChatClientCache : IDisposable
     }
   }
 
-  /// <summary>Disposes every cached client. An in-flight completion may already have finished.</summary>
   public void Dispose()
   {
     IChatClient[] clients;
@@ -131,7 +126,6 @@ internal sealed class XaiChatClientCache : IDisposable
     }
   }
 
-  /// <summary>Caller holds <see cref="Gate"/> and <see cref="LiveClients"/> is not empty.</summary>
   private CachedChatClient OldestLive()
   {
     CachedChatClient? oldest = null;
@@ -146,7 +140,6 @@ internal sealed class XaiChatClientCache : IDisposable
     return oldest ?? throw new InvalidOperationException("The chat client cache was empty.");
   }
 
-  /// <summary>Caller holds <see cref="Gate"/>.</summary>
   private CachedChatClient? FindCached(IChatClient client)
   {
     foreach (CachedChatClient entry in LiveClients.Values)
@@ -168,7 +161,6 @@ internal sealed class XaiChatClientCache : IDisposable
     return null;
   }
 
-  /// <summary>One cached client and how many completions are still using it.</summary>
   private sealed class CachedChatClient
   {
     public required ClientCacheKey Key { get; init; }
@@ -182,6 +174,5 @@ internal sealed class XaiChatClientCache : IDisposable
     public long LastUsed { get; set; }
   }
 
-  /// <summary>Cache identity. The flag keeps a body-recording pipeline off a client built with bodies omitted.</summary>
   private readonly record struct ClientCacheKey(string ApiKey, bool EnableSensitiveTelemetry);
 }

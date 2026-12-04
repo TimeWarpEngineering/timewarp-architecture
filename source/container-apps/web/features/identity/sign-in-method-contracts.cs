@@ -14,9 +14,7 @@ namespace TimeWarp.Architecture.Features.Identity;
 [Description("A browser sign-in method the server can enable.")]
 public enum SignInMethod
 {
-  /// <summary>WebAuthn passkey sign-in and passkey account creation.</summary>
   Passkey = 0,
 
-  /// <summary>Microsoft 365 (Entra) sign-in.</summary>
   Microsoft365 = 1
 }

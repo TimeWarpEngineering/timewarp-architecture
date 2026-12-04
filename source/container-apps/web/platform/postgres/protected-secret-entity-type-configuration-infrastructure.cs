@@ -11,16 +11,12 @@
 
 namespace TimeWarp.Architecture.Secrets;
 
-/// <summary>Maps <see cref="ProtectedSecret"/> to <c>secrets.protected_secrets</c>.</summary>
 public sealed class ProtectedSecretEntityTypeConfiguration : IEntityTypeConfiguration<ProtectedSecret>
 {
-  /// <summary>Schema name.</summary>
   public const string SchemaName = "secrets";
 
-  /// <summary>Table name.</summary>
   public const string TableName = "protected_secrets";
 
-  /// <inheritdoc />
   public void Configure(EntityTypeBuilder<ProtectedSecret> builder)
   {
     builder.ToTable(TableName, SchemaName);

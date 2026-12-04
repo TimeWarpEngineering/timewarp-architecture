@@ -13,7 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>One conversation's principal, permission scope, and expiry.</summary>
 public sealed record AgentConversationCredential(
   Guid Id,
   Guid PrincipalId,

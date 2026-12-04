@@ -2,6 +2,10 @@
 // Project-wide using directives so individual files omit repeated imports.
 #endregion
 
+#region Design
+// Base component hierarchy now comes from the TimeWarp.Components package (was defined inline under TimeWarp.Architecture.Components). Aliased rather than whole-namespace imported to avoid clashing with the FluentUI CssBuilder (Microsoft.FluentUI.AspNetCore.Components.Utilities) imported above. Migrating the CssBuilder usage to TimeWarp.Components is a follow-up (needs API parity).
+#endregion
+
 #pragma warning disable IDE0005 // Global usings are consumed across .cs and .razor; per-line unused is a false positive after razor/@code splits.
 
 global using Ardalis.GuardClauses;
@@ -44,7 +48,6 @@ global using System.Collections.Concurrent;
 global using System.Runtime.CompilerServices;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Globalization;
-// HttpStatusCode for mock-api-service (api-flag surface); without api the mock is excluded → IDE0005.
 #if(api)
 global using System.Net;
 #endif
@@ -57,14 +60,8 @@ global using System.Text.RegularExpressions;
 global using System.Threading;
 global using System.Threading.Tasks;
 
-// Solution usings
 global using TimeWarp.Architecture.Components;
 
-// Base component hierarchy now comes from the TimeWarp.Components package (was defined
-// inline under TimeWarp.Architecture.Components). Aliased rather than whole-namespace
-// imported to avoid clashing with the FluentUI CssBuilder
-// (Microsoft.FluentUI.AspNetCore.Components.Utilities) imported above. Migrating the
-// CssBuilder usage to TimeWarp.Components is a follow-up (needs API parity).
 global using ParentComponent = TimeWarp.Components.ParentComponent;
 global using IAttributeComponent = TimeWarp.Components.IAttributeComponent;
 global using TimeWarp.Architecture.Configuration;
@@ -98,7 +95,6 @@ global using TimeWarp.Architecture.Features.Counters;
 global using TimeWarp.Architecture.Features.Superheros;
 #endif
 #if(api)
-// global using TimeWarp.Architecture.Features.WeatherForecast.Pages;
 global using TimeWarp.Architecture.Features.WeatherForecasts;
 #endif
 

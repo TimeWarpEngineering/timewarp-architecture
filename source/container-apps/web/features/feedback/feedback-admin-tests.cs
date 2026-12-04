@@ -9,9 +9,6 @@
 #:include feedback-triage-world-tests.cs
 #:include feedback-postgres-stores-tests.cs
 
-// Co-located Jaribu: admin feedback list, sort, paging, detail, status changes, replies, and notes.
-// Run standalone:  dotnet run source/container-apps/web/features/feedback/feedback-admin-tests.cs
-
 #region Purpose
 // Jaribu runfile for tasks 314 and 327: the admin list (cross-owner, closed hidden by default,
 // filters, paging, and the sort: each column both ways, before paging, id tiebreaker), the admin
@@ -118,7 +115,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       FeedbackItem appleTwin = await world.AddTitledAsync("Apple", DomainKind.BugReport, day: 1, DomainStatus.Planned);
       FeedbackItem banana = await world.AddTitledAsync("banana", DomainKind.FeatureRequest, day: 3);
       FeedbackItem cherry = await world.AddTitledAsync("cherry", DomainKind.Complaint, day: 2, DomainStatus.UnderReview);
-      // apple and appleTwin share Title, Kind, and FiledAt, so only the id tiebreaker orders them.
       (Guid low, Guid high) = apple.Id.Value.CompareTo(appleTwin.Id.Value) < 0
         ? (apple.Id.Value, appleTwin.Id.Value)
         : (appleTwin.Id.Value, apple.Id.Value);
@@ -128,7 +124,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       (await world.SortedIdsAsync(FeedbackListSortColumn.Title, descending: true)).ShouldBe([c, b, low, high]);
       (await world.SortedIdsAsync(FeedbackListSortColumn.Kind, descending: false)).ShouldBe([low, high, c, b]);
       (await world.SortedIdsAsync(FeedbackListSortColumn.Kind, descending: true)).ShouldBe([b, c, low, high]);
-      // By name: New, Planned, UnderReview. Inside New, newest first.
       (await world.SortedIdsAsync(FeedbackListSortColumn.Status, descending: false)).ShouldBe([b, a, t, c]);
       (await world.SortedIdsAsync(FeedbackListSortColumn.Status, descending: true)).ShouldBe([c, t, b, a]);
       (await world.SortedIdsAsync(FeedbackListSortColumn.FiledAt, descending: false)).ShouldBe([low, high, c, b]);
@@ -490,4 +485,4 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.Feedback
+}

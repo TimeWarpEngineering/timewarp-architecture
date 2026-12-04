@@ -9,7 +9,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-/// <summary>Constants for <c>wwwroot/js/features/web-mcp.js</c>.</summary>
 [SideEffectService]
 internal static class WebMcpJsModule
 {

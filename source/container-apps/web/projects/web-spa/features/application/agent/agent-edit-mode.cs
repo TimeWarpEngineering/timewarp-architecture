@@ -11,12 +11,9 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>How a conversation treats mutating tools.</summary>
 public enum AgentEditMode
 {
-  /// <summary>Review and approve each change. The default.</summary>
   AskBeforeEditing = 0,
 
-  /// <summary>Allow edits for this conversation without a prompt.</summary>
   AutomaticallyEdit = 1,
 }

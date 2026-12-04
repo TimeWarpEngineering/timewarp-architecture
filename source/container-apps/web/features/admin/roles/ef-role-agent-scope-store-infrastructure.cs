@@ -16,7 +16,6 @@ using TimeWarp.Architecture.Authorization;
 using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 using TimeWarp.Architecture.Persistence;
 
-/// <summary>Postgres-backed role agent-scope reads over the Role aggregate's rows.</summary>
 public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
 {
   private readonly PostgresDbContext Db;

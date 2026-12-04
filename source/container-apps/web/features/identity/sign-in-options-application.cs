@@ -14,28 +14,23 @@
 // entra-enabled parameter. True appends Microsoft365 when the list does not already contain it
 // and never replaces another method. The browser does not bind this type; it renders the offered
 // list from GetSignInMethods.
+// ApplyConfiguredMethods: Replaces Methods from configuration. A missing Methods section keeps both methods. Names that do not parse are left for SignInOptionsValidator.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
 using Microsoft.Extensions.Configuration;
 
-/// <summary>Enabled browser sign-in methods for one generated app.</summary>
 public sealed class SignInOptions
 {
   public const string SectionName = "SignInOptions";
 
-  /// <summary>Sibling of Methods. True asks the server to append Microsoft365.</summary>
   public const string IncludeMicrosoft365Key = "IncludeMicrosoft365";
 
   public List<SignInMethod> Methods { get; set; } = [SignInMethod.Passkey, SignInMethod.Microsoft365];
 
   public bool Lists(SignInMethod method) => Methods.Contains(method);
 
-  /// <summary>
-  /// Replaces <see cref="Methods"/> from configuration. A missing Methods section keeps both methods.
-  /// Names that do not parse are left for <see cref="SignInOptionsValidator"/>.
-  /// </summary>
   public void ApplyConfiguredMethods(IConfiguration configuration)
   {
     IConfigurationSection section = configuration.GetSection($"{SectionName}:Methods");
@@ -58,10 +53,6 @@ public sealed class SignInOptions
     Methods = configured;
   }
 
-  /// <summary>
-  /// True when configuration lists <paramref name="method"/>. A missing Methods section uses the
-  /// property initializer (Passkey and Microsoft365).
-  /// </summary>
   public static bool ConfigurationLists(IConfiguration configuration, SignInMethod method)
   {
     IConfigurationSection section = configuration.GetSection($"{SectionName}:Methods");
@@ -83,9 +74,6 @@ public sealed class SignInOptions
     return method == SignInMethod.Microsoft365 && RequestsMicrosoft365(configuration);
   }
 
-  /// <summary>
-  /// True when <c>SignInOptions:IncludeMicrosoft365</c> is <c>true</c> or <c>1</c>.
-  /// </summary>
   public static bool RequestsMicrosoft365(IConfiguration configuration)
   {
     string? value = configuration[$"{SectionName}:{IncludeMicrosoft365Key}"];

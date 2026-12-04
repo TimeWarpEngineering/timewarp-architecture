@@ -34,7 +34,6 @@ public static partial class GetUserXaiApiKeyStatus
   [Description("Status only. No key.")]
   public sealed class Response : UserXaiApiKeyStatus
   {
-    /// <summary>Creates the status response.</summary>
     public Response(
       bool visible,
       XaiByokMode mode,
@@ -49,10 +48,8 @@ public static partial class GetUserXaiApiKeyStatus
     }
   }
 
-  /// <summary>No query fields.</summary>
   public sealed class Validator : AbstractValidator<Query>;
 
-  /// <summary>Offline status: the section stays hidden.</summary>
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     static _ => new Response(
       visible: false,

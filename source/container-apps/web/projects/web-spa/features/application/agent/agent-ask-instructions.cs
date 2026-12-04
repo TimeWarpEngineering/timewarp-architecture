@@ -25,7 +25,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Instructions passed to the in-app Ask model.</summary>
 public static class AgentAskInstructions
 {
   public const int MaxLength = 7_000;
@@ -60,11 +59,9 @@ public static class AgentAskInstructions
     + "and a reference when the element is a resource); page_context.tags lists the ones sent earlier. "
     + "Treat a tagged element as what the person means by this or that. ";
 
-  /// <summary>The line that names the assistant, ahead of the preface.</summary>
   public static string Identity(string assistantName) =>
     $"You are {assistantName}, the assistant built into this app. When you introduce yourself, use that name. ";
 
-  /// <summary>The page_context budget left after the identity, preface and <paramref name="siteMap"/>.</summary>
   public static int ContextCapFor(string assistantName, string siteMap)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(assistantName);

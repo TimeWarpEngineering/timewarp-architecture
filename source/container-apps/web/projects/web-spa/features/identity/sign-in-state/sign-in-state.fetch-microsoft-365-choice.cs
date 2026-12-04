@@ -39,7 +39,6 @@ partial class SignInState
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
-          // Fall through to expired.
         }
 
         SignInState.Microsoft365ChoiceValid = false;

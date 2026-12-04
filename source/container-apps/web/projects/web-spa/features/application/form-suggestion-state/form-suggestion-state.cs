@@ -15,7 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>An agent draft of one edit form. It is not saved until the person submits.</summary>
 public sealed record FormSuggestion(string Json, string Id, bool Accepted);
 
 [StateAccess]
@@ -23,20 +22,16 @@ public sealed partial class FormSuggestionState : State<FormSuggestionState>
 {
   private Dictionary<string, FormSuggestion> Drafts = new(StringComparer.Ordinal);
 
-  /// <summary>Drafts by form key. Empty when no form has one waiting.</summary>
   public IReadOnlyDictionary<string, FormSuggestion> Suggestions => Drafts;
 
-  /// <summary>Id of the principal the drafts belong to; empty when signed out.</summary>
   public string SessionPrincipalId { get; private set; } = "";
 
-  /// <summary>The key for a submit action type: its full name.</summary>
   public static string KeyFor(Type submitActionType)
   {
     ArgumentNullException.ThrowIfNull(submitActionType);
     return submitActionType.FullName ?? submitActionType.Name;
   }
 
-  /// <summary>The waiting draft for <paramref name="form"/>, or null.</summary>
   public FormSuggestion? For(string form)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);

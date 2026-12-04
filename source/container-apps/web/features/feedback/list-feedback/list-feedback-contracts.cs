@@ -31,6 +31,8 @@
 // filters like FiledFrom does. Items carry LastActivityAt; SortBy accepts LastActivityAt.
 // Task 521: Items carry AppVersion and PagePath (null on older items), so an intake tool reading
 // many app instances can tell which build and page each filing came from without opening it.
+// MaxPage: Largest Page whose row offset, (Page - 1) * MaxPageSize, still fits in an int.
+// Clone: Immutable (get-only members), so a State clone can share the instance.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -46,14 +48,12 @@ using System.Globalization;
 [ReferenceableResource(ListFeedback.ReferencePrefix, "Feedback items", IdProperty = nameof(ListFeedback.Item.FeedbackItemId), LabelProperty = nameof(ListFeedback.Item.Title))]
 public static partial class ListFeedback
 {
-  /// <summary>The @ prefix of a feedback item (task 345); pages mark rows with it (AskTagMark, task 346).</summary>
   public const string ReferencePrefix = "feedback";
 
   public const int DefaultPageSize = 25;
   public const int MaxPageSize = 100;
   public const int MaxSearchLength = 200;
 
-  /// <summary>Largest Page whose row offset, (Page - 1) * MaxPageSize, still fits in an int.</summary>
   public const int MaxPage = (int.MaxValue / MaxPageSize) + 1;
 
   [ApiRoute("api/admin/feedback", HttpVerb.Get)]
@@ -136,7 +136,6 @@ public static partial class ListFeedback
 
   public sealed class Item : ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
     [Description("The feedback item's unique identifier.")]

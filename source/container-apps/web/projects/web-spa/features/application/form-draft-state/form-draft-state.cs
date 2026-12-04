@@ -15,6 +15,7 @@
 // Secrets are not properties. A form key that names an API-key action is rejected
 // by the save handler. The post-processor writes this object after each of its actions, so
 // callers pause before they dispatch.
+// IsSecretForm: True when form names an API-key field. Those are never stored.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -23,42 +24,34 @@ using System.Text.Json.Serialization;
 using PersistentStateAttribute = TimeWarp.Features.Persistence.PersistentStateAttribute;
 using PersistentStateMethod = TimeWarp.Features.Persistence.PersistentStateMethod;
 
-/// <summary>One form's non-secret working copy and the server baseline it was taken from.</summary>
 public sealed record FormDraftEntry(string DraftJson, string BaselineJson);
 
-/// <summary>Non-secret form drafts for this browser tab.</summary>
 [StateAccess]
 [PersistentState(PersistentStateMethod.SessionStorage)]
 public sealed partial class FormDraftState : State<FormDraftState>
 {
-  /// <summary>Drafts by form key. Empty when nothing is saved for this tab.</summary>
   [JsonInclude]
   public Dictionary<string, FormDraftEntry> Drafts { get; private set; } = new(StringComparer.Ordinal);
 
-  /// <summary>Principal the drafts belong to. Empty when signed out.</summary>
   [JsonInclude]
   public string PrincipalId { get; private set; } = "";
 
-  /// <summary>DI constructor. The store supplies the sender.</summary>
   public FormDraftState(ISender<ClientPipeline> sender)
     : base(sender)
   {
   }
 
-  /// <summary>Binds a session-storage payload. Omitted members stay empty.</summary>
   [JsonConstructor]
   public FormDraftState()
   {
   }
 
-  /// <summary>True when <paramref name="form"/> names an API-key field. Those are never stored.</summary>
   public static bool IsSecretForm(string form)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);
     return form.Contains("XaiApiKey", StringComparison.Ordinal);
   }
 
-  /// <inheritdoc />
   public override void Initialize()
   {
     Drafts = new Dictionary<string, FormDraftEntry>(StringComparer.Ordinal);

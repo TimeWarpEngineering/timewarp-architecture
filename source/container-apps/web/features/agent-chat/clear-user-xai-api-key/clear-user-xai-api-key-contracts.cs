@@ -37,7 +37,6 @@ public static partial class ClearUserXaiApiKey
   [Description("Status after the clear. No key.")]
   public sealed class Response : UserXaiApiKeyStatus
   {
-    /// <summary>Creates the status response.</summary>
     public Response(
       bool visible,
       XaiByokMode mode,
@@ -52,10 +51,8 @@ public static partial class ClearUserXaiApiKey
     }
   }
 
-  /// <summary>No fields.</summary>
   public sealed class Validator : AbstractValidator<Command>;
 
-  /// <summary>Offline status.</summary>
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     static _ => new Response(
       visible: false,

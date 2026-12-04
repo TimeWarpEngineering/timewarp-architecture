@@ -10,14 +10,8 @@
 
 namespace TimeWarp.Architecture.Services;
 
-/// <summary>
-/// This is the Service that is used to interact with the API.Server
-/// </summary>
 public sealed class ApiServerApiService : BaseApiService, IApiServerApiService
 {
-  /// <summary>
-  /// This is the Service that is used to interact with the API.Server
-  /// </summary>
   public ApiServerApiService
   (
     IHttpClientFactory httpClientFactory,
@@ -25,9 +19,6 @@ public sealed class ApiServerApiService : BaseApiService, IApiServerApiService
     IOptions<JsonSerializerOptions> options
   ) : base(httpClientFactory, ServiceNames.ApiServiceName, accessTokenProvider, options) { }
 
-  /// <summary>
-  /// Used for testing purposes
-  /// </summary>
   public ApiServerApiService
   (
     HttpClient httpClient,

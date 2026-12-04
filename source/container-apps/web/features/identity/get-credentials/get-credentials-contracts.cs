@@ -41,7 +41,7 @@
 // Response.CanLinkMicrosoft365 for the page — all computed from Identity's CredentialRules, the same
 // predicates RevokeCredential.Handler and EntraAccountLinker enforce. The SPA reads the flags to
 // show or hide its buttons and keeps no copy of the rules; the endpoints still refuse a stale action
-// (409). Typed flags, not an allowed-names list: the compiler checks every read, and there is no
+// 409. Typed flags, not an allowed-names list: the compiler checks every read, and there is no
 // string vocabulary for the two sides to agree on. The flags ride on this read because Settings and
 // Passkeys already load it, so the list and its availability always come from one snapshot. They
 // are computed over the ACTIVE credentials whatever IncludeRevoked asks for (a revoked row is never
@@ -52,6 +52,7 @@
 // (nickname, else provider label, else "Passkey <fingerprint>"); it is derived, so it is not on
 // the wire. [ReferenceableResource] makes this the "credential" @ type in Ask: only the caller's
 // own credentials, as the IDOR rule above already guarantees.
+// Clone: Immutable (get-only members), so a State clone can share the instance.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -118,7 +119,6 @@ public static partial class GetCredentials
 
   public sealed class CredentialSummary : ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
     [Description("The credential id.")]
@@ -155,7 +155,6 @@ public static partial class GetCredentials
       : !string.IsNullOrWhiteSpace(Label) ? Label
       : "Passkey " + Fingerprint;
 
-    /// <summary>True when <paramref name="search"/> is blank or a display field contains it, ignoring case.</summary>
     public static bool Matches(CredentialSummary summary, string? search)
     {
       ArgumentNullException.ThrowIfNull(summary);

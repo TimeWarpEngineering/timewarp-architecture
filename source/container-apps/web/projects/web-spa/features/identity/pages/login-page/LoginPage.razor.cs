@@ -29,14 +29,13 @@
 // the user lands on the passkey list (passkeys.io post-create UX, task 167). Sign-in still
 // uses returnUrl/home. Credential management is Settings, never this page.
 // Hybrid/nearby device: one "Sign in with a passkey" button opens the browser modal. Server
-// options include soft hints [client-device, hybrid] and empty allowCredentials (165) so the
+// options include soft hints [client-device, hybrid] and empty allowCredentials 165 so the
 // dialog can offer local managers and nearby-device/QR (e.g. after canceling Proton Pass).
-// Conditional autofill + empty text field (166) was rejected — no field to type into.
+// Conditional autofill + empty text field 166 was rejected — no field to type into.
 // No second site button for nearby; the browser owns that path inside the same ceremony.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-// Public passkey entry. Anonymous; authenticated visitors are redirected away (task 153).
 [Page("/Login")]
 partial class LoginPage;

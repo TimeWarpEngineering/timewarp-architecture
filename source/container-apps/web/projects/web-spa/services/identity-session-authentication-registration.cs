@@ -16,9 +16,6 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 
-/// <summary>
-/// Registers SPA providers for first-party identity-session authentication (no Entra).
-/// </summary>
 internal static class IdentitySessionAuthenticationRegistration
 {
   public static void AddSpaIdentitySessionAuthentication(IServiceCollection serviceCollection)

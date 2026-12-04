@@ -12,15 +12,12 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-/// <summary>Identity of one user's xAI API key.</summary>
+[Description("Identity of one user's xAI API key.")]
 public static class UserXaiApiKeyNames
 {
-  /// <summary>Data Protection purpose prefix. The user id is appended.</summary>
   public const string PurposePrefix = "TimeWarp.Architecture.XaiApiKey.User:";
 
-  /// <summary>Row name for <paramref name="userId"/>.</summary>
   public static string NameFor(Guid userId) => "user." + userId.ToString("D") + ".xai.api-key";
 
-  /// <summary>Purpose that can unprotect only <paramref name="userId"/>'s key.</summary>
   public static string PurposeFor(Guid userId) => PurposePrefix + userId.ToString("D");
 }

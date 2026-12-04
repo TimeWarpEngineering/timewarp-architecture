@@ -19,18 +19,12 @@ namespace TimeWarp.Architecture.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using TimeWarp.Architecture.Features;
 
-/// <summary>
-/// Permission-backed ASP.NET policy registration (policy name == <see cref="PermissionIds"/>).
-/// </summary>
+[Description("Permission-backed ASP.NET policy registration (policy name == PermissionIds).")]
 public static class PermissionPolicyRegistration
 {
   [Description("Every permission id is a policy name (1:1 disposition).")]
   public static IReadOnlyList<string> AllPermissionPolicyNames => PermissionIds.All;
 
-  /// <summary>
-  /// Server: registers a policy for every <see cref="PermissionIds.All"/> entry, each requiring
-  /// that permission via <see cref="PermissionRequirement"/> (handler → IPermissionEvaluator).
-  /// </summary>
   public static void AddPermissionPolicies(AuthorizationOptions options)
   {
     ArgumentNullException.ThrowIfNull(options);
@@ -43,11 +37,6 @@ public static class PermissionPolicyRegistration
     }
   }
 
-  /// <summary>
-  /// SPA: registers a policy for every <see cref="PermissionIds.All"/> entry that succeeds when
-  /// the principal has a <see cref="PermissionIds.ClaimType"/> claim equal to that permission id
-  /// (claims projected from GetCurrentSession / mock auth — no evaluator in WASM).
-  /// </summary>
   public static void AddPermissionClaimPolicies(AuthorizationOptions options)
   {
     ArgumentNullException.ThrowIfNull(options);

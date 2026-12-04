@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-/// <summary>Validator for <see cref="SiteMetadata"/>.</summary>
 internal sealed class SiteMetadataValidator : AbstractValidator<SiteMetadata>
 {
   public SiteMetadataValidator()

@@ -33,7 +33,6 @@ using GetFeedbackContract = TimeWarp.Architecture.Features.Feedback.GetFeedback;
 
 internal static class FeedbackContractMap
 {
-  /// <summary>The attachment members GetFeedback.Attachment and UploadFeedbackAttachment.Response share.</summary>
   public readonly record struct AttachmentProjection
   (
     Guid AttachmentId,
@@ -53,23 +52,18 @@ internal static class FeedbackContractMap
   public static ContractActivityKind ToContract(FeedbackActivityKind kind) =>
     ByName<FeedbackActivityKind, ContractActivityKind>(kind);
 
-  /// <summary>Maps a wire status onto the domain, or null when the name has no domain member.</summary>
   public static DomainStatus? ToDomain(ContractStatus status) =>
     Enum.TryParse(status.ToString(), out DomainStatus mapped) && Enum.IsDefined(mapped) ? mapped : null;
 
-  /// <summary>Maps a wire severity onto the domain, or null when the name has no domain member.</summary>
   public static DomainSeverity? ToDomain(ContractSeverity severity) =>
     Enum.TryParse(severity.ToString(), out DomainSeverity mapped) && Enum.IsDefined(mapped) ? mapped : null;
 
-  /// <summary>Maps a wire kind onto the domain, or null when the name has no domain member.</summary>
   public static FeedbackKind? ToDomain(ContractKind kind) =>
     Enum.TryParse(kind.ToString(), out FeedbackKind mapped) && Enum.IsDefined(mapped) ? mapped : null;
 
-  /// <summary>The thread as the filer sees it: no internal notes, no severity changes, no admin identities.</summary>
   public static List<FeedbackActivityEntry> FilerThread(FeedbackItem item) =>
     [.. item.Activity.Where(entry => entry.IsVisibleToFiler).Select(entry => ToEntry(entry, includeAuthor: false))];
 
-  /// <summary>Every entry with its author, for administrators.</summary>
   public static List<FeedbackActivityEntry> AdminThread(FeedbackItem item) =>
     [.. item.Activity.Select(entry => ToEntry(entry, includeAuthor: true))];
 
@@ -101,7 +95,6 @@ internal static class FeedbackContractMap
     return attachments;
   }
 
-  /// <summary>Reads the members every attachment contract shares from a stored attachment.</summary>
   public static AttachmentProjection Project(FeedbackAttachment attachment) =>
     new
     (

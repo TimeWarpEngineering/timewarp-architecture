@@ -23,37 +23,32 @@
 // Defaults are teachable production-ish sliding windows (common auth/API practice), not load-test
 // ceilings. Operators raise/lower via config; tests PostConfigure tight limits to prove 429.
 // Enabled=false switches both policies to no-op limiters without removing middleware wiring.
+// PaymentChallenge: 402 bodies are cheap; still bound flood so origin cannot be melted by unpaid challenge spam.
+// EntraTenantLookup: Admin domain-to-tenant lookup. Not a public existence oracle; still bounded per IP.
 #endregion
 
 namespace TimeWarp.Architecture.Abuse;
 
-/// <summary>App-level abuse rate limits for registration and payment-challenge endpoints.</summary>
 public sealed class AbuseRateLimitOptions
 {
   public const string SectionName = "AbuseRateLimitOptions";
 
-  /// <summary>When false, named policies admit all traffic (no-op limiters). Middleware stays registered.</summary>
   public bool Enabled { get; set; } = true;
 
-  /// <summary>Passkey + agent-key register options/complete paths.</summary>
   public SlidingWindowLimitOptions PrincipalRegistration { get; set; } = new()
   {
-    // ~10 register ceremonies / minute / IP — mass sybil minting bound.
     PermitLimit = 10,
     WindowSeconds = 60,
     SegmentsPerWindow = 6,
   };
 
-  /// <summary>Tip + metered capability paths that can emit unpaid 402 challenges.</summary>
   public SlidingWindowLimitOptions PaymentChallenge { get; set; } = new()
   {
-    // 402 bodies are cheap; still bound flood so origin cannot be melted by unpaid challenge spam.
     PermitLimit = 30,
     WindowSeconds = 60,
     SegmentsPerWindow = 6,
   };
 
-  /// <summary>Admin domain-to-tenant lookup. Not a public existence oracle; still bounded per IP.</summary>
   public SlidingWindowLimitOptions EntraTenantLookup { get; set; } = new()
   {
     PermitLimit = 20,
@@ -62,15 +57,11 @@ public sealed class AbuseRateLimitOptions
   };
 }
 
-/// <summary>Sliding-window parameters for one named ASP.NET rate-limit policy.</summary>
 public sealed class SlidingWindowLimitOptions
 {
-  /// <summary>Max permits inside <see cref="WindowSeconds"/> (sliding, segmented).</summary>
   public int PermitLimit { get; set; }
 
-  /// <summary>Window length in whole seconds.</summary>
   public int WindowSeconds { get; set; }
 
-  /// <summary>Sliding segments within the window (ASP.NET SlidingWindowRateLimiter).</summary>
   public int SegmentsPerWindow { get; set; } = 6;
 }

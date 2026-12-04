@@ -27,6 +27,7 @@
 // ChallengeInvalid Complete uses for the mirror case, before any credential is written (the
 // challenge is already consumed). The pending id is never used as the attach target: that is always
 // the caller.
+// Handle: Select the RP ID before touching any ceremony state — a disallowed host never burns a challenge. Runs after the auth guard so an unauthenticated caller still 401s first (preserving the auth-first invariant this handler's Design region relies on).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -70,9 +71,6 @@ public sealed partial class AddPasskey
         return IdentityProblems.Unauthenticated();
       }
 
-      // Select the RP ID before touching any ceremony state — a disallowed host never burns a
-      // challenge (task 104-031). Runs after the auth guard so an unauthenticated caller still 401s
-      // first (preserving the auth-first invariant this handler's Design region relies on).
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
         WebAuthnRelyingPartySelection.Select(RequestHostAccessor.GetRequestHost(), Options.Value);
       if (relyingPartyResult.IsT1)
@@ -98,13 +96,11 @@ public sealed partial class AddPasskey
 
       PasskeyRegistrationCeremony.Materials materials = ceremonyResult.AsT0;
 
-      // A new-account challenge named a different (never-minted) account — see Design region.
       if (materials.PendingPrincipalId is not null)
       {
         return IdentityProblems.ChallengeInvalid("registration");
       }
 
-      // Label = AAGUID provider name (task 168); Nickname = caller's own name; both kept (task 248-001).
       RegisteredWith registeredWith =
         RegistrationContext.Resolve(command.AuthenticatorAttachment, command.Transports, RequestUserAgentAccessor.GetUserAgent());
       var credential = Credential.Create(
@@ -121,9 +117,6 @@ public sealed partial class AddPasskey
       }
       catch (InvalidOperationException)
       {
-        // Lost a concurrent race for this credential handle — see Design region. Unlike
-        // CompletePasskeyRegistration.Handler, there is no orphan Principal to worry about: the
-        // caller's principal already existed before this call.
         return IdentityProblems.CredentialAlreadyRegistered("passkey");
       }
 

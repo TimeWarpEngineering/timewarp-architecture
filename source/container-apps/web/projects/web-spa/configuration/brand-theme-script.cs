@@ -23,10 +23,8 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-/// <summary>JavaScript that runs once in the document, before Fluent builds the ramp.</summary>
 public static class BrandThemeScript
 {
-  /// <summary>Script body with no surrounding script element. Throws when the seed is not hex.</summary>
   public static string Render(BrandOptions brand)
   {
     ArgumentNullException.ThrowIfNull(brand);

@@ -6,9 +6,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu: UpdateXaiByokMode validator, serialization, and handler.
-// Run standalone:  dotnet run source/container-apps/web/features/settings/update-xai-byok-mode/update-xai-byok-mode-tests.cs
-
 #region Purpose
 // Jaribu runfile: UpdateXaiByokMode validator (defined mode, version), From copy of the mode
 // and Version, JSON round-trip of the string enum, and handler (mode write, 409, policy fields

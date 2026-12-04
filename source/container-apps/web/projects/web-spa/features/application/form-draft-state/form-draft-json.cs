@@ -11,17 +11,14 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>JSON helpers for <see cref="FormDraftState"/> snapshots.</summary>
 public static class FormDraftJson
 {
-  /// <summary>Serializes <paramref name="model"/> with the contract serializer.</summary>
   public static string Of(object model)
   {
     ArgumentNullException.ThrowIfNull(model);
     return JsonSerializer.Serialize(model, model.GetType(), ContractSerializationDefaults.Options);
   }
 
-  /// <summary>Sorted JSON array of the strings.</summary>
   public static string OfStrings(IEnumerable<string> values)
   {
     ArgumentNullException.ThrowIfNull(values);
@@ -29,7 +26,6 @@ public static class FormDraftJson
     return JsonSerializer.Serialize(sorted, ContractSerializationDefaults.Options);
   }
 
-  /// <summary>Sorted JSON array of the guid texts.</summary>
   public static string OfGuids(IEnumerable<Guid> values)
   {
     ArgumentNullException.ThrowIfNull(values);
@@ -40,14 +36,12 @@ public static class FormDraftJson
     return JsonSerializer.Serialize(sorted, ContractSerializationDefaults.Options);
   }
 
-  /// <summary>Reads a string array written by <see cref="OfStrings"/> or <see cref="OfGuids"/>.</summary>
   public static string[] ReadStrings(string json)
   {
     ArgumentNullException.ThrowIfNull(json);
     return JsonSerializer.Deserialize<string[]>(json, ContractSerializationDefaults.Options) ?? [];
   }
 
-  /// <summary>Copies settable properties from <paramref name="json"/> onto <paramref name="target"/>.</summary>
   public static void CopyOnto(object target, string json)
   {
     ArgumentNullException.ThrowIfNull(target);

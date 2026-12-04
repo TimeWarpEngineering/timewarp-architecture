@@ -27,12 +27,9 @@ public interface IFeedbackStore
     Guid ownerPrincipalId,
     CancellationToken cancellationToken = default);
 
-  /// <summary>Every owner's items matching the filter, in the filter's sort order, one page at a time.</summary>
   Task<FeedbackPage> ListAllAsync(FeedbackListFilter filter, CancellationToken cancellationToken = default);
 
-  /// <summary>Saves status and new thread entries. False when the item changed since it was read.</summary>
   Task<bool> UpdateAsync(FeedbackItem item, CancellationToken cancellationToken = default);
 
-  /// <summary>Deletes the item when a filing is rolled back. Missing ids are a no-op.</summary>
   Task RemoveAsync(FeedbackItemId id, CancellationToken cancellationToken = default);
 }

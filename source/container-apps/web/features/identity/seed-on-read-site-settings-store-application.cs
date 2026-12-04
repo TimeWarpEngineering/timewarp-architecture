@@ -27,7 +27,6 @@ using TimeWarp.Identity;
 
 public sealed class SeedOnReadSiteSettingsStore : ISiteSettingsStore
 {
-  /// <summary>DI key of the undecorated store the decorator and the seeder wrap.</summary>
   public const string InnerStoreKey = "site-settings-inner-store";
 
   private static readonly Action<ILogger, Exception?> LogUndefinedTable =

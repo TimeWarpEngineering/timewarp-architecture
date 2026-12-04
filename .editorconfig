@@ -437,7 +437,8 @@ dotnet_diagnostic.CA1515.severity = none
 [source/container-apps/**/*-tests.cs]
 dotnet_diagnostic.CA1852.severity = none
 
-# Task 562-003: warning in these six areas. Task 562-005 adds tests. Web and tools stay off until their tasks.
+# Task 562-003: warning in these six areas. Task 562-005 adds tests. Task 562-004 adds web.
+# Tools stay off until 562-006.
 [source/analyzers/**.cs]
 dotnet_diagnostic.TWA0053.severity = warning
 dotnet_diagnostic.TWA0054.severity = warning
@@ -463,6 +464,10 @@ dotnet_diagnostic.TWA0053.severity = warning
 dotnet_diagnostic.TWA0054.severity = warning
 
 [tests/**.cs]
+dotnet_diagnostic.TWA0053.severity = warning
+dotnet_diagnostic.TWA0054.severity = warning
+
+[source/container-apps/web/**.cs]
 dotnet_diagnostic.TWA0053.severity = warning
 dotnet_diagnostic.TWA0054.severity = warning
 

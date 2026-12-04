@@ -20,6 +20,7 @@
 // Cancellation maps to a synthetic 499 SharedProblemDetails so HandleError stays the
 // single failure path; validation failures throw instead, since they indicate a
 // client-side coding bug.
+// Dispose: Defensive: ApiHandlerSemaphores never disposes its semaphores today.
 #endregion
 
 namespace TimeWarp.Architecture.Features;
@@ -68,7 +69,7 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
       if (!semaphoreGuard.Acquired) return;
 
       TRequest? request = await GetRequest(action, cancellationToken);
-      if (request is null) return;// Skip the action
+      if (request is null) return;
 
       await ValidateRequestAsync(request);
 
@@ -76,17 +77,15 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
     }
     catch (OperationCanceledException)
     {
-      // Create SharedProblemDetails for cancellation and return it
       apiResponse = new SharedProblemDetails
       {
         Title = "Operation Cancelled",
-        Status = 499,// 499 is the code for "Client Closed Request"
+        Status = 499,
         Detail = "The request was cancelled."
       };
     }
     catch (Exception ex)
     {
-      // Log any unexpected exceptions
       Logger.LogError(ex, "Unexpected error occurred while handling {ActionType}", typeof(TAction).Name);
       throw;
     }
@@ -108,7 +107,6 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
     }
     catch (OperationCanceledException)
     {
-      // Operation was cancelled
       return new SemaphoreGuard(semaphore, false);
     }
   }
@@ -159,7 +157,6 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
         }
         catch (ObjectDisposedException)
         {
-          // Defensive: ApiHandlerSemaphores never disposes its semaphores today.
         }
       }
     }
@@ -167,7 +164,6 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
 
   private async Task<bool> IsUserAuthenticatedAsync()
   {
-    // Re-read on every handle. The handler does not keep an AuthenticationState across calls.
 #pragma warning disable BL0013
     AuthenticationState authState = await AuthenticationStateProvider!.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
@@ -175,9 +171,6 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
     return user.Identity?.IsAuthenticated ?? false;
   }
 
-  /// <summary>
-  /// Asks before the per-state lock. False skips the action: no request and no error notification.
-  /// </summary>
   protected virtual Task<bool> ConfirmAsync(TAction action, CancellationToken cancellationToken)
   {
     _ = action;
@@ -185,10 +178,6 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
     return Task.FromResult(true);
   }
 
-  /// <summary>
-  /// Get the request object to send to the API
-  /// If null is returned, the action will be skipped
-  /// </summary>
   protected abstract Task<TRequest?> GetRequest(TAction action, CancellationToken cancellationToken);
   protected abstract Task HandleSuccess(TResponse response, CancellationToken cancellationToken);
   protected abstract Task HandleFileResponse(FileResponse fileResponse, CancellationToken cancellationToken);

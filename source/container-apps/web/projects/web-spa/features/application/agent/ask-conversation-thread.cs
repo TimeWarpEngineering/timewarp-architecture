@@ -19,7 +19,6 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 using Microsoft.AspNetCore.Components.AI;
 
-/// <summary>Committed Ask turns for one conversation generation.</summary>
 public sealed class AskConversationThread : IConversationThread
 {
   private readonly List<ChatResponseUpdate> Committed = [];
@@ -31,7 +30,6 @@ public sealed class AskConversationThread : IConversationThread
 
   public string? ConversationId => null;
 
-  /// <summary>Number of committed turns.</summary>
   public int TurnCount { get; private set; }
 
   public void AppendUserMessage(ChatMessage message)
@@ -108,7 +106,6 @@ public sealed class AskConversationThread : IConversationThread
     return updates;
   }
 
-  /// <summary>The recorded answer for an approval request, or null while it is still open.</summary>
   public bool? ApprovalAnswer(string requestId)
   {
     foreach (ChatResponseUpdate update in Committed)

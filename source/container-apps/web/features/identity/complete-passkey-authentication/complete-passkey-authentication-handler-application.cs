@@ -35,6 +35,7 @@
 // concurrent RevokeCredential is dropped by the recorder, never retried, and never fails the
 // sign-in (see CredentialUsageRecorder's Design region). It runs BEFORE the session is issued so
 // that a store failure (not a lost race) surfaces before a cookie is minted.
+// Handle: Select the RP ID FIRST — before decode/consume — so a disallowed host never burns a challenge.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -84,8 +85,6 @@ public sealed partial class CompletePasskeyAuthentication
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      // Select the RP ID FIRST — before decode/consume — so a disallowed host never burns a
-      // challenge (task 104-031).
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
         WebAuthnRelyingPartySelection.Select(RequestHostAccessor.GetRequestHost(), Options.Value);
       if (relyingPartyResult.IsT1)
@@ -130,13 +129,11 @@ public sealed partial class CompletePasskeyAuthentication
         return IdentityProblems.AuthenticationFailed();
       }
 
-      // Quarantine is checked only AFTER Verify succeeds — see Design region.
       if (!principal.IsActive)
       {
         return IdentityProblems.Quarantined();
       }
 
-      // Per-ceremony last-used stamp; a lost race against a concurrent revoke is dropped (Design region).
       await UsageRecorder.RecordAsync(PrincipalStore, credential, cancellationToken);
 
       await BrowserSessionService.IssueAsync(principal.Id, principal.DisplayName, cancellationToken);

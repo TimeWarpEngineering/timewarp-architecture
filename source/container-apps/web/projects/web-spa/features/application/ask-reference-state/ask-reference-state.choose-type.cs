@@ -35,7 +35,6 @@ partial class AskReferenceState
           }
         }
 
-        // Only a type the user was offered can be searched.
         if (!AskReferenceState.IsOpen || row is null)
         {
           return;

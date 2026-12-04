@@ -61,6 +61,9 @@
 // a developer opts in per machine with Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command
 // =Information in user secrets or the environment. Sensitive-data logging, if ever added, must be
 // gated on IsDevelopment() (LoggingBaseline guard in aspire-tests).
+// ConfigureServices: Durable principal + principal→role + profile stores only when EF is registered (skip-mode keeps in-memory).
+// ConfigureServices: attachment bytes live next to their rows unless Azure Blob Storage is configured.
+// NpgsqlOptions: The default retry, unless Postgres:RetryCount or Postgres:RetryDelaySeconds is set (aca-neon). RetryDelaySeconds is the maximum back-off. An unparsable value is ignored.
 #endregion
 
 namespace TimeWarp.Architecture.Modules;
@@ -94,9 +97,6 @@ public sealed partial class PostgresDbModule : IModule
 
     if (string.IsNullOrWhiteSpace(connectionString))
     {
-      // Unconfigured (no Aspire injection, no explicit config): leave Postgres entirely
-      // unregistered so direct-host integration tests and unconfigured consumers still boot.
-      // IPrincipalStore stays the InMemoryIdentityStoresModule in-memory singleton.
       return;
     }
 
@@ -112,18 +112,12 @@ public sealed partial class PostgresDbModule : IModule
       .SetApplicationName(DataProtectionDefaults.ApplicationName)
       .PersistKeysToDbContext<PostgresDbContext>();
 
-    // Durable principal + principal→role + profile stores only when EF is registered
-    // (skip-mode keeps in-memory).
     serviceCollection.RemoveAll<IPrincipalStore>();
     serviceCollection.AddScoped<IPrincipalStore, EfPrincipalStore>();
 
-    // Task 147-006: durable principal→role grants (same connection gate as EfPrincipalStore).
     serviceCollection.RemoveAll<IPrincipalRoleStore>();
     serviceCollection.AddScoped<IPrincipalRoleStore, EfPrincipalRoleStore>();
 
-    // Task 473: the Role aggregate and the two role grant read ports over its owned rows. All
-    // three replace the InMemoryRoleStoresModule singletons together (the in-memory readers
-    // depend on the in-memory store).
     serviceCollection.RemoveAll<IRoleStore>();
     serviceCollection.AddScoped<IRoleStore, EfRoleStore>();
     serviceCollection.RemoveAll<IRolePermissionStore>();
@@ -131,22 +125,17 @@ public sealed partial class PostgresDbModule : IModule
     serviceCollection.RemoveAll<IRoleAgentScopeStore>();
     serviceCollection.AddScoped<IRoleAgentScopeStore, EfRoleAgentScopeStore>();
 
-    // Task 466: durable principal agent-scope grants. IAgentScopeApproval stays the scoped
-    // service registered by InMemoryIdentityStoresModule.
     serviceCollection.RemoveAll<IPrincipalAgentScopeStore>();
     serviceCollection.AddScoped<IPrincipalAgentScopeStore, EfPrincipalAgentScopeStore>();
 
-    // Task 148 D4: durable Profile (same connection gate).
     serviceCollection.RemoveAll<IProfileStore>();
     serviceCollection.AddScoped<IProfileStore, EfProfileStore>();
 
-    // Task 522: replaces FeedbackModule's UnavailableFeedbackStorage (there is no in-memory store).
     serviceCollection.RemoveAll<IFeedbackStore>();
     serviceCollection.AddScoped<IFeedbackStore, EfFeedbackStore>();
     serviceCollection.RemoveAll<IFeedbackAttachmentStore>();
     serviceCollection.AddScoped<IFeedbackAttachmentStore, EfFeedbackAttachmentStore>();
 
-    // Task 352: attachment bytes live next to their rows unless Azure Blob Storage is configured.
     if (!FeedbackModule.IsAzureConfigured(configuration))
     {
       serviceCollection.RemoveAll<IFeedbackAttachmentBlobStore>();
@@ -156,14 +145,11 @@ public sealed partial class PostgresDbModule : IModule
     serviceCollection.RemoveAll<IAgentHumanLinkStore>();
     serviceCollection.AddScoped<IAgentHumanLinkStore, EfAgentHumanLinkStore>();
 
-    // Task 219-006: durable site settings (same connection gate).
     serviceCollection.RemoveAll<ISiteSettingsStore>();
     serviceCollection.AddScoped<ISiteSettingsStore, EfSiteSettingsStore>();
 
-    // Task 398: durable protected secrets, same ring as PersistKeysToDbContext above.
     serviceCollection.RemoveAll<IProtectedSecretStore>();
     serviceCollection.AddScoped<IProtectedSecretStore, EfProtectedSecretStore>();
-    // Task 363: lets the boot seed wait for web-migrations without a failing (Error-logging) query.
     serviceCollection.AddScoped<IPendingMigrationsProbe, EfPendingMigrationsProbe>();
 
     IHealthChecksBuilder healthChecksBuilder = serviceCollection.AddHealthChecks();
@@ -176,10 +162,6 @@ public sealed partial class PostgresDbModule : IModule
     );
   }
 
-  /// <summary>
-  /// The default retry, unless Postgres:RetryCount or Postgres:RetryDelaySeconds is set (aca-neon).
-  /// RetryDelaySeconds is the maximum back-off. An unparsable value is ignored.
-  /// </summary>
   private static Action<NpgsqlDbContextOptionsBuilder> NpgsqlOptions(IConfiguration configuration)
   {
     (int count, TimeSpan maximumDelay) = PostgresRetryPolicy.Resolve(
@@ -197,7 +179,6 @@ public sealed partial class PostgresDbModule : IModule
         }
         catch (Exception)
         {
-          // Any failure reaching the database (network, auth, provider) means unhealthy.
           return false;
         }
       };

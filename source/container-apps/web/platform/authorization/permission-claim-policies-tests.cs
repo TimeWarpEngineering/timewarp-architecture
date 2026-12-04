@@ -7,11 +7,13 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu tests for SPA permission claim policy registration (182-003).
-
 #region Purpose
 // Host-free coverage that AddPermissionClaimPolicies registers every PermissionIds entry and
 // IAuthorizationService succeeds only when the principal carries the matching claim.
+#endregion
+
+#region Design
+// ClaimType_Must_Match_PermissionIds_ClaimType: Wrong claim type, right value — must not authorize.
 #endregion
 
 //-:cnd:noEmit
@@ -108,7 +110,6 @@ namespace TimeWarp.Architecture.Authorization
     public static async Task ClaimType_Must_Match_PermissionIds_ClaimType()
     {
       IAuthorizationService authz = CreateClaimAuthorizationService();
-      // Wrong claim type, right value — must not authorize.
       ClaimsIdentity identity = new("test");
       identity.AddClaim(new Claim(ClaimTypes.Role, PermissionIds.AdminAccess));
       ClaimsPrincipal user = new(identity);
@@ -121,7 +122,6 @@ namespace TimeWarp.Architecture.Authorization
     private static IAuthorizationService CreateClaimAuthorizationService()
     {
       ServiceCollection services = new();
-      // DefaultAuthorizationService requires ILogger<>; NullLoggerFactory avoids a Logging package pin.
       services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
       services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
       services.AddAuthorizationCore(PermissionPolicyRegistration.AddPermissionClaimPolicies);

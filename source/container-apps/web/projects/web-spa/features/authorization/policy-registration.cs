@@ -11,6 +11,7 @@
 // with RequireClaim and break server admin APIs (evaluator path). Skip claim policies when
 // a permission id is already registered (server PermissionRequirement wins; prerender
 // AuthorizeView then uses the evaluator against the cookie principal, which is correct).
+// AddPolicies: Pure WASM: register claim policies. Hosted under web-server (prerender): keep server's PermissionRequirement policies — do not overwrite with RequireClaim.
 #endregion
 
 namespace TimeWarp.Architecture;
@@ -26,13 +27,10 @@ internal static class PolicyRegistration
       Anonymous,
       policy => policy.RequireAssertion(static _ => true));
 
-    // Any signed-in principal (identity-session, mock, or Entra). Not permission-mapped.
     options.AddPolicy(
       Authenticated,
       policy => policy.RequireAuthenticatedUser());
 
-    // Pure WASM: register claim policies. Hosted under web-server (prerender): keep server's
-    // PermissionRequirement policies — do not overwrite with RequireClaim.
     if (options.GetPolicy(PermissionIds.AdminAccess) is null)
     {
       PermissionPolicyRegistration.AddPermissionClaimPolicies(options);

@@ -21,7 +21,6 @@ partial class ApplicationState
 {
   public const string AssemblyInfoCopyFailedTitle = "Couldn't copy the version info.";
 
-  /// <summary>Whether the version dialog's Copy last succeeded since a modal opened.</summary>
   public bool IsAssemblyInfoCopied { get; private set; }
 
   public static class CopyAssemblyInfoActionSet
@@ -64,7 +63,6 @@ partial class ApplicationState
             );
             break;
           case ClipboardJsModule.WriteResult.Cancelled:
-            // The host was disposed mid-copy.
             break;
         }
       }

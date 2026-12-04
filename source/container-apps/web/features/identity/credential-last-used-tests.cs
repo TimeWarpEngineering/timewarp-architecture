@@ -6,10 +6,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 
-// Co-located Jaribu: task 248-002 — last-used stamp vs RevokeCredential's retry loop (revoke wins in
-// both orderings, no exception reaches either caller) and GetCredentials surfacing LastUsedAt.
-// Run standalone:  dotnet run source/container-apps/web/features/identity/credential-last-used-tests.cs
-
 #region Purpose
 // Jaribu runfile: a concurrent MarkUsed write never beats or breaks RevokeCredential — the revoke
 // handler's snapshot + Version retry absorbs a stamp that landed first, and a stamp that lands
@@ -23,6 +19,7 @@
 // the revoke handler's FIRST UpdateCredentialAsync (so the handler's in-hand snapshot is stale by
 // the time it writes), "revoke first" by simply running the handler to completion before the
 // recorder writes with a pre-revoke snapshot.
+// StampBeforeFirstUpdateStore: Performs the recorder's stamp from inside the revoke handler's first Update so that handler's snapshot goes stale.
 #endregion
 
 //-:cnd:noEmit
@@ -115,7 +112,6 @@ namespace TimeWarp.Architecture.Features.Identity
       return (store, principal.Id, target);
     }
 
-    /// <summary>Performs the recorder's stamp from inside the revoke handler's first Update so that handler's snapshot goes stale.</summary>
     private sealed class StampBeforeFirstUpdateStore : IPrincipalStore
     {
       private readonly IPrincipalStore Inner;

@@ -14,6 +14,5 @@ namespace TimeWarp.Architecture.Versioning;
 
 public interface IAppVersionAccessor
 {
-  /// <summary>The running app's informational version, or null when the build carries none.</summary>
   string? GetVersion();
 }

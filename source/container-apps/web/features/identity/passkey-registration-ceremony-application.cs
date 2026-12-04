@@ -43,10 +43,6 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 
 internal static class PasskeyRegistrationCeremony
 {
-  /// <summary>
-  /// Verified registration materials ready for Credential.Create. Defensive copies of library
-  /// byte[] surfaces so callers own the buffers after the ceremony returns.
-  /// </summary>
   internal sealed class Materials
   {
     public Materials(byte[] credentialId, byte[] cosePublicKey, byte[]? aaguid, string? providerLabel, PrincipalId? pendingPrincipalId)
@@ -61,9 +57,7 @@ internal static class PasskeyRegistrationCeremony
     public byte[] CredentialId { get; }
     public byte[] CosePublicKey { get; }
     public byte[]? Aaguid { get; }
-    /// <summary>Resolved passkey provider name (e.g. Proton Pass), or null when unknown.</summary>
     public string? ProviderLabel { get; }
-    /// <summary>Principal id pre-allocated with the challenge at start (new account), or null.</summary>
     public PrincipalId? PendingPrincipalId { get; }
   }
 

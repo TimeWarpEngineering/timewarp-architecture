@@ -19,6 +19,7 @@
 // environment on a Production-booted host, which round-2 review proved dynamically. Web.Server now
 // resolves the true IHostEnvironment and threads its EnvironmentName through explicitly — see
 // Web.Server.Program.ConfigureServices' Design region and ResolveRealEnvironmentName.
+// TryAddSpaMockAuthentication: Registers mock SPA auth when environment+config allow; otherwise returns false without mutating the service collection (caller must register real auth).
 #endregion
 
 namespace TimeWarp.Architecture.Services;
@@ -28,15 +29,8 @@ using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-/// <summary>
-/// Sole allowed registration site for SPA mock authentication providers.
-/// </summary>
 public static class MockAuthenticationRegistration
 {
-  /// <summary>
-  /// Registers mock SPA auth when environment+config allow; otherwise returns false without
-  /// mutating the service collection (caller must register real auth).
-  /// </summary>
   public static bool TryAddSpaMockAuthentication
   (
     IServiceCollection serviceCollection,

@@ -25,7 +25,6 @@ using Microsoft.EntityFrameworkCore;
 using TimeWarp.Architecture.Features.Feedback.Application;
 using TimeWarp.Architecture.Persistence;
 
-/// <summary>Postgres bytes for feedback attachments.</summary>
 public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
 {
   private readonly PostgresDbContext Db;
@@ -35,7 +34,6 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
     Db = db ?? throw new ArgumentNullException(nameof(db));
   }
 
-  /// <inheritdoc />
   public async Task PutAsync(
     string key,
     byte[] content,
@@ -67,7 +65,6 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
     }
   }
 
-  /// <inheritdoc />
   public async Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -80,7 +77,6 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
     return content is null ? null : new MemoryStream(content, writable: false);
   }
 
-  /// <inheritdoc />
   public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -90,7 +86,6 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
       .ConfigureAwait(false);
   }
 
-  /// <inheritdoc />
   public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);

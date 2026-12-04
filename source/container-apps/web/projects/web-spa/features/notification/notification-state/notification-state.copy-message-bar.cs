@@ -12,13 +12,13 @@
 // The bar's own buttons are rendered actions, not text, so they are never copied. Body is a
 // plain string (empty when the bar has none) because the generated dispatch method's
 // parameters are not nullable; ClipboardText treats a blank body as no body.
+// CopyMessageBarActionSet: Named ...ActionSet so the generator emits `NotificationState.CopyMessageBar(barId, title, body)`.
 #endregion
 
 namespace TimeWarp.Architecture.Features;
 
 partial class NotificationState
 {
-  // Named ...ActionSet so the generator emits `NotificationState.CopyMessageBar(barId, title, body)`.
   public static class CopyMessageBarActionSet
   {
     [CommandPaletteOptOut("Copies the text of a message bar on screen; that bar's Copy button runs it.")]
@@ -26,7 +26,6 @@ partial class NotificationState
     {
       public string BarId { get; }
       public string Title { get; }
-      /// <summary>Body text; empty when the bar has none.</summary>
       public string Body { get; }
 
       public Action(string barId, string title, string body)

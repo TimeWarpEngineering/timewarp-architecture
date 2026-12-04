@@ -47,7 +47,6 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     private InMemorySiteSettingsStore Settings { get; }
 
-    /// <summary>The test user. It also sets the site key.</summary>
     public static readonly Guid UserA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
     public static async Task<XaiKeyTestHarness> OpenAsync(Guid? principalId, string? hostKey, XaiByokMode mode)

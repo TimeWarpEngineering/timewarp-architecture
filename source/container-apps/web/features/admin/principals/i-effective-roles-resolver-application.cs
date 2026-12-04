@@ -29,12 +29,8 @@ namespace TimeWarp.Architecture.Features;
 
 using TimeWarp.Identity;
 
-/// <summary>Resolves effective product role Guids for a principal.</summary>
 public interface IEffectiveRolesResolver
 {
-  /// <summary>Stored roles plus the human Member default and bootstrap union, ordered by <see cref="RoleIds.All"/>.</summary>
-  /// <exception cref="RoleResolutionFailedException">Thrown when the role store or the principal store cannot be read.</exception>
-  /// <exception cref="OperationCanceledException">Thrown when <paramref name="cancellationToken"/> is canceled.</exception>
   Task<IReadOnlyList<Guid>> GetEffectiveRoleIdsAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default);

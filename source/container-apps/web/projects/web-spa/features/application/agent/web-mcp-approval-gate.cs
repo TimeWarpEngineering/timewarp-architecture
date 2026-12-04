@@ -14,14 +14,12 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>The single in-flight WebMCP confirmation, correlated by call id.</summary>
 public sealed class WebMcpApprovalGate
 {
   private readonly Lock Sync = new();
   private Guid? PendingId;
   private TaskCompletionSource<bool>? PendingDecision;
 
-  /// <summary>Claims the slot for a new call. False when another call is already waiting.</summary>
   public bool TryBegin(out Guid callId, out Task<bool> decision)
   {
     lock (Sync)
@@ -41,7 +39,6 @@ public sealed class WebMcpApprovalGate
     }
   }
 
-  /// <summary>Resolves the call with this id and frees the slot. False for a stale or unknown id.</summary>
   public bool Complete(Guid callId, bool approved)
   {
     TaskCompletionSource<bool>? decision;

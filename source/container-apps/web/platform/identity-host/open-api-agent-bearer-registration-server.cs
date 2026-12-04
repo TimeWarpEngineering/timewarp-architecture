@@ -15,7 +15,6 @@ using TimeWarp.Architecture.Authorization;
 using TimeWarp.Architecture.Features;
 using TimeWarp.Foundation;
 
-/// <summary>Web host registration for <see cref="OpenApiAgentBearer"/>.</summary>
 internal static class OpenApiAgentBearerRegistration
 {
   internal static OpenApiAgentBearer Create()

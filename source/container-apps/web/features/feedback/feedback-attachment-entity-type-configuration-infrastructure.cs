@@ -17,7 +17,6 @@ public sealed class FeedbackAttachmentEntityTypeConfiguration : IEntityTypeConfi
 {
   public const string TableName = "feedback_attachments";
 
-  /// <summary>Column bound for StorageKey, shared with the bytes table key.</summary>
   public const int StorageKeyMaxLength = 80;
 
   public void Configure(EntityTypeBuilder<FeedbackAttachment> builder)

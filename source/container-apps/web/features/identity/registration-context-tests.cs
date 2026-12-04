@@ -6,9 +6,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 
-// Co-located Jaribu: RegistrationContext attachment precedence and User-Agent family classification.
-// Run standalone:  dotnet run source/container-apps/web/features/identity/registration-context-tests.cs
-
 #region Purpose
 // Jaribu runfile: attachment comes from authenticatorAttachment first, transports second, else
 // Unknown; User-Agent reduces to short browser/OS families and never to the raw string.

@@ -14,7 +14,6 @@ using TimeWarp.Architecture.Features.Applications;
 
 partial class ProfileState : IAgentPageFacts
 {
-  /// <inheritdoc />
   public void AddAgentPageFacts(JsonObject document, string path)
   {
     ArgumentNullException.ThrowIfNull(document);

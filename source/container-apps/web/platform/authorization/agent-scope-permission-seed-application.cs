@@ -15,6 +15,7 @@
 // Task 378: each feedback scope expands to exactly one feedback.* permission. None of them is
 // admin.*, so a triage token does not gain ReplyToFeedback or profile names.
 // Platform cluster — same consumers as PermissionIds / PermissionEvaluator without TWA0009.
+// DefaultGrants: Scope → permission ids. Keys cover every All entry so issuance and evaluation never invent missing product scopes.
 #endregion
 
 namespace TimeWarp.Architecture.Authorization;
@@ -23,13 +24,8 @@ using TimeWarp.Architecture.Features;
 
 using TimeWarp.Identity;
 
-/// <summary>Compile-time default grants: agent scope string → permission id strings.</summary>
 public static class AgentScopePermissionSeed
 {
-  /// <summary>
-  /// Scope → permission ids. Keys cover every <see cref="AgentScopes.All"/> entry so issuance
-  /// and evaluation never invent missing product scopes.
-  /// </summary>
   public static IReadOnlyDictionary<string, IReadOnlyList<string>> DefaultGrants { get; } =
     new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
     {
@@ -64,10 +60,6 @@ public static class AgentScopePermissionSeed
       ],
     };
 
-  /// <summary>
-  /// Union permission ids for the given scopes (unknown scopes ignored). Ordered by
-  /// <see cref="PermissionIds.All"/> then any non-catalog leftovers.
-  /// </summary>
   public static IReadOnlyList<string> Expand(IEnumerable<string> scopes)
   {
     ArgumentNullException.ThrowIfNull(scopes);

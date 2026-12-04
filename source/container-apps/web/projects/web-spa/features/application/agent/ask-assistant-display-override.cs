@@ -11,7 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Gives the Ctrl-K Ask row the assistant's configured name.</summary>
 public sealed class AskAssistantDisplayOverride : IActionDisplayOverride
 {
   private readonly IStore Store;
@@ -21,7 +20,6 @@ public sealed class AskAssistantDisplayOverride : IActionDisplayOverride
     Store = store;
   }
 
-  /// <inheritdoc />
   public ActionDisplay? Find(ActionRosterEntry action)
   {
     ArgumentNullException.ThrowIfNull(action);

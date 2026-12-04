@@ -137,7 +137,6 @@ partial class FeedbackState
         return base.HandleError(problemDetails, cancellationToken);
       }
 
-      /// <summary>Ids under UnavailableAttachmentIdsExtension: a JSON array over HTTP, a list in process.</summary>
       internal static HashSet<Guid> UnavailableIds(SharedProblemDetails problemDetails)
       {
         HashSet<Guid> ids = [];

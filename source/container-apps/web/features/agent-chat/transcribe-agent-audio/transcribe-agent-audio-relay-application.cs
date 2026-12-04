@@ -20,6 +20,7 @@
 // gets nothing. No message carries an upstream body or the key. Failures that end without a
 // transcript are logged with a fixed reason only (no key, audio, or text), so a stalled or refused
 // upstream shows in the web-server log the way task 505's timeout did.
+// constructor: Creates the relay. The logger is optional; it never receives the key, audio, or text.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -32,33 +33,24 @@ using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using static TimeWarp.Architecture.Features.AgentChats.TranscribeAgentAudio;
 
-/// <summary>What the browser side of a dictation delivered.</summary>
 public enum DictationFrameKind
 {
-  /// <summary>Binary audio; Count bytes are in the buffer.</summary>
   Audio = 0,
 
-  /// <summary>The person stopped.</summary>
   Done = 1,
 
-  /// <summary>The browser closed the socket or sent something else.</summary>
   Closed = 2
 }
 
-/// <summary>One frame from the browser.</summary>
 public readonly record struct DictationFrame(DictationFrameKind Kind, int Count);
 
-/// <summary>The browser side of a dictation. The server wraps the accepted WebSocket.</summary>
 public interface IDictationChannel
 {
-  /// <summary>Reads the next frame into <paramref name="buffer"/>.</summary>
   ValueTask<DictationFrame> ReceiveAsync(Memory<byte> buffer, CancellationToken cancellationToken);
 
-  /// <summary>Sends one JSON text message.</summary>
   ValueTask SendAsync(string json, CancellationToken cancellationToken);
 }
 
-/// <summary>Relays one dictation between the browser and <see cref="IAgentSpeechToText"/>.</summary>
 public sealed class DictationRelay
 {
   private const int FrameBytes = 64 * 1024;
@@ -76,7 +68,6 @@ public sealed class DictationRelay
   private readonly AgentChatAdmission Admission;
   private readonly ILogger<DictationRelay>? Logger;
 
-  /// <summary>Creates the relay. The logger is optional; it never receives the key, audio, or text.</summary>
   public DictationRelay
   (
     ICurrentPrincipalAccessor currentPrincipalAccessor,
@@ -91,10 +82,8 @@ public sealed class DictationRelay
     Logger = logger;
   }
 
-  /// <summary>How long to wait for the final transcript after Done. Tests shorten it.</summary>
   public TimeSpan FinalizeTimeout { get; init; } = TimeSpan.FromSeconds(FinalizeSeconds);
 
-  /// <summary>Runs the dictation until done, an error, or the browser leaves.</summary>
   public async Task RunAsync(IDictationChannel channel, int sampleRate, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(channel);
@@ -276,7 +265,6 @@ public sealed class DictationRelay
     }
     catch (Exception exception) when (IsTransport(exception))
     {
-      // The upstream is gone. The event loop sees the close and reports it.
       return false;
     }
   }
@@ -382,7 +370,6 @@ public sealed class DictationRelay
     }
     catch (Exception exception) when (IsTransport(exception))
     {
-      // The browser left. Nothing else can be told.
       return false;
     }
   }
@@ -416,19 +403,14 @@ public sealed class DictationRelay
   }
 }
 
-/// <summary>JSON the relay sends to the browser.</summary>
 public static class DictationMessages
 {
-  /// <summary>The upstream is ready.</summary>
   public static string Ready { get; } = Write(MessageTypes.Ready, null, null);
 
-  /// <summary>The whole transcript so far.</summary>
   public static string Partial(string text) => Write(MessageTypes.Partial, "text", text);
 
-  /// <summary>The final transcript.</summary>
   public static string Done(string text) => Write(MessageTypes.Done, "text", text);
 
-  /// <summary>One of <see cref="ErrorCodes"/>.</summary>
   public static string Error(string code) => Write(MessageTypes.Error, "code", code);
 
   private static string Write(string type, string? name, string? value)

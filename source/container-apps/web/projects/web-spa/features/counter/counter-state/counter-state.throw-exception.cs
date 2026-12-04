@@ -39,7 +39,6 @@ partial class CounterState
         Action action,
         CancellationToken cancellationToken
       ) =>
-        // Intentionally throw so we can test exception handling.
         throw new Exception(action.Message);
     }
   }

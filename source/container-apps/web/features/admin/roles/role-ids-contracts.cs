@@ -10,26 +10,22 @@
 // Features substrate (bare …Features namespace): Admin.Roles, Identity mocks, and SPA policies
 // reference well-known ids without TWA0009 cross-slice coupling.
 // Role → permission grants live in RolePermissionSeed (task 182); roles are composition only:
-//   Member        — default for every passkey principal; self-service only
-//   Operator      — marketplace ops (118); grants reserved until marketplace policies land
-//   Administrator — admin.* + self-service
-//   Developer     — developer.* + self-service (demos / diagnostics, 147-001)
+// Member — default for every passkey principal; self-service only
+// Operator — marketplace ops 118; grants reserved until marketplace policies land
+// Administrator — admin.* + self-service
+// Developer — developer.* + self-service (demos / diagnostics, 147-001)
 #endregion
 
 namespace TimeWarp.Architecture.Features;
 
 public static class RoleIds
 {
-  /// <summary>Default human principal after passkey login — self-service only.</summary>
   public static readonly Guid Member = new("A1B2C3D4-E5F6-4789-A012-3456789ABCDE");
 
-  /// <summary>Marketplace / job oversight human (agentic shop ops). Policies land with 118.</summary>
   public static readonly Guid Operator = new("B2C3D4E5-F6A7-4890-B123-456789ABCDEF");
 
-  /// <summary>Tenant admin — principals, roles, system settings.</summary>
   public static readonly Guid Administrator = new("834B9073-D5FF-40B3-938A-968C23FA76CC");
 
-  /// <summary>Template dogfood — demos, design system, diagnostics. Not production end-users.</summary>
   public static readonly Guid Developer = new("80EE3E0C-A8B6-45D6-BA27-7DEE2691AA42");
 
   public static string GetRoleNameByGuid(Guid roleId)

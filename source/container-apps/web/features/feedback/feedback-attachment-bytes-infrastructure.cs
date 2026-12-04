@@ -13,7 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-/// <summary>Stored bytes for one feedback attachment.</summary>
 public sealed class FeedbackAttachmentBytes
 {
   public FeedbackAttachmentBytes(string storageKey, byte[] content)
@@ -24,9 +23,7 @@ public sealed class FeedbackAttachmentBytes
     Content = content;
   }
 
-  /// <summary>The attachment's storage key.</summary>
   public string StorageKey { get; }
 
-  /// <summary>The file bytes.</summary>
   public byte[] Content { get; }
 }

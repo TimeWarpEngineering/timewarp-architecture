@@ -26,6 +26,9 @@
 // Development breadcrumbs (agent-built, agent-deferred, status) are recorded here, once per
 // distinct reason and status-plus-path, so a remount does not drop the Idle line or repeat a
 // build line the outgoing panel already wrote.
+// EnsureAsync: A rebuild disposes the AgentContext, which cancels the stream and orphans an approval card. Wait for the turn to finish; the status callback re-renders and this runs again. New conversation (a generation change) abandons the turn on purpose, so it does not wait.
+// EnsureAsync: Re-read on every rebuild. The session does not hold the provider, so a principal change is visible the next time the tool set is selected.
+// Release: Drops the live agent. The panel calls this when it unmounts because the person closed it.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -33,7 +36,6 @@ namespace TimeWarp.Architecture.Features.Applications;
 using Microsoft.AspNetCore.Components.AI;
 using Microsoft.AspNetCore.Components.Authorization;
 
-/// <summary>The live Ask agent for the current circuit.</summary>
 public sealed class AskAgentSession : IDisposable
 {
   private readonly IServiceProvider Services;
@@ -79,7 +81,6 @@ public sealed class AskAgentSession : IDisposable
     AuthorizationService = authorizationService;
   }
 
-  /// <summary>Runs <paramref name="onChanged"/> when the live agent is replaced or released.</summary>
   public IDisposable Listen(Action onChanged)
   {
     ArgumentNullException.ThrowIfNull(onChanged);
@@ -104,7 +105,6 @@ public sealed class AskAgentSession : IDisposable
   public bool TurnInProgress =>
     Conversation?.Status is ConversationStatus.Streaming or ConversationStatus.AwaitingInput;
 
-  /// <summary>Runs <paramref name="invoke"/> for tag and screenshot mark calls while this panel is mounted.</summary>
   public int BindUi(Func<Func<Task>, Task> invoke)
   {
     ArgumentNullException.ThrowIfNull(invoke);
@@ -112,7 +112,6 @@ public sealed class AskAgentSession : IDisposable
     return ++UiToken;
   }
 
-  /// <summary>Drops the binding from <see cref="BindUi"/> when <paramref name="token"/> is still current.</summary>
   public void UnbindUi(int token)
   {
     if (token == UiToken)
@@ -121,7 +120,6 @@ public sealed class AskAgentSession : IDisposable
     }
   }
 
-  /// <summary>Builds or keeps the agent for the route, edit mode, and generation now showing.</summary>
   public async Task EnsureAsync()
   {
     if (Disposed)
@@ -150,9 +148,6 @@ public sealed class AskAgentSession : IDisposable
       return;
     }
 
-    // A rebuild disposes the AgentContext, which cancels the stream and orphans an approval card.
-    // Wait for the turn to finish; the status callback re-renders and this runs again. New
-    // conversation (a generation change) abandons the turn on purpose, so it does not wait.
     if (Building)
     {
       ReportDeferred("Building", path, mode, generation);
@@ -175,8 +170,6 @@ public sealed class AskAgentSession : IDisposable
     Building = true;
     try
     {
-      // Re-read on every rebuild. The session does not hold the provider, so a principal change
-      // is visible the next time the tool set is selected.
       AuthenticationStateProvider authenticationStateProvider =
         Services.GetRequiredService<AuthenticationStateProvider>();
       AuthenticationState authentication = await authenticationStateProvider.GetAuthenticationStateAsync();
@@ -226,8 +219,6 @@ public sealed class AskAgentSession : IDisposable
         }
 
         toolNames.Add(PageAgentContext.ToolName);
-        // Rebuilt on every request (AskTagChatClient), so page_context.tags names the tags sent so far
-        // and the first line names the assistant's current name, even after a rename mid-conversation.
         string RenderInstructions()
         {
           string assistantName = Store.GetState<AgentSurfaceState>().AssistantName;
@@ -275,7 +266,6 @@ public sealed class AskAgentSession : IDisposable
           }
         );
         conversation = new AgentContext(agent);
-        // Restore before MessageList attaches: it reads Turns once, when its AgentContext changes.
         await conversation.RestoreAsync();
         if (Disposed)
         {
@@ -289,7 +279,6 @@ public sealed class AskAgentSession : IDisposable
         Thread = thread;
         TagClient = tagClient;
         tagClient = null;
-        // TagClient owns the screenshot client, which owns the invoking client.
         screenshotClient = null;
         invokingClient = null;
         Functions = functions;
@@ -317,7 +306,6 @@ public sealed class AskAgentSession : IDisposable
     }
   }
 
-  /// <summary>Drops the live agent. The panel calls this when it unmounts because the person closed it.</summary>
   public void Release()
   {
     bool hadAgent = Agent is not null || Conversation is not null;
@@ -350,8 +338,6 @@ public sealed class AskAgentSession : IDisposable
     Thread = null;
     Agent?.Dispose();
     Agent = null;
-    // TagClient owns the screenshot client, which owns the invoking client (DelegatingChatClient
-    // disposes its inner client).
     TagClient?.Dispose();
     TagClient = null;
     Functions?.Dispose();

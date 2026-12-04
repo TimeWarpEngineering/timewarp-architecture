@@ -18,27 +18,23 @@ namespace TimeWarp.Architecture.Features.Feedback.Application;
 
 using TimeWarp.Architecture.Features.Feedback.Domain;
 
-/// <summary>No feedback storage on this host. Configure a Postgres connection string to keep filings.</summary>
 public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttachmentStore, IFeedbackAttachmentBlobStore
 {
   private const string Unavailable =
     "Feedback storage is not available on this host. Configure a Postgres connection string.";
 
-  /// <inheritdoc />
   public Task AddAsync(FeedbackItem item, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(item);
     throw new InvalidOperationException(Unavailable);
   }
 
-  /// <inheritdoc />
   public Task<FeedbackItem?> FindAsync(FeedbackItemId id, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult<FeedbackItem?>(null);
   }
 
-  /// <inheritdoc />
   public Task<IReadOnlyList<FeedbackItem>> ListByOwnerAsync(
     Guid ownerPrincipalId,
     CancellationToken cancellationToken = default)
@@ -47,7 +43,6 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.FromResult<IReadOnlyList<FeedbackItem>>([]);
   }
 
-  /// <inheritdoc />
   public Task<FeedbackPage> ListAllAsync(FeedbackListFilter filter, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(filter);
@@ -55,35 +50,30 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.FromResult(new FeedbackPage([], 0));
   }
 
-  /// <inheritdoc />
   public Task<bool> UpdateAsync(FeedbackItem item, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(item);
     throw new InvalidOperationException(Unavailable);
   }
 
-  /// <inheritdoc />
   public Task RemoveAsync(FeedbackItemId id, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
   public Task AddAsync(FeedbackAttachment attachment, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(attachment);
     throw new InvalidOperationException(Unavailable);
   }
 
-  /// <inheritdoc />
   public Task<FeedbackAttachment?> FindAsync(FeedbackAttachmentId id, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult<FeedbackAttachment?>(null);
   }
 
-  /// <inheritdoc />
   public Task<IReadOnlyList<FeedbackAttachment>> ListByItemAsync(
     FeedbackItemId itemId,
     CancellationToken cancellationToken = default)
@@ -92,14 +82,12 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.FromResult<IReadOnlyList<FeedbackAttachment>>([]);
   }
 
-  /// <inheritdoc />
   public Task<int> CountUnlinkedByOwnerAsync(Guid ownerPrincipalId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult(0);
   }
 
-  /// <inheritdoc />
   public Task<bool> TryLinkAsync(
     FeedbackAttachmentId id,
     Guid ownerPrincipalId,
@@ -110,14 +98,12 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.FromResult(false);
   }
 
-  /// <inheritdoc />
   public Task UnlinkAllAsync(FeedbackItemId itemId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
   public Task<IReadOnlyList<FeedbackAttachment>> RemoveExpiredUnlinkedAsync(
     Guid ownerPrincipalId,
     DateTimeOffset uploadedBefore,
@@ -127,14 +113,12 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.FromResult<IReadOnlyList<FeedbackAttachment>>([]);
   }
 
-  /// <inheritdoc />
   public Task RemoveAsync(FeedbackAttachmentId id, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.CompletedTask;
   }
 
-  /// <inheritdoc />
   public Task PutAsync(
     string key,
     byte[] content,
@@ -146,7 +130,6 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     throw new InvalidOperationException(Unavailable);
   }
 
-  /// <inheritdoc />
   public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -154,7 +137,6 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.FromResult<Stream?>(null);
   }
 
-  /// <inheritdoc />
   public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -162,7 +144,6 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.FromResult(false);
   }
 
-  /// <inheritdoc />
   public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);

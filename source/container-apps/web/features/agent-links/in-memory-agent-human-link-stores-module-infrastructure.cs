@@ -12,7 +12,6 @@ namespace TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
 
 using TimeWarp.Architecture.Features.AgentLinks.Application;
 
-/// <summary>Registers the zero-infra IAgentHumanLinkStore default.</summary>
 public sealed class InMemoryAgentHumanLinkStoresModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)

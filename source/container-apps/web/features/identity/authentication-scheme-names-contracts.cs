@@ -29,26 +29,20 @@
 // (MockIdentityPrincipalHandler.HandleAuthenticateAsync) is what's fail-closed — it returns
 // AuthenticateResult.NoResult() unless Development/Testing + Authentication:UseMock + the mock
 // header are all present, so Production is unaffected regardless of which endpoints list the scheme.
+// MockIdentitySession: Matches MockIdentityPrincipalHandler.SchemeName — always registered, fail-closed inside the handler itself (Development/Testing + Authentication:UseMock + header); safe to list unconditionally.
+// Entra: Matches EntraLinkDefaults.Scheme (named OIDC challenge; never DefaultScheme).
 #endregion
 
 namespace TimeWarp.Architecture.Features;
 
-/// <summary>Authentication scheme names shared by web-contracts <c>[EndpointAuthorize]</c> declarations.</summary>
+[Description("Authentication scheme names shared by web-contracts [EndpointAuthorize] declarations.")]
 public static class AuthenticationSchemeNames
 {
-  /// <summary>Matches <c>IdentitySessionDefaults.Scheme</c> (browser session cookie).</summary>
   public const string IdentitySession = "identity-session";
 
-  /// <summary>
-  /// Matches <c>MockIdentityPrincipalHandler.SchemeName</c> — always registered, fail-closed inside
-  /// the handler itself (Development/Testing + Authentication:UseMock + header); safe to list
-  /// unconditionally.
-  /// </summary>
   public const string MockIdentitySession = "mock-identity-session";
 
-  /// <summary>Matches <c>AgentTokenDefaults.Scheme</c> (bearer token).</summary>
   public const string AgentToken = "agent-token";
 
-  /// <summary>Matches <c>EntraLinkDefaults.Scheme</c> (named OIDC challenge; never DefaultScheme).</summary>
   public const string Entra = "entra";
 }

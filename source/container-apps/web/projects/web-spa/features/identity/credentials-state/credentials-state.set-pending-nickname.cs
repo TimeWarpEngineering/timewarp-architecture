@@ -19,7 +19,6 @@ partial class CredentialsState
       public Action(Guid credentialId, string providerLabel)
       {
         CredentialId = credentialId;
-        // Generated dispatcher drops nullability; empty means "no provider name" (prefill falls back).
         ProviderLabel = string.IsNullOrWhiteSpace(providerLabel) ? null : providerLabel;
       }
 
@@ -38,7 +37,7 @@ partial class CredentialsState
         _ = cancellationToken;
         CredentialsState.PendingNicknameCredentialId = action.CredentialId;
         CredentialsState.PendingNicknameDefault = action.ProviderLabel;
-        CredentialsState.PendingNicknameOwnedByPrompt = false; // PasskeysPage's list owns it
+        CredentialsState.PendingNicknameOwnedByPrompt = false;
         return ValueTask.CompletedTask;
       }
     }

@@ -17,22 +17,12 @@
 
 namespace TimeWarp.Architecture.Features;
 
-/// <summary>
-/// Makes access to the State a little easier by inheriting from TimeWarpStateComponent.
-/// </summary>
-/// <remarks>
-/// One is not required to use this base component, but would then have to implement the
-/// required interfaces.
-/// </remarks>
 public abstract partial class BaseComponent : TimeWarpStateComponent, IAttributeComponent, IAsyncDisposable
 {
   private bool StateDisposed;
 
   protected bool IsAnyActive(params Type[] actions) => ActionTrackingState.IsAnyActive(actions);
 
-  /// <summary>
-  /// Releases store subscriptions. Blazor calls this and does not also call <see cref="Dispose"/>.
-  /// </summary>
   public virtual ValueTask DisposeAsync()
   {
     if (StateDisposed)

@@ -19,6 +19,8 @@
 // Task 345: [ReferenceableResource] makes this the "principal" @ type in Ask, labelled by
 // DisplayName (the id when the caller cannot read profiles). Typing a search term needs
 // admin.profiles.read like any other search here.
+// constructor: 254 = Profile.MaxEmailLength (contracts cannot reference the domain).
+// Clone: Immutable (get-only members), so a State clone can share the instance.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
@@ -68,7 +70,6 @@ public static partial class ListPrincipals
     public Validator()
     {
       RuleFor(x => x.SortBy).IsInEnum();
-      // 254 = Profile.MaxEmailLength (contracts cannot reference the domain).
       RuleFor(x => x.Search).MaximumLength(254);
     }
   }
@@ -80,7 +81,6 @@ public static partial class ListPrincipals
 
   public sealed class PrincipalSummaryDto : ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
     [Description("Id of the principal.")]

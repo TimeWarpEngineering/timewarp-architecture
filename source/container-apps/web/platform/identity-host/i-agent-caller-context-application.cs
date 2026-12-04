@@ -24,5 +24,4 @@ public interface IAgentCallerContext
   AgentCaller? GetCurrentCaller();
 }
 
-/// <summary>The authenticated agent principal and the scopes carried by the presented bearer token.</summary>
 public sealed record AgentCaller(PrincipalId PrincipalId, IReadOnlyList<string> Scopes);

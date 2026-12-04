@@ -33,6 +33,9 @@
 // Contract validators duplicate the literals because contracts must not reference domain.
 // The nested private Invariants validator is the save-time half (TWA0011/TWA0012). Private
 // nesting keeps it out of AddValidatorsFromAssemblyContaining.
+// CanChangeStatusTo: True when ChangeStatus would accept status.
+// CanSetSeverityTo: True when SetSeverity would accept severity.
+// AddInternalNote: Adds an admin-only note. The filer never sees it.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Domain;
@@ -77,19 +80,15 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
   public string Body { get; }
   public DateTimeOffset FiledAt { get; }
 
-  /// <summary>The web-server's informational version when the item was filed (task 521). Null on older rows.</summary>
   public string? AppVersion { get; }
 
-  /// <summary>The app path the filer was on, without query or fragment (task 521). Null when not sent.</summary>
   public string? PagePath { get; }
 
   public FeedbackStatus Status { get; private set; }
   public FeedbackSeverity Severity { get; private set; } = FeedbackSeverity.Unset;
 
-  /// <summary>FiledAt, then the At of the newest thread entry (task 520).</summary>
   public DateTimeOffset LastActivityAt { get; private set; }
 
-  /// <summary>The thread, oldest first.</summary>
   public IReadOnlyList<FeedbackActivity> Activity =>
     [.. ActivityList.OrderBy(entry => entry.Sequence)];
 
@@ -130,10 +129,6 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
       path);
   }
 
-  /// <summary>
-  /// True when <paramref name="path"/> starts with exactly one '/' and holds no query, fragment,
-  /// backslash, whitespace or control character (task 521).
-  /// </summary>
   public static bool IsAppRelativePath(string path)
   {
     ArgumentNullException.ThrowIfNull(path);
@@ -153,11 +148,9 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     return true;
   }
 
-  /// <summary>True when <see cref="ChangeStatus"/> would accept <paramref name="status"/>.</summary>
   public bool CanChangeStatusTo(FeedbackStatus status) =>
     Enum.IsDefined(status) && status != FeedbackStatus.New && status != Status;
 
-  /// <summary>Moves the item to another status and records who did it.</summary>
   public FeedbackActivity ChangeStatus(FeedbackStatus status, Guid adminPrincipalId, DateTimeOffset at)
   {
     RequirePrincipal(adminPrincipalId, nameof(adminPrincipalId));
@@ -181,11 +174,9 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     return Append(entry);
   }
 
-  /// <summary>True when <see cref="SetSeverity"/> would accept <paramref name="severity"/>.</summary>
   public bool CanSetSeverityTo(FeedbackSeverity severity) =>
     Enum.IsDefined(severity) && severity != FeedbackSeverity.Unset && severity != Severity;
 
-  /// <summary>Records a review severity. Does not move <see cref="Status"/>.</summary>
   public FeedbackActivity SetSeverity(FeedbackSeverity severity, Guid principalId, DateTimeOffset at)
   {
     RequirePrincipal(principalId, nameof(principalId));
@@ -209,11 +200,9 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     return Append(entry);
   }
 
-  /// <summary>Adds an administrator's reply, visible to the filer.</summary>
   public FeedbackActivity AddAdminReply(Guid adminPrincipalId, string body, DateTimeOffset at) =>
     AddMessage(FeedbackActivityKind.AdminReply, adminPrincipalId, body, at);
 
-  /// <summary>Adds the filer's answer in the same thread. Only the owner may call it.</summary>
   public FeedbackActivity AddFilerReply(Guid filerPrincipalId, string body, DateTimeOffset at)
   {
     if (filerPrincipalId != OwnerPrincipalId)
@@ -224,7 +213,6 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     return AddMessage(FeedbackActivityKind.FilerReply, filerPrincipalId, body, at);
   }
 
-  /// <summary>Adds an admin-only note. The filer never sees it.</summary>
   public FeedbackActivity AddInternalNote(Guid adminPrincipalId, string body, DateTimeOffset at) =>
     AddMessage(FeedbackActivityKind.InternalNote, adminPrincipalId, body, at);
 

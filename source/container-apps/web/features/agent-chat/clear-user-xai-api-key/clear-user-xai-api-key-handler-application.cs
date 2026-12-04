@@ -11,23 +11,19 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
 using static TimeWarp.Architecture.Features.AgentChats.ClearUserXaiApiKey;
 
-/// <summary>Handles <see cref="Command"/>.</summary>
 public sealed class ClearUserXaiApiKey
 {
-  /// <summary>Clears the stored key for the current principal.</summary>
   public sealed class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IUserXaiApiKey Keys;
 
-    /// <summary>Creates the handler.</summary>
     public Handler(ICurrentPrincipalAccessor currentPrincipalAccessor, IUserXaiApiKey keys)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       Keys = keys;
     }
 
-    /// <summary>Returns the status after the clear, or a problem when the mode is Off.</summary>
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Command request,
       CancellationToken cancellationToken)

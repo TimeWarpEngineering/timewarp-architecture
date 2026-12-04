@@ -19,32 +19,25 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Which edit forms on this circuit have unsaved changes, and whether the leave question is up.</summary>
 [StateAccess]
 public sealed partial class UnsavedChangesState : State<UnsavedChangesState>
 {
   private Dictionary<string, bool> DirtyForms = new(StringComparer.Ordinal);
 
-  /// <summary>Dirty form keys. A missing key is clean.</summary>
   public IReadOnlyDictionary<string, bool> Forms => DirtyForms;
 
-  /// <summary>True when any form key is dirty.</summary>
   public bool AnyDirty => DirtyForms.Count > 0;
 
-  /// <summary>True while the shell is showing the leave question.</summary>
   public bool LeavePromptOpen { get; private set; }
 
-  /// <summary>Id of the leave question that is up, or 0 when none is.</summary>
   public int LeavePromptId { get; private set; }
 
-  /// <summary>True when <paramref name="form"/> is in the dirty map.</summary>
   public bool IsDirty(string form)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);
     return DirtyForms.ContainsKey(form);
   }
 
-  /// <inheritdoc />
   public override void Initialize()
   {
     DirtyForms = new Dictionary<string, bool>(StringComparer.Ordinal);

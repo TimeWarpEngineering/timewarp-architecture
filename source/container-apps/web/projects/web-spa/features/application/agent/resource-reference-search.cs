@@ -4,7 +4,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Result of <see cref="ResourceReferenceType.SearchAsync"/>.</summary>
 public sealed record ResourceReferenceSearch(IReadOnlyList<ResourceReferenceItem> Items, bool HasMore, string? Problem)
 {
   public static ResourceReferenceSearch Failed(string problem) => new([], HasMore: false, problem);

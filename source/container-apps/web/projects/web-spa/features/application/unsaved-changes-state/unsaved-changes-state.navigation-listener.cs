@@ -54,7 +54,6 @@ partial class UnsavedChangesState
       Registration = NavigationManager.RegisterLocationChangingHandler(HandleLocationChangingAsync);
     }
 
-    /// <summary>Location-changing callback. Tests call this with a <see cref="LocationChangingContext"/>.</summary>
     public async ValueTask HandleLocationChangingAsync(LocationChangingContext context)
     {
       ArgumentNullException.ThrowIfNull(context);

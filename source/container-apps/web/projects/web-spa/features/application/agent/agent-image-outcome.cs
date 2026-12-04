@@ -12,17 +12,13 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>An AgentCallOutcome result that holds a picture.</summary>
 internal interface IAgentImageOutcome
 {
-  /// <summary>The same outcome without the picture, for tool-result text.</summary>
   object WithoutImage();
 
-  /// <summary>The picture as model image content.</summary>
   DataContent ToImage();
 }
 
-/// <summary>A tool result whose picture travels beside the result text.</summary>
 public interface IToolResultImage
 {
   DataContent? Image { get; }

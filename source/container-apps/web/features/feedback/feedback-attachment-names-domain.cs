@@ -8,14 +8,13 @@
 // A name longer than FeedbackAttachment.MaxFileNameLength is truncated. An empty result is
 // invalid. Paste supplies pasted-image.png when the clipboard name is empty; that default
 // lives in the browser, not here.
+// Normalize: The stored file name, or null when fileName cannot be stored.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Domain;
 
-/// <summary>Normalizes a feedback attachment file name.</summary>
 public static class FeedbackAttachmentNames
 {
-  /// <summary>The stored file name, or null when <paramref name="fileName"/> cannot be stored.</summary>
   public static string? Normalize(string? fileName)
   {
     if (string.IsNullOrWhiteSpace(fileName))

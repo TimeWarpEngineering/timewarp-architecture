@@ -15,7 +15,6 @@ namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 using TimeWarp.Architecture.Authorization;
 using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 
-/// <summary>Role agent-scope reads over <see cref="InMemoryRoleStore"/>.</summary>
 public sealed class InMemoryRoleAgentScopeStore : IRoleAgentScopeStore
 {
   private readonly InMemoryRoleStore Roles;

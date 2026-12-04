@@ -10,6 +10,7 @@
 // skips the user tier. A missing settings store reads as Allow. A settings read that throws is
 // logged and treated as Required, so the site key is not used when the mode is unknown. The
 // plaintext is returned to the caller and is not logged.
+// ReadModeAsync: Required skips the site tier. Allow would bill the site when the mode cannot be read.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -17,33 +18,24 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 using Microsoft.Extensions.Logging;
 using TimeWarp.Identity;
 
-/// <summary>Which tier supplied the key.</summary>
 public enum XaiApiKeyOrigin
 {
-  /// <summary>No key resolved.</summary>
   None = 0,
 
-  /// <summary>Host <c>XAI:ApiKey</c>.</summary>
   Host = 1,
 
-  /// <summary>The signed-in user's key.</summary>
   User = 2,
 
-  /// <summary>The site key from task 398.</summary>
   Site = 3
 }
 
-/// <summary>One resolution. <see cref="ApiKey"/> is null when nothing resolved.</summary>
 public sealed record ResolvedXaiApiKey(string? ApiKey, XaiByokMode Mode, XaiApiKeyOrigin Origin);
 
-/// <summary>Reads the key Ask should send on this call.</summary>
 public interface IXaiApiKeyResolver
 {
-  /// <summary>Host, then the policy ladder. The result's key may be null.</summary>
   Task<ResolvedXaiApiKey> ResolveAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>Host key first. The mode selects the rest.</summary>
 public sealed class XaiApiKeyResolver : IXaiApiKeyResolver
 {
   private static readonly Action<ILogger, string, Exception?> LogModeUnreadable =
@@ -61,11 +53,6 @@ public sealed class XaiApiKeyResolver : IXaiApiKeyResolver
   private readonly ICurrentPrincipalAccessor? CurrentPrincipalAccessor;
   private readonly ILogger<XaiApiKeyResolver>? Logger;
 
-  /// <summary>
-  /// Creates the resolver. A missing settings store reads as Allow. A missing principal accessor
-  /// skips the user tier, which is the host-then-site path. A missing logger still refuses the
-  /// site key when the settings read throws.
-  /// </summary>
   public XaiApiKeyResolver(
     IOptionsMonitor<XaiChatOptions> options,
     IUserXaiApiKey users,
@@ -82,7 +69,6 @@ public sealed class XaiApiKeyResolver : IXaiApiKeyResolver
     Logger = logger;
   }
 
-  /// <inheritdoc />
   public async Task<ResolvedXaiApiKey> ResolveAsync(CancellationToken cancellationToken)
   {
     XaiByokMode mode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
@@ -138,7 +124,6 @@ public sealed class XaiApiKeyResolver : IXaiApiKeyResolver
         LogModeUnreadable(Logger, exception.GetType().Name, exception);
       }
 
-      // Required skips the site tier. Allow would bill the site when the mode cannot be read.
       return XaiByokMode.Required;
     }
   }

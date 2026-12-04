@@ -14,19 +14,8 @@
 
 namespace TimeWarp.Architecture.Services;
 
-/// <summary>
-/// Simulates an authenticated user for local development and authentication-dependent component testing.
-/// </summary>
-/// <remarks>
-/// Use this provider in development builds when live authentication services such as Azure AD B2C are unavailable or impractical.
-/// It returns a predictable principal with administrator/developer roles and the full permission catalog so protected UI paths can be exercised offline.
-/// </remarks>
 public partial class MockAuthenticationStateProvider : AuthenticationStateProvider
 {
-  /// <summary>
-  /// Gets a mock authentication state for the system administrator test user.
-  /// </summary>
-  /// <returns>An authentication state containing a claims principal with predefined development claims.</returns>
   public override Task<AuthenticationState> GetAuthenticationStateAsync()
   {
     List<Claim> claims =

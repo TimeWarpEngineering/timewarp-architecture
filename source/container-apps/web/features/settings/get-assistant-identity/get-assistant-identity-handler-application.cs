@@ -12,6 +12,7 @@
 // cache suffices: an immutable (name, avatar) record in a static field, replaced with one atomic
 // reference write. Concurrent misses may both generate, but they produce the same value, so either
 // write is correct and no lock is needed.
+// AvatarFor: Deterministic Multiavatar SVG data URI seeded by the assistant name.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
@@ -45,7 +46,6 @@ public sealed class GetAssistantIdentity
 
   private static AvatarEntry? LastAvatar;
 
-  /// <summary>Deterministic Multiavatar SVG data URI seeded by the assistant name.</summary>
   public static string AvatarFor(string name)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -61,6 +61,5 @@ public sealed class GetAssistantIdentity
     return avatar;
   }
 
-  /// <summary>One memoized avatar: the name it was made from and its data URI.</summary>
   private sealed record AvatarEntry(string Name, string Avatar);
 }

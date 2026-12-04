@@ -9,7 +9,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-/// <summary>Sentences the login card shows around the offered sign-in methods.</summary>
 public static class SignInCopy
 {
   public const string WorkAccountLead = "Use your Microsoft 365 work account.";

@@ -143,7 +143,6 @@ internal static class FeedbackProblems
     Detail = $"A message needs text and at most {FeedbackItem.MaxMessageLength} characters."
   };
 
-  /// <summary>True when <paramref name="body"/> is text the thread can hold.</summary>
   public static bool IsValidMessage(string? body) =>
     !string.IsNullOrWhiteSpace(body) && body.Trim().Length <= FeedbackItem.MaxMessageLength;
 }

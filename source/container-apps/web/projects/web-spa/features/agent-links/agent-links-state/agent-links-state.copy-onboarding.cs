@@ -21,7 +21,6 @@ partial class AgentLinksState
   public const string PromptSlot = "prompt";
   public const string CopyFailedTitle = "Couldn't copy.";
 
-  /// <summary>Which onboarding copy button last succeeded; null after a failed copy.</summary>
   public string? CopiedSlot { get; private set; }
 
   internal static class CopyOnboardingActionSet
@@ -64,7 +63,6 @@ partial class AgentLinksState
               cancellationToken);
             break;
           case ClipboardJsModule.WriteResult.Cancelled:
-            // The host was disposed mid-copy.
             break;
         }
       }

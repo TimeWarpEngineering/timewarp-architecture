@@ -46,7 +46,6 @@ public static class CommandPaletteRanker
     ];
   }
 
-  /// <summary>Match tier for one row: 7 (name prefix) down to 1 (name subsequence); 0 = no match.</summary>
   public static int Score(CommandPaletteRow row, string query)
   {
     int name = TextTier(row.Name, query);
@@ -64,7 +63,6 @@ public static class CommandPaletteRanker
     return IsSubsequence(row.Name, query) ? 1 : 0;
   }
 
-  // 4 = prefix, 3 = word start, 2 = substring; Score lifts name tiers above description tiers.
   private static int TextTier(string text, string query)
   {
     if (text.StartsWith(query, Comparison))

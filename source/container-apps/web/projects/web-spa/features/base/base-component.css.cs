@@ -37,7 +37,6 @@ partial class BaseComponent
     }
   }
 
-  // Method to get the class attribute from the Attributes dictionary
   protected string? GetClassFromAttributes()
   {
     return Attributes.TryGetValue(key: "class", out object? classValue) ?

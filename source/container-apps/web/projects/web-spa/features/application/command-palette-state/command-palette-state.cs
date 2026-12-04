@@ -18,15 +18,12 @@ namespace TimeWarp.Architecture.Features.Applications;
 [StateAccess]
 public sealed partial class CommandPaletteState : State<CommandPaletteState>
 {
-  /// <summary>Every row the current principal may run (pages + commands), unranked.</summary>
   public IReadOnlyList<CommandPaletteRow> Roster { get; private set; } = [];
 
   public string Query { get; private set; } = "";
 
-  /// <summary>Roster filtered and ordered for <see cref="Query"/>.</summary>
   public IReadOnlyList<CommandPaletteRow> Matches { get; private set; } = [];
 
-  /// <summary>Index into <see cref="Matches"/>; -1 when there is nothing to run.</summary>
   public int HighlightedIndex { get; private set; } = -1;
 
   public CommandPaletteRow? Highlighted =>

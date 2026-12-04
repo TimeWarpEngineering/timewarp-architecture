@@ -5,8 +5,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu: PermissionIds prefix grouping + protected-core UI lock (task 206).
-
 #region Purpose
 // Host-free coverage that GroupsByPrefix is derived from All and that Administrator admin.*
 // grants lock when selected (honest SPA disable matching server protected-core).

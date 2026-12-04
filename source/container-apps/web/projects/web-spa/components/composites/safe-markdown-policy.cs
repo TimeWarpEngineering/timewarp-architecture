@@ -10,6 +10,7 @@
 // whitespace, a control character, or a backslash is refused: browsers strip tabs and newlines
 // from URLs, so "java\tscript:" would otherwise run. An image renders only when its URL is in the
 // caller's allow-list, compared ordinally. The caller passes the item's own attachment paths.
+// IsInsideImage: SafeMarkdown flattens an image description to alt text, so a link nested in it never renders.
 #endregion
 
 namespace TimeWarp.Architecture.Components;
@@ -58,9 +59,6 @@ public static class SafeMarkdownPolicy
   public static bool IsAllowedImage(string? destination, IReadOnlySet<string> allowedImageSources) =>
     destination is not null && allowedImageSources.Contains(destination);
 
-  /// <summary>
-  /// Which of <paramref name="sources"/> the markdown shows inline, as an image or a link.
-  /// </summary>
   public static IReadOnlySet<string> ReferencedSources(string? markdown, IReadOnlySet<string> sources)
   {
     HashSet<string> referenced = new(StringComparer.Ordinal);
@@ -81,7 +79,6 @@ public static class SafeMarkdownPolicy
     return referenced;
   }
 
-  // SafeMarkdown flattens an image description to alt text, so a link nested in it never renders.
   private static bool IsInsideImage(Inline inline)
   {
     for (ContainerInline? parent = inline.Parent; parent is not null; parent = parent.Parent)

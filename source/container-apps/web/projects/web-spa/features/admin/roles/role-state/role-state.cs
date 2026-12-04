@@ -38,7 +38,6 @@ public sealed partial class RoleState : State<RoleState>
 
   public GetRole.Response? RoleSnapshot { get; private set; }
 
-  // Id of the most recently created role (demo: lets a page confirm the create round-trip).
   public Guid? LastCreatedRoleId { get; private set; }
 
   public bool LastSetRolePermissionsSucceeded { get; private set; }

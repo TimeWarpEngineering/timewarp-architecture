@@ -13,7 +13,6 @@ using Microsoft.EntityFrameworkCore;
 using TimeWarp.Architecture.Persistence;
 using TimeWarp.Identity;
 
-/// <summary>Postgres-backed principal → agent-scope grant store.</summary>
 public sealed class EfPrincipalAgentScopeStore : IPrincipalAgentScopeStore
 {
   private readonly PostgresDbContext Db;

@@ -30,6 +30,7 @@
 // PostgresDbModule swaps to scoped EfSiteSettingsStore when connected.
 // CredentialUsageRecorder (task 248-002) is NOT a store: a singleton coalescing gate over whichever
 // IPrincipalStore the caller hands it — no postgres swap needed.
+// ConfigureServices: Last-used stamps: process singleton that owns the per-credential coalescing map; it takes IPrincipalStore per call, so it is unaffected by PostgresDbModule's scoped swap.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Infrastructure;
@@ -41,7 +42,6 @@ public class InMemoryIdentityStoresModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {
-    // Default durable-port backend; PostgresDbModule swaps to EfPrincipalStore when connected.
     serviceCollection.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
     serviceCollection.AddSingleton<ISiteSettingsStore, InMemorySiteSettingsStore>();
     serviceCollection.AddSingleton<IWebAuthnChallengeStore, InMemoryWebAuthnChallengeStore>();
@@ -49,15 +49,10 @@ public class InMemoryIdentityStoresModule : IModule
     serviceCollection.AddSingleton<IAgentKeyChallengeStore, InMemoryAgentKeyChallengeStore>();
     serviceCollection.AddSingleton<IAgentTokenStore, InMemoryAgentTokenStore>();
 
-    // Last-used stamps (task 248-002): process singleton that owns the per-credential coalescing map;
-    // it takes IPrincipalStore per call, so it is unaffected by PostgresDbModule's scoped swap.
     serviceCollection.AddSingleton<CredentialUsageRecorder>();
 
-    // Web-app principal→role default; PostgresDbModule swaps to EfPrincipalRoleStore when connected.
     serviceCollection.AddSingleton<IPrincipalRoleStore, InMemoryPrincipalRoleStore>();
 
-    // Agent scopes a principal may approve (task 466). No seed: only identity:read is approved
-    // until an admin writes a role list or a principal grant.
     serviceCollection.AddSingleton<IPrincipalAgentScopeStore, InMemoryPrincipalAgentScopeStore>();
     serviceCollection.AddScoped<IAgentScopeApproval, AgentScopeApproval>();
   }

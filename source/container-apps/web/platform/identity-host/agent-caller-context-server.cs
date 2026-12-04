@@ -11,7 +11,7 @@
 // ASP.NET Core's authorization middleware never asks the cookie scheme to authenticate for those
 // endpoints and reassigns HttpContext.User to the agent-token principal on success — the
 // AuthenticationType check costs one property read and protects against a future endpoint reusing
-// this context without the same scheme restriction. Also used by PermissionEvaluator (182-006).
+// this context without the same scheme restriction. Also used by PermissionEvaluator.
 #endregion
 
 namespace TimeWarp.Architecture.Services;

@@ -48,6 +48,7 @@
 // Null-safe: no HttpContext (e.g. resolved outside a request) returns null rather than throwing,
 // which the selection treats as a fail-closed "host not allowed" — same posture as
 // HttpCurrentPrincipalAccessor's null return for no authenticated caller.
+// GetPublicHost: The browser's public host: the first X-Forwarded-Host value (port stripped), else Request.Host. Selects among approved RP IDs only — never trusted input.
 #endregion
 
 namespace TimeWarp.Architecture.Services;
@@ -75,10 +76,6 @@ public sealed class HttpRequestHostAccessor : IRequestHostAccessor
     return GetPublicHost(httpContext.Request);
   }
 
-  /// <summary>
-  /// The browser's public host: the first X-Forwarded-Host value (port stripped), else Request.Host.
-  /// Selects among approved RP IDs only — never trusted input.
-  /// </summary>
   public static string? GetPublicHost(HttpRequest request)
   {
     string? forwardedHost = request.Headers[ForwardedHeadersDefaults.XForwardedHostHeaderName].FirstOrDefault()?.Split(',')[0].Trim();

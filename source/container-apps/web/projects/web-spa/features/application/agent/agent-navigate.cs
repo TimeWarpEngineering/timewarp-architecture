@@ -29,7 +29,6 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
-/// <summary>Menu destinations as one agent tool.</summary>
 public static class AgentNavigate
 {
   public const string ToolName = "navigate";
@@ -38,13 +37,11 @@ public static class AgentNavigate
 
   public const string UrlRequired = "url is required.";
 
-  /// <summary>A page-bound action invoked off its page. <see cref="Executed"/> is false.</summary>
   public sealed record Offer(
     [property: JsonPropertyName("executed")] bool Executed,
     [property: JsonPropertyName("navigateTo")] string NavigateTo,
     [property: JsonPropertyName("message")] string Message);
 
-  /// <summary>Result of the navigate tool.</summary>
   public sealed record Result(
     [property: JsonPropertyName("navigated")] bool Navigated,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -174,7 +171,6 @@ public static class AgentNavigate
     return new Result(Navigated: true, destination, Error: null, permitted.Title);
   }
 
-  /// <summary>The permitted destination whose url is <paramref name="route"/>, or null.</summary>
   public static async Task<AgentSiteMap.Destination?> FindAsync
   (
     ClaimsPrincipal user,

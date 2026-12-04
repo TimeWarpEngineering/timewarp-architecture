@@ -26,6 +26,9 @@
 // application layer owns it and answers 409 before SetPermissions runs.
 // The nested private Invariants validator is the save-time half (DomainInvariantsGuard runs it
 // from the SaveChanges hook; TWA0011/TWA0012 enforce the shape).
+// IsProductRole: True for the four product roles (RoleIds.All); those cannot be deleted.
+// SetPermissions: Replace the permission ids (empty clears). Each id must be in the permission catalog.
+// SetAgentScopes: Replace the agent scopes (empty clears). Each scope must be in the agent-scope catalog.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Domain;
@@ -48,11 +51,9 @@ public sealed class Role : Entity<RoleId>, IAggregateRoot
   public string Description { get; private set; }
 
   public IReadOnlyList<PermissionGrant> Permissions => PermissionList;
-  /// <summary>The agent scopes in <see cref="RoleCatalog.AgentScopes"/> order.</summary>
   public IReadOnlyList<AgentScopeGrant> AgentScopes =>
     [.. AgentScopeList.OrderBy(grant => RoleCatalog.AgentScopeRank(grant.Scope))];
 
-  /// <summary>True for the four product roles (RoleIds.All); those cannot be deleted.</summary>
   public bool IsProductRole => RoleCatalog.IsProductRole(Id);
 
   public static Role Create(string name, string description)
@@ -61,7 +62,6 @@ public sealed class Role : Entity<RoleId>, IAggregateRoot
     return new Role(RoleId.New(), name, description);
   }
 
-  /// <summary>Create a role with a fixed id (product roles and store snapshots).</summary>
   public static Role Create(RoleId id, string name, string description)
   {
     if (id.IsEmpty)
@@ -80,7 +80,6 @@ public sealed class Role : Entity<RoleId>, IAggregateRoot
     Description = description;
   }
 
-  /// <summary>Replace the permission ids (empty clears). Each id must be in the permission catalog.</summary>
   public void SetPermissions(IEnumerable<string> permissionIds)
   {
     ArgumentNullException.ThrowIfNull(permissionIds);
@@ -104,7 +103,6 @@ public sealed class Role : Entity<RoleId>, IAggregateRoot
     PermissionList.AddRange(next);
   }
 
-  /// <summary>Replace the agent scopes (empty clears). Each scope must be in the agent-scope catalog.</summary>
   public void SetAgentScopes(IEnumerable<string> scopes)
   {
     ArgumentNullException.ThrowIfNull(scopes);
@@ -128,7 +126,6 @@ public sealed class Role : Entity<RoleId>, IAggregateRoot
     AgentScopeList.AddRange(next);
   }
 
-  /// <summary>Throws when this is a product role. Stores call it before removing a role.</summary>
   public void EnsureRemovable()
   {
     if (IsProductRole)

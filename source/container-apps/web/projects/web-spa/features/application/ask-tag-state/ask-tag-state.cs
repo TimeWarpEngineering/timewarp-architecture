@@ -16,6 +16,7 @@
 // generated ResourceReferenceRegistry and the user passes that type's list policy (an element
 // for a resource the user cannot list is attached without the reference). The same chip
 // (kind, label, reference) is kept once, newest last, and at most AttachedCap wait for a send.
+// IsPickPending: A pick is arming or armed, so Tag cannot start another.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -41,26 +42,20 @@ public sealed partial class AskTagState : State<AskTagState>
 
   public const int ReferenceIdCap = 80;
 
-  /// <summary>Pick mode is armed in the browser: a click or key now picks (the panel's "picking" line).</summary>
   public bool IsPicking { get; private set; }
 
-  /// <summary>The token of the pick in flight (arming or armed), or null; a pick applies only while its token is current.</summary>
   public string? PickToken { get; private set; }
 
-  /// <summary>A pick is arming or armed, so Tag cannot start another.</summary>
   public bool IsPickPending => PickToken is not null;
 
-  /// <summary>Chips waiting for the next message in conversation <see cref="Generation"/>.</summary>
   public IReadOnlyList<AskTag> Attached { get; private set; } = [];
 
-  /// <summary>Tags already sent in conversation <see cref="Generation"/>.</summary>
   public IReadOnlyList<AskTag> Sent { get; private set; } = [];
 
   public int Generation { get; private set; }
 
   public int NextId { get; private set; }
 
-  /// <summary>Id claim of the principal the tags belong to; empty when signed out.</summary>
   public string SessionPrincipalId { get; private set; } = "";
 
   public IReadOnlyList<AskTag> AttachedFor(int conversationGeneration) =>
@@ -82,7 +77,6 @@ public sealed partial class AskTagState : State<AskTagState>
     SessionPrincipalId = "";
   }
 
-  /// <summary>Squashes runs of whitespace and clips to <paramref name="cap"/> characters.</summary>
   public static string Clean(string? text, int cap)
   {
     if (string.IsNullOrWhiteSpace(text))
@@ -94,10 +88,6 @@ public sealed partial class AskTagState : State<AskTagState>
     return squashed.Length <= cap ? squashed : squashed[..cap];
   }
 
-  /// <summary>
-  /// Builds the chip for <paramref name="candidate"/>, or null when it has no kind. The reference is
-  /// kept only for a registered type <paramref name="user"/> may list.
-  /// </summary>
   public static async Task<AskTag?> DescribeAsync
   (
     int id,
@@ -171,7 +161,6 @@ public sealed partial class AskTagState : State<AskTagState>
 
   private static string? NullIfEmpty(string text) => text.Length == 0 ? null : text;
 
-  /// <summary>Adds <paramref name="tag"/> to the chips of <paramref name="conversationGeneration"/>.</summary>
   private void Attach(AskTag tag, int conversationGeneration)
   {
     Rebase(conversationGeneration);
@@ -189,7 +178,6 @@ public sealed partial class AskTagState : State<AskTagState>
     Attached = attached;
   }
 
-  /// <summary>Drops chips and sent tags of an older conversation.</summary>
   private void Rebase(int conversationGeneration)
   {
     if (Generation == conversationGeneration)
@@ -202,7 +190,6 @@ public sealed partial class AskTagState : State<AskTagState>
     Sent = [];
   }
 
-  /// <summary>Builds the next chip as the signed-in user and attaches it; a candidate without a kind is dropped.</summary>
   private static async Task AttachAsync
   (
     Func<AskTagState> state,

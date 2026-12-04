@@ -32,7 +32,6 @@ partial class SignInState
         ReturnPath = returnPath;
       }
 
-      /// <summary>Where to go after sign-in; <see cref="StayOnPage"/> stays on the current page.</summary>
       public string ReturnPath { get; }
     }
 

@@ -32,7 +32,6 @@ internal static class ClipboardJsModule
     Cancelled,
   }
 
-  /// <summary>Writes text and reports Written, Denied (rejection or interop timeout), or Cancelled (caller token).</summary>
   internal static async Task<WriteResult> TryWriteTextAsync(IJSRuntime jsRuntime, string text, CancellationToken cancellationToken)
   {
     try
@@ -75,13 +74,11 @@ internal static class ClipboardJsModule
         }
         catch (JSDisconnectedException)
         {
-          // The circuit is already gone.
         }
       }
     }
     catch (JSDisconnectedException)
     {
-      // Server: the circuit dropped; there is no page left to write from.
     }
   }
 }

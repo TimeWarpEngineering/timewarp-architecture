@@ -13,16 +13,15 @@
 // /Admin/Roles/{RoleId}. ContainsChildPath is true when the current path is under an
 // item's Url + "/", so that category opens without marking the item active. "/" is
 // skipped, or Home would open every group.
+// For: Prefix when any declared template has a route parameter; otherwise exact.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
 using Microsoft.AspNetCore.Components.Routing;
 
-/// <summary>Match mode for a registry page's nav item.</summary>
 public static class NavigationMatch
 {
-  /// <summary>Prefix when any declared template has a route parameter; otherwise exact.</summary>
   public static NavLinkMatch For(PageRegistryEntry entry)
   {
     ArgumentNullException.ThrowIfNull(entry);
@@ -37,10 +36,6 @@ public static class NavigationMatch
     return NavLinkMatch.All;
   }
 
-  /// <summary>
-  /// True when <paramref name="relativePath"/> is under one entry's Url plus a slash.
-  /// The item stays inactive; the category uses this only to open.
-  /// </summary>
   public static bool ContainsChildPath(IEnumerable<PageRegistryEntry> entries, string relativePath)
   {
     ArgumentNullException.ThrowIfNull(entries);

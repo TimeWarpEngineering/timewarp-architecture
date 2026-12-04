@@ -12,10 +12,8 @@ using static GetXaiApiKeyStatus;
 
 partial class XaiApiKeyState
 {
-  /// <summary>Loads the key status.</summary>
   internal static class FetchXaiApiKeyStatusActionSet
   {
-    /// <summary>No arguments.</summary>
     [TrackAction]
     [CommandPaletteOptOut("Page load for Admin → AI. The status is not a command.")]
     internal sealed class Action : IBaseAction;
@@ -33,7 +31,6 @@ partial class XaiApiKeyState
       {
       }
 
-      /// <inheritdoc />
       protected override Task<Query?> GetRequest(Action action, CancellationToken cancellationToken)
       {
         _ = action;
@@ -41,7 +38,6 @@ partial class XaiApiKeyState
         return Task.FromResult<Query?>(new Query());
       }
 
-      /// <inheritdoc />
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         _ = cancellationToken;

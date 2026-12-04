@@ -18,7 +18,6 @@ using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 
 internal static class RoleContractMap
 {
-  /// <summary>The Role members GetRole.Response and GetRoles.RoleDto share.</summary>
   public readonly record struct RoleProjection
   (
     Guid RoleId,
@@ -28,7 +27,6 @@ internal static class RoleContractMap
     List<string> AgentScopes
   );
 
-  /// <summary>Reads the shared read-contract members from a Role, with fresh lists on each call.</summary>
   public static RoleProjection Project(Role role) =>
     new
     (

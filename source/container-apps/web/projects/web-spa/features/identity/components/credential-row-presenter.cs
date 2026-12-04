@@ -27,6 +27,9 @@
 // leads the context line: for an Entra row it is the only thing that tells WHICH account is linked,
 // while the provider is already the title. It is also restated in the confirmation so "Unlink
 // Microsoft 365?" names the account being unlinked.
+// LastUsedText: "Never used" or "Last used <relative>" (see RelativeTime).
+// LastUsedClause: Mid-sentence form of LastUsedText: "never used" / "last used <relative>".
+// RevokeConfirmation: Confirmation sentence restating title, account hint and provider (each only when it differs from the title), created, last used, and fingerprint.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -65,10 +68,6 @@ public static class CredentialRowPresenter
       (var browser, var os) => $"{browser} on {os}"
     };
 
-  /// <summary>
-  /// Account hint · provider · attachment · client, skipping unknown parts and any part that repeats
-  /// the title or an earlier part. Empty when nothing is left (the row hides the line).
-  /// </summary>
   public static string ContextLine(CredentialSummary credential, string fallbackLabel) =>
     string.Join(" \u00b7 ", DistinctFromTitle(credential, fallbackLabel,
     [
@@ -78,7 +77,6 @@ public static class CredentialRowPresenter
       ClientText(credential.RegisteredWith)
     ]));
 
-  /// <summary>Non-blank parts that differ (ordinal-ignore-case) from the title and from each other, in order.</summary>
   private static List<string> DistinctFromTitle(CredentialSummary credential, string fallbackLabel, string?[] parts)
   {
     List<string> kept = [];
@@ -103,22 +101,16 @@ public static class CredentialRowPresenter
 
   public const string NeverUsedText = "Never used";
 
-  /// <summary>"Never used" or "Last used &lt;relative&gt;" (see <see cref="RelativeTime"/>).</summary>
   public static string LastUsedText(CredentialSummary credential, DateTimeOffset now) =>
     credential.LastUsedAt is DateTimeOffset lastUsedAt
       ? $"Last used {RelativeTime(lastUsedAt, now)}"
       : NeverUsedText;
 
-  /// <summary>Mid-sentence form of <see cref="LastUsedText"/>: "never used" / "last used &lt;relative&gt;".</summary>
   private static string LastUsedClause(CredentialSummary credential, DateTimeOffset now) =>
     credential.LastUsedAt is DateTimeOffset lastUsedAt
       ? $"last used {RelativeTime(lastUsedAt, now)}"
       : "never used";
 
-  /// <summary>
-  /// just now · N minute(s) ago · N hour(s) ago · yesterday · N days ago (under 30) · on yyyy-MM-dd.
-  /// A future instant reads as "just now".
-  /// </summary>
   public static string RelativeTime(DateTimeOffset at, DateTimeOffset now)
   {
     TimeSpan age = now - at;
@@ -151,10 +143,6 @@ public static class CredentialRowPresenter
   public static string NicknameDefault(CredentialSummary credential, string fallbackLabel) =>
     !string.IsNullOrWhiteSpace(credential.Nickname) ? credential.Nickname! : Provider(credential, fallbackLabel);
 
-  /// <summary>
-  /// Confirmation sentence restating title, account hint and provider (each only when it differs from
-  /// the title), created, last used, and fingerprint.
-  /// </summary>
   public static string RevokeConfirmation(CredentialSummary credential, string fallbackLabel, string actionLabel, DateTimeOffset? now = null)
   {
     List<string> clauses =
@@ -167,5 +155,4 @@ public static class CredentialRowPresenter
   }
 }
 
-/// <summary>Inline-rename result raised by CredentialList.</summary>
 public sealed record CredentialRename(Guid CredentialId, string Nickname);

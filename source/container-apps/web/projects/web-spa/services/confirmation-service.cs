@@ -21,11 +21,9 @@
 
 namespace TimeWarp.Architecture.Services;
 
-/// <summary>Yes/no question a handler asks before it does something destructive.</summary>
 [SideEffectService]
 internal interface IConfirmationService
 {
-  /// <summary>True when the person chooses the confirm label. False on cancel or Escape.</summary>
   Task<bool> ConfirmAsync
   (
     string title,
@@ -36,10 +34,8 @@ internal interface IConfirmationService
   );
 }
 
-/// <summary>FluentUI message box. Enter does not confirm. Escape cancels.</summary>
 internal sealed class DialogConfirmationService(IDialogService DialogService) : IConfirmationService
 {
-  /// <inheritdoc />
   public async Task<bool> ConfirmAsync
   (
     string title,
@@ -61,7 +57,6 @@ internal sealed class DialogConfirmationService(IDialogService DialogService) : 
       Message = message,
       PrimaryButton = confirmLabel,
       SecondaryButton = cancelLabel,
-      // Empty replaces the v5 default "Enter". FluentDialog ignores an empty shortcut.
       PrimaryShortCut = "",
       SecondaryShortCut = "Escape",
       Icon = new Icons.Regular.Size20.QuestionCircle(),

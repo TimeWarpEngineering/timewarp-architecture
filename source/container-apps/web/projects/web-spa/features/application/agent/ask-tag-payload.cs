@@ -14,7 +14,6 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 using System.Text.Json.Nodes;
 
-/// <summary>Serializes tagged elements for the Ask model.</summary>
 public static class AskTagPayload
 {
   public const string MessageHeading =
@@ -52,6 +51,5 @@ public static class AskTagPayload
     return array;
   }
 
-  /// <summary>The text appended to the user message that carries <paramref name="tags"/>.</summary>
   public static string Message(IReadOnlyList<AskTag> tags) => MessageHeading + Json(tags).ToJsonString();
 }

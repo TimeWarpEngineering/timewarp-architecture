@@ -17,7 +17,6 @@ public static class AuthorizationConstants
   {
     public const string Anonymous = nameof(Anonymous);
 
-    /// <summary>Any signed-in principal (identity-session, mock, or Entra). Not permission-gated.</summary>
     public const string Authenticated = nameof(Authenticated);
   }
 }

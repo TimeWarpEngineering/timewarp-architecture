@@ -20,30 +20,17 @@ namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 
 using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 
-/// <summary>Durable Role lookup and writes (application port).</summary>
 public interface IRoleStore
 {
-  /// <summary>Returns the role or null when no row exists for <paramref name="id"/>.</summary>
   Task<Role?> FindAsync(RoleId id, CancellationToken cancellationToken = default);
 
-  /// <summary>Returns the roles that exist for <paramref name="ids"/>; missing ids are absent.</summary>
   Task<IReadOnlyList<Role>> FindManyAsync(IReadOnlyCollection<RoleId> ids, CancellationToken cancellationToken = default);
 
-  /// <summary>Every stored role, in no particular order.</summary>
   Task<IReadOnlyList<Role>> ListAsync(CancellationToken cancellationToken = default);
 
-  /// <summary>Inserts a new role. Throws <see cref="InvalidOperationException"/> when the id already exists.</summary>
   Task AddAsync(Role role, CancellationToken cancellationToken = default);
 
-  /// <summary>
-  /// Persists mutations already applied on <paramref name="role"/> (details and both child sets).
-  /// Throws <see cref="InvalidOperationException"/> when the id is unknown.
-  /// </summary>
   Task UpdateAsync(Role role, CancellationToken cancellationToken = default);
 
-  /// <summary>
-  /// Deletes the role and its grants. Throws <see cref="InvalidOperationException"/> when the id is
-  /// unknown or the role is a product role.
-  /// </summary>
   Task RemoveAsync(RoleId id, CancellationToken cancellationToken = default);
 }

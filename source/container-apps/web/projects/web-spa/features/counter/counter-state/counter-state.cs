@@ -18,8 +18,5 @@ public sealed partial class CounterState : State<CounterState>
 
   public CounterState() { }
 
-  /// <summary>
-  /// Set the Initial State
-  /// </summary>
   public override void Initialize() => Count = 3;
 }

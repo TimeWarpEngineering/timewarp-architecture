@@ -13,17 +13,13 @@
 // would refuse (SubmitFeedback.IsPagePath, for example too long or containing whitespace) becomes
 // null so the filing still succeeds without it. Null too when no route outside feedback was
 // visited (the form was opened directly).
+// From: The app path to file: current unless it is a feedback page, else the newest of visited (absolute addresses, newest first) that is not. Null when none qualifies.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
 public static class FeedbackPagePath
 {
-  /// <summary>
-  /// The app path to file: <paramref name="current"/> unless it is a feedback page, else the
-  /// newest of <paramref name="visited"/> (absolute addresses, newest first) that is not.
-  /// Null when none qualifies.
-  /// </summary>
   public static string? From(Uri appBase, Uri current, IEnumerable<string> visited)
   {
     ArgumentNullException.ThrowIfNull(appBase);
@@ -45,10 +41,6 @@ public static class FeedbackPagePath
     return null;
   }
 
-  /// <summary>
-  /// The app-relative path of <paramref name="address"/> (no query or fragment; Uri.AbsolutePath
-  /// drops both), or null when it is outside <paramref name="appBase"/>.
-  /// </summary>
   public static string? PathOf(Uri appBase, Uri address)
   {
     ArgumentNullException.ThrowIfNull(appBase);

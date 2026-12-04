@@ -31,5 +31,4 @@ internal sealed class ChatHubService : IChatHubService
     await HubContext.Clients.All.SendAsync(nameof(ReceiveMessage), command, cancellationToken);
   }
 
-  // Implement other methods as needed
 }

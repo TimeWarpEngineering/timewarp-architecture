@@ -20,7 +20,6 @@ global using System.Net.Mime;
 global using System.Threading;
 global using System.Threading.Tasks;
 
-// Solution usings
 global using TimeWarp.Architecture.Web.Application;
 global using TimeWarp.Architecture.Abstractions;
 global using TimeWarp.Architecture.Authorization;
@@ -43,9 +42,6 @@ global using TimeWarp.Architecture.Services;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Foundation;
 
-// Postgres-only: EF registrations, health-check types, Aspire connection-string constants,
-// and IModule for PostgresDbModule (other modules import TimeWarp.Modules file-locally).
-// Without this flag, template smoke --postgres false leaves these unused (IDE0005).
 #if(postgres)
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.Diagnostics.HealthChecks;

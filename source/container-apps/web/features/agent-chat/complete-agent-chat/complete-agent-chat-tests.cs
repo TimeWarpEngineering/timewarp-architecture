@@ -8,14 +8,16 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 #:property DefineConstants=$(DefineConstants);api
 
-// Co-located Jaribu tests for the chat relay handler. No xAI key and no network.
-// Run standalone: dotnet run source/container-apps/web/features/agent-chat/complete-agent-chat/complete-agent-chat-tests.cs
-
 #region Purpose
 // Proves the completion handler refuses an anonymous caller, a missing key, and the rate cap,
 // and that it forwards a fake upstream's function call without executing a tool. Also proves the
 // validator's image rules (task 303-001) reject each bad image shape, and that null turns, tools,
 // and tool calls are rejected without throwing.
+#endregion
+
+#region Design
+// ShouldReject: Should.NotThrow: a null entry must surface as a validation error, never as an exception (a 500).
+// FindRepoRoot: dotnet run --file emits outside the worktree, so the walk continues from the process directory when the output directory has no solution.
 #endregion
 
 //-:cnd:noEmit
@@ -284,7 +286,6 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static Task Data_Over_The_Max_Length_Is_Rejected()
     {
-      // Valid base64 of a PNG signature, padded with "A" blocks past MaxImageDataLength.
       string head = Convert.ToBase64String(Png);
       int blocks = (MaxImageDataLength - head.Length) / 4 + 1;
       string data = head + new string('A', blocks * 4);
@@ -372,7 +373,6 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     private static void ShouldReject(Command command, string message)
     {
-      // Should.NotThrow: a null entry must surface as a validation error, never as an exception (a 500).
       FluentValidation.Results.ValidationResult result = Should.NotThrow(() => new Validator().Validate(command));
       result.IsValid.ShouldBeFalse();
       result.Errors.Select(error => error.ErrorMessage).ShouldContain(message);
@@ -439,14 +439,20 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     private static string FindRepoRoot()
     {
-      DirectoryInfo? directory = new(AppContext.BaseDirectory);
-      while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "timewarp-architecture.slnx")))
-      {
-        directory = directory.Parent;
-      }
+      string? found = Walk(AppContext.BaseDirectory) ?? Walk(Environment.CurrentDirectory);
+      found.ShouldNotBeNull();
+      return found;
 
-      directory.ShouldNotBeNull();
-      return directory.FullName;
+      static string? Walk(string start)
+      {
+        DirectoryInfo? directory = new(start);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "timewarp-architecture.slnx")))
+        {
+          directory = directory.Parent;
+        }
+
+        return directory?.FullName;
+      }
     }
   }
 }

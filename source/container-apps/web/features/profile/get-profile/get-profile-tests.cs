@@ -6,12 +6,13 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu tests for GetProfile (tasks 148/149): contract round-trip, mock factory,
-// in-memory store, create-if-missing, and deterministic local Multiavatar.
-// Run standalone:  dotnet run source/container-apps/web/features/profile/get-profile/get-profile-tests.cs
-
 #region Purpose
 // Jaribu runfile: GetProfile contract + store + handler coverage (tasks 148/149).
+#endregion
+
+#region Design
+// Co-located Jaribu tests for GetProfile (/149): contract round-trip, mock factory, in-memory store, create-if-missing, and deterministic local Multiavatar.
+// Aggregator safety: under JARIBU_MULTI the compilation references the full host closure including Web.Spa, whose Profile.razor component is ALSO TimeWarp.Architecture.Features.Profiles.Profile — and namespace members beat usings, so an unqualified "Profile" flips to the component there (and aliasing the same name trips CS0576). DomainProfile pins the domain entity unambiguously in both compile modes.
 #endregion
 
 //-:cnd:noEmit
@@ -39,11 +40,6 @@ namespace TimeWarp.Architecture.Features.Profiles
   using static TimeWarp.Jaribu.TestRunner;
   using static TimeWarp.Architecture.Features.Profiles.GetProfile;
   using ProfileHandler = TimeWarp.Architecture.Features.Profiles.Application.GetProfile.Handler;
-  // Aggregator safety (task 164): under JARIBU_MULTI the compilation references the full host
-  // closure including Web.Spa, whose Profile.razor component is ALSO
-  // TimeWarp.Architecture.Features.Profiles.Profile — and namespace members beat usings, so an
-  // unqualified "Profile" flips to the component there (and aliasing the same name trips CS0576).
-  // DomainProfile pins the domain entity unambiguously in both compile modes.
   using DomainProfile = TimeWarp.Architecture.Features.Profiles.Domain.Profile;
 
   [TestTag("Contracts")]
@@ -285,7 +281,6 @@ namespace TimeWarp.Architecture.Features.Profiles
       DomainProfile? stored = await store.FindAsync(ProfileId.From(userId));
       stored.ShouldNotBeNull();
       stored.DisplayName.ShouldBe("Member");
-      // Task 150: the same principal Guid must always resolve to the store row keyed ProfileId.From(guid).
       stored.Id.ShouldBe(ProfileId.From(userId));
     }
 
@@ -380,4 +375,4 @@ namespace TimeWarp.Architecture.Features.Profiles
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.Profiles
+}

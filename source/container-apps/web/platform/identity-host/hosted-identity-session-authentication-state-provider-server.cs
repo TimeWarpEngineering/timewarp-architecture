@@ -35,9 +35,6 @@ using Microsoft.AspNetCore.Http;
 using System.Security.Claims;
 using TimeWarp.Architecture.Configuration;
 
-/// <summary>
-/// Hosted override of the SPA identity-session auth state provider for web-server prerender.
-/// </summary>
 internal sealed class HostedIdentitySessionAuthenticationStateProvider
   : IdentitySessionAuthenticationStateProvider
 {
@@ -60,7 +57,6 @@ internal sealed class HostedIdentitySessionAuthenticationStateProvider
       return Task.FromResult(new AuthenticationState(WithAccountFingerprint(httpUser)));
     }
 
-    // Falls through to the base provider, which reads the session. This type does not cache it.
 #pragma warning disable BL0013
     return base.GetAuthenticationStateAsync();
 #pragma warning restore BL0013

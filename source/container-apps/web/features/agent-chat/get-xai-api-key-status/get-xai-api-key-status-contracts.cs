@@ -32,7 +32,6 @@ public static partial class GetXaiApiKeyStatus
   [Description("Status only.")]
   public sealed class Response : XaiApiKeyStatus
   {
-    /// <summary>Creates the status response.</summary>
     public Response(
       bool managedByHost,
       bool configured,
@@ -48,10 +47,8 @@ public static partial class GetXaiApiKeyStatus
     }
   }
 
-  /// <summary>No query fields.</summary>
   public sealed class Validator : AbstractValidator<Query>;
 
-  /// <summary>Offline status: nothing stored, host configuration only.</summary>
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     static _ => new Response(
       managedByHost: false,

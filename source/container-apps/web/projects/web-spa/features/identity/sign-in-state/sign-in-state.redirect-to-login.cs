@@ -25,7 +25,6 @@ partial class SignInState
         ReturnPath = returnPath;
       }
 
-      /// <summary>The page the visitor was blocked from (base-relative, leading slash).</summary>
       public string ReturnPath { get; }
     }
 

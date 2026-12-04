@@ -11,16 +11,12 @@
 // pending". SiteSettingsSeedHostedService asks this port and waits while the list is non-empty.
 // Optional: only a store backend that can be unmigrated registers one (PostgresDbModule); with
 // none registered (in-memory) boot readers run straight away.
+// GetPendingMigrationsAsync: Ids of the compiled migrations the database has not applied, oldest first. Empty when the schema is current. A fresh database (no history table) reports every migration; never throws for a missing table.
 #endregion
 
 namespace TimeWarp.Architecture.Persistence;
 
 public interface IPendingMigrationsProbe
 {
-  /// <summary>
-  /// Ids of the compiled migrations the database has not applied, oldest first. Empty when the
-  /// schema is current. A fresh database (no history table) reports every migration; never throws
-  /// for a missing table.
-  /// </summary>
   Task<IReadOnlyList<string>> GetPendingMigrationsAsync(CancellationToken cancellationToken = default);
 }

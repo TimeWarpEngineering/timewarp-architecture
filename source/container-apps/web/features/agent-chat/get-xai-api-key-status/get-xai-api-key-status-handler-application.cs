@@ -14,17 +14,14 @@ using Microsoft.Extensions.Hosting;
 using TimeWarp.Architecture.Features.AgentChats;
 using static TimeWarp.Architecture.Features.AgentChats.GetXaiApiKeyStatus;
 
-/// <summary>Handles <see cref="Query"/>.</summary>
 public sealed class GetXaiApiKeyStatus
 {
-  /// <summary>Reads the status for the current principal.</summary>
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly ISiteXaiApiKey Keys;
     private readonly IHostEnvironment Environment;
 
-    /// <summary>Creates the handler.</summary>
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       ISiteXaiApiKey keys,
@@ -35,7 +32,6 @@ public sealed class GetXaiApiKeyStatus
       Environment = environment;
     }
 
-    /// <summary>Returns the status, or 401.</summary>
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Query request,
       CancellationToken cancellationToken)

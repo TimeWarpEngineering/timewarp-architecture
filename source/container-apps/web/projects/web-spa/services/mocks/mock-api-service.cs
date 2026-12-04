@@ -20,7 +20,6 @@ internal class MockApiService : IApiService
   {
     try
     {
-      // Based on the request type, return a mock response.
       await Task.Delay(10, cancellationToken);
 
       if (request is GetWeatherForecasts.Query)

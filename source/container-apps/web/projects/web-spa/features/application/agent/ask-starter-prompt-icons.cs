@@ -11,13 +11,10 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Icon names a starter prompt may use.</summary>
 public static class AskStarterPromptIcons
 {
-  /// <summary>Used for a blank or unknown name.</summary>
   public const string DefaultName = "Sparkle";
 
-  /// <summary>Every supported name, in the casing the template documents.</summary>
   public static IReadOnlyList<string> Names { get; } =
   [
     DefaultName,
@@ -32,7 +29,6 @@ public static class AskStarterPromptIcons
     "Info",
   ];
 
-  /// <summary>The 20px regular icon for <paramref name="name"/>, or the default icon.</summary>
   public static Icon For(string? name) => name?.Trim().ToUpperInvariant() switch
   {
     "NAVIGATION" => new Icons.Regular.Size20.Navigation(),

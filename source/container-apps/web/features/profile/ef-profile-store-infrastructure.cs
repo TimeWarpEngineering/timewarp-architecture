@@ -5,16 +5,17 @@
 #region Design
 // Task 148 D4: mirrors EfPrincipalStore dual-mode — host-owned, application stays free of
 // PostgresDbContext. Semantics match InMemoryProfileStore:
-//   - Find: AsNoTracking row or null
-//   - Add: insert; unique PK (23505) → InvalidOperationException so create-if-missing re-finds
-//   - Update: load tracked row, copy named-mutation state, SaveChanges (aggregate Version bump)
+// - Find: AsNoTracking row or null
+// - Add: insert; unique PK 23505 → InvalidOperationException so create-if-missing re-finds
+// - Update: load tracked row, copy named-mutation state, SaveChanges (aggregate Version bump)
 // Scoped lifetime: depends on scoped PostgresDbContext. InMemoryProfileStoresModule registers
 // singleton InMemoryProfileStore; PostgresDbModule replaces when connected.
 // Task 328: FindMany is AsNoTracking WHERE Id IN (...). Search is a lower-cased contains on
-// DisplayName or Email (term via ToLowerInvariant, columns via Postgres lower(), which follows the
+// DisplayName or Email (term via ToLowerInvariant, columns via Postgres lower, which follows the
 // database LC_CTYPE; equal to InMemoryProfileStore's OrdinalIgnoreCase for ASCII). No index: a leading-wildcard LIKE cannot use a btree index, the admin
 // list is small, and a pg_trgm GIN index is the upgrade path if it grows.
 // Profile is IAggregateRoot — AggregateDbContext owns Version + DomainInvariantsGuard on SaveChanges.
+// SearchAsync: CA1862 wants a StringComparison overload, which EF cannot translate to SQL; lower-cased contains is the translatable form (lower(x) LIKE '%term%').
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles.Infrastructure;
@@ -24,7 +25,6 @@ using TimeWarp.Architecture.Features.Profiles.Application;
 using TimeWarp.Architecture.Features.Profiles.Domain;
 using TimeWarp.Architecture.Persistence;
 
-/// <summary>Postgres-backed Profile store.</summary>
 public sealed class EfProfileStore : IProfileStore
 {
   private readonly PostgresDbContext Db;
@@ -65,8 +65,6 @@ public sealed class EfProfileStore : IProfileStore
     ArgumentException.ThrowIfNullOrWhiteSpace(term);
     cancellationToken.ThrowIfCancellationRequested();
     string lowered = term.ToLowerInvariant();
-    // CA1862 wants a StringComparison overload, which EF cannot translate to SQL; lower-cased
-    // contains is the translatable form (lower(x) LIKE '%term%').
 #pragma warning disable CA1862
     return await Db.Profiles.AsNoTracking()
       .Where(profile => profile.DisplayName.ToLower().Contains(lowered)
@@ -133,7 +131,6 @@ public sealed class EfProfileStore : IProfileStore
 
   private static bool IsUniqueViolation(DbUpdateException exception)
   {
-    // Npgsql: 23505 unique_violation. String-based so this file does not hard-depend on Npgsql types.
     Exception? current = exception;
     while (current is not null)
     {

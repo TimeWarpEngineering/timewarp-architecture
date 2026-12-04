@@ -13,6 +13,7 @@
 // Response echoes stored permission ids after write.
 // [Operation] names it roles.set-permissions for every transport. IIdempotentCommand: the PUT is
 // a full replace, so a retry leaves the same grants.
+// constructor: Fully qualify product PermissionIds — Command.PermissionIds property would otherwise shadow.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Roles;
@@ -45,7 +46,6 @@ public static partial class SetRolePermissions
     {
       RuleFor(x => x.RoleId).NotEmpty();
       RuleFor(x => x.PermissionIds).NotNull();
-      // Fully qualify product PermissionIds — Command.PermissionIds property would otherwise shadow.
       RuleForEach(x => x.PermissionIds)
         .Must(static id => global::TimeWarp.Architecture.Features.PermissionIds.All.Contains(id))
         .WithMessage("Each PermissionId must be a product permission (PermissionIds.All).");

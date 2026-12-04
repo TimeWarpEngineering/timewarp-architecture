@@ -24,7 +24,7 @@
 // names discloses nothing about any principal/credential.
 // No-enumeration-oracle posture: an unknown KeyId, a revoked credential, a missing principal, and a
 // bad signature all return the SAME generic 400 "Token issuance failed."
-// Quarantine is checked ONLY AFTER AgentKeyProof.Verify succeeds (403) — checking quarantine post-
+// Quarantine is checked ONLY AFTER AgentKeyProof.Verify succeeds 403 — checking quarantine post-
 // Verify makes "the caller has already cryptographically proven possession" true before the
 // distinguishable 403 is reachable (mirrors CompletePasskeyAuthentication).
 // Approved scopes (task 466) are checked after that same proof and the active-principal check,
@@ -40,6 +40,8 @@
 // "zero Update* calls" note is superseded). Advisory: a lost version race against a concurrent
 // RevokeCredential is dropped by the recorder, never retried, never fails issuance. The issued
 // grant carries credential.Id so the per-request bearer validator can coalesce its own stamps.
+// Handle: Defense-in-depth against round-1 finding M1: the contract Validator now rejects a null/empty Scopes list before this handler ever runs (FluentValidationBehavior), but this handler does not trust that alone — a null here maps to the same invalid_scope 400 rather than an NRE on .Where, in case that pipeline behavior is ever bypassed (e.g. a direct mediator Send).
+// Handle: Canonicalize before anything downstream sees the scope list (round-1 finding M4): duplicate entries (e.g. ["identity:read","identity:read"]) would otherwise propagate uncanonicalized into the stored grant, the claims the auth handler emits (one timewarp:scope claim per entry — duplicates would emit duplicate claims), and both this Response and GetAgentIdentity's echoed Scopes. Ordinal comparison matches AgentScopes.IsKnown's own comparer.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -89,21 +91,11 @@ public sealed partial class CompleteAgentTokenIssuance
         return IdentityProblems.ChallengeInvalid("token issuance");
       }
 
-      // Defense-in-depth against round-1 finding M1: the contract Validator now rejects a null/empty
-      // Scopes list before this handler ever runs (FluentValidationBehavior), but this handler does
-      // not trust that alone — a null here maps to the same invalid_scope 400 rather than an NRE on
-      // .Where, in case that pipeline behavior is ever bypassed (e.g. a direct mediator Send).
       if (command.Scopes is null || command.Scopes.Count == 0)
       {
         return IdentityProblems.InvalidScope([]);
       }
 
-      // Canonicalize before anything downstream sees the scope list (round-1 finding M4): duplicate
-      // entries (e.g. ["identity:read","identity:read"]) would otherwise propagate uncanonicalized
-      // into the stored grant, the claims the auth handler emits (one timewarp:scope claim per
-      // entry — duplicates would emit duplicate claims), and both this Response and
-      // GetAgentIdentity's echoed Scopes. Ordinal comparison matches AgentScopes.IsKnown's own
-      // comparer.
       var scopes = command.Scopes.Distinct(StringComparer.Ordinal).ToList();
 
       var unknownScopes = scopes.Where(scope => !AgentScopes.IsKnown(scope)).ToList();
@@ -143,7 +135,6 @@ public sealed partial class CompleteAgentTokenIssuance
         return IdentityProblems.UnapprovedScope(unapproved);
       }
 
-      // Per-ceremony last-used stamp; a lost race against a concurrent revoke is dropped (Design region).
       await UsageRecorder.RecordAsync(PrincipalStore, credential, cancellationToken);
 
       AgentTokenOptions agentTokenOptions = Options.Value;

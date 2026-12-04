@@ -16,10 +16,8 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 using Microsoft.Extensions.Hosting;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
-/// <summary>Handles <see cref="Command"/>.</summary>
 public sealed class CompleteAgentChat
 {
-  /// <summary>Forwards an admitted turn to <see cref="IAgentChatUpstream"/>.</summary>
   public sealed class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
@@ -27,7 +25,6 @@ public sealed class CompleteAgentChat
     private readonly AgentChatAdmission Admission;
     private readonly IHostEnvironment Environment;
 
-    /// <summary>Creates the handler.</summary>
     public Handler
     (
       ICurrentPrincipalAccessor currentPrincipalAccessor,
@@ -42,7 +39,6 @@ public sealed class CompleteAgentChat
       Environment = environment;
     }
 
-    /// <summary>Returns the model text and function calls, or a problem.</summary>
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle
     (
       Command request,

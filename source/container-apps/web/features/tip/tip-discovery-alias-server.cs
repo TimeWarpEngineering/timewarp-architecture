@@ -17,15 +17,10 @@ namespace TimeWarp.Architecture.Features.Tip;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 
-/// <summary>
-/// Path rewrite: bare <c>/api</c> → <c>/api/tip</c> for x402 commerce-scanner discovery.
-/// </summary>
 public static class TipDiscoveryAlias
 {
-  /// <summary>Canonical tip action path advertised in PAYMENT-REQUIRED challenges.</summary>
   public static readonly PathString CanonicalTipPath = new("/api/tip");
 
-  /// <summary>Whether <paramref name="path"/> is the bare API-root discovery alias.</summary>
   public static bool IsAliasPath(PathString path)
   {
     string value = path.Value ?? string.Empty;
@@ -33,9 +28,6 @@ public static class TipDiscoveryAlias
       || value.Equals("/api/", StringComparison.OrdinalIgnoreCase);
   }
 
-  /// <summary>
-  /// Rewrites bare <c>/api</c> to <see cref="CanonicalTipPath"/> before endpoint routing.
-  /// </summary>
   public static IApplicationBuilder UseTipDiscoveryAlias(this IApplicationBuilder app)
   {
     ArgumentNullException.ThrowIfNull(app);

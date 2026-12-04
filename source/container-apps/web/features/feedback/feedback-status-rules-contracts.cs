@@ -7,11 +7,12 @@
 // the admin list hides IsClosed items by default, and the status-change handler emails the
 // filer only when NotifiesFiler is true. The domain enforces "never back to New" itself; this
 // list is what the SPA offers and must not include New (pinned by a test).
+// IsClosed: End states. The admin list hides them unless asked.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-/// <summary>Rules over <see cref="FeedbackStatus"/> shared by handlers and the SPA.</summary>
+[Description("Rules over FeedbackStatus shared by handlers and the SPA.")]
 public static class FeedbackStatusRules
 {
   [Description("Statuses an administrator may choose. Nothing moves an item back to New.")]
@@ -24,11 +25,9 @@ public static class FeedbackStatusRules
     FeedbackStatus.Declined,
   ];
 
-  /// <summary>End states. The admin list hides them unless asked.</summary>
   public static bool IsClosed(FeedbackStatus status) =>
     status is FeedbackStatus.Completed or FeedbackStatus.Declined;
 
-  /// <summary>Changes to these statuses email the filer; the rest are in-app only.</summary>
   public static bool NotifiesFiler(FeedbackStatus status) =>
     status is FeedbackStatus.Planned or FeedbackStatus.Completed or FeedbackStatus.Declined;
 }

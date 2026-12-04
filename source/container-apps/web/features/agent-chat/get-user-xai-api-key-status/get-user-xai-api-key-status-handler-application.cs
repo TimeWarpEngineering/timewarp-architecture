@@ -12,23 +12,19 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 using TimeWarp.Architecture.Features.AgentChats;
 using static TimeWarp.Architecture.Features.AgentChats.GetUserXaiApiKeyStatus;
 
-/// <summary>Handles <see cref="Query"/>.</summary>
 public sealed class GetUserXaiApiKeyStatus
 {
-  /// <summary>Reads the status for the current principal.</summary>
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IUserXaiApiKey Keys;
 
-    /// <summary>Creates the handler.</summary>
     public Handler(ICurrentPrincipalAccessor currentPrincipalAccessor, IUserXaiApiKey keys)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       Keys = keys;
     }
 
-    /// <summary>Returns the status, or 401.</summary>
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Query request,
       CancellationToken cancellationToken)

@@ -14,7 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>JSON text for tool arguments shown in Ask.</summary>
 public static class AgentArgumentText
 {
   private static readonly JsonSerializerOptions Indented = new()

@@ -12,9 +12,6 @@ namespace TimeWarp.Architecture.Features.Analytics;
 
 partial class AnalyticsState
 {
-  /// <summary>
-  /// Use in Tests ONLY, to initialize the State
-  /// </summary>
   public void Initialize(Guid correlationId)
   {
     ThrowIfNotTestAssembly(Assembly.GetCallingAssembly());

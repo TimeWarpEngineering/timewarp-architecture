@@ -17,10 +17,8 @@ using static ClearXaiApiKey;
 
 partial class XaiApiKeyState
 {
-  /// <summary>Clears the stored site key.</summary>
   public static class ClearXaiApiKeyActionSet
   {
-    /// <summary>No arguments.</summary>
     [TrackAction]
     [CommandPaletteOptOut("Clears the site xAI API key from Admin → AI.")]
     public sealed class Action : IBaseAction;
@@ -47,7 +45,6 @@ partial class XaiApiKeyState
         Confirmation = confirmation;
       }
 
-      /// <inheritdoc />
       protected override async Task<bool> ConfirmAsync(Action action, CancellationToken cancellationToken)
       {
         _ = action;
@@ -61,7 +58,6 @@ partial class XaiApiKeyState
         return confirmed;
       }
 
-      /// <inheritdoc />
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
         _ = action;
@@ -69,7 +65,6 @@ partial class XaiApiKeyState
         return Task.FromResult<Command?>(new Command());
       }
 
-      /// <inheritdoc />
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         XaiApiKeyState.Apply(response);
@@ -78,7 +73,6 @@ partial class XaiApiKeyState
           cancellationToken);
       }
 
-      /// <inheritdoc />
       protected override Task HandleError(SharedProblemDetails problem, CancellationToken cancellationToken)
       {
         XaiApiKeyState.SaveFailed = true;

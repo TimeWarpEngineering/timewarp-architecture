@@ -6,9 +6,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu: UpdateSiteSettings contract + handler concurrency (task 219-006 / 227).
-// Run standalone:  dotnet run source/container-apps/web/features/settings/update-site-settings/update-site-settings-tests.cs
-
 #region Purpose
 // Jaribu runfile: UpdateSiteSettings validator (passkey mode, accepted tenants),
 // emptied store re-seeds at Version 0, 409, successful update. A policy save leaves the assistant name.

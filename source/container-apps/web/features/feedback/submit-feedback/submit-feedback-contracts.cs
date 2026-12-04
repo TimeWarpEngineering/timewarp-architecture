@@ -24,6 +24,7 @@
 // FeedbackItem.MaxPagePathLength (a test locks both). The app version is not on the command:
 // the server reads its own.
 // GetMockResponseFactory keeps mock mode deterministic with a fixed id.
+// Clone: Immutable (get-only members), so a State clone can share the instance.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -40,7 +41,6 @@ public static partial class SubmitFeedback
   public const int MaxBodyLength = IFeedbackItemDetails.MaxBodyLength;
   public const int MaxPagePathLength = 512;
 
-  /// <summary>Problem extension key listing the attachment ids that could not be filed.</summary>
   public const string UnavailableAttachmentIdsExtension = "unavailableAttachmentIds";
 
   [ApiRoute("api/feedback", HttpVerb.Post)]
@@ -59,10 +59,6 @@ public static partial class SubmitFeedback
     public string? PagePath { get; set; }
   }
 
-  /// <summary>
-  /// True when <paramref name="path"/> starts with exactly one '/' and holds no query, fragment,
-  /// backslash, whitespace or control character, within <see cref="MaxPagePathLength"/>.
-  /// </summary>
   public static bool IsPagePath(string? path)
   {
     if (string.IsNullOrEmpty(path) || path.Length > MaxPagePathLength || path[0] != '/'
@@ -101,7 +97,6 @@ public static partial class SubmitFeedback
 
   public sealed class Response : BaseResponse, ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
     [Description("The identifier of the newly filed item.")]

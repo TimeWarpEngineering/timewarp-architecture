@@ -15,15 +15,12 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 
 public static class CredentialRules
 {
-  /// <summary>True when revoking one credential still leaves another active one (no self-lockout).</summary>
   public static bool CanRevoke(int activeCredentialCount) =>
     activeCredentialCount > 1;
 
-  /// <summary>True when the principal's active credentials already include a Microsoft 365 (Entra) account.</summary>
   public static bool HoldsMicrosoft365(IEnumerable<CredentialType> activeCredentialTypes) =>
     activeCredentialTypes.Contains(CredentialType.EntraAccount);
 
-  /// <summary>True when Microsoft 365 sign-in is offered and the principal has not linked an account yet.</summary>
   public static bool CanLinkMicrosoft365(bool microsoft365Offered, IEnumerable<CredentialType> activeCredentialTypes) =>
     microsoft365Offered && !HoldsMicrosoft365(activeCredentialTypes);
 }

@@ -12,10 +12,8 @@ using static GetUserXaiApiKeyStatus;
 
 partial class UserXaiApiKeyState
 {
-  /// <summary>Loads the personal key status.</summary>
   internal static class FetchUserXaiApiKeyStatusActionSet
   {
-    /// <summary>No arguments.</summary>
     [TrackAction]
     [CommandPaletteOptOut("Page load for Profile. The status is not a command.")]
     internal sealed class Action : IBaseAction;
@@ -33,7 +31,6 @@ partial class UserXaiApiKeyState
       {
       }
 
-      /// <inheritdoc />
       protected override Task<Query?> GetRequest(Action action, CancellationToken cancellationToken)
       {
         _ = action;
@@ -41,7 +38,6 @@ partial class UserXaiApiKeyState
         return Task.FromResult<Query?>(new Query());
       }
 
-      /// <inheritdoc />
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         _ = cancellationToken;

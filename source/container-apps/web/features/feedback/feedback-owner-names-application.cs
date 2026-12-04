@@ -45,7 +45,6 @@ public sealed class FeedbackOwnerNames
     AgentPermissionScopeSource = agentPermissionScopeSource;
   }
 
-  /// <summary>Display names keyed by owner id; empty without admin.profiles.read.</summary>
   public async Task<IReadOnlyDictionary<Guid, string>> FindManyAsync(
     IEnumerable<Guid> ownerPrincipalIds,
     CancellationToken cancellationToken)
@@ -62,7 +61,6 @@ public sealed class FeedbackOwnerNames
     return profiles.ToDictionary(static pair => pair.Key, static pair => pair.Value.DisplayName);
   }
 
-  /// <summary>One owner's display name, or null without admin.profiles.read or a profile row.</summary>
   public async Task<string?> FindAsync(Guid ownerPrincipalId, CancellationToken cancellationToken)
   {
     IReadOnlyDictionary<Guid, string> names = await FindManyAsync([ownerPrincipalId], cancellationToken)

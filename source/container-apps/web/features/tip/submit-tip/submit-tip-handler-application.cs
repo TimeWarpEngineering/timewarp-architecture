@@ -92,7 +92,6 @@ public sealed partial class SubmitTipPost
   }
 }
 
-/// <summary>Shared PaymentGate → HTTP outcome mapping for GET and POST tip handlers.</summary>
 internal static class TipPaymentMapper
 {
   public static async Task<OneOf<Response, SharedProblemDetails>> EvaluateAsync(
@@ -168,8 +167,6 @@ internal static class TipPaymentMapper
   private static SharedProblemDetails MapUnavailable(PaymentUnavailable unavailable)
   {
     PaymentErrorPayload payload = unavailable.ToErrorPayload();
-    // tip.js used tips_disabled / tips_misconfigured; library codes are payment_*.
-    // Prefer tip-flavored codes when disabled so buyers match the software spike docs.
     string error = unavailable.Status == PaymentConfigStatus.Disabled
       ? "tips_disabled"
       : payload.Error;

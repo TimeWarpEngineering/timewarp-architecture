@@ -14,16 +14,15 @@
 // owner: signed out, or cleared and not yet adopted again. NoteAsync does not queue a
 // save for that id. beforeunload cannot await the post-processor, so a refresh can still
 // lose the tail of the pause.
+// RestoreAsync: Draft JSON to copy onto the working object when the principal and baselineJson still match. Dispatches a drop when they do not.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
 using Microsoft.AspNetCore.Components.Authorization;
 
-/// <summary>Pause, flush, and restore for <see cref="FormDraftState"/>.</summary>
 public sealed class FormDraftSession : IDisposable
 {
-  /// <summary>How long a dirty snapshot waits before it is dispatched.</summary>
   public static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(400);
 
   private readonly IStore Store;
@@ -66,10 +65,6 @@ public sealed class FormDraftSession : IDisposable
     CurrentUser = task.Result.User;
   }
 
-  /// <summary>
-  /// Remembers <paramref name="draftJson"/> for <paramref name="form"/>. A clean snapshot
-  /// drops a stored draft now. A dirty one is dispatched after <see cref="Pause"/>.
-  /// </summary>
   public async Task NoteAsync(string form, string baselineJson, string draftJson)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);
@@ -142,7 +137,6 @@ public sealed class FormDraftSession : IDisposable
     }
   }
 
-  /// <summary>Dispatches every paused snapshot now.</summary>
   public async Task FlushAsync(CancellationToken cancellationToken = default)
   {
     if (Volatile.Read(ref Disposed) != 0)
@@ -163,7 +157,6 @@ public sealed class FormDraftSession : IDisposable
     }
   }
 
-  /// <summary>Drops paused snapshots and waits until an in-flight write has finished.</summary>
   public async Task DiscardAsync()
   {
     Interlocked.Increment(ref Generation);
@@ -179,10 +172,6 @@ public sealed class FormDraftSession : IDisposable
     }
   }
 
-  /// <summary>
-  /// Draft JSON to copy onto the working object when the principal and
-  /// <paramref name="baselineJson"/> still match. Dispatches a drop when they do not.
-  /// </summary>
   public async Task<string?> RestoreAsync(string form, string baselineJson)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);

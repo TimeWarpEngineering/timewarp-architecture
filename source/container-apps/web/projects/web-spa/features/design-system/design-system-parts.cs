@@ -17,7 +17,6 @@
 
 namespace TimeWarp.Architecture.Features.DesignSystem;
 
-/// <summary>Design-system parts, in page order, and the slug lookup.</summary>
 internal static class DesignSystemParts
 {
   internal enum Group

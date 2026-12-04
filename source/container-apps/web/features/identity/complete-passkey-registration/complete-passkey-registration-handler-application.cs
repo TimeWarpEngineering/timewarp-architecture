@@ -9,9 +9,9 @@
 // allowlist returns 400 "Host not allowed" without consuming (and wasting) the ceremony's challenge.
 // Ceremony preamble (decode → consume → verify → handle-exists) lives in PasskeyRegistrationCeremony;
 // ordering / replay-safety rationale is owned there. This handler's post-verify path:
-//   Principal.Create(Human, pending id) → AddPrincipalAsync → Credential.Create → AddCredentialAsync (try/catch race)
-//   → TryClaimFirstAdministratorAsync (empty deployment: first human passkey becomes admin)
-//   → BrowserSessionService.IssueAsync.
+// Principal.Create(Human, pending id) → AddPrincipalAsync → Credential.Create → AddCredentialAsync (try/catch race)
+// → TryClaimFirstAdministratorAsync (empty deployment: first human passkey becomes admin)
+// → BrowserSessionService.IssueAsync.
 // First admin: empty store → this Create account claims Administrator+Member (atomic). Later
 // creates stay Member. Greenfield only — wipe DB to re-bootstrap. Agent keys do not claim.
 // FindCredentialByHandleAsync (in the ceremony) runs BEFORE Principal.Create/AddPrincipalAsync, so
@@ -24,7 +24,7 @@
 // already-persisted Principal from AddPrincipalAsync is NOT compensated/removed — IPrincipalStore
 // has no delete method (removal is out of this task's scope; see 104-005). That orphan is an inert
 // Provisional-tier principal with zero credentials — it cannot authenticate and is otherwise
-// harmless until 104-005's store lifecycle work can add removal.
+// harmless until store lifecycle work can add removal.
 // Account resolution is credential-handle-based, never by the WebAuthn user.id/userHandle minted in
 // StartPasskeyRegistration — that handle is opaque and discarded; the Principal is minted HERE.
 // Task 253: minted with the PrincipalId StartPasskeyRegistration pre-allocated and kept with the
@@ -34,13 +34,16 @@
 // the signed-in account) is refused with the uniform ChallengeInvalid 400 before any principal is
 // minted: a new account must never carry another account's name. The challenge is already
 // consumed at that point (one-time, as for every other post-consume failure).
-// Concurrency note (104-028): zero Update* calls. AddCredentialAsync's first-credential rule
+// Concurrency note : zero Update* calls. AddCredentialAsync's first-credential rule
 // auto-promotes the STORED principal Provisional -> Keyed; this handler's in-hand `principal` local
 // is deliberately left stale afterward.
 // Task 248-001: RegisteredWith is resolved from the command's browser hints plus
 // IRequestUserAgentAccessor; the response carries CredentialId + ProviderLabel for the nickname prompt.
 // AllowNewPasskeyAccounts off returns 403 Registration closed before the ceremony consumes the
 // challenge, so a ceremony started while the switch was on cannot finish while it is off.
+// Handle: Select the RP ID FIRST — before decode/consume — so a disallowed host never burns a challenge.
+// Handle: The name the authenticator stored was derived from this id — refuse a challenge started for the current account rather than mint a principal the name does not describe.
+// Handle: Label from AAGUID → provider map so Settings shows "Proton Pass" / "1Password" like passkeys.io — not a free-form user name.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -89,8 +92,6 @@ public sealed partial class CompletePasskeyRegistration
         return closed;
       }
 
-      // Select the RP ID FIRST — before decode/consume — so a disallowed host never burns a
-      // challenge (task 104-031).
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
         WebAuthnRelyingPartySelection.Select(RequestHostAccessor.GetRequestHost(), Options.Value);
       if (relyingPartyResult.IsT1)
@@ -116,8 +117,6 @@ public sealed partial class CompletePasskeyRegistration
 
       PasskeyRegistrationCeremony.Materials materials = ceremonyResult.AsT0;
 
-      // The name the authenticator stored was derived from this id (task 253) — refuse a challenge
-      // started for the current account rather than mint a principal the name does not describe.
       if (materials.PendingPrincipalId is not { } pendingPrincipalId)
       {
         return IdentityProblems.ChallengeInvalid("registration");
@@ -126,8 +125,6 @@ public sealed partial class CompletePasskeyRegistration
       var principal = Principal.Create(PrincipalKind.Human, pendingPrincipalId);
       await PrincipalStore.AddPrincipalAsync(principal, cancellationToken);
 
-      // Label from AAGUID → provider map (task 168) so Settings shows "Proton Pass" / "1Password"
-      // like passkeys.io — not a free-form user name.
       RegisteredWith registeredWith =
         RegistrationContext.Resolve(command.AuthenticatorAttachment, command.Transports, RequestUserAgentAccessor.GetUserAgent());
       var credential = Credential.Create(
@@ -144,14 +141,9 @@ public sealed partial class CompletePasskeyRegistration
       }
       catch (InvalidOperationException)
       {
-        // Lost a concurrent race for this credential handle against another ceremony — see Design
-        // region. The just-added Principal is left as an orphan (no delete capability exists yet);
-        // report the same 409 the sequential check-then-act path returns.
         return IdentityProblems.CredentialAlreadyRegistered("passkey");
       }
 
-      // Empty deployment: first successful human passkey create claims Administrator.
-      // Claims transform on the next request (and IssueAsync session) sees store-backed roles.
       _ = await PrincipalRoleStore.TryClaimFirstAdministratorAsync(principal.Id, cancellationToken);
 
       await BrowserSessionService.IssueAsync(principal.Id, displayName: null, cancellationToken);

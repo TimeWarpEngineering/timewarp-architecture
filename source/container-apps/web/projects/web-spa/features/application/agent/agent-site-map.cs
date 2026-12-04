@@ -25,6 +25,7 @@
 // links collapse to one line per parent (DeepLinkLines: the url pattern, then each part's last
 // segment), so 30+ parts cost a few hundred characters; navigate's description uses the same
 // lines. Summary drops descriptions, then rows, before it exceeds the cap.
+// AppendStaticActionPagesAsync: Static action-hosting routes the menu and the deep links do not already list, when user may open that page.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -32,7 +33,6 @@ namespace TimeWarp.Architecture.Features.Applications;
 using System.Text;
 using System.Text.Json.Serialization;
 
-/// <summary>The site_map tool and the destination list navigate shares.</summary>
 public static class AgentSiteMap
 {
   public const string ToolName = "site_map";
@@ -43,7 +43,6 @@ public static class AgentSiteMap
     + "title, url, menu group, icon, and what the page is for. Read-only. "
     + "Use it to answer where something is, then link the page or call navigate with its url.";
 
-  /// <summary>One permitted destination.</summary>
   public sealed record Destination(
     [property: JsonPropertyName("title")] string Title,
     [property: JsonPropertyName("url")] string Route,
@@ -53,14 +52,12 @@ public static class AgentSiteMap
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [property: JsonPropertyName("parent")] string? Parent = null);
 
-  /// <summary>Result of the site_map tool.</summary>
   public sealed record Result(
     [property: JsonPropertyName("current")] string Current,
     [property: JsonPropertyName("destinations")] IReadOnlyList<Destination> Destinations,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [property: JsonPropertyName("error")] string? Error = null);
 
-  /// <summary>Menu destinations for <paramref name="user"/>, then permitted static action pages, with Sign in first while signed out and deep links last.</summary>
   public static async Task<IReadOnlyList<Destination>> DestinationsAsync
   (
     ClaimsPrincipal user,
@@ -93,10 +90,6 @@ public static class AgentSiteMap
     return destinations;
   }
 
-  /// <summary>
-  /// Static action-hosting routes the menu and the deep links do not already list, when
-  /// <paramref name="user"/> may open that page.
-  /// </summary>
   private static async Task AppendStaticActionPagesAsync
   (
     ClaimsPrincipal user,
@@ -170,10 +163,6 @@ public static class AgentSiteMap
     return new Result(current, await DestinationsAsync(user, authorizationService, current));
   }
 
-  /// <summary>
-  /// One line per page ("Title: url [Group] - description") and one per parent's deep links, at most
-  /// <paramref name="maxLength"/> characters.
-  /// </summary>
   public static string Summary(IReadOnlyList<Destination> destinations, int maxLength)
   {
     ArgumentNullException.ThrowIfNull(destinations);
@@ -226,10 +215,6 @@ public static class AgentSiteMap
     return text.ToString();
   }
 
-  /// <summary>
-  /// One line per parent with deep links, in order: "{parent}/&lt;part&gt; for {Title} parts: a, b, c",
-  /// where each name is the url's segment after the parent.
-  /// </summary>
   public static IEnumerable<string> DeepLinkLines(IReadOnlyList<Destination> destinations)
   {
     ArgumentNullException.ThrowIfNull(destinations);

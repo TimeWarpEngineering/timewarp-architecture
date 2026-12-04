@@ -11,13 +11,13 @@
 // CDP keys (TIP_FACILITATOR_URL vs CDP_API_KEY_*) stay out of this type — HasFacilitatorAuth is
 // set when CDP_API_KEY_ID and CDP_API_KEY_SECRET are both present; mainnet RequiresFacilitatorAuth
 // is left to config (operators set Network + RequiresFacilitatorAuth for eip155:8453).
+// ApplyFromEnvironment: Applies non-null environment values. Enabled is true only when the env value is exactly true (case-sensitive, tip-jar hard lesson).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
 
 using TimeWarp.X402;
 
-/// <summary>Maps TIP_* / CDP_* process environment variables onto <see cref="TipOptions"/>.</summary>
 public static class TipEnvironment
 {
   public const string Enabled = "TIP_ENABLED";
@@ -29,10 +29,6 @@ public static class TipEnvironment
   public const string CdpApiKeyId = "CDP_API_KEY_ID";
   public const string CdpApiKeySecret = "CDP_API_KEY_SECRET";
 
-  /// <summary>
-  /// Applies non-null environment values. <see cref="Enabled"/> is true only when the env
-  /// value is exactly <c>true</c> (case-sensitive, tip-jar hard lesson).
-  /// </summary>
   public static void ApplyFromEnvironment(TipOptions options, Func<string, string?>? getEnv = null)
   {
     ArgumentNullException.ThrowIfNull(options);
@@ -41,7 +37,6 @@ public static class TipEnvironment
     string? enabled = getEnv(Enabled);
     if (enabled is not null)
     {
-      // Strict: only the string "true" enables — matches tip.js isTipEnabled.
       options.Enabled = enabled == "true";
     }
 
@@ -80,13 +75,11 @@ public static class TipEnvironment
     bool hasCdp = !string.IsNullOrEmpty(cdpId) && !string.IsNullOrEmpty(cdpSecret);
     options.HasFacilitatorAuth = hasCdp;
 
-    // When CDP keys present and no explicit facilitator URL, prefer CDP platform (tip.js parity).
     if (hasCdp && string.IsNullOrWhiteSpace(getEnv(FacilitatorUrl)))
     {
       options.FacilitatorBase = FacilitatorUrls.CdpPlatform;
     }
 
-    // Mainnet Base requires authenticated facilitator (tip.js mainnet gate).
     if (string.Equals(options.Network, "eip155:8453", StringComparison.Ordinal))
     {
       options.RequiresFacilitatorAuth = true;

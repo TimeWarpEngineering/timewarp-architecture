@@ -14,7 +14,6 @@ namespace TimeWarp.Architecture.Features;
 
 using TimeWarp.Identity;
 
-/// <summary>One stored role assignment for a principal (EF row for principal_roles).</summary>
 public sealed class PrincipalRoleAssignment
 {
   public PrincipalId PrincipalId { get; set; }
