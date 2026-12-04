@@ -89,6 +89,10 @@ Acceptance:
 - [x] `tw-web-api-contracts` states the rule; `dev lint-skills` passes
 - [x] `dev build` 0 warnings; `dev template-smoke` passes
 
+## Review
+
+- Round 1: Done
+
 ## Notes
 
 ### How the text was moved
@@ -228,9 +232,15 @@ example `roles.create` request `name` reads "The role's display name." from `IRo
 - `./bin/dev template-smoke`: first run failed with NU5026 (pack needs a packable project's own `.xml` in its bin). Fixed by keeping `CopyDocumentationFileToOutputDirectory=false` for non-packable projects only (Directory.Build.targets); rerun: SUCCEEDED.
 - `ganda repo audit`: 44 passed, 0 failed, 0 warnings (after the `package-pin-currency.hold` above).
 
+### Review
+
+Round 1, effort 3, roster general (one reviewer). Counts: bug 0, suggestion 0, nit 0; open 0, fixed 0, wontfix 0. Disposition: clean. The implementer restatement matches the task (no misread). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`, `review/disposition.md`.
+
 ## Session
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-02)
 - Implemented: ganda task work implement node (2026-12-04). Filed task 566 for the
   TimeWarp.SourceGenerators beta.19 adoption the audit asked for.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session bbfa786a-2beb-462b-aae0-465bf902b8d7, max-turns 500, Done — 2026-12-04T00:58:34Z
+- Review: grok session 66b6398f-91a0-4798-91d1-cfd183fe7751 (ganda 2986472), 2026-12-04. Effort 3, roster general, round 1, disposition clean.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 66b6398f-91a0-4798-91d1-cfd183fe7751, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-04T01:11:31Z
