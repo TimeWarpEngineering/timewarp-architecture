@@ -365,7 +365,7 @@ internal class Json_Round_Trip
     Swatch swatch = new(Color.RedColor, null, new Dictionary<Color, int> { [Color.BlueColor] = 3 });
 
     string json = JsonSerializer.Serialize(swatch, JsonSerializerOptions);
-    json.ShouldBe("{\"Primary\":\"Red\",\"Accent\":null,\"Counts\":{\"Blue\":3}}");
+    json.ShouldBe("{\"PrimaryColor\":\"Red\",\"AccentColor\":null,\"Counts\":{\"Blue\":3}}");
 
     Swatch roundTrippedSwatch = JsonSerializer.Deserialize<Swatch>(json, JsonSerializerOptions)!;
     roundTrippedSwatch.PrimaryColor.ShouldBeSameAs(Color.RedColor);

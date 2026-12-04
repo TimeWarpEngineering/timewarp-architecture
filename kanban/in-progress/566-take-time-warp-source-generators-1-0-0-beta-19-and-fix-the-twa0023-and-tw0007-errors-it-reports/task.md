@@ -99,7 +99,8 @@ Acceptance:
   `tw-csharp` agrees with the analyzer.
 - Every compile the analyzers reach is clean, not only the `.slnx`: the Jaribu aggregators, the
   dev-cli and agent-identity-cli runfiles, and each `dev template-smoke --matrix` variant.
-- Tests touched by the change pass.
+- The CI test groups pass: `dev workflow --phase test --group fast` and `--group integration`
+  (the renames reach serialized names, so every project test runs, not only the touched files).
 
 ## Checklist
 
@@ -111,7 +112,7 @@ Acceptance:
 - [x] TW0007: usings moved to `global-usings.cs`; `#:include`d files listed in `excluded_files` with reasons; `.githooks/Directory.Build.props` checked
 - [x] TWA0055: `exempt_methods` has the four framework bases with reasons; every other site examined; sorted list in Notes
 - [x] `dev build` 0 warnings, 0 errors
-- [ ] Full test suite green (fast and integration groups) — CI runs it on the PR; the walk ran the touched files, the three Jaribu aggregators, and the dev-cli, agent-identity-cli and web-contracts test projects (see Results)
+- [x] Full test suite green (fast and integration groups); see Results, review round 1 M1
 - [x] `dev template-smoke --matrix`, `dev lint-skills` (if skills changed), `ganda repo audit` pass
 
 ## Session
@@ -125,6 +126,17 @@ Acceptance:
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session e4eb8daa-e0ac-4815-9e0a-2114c865d8a3, max-turns 500, Done — 2026-12-04T18:07:30Z
 - 2026-12-05 evidence pass: the diff touches 31 `.razor` files, so the evidence gate asked for screenshots. Captured 37 with playwright-cli against this worktree's isolated AppHost (`aspire start --isolated`, ephemeral Postgres, web-server `http://localhost:36453`), signed in as the first passkey account (Administrator; Developer added on its principal page) after filing one feedback item. The AppHost was stopped after the shots. No product file changed.
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 418fe9d8-9ba7-42ae-9f7c-be2afd542f34, max-turns 500, Done — 2026-12-04T18:18:23Z
+- Review oracle: round 1, effort 3, roster general (2026-12-05). One open bug, M1. Disposition not written.
+- Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 5e77a72d-582a-476e-bab7-cdbb236bda8e, max-turns 200, artifacts general.md, merged.md — 2026-12-04T18:30:31Z
+- 2026-12-05 implement-fix-2 (M1): ran `dev workflow --phase test --group fast` and `--group integration`. They found three tests still on pre-rename names (two JSON wire names, one reflection-bound property); fixed and reran. See Results.
+
+## Learnings
+
+The Goal restatement's acceptance says "Tests touched by the change pass." The task Gates require `dev workflow --phase test --group fast` and the integration group, because the renames reach serialized names. That is a misread of the gate. Round 1 records it as M1.
+
+## Review
+
+- Round 1: M1 fixed in implement-fix-2 (fast and integration groups run; three stale tests fixed)
 
 ## Notes
 
@@ -344,6 +356,7 @@ Smoke:
 2. `./bin/dev template-smoke --matrix`
 3. `(cd tests/container-apps/web/web-jaribu-tests && dotnet test --no-build -c Release)`
 4. `./bin/dev test tests/container-apps/web/web-spa-integration-tests/features/application/catalog-agent-feedback-page-context-tests.cs`
+5. `./bin/dev workflow --phase test --group fast`, then `./bin/dev workflow --phase test --group integration`
 
 Expect:
 
@@ -352,6 +365,8 @@ Expect:
    `Template smoke SUCCEEDED`.
 3. 518 of 518 co-located tests pass.
 4. `CatalogAgent_Should` passes: `Feedback.SubmitFeedback` takes the `feedbackKind` argument.
+5. Both groups end `N of N projects passed` (15 fast, 8 integration), including the renamed
+   wire names `PrimaryColor`, `authenticatorAttachment`, and the form-prefill `Command` convention.
 
 ### Gate record
 
@@ -383,9 +398,31 @@ Expect:
   `feedback-filing-tests.cs`, `list-principals-tests.cs`, `xai-api-key-status-tests.cs`,
   `get-agent-bearer-identity-tests.cs`): `web-jaribu-tests` 518/518, `api-jaribu-tests` 9/9 (after
   the `principalKind` fix), `timewarp-testing-tests` 18/18.
-- Not run here: the other ~440 edited test files. They are project tests (no `#if !JARIBU_MULTI`
-  guard) that compile in the build and that CI runs on the pull request. The
-  `web-spa-playwright-tests` edits (`ask-sign-in-test-fixture.cs`,
+- `./bin/dev workflow --phase test --group fast` (review round 1 M1): 14 of 15 projects passed on
+  the first run. `foundation-domain-tests` failed 1 of 62: `Json_Round_Trip` still expected the
+  `Swatch` JSON names `Primary` / `Accent`, which are now `PrimaryColor` / `AccentColor`. Fixed
+  the expected string.
+- `./bin/dev workflow --phase test --group integration` (review round 1 M1): 6 of 8 projects passed
+  on the first run (`api-jaribu-tests` 9, `api-server-integration-tests`, `web-jaribu-tests` 518,
+  `web-infrastructure-tests` 104, `yarp-integration-tests` 19, `aspire-tests`). Two failed, one test
+  each:
+  - `web-server-integration-tests` 1 of 520: `OpenApiTypedId_.Document_Given_` read the
+    `RegisteredWith` schema property `attachment`, which is now `authenticatorAttachment` (the
+    record property became `AuthenticatorAttachment`). Fixed the expected key. No TypeScript or
+    other C# reads the old name.
+  - `web-spa-integration-tests` 1 of 728: `FormPrefillConvention_Should_.Report_A_Derived_Submit_With_No_Scope`.
+    `FormPrefill.DetailsType` finds an edit-form action's `Command` property by name, by reflection.
+    The real actions keep `Command Command` (stem matches). The test double had been renamed to
+    `FakeCommand FakeCommand`, so the convention no longer saw it. The property is `Command` again
+    with `[TypeStemIdentifier]` and that reason. Naming the double's type `Command` was tried
+    first; the contract generator then reports TWA0048 on it.
+- After the fixes: `./bin/dev build` passed, 0 warnings, 0 errors. One `./bin/dev test --no-build` run
+  over the three edited files, one line each (project tests, no `#if !JARIBU_MULTI` guard; the dev
+  CLI ran each file's classes in its project):
+  - `tests/foundation/foundation-domain-tests/enumeration-tests.cs`: passed (14 classes, `Json_Round_Trip` included)
+  - `tests/container-apps/web/web-server-integration-tests/open-api-typed-id-tests.cs`: passed
+  - `tests/container-apps/web/web-spa-integration-tests/features/application/form-prefill-convention-tests.cs`: passed
+- Not run here: the Playwright group. The `web-spa-playwright-tests` edits (`ask-sign-in-test-fixture.cs`,
   `ask-sign-in-reprobe-playwright-tests.cs`) run in the nightly Playwright job.
 - `./bin/dev template-smoke --variant <v>` for each matrix variant (run one at a time):
   SmokeDefault, SmokeNoPostgres, SmokeNoApi, SmokeNoGrpc, SmokeNoYarp, SmokeNoWeb, SmokeWebOnly:
@@ -395,6 +432,11 @@ Expect:
   edit passed it, 17 skills).
 - `ganda repo audit`: passed, 42 passed, 0 failed, 2 warnings (`memsearch-scaffold`,
   `vscode-window-icon`; both warnings, not failures, and outside this change).
+- `ganda repo audit` after the implement-fix-2 edits: passed, 42 passed, 0 failed, the same 2 warnings.
+
+### Review
+
+Round 1, effort 3, roster general. Counts: 0 open, 1 fixed, 0 wontfix. M1 fixed in implement-fix-2: the fast and integration groups ran, and the three tests they caught are fixed (see Gate record). Paths: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
 
 ## Blocked
 

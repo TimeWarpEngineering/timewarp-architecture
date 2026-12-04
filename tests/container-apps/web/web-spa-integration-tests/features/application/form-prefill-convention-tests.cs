@@ -169,7 +169,8 @@ internal class FormPrefillConvention_Should_
 
   private sealed class FakeSubmit
   {
-    public FakeCommand FakeCommand { get; } = new();
+    [TypeStemIdentifier("FormPrefill.DetailsType reads the action property named Command by reflection, as on the real edit-form actions")]
+    public FakeCommand Command { get; } = new();
   }
 
   private sealed class FakeNoCommand

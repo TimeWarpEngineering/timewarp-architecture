@@ -117,7 +117,7 @@ internal class Document_Given_
     }
 
     JsonElement registered = schemas.GetProperty("TimeWarpIdentityRegisteredWith").GetProperty("properties");
-    registered.GetProperty("attachment").GetProperty("description").GetString()
+    registered.GetProperty("authenticatorAttachment").GetProperty("description").GetString()
       .ShouldBe("Platform / cross-platform / unknown.");
     registered.GetProperty("browser").GetProperty("description").GetString()
       .ShouldBe("Browser family (\"Chrome\", \"Safari\") or null when not captured.");
