@@ -57,12 +57,12 @@ internal static class OpenApiOneOf
       return null;
     }
 
-    for (Type? current = type; current is not null; current = current.BaseType)
+    for (Type? currentType = type; currentType is not null; currentType = currentType.BaseType)
     {
-      if (current.IsGenericType
-        && string.Equals(current.Namespace, typeof(IOneOf).Namespace, StringComparison.Ordinal))
+      if (currentType.IsGenericType
+        && string.Equals(currentType.Namespace, typeof(IOneOf).Namespace, StringComparison.Ordinal))
       {
-        return current.GetGenericArguments();
+        return currentType.GetGenericArguments();
       }
     }
 
@@ -71,13 +71,13 @@ internal static class OpenApiOneOf
 
   private static Task TransformSchemaAsync
   (
-    OpenApiSchema schema,
-    OpenApiSchemaTransformerContext context,
+    OpenApiSchema openApiSchema,
+    OpenApiSchemaTransformerContext openApiSchemaTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    Type unionType = context.JsonTypeInfo.Type;
+    Type unionType = openApiSchemaTransformerContext.JsonTypeInfo.Type;
     Type[]? arms = Arms(unionType);
     if (arms is null)
     {
@@ -88,10 +88,10 @@ internal static class OpenApiOneOf
     for (int index = 0; index < arms.Length; index++)
     {
       string member = $"asT{index}";
-      IOpenApiSchema? arm = schema.Properties?
+      IOpenApiSchema? armOpenApiSchema = openApiSchema.Properties?
         .FirstOrDefault(property => string.Equals(property.Key, member, StringComparison.OrdinalIgnoreCase))
         .Value;
-      if (arm is null)
+      if (armOpenApiSchema is null)
       {
         throw new InvalidOperationException
         (
@@ -100,84 +100,84 @@ internal static class OpenApiOneOf
         );
       }
 
-      oneOf.Add(arm);
+      oneOf.Add(armOpenApiSchema);
     }
 
-    schema.Type = null;
-    schema.Properties = null;
-    schema.Required = null;
-    schema.OneOf = oneOf;
+    openApiSchema.Type = null;
+    openApiSchema.Properties = null;
+    openApiSchema.Required = null;
+    openApiSchema.OneOf = oneOf;
     return Task.CompletedTask;
   }
 
   private static Task TransformOperationAsync
   (
-    OpenApiOperation operation,
-    OpenApiOperationTransformerContext context,
+    OpenApiOperation openApiOperation,
+    OpenApiOperationTransformerContext openApiOperationTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    EndpointDefinition? endpoint = context.Description.ActionDescriptor.EndpointMetadata
+    EndpointDefinition? endpointDefinition = openApiOperationTransformerContext.Description.ActionDescriptor.EndpointMetadata
       .OfType<EndpointDefinition>()
       .FirstOrDefault();
-    Type[]? arms = Arms(endpoint?.ResDtoType);
+    Type[]? arms = Arms(endpointDefinition?.ResDtoType);
     int problemIndex = arms is null ? -1 : Array.IndexOf(arms, typeof(SharedProblemDetails));
     if (arms is null || problemIndex < 0)
     {
       return Task.CompletedTask;
     }
 
-    IOpenApiSchema? problem = null;
-    foreach (KeyValuePair<string, IOpenApiResponse> response in operation.Responses ?? [])
+    IOpenApiSchema? problemOpenApiSchema = null;
+    foreach (KeyValuePair<string, IOpenApiResponse> responseKeyValuePair in openApiOperation.Responses ?? [])
     {
-      if (!IsStatusClass(response.Key, '2') || response.Value.Content is null)
+      if (!IsStatusClass(responseKeyValuePair.Key, '2') || responseKeyValuePair.Value.Content is null)
       {
         continue;
       }
 
-      foreach (OpenApiMediaType mediaType in response.Value.Content.Values)
+      foreach (OpenApiMediaType openApiMediaType in responseKeyValuePair.Value.Content.Values)
       {
-        if (mediaType.Schema is not OpenApiSchema { OneOf: { } union } || union.Count != arms.Length)
+        if (openApiMediaType.Schema is not OpenApiSchema { OneOf: { } union } || union.Count != arms.Length)
         {
           continue;
         }
 
-        problem ??= union[problemIndex];
+        problemOpenApiSchema ??= union[problemIndex];
         List<IOpenApiSchema> success = [.. union.Where((_, index) => index != problemIndex)];
-        mediaType.Schema = success.Count == 1 ? success[0] : new OpenApiSchema { OneOf = success };
+        openApiMediaType.Schema = success.Count == 1 ? success[0] : new OpenApiSchema { OneOf = success };
       }
     }
 
-    if (problem is null || operation.Responses is null)
+    if (problemOpenApiSchema is null || openApiOperation.Responses is null)
     {
       throw new InvalidOperationException
       (
-        $"OpenApiOneOf: {context.Description.HttpMethod} /{context.Description.RelativePath} returns "
-        + $"{endpoint!.ResDtoType} but no 2xx response carries a oneOf over its {arms.Length} arms, so "
+        $"OpenApiOneOf: {openApiOperationTransformerContext.Description.HttpMethod} /{openApiOperationTransformerContext.Description.RelativePath} returns "
+        + $"{endpointDefinition!.ResDtoType} but no 2xx response carries a oneOf over its {arms.Length} arms, so "
         + "the problem arm cannot be published as problem+json. Check the endpoint's Produces metadata."
       );
     }
 
-    foreach (KeyValuePair<string, IOpenApiResponse> response in operation.Responses)
+    foreach (KeyValuePair<string, IOpenApiResponse> keyValuePair in openApiOperation.Responses)
     {
-      if ((IsStatusClass(response.Key, '4') || IsStatusClass(response.Key, '5'))
-        && response.Value.Content is IDictionary<string, IOpenApiMediaType> content
-        && content.TryGetValue(ProblemJson, out IOpenApiMediaType? mediaType)
-        && mediaType is OpenApiMediaType concrete)
+      if ((IsStatusClass(keyValuePair.Key, '4') || IsStatusClass(keyValuePair.Key, '5'))
+        && keyValuePair.Value.Content is IDictionary<string, IOpenApiMediaType> content
+        && content.TryGetValue(ProblemJson, out IOpenApiMediaType? mediaTypeOpenApiMediaType)
+        && mediaTypeOpenApiMediaType is OpenApiMediaType concreteOpenApiMediaType)
       {
-        concrete.Schema = problem;
+        concreteOpenApiMediaType.Schema = problemOpenApiSchema;
       }
     }
 
-    if (!operation.Responses.ContainsKey(DefaultResponse))
+    if (!openApiOperation.Responses.ContainsKey(DefaultResponse))
     {
-      operation.Responses[DefaultResponse] = new OpenApiResponse
+      openApiOperation.Responses[DefaultResponse] = new OpenApiResponse
       {
         Description = "Problem details. The status is the problem's own status, 400 when the handler sets none.",
         Content = new Dictionary<string, IOpenApiMediaType>
         {
-          [ProblemJson] = new OpenApiMediaType { Schema = problem }
+          [ProblemJson] = new OpenApiMediaType { Schema = problemOpenApiSchema }
         }
       };
     }

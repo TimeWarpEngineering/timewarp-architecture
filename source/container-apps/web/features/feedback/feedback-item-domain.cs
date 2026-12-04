@@ -51,9 +51,9 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
   private readonly List<FeedbackActivity> ActivityList = [];
 
   private FeedbackItem(
-    FeedbackItemId id,
+    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] FeedbackItemId id,
     Guid ownerPrincipalId,
-    FeedbackKind kind,
+    FeedbackKind feedbackKind,
     string title,
     string body,
     DateTimeOffset filedAt,
@@ -62,18 +62,18 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     : base(id)
   {
     OwnerPrincipalId = ownerPrincipalId;
-    Kind = kind;
+    FeedbackKind = feedbackKind;
     Title = title;
     Body = body;
     FiledAt = filedAt;
     AppVersion = appVersion;
     PagePath = pagePath;
-    Status = FeedbackStatus.New;
+    FeedbackStatus = FeedbackStatus.New;
     LastActivityAt = filedAt;
   }
 
   public Guid OwnerPrincipalId { get; }
-  public FeedbackKind Kind { get; }
+  public FeedbackKind FeedbackKind { get; }
   public string Title { get; }
   public string Body { get; }
   public DateTimeOffset FiledAt { get; }
@@ -82,8 +82,8 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
 
   public string? PagePath { get; }
 
-  public FeedbackStatus Status { get; private set; }
-  public FeedbackSeverity Severity { get; private set; } = FeedbackSeverity.Unset;
+  public FeedbackStatus FeedbackStatus { get; private set; }
+  public FeedbackSeverity FeedbackSeverity { get; private set; } = FeedbackSeverity.Unset;
 
   public DateTimeOffset LastActivityAt { get; private set; }
 
@@ -92,7 +92,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
 
   public static FeedbackItem File(
     Guid ownerPrincipalId,
-    FeedbackKind kind,
+    FeedbackKind feedbackKind,
     string title,
     string body,
     DateTimeOffset filedAt,
@@ -100,9 +100,9 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     string? pagePath = null)
   {
     RequirePrincipal(ownerPrincipalId, nameof(ownerPrincipalId));
-    if (!Enum.IsDefined(kind))
+    if (!Enum.IsDefined(feedbackKind))
     {
-      throw new ArgumentException("Kind must be a defined feedback kind.", nameof(kind));
+      throw new ArgumentException("Kind must be a defined feedback kind.", nameof(feedbackKind));
     }
 
     string trimmedTitle = RequireText(title, MaxTitleLength, nameof(title));
@@ -119,7 +119,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     return new FeedbackItem(
       FeedbackItemId.New(),
       ownerPrincipalId,
-      kind,
+      feedbackKind,
       trimmedTitle,
       trimmedBody,
       filedAt,
@@ -146,56 +146,56 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     return true;
   }
 
-  public bool CanChangeStatusTo(FeedbackStatus status) =>
-    Enum.IsDefined(status) && status != FeedbackStatus.New && status != Status;
+  public bool CanChangeStatusTo(FeedbackStatus feedbackStatus) =>
+    Enum.IsDefined(feedbackStatus) && feedbackStatus != FeedbackStatus.New && feedbackStatus != FeedbackStatus;
 
-  public FeedbackActivity ChangeStatus(FeedbackStatus status, Guid adminPrincipalId, DateTimeOffset at)
+  public FeedbackActivity ChangeStatus(FeedbackStatus feedbackStatus, Guid adminPrincipalId, DateTimeOffset at)
   {
     RequirePrincipal(adminPrincipalId, nameof(adminPrincipalId));
-    if (!Enum.IsDefined(status))
+    if (!Enum.IsDefined(feedbackStatus))
     {
-      throw new ArgumentException("Status must be a defined feedback status.", nameof(status));
+      throw new ArgumentException("Status must be a defined feedback status.", nameof(feedbackStatus));
     }
 
-    if (status == FeedbackStatus.New)
+    if (feedbackStatus == FeedbackStatus.New)
     {
       throw new InvalidOperationException("A feedback item cannot return to New.");
     }
 
-    if (status == Status)
+    if (feedbackStatus == FeedbackStatus)
     {
-      throw new InvalidOperationException($"The feedback item is already {status}.");
+      throw new InvalidOperationException($"The feedback item is already {feedbackStatus}.");
     }
 
-    var entry = FeedbackActivity.StatusChange(NextSequence(), adminPrincipalId, Status, status, at);
-    Status = status;
-    return Append(entry);
+    var entryFeedbackActivity = FeedbackActivity.StatusChange(NextSequence(), adminPrincipalId, FeedbackStatus, feedbackStatus, at);
+    FeedbackStatus = feedbackStatus;
+    return Append(entryFeedbackActivity);
   }
 
-  public bool CanSetSeverityTo(FeedbackSeverity severity) =>
-    Enum.IsDefined(severity) && severity != FeedbackSeverity.Unset && severity != Severity;
+  public bool CanSetSeverityTo(FeedbackSeverity feedbackSeverity) =>
+    Enum.IsDefined(feedbackSeverity) && feedbackSeverity != FeedbackSeverity.Unset && feedbackSeverity != FeedbackSeverity;
 
-  public FeedbackActivity SetSeverity(FeedbackSeverity severity, Guid principalId, DateTimeOffset at)
+  public FeedbackActivity SetSeverity(FeedbackSeverity feedbackSeverity, Guid principalId, DateTimeOffset at)
   {
     RequirePrincipal(principalId, nameof(principalId));
-    if (!Enum.IsDefined(severity))
+    if (!Enum.IsDefined(feedbackSeverity))
     {
-      throw new ArgumentException("Severity must be a defined feedback severity.", nameof(severity));
+      throw new ArgumentException("Severity must be a defined feedback severity.", nameof(feedbackSeverity));
     }
 
-    if (severity == FeedbackSeverity.Unset)
+    if (feedbackSeverity == FeedbackSeverity.Unset)
     {
       throw new InvalidOperationException("A feedback item cannot return to Unset.");
     }
 
-    if (severity == Severity)
+    if (feedbackSeverity == FeedbackSeverity)
     {
-      throw new InvalidOperationException($"The feedback item is already {severity}.");
+      throw new InvalidOperationException($"The feedback item is already {feedbackSeverity}.");
     }
 
-    var entry = FeedbackActivity.SeverityChange(NextSequence(), principalId, Severity, severity, at);
-    Severity = severity;
-    return Append(entry);
+    var entryFeedbackActivity = FeedbackActivity.SeverityChange(NextSequence(), principalId, FeedbackSeverity, feedbackSeverity, at);
+    FeedbackSeverity = feedbackSeverity;
+    return Append(entryFeedbackActivity);
   }
 
   public FeedbackActivity AddAdminReply(Guid adminPrincipalId, string body, DateTimeOffset at) =>
@@ -214,19 +214,19 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
   public FeedbackActivity AddInternalNote(Guid adminPrincipalId, string body, DateTimeOffset at) =>
     AddMessage(FeedbackActivityKind.InternalNote, adminPrincipalId, body, at);
 
-  private FeedbackActivity AddMessage(FeedbackActivityKind kind, Guid authorPrincipalId, string body, DateTimeOffset at)
+  private FeedbackActivity AddMessage(FeedbackActivityKind feedbackActivityKind, Guid authorPrincipalId, string body, DateTimeOffset at)
   {
     RequirePrincipal(authorPrincipalId, nameof(authorPrincipalId));
     string trimmed = RequireText(body, MaxMessageLength, nameof(body));
-    var entry = FeedbackActivity.Message(NextSequence(), kind, authorPrincipalId, trimmed, at);
-    return Append(entry);
+    var entryFeedbackActivity = FeedbackActivity.Message(NextSequence(), feedbackActivityKind, authorPrincipalId, trimmed, at);
+    return Append(entryFeedbackActivity);
   }
 
-  private FeedbackActivity Append(FeedbackActivity entry)
+  private FeedbackActivity Append(FeedbackActivity entryFeedbackActivity)
   {
-    ActivityList.Add(entry);
-    LastActivityAt = entry.At;
-    return entry;
+    ActivityList.Add(entryFeedbackActivity);
+    LastActivityAt = entryFeedbackActivity.At;
+    return entryFeedbackActivity;
   }
 
   private int NextSequence() => ActivityList.Count == 0 ? 1 : ActivityList.Max(entry => entry.Sequence) + 1;
@@ -264,7 +264,7 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
     public Invariants()
     {
       RuleFor(item => item.OwnerPrincipalId).NotEmpty();
-      RuleFor(item => item.Kind).IsInEnum();
+      RuleFor(item => item.FeedbackKind).IsInEnum();
       RuleFor(item => item.Title).NotEmpty().MaximumLength(MaxTitleLength);
       RuleFor(item => item.Body).NotEmpty().MaximumLength(MaxBodyLength);
       RuleFor(item => item.AppVersion).MaximumLength(MaxAppVersionLength);
@@ -272,8 +272,8 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
         .MaximumLength(MaxPagePathLength)
         .Must(path => path is null || IsAppRelativePath(path))
         .WithMessage("PagePath must be an app-relative path with no query string or fragment.");
-      RuleFor(item => item.Status).IsInEnum();
-      RuleFor(item => item.Severity).IsInEnum();
+      RuleFor(item => item.FeedbackStatus).IsInEnum();
+      RuleFor(item => item.FeedbackSeverity).IsInEnum();
       RuleFor(item => item.Activity)
         .Must(HaveDenseSequences)
         .WithMessage("Activity sequences must run 1..n without gaps.");
@@ -288,41 +288,41 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
         .WithMessage("LastActivityAt must equal the last thread entry's At (FiledAt when there is none).");
       RuleForEach(item => item.Activity).ChildRules(entry =>
       {
-        entry.RuleFor(activity => activity.Kind).IsInEnum();
+        entry.RuleFor(activity => activity.FeedbackActivityKind).IsInEnum();
         entry.RuleFor(activity => activity.AuthorPrincipalId).NotEmpty();
-        entry.When(activity => activity.Kind == FeedbackActivityKind.StatusChange, () =>
+        entry.When(activity => activity.FeedbackActivityKind == FeedbackActivityKind.StatusChange, () =>
         {
-          entry.RuleFor(activity => activity.FromStatus).NotNull().IsInEnum();
-          entry.RuleFor(activity => activity.ToStatus).NotNull().IsInEnum().NotEqual(FeedbackStatus.New);
+          entry.RuleFor(activity => activity.FromFeedbackStatus).NotNull().IsInEnum();
+          entry.RuleFor(activity => activity.ToFeedbackStatus).NotNull().IsInEnum().NotEqual(FeedbackStatus.New);
           entry.RuleFor(activity => activity.Body).Null();
-          entry.RuleFor(activity => activity.FromSeverity).Null();
-          entry.RuleFor(activity => activity.ToSeverity).Null();
+          entry.RuleFor(activity => activity.FromFeedbackSeverity).Null();
+          entry.RuleFor(activity => activity.ToFeedbackSeverity).Null();
         });
-        entry.When(activity => activity.Kind == FeedbackActivityKind.SeverityChange, () =>
+        entry.When(activity => activity.FeedbackActivityKind == FeedbackActivityKind.SeverityChange, () =>
         {
-          entry.RuleFor(activity => activity.FromSeverity).NotNull().IsInEnum();
-          entry.RuleFor(activity => activity.ToSeverity).NotNull().IsInEnum().NotEqual(FeedbackSeverity.Unset);
-          entry.RuleFor(activity => activity.ToSeverity).NotEqual(activity => activity.FromSeverity);
+          entry.RuleFor(activity => activity.FromFeedbackSeverity).NotNull().IsInEnum();
+          entry.RuleFor(activity => activity.ToFeedbackSeverity).NotNull().IsInEnum().NotEqual(FeedbackSeverity.Unset);
+          entry.RuleFor(activity => activity.ToFeedbackSeverity).NotEqual(activity => activity.FromFeedbackSeverity);
           entry.RuleFor(activity => activity.Body).Null();
-          entry.RuleFor(activity => activity.FromStatus).Null();
-          entry.RuleFor(activity => activity.ToStatus).Null();
+          entry.RuleFor(activity => activity.FromFeedbackStatus).Null();
+          entry.RuleFor(activity => activity.ToFeedbackStatus).Null();
         });
         entry.When(
-          activity => activity.Kind is FeedbackActivityKind.AdminReply
+          activity => activity.FeedbackActivityKind is FeedbackActivityKind.AdminReply
             or FeedbackActivityKind.FilerReply
             or FeedbackActivityKind.InternalNote,
           () =>
           {
             entry.RuleFor(activity => activity.Body).NotEmpty().MaximumLength(MaxMessageLength);
-            entry.RuleFor(activity => activity.FromStatus).Null();
-            entry.RuleFor(activity => activity.ToStatus).Null();
-            entry.RuleFor(activity => activity.FromSeverity).Null();
-            entry.RuleFor(activity => activity.ToSeverity).Null();
+            entry.RuleFor(activity => activity.FromFeedbackStatus).Null();
+            entry.RuleFor(activity => activity.ToFeedbackStatus).Null();
+            entry.RuleFor(activity => activity.FromFeedbackSeverity).Null();
+            entry.RuleFor(activity => activity.ToFeedbackSeverity).Null();
           });
       });
       RuleForEach(item => item.Activity)
         .Must((item, activity) =>
-          activity.Kind != FeedbackActivityKind.FilerReply || activity.AuthorPrincipalId == item.OwnerPrincipalId)
+          activity.FeedbackActivityKind != FeedbackActivityKind.FilerReply || activity.AuthorPrincipalId == item.OwnerPrincipalId)
         .WithMessage("A filer reply must be written by the owner.");
     }
 
@@ -339,19 +339,19 @@ public sealed class FeedbackItem : Entity<FeedbackItemId>, IAggregateRoot
       return true;
     }
 
-    private static bool StatusMatchesLastChange(FeedbackItem item)
+    private static bool StatusMatchesLastChange(FeedbackItem feedbackItem)
     {
-      FeedbackActivity? last = item.Activity.LastOrDefault(entry => entry.Kind == FeedbackActivityKind.StatusChange);
-      return item.Status == (last?.ToStatus ?? FeedbackStatus.New);
+      FeedbackActivity? lastFeedbackActivity = feedbackItem.Activity.LastOrDefault(entry => entry.FeedbackActivityKind == FeedbackActivityKind.StatusChange);
+      return feedbackItem.FeedbackStatus == (lastFeedbackActivity?.ToFeedbackStatus ?? FeedbackStatus.New);
     }
 
-    private static bool LastActivityMatchesLastEntry(FeedbackItem item) =>
-      item.LastActivityAt == (item.Activity.Count == 0 ? item.FiledAt : item.Activity[^1].At);
+    private static bool LastActivityMatchesLastEntry(FeedbackItem feedbackItem) =>
+      feedbackItem.LastActivityAt == (feedbackItem.Activity.Count == 0 ? feedbackItem.FiledAt : feedbackItem.Activity[^1].At);
 
-    private static bool SeverityMatchesLastChange(FeedbackItem item)
+    private static bool SeverityMatchesLastChange(FeedbackItem feedbackItem)
     {
-      FeedbackActivity? last = item.Activity.LastOrDefault(entry => entry.Kind == FeedbackActivityKind.SeverityChange);
-      return item.Severity == (last?.ToSeverity ?? FeedbackSeverity.Unset);
+      FeedbackActivity? lastFeedbackActivity = feedbackItem.Activity.LastOrDefault(entry => entry.FeedbackActivityKind == FeedbackActivityKind.SeverityChange);
+      return feedbackItem.FeedbackSeverity == (lastFeedbackActivity?.ToFeedbackSeverity ?? FeedbackSeverity.Unset);
     }
   }
 }

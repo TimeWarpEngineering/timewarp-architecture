@@ -35,8 +35,8 @@ internal readonly record struct ContractTarget(
     hashCode.Add(HintBase);
     foreach (string container in Containers)
       hashCode.Add(container);
-    foreach (ContractPart part in Parts)
-      hashCode.Add(part);
+    foreach (ContractPart contractPart in Parts)
+      hashCode.Add(contractPart);
     return hashCode.ToHashCode();
   }
 }

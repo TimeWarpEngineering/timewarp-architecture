@@ -17,35 +17,35 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 internal static class CatalogAgentAvailability
 {
-  public static CatalogAgentReadiness Readiness(AgentSurfaceState state)
+  public static CatalogAgentReadiness Readiness(AgentSurfaceState agentSurfaceState)
   {
-    ArgumentNullException.ThrowIfNull(state);
-    return state.ChatReadiness;
+    ArgumentNullException.ThrowIfNull(agentSurfaceState);
+    return agentSurfaceState.ChatCatalogAgentReadiness;
   }
 
-  public static string SetupCommand(AgentSurfaceState state)
+  public static string SetupCommand(AgentSurfaceState agentSurfaceState)
   {
-    ArgumentNullException.ThrowIfNull(state);
-    return string.IsNullOrWhiteSpace(state.ChatSetupCommand)
+    ArgumentNullException.ThrowIfNull(agentSurfaceState);
+    return string.IsNullOrWhiteSpace(agentSurfaceState.ChatSetupCommand)
       ? XaiChatDefaults.DeployedSetupHint
-      : state.ChatSetupCommand;
+      : agentSurfaceState.ChatSetupCommand;
   }
 
-  public static string? AdminHint(AgentSurfaceState state)
+  public static string? AdminHint(AgentSurfaceState agentSurfaceState)
   {
-    ArgumentNullException.ThrowIfNull(state);
-    return string.IsNullOrWhiteSpace(state.ChatAdminHint) ? null : state.ChatAdminHint;
+    ArgumentNullException.ThrowIfNull(agentSurfaceState);
+    return string.IsNullOrWhiteSpace(agentSurfaceState.ChatAdminHint) ? null : agentSurfaceState.ChatAdminHint;
   }
 
-  public static string? KeyHint(AgentSurfaceState state)
+  public static string? KeyHint(AgentSurfaceState agentSurfaceState)
   {
-    ArgumentNullException.ThrowIfNull(state);
-    return string.IsNullOrWhiteSpace(state.ChatKeyHint) ? null : state.ChatKeyHint;
+    ArgumentNullException.ThrowIfNull(agentSurfaceState);
+    return string.IsNullOrWhiteSpace(agentSurfaceState.ChatKeyHint) ? null : agentSurfaceState.ChatKeyHint;
   }
 
-  public static string? Problem(AgentSurfaceState state)
+  public static string? Problem(AgentSurfaceState agentSurfaceState)
   {
-    ArgumentNullException.ThrowIfNull(state);
-    return state.ChatReadiness == CatalogAgentReadiness.Error ? state.ChatProblem : null;
+    ArgumentNullException.ThrowIfNull(agentSurfaceState);
+    return agentSurfaceState.ChatCatalogAgentReadiness == CatalogAgentReadiness.Error ? agentSurfaceState.ChatProblem : null;
   }
 }

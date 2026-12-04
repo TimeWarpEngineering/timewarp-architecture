@@ -16,8 +16,8 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class FormPrefill
 {
-  private static readonly JsonSerializerOptions Indented =
-    new(ContractSerializationDefaults.Options) { WriteIndented = true };
+  private static readonly JsonSerializerOptions IndentedJsonSerializerOptions =
+    new(ContractSerializationDefaults.JsonSerializerOptions) { WriteIndented = true };
 
   public static bool TryNormalize
   (
@@ -34,25 +34,25 @@ partial class FormPrefill
       return NoMatch(commandType, out suggestionJson, out error, out fields);
     }
 
-    JsonNode? node;
+    JsonNode? jsonNode;
     try
     {
-      node = JsonNode.Parse(argumentsJson);
+      jsonNode = JsonNode.Parse(argumentsJson);
     }
-    catch (JsonException exception)
+    catch (JsonException jsonException)
     {
       suggestionJson = "";
-      error = exception.Message;
+      error = jsonException.Message;
       fields = [];
       return false;
     }
 
-    if (node is null)
+    if (jsonNode is null)
     {
       return NoMatch(commandType, out suggestionJson, out error, out fields);
     }
 
-    if (node is not JsonObject arguments)
+    if (jsonNode is not JsonObject argumentsJsonObject)
     {
       suggestionJson = "";
       error = ArgumentsMustBeObjectError;
@@ -60,7 +60,7 @@ partial class FormPrefill
       return false;
     }
 
-    return TryNormalizeObject(commandType, arguments, out suggestionJson, out error, out fields);
+    return TryNormalizeObject(commandType, argumentsJsonObject, out suggestionJson, out error, out fields);
   }
 
   public static bool TryNormalize
@@ -73,23 +73,23 @@ partial class FormPrefill
   )
   {
     ArgumentNullException.ThrowIfNull(commandType);
-    JsonObject node = [];
+    JsonObject nodeJsonObject = [];
     if (arguments is not null)
     {
-      foreach (KeyValuePair<string, object?> pair in arguments)
+      foreach (KeyValuePair<string, object?> keyValuePair in arguments)
       {
-        node[pair.Key] = AsNode(pair.Value);
+        nodeJsonObject[keyValuePair.Key] = AsNode(keyValuePair.Value);
       }
     }
 
-    return TryNormalizeObject(commandType, node, out suggestionJson, out error, out fields);
+    return TryNormalizeObject(commandType, nodeJsonObject, out suggestionJson, out error, out fields);
   }
 
   public static string Render(string suggestionJson)
   {
     ArgumentNullException.ThrowIfNull(suggestionJson);
-    var node = JsonNode.Parse(suggestionJson);
-    return node is null ? suggestionJson : node.ToJsonString(Indented);
+    var jsonNode = JsonNode.Parse(suggestionJson);
+    return jsonNode is null ? suggestionJson : jsonNode.ToJsonString(IndentedJsonSerializerOptions);
   }
   public static IReadOnlyList<string> Apply
   (
@@ -102,27 +102,27 @@ partial class FormPrefill
     ArgumentNullException.ThrowIfNull(suggestionJson);
     ArgumentNullException.ThrowIfNull(filled);
 
-    var node = JsonNode.Parse(suggestionJson);
-    if (node is not JsonObject arguments)
+    var jsonNode = JsonNode.Parse(suggestionJson);
+    if (jsonNode is not JsonObject argumentsJsonObject)
     {
       throw new InvalidOperationException("A stored draft must be a JSON object.");
     }
 
     Dictionary<string, PropertyInfo> properties = Properties(target.GetType());
     List<string> fields = [];
-    foreach (KeyValuePair<string, JsonNode?> pair in arguments)
+    foreach (KeyValuePair<string, JsonNode?> keyValuePair in argumentsJsonObject)
     {
-      if (!properties.TryGetValue(pair.Key, out PropertyInfo? property))
+      if (!properties.TryGetValue(keyValuePair.Key, out PropertyInfo? propertyInfo))
       {
         continue;
       }
 
-      object? value = pair.Value is null || pair.Value.GetValueKind() == JsonValueKind.Null
+      object? value = keyValuePair.Value is null || keyValuePair.Value.GetValueKind() == JsonValueKind.Null
         ? null
-        : pair.Value.Deserialize(property.PropertyType, ContractSerializationDefaults.Options);
-      property.SetValue(target, value);
-      filled[property.Name] = JsonSerializer.Serialize(value, property.PropertyType, ContractSerializationDefaults.Options);
-      fields.Add(pair.Key);
+        : keyValuePair.Value.Deserialize(propertyInfo.PropertyType, ContractSerializationDefaults.JsonSerializerOptions);
+      propertyInfo.SetValue(target, value);
+      filled[propertyInfo.Name] = JsonSerializer.Serialize(value, propertyInfo.PropertyType, ContractSerializationDefaults.JsonSerializerOptions);
+      fields.Add(keyValuePair.Key);
     }
 
     return fields;
@@ -133,46 +133,46 @@ partial class FormPrefill
     ArgumentNullException.ThrowIfNull(target);
     ArgumentException.ThrowIfNullOrWhiteSpace(propertyName);
     ArgumentNullException.ThrowIfNull(canonical);
-    PropertyInfo? property = target.GetType().GetProperty(propertyName);
-    if (property?.GetMethod is null)
+    PropertyInfo? propertyInfo = target.GetType().GetProperty(propertyName);
+    if (propertyInfo?.GetMethod is null)
     {
       return false;
     }
 
-    object? value = property.GetValue(target);
-    return JsonSerializer.Serialize(value, property.PropertyType, ContractSerializationDefaults.Options) == canonical;
+    object? value = propertyInfo.GetValue(target);
+    return JsonSerializer.Serialize(value, propertyInfo.PropertyType, ContractSerializationDefaults.JsonSerializerOptions) == canonical;
   }
 
   private static bool TryNormalizeObject
   (
     Type commandType,
-    JsonObject arguments,
+    JsonObject argumentsJsonObject,
     out string suggestionJson,
     out string? error,
     out IReadOnlyList<string> fields
   )
   {
     Dictionary<string, PropertyInfo> properties = Properties(commandType);
-    NullabilityInfoContext nullability = new();
-    JsonObject normalized = [];
+    NullabilityInfoContext nullabilityInfoContext = new();
+    JsonObject normalizedJsonObject = [];
     List<string> names = [];
-    foreach (KeyValuePair<string, JsonNode?> pair in arguments)
+    foreach (KeyValuePair<string, JsonNode?> keyValuePair in argumentsJsonObject)
     {
-      if (!TryMatch(properties, pair.Key, out PropertyInfo? matched) || matched is null)
+      if (!TryMatch(properties, keyValuePair.Key, out PropertyInfo? matchedPropertyInfo) || matchedPropertyInfo is null)
       {
         continue;
       }
 
-      JsonNode? value = pair.Value;
-      if (!ValueFits(matched, value, nullability, out error))
+      JsonNode? valueJsonNode = keyValuePair.Value;
+      if (!ValueFits(matchedPropertyInfo, valueJsonNode, nullabilityInfoContext, out error))
       {
         suggestionJson = "";
         fields = [];
         return false;
       }
 
-      string camel = JsonNamingPolicy.CamelCase.ConvertName(matched.Name);
-      normalized[camel] = value?.DeepClone();
+      string camel = JsonNamingPolicy.CamelCase.ConvertName(matchedPropertyInfo.Name);
+      normalizedJsonObject[camel] = valueJsonNode?.DeepClone();
       names.Add(camel);
     }
 
@@ -181,7 +181,7 @@ partial class FormPrefill
       return NoMatch(commandType, out suggestionJson, out error, out fields);
     }
 
-    suggestionJson = normalized.ToJsonString();
+    suggestionJson = normalizedJsonObject.ToJsonString();
     error = null;
     fields = names;
     return true;
@@ -200,14 +200,14 @@ partial class FormPrefill
   private static Dictionary<string, PropertyInfo> Properties(Type type)
   {
     Dictionary<string, PropertyInfo> properties = new(StringComparer.Ordinal);
-    foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
+    foreach (PropertyInfo propertyInfo in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
     {
-      if (property.GetMethod is null || property.GetMethod.GetParameters().Length > 0 || property.SetMethod is null)
+      if (propertyInfo.GetMethod is null || propertyInfo.GetMethod.GetParameters().Length > 0 || propertyInfo.SetMethod is null)
       {
         continue;
       }
 
-      properties[JsonNamingPolicy.CamelCase.ConvertName(property.Name)] = property;
+      properties[JsonNamingPolicy.CamelCase.ConvertName(propertyInfo.Name)] = propertyInfo;
     }
 
     return properties;
@@ -217,47 +217,47 @@ partial class FormPrefill
   (
     Dictionary<string, PropertyInfo> properties,
     string key,
-    out PropertyInfo? property
+    out PropertyInfo? propertyInfo
   )
   {
-    if (properties.TryGetValue(key, out property))
+    if (properties.TryGetValue(key, out propertyInfo))
     {
       return true;
     }
 
-    PropertyInfo? found = null;
-    foreach (KeyValuePair<string, PropertyInfo> pair in properties)
+    PropertyInfo? foundPropertyInfo = null;
+    foreach (KeyValuePair<string, PropertyInfo> keyValuePair in properties)
     {
-      if (!string.Equals(pair.Key, key, StringComparison.OrdinalIgnoreCase))
+      if (!string.Equals(keyValuePair.Key, key, StringComparison.OrdinalIgnoreCase))
       {
         continue;
       }
 
-      if (found is not null)
+      if (foundPropertyInfo is not null)
       {
-        property = null;
+        propertyInfo = null;
         return false;
       }
 
-      found = pair.Value;
+      foundPropertyInfo = keyValuePair.Value;
     }
 
-    property = found;
-    return found is not null;
+    propertyInfo = foundPropertyInfo;
+    return foundPropertyInfo is not null;
   }
 
   private static bool ValueFits
   (
-    PropertyInfo property,
-    JsonNode? node,
-    NullabilityInfoContext nullability,
+    PropertyInfo propertyInfo,
+    JsonNode? jsonNode,
+    NullabilityInfoContext nullabilityInfoContext,
     out string? error
   )
   {
-    string camel = JsonNamingPolicy.CamelCase.ConvertName(property.Name);
-    if (node is null || node.GetValueKind() == JsonValueKind.Null)
+    string camel = JsonNamingPolicy.CamelCase.ConvertName(propertyInfo.Name);
+    if (jsonNode is null || jsonNode.GetValueKind() == JsonValueKind.Null)
     {
-      if (!IsNullable(property, nullability))
+      if (!IsNullable(propertyInfo, nullabilityInfoContext))
       {
         error = camel + " cannot be null.";
         return false;
@@ -267,11 +267,11 @@ partial class FormPrefill
       return true;
     }
 
-    Type type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-    JsonValueKind kind = node.GetValueKind();
+    Type type = Nullable.GetUnderlyingType(propertyInfo.PropertyType) ?? propertyInfo.PropertyType;
+    JsonValueKind jsonValueKind = jsonNode.GetValueKind();
     if (type == typeof(string))
     {
-      if (kind != JsonValueKind.String)
+      if (jsonValueKind != JsonValueKind.String)
       {
         error = camel + " must be a string.";
         return false;
@@ -279,7 +279,7 @@ partial class FormPrefill
     }
     else if (type == typeof(bool))
     {
-      if (kind is not JsonValueKind.True and not JsonValueKind.False)
+      if (jsonValueKind is not JsonValueKind.True and not JsonValueKind.False)
       {
         error = camel + " must be a boolean.";
         return false;
@@ -287,7 +287,7 @@ partial class FormPrefill
     }
     else if (type.IsEnum || type == typeof(Guid) || type == typeof(DateTime) || type == typeof(DateTimeOffset))
     {
-      if (kind != JsonValueKind.String)
+      if (jsonValueKind != JsonValueKind.String)
       {
         error = camel + " must be a string.";
         return false;
@@ -295,7 +295,7 @@ partial class FormPrefill
     }
     else if (IsInteger(type))
     {
-      if (kind != JsonValueKind.Number)
+      if (jsonValueKind != JsonValueKind.Number)
       {
         error = camel + " must be an integer.";
         return false;
@@ -303,7 +303,7 @@ partial class FormPrefill
     }
     else if (IsNumber(type))
     {
-      if (kind != JsonValueKind.Number)
+      if (jsonValueKind != JsonValueKind.Number)
       {
         error = camel + " must be a number.";
         return false;
@@ -312,7 +312,7 @@ partial class FormPrefill
 
     try
     {
-      _ = node.Deserialize(property.PropertyType, ContractSerializationDefaults.Options);
+      _ = jsonNode.Deserialize(propertyInfo.PropertyType, ContractSerializationDefaults.JsonSerializerOptions);
     }
     catch (JsonException)
     {
@@ -324,19 +324,19 @@ partial class FormPrefill
     return true;
   }
 
-  private static bool IsNullable(PropertyInfo property, NullabilityInfoContext nullability)
+  private static bool IsNullable(PropertyInfo propertyInfo, NullabilityInfoContext nullabilityInfoContext)
   {
-    if (Nullable.GetUnderlyingType(property.PropertyType) is not null)
+    if (Nullable.GetUnderlyingType(propertyInfo.PropertyType) is not null)
     {
       return true;
     }
 
-    if (property.PropertyType.IsValueType)
+    if (propertyInfo.PropertyType.IsValueType)
     {
       return false;
     }
 
-    return nullability.Create(property).WriteState == NullabilityState.Nullable;
+    return nullabilityInfoContext.Create(propertyInfo).WriteState == NullabilityState.Nullable;
   }
 
   private static bool IsInteger(Type type) =>
@@ -358,11 +358,11 @@ partial class FormPrefill
       return JsonNode.Parse(element.GetRawText());
     }
 
-    if (value is JsonNode node)
+    if (value is JsonNode jsonNode)
     {
-      return node.DeepClone();
+      return jsonNode.DeepClone();
     }
 
-    return JsonSerializer.SerializeToNode(value, ContractSerializationDefaults.Options);
+    return JsonSerializer.SerializeToNode(value, ContractSerializationDefaults.JsonSerializerOptions);
   }
 }

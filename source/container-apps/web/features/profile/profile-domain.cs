@@ -49,7 +49,7 @@ public sealed class Profile : Entity<ProfileId>, IAggregateRoot
     "dark"
   ];
 
-  private Profile(ProfileId id, string displayName, string language, string region, string theme)
+  private Profile([TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] ProfileId id, string displayName, string language, string region, string theme)
     : base(id)
   {
     DisplayName = displayName;
@@ -77,15 +77,15 @@ public sealed class Profile : Entity<ProfileId>, IAggregateRoot
   }
 
   public static Profile Create(
-    ProfileId id,
+    ProfileId profileId,
     string displayName,
     string language,
     string region,
     string theme)
   {
-    if (id.IsEmpty)
+    if (profileId.IsEmpty)
     {
-      throw new ArgumentException("ProfileId must be non-empty.", nameof(id));
+      throw new ArgumentException("ProfileId must be non-empty.", nameof(profileId));
     }
 
     ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -94,7 +94,7 @@ public sealed class Profile : Entity<ProfileId>, IAggregateRoot
     EnsureRegion(region);
     EnsureTheme(theme);
 
-    return new Profile(id, displayName, language, region, theme);
+    return new Profile(profileId, displayName, language, region, theme);
   }
 
   public void Rename(string displayName)
@@ -169,8 +169,8 @@ public sealed class Profile : Entity<ProfileId>, IAggregateRoot
   {
     try
     {
-      var culture = CultureInfo.GetCultureInfo(language, predefinedOnly: true);
-      return !culture.IsNeutralCulture && !string.IsNullOrEmpty(culture.Name);
+      var cultureInfo = CultureInfo.GetCultureInfo(language, predefinedOnly: true);
+      return !cultureInfo.IsNeutralCulture && !string.IsNullOrEmpty(cultureInfo.Name);
     }
     catch (CultureNotFoundException)
     {
@@ -184,11 +184,11 @@ public sealed class Profile : Entity<ProfileId>, IAggregateRoot
   private static HashSet<string> BuildIso3166Alpha2()
   {
     HashSet<string> codes = [with(StringComparer.OrdinalIgnoreCase)];
-    foreach (CultureInfo culture in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
+    foreach (CultureInfo cultureInfo in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
     {
       try
       {
-        var regionInfo = new RegionInfo(culture.Name);
+        var regionInfo = new RegionInfo(cultureInfo.Name);
         if (regionInfo.TwoLetterISORegionName.Length == 2)
         {
           codes.Add(regionInfo.TwoLetterISORegionName);

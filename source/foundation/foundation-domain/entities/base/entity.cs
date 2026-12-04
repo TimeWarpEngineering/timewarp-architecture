@@ -77,8 +77,8 @@ public abstract class Entity<TId> : IEquatable<Entity<TId>>
 
   public override int GetHashCode() => HashCode.Combine(GetType(), Id);
 
-  public static bool operator ==(Entity<TId>? left, Entity<TId>? right) =>
-    left is null ? right is null : left.Equals(right);
+  public static bool operator ==(Entity<TId>? leftEntity, Entity<TId>? rightEntity) =>
+    leftEntity is null ? rightEntity is null : leftEntity.Equals(rightEntity);
 
-  public static bool operator !=(Entity<TId>? left, Entity<TId>? right) => !(left == right);
+  public static bool operator !=(Entity<TId>? leftEntity, Entity<TId>? rightEntity) => !(leftEntity == rightEntity);
 }

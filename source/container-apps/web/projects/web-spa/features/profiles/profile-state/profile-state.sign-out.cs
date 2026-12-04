@@ -65,39 +65,39 @@ partial class ProfileState
     {
       private readonly IJSRuntime JsRuntime;
       private readonly NavigationManager NavigationManager;
-      private readonly NavigationPromptGate PromptGate;
+      private readonly NavigationPromptGate NavigationPromptGate;
       private readonly Subscriptions Subscriptions;
-      private readonly IServiceProvider Services;
+      private readonly IServiceProvider ServicesServiceProvider;
 
       public Handler(
         IStore store,
         IJSRuntime jsRuntime,
         NavigationManager navigationManager,
-        NavigationPromptGate promptGate,
+        NavigationPromptGate navigationPromptGate,
         Subscriptions subscriptions,
-        IServiceProvider services)
+        IServiceProvider serviceProvider)
         : base(store)
       {
         JsRuntime = jsRuntime;
         NavigationManager = navigationManager;
-        PromptGate = promptGate;
+        NavigationPromptGate = navigationPromptGate;
         Subscriptions = subscriptions;
-        Services = services;
+        ServicesServiceProvider = serviceProvider;
       }
 
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        UnsavedChangesState unsaved = Store.GetState<UnsavedChangesState>();
-        bool discardEdits = unsaved.AnyDirty || unsaved.LeavePromptOpen;
-        Task quiet = discardEdits ? PromptGate.WaitUntilQuietAsync() : Task.CompletedTask;
+        UnsavedChangesState unsavedChangesState = Store.GetState<UnsavedChangesState>();
+        bool discardEdits = unsavedChangesState.AnyDirty || unsavedChangesState.LeavePromptOpen;
+        Task quiet = discardEdits ? NavigationPromptGate.WaitUntilQuietAsync() : Task.CompletedTask;
         if (discardEdits)
         {
-          if (unsaved.LeavePromptId != 0)
+          if (unsavedChangesState.LeavePromptId != 0)
           {
-            LeavePromptSessions.Abandon(Store, unsaved.LeavePromptId);
+            LeavePromptSessions.Abandon(Store, unsavedChangesState.LeavePromptId);
           }
 
-          unsaved.Initialize();
+          unsavedChangesState.Initialize();
           Subscriptions.ReRenderSubscribers<UnsavedChangesState>();
         }
 
@@ -111,10 +111,10 @@ partial class ProfileState
         Store.GetState<FeedbackState>().Initialize();
 #endif
         Store.GetState<FormSuggestionState>().Initialize();
-        FormDraftSession? drafts = Services.GetService<FormDraftSession>();
-        if (drafts is not null)
+        FormDraftSession? formDraftSession = ServicesServiceProvider.GetService<FormDraftSession>();
+        if (formDraftSession is not null)
         {
-          await drafts.DiscardAsync();
+          await formDraftSession.DiscardAsync();
         }
 
         await Store.GetState<FormDraftState>().ClearDrafts();

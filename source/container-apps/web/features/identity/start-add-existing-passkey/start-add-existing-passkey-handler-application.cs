@@ -15,18 +15,18 @@ public sealed partial class StartAddExistingPasskey
 {
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly IWebAuthnChallengeStore ChallengeStore;
+    private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IOptions<WebAuthnOptions> Options;
 
     public Handler(
-      IWebAuthnChallengeStore challengeStore,
+      IWebAuthnChallengeStore webAuthnChallengeStore,
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IRequestHostAccessor requestHostAccessor,
       IOptions<WebAuthnOptions> options)
     {
-      ChallengeStore = challengeStore;
+      WebAuthnChallengeStore = webAuthnChallengeStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       RequestHostAccessor = requestHostAccessor;
       Options = options;
@@ -34,8 +34,8 @@ public sealed partial class StartAddExistingPasskey
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      PrincipalId? callerId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
-      if (callerId is null)
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
+      if (callerPrincipalId is null)
       {
         return IdentityProblems.Unauthenticated();
       }
@@ -47,7 +47,7 @@ public sealed partial class StartAddExistingPasskey
         return relyingPartyResult.AsT1;
       }
 
-      byte[] challenge = ChallengeStore.Issue(WebAuthnCeremonyType.Merge);
+      byte[] challenge = WebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Merge);
       string optionsJson = WebAuthnAuthentication.BuildOptionsJson(relyingPartyResult.AsT0, challenge);
       return new Response(optionsJson);
     }

@@ -23,14 +23,14 @@ partial class BaseComponent
 #pragma warning disable BL0013
     AuthenticationState authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
-    ClaimsPrincipal user = authenticationState.User;
+    ClaimsPrincipal userClaimsPrincipal = authenticationState.User;
 
     if (policy is null)
     {
-      return user.Identity?.IsAuthenticated ?? false;
+      return userClaimsPrincipal.Identity?.IsAuthenticated ?? false;
     }
 
-    AuthorizationResult authResult = await AuthorizationService.AuthorizeAsync(user, policy);
-    return authResult.Succeeded;
+    AuthorizationResult authAuthorizationResult = await AuthorizationService.AuthorizeAsync(userClaimsPrincipal, policy);
+    return authAuthorizationResult.Succeeded;
   }
 }

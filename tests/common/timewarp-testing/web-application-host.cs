@@ -55,13 +55,13 @@ public class WebApplicationHost<TProgram> : IAsyncDisposable
     ValidatorOptionsGuard.Enter();
     try
     {
-      WebApplicationBuilder builder =
+      WebApplicationBuilder webApplicationBuilder =
         WebApplication.CreateBuilder(webApplicationOptions);
 
-      IList<IConfigurationSource> configurationSources = builder.Configuration.Sources;
+      IList<IConfigurationSource> configurationSources = webApplicationBuilder.Configuration.Sources;
       for (int index = configurationSources.Count - 1; index >= 0; index--)
       {
-        if (configurationSources[index] is JsonConfigurationSource jsonSource && jsonSource.Path == "secrets.json")
+        if (configurationSources[index] is JsonConfigurationSource jsonConfigurationSource && jsonConfigurationSource.Path == "secrets.json")
         {
           configurationSources.RemoveAt(index);
         }
@@ -75,23 +75,23 @@ public class WebApplicationHost<TProgram> : IAsyncDisposable
           Path.GetFullPath(consumerOverridePath), Path.GetFullPath(ownAppSettingsPath), StringComparison.OrdinalIgnoreCase)
         && File.Exists(consumerOverridePath))
       {
-        builder.Configuration.AddJsonFile(consumerOverridePath, optional: true, reloadOnChange: false);
+        webApplicationBuilder.Configuration.AddJsonFile(consumerOverridePath, optional: true, reloadOnChange: false);
       }
 
       if (configurationOverrides is not null)
       {
-        builder.Configuration.AddInMemoryCollection(configurationOverrides);
+        webApplicationBuilder.Configuration.AddInMemoryCollection(configurationOverrides);
       }
 
-      builder.WebHost
+      webApplicationBuilder.WebHost
         .UseUrls(urls)
         .UseShutdownTimeout(TimeSpan.FromSeconds(30));
 
-      Configuration = builder.Configuration;
-      TProgram.ConfigureServices(builder.Services, builder.Configuration);
-      configureServicesDelegate?.Invoke(builder.Services);
+      Configuration = webApplicationBuilder.Configuration;
+      TProgram.ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
+      configureServicesDelegate?.Invoke(webApplicationBuilder.Services);
 
-      WebApplication = builder.Build();
+      WebApplication = webApplicationBuilder.Build();
       TProgram.ConfigureMiddleware(WebApplication);
       TProgram.ConfigureEndpoints(WebApplication);
 
@@ -99,14 +99,14 @@ public class WebApplicationHost<TProgram> : IAsyncDisposable
 
       try
       {
-        IHostApplicationLifetime lifetime = ServiceProvider.GetRequiredService<IHostApplicationLifetime>();
-        TaskCompletionSource serverStartedTcs = new();
-        lifetime.ApplicationStarted.Register(() => serverStartedTcs.TrySetResult());
+        IHostApplicationLifetime hostApplicationLifetime = ServiceProvider.GetRequiredService<IHostApplicationLifetime>();
+        TaskCompletionSource serverStartedTcsTaskCompletionSource = new();
+        hostApplicationLifetime.ApplicationStarted.Register(() => serverStartedTcsTaskCompletionSource.TrySetResult());
 
         Task runTask = WebApplication.RunAsync();
 
         Task timeoutTask = Task.Delay(TimeSpan.FromSeconds(30));
-        Task completed = Task.WhenAny(serverStartedTcs.Task, runTask, timeoutTask).GetAwaiter().GetResult();
+        Task completed = Task.WhenAny(serverStartedTcsTaskCompletionSource.Task, runTask, timeoutTask).GetAwaiter().GetResult();
 
         if (completed == runTask)
           runTask.GetAwaiter().GetResult();

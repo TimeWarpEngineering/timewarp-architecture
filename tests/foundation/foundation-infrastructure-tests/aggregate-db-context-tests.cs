@@ -17,143 +17,143 @@ internal class SaveChanges_Hook
 
   public static async Task Root_only_modify_increments_version()
   {
-    await using HarnessDbContext db = CreateDb();
-    TestRoot root = new(Guid.NewGuid(), "alpha");
-    db.Roots.Add(root);
-    db.SaveChanges();
-    root.Version.ShouldBe(0);
+    await using HarnessDbContext harnessDbContext = CreateDb();
+    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    harnessDbContext.RootsDbSet.Add(testRoot);
+    harnessDbContext.SaveChanges();
+    testRoot.Version.ShouldBe(0);
 
-    root.Rename("beta");
-    db.SaveChanges();
+    testRoot.Rename("beta");
+    harnessDbContext.SaveChanges();
 
-    root.Version.ShouldBe(1);
+    testRoot.Version.ShouldBe(1);
   }
 
   public static async Task Child_only_mutation_marks_root_modified_and_increments_version()
   {
-    await using HarnessDbContext db = CreateDb();
-    TestRoot root = new(Guid.NewGuid(), "alpha");
-    root.AddLine("first");
-    db.Roots.Add(root);
-    db.SaveChanges();
-    root.Version.ShouldBe(0);
+    await using HarnessDbContext harnessDbContext = CreateDb();
+    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    testRoot.AddLine("first");
+    harnessDbContext.RootsDbSet.Add(testRoot);
+    harnessDbContext.SaveChanges();
+    testRoot.Version.ShouldBe(0);
 
-    root.RewriteFirstLine("first-rewritten");
-    db.ChangeTracker.DetectChanges();
-    EntityState rootStateBeforeSave = db.Entry(root).State;
-    rootStateBeforeSave.ShouldBe(EntityState.Unchanged);
+    testRoot.RewriteFirstLine("first-rewritten");
+    harnessDbContext.ChangeTracker.DetectChanges();
+    EntityState rootStateBeforeSaveEntityState = harnessDbContext.Entry(testRoot).State;
+    rootStateBeforeSaveEntityState.ShouldBe(EntityState.Unchanged);
 
-    db.SaveChanges();
+    harnessDbContext.SaveChanges();
 
-    root.Version.ShouldBe(1);
-    root.Lines.Single().Text.ShouldBe("first-rewritten");
+    testRoot.Version.ShouldBe(1);
+    testRoot.Lines.Single().Text.ShouldBe("first-rewritten");
   }
 
   public static async Task Adding_owned_child_after_initial_save_increments_root_version()
   {
-    await using HarnessDbContext db = CreateDb();
-    TestRoot root = new(Guid.NewGuid(), "alpha");
-    db.Roots.Add(root);
-    db.SaveChanges();
-    root.Version.ShouldBe(0);
+    await using HarnessDbContext harnessDbContext = CreateDb();
+    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    harnessDbContext.RootsDbSet.Add(testRoot);
+    harnessDbContext.SaveChanges();
+    testRoot.Version.ShouldBe(0);
 
-    root.AddLine("second");
-    db.ChangeTracker.DetectChanges();
-    db.Entry(root).State.ShouldBe(EntityState.Unchanged);
+    testRoot.AddLine("second");
+    harnessDbContext.ChangeTracker.DetectChanges();
+    harnessDbContext.Entry(testRoot).State.ShouldBe(EntityState.Unchanged);
 
-    db.SaveChanges();
+    harnessDbContext.SaveChanges();
 
-    root.Version.ShouldBe(1);
-    root.Lines.Single().Text.ShouldBe("second");
+    testRoot.Version.ShouldBe(1);
+    testRoot.Lines.Single().Text.ShouldBe("second");
   }
 
   public static async Task Deleting_owned_child_increments_root_version()
   {
-    await using HarnessDbContext db = CreateDb();
-    TestRoot root = new(Guid.NewGuid(), "alpha");
-    root.AddLine("first");
-    db.Roots.Add(root);
-    db.SaveChanges();
-    root.Version.ShouldBe(0);
+    await using HarnessDbContext harnessDbContext = CreateDb();
+    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    testRoot.AddLine("first");
+    harnessDbContext.RootsDbSet.Add(testRoot);
+    harnessDbContext.SaveChanges();
+    testRoot.Version.ShouldBe(0);
 
-    TestLine line = root.Lines.Single();
-    db.Entry(line).State = EntityState.Deleted;
-    db.ChangeTracker.DetectChanges();
-    db.Entry(root).State.ShouldBe(EntityState.Unchanged);
+    TestLine testLine = testRoot.Lines.Single();
+    harnessDbContext.Entry(testLine).State = EntityState.Deleted;
+    harnessDbContext.ChangeTracker.DetectChanges();
+    harnessDbContext.Entry(testRoot).State.ShouldBe(EntityState.Unchanged);
 
-    db.SaveChanges();
+    harnessDbContext.SaveChanges();
 
-    root.Version.ShouldBe(1);
+    testRoot.Version.ShouldBe(1);
   }
 
   public static async Task Child_only_mutation_runs_root_invariants()
   {
-    await using HarnessDbContext db = CreateDb();
-    TestRoot root = new(Guid.NewGuid(), "alpha");
-    root.AddLine("first");
-    db.Roots.Add(root);
-    db.SaveChanges();
+    await using HarnessDbContext harnessDbContext = CreateDb();
+    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    testRoot.AddLine("first");
+    harnessDbContext.RootsDbSet.Add(testRoot);
+    harnessDbContext.SaveChanges();
 
-    root.BlankFirstLine();
-    long versionBefore = root.Version;
+    testRoot.BlankFirstLine();
+    long versionBefore = testRoot.Version;
 
-    Should.Throw<DomainInvariantViolationException>(() => db.SaveChanges());
-    root.Version.ShouldBe(versionBefore);
+    Should.Throw<DomainInvariantViolationException>(() => harnessDbContext.SaveChanges());
+    testRoot.Version.ShouldBe(versionBefore);
   }
 
   public static async Task Added_root_does_not_increment_version()
   {
-    await using HarnessDbContext db = CreateDb();
-    TestRoot root = new(Guid.NewGuid(), "alpha");
-    db.Roots.Add(root);
+    await using HarnessDbContext harnessDbContext = CreateDb();
+    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    harnessDbContext.RootsDbSet.Add(testRoot);
 
-    db.SaveChanges();
+    harnessDbContext.SaveChanges();
 
-    root.Version.ShouldBe(0);
+    testRoot.Version.ShouldBe(0);
   }
 
   public static async Task Missing_version_on_modified_root_fails_closed()
   {
-    await using VersionlessDbContext db = CreateVersionlessDb();
-    RootWithoutVersion root = new() { Id = Guid.NewGuid(), Name = "alpha" };
-    db.Roots.Add(root);
-    db.SaveChanges();
+    await using VersionlessDbContext versionlessDbContext = CreateVersionlessDb();
+    RootWithoutVersion rootWithoutVersion = new() { Id = Guid.NewGuid(), Name = "alpha" };
+    versionlessDbContext.RootsDbSet.Add(rootWithoutVersion);
+    versionlessDbContext.SaveChanges();
 
-    root.Name = "beta";
-    db.Entry(root).State = EntityState.Modified;
+    rootWithoutVersion.Name = "beta";
+    versionlessDbContext.Entry(rootWithoutVersion).State = EntityState.Modified;
 
-    InvalidOperationException ex = Should.Throw<InvalidOperationException>(() => db.SaveChanges());
-    ex.Message.ShouldContain(nameof(IAggregateRoot));
-    ex.Message.ShouldContain(nameof(Entity<>.Version));
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(() => versionlessDbContext.SaveChanges());
+    invalidOperationException.Message.ShouldContain(nameof(IAggregateRoot));
+    invalidOperationException.Message.ShouldContain(nameof(Entity<>.Version));
   }
 
   public static async Task Save_changes_async_increments_version_on_root_modify()
   {
-    await using HarnessDbContext db = CreateDb();
-    TestRoot root = new(Guid.NewGuid(), "alpha");
-    db.Roots.Add(root);
-    await db.SaveChangesAsync();
+    await using HarnessDbContext harnessDbContext = CreateDb();
+    TestRoot testRoot = new(Guid.NewGuid(), "alpha");
+    harnessDbContext.RootsDbSet.Add(testRoot);
+    await harnessDbContext.SaveChangesAsync();
 
-    root.Rename("beta");
-    await db.SaveChangesAsync();
+    testRoot.Rename("beta");
+    await harnessDbContext.SaveChangesAsync();
 
-    root.Version.ShouldBe(1);
+    testRoot.Version.ShouldBe(1);
   }
 
   private static HarnessDbContext CreateDb()
   {
-    DbContextOptions<HarnessDbContext> options = new DbContextOptionsBuilder<HarnessDbContext>()
+    DbContextOptions<HarnessDbContext> dbContextOptions = new DbContextOptionsBuilder<HarnessDbContext>()
       .UseInMemoryDatabase(Guid.NewGuid().ToString())
       .Options;
-    return new HarnessDbContext(options);
+    return new HarnessDbContext(dbContextOptions);
   }
 
   private static VersionlessDbContext CreateVersionlessDb()
   {
-    DbContextOptions<VersionlessDbContext> options = new DbContextOptionsBuilder<VersionlessDbContext>()
+    DbContextOptions<VersionlessDbContext> dbContextOptions = new DbContextOptionsBuilder<VersionlessDbContext>()
       .UseInMemoryDatabase(Guid.NewGuid().ToString())
       .Options;
-    return new VersionlessDbContext(options);
+    return new VersionlessDbContext(dbContextOptions);
   }
 }
 
@@ -220,9 +220,9 @@ internal sealed class RootWithoutVersion : IAggregateRoot
 
 internal sealed class HarnessDbContext : AggregateDbContext
 {
-  public HarnessDbContext(DbContextOptions<HarnessDbContext> options) : base(options) { }
+  public HarnessDbContext(DbContextOptions<HarnessDbContext> dbContextOptions) : base(dbContextOptions) { }
 
-  public DbSet<TestRoot> Roots => Set<TestRoot>();
+  public DbSet<TestRoot> RootsDbSet => Set<TestRoot>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
@@ -252,9 +252,9 @@ internal sealed class HarnessDbContext : AggregateDbContext
 
 internal sealed class VersionlessDbContext : AggregateDbContext
 {
-  public VersionlessDbContext(DbContextOptions<VersionlessDbContext> options) : base(options) { }
+  public VersionlessDbContext(DbContextOptions<VersionlessDbContext> dbContextOptions) : base(dbContextOptions) { }
 
-  public DbSet<RootWithoutVersion> Roots => Set<RootWithoutVersion>();
+  public DbSet<RootWithoutVersion> RootsDbSet => Set<RootWithoutVersion>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
@@ -270,42 +270,42 @@ internal class ConcurrencyConvention
 
   public static async Task Root_without_explicit_mapping_gets_concurrency_token_and_access_mode()
   {
-    await using PlainRootDbContext db = CreatePlainRootDb();
+    await using PlainRootDbContext plainRootDbContext = CreatePlainRootDb();
 
-    IEntityType entityType = db.Model.FindEntityType(typeof(PlainRoot))
+    IEntityType entityType = plainRootDbContext.Model.FindEntityType(typeof(PlainRoot))
       .ShouldNotBeNull("PlainRoot must be on the model even without an explicit mapping");
 
-    IProperty version = entityType.FindProperty(nameof(Entity<>.Version)).ShouldNotBeNull();
-    version.IsConcurrencyToken.ShouldBeTrue();
-    version.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Property);
+    IProperty versionProperty = entityType.FindProperty(nameof(Entity<>.Version)).ShouldNotBeNull();
+    versionProperty.IsConcurrencyToken.ShouldBeTrue();
+    versionProperty.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Property);
   }
 
   public static async Task Config_only_root_without_dbset_gets_concurrency_token_and_access_mode()
   {
-    await using ConfigOnlyDbContext db = CreateConfigOnlyDb();
+    await using ConfigOnlyDbContext configOnlyDbContext = CreateConfigOnlyDb();
 
-    IEntityType entityType = db.Model.FindEntityType(typeof(ConfigOnlyRoot))
+    IEntityType entityType = configOnlyDbContext.Model.FindEntityType(typeof(ConfigOnlyRoot))
       .ShouldNotBeNull("ConfigOnlyRoot must be on the model via ApplyConfiguration alone");
 
-    IProperty version = entityType.FindProperty(nameof(Entity<>.Version)).ShouldNotBeNull();
-    version.IsConcurrencyToken.ShouldBeTrue();
-    version.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Property);
+    IProperty versionProperty = entityType.FindProperty(nameof(Entity<>.Version)).ShouldNotBeNull();
+    versionProperty.IsConcurrencyToken.ShouldBeTrue();
+    versionProperty.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Property);
   }
 
   private static PlainRootDbContext CreatePlainRootDb()
   {
-    DbContextOptions<PlainRootDbContext> options = new DbContextOptionsBuilder<PlainRootDbContext>()
+    DbContextOptions<PlainRootDbContext> dbContextOptions = new DbContextOptionsBuilder<PlainRootDbContext>()
       .UseInMemoryDatabase(Guid.NewGuid().ToString())
       .Options;
-    return new PlainRootDbContext(options);
+    return new PlainRootDbContext(dbContextOptions);
   }
 
   private static ConfigOnlyDbContext CreateConfigOnlyDb()
   {
-    DbContextOptions<ConfigOnlyDbContext> options = new DbContextOptionsBuilder<ConfigOnlyDbContext>()
+    DbContextOptions<ConfigOnlyDbContext> dbContextOptions = new DbContextOptionsBuilder<ConfigOnlyDbContext>()
       .UseInMemoryDatabase(Guid.NewGuid().ToString())
       .Options;
-    return new ConfigOnlyDbContext(options);
+    return new ConfigOnlyDbContext(dbContextOptions);
   }
 }
 
@@ -331,9 +331,9 @@ internal sealed class PlainRoot : Entity<Guid>, IAggregateRoot
 
 internal sealed class PlainRootDbContext : AggregateDbContext
 {
-  public PlainRootDbContext(DbContextOptions<PlainRootDbContext> options) : base(options) { }
+  public PlainRootDbContext(DbContextOptions<PlainRootDbContext> dbContextOptions) : base(dbContextOptions) { }
 
-  public DbSet<PlainRoot> Roots => Set<PlainRoot>();
+  public DbSet<PlainRoot> RootsDbSet => Set<PlainRoot>();
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {
@@ -372,7 +372,7 @@ internal sealed class ConfigOnlyRootConfiguration : IEntityTypeConfiguration<Con
 
 internal sealed class ConfigOnlyDbContext : AggregateDbContext
 {
-  public ConfigOnlyDbContext(DbContextOptions<ConfigOnlyDbContext> options) : base(options) { }
+  public ConfigOnlyDbContext(DbContextOptions<ConfigOnlyDbContext> dbContextOptions) : base(dbContextOptions) { }
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)
   {

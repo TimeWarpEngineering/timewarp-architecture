@@ -58,19 +58,19 @@ internal static partial class JaribuAggregatorSummaryGate
   {
     mtpSummary = default;
 
-    MatchCollection totalMatches = MtpTotalLine().Matches(plainOutput);
-    MatchCollection succeededMatches = MtpSucceededLine().Matches(plainOutput);
-    MatchCollection failedMatches = MtpFailedLine().Matches(plainOutput);
-    if (totalMatches.Count == 0 || succeededMatches.Count == 0 || failedMatches.Count == 0)
+    MatchCollection totalMatchCollection = MtpTotalLine().Matches(plainOutput);
+    MatchCollection succeededMatchCollection = MtpSucceededLine().Matches(plainOutput);
+    MatchCollection failedMatchCollection = MtpFailedLine().Matches(plainOutput);
+    if (totalMatchCollection.Count == 0 || succeededMatchCollection.Count == 0 || failedMatchCollection.Count == 0)
       return false;
 
-    int total = ParseFirstCapturingGroup(totalMatches[^1]);
-    int succeeded = ParseFirstCapturingGroup(succeededMatches[^1]);
-    int failed = ParseFirstCapturingGroup(failedMatches[^1]);
+    int total = ParseFirstCapturingGroup(totalMatchCollection[^1]);
+    int succeeded = ParseFirstCapturingGroup(succeededMatchCollection[^1]);
+    int failed = ParseFirstCapturingGroup(failedMatchCollection[^1]);
     int skipped = 0;
-    MatchCollection skippedMatches = MtpSkippedLine().Matches(plainOutput);
-    if (skippedMatches.Count > 0)
-      skipped = ParseFirstCapturingGroup(skippedMatches[^1]);
+    MatchCollection skippedMatchCollection = MtpSkippedLine().Matches(plainOutput);
+    if (skippedMatchCollection.Count > 0)
+      skipped = ParseFirstCapturingGroup(skippedMatchCollection[^1]);
 
     mtpSummary = new MtpSummary(total, succeeded, failed, skipped);
     return true;
@@ -78,32 +78,32 @@ internal static partial class JaribuAggregatorSummaryGate
 
   internal static AggregatorSummaryDecision Decide(MtpSummary? mtpSummary)
   {
-    if (mtpSummary is not { } summary)
+    if (mtpSummary is not { } summaryMtpSummary)
     {
       return new AggregatorSummaryDecision(
         AggregatorSummaryVerdict.FailUnparsable,
         "MTP summary could not be parsed (aggregator may have discovered zero tests)");
     }
 
-    if (summary.Failed != 0)
+    if (summaryMtpSummary.Failed != 0)
     {
       return new AggregatorSummaryDecision(
         AggregatorSummaryVerdict.FailHasFailures,
-        $"aggregator reported failed={summary.Failed}");
+        $"aggregator reported failed={summaryMtpSummary.Failed}");
     }
 
-    if (summary.Total == 0)
+    if (summaryMtpSummary.Total == 0)
     {
       return new AggregatorSummaryDecision(
         AggregatorSummaryVerdict.FailZeroTotal,
         "aggregator reported total=0 (silent zero-discovery)");
     }
 
-    if (summary.Total != summary.Succeeded + summary.Skipped)
+    if (summaryMtpSummary.Total != summaryMtpSummary.Succeeded + summaryMtpSummary.Skipped)
     {
       return new AggregatorSummaryDecision(
         AggregatorSummaryVerdict.FailTotalMismatch,
-        $"total {summary.Total} != succeeded {summary.Succeeded} + skipped {summary.Skipped}");
+        $"total {summaryMtpSummary.Total} != succeeded {summaryMtpSummary.Succeeded} + skipped {summaryMtpSummary.Skipped}");
     }
 
     return new AggregatorSummaryDecision(AggregatorSummaryVerdict.Pass, string.Empty);

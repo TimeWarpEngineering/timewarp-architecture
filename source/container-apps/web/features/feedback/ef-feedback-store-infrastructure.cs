@@ -32,37 +32,37 @@ namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
 public sealed class EfFeedbackStore : IFeedbackStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfFeedbackStore(PostgresDbContext db)
+  public EfFeedbackStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
-  public async Task AddAsync(FeedbackItem item, CancellationToken cancellationToken = default)
+  public async Task AddAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(item);
+    ArgumentNullException.ThrowIfNull(feedbackItem);
     cancellationToken.ThrowIfCancellationRequested();
-    Db.FeedbackItems.Add(item);
+    PostgresDbContext.FeedbackItemsDbSet.Add(feedbackItem);
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+    catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
-      throw new InvalidOperationException($"Feedback item '{item.Id}' already exists.", exception);
+      throw new InvalidOperationException($"Feedback item '{feedbackItem.Id}' already exists.", dbUpdateException);
     }
     finally
     {
-      Db.ChangeTracker.Clear();
+      PostgresDbContext.ChangeTracker.Clear();
     }
   }
 
-  public async Task<FeedbackItem?> FindAsync(FeedbackItemId id, CancellationToken cancellationToken = default)
+  public async Task<FeedbackItem?> FindAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.FeedbackItems.AsNoTracking()
-      .FirstOrDefaultAsync(item => item.Id == id, cancellationToken)
+    return await PostgresDbContext.FeedbackItemsDbSet.AsNoTracking()
+      .FirstOrDefaultAsync(item => item.Id == feedbackItemId, cancellationToken)
       .ConfigureAwait(false);
   }
 
@@ -71,7 +71,7 @@ public sealed class EfFeedbackStore : IFeedbackStore
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.FeedbackItems.AsNoTracking()
+    return await PostgresDbContext.FeedbackItemsDbSet.AsNoTracking()
       .Where(item => item.OwnerPrincipalId == ownerPrincipalId)
       .OrderByDescending(item => item.FiledAt)
       .ThenBy(item => item.Id)
@@ -79,73 +79,73 @@ public sealed class EfFeedbackStore : IFeedbackStore
       .ConfigureAwait(false);
   }
 
-  public async Task<FeedbackPage> ListAllAsync(FeedbackListFilter filter, CancellationToken cancellationToken = default)
+  public async Task<FeedbackPage> ListAllAsync(FeedbackListFilter feedbackListFilter, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(filter);
+    ArgumentNullException.ThrowIfNull(feedbackListFilter);
     cancellationToken.ThrowIfCancellationRequested();
-    IQueryable<FeedbackItem> query = Db.FeedbackItems.AsNoTracking();
-    if (filter.Statuses is not null)
+    IQueryable<FeedbackItem> query = PostgresDbContext.FeedbackItemsDbSet.AsNoTracking();
+    if (feedbackListFilter.Statuses is not null)
     {
-      List<Domain.FeedbackStatus> statuses = [.. filter.Statuses];
-      query = query.Where(item => statuses.Contains(item.Status));
+      List<Domain.FeedbackStatus> statuses = [.. feedbackListFilter.Statuses];
+      query = query.Where(item => statuses.Contains(item.FeedbackStatus));
     }
 
-    if (filter.Kind is { } kind)
+    if (feedbackListFilter.FeedbackKind is { } feedbackKind)
     {
-      query = query.Where(item => item.Kind == kind);
+      query = query.Where(item => item.FeedbackKind == feedbackKind);
     }
 
-    if (filter.Severity is { } severity)
+    if (feedbackListFilter.FeedbackSeverity is { } feedbackSeverity)
     {
-      query = query.Where(item => item.Severity == severity);
+      query = query.Where(item => item.FeedbackSeverity == feedbackSeverity);
     }
 
-    if (filter.FiledFrom is { } from)
+    if (feedbackListFilter.FiledFrom is { } from)
     {
       query = query.Where(item => item.FiledAt >= from);
     }
 
-    if (filter.FiledTo is { } to)
+    if (feedbackListFilter.FiledTo is { } to)
     {
       query = query.Where(item => item.FiledAt < to);
     }
 
-    if (filter.ActivityFrom is { } activityFrom)
+    if (feedbackListFilter.ActivityFrom is { } activityFrom)
     {
       query = query.Where(item => item.LastActivityAt >= activityFrom);
     }
 
-    if (!string.IsNullOrWhiteSpace(filter.Search))
+    if (!string.IsNullOrWhiteSpace(feedbackListFilter.Search))
     {
-      string lowered = filter.Search.Trim().ToLowerInvariant();
+      string lowered = feedbackListFilter.Search.Trim().ToLowerInvariant();
 #pragma warning disable CA1862
       query = query.Where(item => item.Title.ToLower().Contains(lowered));
 #pragma warning restore CA1862
     }
 
     int total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
-    List<FeedbackItem> page = await Sort(query, filter)
-      .Skip(filter.Skip)
-      .Take(filter.Take)
+    List<FeedbackItem> page = await Sort(query, feedbackListFilter)
+      .Skip(feedbackListFilter.Skip)
+      .Take(feedbackListFilter.Take)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
     return new FeedbackPage(page, total);
   }
 
-  private static IOrderedQueryable<FeedbackItem> Sort(IQueryable<FeedbackItem> query, FeedbackListFilter filter)
+  private static IOrderedQueryable<FeedbackItem> Sort(IQueryable<FeedbackItem> query, FeedbackListFilter feedbackListFilter)
   {
-    bool descending = filter.SortDescending;
-    IOrderedQueryable<FeedbackItem> ordered = filter.SortBy switch
+    bool descending = feedbackListFilter.SortDescending;
+    IOrderedQueryable<FeedbackItem> orderedQueryable = feedbackListFilter.SortByFeedbackListSortColumn switch
     {
       FeedbackListSortColumn.Title => descending
         ? query.OrderByDescending(item => item.Title)
         : query.OrderBy(item => item.Title),
       FeedbackListSortColumn.Kind => descending
-        ? query.OrderByDescending(item => item.Kind)
-        : query.OrderBy(item => item.Kind),
+        ? query.OrderByDescending(item => item.FeedbackKind)
+        : query.OrderBy(item => item.FeedbackKind),
       FeedbackListSortColumn.Status => descending
-        ? query.OrderByDescending(item => item.Status)
-        : query.OrderBy(item => item.Status),
+        ? query.OrderByDescending(item => item.FeedbackStatus)
+        : query.OrderBy(item => item.FeedbackStatus),
       FeedbackListSortColumn.LastActivityAt => descending
         ? query.OrderByDescending(item => item.LastActivityAt)
         : query.OrderBy(item => item.LastActivityAt),
@@ -153,68 +153,68 @@ public sealed class EfFeedbackStore : IFeedbackStore
         ? query.OrderByDescending(item => item.FiledAt)
         : query.OrderBy(item => item.FiledAt),
     };
-    if (filter.SortBy is not FeedbackListSortColumn.FiledAt)
+    if (feedbackListFilter.SortByFeedbackListSortColumn is not FeedbackListSortColumn.FiledAt)
     {
-      ordered = ordered.ThenByDescending(item => item.FiledAt);
+      orderedQueryable = orderedQueryable.ThenByDescending(item => item.FiledAt);
     }
 
-    return ordered.ThenBy(item => item.Id);
+    return orderedQueryable.ThenBy(item => item.Id);
   }
 
-  public async Task<bool> UpdateAsync(FeedbackItem item, CancellationToken cancellationToken = default)
+  public async Task<bool> UpdateAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(item);
+    ArgumentNullException.ThrowIfNull(feedbackItem);
     cancellationToken.ThrowIfCancellationRequested();
-    int storedMaxSequence = await Db.FeedbackItems.AsNoTracking()
-      .Where(row => row.Id == item.Id)
+    int storedMaxSequence = await PostgresDbContext.FeedbackItemsDbSet.AsNoTracking()
+      .Where(row => row.Id == feedbackItem.Id)
       .SelectMany(row => row.Activity)
       .Select(entry => (int?)entry.Sequence)
       .MaxAsync(cancellationToken)
       .ConfigureAwait(false) ?? 0;
 
-    Db.FeedbackItems.Attach(item);
-    foreach (FeedbackActivity entry in item.Activity)
+    PostgresDbContext.FeedbackItemsDbSet.Attach(feedbackItem);
+    foreach (FeedbackActivity entryFeedbackActivity in feedbackItem.Activity)
     {
-      if (entry.Sequence > storedMaxSequence)
+      if (entryFeedbackActivity.Sequence > storedMaxSequence)
       {
-        Db.Entry(entry).State = EntityState.Added;
+        PostgresDbContext.Entry(entryFeedbackActivity).State = EntityState.Added;
       }
     }
 
-    Db.Entry(item).Property(row => row.Status).IsModified = true;
-    Db.Entry(item).Property(row => row.Severity).IsModified = true;
-    Db.Entry(item).Property(row => row.LastActivityAt).IsModified = true;
+    PostgresDbContext.Entry(feedbackItem).Property(row => row.FeedbackStatus).IsModified = true;
+    PostgresDbContext.Entry(feedbackItem).Property(row => row.FeedbackSeverity).IsModified = true;
+    PostgresDbContext.Entry(feedbackItem).Property(row => row.LastActivityAt).IsModified = true;
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
       return true;
     }
     catch (DbUpdateConcurrencyException)
     {
       return false;
     }
-    catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+    catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
       return false;
     }
     finally
     {
-      Db.ChangeTracker.Clear();
+      PostgresDbContext.ChangeTracker.Clear();
     }
   }
 
-  public async Task RemoveAsync(FeedbackItemId id, CancellationToken cancellationToken = default)
+  public async Task RemoveAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    await Db.FeedbackItems
-      .Where(item => item.Id == id)
+    await PostgresDbContext.FeedbackItemsDbSet
+      .Where(item => item.Id == feedbackItemId)
       .ExecuteDeleteAsync(cancellationToken)
       .ConfigureAwait(false);
   }
 
-  private static bool IsUniqueViolation(DbUpdateException exception)
+  private static bool IsUniqueViolation(DbUpdateException dbUpdateException)
   {
-    string? message = exception.InnerException?.Message;
+    string? message = dbUpdateException.InnerException?.Message;
     return message is not null
       && (message.Contains("23505", StringComparison.Ordinal)
         || message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase));

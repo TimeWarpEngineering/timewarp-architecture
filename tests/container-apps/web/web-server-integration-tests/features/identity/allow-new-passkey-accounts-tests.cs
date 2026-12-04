@@ -25,8 +25,8 @@ internal class Returns_
 {
   private const string RpId = "localhost";
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -34,51 +34,51 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task On_Should_Register_And_Report_The_Flag()
   {
-    GetSignInMethods.Response offered = await ReadOfferedAsync();
-    offered.AllowNewPasskeyAccounts.ShouldBeTrue();
-    offered.Methods.ShouldContain(SignInMethod.Passkey);
+    GetSignInMethods.Response offeredResponse = await ReadOfferedAsync();
+    offeredResponse.AllowNewPasskeyAccounts.ShouldBeTrue();
+    offeredResponse.Methods.ShouldContain(SignInMethod.Passkey);
 
-    IntegrationSoftwareAuthenticator authenticator = new();
-    CompletePasskeyRegistration.Response registered = await RegisterAsync(authenticator);
-    registered.PrincipalId.ToString().ShouldNotBe(Guid.Empty.ToString());
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
+    CompletePasskeyRegistration.Response registeredResponse = await RegisterAsync(integrationSoftwareAuthenticator);
+    registeredResponse.PrincipalId.ToString().ShouldNotBe(Guid.Empty.ToString());
   }
 
   public static async Task Off_Should_Refuse_Start_And_A_Ceremony_Started_While_On()
   {
-    IntegrationSoftwareAuthenticator authenticator = new();
-    CompletePasskeyRegistration.Command startedWhileOn = await BuildRegistrationAsync(authenticator);
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
+    CompletePasskeyRegistration.Command startedWhileOnCommand = await BuildRegistrationAsync(integrationSoftwareAuthenticator);
     await SetAllowAsync(false);
     try
     {
-      GetSignInMethods.Response offered = await ReadOfferedAsync();
-      offered.AllowNewPasskeyAccounts.ShouldBeFalse();
+      GetSignInMethods.Response offeredResponse = await ReadOfferedAsync();
+      offeredResponse.AllowNewPasskeyAccounts.ShouldBeFalse();
 
-      HttpResponseMessage start = await PostAsync(
+      HttpResponseMessage startHttpResponseMessage = await PostAsync(
         StartPasskeyRegistration.Command.RouteTemplate,
         new StartPasskeyRegistration.Command());
-      await ShouldBeRegistrationClosedAsync(start);
+      await ShouldBeRegistrationClosedAsync(startHttpResponseMessage);
 
-      HttpResponseMessage complete = await PostAsync(
+      HttpResponseMessage completeHttpResponseMessage = await PostAsync(
         CompletePasskeyRegistration.Command.RouteTemplate,
-        startedWhileOn);
-      await ShouldBeRegistrationClosedAsync(complete);
+        startedWhileOnCommand);
+      await ShouldBeRegistrationClosedAsync(completeHttpResponseMessage);
     }
     finally
     {
@@ -88,17 +88,17 @@ internal class Returns_
 
   public static async Task Off_Should_Still_Start_For_The_Signed_In_Account()
   {
-    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await SetAllowAsync(false);
     try
     {
-      using HttpClient client = Isolated(sessionCookie);
-      HttpResponseMessage start = await PostAsync(
-        client,
+      using HttpClient httpClient = Isolated(sessionCookie);
+      HttpResponseMessage startHttpResponseMessage = await PostAsync(
+        httpClient,
         StartPasskeyRegistration.Command.RouteTemplate,
         new StartPasskeyRegistration.Command { ForCurrentAccount = true });
-      start.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string json = await start.Content.ReadAsStringAsync();
+      startHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string json = await startHttpResponseMessage.Content.ReadAsStringAsync();
       json.ShouldContain("challenge");
     }
     finally
@@ -109,22 +109,22 @@ internal class Returns_
 
   public static async Task Off_Should_Still_Sign_In_With_An_Existing_Passkey()
   {
-    IntegrationSoftwareAuthenticator authenticator = new();
-    CompletePasskeyRegistration.Response registered = await RegisterAsync(authenticator);
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
+    CompletePasskeyRegistration.Response registeredResponse = await RegisterAsync(integrationSoftwareAuthenticator);
     await SetAllowAsync(false);
     try
     {
-      CompletePasskeyAuthentication.Command authenticate = await BuildAuthenticationAsync(authenticator);
-      HttpResponseMessage response = await PostAsync(
+      CompletePasskeyAuthentication.Command authenticateCommand = await BuildAuthenticationAsync(integrationSoftwareAuthenticator);
+      HttpResponseMessage httpResponseMessage = await PostAsync(
         CompletePasskeyAuthentication.Command.RouteTemplate,
-        authenticate);
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      CompletePasskeyAuthentication.Response? body =
+        authenticateCommand);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      CompletePasskeyAuthentication.Response? bodyResponse =
         JsonSerializer.Deserialize<CompletePasskeyAuthentication.Response>(
-          await response.Content.ReadAsStringAsync(),
-          ContractSerializationDefaults.Options);
-      body.ShouldNotBeNull();
-      body.PrincipalId.ShouldBe(registered.PrincipalId);
+          await httpResponseMessage.Content.ReadAsStringAsync(),
+          ContractSerializationDefaults.JsonSerializerOptions);
+      bodyResponse.ShouldNotBeNull();
+      bodyResponse.PrincipalId.ShouldBe(registeredResponse.PrincipalId);
     }
     finally
     {
@@ -134,16 +134,16 @@ internal class Returns_
 
   public static async Task Off_Should_Still_Start_Add_Existing()
   {
-    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await SetAllowAsync(false);
     try
     {
-      using HttpClient client = Isolated(sessionCookie);
-      HttpResponseMessage start = await PostAsync(
-        client,
+      using HttpClient httpClient = Isolated(sessionCookie);
+      HttpResponseMessage startHttpResponseMessage = await PostAsync(
+        httpClient,
         StartAddExistingPasskey.Command.RouteTemplate,
         new StartAddExistingPasskey.Command());
-      start.StatusCode.ShouldBe(HttpStatusCode.OK);
+      startHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
     finally
     {
@@ -153,17 +153,17 @@ internal class Returns_
 
   public static async Task Unlisted_Passkey_Should_Still_Refuse_When_Registration_Is_Closed()
   {
-    IOptions<SignInOptions> options = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>();
+    IOptions<SignInOptions> options = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>();
     List<SignInMethod> previous = [.. options.Value.Methods];
     await SetAllowAsync(false);
     options.Value.Methods = [SignInMethod.Microsoft365];
     try
     {
-      HttpResponseMessage start = await PostAsync(
+      HttpResponseMessage startHttpResponseMessage = await PostAsync(
         StartPasskeyRegistration.Command.RouteTemplate,
         new StartPasskeyRegistration.Command());
-      start.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      string json = await start.Content.ReadAsStringAsync();
+      startHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      string json = await startHttpResponseMessage.Content.ReadAsStringAsync();
       json.ShouldContain(IdentityProblems.SignInMethodDisabledType);
     }
     finally
@@ -175,192 +175,192 @@ internal class Returns_
 
   public static async Task Administrator_Put_Should_RoundTrip_The_Flag()
   {
-    (PrincipalId principalId, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (PrincipalId principalId, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
     await GrantAdministratorAsync(principalId);
-    using HttpClient client = Isolated(sessionCookie);
-    GetSiteSettings.Response before = await ReadSettingsAsync(client);
+    using HttpClient httpClient = Isolated(sessionCookie);
+    GetSiteSettings.Response beforeResponse = await ReadSettingsAsync(httpClient);
     try
     {
-      HttpResponseMessage put = await PutSettingsAsync(client, before, allowNewPasskeyAccounts: false);
-      put.StatusCode.ShouldBe(HttpStatusCode.OK);
-      UpdateSiteSettings.Response updated =
+      HttpResponseMessage putHttpResponseMessage = await PutSettingsAsync(httpClient, beforeResponse, allowNewPasskeyAccounts: false);
+      putHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      UpdateSiteSettings.Response updatedResponse =
         JsonSerializer.Deserialize<UpdateSiteSettings.Response>(
-          await put.Content.ReadAsStringAsync(),
-          ContractSerializationDefaults.Options)
+          await putHttpResponseMessage.Content.ReadAsStringAsync(),
+          ContractSerializationDefaults.JsonSerializerOptions)
         ?? throw new InvalidOperationException("UpdateSiteSettings deserialized to null.");
-      updated.AllowNewPasskeyAccounts.ShouldBeFalse();
+      updatedResponse.AllowNewPasskeyAccounts.ShouldBeFalse();
 
-      GetSiteSettings.Response after = await ReadSettingsAsync(client);
-      after.AllowNewPasskeyAccounts.ShouldBeFalse();
+      GetSiteSettings.Response afterResponse = await ReadSettingsAsync(httpClient);
+      afterResponse.AllowNewPasskeyAccounts.ShouldBeFalse();
     }
     finally
     {
-      GetSiteSettings.Response current = await ReadSettingsAsync(client);
-      HttpResponseMessage restored = await PutSettingsAsync(client, current, before.AllowNewPasskeyAccounts);
-      restored.StatusCode.ShouldBe(HttpStatusCode.OK);
+      GetSiteSettings.Response currentResponse = await ReadSettingsAsync(httpClient);
+      HttpResponseMessage restoredHttpResponseMessage = await PutSettingsAsync(httpClient, currentResponse, beforeResponse.AllowNewPasskeyAccounts);
+      restoredHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
   }
 
   private static async Task GrantAdministratorAsync(PrincipalId principalId)
   {
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await roleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
   }
 
   private static async Task SetAllowAsync(bool allow)
   {
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    ISiteSettingsStore store = scope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
-    SiteSettings settings = await store.GetAsync() ?? throw new InvalidOperationException("Site settings were not seeded.");
-    if (settings.AllowNewPasskeyAccounts == allow)
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    ISiteSettingsStore siteSettingsStore = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
+    SiteSettings siteSettings = await siteSettingsStore.GetAsync() ?? throw new InvalidOperationException("Site settings were not seeded.");
+    if (siteSettings.AllowNewPasskeyAccounts == allow)
     {
       return;
     }
 
-    settings.SetAllowNewPasskeyAccounts(allow);
-    await store.UpdateAsync(settings);
+    siteSettings.SetAllowNewPasskeyAccounts(allow);
+    await siteSettingsStore.UpdateAsync(siteSettings);
   }
 
   private static async Task<GetSignInMethods.Response> ReadOfferedAsync()
   {
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    HttpResponseMessage response = await client.GetAsync(GetSignInMethods.Query.RouteTemplate);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(GetSignInMethods.Query.RouteTemplate);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     return JsonSerializer.Deserialize<GetSignInMethods.Response>(
-        await response.Content.ReadAsStringAsync(),
-        ContractSerializationDefaults.Options)
+        await httpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetSignInMethods deserialized to null.");
   }
 
-  private static async Task<CompletePasskeyRegistration.Response> RegisterAsync(IntegrationSoftwareAuthenticator authenticator)
+  private static async Task<CompletePasskeyRegistration.Response> RegisterAsync(IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
-    CompletePasskeyRegistration.Command command = await BuildRegistrationAsync(authenticator);
-    HttpResponseMessage response = await PostAsync(CompletePasskeyRegistration.Command.RouteTemplate, command);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    CompletePasskeyRegistration.Command command = await BuildRegistrationAsync(integrationSoftwareAuthenticator);
+    HttpResponseMessage httpResponseMessage = await PostAsync(CompletePasskeyRegistration.Command.RouteTemplate, command);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     return JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(
-        await response.Content.ReadAsStringAsync(),
-        ContractSerializationDefaults.Options)
+        await httpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("CompletePasskeyRegistration deserialized to null.");
   }
 
-  private static async Task<CompletePasskeyRegistration.Command> BuildRegistrationAsync(IntegrationSoftwareAuthenticator authenticator)
+  private static async Task<CompletePasskeyRegistration.Command> BuildRegistrationAsync(IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
-    HttpResponseMessage start = await PostAsync(
+    HttpResponseMessage startHttpResponseMessage = await PostAsync(
       StartPasskeyRegistration.Command.RouteTemplate,
       new StartPasskeyRegistration.Command());
-    start.StatusCode.ShouldBe(HttpStatusCode.OK);
-    StartPasskeyRegistration.Response? started =
+    startHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    StartPasskeyRegistration.Response? startedResponse =
       JsonSerializer.Deserialize<StartPasskeyRegistration.Response>(
-        await start.Content.ReadAsStringAsync(),
-        ContractSerializationDefaults.Options);
-    started.ShouldNotBeNull();
-    byte[] challenge = ReadChallenge(started.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
+        await startHttpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions);
+    startedResponse.ShouldNotBeNull();
+    byte[] challenge = ReadChallenge(startedResponse.OptionsJson);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, origin);
     return new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject)
     };
   }
 
-  private static async Task<CompletePasskeyAuthentication.Command> BuildAuthenticationAsync(IntegrationSoftwareAuthenticator authenticator)
+  private static async Task<CompletePasskeyAuthentication.Command> BuildAuthenticationAsync(IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
-    HttpResponseMessage start = await PostAsync(
+    HttpResponseMessage startHttpResponseMessage = await PostAsync(
       StartPasskeyAuthentication.Command.RouteTemplate,
       new StartPasskeyAuthentication.Command());
-    start.StatusCode.ShouldBe(HttpStatusCode.OK);
-    StartPasskeyAuthentication.Response? started =
+    startHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    StartPasskeyAuthentication.Response? startedResponse =
       JsonSerializer.Deserialize<StartPasskeyAuthentication.Response>(
-        await start.Content.ReadAsStringAsync(),
-        ContractSerializationDefaults.Options);
-    started.ShouldNotBeNull();
-    byte[] challenge = ReadChallenge(started.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
+        await startHttpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions);
+    startedResponse.ShouldNotBeNull();
+    byte[] challenge = ReadChallenge(startedResponse.OptionsJson);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.get", challenge, origin);
-    byte[] signature = authenticator.Sign(authenticatorData, clientDataJson);
+    byte[] signature = integrationSoftwareAuthenticator.Sign(authenticatorData, clientDataJson);
     return new CompletePasskeyAuthentication.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AuthenticatorData = Base64Url.EncodeToString(authenticatorData),
       Signature = Base64Url.EncodeToString(signature)
     };
   }
 
-  private static async Task ShouldBeRegistrationClosedAsync(HttpResponseMessage response)
+  private static async Task ShouldBeRegistrationClosedAsync(HttpResponseMessage httpResponseMessage)
   {
-    response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    SharedProblemDetails problem =
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    SharedProblemDetails sharedProblemDetails =
       JsonSerializer.Deserialize<SharedProblemDetails>(
-        await response.Content.ReadAsStringAsync(),
-        ContractSerializationDefaults.Options)
+        await httpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("Problem details deserialized to null.");
-    problem.Status.ShouldBe(403);
-    problem.Title.ShouldBe("Registration closed");
-    problem.Type.ShouldBe(IdentityProblems.PasskeyRegistrationClosedType);
+    sharedProblemDetails.Status.ShouldBe(403);
+    sharedProblemDetails.Title.ShouldBe("Registration closed");
+    sharedProblemDetails.Type.ShouldBe(IdentityProblems.PasskeyRegistrationClosedType);
   }
 
-  private static async Task<GetSiteSettings.Response> ReadSettingsAsync(HttpClient client)
+  private static async Task<GetSiteSettings.Response> ReadSettingsAsync(HttpClient httpClient)
   {
-    HttpResponseMessage response = await client.GetAsync("api/settings");
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/settings");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     return JsonSerializer.Deserialize<GetSiteSettings.Response>(
-        await response.Content.ReadAsStringAsync(),
-        ContractSerializationDefaults.Options)
+        await httpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetSiteSettings deserialized to null.");
   }
 
   private static Task<HttpResponseMessage> PutSettingsAsync(
-    HttpClient client,
-    GetSiteSettings.Response current,
+    HttpClient httpClient,
+    GetSiteSettings.Response currentResponse,
     bool allowNewPasskeyAccounts)
   {
     string body = JsonSerializer.Serialize(
       new
       {
-        entraSignInEnabled = current.EntraSignInEnabled,
-        entraAllowBootstrap = current.EntraAllowBootstrap,
-        passkeyPromptMode = current.PasskeyPromptMode.ToString(),
-        entraTenantAcceptanceMode = current.EntraTenantAcceptanceMode.ToString(),
-        entraAcceptedTenants = current.EntraAcceptedTenants,
+        entraSignInEnabled = currentResponse.EntraSignInEnabled,
+        entraAllowBootstrap = currentResponse.EntraAllowBootstrap,
+        passkeyPromptMode = currentResponse.PasskeyPromptMode.ToString(),
+        entraTenantAcceptanceMode = currentResponse.EntraTenantAcceptanceMode.ToString(),
+        entraAcceptedTenants = currentResponse.EntraAcceptedTenants,
         allowNewPasskeyAccounts,
-        version = current.Version
+        version = currentResponse.Version
       },
-      ContractSerializationDefaults.Options);
-    return client.PutAsync("api/settings", new StringContent(body, Encoding.UTF8, "application/json"));
+      ContractSerializationDefaults.JsonSerializerOptions);
+    return httpClient.PutAsync("api/settings", new StringContent(body, Encoding.UTF8, "application/json"));
   }
 
   private static HttpClient Isolated(string sessionCookie)
   {
-    HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
-    return client;
+    HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
+    return httpClient;
   }
 
   private static Task<HttpResponseMessage> PostAsync(string route, object body) =>
-    PostAsync(Web.HttpClient, route, body);
+    PostAsync(WebTestServerApplication.HttpClient, route, body);
 
-  private static Task<HttpResponseMessage> PostAsync(HttpClient client, string route, object body)
+  private static Task<HttpResponseMessage> PostAsync(HttpClient httpClient, string route, object body)
   {
-    string json = JsonSerializer.Serialize(body, ContractSerializationDefaults.Options);
-    HttpRequestMessage request = new(HttpMethod.Post, route)
+    string json = JsonSerializer.Serialize(body, ContractSerializationDefaults.JsonSerializerOptions);
+    HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, route)
     {
       Content = new StringContent(json, Encoding.UTF8, "application/json")
     };
-    request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-    return client.SendAsync(request);
+    httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+    return httpClient.SendAsync(httpRequestMessage);
   }
 
   private static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challenge = document.RootElement.GetProperty("challenge").GetString()
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challenge = jsonDocument.RootElement.GetProperty("challenge").GetString()
       ?? throw new InvalidOperationException("WebAuthn options omitted challenge.");
     return Base64Url.DecodeFromChars(challenge);
   }

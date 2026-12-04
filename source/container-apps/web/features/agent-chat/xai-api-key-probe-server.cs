@@ -18,13 +18,13 @@ internal sealed class XaiApiKeyProbe : IXaiApiKeyProbe
 
   private static readonly TimeSpan Budget = TimeSpan.FromSeconds(10);
 
-  private readonly IHttpClientFactory HttpClients;
-  private readonly IOptionsMonitor<XaiChatOptions> Options;
+  private readonly IHttpClientFactory HttpClientFactory;
+  private readonly IOptionsMonitor<XaiChatOptions> OptionsOptionsMonitor;
 
-  public XaiApiKeyProbe(IHttpClientFactory httpClients, IOptionsMonitor<XaiChatOptions> options)
+  public XaiApiKeyProbe(IHttpClientFactory httpClientFactory, IOptionsMonitor<XaiChatOptions> optionsMonitor)
   {
-    HttpClients = httpClients ?? throw new ArgumentNullException(nameof(httpClients));
-    Options = options ?? throw new ArgumentNullException(nameof(options));
+    HttpClientFactory = httpClientFactory ?? throw new ArgumentNullException(nameof(httpClientFactory));
+    OptionsOptionsMonitor = optionsMonitor ?? throw new ArgumentNullException(nameof(optionsMonitor));
   }
 
   public async Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(
@@ -32,32 +32,32 @@ internal sealed class XaiApiKeyProbe : IXaiApiKeyProbe
     CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
-    string endpoint = Options.CurrentValue.Endpoint;
+    string endpoint = OptionsOptionsMonitor.CurrentValue.Endpoint;
     if (string.IsNullOrWhiteSpace(endpoint))
     {
       endpoint = XaiChatDefaults.DefaultEndpoint;
     }
 
     string url = endpoint.TrimEnd('/') + "/models";
-    using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-    budget.CancelAfter(Budget);
+    using var budgetCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    budgetCancellationTokenSource.CancelAfter(Budget);
     try
     {
-      HttpClient client = HttpClients.CreateClient(HttpClientName);
-      using HttpRequestMessage request = new(HttpMethod.Get, url);
-      request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
-      using HttpResponseMessage response = await client
-        .SendAsync(request, budget.Token)
+      HttpClient httpClient = HttpClientFactory.CreateClient(HttpClientName);
+      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, url);
+      httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
+      using HttpResponseMessage httpResponseMessage = await httpClient
+        .SendAsync(httpRequestMessage, budgetCancellationTokenSource.Token)
         .ConfigureAwait(false);
-      if (response.IsSuccessStatusCode)
+      if (httpResponseMessage.IsSuccessStatusCode)
       {
         return true;
       }
 
-      int status = (int)response.StatusCode;
+      int status = (int)httpResponseMessage.StatusCode;
       if (status is 401 or 403)
       {
-        string body = await response.Content.ReadAsStringAsync(budget.Token).ConfigureAwait(false);
+        string body = await httpResponseMessage.Content.ReadAsStringAsync(budgetCancellationTokenSource.Token).ConfigureAwait(false);
         return UserXaiApiKeyProblems.ProviderRejected(Scrub(body, apiKey));
       }
 

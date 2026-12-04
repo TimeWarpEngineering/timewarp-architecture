@@ -13,10 +13,10 @@ namespace TimeWarp.Architecture.Features;
 
 internal static class ApiHandlerSemaphores
 {
-  private static readonly ConditionalWeakTable<IStore, ConcurrentDictionary<Type, SemaphoreSlim>> Semaphores = [];
+  private static readonly ConditionalWeakTable<IStore, ConcurrentDictionary<Type, SemaphoreSlim>> SemaphoresConditionalWeakTable = [];
 
   internal static SemaphoreSlim Get(IStore store, Type stateType) =>
-    Semaphores
+    SemaphoresConditionalWeakTable
       .GetValue(store, static _ => [])
       .GetOrAdd(stateType, static _ => new SemaphoreSlim(1, 1));
 }

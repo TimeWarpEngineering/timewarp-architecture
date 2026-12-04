@@ -11,12 +11,12 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 
 public sealed class ParkedEntraClaims
 {
-  public ParkedEntraClaims(EntraIdTokenClaims claims, string destination)
+  public ParkedEntraClaims(EntraIdTokenClaims entraIdTokenClaims, string destination)
   {
-    Claims = claims;
+    EntraIdTokenClaims = entraIdTokenClaims;
     Destination = destination;
   }
 
-  public EntraIdTokenClaims Claims { get; }
+  public EntraIdTokenClaims EntraIdTokenClaims { get; }
   public string Destination { get; }
 }

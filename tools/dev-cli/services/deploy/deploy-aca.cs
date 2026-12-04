@@ -30,7 +30,7 @@ internal static class DeployAca
   internal const string FirewallRuleName = "operator-migrate";
   internal const string ConnectionStringSecret = "connectionstrings--postgres-db";
   internal const string AzureResourceGroupConfigurationKey = "Azure:ResourceGroup";
-  internal static readonly Uri ClientIpProbe = new("https://api.ipify.org");
+  internal static readonly Uri ClientIpProbeUri = new("https://api.ipify.org");
 
   internal static ResourceGroupChoice ChooseResourceGroup(string? option, string? environmentValue, string? userSecretValue) =>
     !string.IsNullOrWhiteSpace(option) ? new ResourceGroupChoice(option.Trim(), $"Resource group: {option.Trim()} from --resource-group")
@@ -131,19 +131,19 @@ internal static class DeployAca
   internal static string? ChooseClientIp(string? option, string? probed)
   {
     string? candidate = string.IsNullOrWhiteSpace(option) ? probed?.Trim() : option.Trim();
-    return candidate is not null && IPAddress.TryParse(candidate, out IPAddress? address)
-      && address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
-      ? address.ToString()
+    return candidate is not null && IPAddress.TryParse(candidate, out IPAddress? ipAddress)
+      && ipAddress.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork
+      ? ipAddress.ToString()
       : null;
   }
 
   internal static string NoClientIpMessage(string? option) =>
     string.IsNullOrWhiteSpace(option)
-      ? $"Could not determine your public IPv4 address ({ClientIpProbe} did not answer with one). Pass it: dev deploy migrate --target aca --client-ip <ipv4>"
+      ? $"Could not determine your public IPv4 address ({ClientIpProbeUri} did not answer with one). Pass it: dev deploy migrate --target aca --client-ip <ipv4>"
       : $"--client-ip '{option}' is not an IPv4 address (Flexible Server firewall rules take IPv4).";
 
   internal static async Task<AcaMigrationResult> RunAcaBundleAsync(
-    ProcessStep createRule, ProcessStep bundle, ProcessStep deleteRule,
+    ProcessStep createRuleProcessStep, ProcessStep bundleProcessStep, ProcessStep deleteRuleProcessStep,
     Func<ProcessStep, CancellationToken, Task<int>> run, Action<string> reportCleanupFailure, CancellationToken cancellationToken)
   {
     int exitCode = 0;
@@ -151,17 +151,17 @@ internal static class DeployAca
     string? cleanupFailure = null;
     try
     {
-      exitCode = await run(createRule, cancellationToken).ConfigureAwait(false);
+      exitCode = await run(createRuleProcessStep, cancellationToken).ConfigureAwait(false);
       if (exitCode == 0)
       {
-        exitCode = await run(bundle, cancellationToken).ConfigureAwait(false);
+        exitCode = await run(bundleProcessStep, cancellationToken).ConfigureAwait(false);
       }
     }
     finally
     {
       try
       {
-        cleanupExitCode = await run(deleteRule, CancellationToken.None).ConfigureAwait(false);
+        cleanupExitCode = await run(deleteRuleProcessStep, CancellationToken.None).ConfigureAwait(false);
       }
       catch (Exception exception) when (exception is not OutOfMemoryException)
       {

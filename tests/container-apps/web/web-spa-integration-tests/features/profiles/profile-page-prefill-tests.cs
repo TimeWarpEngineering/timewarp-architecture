@@ -27,73 +27,73 @@ internal class ProfilePage_Should_
 
   public static async Task Apply_A_Clean_Draft_Without_Asking()
   {
-    using ProfileSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using ProfileSpa profileSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
 
-    PageView view = await RenderAsync(spa, scope, afterOpen: page =>
+    PageView pageView = await RenderAsync(profileSpa, spaTestScope, afterOpen: page =>
     {
       ArgumentNullException.ThrowIfNull(page);
-      return scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
+      return spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
     });
 
-    view.DisplayName.ShouldBe("Grace");
-    view.Confirmations.ShouldBe(0);
-    view.SuggestionJson.ShouldBeNull();
-    view.Html.ShouldContain("data-qa=\"ProfileDisplayName\"");
-    view.Html.ShouldContain("data-qa=\"AgentFilled\"");
+    pageView.DisplayName.ShouldBe("Grace");
+    pageView.Confirmations.ShouldBe(0);
+    pageView.SuggestionJson.ShouldBeNull();
+    pageView.Html.ShouldContain("data-qa=\"ProfileDisplayName\"");
+    pageView.Html.ShouldContain("data-qa=\"AgentFilled\"");
   }
 
   public static async Task Ask_Before_Replacing_A_Dirty_Form()
   {
-    using ProfileSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Confirmation.Answer = true;
+    using ProfileSpa profileSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
+    profileSpa.RecordingConfirmation.Answer = true;
 
-    PageView view = await RenderAsync(spa, scope, afterOpen: page =>
+    PageView pageView = await RenderAsync(profileSpa, spaTestScope, afterOpen: page =>
     {
       CommandOf(page).DisplayName = "Pat";
-      return scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
+      return spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
     });
 
-    view.DisplayName.ShouldBe("Grace");
-    view.Confirmations.ShouldBe(1);
-    view.Message.ShouldBe(
+    pageView.DisplayName.ShouldBe("Grace");
+    pageView.Confirmations.ShouldBe(1);
+    pageView.Message.ShouldBe(
       "An agent drafted new profile values. Applying them replaces unsaved changes on this form.");
-    view.SuggestionJson.ShouldBeNull();
-    view.Html.ShouldContain("data-qa=\"AgentFilled\"");
+    pageView.SuggestionJson.ShouldBeNull();
+    pageView.Html.ShouldContain("data-qa=\"AgentFilled\"");
   }
 
   public static async Task Keep_The_Typed_Value_When_The_Person_Declines()
   {
-    using ProfileSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Confirmation.Answer = false;
+    using ProfileSpa profileSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
+    profileSpa.RecordingConfirmation.Answer = false;
 
-    PageView view = await RenderAsync(spa, scope, afterOpen: page =>
+    PageView pageView = await RenderAsync(profileSpa, spaTestScope, afterOpen: page =>
     {
       CommandOf(page).DisplayName = "Pat";
-      return scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
+      return spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
     });
 
-    view.DisplayName.ShouldBe("Pat");
-    view.Confirmations.ShouldBe(1);
-    view.SuggestionJson.ShouldBeNull();
-    view.Html.ShouldNotContain("data-qa=\"AgentFilled\"");
+    pageView.DisplayName.ShouldBe("Pat");
+    pageView.Confirmations.ShouldBe(1);
+    pageView.SuggestionJson.ShouldBeNull();
+    pageView.Html.ShouldNotContain("data-qa=\"AgentFilled\"");
   }
 
   public static async Task Hide_The_Agent_Badge_When_The_Person_Changes_The_Field()
   {
-    using ProfileSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using ProfileSpa profileSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
     string? withBadge = null;
 
-    PageView view = await RenderAsync(
-      spa,
-      scope,
+    PageView pageView = await RenderAsync(
+      profileSpa,
+      spaTestScope,
       afterOpen: page =>
       {
         ArgumentNullException.ThrowIfNull(page);
-        return scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
+        return spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft)).AsTask();
       },
       afterSettled: (page, html) =>
       {
@@ -103,106 +103,106 @@ internal class ProfilePage_Should_
       });
 
     withBadge.ShouldNotBeNull().ShouldContain("data-qa=\"AgentFilled\"");
-    view.DisplayName.ShouldBe("Pat");
-    view.Html.ShouldNotContain("data-qa=\"AgentFilled\"");
+    pageView.DisplayName.ShouldBe("Pat");
+    pageView.Html.ShouldNotContain("data-qa=\"AgentFilled\"");
   }
 
   public static async Task Keep_A_Draft_That_Arrives_While_The_Profile_Is_Loading()
   {
-    using ProfileSpa spa = new();
-    spa.Api.HoldProfile = true;
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft));
+    using ProfileSpa profileSpa = new();
+    profileSpa.ScriptedProfileApi.HoldProfile = true;
+    using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
+    await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft));
 
-    PageView view = await RenderAsync(
-      spa,
-      scope,
+    PageView pageView = await RenderAsync(
+      profileSpa,
+      spaTestScope,
       duringHold: async (page, afterRender) =>
       {
         CommandOf(page).DisplayName.ShouldBeNull();
-        scope.Store.GetState<FormSuggestionState>().For(Form)?.Json.ShouldNotBeNull().ShouldContain("Grace");
-        spa.Confirmation.Calls.ShouldBe(0);
+        spaTestScope.Store.GetState<FormSuggestionState>().For(Form)?.Json.ShouldNotBeNull().ShouldContain("Grace");
+        profileSpa.RecordingConfirmation.Calls.ShouldBe(0);
         await afterRender();
         CommandOf(page).DisplayName.ShouldBeNull();
-        scope.Store.GetState<FormSuggestionState>().For(Form)?.Json.ShouldNotBeNull().ShouldContain("Grace");
-        spa.Confirmation.Calls.ShouldBe(0);
+        spaTestScope.Store.GetState<FormSuggestionState>().For(Form)?.Json.ShouldNotBeNull().ShouldContain("Grace");
+        profileSpa.RecordingConfirmation.Calls.ShouldBe(0);
       });
 
-    view.DisplayName.ShouldBe("Grace");
-    view.Confirmations.ShouldBe(0);
-    view.SuggestionJson.ShouldBeNull();
-    view.Html.ShouldContain("data-qa=\"AgentFilled\"");
+    pageView.DisplayName.ShouldBe("Grace");
+    pageView.Confirmations.ShouldBe(0);
+    pageView.SuggestionJson.ShouldBeNull();
+    pageView.Html.ShouldContain("data-qa=\"AgentFilled\"");
   }
 
   private static async Task<PageView> RenderAsync
   (
-    ProfileSpa spa,
-    SpaTestScope scope,
+    ProfileSpa profileSpa,
+    SpaTestScope spaTestScope,
     Func<ProfilePage, Func<Task>, Task>? duringHold = null,
     Func<ProfilePage, Task>? afterOpen = null,
     Func<ProfilePage, string, Task>? afterSettled = null
   )
   {
-    IServiceProvider services = scope.ServiceProvider;
-    PageCapture capture = new();
-    await using InteractiveHtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    HtmlRootComponent root = await renderer.Dispatcher.InvokeAsync(() =>
-      renderer.BeginRenderingComponent(
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    PageCapture pageCapture = new();
+    await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    HtmlRootComponent htmlRootComponent = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+      interactiveHtmlRenderer.BeginRenderingComponent(
         typeof(PageHost),
         ParameterView.FromDictionary(new Dictionary<string, object?>
         {
-          [nameof(PageHost.Capture)] = capture,
+          [nameof(PageHost.PageCapture)] = pageCapture,
         })));
 
     if (duringHold is not null)
     {
-      ProfilePage loading = capture.Page ?? throw new InvalidOperationException("ProfilePage did not render while loading.");
-      await duringHold(loading, () => AfterRenderAsync(spa, loading));
-      spa.Api.ProfileGate.TrySetResult();
+      ProfilePage loadingProfilePage = pageCapture.ProfilePage ?? throw new InvalidOperationException("ProfilePage did not render while loading.");
+      await duringHold(loadingProfilePage, () => AfterRenderAsync(profileSpa, loadingProfilePage));
+      profileSpa.ScriptedProfileApi.ProfileGateTaskCompletionSource.TrySetResult();
     }
 
-    await root.QuiescenceTask;
-    ProfilePage page = capture.Page ?? throw new InvalidOperationException("ProfilePage did not render.");
-    await AfterRenderAsync(spa, page);
+    await htmlRootComponent.QuiescenceTask;
+    ProfilePage profilePage = pageCapture.ProfilePage ?? throw new InvalidOperationException("ProfilePage did not render.");
+    await AfterRenderAsync(profileSpa, profilePage);
     if (afterOpen is not null)
     {
-      await afterOpen(page);
-      await AfterRenderAsync(spa, page);
+      await afterOpen(profilePage);
+      await AfterRenderAsync(profileSpa, profilePage);
     }
 
-    page.ReRender();
-    string html = await renderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(root.ToHtmlString()));
+    profilePage.ReRender();
+    string html = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(htmlRootComponent.ToHtmlString()));
     if (afterSettled is not null)
     {
-      await afterSettled(page, html);
-      page.ReRender();
-      html = await renderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(root.ToHtmlString()));
+      await afterSettled(profilePage, html);
+      profilePage.ReRender();
+      html = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(htmlRootComponent.ToHtmlString()));
     }
 
     return new PageView(
       html,
-      CommandOf(page).DisplayName,
-      spa.Confirmation.Calls,
-      spa.Confirmation.Message,
-      scope.Store.GetState<FormSuggestionState>().For(Form)?.Json);
+      CommandOf(profilePage).DisplayName,
+      profileSpa.RecordingConfirmation.Calls,
+      profileSpa.RecordingConfirmation.Message,
+      spaTestScope.Store.GetState<FormSuggestionState>().For(Form)?.Json);
   }
 
-  private static async Task AfterRenderAsync(ProfileSpa spa, ProfilePage page)
+  private static async Task AfterRenderAsync(ProfileSpa profileSpa, ProfilePage profilePage)
   {
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(page);
-    foreach (ComponentBase scope in spa.Activator.Scopes.ToArray())
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(profilePage);
+    foreach (ComponentBase scopeComponentBase in profileSpa.ScopeRecordingActivator.Scopes.ToArray())
     {
-      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(scope);
+      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(scopeComponentBase);
     }
   }
 
-  private static UpdateProfile.Command CommandOf(ProfilePage page)
+  private static UpdateProfile.Command CommandOf(ProfilePage profilePage)
   {
-    PropertyInfo property = typeof(ProfilePage).GetProperty(
+    PropertyInfo propertyInfo = typeof(ProfilePage).GetProperty(
       "Command",
       BindingFlags.Instance | BindingFlags.NonPublic)
       ?? throw new InvalidOperationException("Command");
-    return (UpdateProfile.Command?)property.GetValue(page)
+    return (UpdateProfile.Command?)propertyInfo.GetValue(profilePage)
       ?? throw new InvalidOperationException("Command");
   }
 
@@ -215,12 +215,12 @@ internal class ProfilePage_Should_
 
   private sealed class PageCapture
   {
-    public ProfilePage? Page { get; set; }
+    public ProfilePage? ProfilePage { get; set; }
   }
 
   private sealed class PageHost : ComponentBase
   {
-    [Parameter] public PageCapture? Capture { get; set; }
+    [Parameter] public PageCapture? PageCapture { get; set; }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
@@ -230,9 +230,9 @@ internal class ProfilePage_Should_
         child.OpenComponent<ProfilePage>(0);
         child.AddComponentReferenceCapture(1, instance =>
         {
-          if (Capture is not null)
+          if (PageCapture is not null)
           {
-            Capture.Page = (ProfilePage)instance;
+            PageCapture.ProfilePage = (ProfilePage)instance;
           }
         });
         child.CloseComponent();
@@ -243,23 +243,23 @@ internal class ProfilePage_Should_
 
   private sealed class ProfileSpa : ISpaTestApplication, IDisposable
   {
-    public ScriptedProfileApi Api { get; } = new();
+    public ScriptedProfileApi ScriptedProfileApi { get; } = new();
 
-    public RecordingConfirmation Confirmation { get; } = new();
+    public RecordingConfirmation RecordingConfirmation { get; } = new();
 
-    public ScopeRecordingActivator Activator { get; }
+    public ScopeRecordingActivator ScopeRecordingActivator { get; }
 
     public IServiceProvider ServiceProvider { get; }
 
     public ProfileSpa()
     {
-      ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test");
-      ServiceCollection services = StaticRenderHost.CreateServices(user: new ClaimsPrincipal(identity));
-      services.AddSingleton<IWebServerApiService>(Api);
-      services.AddSingleton<IConfirmationService>(Confirmation);
-      services.AddSingleton<IComponentActivator>(provider => new ScopeRecordingActivator(provider));
-      ServiceProvider = services.BuildServiceProvider();
-      Activator = (ScopeRecordingActivator)ServiceProvider.GetRequiredService<IComponentActivator>();
+      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test");
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
+      serviceCollection.AddSingleton<IWebServerApiService>(ScriptedProfileApi);
+      serviceCollection.AddSingleton<IConfirmationService>(RecordingConfirmation);
+      serviceCollection.AddSingleton<IComponentActivator>(provider => new ScopeRecordingActivator(provider));
+      ServiceProvider = serviceCollection.BuildServiceProvider();
+      ScopeRecordingActivator = (ScopeRecordingActivator)ServiceProvider.GetRequiredService<IComponentActivator>();
     }
 
     public void Dispose()
@@ -271,17 +271,17 @@ internal class ProfilePage_Should_
     }
   }
 
-  private sealed class ScopeRecordingActivator(IServiceProvider services) : IComponentActivator
+  private sealed class ScopeRecordingActivator(IServiceProvider serviceProvider) : IComponentActivator
   {
     public List<ComponentBase> Scopes { get; } = [];
 
     public IComponent CreateInstance(Type componentType)
     {
       ArgumentNullException.ThrowIfNull(componentType);
-      var component = (IComponent)ActivatorUtilities.CreateInstance(services, componentType);
-      if (component is IAgentFilledFields and ComponentBase scope)
+      var component = (IComponent)ActivatorUtilities.CreateInstance(serviceProvider, componentType);
+      if (component is IAgentFilledFields and ComponentBase scopeComponentBase)
       {
-        Scopes.Add(scope);
+        Scopes.Add(scopeComponentBase);
       }
 
       return component;
@@ -292,9 +292,9 @@ internal class ProfilePage_Should_
   {
     public bool HoldProfile { get; set; }
 
-    public TaskCompletionSource ProfileGate { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource ProfileGateTaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    private static readonly GetProfile.Response Fetched = new(
+    private static readonly GetProfile.Response FetchedResponse = new(
       displayName: "Ada",
       email: null,
       language: "en-US",
@@ -305,11 +305,11 @@ internal class ProfilePage_Should_
 
     public async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
-      _ = request;
+      _ = apiRequest;
       cancellationToken.ThrowIfCancellationRequested();
       if (typeof(TResponse) == typeof(TrackEvent.Response))
       {
@@ -320,17 +320,17 @@ internal class ProfilePage_Should_
       {
         if (HoldProfile)
         {
-          await ProfileGate.Task;
+          await ProfileGateTaskCompletionSource.Task;
         }
 
-        return (TResponse)(object)Fetched;
+        return (TResponse)(object)FetchedResponse;
       }
 
       if (typeof(TResponse) == typeof(GetUserXaiApiKeyStatus.Response))
       {
         return (TResponse)(object)new GetUserXaiApiKeyStatus.Response(
           visible: false,
-          mode: XaiByokMode.Off,
+          xaiByokMode: XaiByokMode.Off,
           configured: false,
           needsReplacement: false,
           canChange: false,

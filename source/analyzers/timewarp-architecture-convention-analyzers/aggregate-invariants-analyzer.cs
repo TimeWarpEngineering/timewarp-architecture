@@ -65,7 +65,7 @@ public class AggregateInvariantsAnalyzer : DiagnosticAnalyzer
   private const string InvariantsValidatorBaseName = "AbstractValidator";
   private const string FluentValidationNamespace = "FluentValidation";
 
-  private static readonly DiagnosticDescriptor MissingInvariants =
+  private static readonly DiagnosticDescriptor MissingInvariantsDiagnosticDescriptor =
     new
     (
       MissingInvariantsId,
@@ -77,7 +77,7 @@ public class AggregateInvariantsAnalyzer : DiagnosticAnalyzer
       description: "Every aggregate root must declare its invariants so DomainInvariantsGuard can enforce them before a save; a root with no validator is itself a defect (fail-closed)."
     );
 
-  private static readonly DiagnosticDescriptor NonPrivateInvariants =
+  private static readonly DiagnosticDescriptor NonPrivateInvariantsDiagnosticDescriptor =
     new
     (
       NonPrivateInvariantsId,
@@ -90,7 +90,7 @@ public class AggregateInvariantsAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(MissingInvariants, NonPrivateInvariants);
+    ImmutableArray.Create(MissingInvariantsDiagnosticDescriptor, NonPrivateInvariantsDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -99,50 +99,50 @@ public class AggregateInvariantsAnalyzer : DiagnosticAnalyzer
     context.RegisterSymbolAction(AnalyzeNamedType, SymbolKind.NamedType);
   }
 
-  private static void AnalyzeNamedType(SymbolAnalysisContext context)
+  private static void AnalyzeNamedType(SymbolAnalysisContext symbolAnalysisContext)
   {
-    var type = (INamedTypeSymbol)context.Symbol;
+    var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
 
-    if (type.TypeKind != TypeKind.Class || type.IsAbstract) return;
-    if (!ImplementsAggregateRoot(type)) return;
+    if (namedTypeSymbol.TypeKind != TypeKind.Class || namedTypeSymbol.IsAbstract) return;
+    if (!ImplementsAggregateRoot(namedTypeSymbol)) return;
 
-    List<INamedTypeSymbol> validators = FindInvariantsValidators(type);
+    List<INamedTypeSymbol> validators = FindInvariantsValidators(namedTypeSymbol);
     if (validators.Count == 0)
     {
-      Location location = type.Locations.FirstOrDefault() ?? Location.None;
-      context.ReportDiagnostic(Diagnostic.Create(MissingInvariants, location, type.Name));
+      Location location = namedTypeSymbol.Locations.FirstOrDefault() ?? Location.None;
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(MissingInvariantsDiagnosticDescriptor, location, namedTypeSymbol.Name));
       return;
     }
 
-    foreach (INamedTypeSymbol validator in validators)
+    foreach (INamedTypeSymbol validatorNamedTypeSymbol in validators)
     {
-      if (validator.DeclaredAccessibility != Accessibility.Private)
+      if (validatorNamedTypeSymbol.DeclaredAccessibility != Accessibility.Private)
       {
-        Location location = validator.Locations.FirstOrDefault() ?? Location.None;
-        context.ReportDiagnostic(Diagnostic.Create(NonPrivateInvariants, location, type.Name, validator.Name));
+        Location location = validatorNamedTypeSymbol.Locations.FirstOrDefault() ?? Location.None;
+        symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(NonPrivateInvariantsDiagnosticDescriptor, location, namedTypeSymbol.Name, validatorNamedTypeSymbol.Name));
       }
     }
   }
 
-  private static bool ImplementsAggregateRoot(INamedTypeSymbol type) =>
-    type.AllInterfaces.Any(static i => i.Name == AggregateRootInterfaceName);
+  private static bool ImplementsAggregateRoot(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.AllInterfaces.Any(static i => i.Name == AggregateRootInterfaceName);
 
-  private static List<INamedTypeSymbol> FindInvariantsValidators(INamedTypeSymbol aggregateType) =>
-    aggregateType.GetTypeMembers()
-      .Where(nested => ValidatesAggregate(nested, aggregateType))
+  private static List<INamedTypeSymbol> FindInvariantsValidators(INamedTypeSymbol aggregateNamedTypeSymbol) =>
+    aggregateNamedTypeSymbol.GetTypeMembers()
+      .Where(nested => ValidatesAggregate(nested, aggregateNamedTypeSymbol))
       .ToList();
 
-  private static bool ValidatesAggregate(INamedTypeSymbol candidate, INamedTypeSymbol aggregateType)
+  private static bool ValidatesAggregate(INamedTypeSymbol candidateNamedTypeSymbol, INamedTypeSymbol aggregateNamedTypeSymbol)
   {
-    if (candidate.IsAbstract) return false;
-    if (!HasParameterlessConstructor(candidate)) return false;
+    if (candidateNamedTypeSymbol.IsAbstract) return false;
+    if (!HasParameterlessConstructor(candidateNamedTypeSymbol)) return false;
 
-    for (INamedTypeSymbol? baseType = candidate.BaseType; baseType is not null; baseType = baseType.BaseType)
+    for (INamedTypeSymbol? baseNamedTypeSymbol = candidateNamedTypeSymbol.BaseType; baseNamedTypeSymbol is not null; baseNamedTypeSymbol = baseNamedTypeSymbol.BaseType)
     {
-      if (baseType.Name == InvariantsValidatorBaseName
-        && baseType.TypeArguments.Length == 1
-        && SymbolEqualityComparer.Default.Equals(baseType.TypeArguments[0], aggregateType)
-        && baseType.ContainingNamespace?.ToDisplayString() == FluentValidationNamespace)
+      if (baseNamedTypeSymbol.Name == InvariantsValidatorBaseName
+        && baseNamedTypeSymbol.TypeArguments.Length == 1
+        && SymbolEqualityComparer.Default.Equals(baseNamedTypeSymbol.TypeArguments[0], aggregateNamedTypeSymbol)
+        && baseNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == FluentValidationNamespace)
       {
         return true;
       }
@@ -151,6 +151,6 @@ public class AggregateInvariantsAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
-  private static bool HasParameterlessConstructor(INamedTypeSymbol candidate) =>
-    candidate.InstanceConstructors.Any(static ctor => ctor.Parameters.Length == 0);
+  private static bool HasParameterlessConstructor(INamedTypeSymbol candidateNamedTypeSymbol) =>
+    candidateNamedTypeSymbol.InstanceConstructors.Any(static ctor => ctor.Parameters.Length == 0);
 }

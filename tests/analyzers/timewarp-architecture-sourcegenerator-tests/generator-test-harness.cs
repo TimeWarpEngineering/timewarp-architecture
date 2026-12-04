@@ -74,30 +74,30 @@ internal static class GeneratorTestHarness
     bool stampMarker,
     bool attachDocumentation)
   {
-    CSharpParseOptions parseOptions = CSharpParseOptions.Default.WithDocumentationMode(DocumentationMode.Parse);
+    CSharpParseOptions csharpParseOptions = CSharpParseOptions.Default.WithDocumentationMode(DocumentationMode.Parse);
 
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create(
       assemblyName,
       new[]
       {
-        CSharpSyntaxTree.ParseText(contractSource, parseOptions),
-        CSharpSyntaxTree.ParseText(SupportStubs, parseOptions),
+        CSharpSyntaxTree.ParseText(contractSource, csharpParseOptions),
+        CSharpSyntaxTree.ParseText(SupportStubs, csharpParseOptions),
       },
       FrameworkReferences,
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    Compilation emitCompilation = compilation;
+    Compilation emitCompilation = csharpCompilation;
     if (stampMarker)
     {
-      GeneratorDriver markerDriver = CSharpGeneratorDriver.Create(
+      GeneratorDriver markerGeneratorDriver = CSharpGeneratorDriver.Create(
         ImmutableArray.Create(new FastEndpointSourceGenerator().AsSourceGenerator()));
-      markerDriver = markerDriver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation updated, out _);
-      emitCompilation = updated;
+      markerGeneratorDriver = markerGeneratorDriver.RunGeneratorsAndUpdateCompilation(csharpCompilation, out Compilation updatedCompilation, out _);
+      emitCompilation = updatedCompilation;
     }
 
-    using MemoryStream peStream = new();
-    using MemoryStream xmlStream = new();
-    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = emitCompilation.Emit(peStream, xmlDocumentationStream: xmlStream);
+    using MemoryStream peMemoryStream = new();
+    using MemoryStream xmlMemoryStream = new();
+    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = emitCompilation.Emit(peMemoryStream, xmlDocumentationStream: xmlMemoryStream);
 
     if (!emitResult.Success)
     {
@@ -107,17 +107,17 @@ internal static class GeneratorTestHarness
       throw new InvalidOperationException($"Contract assembly failed to compile:{Environment.NewLine}{errors}");
     }
 
-    byte[] xmlBytes = xmlStream.ToArray();
+    byte[] xmlBytes = xmlMemoryStream.ToArray();
     string documentationXml = System.Text.Encoding.UTF8.GetString(xmlBytes);
-    peStream.Position = 0;
-    MetadataReference reference = attachDocumentation
-      ? MetadataReference.CreateFromStream(peStream, documentation: XmlDocumentationProvider.CreateFromBytes(xmlBytes))
-      : MetadataReference.CreateFromStream(peStream);
-    return (reference, documentationXml);
+    peMemoryStream.Position = 0;
+    MetadataReference metadataReference = attachDocumentation
+      ? MetadataReference.CreateFromStream(peMemoryStream, documentation: XmlDocumentationProvider.CreateFromBytes(xmlBytes))
+      : MetadataReference.CreateFromStream(peMemoryStream);
+    return (metadataReference, documentationXml);
   }
 
-  public static GeneratorDriverRunResult Run(MetadataReference contractReference, bool enabled)
-    => Run([contractReference], enabled, enabled ? "Test.Contracts" : null);
+  public static GeneratorDriverRunResult Run(MetadataReference contractMetadataReference, bool enabled)
+    => Run([contractMetadataReference], enabled, enabled ? "Test.Contracts" : null);
 
   public static GeneratorDriverRunResult Run(
     IEnumerable<MetadataReference> contractReferences,
@@ -132,7 +132,7 @@ internal static class GeneratorTestHarness
     ];
     references.AddRange(contractReferences);
 
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create(
       "Test.Server",
       syntaxTrees: [CSharpSyntaxTree.ParseText(HostSupportStubs)],
       references: references,
@@ -149,12 +149,12 @@ internal static class GeneratorTestHarness
       options["build_property.ApiEndpointContractAssemblies"] = contractAssemblies;
     }
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       generators: ImmutableArray.Create(new FastEndpointSourceGenerator().AsSourceGenerator()),
       additionalTexts: additionalTexts,
       optionsProvider: new TestAnalyzerConfigOptionsProvider(options));
 
-    return driver.RunGenerators(compilation).GetRunResult();
+    return generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
   }
 
   public static GeneratorDriverRunResult RunIngress(
@@ -168,34 +168,34 @@ internal static class GeneratorTestHarness
     };
     references.AddRange(contractReferences);
 
-    var compilation = CSharpCompilation.Create(
+    var csharpCompilation = CSharpCompilation.Create(
       "Test.IngressHost",
       syntaxTrees: Array.Empty<SyntaxTree>(),
       references: references,
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    var generator = new IngressRoutePrefixGenerator();
+    var ingressRoutePrefixGenerator = new IngressRoutePrefixGenerator();
 
     var options = buildProperties.ToDictionary(pair => $"build_property.{pair.Key}", pair => pair.Value);
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
-      generators: ImmutableArray.Create(generator.AsSourceGenerator()),
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
+      generators: ImmutableArray.Create(ingressRoutePrefixGenerator.AsSourceGenerator()),
       optionsProvider: new TestAnalyzerConfigOptionsProvider(options));
 
-    return driver.RunGenerators(compilation).GetRunResult();
+    return generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
   }
 }
 internal sealed class InMemoryAdditionalText : AdditionalText
 {
-  private readonly SourceText Text;
+  private readonly SourceText SourceText;
 
   public InMemoryAdditionalText(string path, string content)
   {
     Path = path;
-    Text = SourceText.From(content);
+    SourceText = SourceText.From(content);
   }
 
   public override string Path { get; }
 
-  public override SourceText GetText(CancellationToken cancellationToken = default) => Text;
+  public override SourceText GetText(CancellationToken cancellationToken = default) => SourceText;
 }

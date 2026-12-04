@@ -17,84 +17,84 @@ internal class Validate_Should
 
   public static Task Accept_Empty_Public_Origin()
   {
-    EntraAuthenticationOptions options = EnabledOptions();
-    options.PublicOrigin = "";
+    EntraAuthenticationOptions entraAuthenticationOptions = EnabledOptions();
+    entraAuthenticationOptions.PublicOrigin = "";
 
-    new EntraAuthenticationOptionsValidator().Validate(options).IsValid.ShouldBeTrue();
+    new EntraAuthenticationOptionsValidator().Validate(entraAuthenticationOptions).IsValid.ShouldBeTrue();
     return Task.CompletedTask;
   }
 
   public static Task Accept_Https_Public_Origin()
   {
-    EntraAuthenticationOptions options = EnabledOptions();
-    options.PublicOrigin = "https://arch.timewarp.work";
+    EntraAuthenticationOptions entraAuthenticationOptions = EnabledOptions();
+    entraAuthenticationOptions.PublicOrigin = "https://arch.timewarp.work";
 
-    new EntraAuthenticationOptionsValidator().Validate(options).IsValid.ShouldBeTrue();
+    new EntraAuthenticationOptionsValidator().Validate(entraAuthenticationOptions).IsValid.ShouldBeTrue();
     return Task.CompletedTask;
   }
 
   public static Task Accept_Https_Localhost_With_Port()
   {
-    EntraAuthenticationOptions options = EnabledOptions();
-    options.PublicOrigin = "https://localhost:63610";
+    EntraAuthenticationOptions entraAuthenticationOptions = EnabledOptions();
+    entraAuthenticationOptions.PublicOrigin = "https://localhost:63610";
 
-    new EntraAuthenticationOptionsValidator().Validate(options).IsValid.ShouldBeTrue();
+    new EntraAuthenticationOptionsValidator().Validate(entraAuthenticationOptions).IsValid.ShouldBeTrue();
     return Task.CompletedTask;
   }
 
   public static Task Accept_Http_Localhost()
   {
-    EntraAuthenticationOptions options = EnabledOptions();
-    options.PublicOrigin = "http://localhost:63620";
+    EntraAuthenticationOptions entraAuthenticationOptions = EnabledOptions();
+    entraAuthenticationOptions.PublicOrigin = "http://localhost:63620";
 
-    new EntraAuthenticationOptionsValidator().Validate(options).IsValid.ShouldBeTrue();
+    new EntraAuthenticationOptionsValidator().Validate(entraAuthenticationOptions).IsValid.ShouldBeTrue();
     return Task.CompletedTask;
   }
 
   public static Task Reject_Http_Non_Localhost_Public_Origin()
   {
-    EntraAuthenticationOptions options = EnabledOptions();
-    options.PublicOrigin = "http://arch.timewarp.work";
+    EntraAuthenticationOptions entraAuthenticationOptions = EnabledOptions();
+    entraAuthenticationOptions.PublicOrigin = "http://arch.timewarp.work";
 
-    new EntraAuthenticationOptionsValidator().Validate(options).IsValid.ShouldBeFalse();
+    new EntraAuthenticationOptionsValidator().Validate(entraAuthenticationOptions).IsValid.ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Reject_Relative_Public_Origin()
   {
-    EntraAuthenticationOptions options = EnabledOptions();
-    options.PublicOrigin = "arch.timewarp.work";
+    EntraAuthenticationOptions entraAuthenticationOptions = EnabledOptions();
+    entraAuthenticationOptions.PublicOrigin = "arch.timewarp.work";
 
-    new EntraAuthenticationOptionsValidator().Validate(options).IsValid.ShouldBeFalse();
+    new EntraAuthenticationOptionsValidator().Validate(entraAuthenticationOptions).IsValid.ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Reject_Public_Origin_With_Path()
   {
-    EntraAuthenticationOptions options = EnabledOptions();
-    options.PublicOrigin = "https://arch.timewarp.work/signin-oidc";
+    EntraAuthenticationOptions entraAuthenticationOptions = EnabledOptions();
+    entraAuthenticationOptions.PublicOrigin = "https://arch.timewarp.work/signin-oidc";
 
-    new EntraAuthenticationOptionsValidator().Validate(options).IsValid.ShouldBeFalse();
+    new EntraAuthenticationOptionsValidator().Validate(entraAuthenticationOptions).IsValid.ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Compose_Public_Redirect_Uri_When_Set()
   {
-    EntraAuthenticationOptions options = EnabledOptions();
-    options.PublicOrigin = "https://arch.timewarp.work/";
-    options.CallbackPath = "/signin-oidc";
+    EntraAuthenticationOptions entraAuthenticationOptions = EnabledOptions();
+    entraAuthenticationOptions.PublicOrigin = "https://arch.timewarp.work/";
+    entraAuthenticationOptions.CallbackPath = "/signin-oidc";
 
-    options.TryGetPublicRedirectUri(out string? redirectUri).ShouldBeTrue();
+    entraAuthenticationOptions.TryGetPublicRedirectUri(out string? redirectUri).ShouldBeTrue();
     redirectUri.ShouldBe("https://arch.timewarp.work/signin-oidc");
     return Task.CompletedTask;
   }
 
   public static Task Skip_Public_Redirect_Uri_When_Unset()
   {
-    EntraAuthenticationOptions options = EnabledOptions();
-    options.PublicOrigin = null;
+    EntraAuthenticationOptions entraAuthenticationOptions = EnabledOptions();
+    entraAuthenticationOptions.PublicOrigin = null;
 
-    options.TryGetPublicRedirectUri(out string? redirectUri).ShouldBeFalse();
+    entraAuthenticationOptions.TryGetPublicRedirectUri(out string? redirectUri).ShouldBeFalse();
     redirectUri.ShouldBeNull();
     return Task.CompletedTask;
   }
@@ -109,10 +109,10 @@ internal class Validate_Should
         })
       .Build();
 
-    FluentValidation.Results.ValidationResult result =
+    FluentValidation.Results.ValidationResult validationResult =
       new EntraAuthenticationOptionsValidator(configuration).Validate(EnabledOptions());
-    result.IsValid.ShouldBeFalse();
-    result.Errors.ShouldContain(error =>
+    validationResult.IsValid.ShouldBeFalse();
+    validationResult.Errors.ShouldContain(error =>
       error.ErrorMessage == EntraAuthenticationOptionsValidator.TrustedTenantsRemovedMessage);
     return Task.CompletedTask;
   }
@@ -127,7 +127,7 @@ internal class Validate_Should
         })
       .Build();
 
-    EntraAuthenticationOptions options = new()
+    EntraAuthenticationOptions entraAuthenticationOptions = new()
     {
       Instance = "https://login.microsoftonline.com/",
       TenantId = "organizations",
@@ -135,7 +135,7 @@ internal class Validate_Should
       CallbackPath = "/signin-oidc"
     };
 
-    new EntraAuthenticationOptionsValidator(configuration).Validate(options).IsValid.ShouldBeFalse();
+    new EntraAuthenticationOptionsValidator(configuration).Validate(entraAuthenticationOptions).IsValid.ShouldBeFalse();
     return Task.CompletedTask;
   }
 
@@ -149,8 +149,8 @@ internal class Validate_Should
         })
       .Build();
 
-    EntraAuthenticationOptions options = new() { ClientId = "" };
-    new EntraAuthenticationOptionsValidator(configuration).Validate(options).IsValid.ShouldBeTrue();
+    EntraAuthenticationOptions entraAuthenticationOptions = new() { ClientId = "" };
+    new EntraAuthenticationOptionsValidator(configuration).Validate(entraAuthenticationOptions).IsValid.ShouldBeTrue();
     return Task.CompletedTask;
   }
 

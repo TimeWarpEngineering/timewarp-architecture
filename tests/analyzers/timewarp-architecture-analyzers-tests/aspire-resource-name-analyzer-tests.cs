@@ -136,11 +136,11 @@ internal class Should_Enforce_Aspire_Resource_Names
       }
       """;
 
-    var test = new CSharpAnalyzerTest<AspireResourceNameAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<AspireResourceNameAnalyzer, RoslynTestVerifier>
     {
       TestState = { Sources = { ("AppHost.cs", source) } }
     };
 
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 }

@@ -28,41 +28,41 @@ internal class BrandOptions_Should_
 
   public static Task Accept_The_Checked_In_Brand_And_Reject_A_Bad_Seed_Logo_Or_Name()
   {
-    BrandOptionsValidator validator = new();
-    validator.Validate(new BrandOptions()).IsValid.ShouldBeTrue();
+    BrandOptionsValidator brandOptionsValidator = new();
+    brandOptionsValidator.Validate(new BrandOptions()).IsValid.ShouldBeTrue();
 
-    validator.Validate(new BrandOptions { SeedColor = "red" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { LogoSrc = "javascript:alert(1)" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { LogoSrc = "//cdn.example/mark.svg" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { ProductName = " " }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { LogoHeight = 0 }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { Tokens = new BrandTokenOptions { Primary = "purple" } }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { Tokens = new BrandTokenOptions { PrimaryDark = "light" } }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { FaviconSrc = "javascript:alert(1)" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { AppleTouchIconSrc = "" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { Icon192Src = "//cdn.example/icon.png" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { Icon512Src = "../icon.png" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { OgImageSrc = "data:image/png;base64,AA" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { ThemeColor = "teal" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { BackgroundColor = "#12" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { LogoAlt = "<b>" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { FaviconSrc = "images/brand/favicon.svg" }).IsValid.ShouldBeTrue();
+    brandOptionsValidator.Validate(new BrandOptions { SeedColor = "red" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "javascript:alert(1)" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "//cdn.example/mark.svg" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { ProductName = " " }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { LogoHeight = 0 }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { BrandTokenOptions = new BrandTokenOptions { Primary = "purple" } }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { BrandTokenOptions = new BrandTokenOptions { PrimaryDark = "light" } }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { FaviconSrc = "javascript:alert(1)" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { AppleTouchIconSrc = "" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { Icon192Src = "//cdn.example/icon.png" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { Icon512Src = "../icon.png" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { OgImageSrc = "data:image/png;base64,AA" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { ThemeColor = "teal" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { BackgroundColor = "#12" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { LogoAlt = "<b>" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { FaviconSrc = "images/brand/favicon.svg" }).IsValid.ShouldBeTrue();
 
-    validator.Validate(new BrandOptions { LogoSrc = "https://cdn.example/mark.svg" }).IsValid.ShouldBeTrue();
-    validator.Validate(new BrandOptions { LogoSrc = "https://cdn.example/mark.svg?v=1" }).IsValid.ShouldBeTrue();
-    validator.Validate(new BrandOptions { LogoSrc = "https://cdn.example/mark.svg#mark" }).IsValid.ShouldBeTrue();
-    validator.Validate(new BrandOptions { LogoSrc = "https://cdn.example/mark.svg?v=1#mark" }).IsValid.ShouldBeTrue();
-    validator.Validate(new BrandOptions { LogoSrc = "/images/mark.svg" }).IsValid.ShouldBeTrue();
-    validator.Validate(new BrandOptions { LogoSrc = "/images/mark.svg?v=1" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { LogoSrc = "images/mark.svg#mark" }).IsValid.ShouldBeFalse();
-    validator.Validate(new BrandOptions { SeedColor = " #abc " }).IsValid.ShouldBeTrue();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "https://cdn.example/mark.svg" }).IsValid.ShouldBeTrue();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "https://cdn.example/mark.svg?v=1" }).IsValid.ShouldBeTrue();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "https://cdn.example/mark.svg#mark" }).IsValid.ShouldBeTrue();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "https://cdn.example/mark.svg?v=1#mark" }).IsValid.ShouldBeTrue();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "/images/mark.svg" }).IsValid.ShouldBeTrue();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "/images/mark.svg?v=1" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { LogoSrc = "images/mark.svg#mark" }).IsValid.ShouldBeFalse();
+    brandOptionsValidator.Validate(new BrandOptions { SeedColor = " #abc " }).IsValid.ShouldBeTrue();
     return Task.CompletedTask;
   }
 
   public static Task Bind_The_BrandOptions_Section_And_Keep_Unset_Token_Defaults()
   {
-    ConfigurationBuilder builder = new();
-    builder.AddInMemoryCollection(new Dictionary<string, string?>
+    ConfigurationBuilder configurationBuilder = new();
+    configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>
     {
       ["BrandOptions:ProductName"] = "Northwind",
       ["BrandOptions:SeedColor"] = "#abc",
@@ -70,39 +70,39 @@ internal class BrandOptions_Should_
       ["BrandOptions:Tokens:Primary"] = "#123456"
     });
 
-    BrandOptions bound = new();
-    builder.Build().GetSection(BrandOptions.SectionName).Bind(bound);
+    BrandOptions boundBrandOptions = new();
+    configurationBuilder.Build().GetSection(BrandOptions.SectionName).Bind(boundBrandOptions);
 
-    bound.ProductName.ShouldBe("Northwind");
-    bound.NormalizedSeedColor.ShouldBe("#abc");
-    bound.ExactRamp.ShouldBeTrue();
-    bound.Tokens.Primary.ShouldBe("#123456");
-    bound.Tokens.Secondary.ShouldBe("#0085b2");
-    bound.LogoSrc.ShouldBe(BrandOptions.DefaultLogoSrc);
-    bound.FaviconSrc.ShouldBe(BrandOptions.DefaultFaviconSrc);
+    boundBrandOptions.ProductName.ShouldBe("Northwind");
+    boundBrandOptions.NormalizedSeedColor.ShouldBe("#abc");
+    boundBrandOptions.ExactRamp.ShouldBeTrue();
+    boundBrandOptions.BrandTokenOptions.Primary.ShouldBe("#123456");
+    boundBrandOptions.BrandTokenOptions.Secondary.ShouldBe("#0085b2");
+    boundBrandOptions.LogoSrc.ShouldBe(BrandOptions.DefaultLogoSrc);
+    boundBrandOptions.FaviconSrc.ShouldBe(BrandOptions.DefaultFaviconSrc);
     return Task.CompletedTask;
   }
 
   public static Task Fall_Back_LogoAlt_ThemeColor_And_BackgroundColor()
   {
-    BrandOptions brand = new() { ProductName = "Northwind", SeedColor = " #0a7d5a " };
-    brand.EffectiveLogoAlt.ShouldBe("Northwind");
-    brand.EffectiveThemeColor.ShouldBe("#0a7d5a");
-    brand.EffectiveBackgroundColor.ShouldBe(BrandOptions.DefaultBackgroundColor);
+    BrandOptions brandOptions = new() { ProductName = "Northwind", SeedColor = " #0a7d5a " };
+    brandOptions.EffectiveLogoAlt.ShouldBe("Northwind");
+    brandOptions.EffectiveThemeColor.ShouldBe("#0a7d5a");
+    brandOptions.EffectiveBackgroundColor.ShouldBe(BrandOptions.DefaultBackgroundColor);
 
-    brand.LogoAlt = "Northwind Traders";
-    brand.ThemeColor = "#112233";
-    brand.BackgroundColor = "#ffffff";
-    brand.EffectiveLogoAlt.ShouldBe("Northwind Traders");
-    brand.EffectiveThemeColor.ShouldBe("#112233");
-    brand.EffectiveBackgroundColor.ShouldBe("#ffffff");
+    brandOptions.LogoAlt = "Northwind Traders";
+    brandOptions.ThemeColor = "#112233";
+    brandOptions.BackgroundColor = "#ffffff";
+    brandOptions.EffectiveLogoAlt.ShouldBe("Northwind Traders");
+    brandOptions.EffectiveThemeColor.ShouldBe("#112233");
+    brandOptions.EffectiveBackgroundColor.ShouldBe("#ffffff");
 
-    BrandOptions bound = new();
-    new ConfigurationBuilder().Build().GetSection(BrandOptions.SectionName).Bind(bound);
-    bound.ProductName = "Contoso";
-    bound.SeedColor = "#123456";
-    bound.EffectiveLogoAlt.ShouldBe("Contoso");
-    bound.EffectiveThemeColor.ShouldBe("#123456");
+    BrandOptions boundBrandOptions = new();
+    new ConfigurationBuilder().Build().GetSection(BrandOptions.SectionName).Bind(boundBrandOptions);
+    boundBrandOptions.ProductName = "Contoso";
+    boundBrandOptions.SeedColor = "#123456";
+    boundBrandOptions.EffectiveLogoAlt.ShouldBe("Contoso");
+    boundBrandOptions.EffectiveThemeColor.ShouldBe("#123456");
 
     string tokens = ReadRepoFile(TokensCssPath);
     TokenBlock(tokens, ":root")["--twe-background"].ShouldBe(BrandOptions.DefaultBackgroundColor);
@@ -155,12 +155,12 @@ internal class BrandOptions_Should_
 
   public static Task Write_The_Dark_Role_Variants_In_The_Dark_Block()
   {
-    BrandOptions brand = new()
+    BrandOptions brandOptions = new()
     {
-      Tokens = new BrandTokenOptions { PrimaryDark = "#ffd0a8", SecondaryDark = "#9fe7ff", HighlightDark = "#b8f28d" }
+      BrandTokenOptions = new BrandTokenOptions { PrimaryDark = "#ffd0a8", SecondaryDark = "#9fe7ff", HighlightDark = "#b8f28d" }
     };
 
-    string css = BrandStylesheet.Render(brand);
+    string css = BrandStylesheet.Render(brandOptions);
     int dark = css.IndexOf(BrandStylesheet.DarkSelector + " {", StringComparison.Ordinal);
     dark.ShouldBeGreaterThan(0);
     string darkBlock = css[dark..];
@@ -178,39 +178,39 @@ internal class BrandOptions_Should_
 
   public static Task Round_Trip_Every_Property_Through_The_Brand_Document()
   {
-    BrandOptions sample = SampleBrand();
-    BrandOptions defaults = new();
-    foreach (PropertyInfo property in typeof(BrandOptions).GetProperties().Where(property => property.CanWrite))
+    BrandOptions sampleBrandOptions = SampleBrand();
+    BrandOptions defaultsBrandOptions = new();
+    foreach (PropertyInfo propertyInfo in typeof(BrandOptions).GetProperties().Where(property => property.CanWrite))
     {
-      if (property.PropertyType == typeof(BrandTokenOptions))
+      if (propertyInfo.PropertyType == typeof(BrandTokenOptions))
       {
-        foreach (PropertyInfo token in typeof(BrandTokenOptions).GetProperties())
+        foreach (PropertyInfo tokenPropertyInfo in typeof(BrandTokenOptions).GetProperties())
         {
-          token.GetValue(sample.Tokens).ShouldNotBe(token.GetValue(defaults.Tokens), "SampleBrand must set Tokens." + token.Name);
+          tokenPropertyInfo.GetValue(sampleBrandOptions.BrandTokenOptions).ShouldNotBe(tokenPropertyInfo.GetValue(defaultsBrandOptions.BrandTokenOptions), "SampleBrand must set Tokens." + tokenPropertyInfo.Name);
         }
 
         continue;
       }
 
-      property.GetValue(sample).ShouldNotBe(property.GetValue(defaults), "SampleBrand must set " + property.Name);
+      propertyInfo.GetValue(sampleBrandOptions).ShouldNotBe(propertyInfo.GetValue(defaultsBrandOptions), "SampleBrand must set " + propertyInfo.Name);
     }
 
-    string document = BrandDocument.Render(sample);
+    string document = BrandDocument.Render(sampleBrandOptions);
     document.ShouldStartWith("{\"" + BrandOptions.SectionName + "\":");
 
-    ConfigurationBuilder builder = new();
-    builder.AddJsonStream(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(document)));
-    BrandOptions bound = new();
-    builder.Build().GetSection(BrandOptions.SectionName).Bind(bound);
-    ShouldMatch(bound, sample);
+    ConfigurationBuilder configurationBuilder = new();
+    configurationBuilder.AddJsonStream(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(document)));
+    BrandOptions boundBrandOptions = new();
+    configurationBuilder.Build().GetSection(BrandOptions.SectionName).Bind(boundBrandOptions);
+    ShouldMatch(boundBrandOptions, sampleBrandOptions);
     return Task.CompletedTask;
   }
 
   public static Task Render_The_Manifest_From_The_Brand()
   {
-    BrandOptions brand = SampleBrand();
-    using JsonDocument manifest = JsonDocument.Parse(WebManifest.Render(brand));
-    JsonElement root = manifest.RootElement;
+    BrandOptions brandOptions = SampleBrand();
+    using JsonDocument manifestJsonDocument = JsonDocument.Parse(WebManifest.Render(brandOptions));
+    JsonElement root = manifestJsonDocument.RootElement;
     root.GetProperty("name").GetString().ShouldBe("Northwind Traders");
     root.GetProperty("short_name").GetString().ShouldBe("Northwind Traders");
     root.GetProperty("theme_color").GetString().ShouldBe("#0b6e4f");
@@ -223,21 +223,21 @@ internal class BrandOptions_Should_
     icons[1].GetProperty("src").GetString().ShouldBe("images/brand/icon-192.svg");
     icons[1].GetProperty("type").GetString().ShouldBe("image/svg+xml");
 
-    using JsonDocument fallback = JsonDocument.Parse(WebManifest.Render(new BrandOptions { SeedColor = "#abc" }));
-    fallback.RootElement.GetProperty("theme_color").GetString().ShouldBe("#abc");
-    fallback.RootElement.GetProperty("background_color").GetString().ShouldBe(BrandOptions.DefaultBackgroundColor);
+    using JsonDocument fallbackJsonDocument = JsonDocument.Parse(WebManifest.Render(new BrandOptions { SeedColor = "#abc" }));
+    fallbackJsonDocument.RootElement.GetProperty("theme_color").GetString().ShouldBe("#abc");
+    fallbackJsonDocument.RootElement.GetProperty("background_color").GetString().ShouldBe(BrandOptions.DefaultBackgroundColor);
     return Task.CompletedTask;
   }
 
   public static Task Render_A_Custom_Token_And_Logo_Height_And_Refuse_A_Non_Hex()
   {
-    BrandOptions brand = new()
+    BrandOptions brandOptions = new()
     {
       LogoHeight = 64,
-      Tokens = new BrandTokenOptions { Primary = "#abcdef" }
+      BrandTokenOptions = new BrandTokenOptions { Primary = "#abcdef" }
     };
 
-    string css = BrandStylesheet.Render(brand);
+    string css = BrandStylesheet.Render(brandOptions);
     css.ShouldContain("--twe-primary: #abcdef;");
     css.ShouldContain("--twe-logo-height: 64px;");
     css.ShouldContain("--twe-secondary: #0085b2;");
@@ -245,21 +245,21 @@ internal class BrandOptions_Should_
 
     Should.Throw<InvalidOperationException>(() => BrandStylesheet.Render(new BrandOptions
     {
-      Tokens = new BrandTokenOptions { Primary = "nope" }
+      BrandTokenOptions = new BrandTokenOptions { Primary = "nope" }
     }));
     return Task.CompletedTask;
   }
 
   public static Task Write_The_Fluent_Seed_And_Exact_Flag_Without_The_Product_Name()
   {
-    BrandOptions brand = new()
+    BrandOptions brandOptions = new()
     {
       ProductName = "Northwind",
       SeedColor = " #112233 ",
       ExactRamp = true
     };
 
-    string script = BrandThemeScript.Render(brand);
+    string script = BrandThemeScript.Render(brandOptions);
     script.ShouldContain("existing.color = \"#112233\";");
     script.ShouldContain("existing.exact = true;");
     script.ShouldContain(BrandOptions.FluentThemeStorageKey);
@@ -281,46 +281,46 @@ internal class BrandOptions_Should_
 
   public static Task Revalidate_The_Sheet_With_A_Strong_ETag()
   {
-    BrandStylesheet.Response first = BrandStylesheet.Respond(new BrandOptions(), ifNoneMatch: null);
-    first.StatusCode.ShouldBe(200);
-    first.Body.ShouldNotBeNull();
-    first.Body.ShouldContain("--twe-primary: #55409c;");
-    first.EntityTag.ShouldStartWith("\"");
-    first.EntityTag.ShouldEndWith("\"");
-    first.EntityTag.ShouldNotContain("W/");
+    BrandStylesheet.Response firstResponse = BrandStylesheet.Respond(new BrandOptions(), ifNoneMatch: null);
+    firstResponse.StatusCode.ShouldBe(200);
+    firstResponse.Body.ShouldNotBeNull();
+    firstResponse.Body.ShouldContain("--twe-primary: #55409c;");
+    firstResponse.EntityTag.ShouldStartWith("\"");
+    firstResponse.EntityTag.ShouldEndWith("\"");
+    firstResponse.EntityTag.ShouldNotContain("W/");
     BrandStylesheet.Response.CacheControl.ShouldBe("no-cache");
 
-    BrandStylesheet.Response again = BrandStylesheet.Respond(new BrandOptions(), first.EntityTag);
-    again.StatusCode.ShouldBe(304);
-    again.Body.ShouldBeNull();
-    again.EntityTag.ShouldBe(first.EntityTag);
+    BrandStylesheet.Response againResponse = BrandStylesheet.Respond(new BrandOptions(), firstResponse.EntityTag);
+    againResponse.StatusCode.ShouldBe(304);
+    againResponse.Body.ShouldBeNull();
+    againResponse.EntityTag.ShouldBe(firstResponse.EntityTag);
 
-    BrandStylesheet.Response listed = BrandStylesheet.Respond(new BrandOptions(), "\"other\", " + first.EntityTag);
-    listed.StatusCode.ShouldBe(304);
+    BrandStylesheet.Response listedResponse = BrandStylesheet.Respond(new BrandOptions(), "\"other\", " + firstResponse.EntityTag);
+    listedResponse.StatusCode.ShouldBe(304);
 
-    BrandStylesheet.Response any = BrandStylesheet.Respond(new BrandOptions(), "*");
-    any.StatusCode.ShouldBe(304);
+    BrandStylesheet.Response anyResponse = BrandStylesheet.Respond(new BrandOptions(), "*");
+    anyResponse.StatusCode.ShouldBe(304);
 
-    BrandStylesheet.Response weak = BrandStylesheet.Respond(new BrandOptions(), "W/" + first.EntityTag);
-    weak.StatusCode.ShouldBe(304);
-    weak.Body.ShouldBeNull();
-    weak.EntityTag.ShouldBe(first.EntityTag);
+    BrandStylesheet.Response weakResponse = BrandStylesheet.Respond(new BrandOptions(), "W/" + firstResponse.EntityTag);
+    weakResponse.StatusCode.ShouldBe(304);
+    weakResponse.Body.ShouldBeNull();
+    weakResponse.EntityTag.ShouldBe(firstResponse.EntityTag);
 
-    BrandStylesheet.Response weakListed = BrandStylesheet.Respond
+    BrandStylesheet.Response weakListedResponse = BrandStylesheet.Respond
     (
       new BrandOptions(),
-      "\"other\", W/" + first.EntityTag
+      "\"other\", W/" + firstResponse.EntityTag
     );
-    weakListed.StatusCode.ShouldBe(304);
-    weakListed.Body.ShouldBeNull();
+    weakListedResponse.StatusCode.ShouldBe(304);
+    weakListedResponse.Body.ShouldBeNull();
 
-    BrandStylesheet.Response weakOther = BrandStylesheet.Respond(new BrandOptions(), "W/\"other\"");
-    weakOther.StatusCode.ShouldBe(200);
+    BrandStylesheet.Response weakOtherResponse = BrandStylesheet.Respond(new BrandOptions(), "W/\"other\"");
+    weakOtherResponse.StatusCode.ShouldBe(200);
 
-    BrandOptions custom = new() { Tokens = new BrandTokenOptions { Primary = "#abcdef" } };
-    BrandStylesheet.Response changed = BrandStylesheet.Respond(custom, first.EntityTag);
-    changed.StatusCode.ShouldBe(200);
-    changed.EntityTag.ShouldNotBe(first.EntityTag);
+    BrandOptions customBrandOptions = new() { BrandTokenOptions = new BrandTokenOptions { Primary = "#abcdef" } };
+    BrandStylesheet.Response changedResponse = BrandStylesheet.Respond(customBrandOptions, firstResponse.EntityTag);
+    changedResponse.StatusCode.ShouldBe(200);
+    changedResponse.EntityTag.ShouldNotBe(firstResponse.EntityTag);
     return Task.CompletedTask;
   }
 
@@ -390,7 +390,7 @@ internal class BrandOptions_Should_
       OgImageSrc = "images/brand/og-image.png",
       ThemeColor = "#0b6e4f",
       BackgroundColor = "#fdfcf7",
-      Tokens = new BrandTokenOptions
+      BrandTokenOptions = new BrandTokenOptions
       {
         Primary = "#0b6e4f",
         PrimaryHover = "#11865f",
@@ -410,27 +410,27 @@ internal class BrandOptions_Should_
       }
     };
 
-  private static void ShouldMatch(BrandOptions actual, BrandOptions expected)
+  private static void ShouldMatch(BrandOptions actualBrandOptions, BrandOptions expectedBrandOptions)
   {
-    foreach (PropertyInfo property in typeof(BrandOptions).GetProperties().Where(property => property.CanWrite))
+    foreach (PropertyInfo propertyInfo in typeof(BrandOptions).GetProperties().Where(property => property.CanWrite))
     {
-      object? actualValue = property.GetValue(actual);
-      object? expectedValue = property.GetValue(expected);
-      if (actualValue is BrandTokenOptions actualTokens && expectedValue is BrandTokenOptions expectedTokens)
+      object? actualValue = propertyInfo.GetValue(actualBrandOptions);
+      object? expectedValue = propertyInfo.GetValue(expectedBrandOptions);
+      if (actualValue is BrandTokenOptions actualBrandTokenOptions && expectedValue is BrandTokenOptions expectedBrandTokenOptions)
       {
-        ShouldMatchTokens(actualTokens, expectedTokens);
+        ShouldMatchTokens(actualBrandTokenOptions, expectedBrandTokenOptions);
         continue;
       }
 
-      actualValue.ShouldBe(expectedValue, property.Name);
+      actualValue.ShouldBe(expectedValue, propertyInfo.Name);
     }
   }
 
-  private static void ShouldMatchTokens(BrandTokenOptions actual, BrandTokenOptions expected)
+  private static void ShouldMatchTokens(BrandTokenOptions actualBrandTokenOptions, BrandTokenOptions expectedBrandTokenOptions)
   {
-    foreach (PropertyInfo property in typeof(BrandTokenOptions).GetProperties())
+    foreach (PropertyInfo propertyInfo in typeof(BrandTokenOptions).GetProperties())
     {
-      property.GetValue(actual).ShouldBe(property.GetValue(expected), property.Name);
+      propertyInfo.GetValue(actualBrandTokenOptions).ShouldBe(propertyInfo.GetValue(expectedBrandTokenOptions), propertyInfo.Name);
     }
   }
 }

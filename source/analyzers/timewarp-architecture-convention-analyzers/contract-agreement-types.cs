@@ -47,36 +47,36 @@ internal static class ContractAgreementTypes
   private const string WrapperValueName = "Value";
   private const int MaxUnwrapDepth = 2;
 
-  public static string Display(ITypeSymbol type) =>
-    type.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);
+  public static string Display(ITypeSymbol typeSymbol) =>
+    typeSymbol.ToDisplayString(SymbolDisplayFormat.CSharpShortErrorMessageFormat);
 
-  public static Dictionary<string, IPropertySymbol> PublicProperties(INamedTypeSymbol type)
+  public static Dictionary<string, IPropertySymbol> PublicProperties(INamedTypeSymbol namedTypeSymbol)
   {
     Dictionary<string, IPropertySymbol> properties = new(StringComparer.Ordinal);
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      foreach (IPropertySymbol property in DeclaredPublicProperties(current))
+      foreach (IPropertySymbol propertySymbol in DeclaredPublicProperties(currentNamedTypeSymbol))
       {
-        properties.TryAdd(property.Name, property);
+        properties.TryAdd(propertySymbol.Name, propertySymbol);
       }
     }
 
     return properties;
   }
 
-  public static List<IPropertySymbol> ContractProperties(INamedTypeSymbol type)
+  public static List<IPropertySymbol> ContractProperties(INamedTypeSymbol namedTypeSymbol)
   {
     List<IPropertySymbol> properties = [];
     HashSet<string> seen = new(StringComparer.Ordinal);
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (!SymbolEqualityComparer.Default.Equals(current.ContainingAssembly, type.ContainingAssembly)) break;
+      if (!SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol.ContainingAssembly, namedTypeSymbol.ContainingAssembly)) break;
 
-      foreach (IPropertySymbol property in DeclaredPublicProperties(current))
+      foreach (IPropertySymbol propertySymbol in DeclaredPublicProperties(currentNamedTypeSymbol))
       {
-        if (seen.Add(property.Name))
+        if (seen.Add(propertySymbol.Name))
         {
-          properties.Add(property);
+          properties.Add(propertySymbol);
         }
       }
     }
@@ -84,17 +84,17 @@ internal static class ContractAgreementTypes
     return properties;
   }
 
-  public static List<IPropertySymbol> InterfaceProperties(INamedTypeSymbol contractInterface)
+  public static List<IPropertySymbol> InterfaceProperties(INamedTypeSymbol contractInterfaceNamedTypeSymbol)
   {
     List<IPropertySymbol> properties = [];
     HashSet<string> seen = new(StringComparer.Ordinal);
-    foreach (INamedTypeSymbol current in new[] { contractInterface }.Concat(contractInterface.AllInterfaces))
+    foreach (INamedTypeSymbol currentNamedTypeSymbol in new[] { contractInterfaceNamedTypeSymbol }.Concat(contractInterfaceNamedTypeSymbol.AllInterfaces))
     {
-      foreach (IPropertySymbol property in current.GetMembers().OfType<IPropertySymbol>())
+      foreach (IPropertySymbol propertySymbol in currentNamedTypeSymbol.GetMembers().OfType<IPropertySymbol>())
       {
-        if (!property.IsStatic && !property.IsIndexer && seen.Add(property.Name))
+        if (!propertySymbol.IsStatic && !propertySymbol.IsIndexer && seen.Add(propertySymbol.Name))
         {
-          properties.Add(property);
+          properties.Add(propertySymbol);
         }
       }
     }
@@ -103,172 +103,172 @@ internal static class ContractAgreementTypes
   }
 
   public static IPropertySymbol? FindRootMember(
-    INamedTypeSymbol root,
+    INamedTypeSymbol rootNamedTypeSymbol,
     Dictionary<string, IPropertySymbol> rootProperties,
     string contractMemberName)
   {
-    if (rootProperties.TryGetValue(contractMemberName, out IPropertySymbol? exact)) return exact;
+    if (rootProperties.TryGetValue(contractMemberName, out IPropertySymbol? exactPropertySymbol)) return exactPropertySymbol;
 
-    bool namesTheKey = string.Equals(contractMemberName, root.Name + KeyMemberName, StringComparison.Ordinal);
-    return namesTheKey && rootProperties.TryGetValue(KeyMemberName, out IPropertySymbol? key) ? key : null;
+    bool namesTheKey = string.Equals(contractMemberName, rootNamedTypeSymbol.Name + KeyMemberName, StringComparison.Ordinal);
+    return namesTheKey && rootProperties.TryGetValue(KeyMemberName, out IPropertySymbol? keyPropertySymbol) ? keyPropertySymbol : null;
   }
 
-  public static bool Compatible(ITypeSymbol contract, ITypeSymbol root) => Compatible(contract, root, depth: 0);
+  public static bool Compatible(ITypeSymbol contractTypeSymbol, ITypeSymbol rootTypeSymbol) => Compatible(contractTypeSymbol, rootTypeSymbol, depth: 0);
 
-  public static bool ReadCompatible(ITypeSymbol contract, ITypeSymbol root)
+  public static bool ReadCompatible(ITypeSymbol contractTypeSymbol, ITypeSymbol rootTypeSymbol)
   {
-    if (Compatible(contract, root)) return true;
+    if (Compatible(contractTypeSymbol, rootTypeSymbol)) return true;
 
-    if (NullableArgument(contract) is { } contractValue && NullableArgument(root) is null)
+    if (NullableArgument(contractTypeSymbol) is { } contractValueTypeSymbol && NullableArgument(rootTypeSymbol) is null)
     {
-      return Compatible(contractValue, root);
+      return Compatible(contractValueTypeSymbol, rootTypeSymbol);
     }
 
-    return !contract.IsValueType
-      && contract.NullableAnnotation == NullableAnnotation.Annotated
-      && root.NullableAnnotation != NullableAnnotation.Annotated
-      && Compatible(contract.WithNullableAnnotation(NullableAnnotation.NotAnnotated), root);
+    return !contractTypeSymbol.IsValueType
+      && contractTypeSymbol.NullableAnnotation == NullableAnnotation.Annotated
+      && rootTypeSymbol.NullableAnnotation != NullableAnnotation.Annotated
+      && Compatible(contractTypeSymbol.WithNullableAnnotation(NullableAnnotation.NotAnnotated), rootTypeSymbol);
   }
 
-  public static string? Disagreement(INamedTypeSymbol root, Dictionary<string, IPropertySymbol> rootProperties, IPropertySymbol member)
+  public static string? Disagreement(INamedTypeSymbol rootNamedTypeSymbol, Dictionary<string, IPropertySymbol> rootProperties, IPropertySymbol memberPropertySymbol)
   {
-    IPropertySymbol? rootMember = FindRootMember(root, rootProperties, member.Name);
-    if (rootMember is null) return MissingMember(root, member.Name);
+    IPropertySymbol? rootMemberPropertySymbol = FindRootMember(rootNamedTypeSymbol, rootProperties, memberPropertySymbol.Name);
+    if (rootMemberPropertySymbol is null) return MissingMember(rootNamedTypeSymbol, memberPropertySymbol.Name);
 
-    return Compatible(member.Type, rootMember.Type) ? null : TypeMismatch(root, rootMember, member);
+    return Compatible(memberPropertySymbol.Type, rootMemberPropertySymbol.Type) ? null : TypeMismatch(rootNamedTypeSymbol, rootMemberPropertySymbol, memberPropertySymbol);
   }
 
-  public static string MissingMember(INamedTypeSymbol root, string memberName) =>
-    $"'{root.Name}' has no public member '{memberName}'; names match exactly, so rename the side that drifted";
+  public static string MissingMember(INamedTypeSymbol rootNamedTypeSymbol, string memberName) =>
+    $"'{rootNamedTypeSymbol.Name}' has no public member '{memberName}'; names match exactly, so rename the side that drifted";
 
-  public static string TypeMismatch(INamedTypeSymbol root, IPropertySymbol rootMember, IPropertySymbol member)
+  public static string TypeMismatch(INamedTypeSymbol rootNamedTypeSymbol, IPropertySymbol rootMemberPropertySymbol, IPropertySymbol memberPropertySymbol)
   {
-    string rootType = Display(rootMember.Type);
-    string contractType = Display(member.Type);
+    string rootType = Display(rootMemberPropertySymbol.Type);
+    string contractType = Display(memberPropertySymbol.Type);
     if (rootType == contractType)
     {
-      rootType = rootMember.Type.ToDisplayString();
-      contractType = member.Type.ToDisplayString();
+      rootType = rootMemberPropertySymbol.Type.ToDisplayString();
+      contractType = memberPropertySymbol.Type.ToDisplayString();
     }
 
-    string message = $"'{root.Name}.{rootMember.Name}' is {rootType} but the contract member is {contractType}";
-    return EnumOf(member.Type) is { } contractEnum && EnumOf(rootMember.Type) is { } rootEnum
-      ? message + EnumDifference(contractEnum, rootEnum)
+    string message = $"'{rootNamedTypeSymbol.Name}.{rootMemberPropertySymbol.Name}' is {rootType} but the contract member is {contractType}";
+    return EnumOf(memberPropertySymbol.Type) is { } contractEnumTypeSymbol && EnumOf(rootMemberPropertySymbol.Type) is { } rootEnumTypeSymbol
+      ? message + EnumDifference(contractEnumTypeSymbol, rootEnumTypeSymbol)
       : message;
   }
 
-  public static bool IsProjectableClass(ITypeSymbol type) =>
-    type is INamedTypeSymbol { TypeKind: TypeKind.Class, SpecialType: SpecialType.None } named
-    && !IsSystemType(named)
-    && !TryGetElement(named, out _);
+  public static bool IsProjectableClass(ITypeSymbol typeSymbol) =>
+    typeSymbol is INamedTypeSymbol { TypeKind: TypeKind.Class, SpecialType: SpecialType.None } namedTypeSymbol
+    && !IsSystemType(namedTypeSymbol)
+    && !TryGetElement(namedTypeSymbol, out _);
 
-  public static bool TryGetElement(ITypeSymbol type, out ITypeSymbol element)
+  public static bool TryGetElement(ITypeSymbol typeSymbol, out ITypeSymbol elementTypeSymbol)
   {
-    element = null!;
-    if (type.SpecialType == SpecialType.System_String) return false;
+    elementTypeSymbol = null!;
+    if (typeSymbol.SpecialType == SpecialType.System_String) return false;
 
-    if (type is IArrayTypeSymbol array)
+    if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
     {
-      element = array.ElementType;
+      elementTypeSymbol = arrayTypeSymbol.ElementType;
       return true;
     }
 
-    if (type is not INamedTypeSymbol named) return false;
+    if (typeSymbol is not INamedTypeSymbol namedTypeSymbol) return false;
 
-    INamedTypeSymbol? enumerable =
-      named.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T
-        ? named
-        : named.AllInterfaces.FirstOrDefault(static candidate =>
+    INamedTypeSymbol? enumerableNamedTypeSymbol =
+      namedTypeSymbol.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T
+        ? namedTypeSymbol
+        : namedTypeSymbol.AllInterfaces.FirstOrDefault(static candidate =>
           candidate.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T);
-    if (enumerable is null) return false;
+    if (enumerableNamedTypeSymbol is null) return false;
 
-    element = enumerable.TypeArguments[0];
+    elementTypeSymbol = enumerableNamedTypeSymbol.TypeArguments[0];
     return true;
   }
 
-  private static bool Compatible(ITypeSymbol contract, ITypeSymbol root, int depth)
+  private static bool Compatible(ITypeSymbol contractTypeSymbol, ITypeSymbol rootTypeSymbol, int depth)
   {
-    if (SameType(contract, root)) return true;
+    if (SameType(contractTypeSymbol, rootTypeSymbol)) return true;
 
-    if (contract.TypeKind == TypeKind.Enum && root.TypeKind == TypeKind.Enum)
+    if (contractTypeSymbol.TypeKind == TypeKind.Enum && rootTypeSymbol.TypeKind == TypeKind.Enum)
     {
-      return EnumNames(contract).SetEquals(EnumNames(root));
+      return EnumNames(contractTypeSymbol).SetEquals(EnumNames(rootTypeSymbol));
     }
 
-    if (NullableArgument(contract) is { } contractValue && NullableArgument(root) is { } rootValue)
+    if (NullableArgument(contractTypeSymbol) is { } contractValueTypeSymbol && NullableArgument(rootTypeSymbol) is { } rootValueTypeSymbol)
     {
-      return Compatible(contractValue, rootValue, depth);
+      return Compatible(contractValueTypeSymbol, rootValueTypeSymbol, depth);
     }
 
-    if (depth < MaxUnwrapDepth && TryUnwrap(root, out ITypeSymbol wrapped) && Compatible(contract, wrapped, depth + 1))
+    if (depth < MaxUnwrapDepth && TryUnwrap(rootTypeSymbol, out ITypeSymbol wrappedTypeSymbol) && Compatible(contractTypeSymbol, wrappedTypeSymbol, depth + 1))
     {
       return true;
     }
 
     return depth < MaxUnwrapDepth
-      && TryGetElement(contract, out ITypeSymbol contractElement)
-      && TryGetElement(root, out ITypeSymbol rootElement)
-      && Compatible(contractElement, rootElement, depth + 1);
+      && TryGetElement(contractTypeSymbol, out ITypeSymbol contractElementTypeSymbol)
+      && TryGetElement(rootTypeSymbol, out ITypeSymbol rootElementTypeSymbol)
+      && Compatible(contractElementTypeSymbol, rootElementTypeSymbol, depth + 1);
   }
 
-  private static bool SameType(ITypeSymbol contract, ITypeSymbol root)
+  private static bool SameType(ITypeSymbol contractTypeSymbol, ITypeSymbol rootTypeSymbol)
   {
-    if (!SymbolEqualityComparer.Default.Equals(contract, root)) return false;
-    if (contract.IsValueType) return true;
-    if (contract.NullableAnnotation == NullableAnnotation.None || root.NullableAnnotation == NullableAnnotation.None) return true;
-    return contract.NullableAnnotation == root.NullableAnnotation;
+    if (!SymbolEqualityComparer.Default.Equals(contractTypeSymbol, rootTypeSymbol)) return false;
+    if (contractTypeSymbol.IsValueType) return true;
+    if (contractTypeSymbol.NullableAnnotation == NullableAnnotation.None || rootTypeSymbol.NullableAnnotation == NullableAnnotation.None) return true;
+    return contractTypeSymbol.NullableAnnotation == rootTypeSymbol.NullableAnnotation;
   }
 
-  private static bool TryUnwrap(ITypeSymbol type, out ITypeSymbol wrapped)
+  private static bool TryUnwrap(ITypeSymbol typeSymbol, out ITypeSymbol wrappedTypeSymbol)
   {
-    wrapped = null!;
-    if (type is not INamedTypeSymbol named || named.SpecialType != SpecialType.None) return false;
-    if (IsSystemType(named)) return false;
+    wrappedTypeSymbol = null!;
+    if (typeSymbol is not INamedTypeSymbol namedTypeSymbol || namedTypeSymbol.SpecialType != SpecialType.None) return false;
+    if (IsSystemType(namedTypeSymbol)) return false;
 
-    List<IPropertySymbol> properties = [.. DeclaredPublicProperties(named)];
-    IPropertySymbol? value =
+    List<IPropertySymbol> properties = [.. DeclaredPublicProperties(namedTypeSymbol)];
+    IPropertySymbol? valuePropertySymbol =
       properties.Find(static property => property.Name == WrapperValueName)
       ?? (properties.Count == 1 ? properties[0] : null);
-    if (value is null) return false;
+    if (valuePropertySymbol is null) return false;
 
-    wrapped = value.Type;
+    wrappedTypeSymbol = valuePropertySymbol.Type;
     return true;
   }
 
-  private static ITypeSymbol? NullableArgument(ITypeSymbol type) =>
-    type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
-      ? nullable.TypeArguments[0]
+  private static ITypeSymbol? NullableArgument(ITypeSymbol typeSymbol) =>
+    typeSymbol is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullableNamedTypeSymbol
+      ? nullableNamedTypeSymbol.TypeArguments[0]
       : null;
 
-  private static ITypeSymbol? EnumOf(ITypeSymbol type)
+  private static ITypeSymbol? EnumOf(ITypeSymbol typeSymbol)
   {
-    ITypeSymbol candidate = NullableArgument(type) ?? type;
-    return candidate.TypeKind == TypeKind.Enum ? candidate : null;
+    ITypeSymbol candidateTypeSymbol = NullableArgument(typeSymbol) ?? typeSymbol;
+    return candidateTypeSymbol.TypeKind == TypeKind.Enum ? candidateTypeSymbol : null;
   }
 
-  private static HashSet<string> EnumNames(ITypeSymbol enumType) =>
+  private static HashSet<string> EnumNames(ITypeSymbol enumTypeSymbol) =>
     new(
-      enumType.GetMembers().OfType<IFieldSymbol>().Where(static field => field.HasConstantValue).Select(static field => field.Name),
+      enumTypeSymbol.GetMembers().OfType<IFieldSymbol>().Where(static field => field.HasConstantValue).Select(static field => field.Name),
       StringComparer.Ordinal);
 
-  private static string EnumDifference(ITypeSymbol contractEnum, ITypeSymbol rootEnum)
+  private static string EnumDifference(ITypeSymbol contractEnumTypeSymbol, ITypeSymbol rootEnumTypeSymbol)
   {
-    HashSet<string> contractNames = EnumNames(contractEnum);
-    HashSet<string> rootNames = EnumNames(rootEnum);
+    HashSet<string> contractNames = EnumNames(contractEnumTypeSymbol);
+    HashSet<string> rootNames = EnumNames(rootEnumTypeSymbol);
     string onlyContract = string.Join(", ", contractNames.Where(name => !rootNames.Contains(name)).OrderBy(static name => name, StringComparer.Ordinal));
     string onlyRoot = string.Join(", ", rootNames.Where(name => !contractNames.Contains(name)).OrderBy(static name => name, StringComparer.Ordinal));
     return $"; the enum member names differ (contract only: {(onlyContract.Length == 0 ? "none" : onlyContract)}; root only: {(onlyRoot.Length == 0 ? "none" : onlyRoot)})";
   }
 
-  private static bool IsSystemType(INamedTypeSymbol type)
+  private static bool IsSystemType(INamedTypeSymbol namedTypeSymbol)
   {
-    string? namespaceName = type.ContainingNamespace?.ToDisplayString();
+    string? namespaceName = namedTypeSymbol.ContainingNamespace?.ToDisplayString();
     return namespaceName is not null
       && (namespaceName == "System" || namespaceName.StartsWith("System.", StringComparison.Ordinal));
   }
 
-  private static IEnumerable<IPropertySymbol> DeclaredPublicProperties(INamedTypeSymbol type) =>
-    type.GetMembers()
+  private static IEnumerable<IPropertySymbol> DeclaredPublicProperties(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.GetMembers()
       .OfType<IPropertySymbol>()
       .Where(static property =>
         !property.IsStatic

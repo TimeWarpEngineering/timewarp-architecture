@@ -127,12 +127,12 @@ internal class Build_Should
 
   private static string WireName<T>(T value, string sentinel)
   {
-    using JsonDocument document = JsonDocument.Parse(JsonSerializer.Serialize(value, ContractSerializationDefaults.Options));
-    foreach (JsonProperty property in document.RootElement.EnumerateObject())
+    using JsonDocument jsonDocument = JsonDocument.Parse(JsonSerializer.Serialize(value, ContractSerializationDefaults.JsonSerializerOptions));
+    foreach (JsonProperty jsonProperty in jsonDocument.RootElement.EnumerateObject())
     {
-      if (property.Value.ValueKind == JsonValueKind.String && property.Value.GetString() == sentinel)
+      if (jsonProperty.Value.ValueKind == JsonValueKind.String && jsonProperty.Value.GetString() == sentinel)
       {
-        return property.Name;
+        return jsonProperty.Name;
       }
     }
 
@@ -141,11 +141,11 @@ internal class Build_Should
 
   private static List<string> JsonNames<T>(T value)
   {
-    using JsonDocument document = JsonDocument.Parse(JsonSerializer.Serialize(value, ContractSerializationDefaults.Options));
+    using JsonDocument jsonDocument = JsonDocument.Parse(JsonSerializer.Serialize(value, ContractSerializationDefaults.JsonSerializerOptions));
     List<string> names = [];
-    foreach (JsonProperty property in document.RootElement.EnumerateObject())
+    foreach (JsonProperty jsonProperty in jsonDocument.RootElement.EnumerateObject())
     {
-      names.Add(property.Name);
+      names.Add(jsonProperty.Name);
     }
 
     names.Count.ShouldBeGreaterThan(0);

@@ -27,10 +27,10 @@ internal class Validate_Should
   public static Task Have_error_when_Name_is_empty()
 
   {
-    TestValidationResult<Query> result =
+    TestValidationResult<Query> testValidationResult =
       new Validator().TestValidate(new Query { Name = "" });
 
-    result.ShouldHaveValidationErrorFor(command => command.Name);
+    testValidationResult.ShouldHaveValidationErrorFor(command => command.Name);
 
     return Task.CompletedTask;
 

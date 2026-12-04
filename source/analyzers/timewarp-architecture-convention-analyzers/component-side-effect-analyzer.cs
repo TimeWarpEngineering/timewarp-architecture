@@ -106,7 +106,7 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
       "Blazored.LocalStorage.ISyncLocalStorageService"
     );
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -118,7 +118,7 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
       description: "Every SPA user interaction is a TimeWarp.State action and components only dispatch. Navigation, JS interop, API/HttpClient calls, browser-storage writes and first-party [SideEffectService] calls belong in action handlers. [DirectComponentSideEffect(reason)] on the component or member opts out."
     );
 
-  private static readonly DiagnosticDescriptor EmptyReasonRule =
+  private static readonly DiagnosticDescriptor EmptyReasonRuleDiagnosticDescriptor =
     new
     (
       EmptyReasonDiagnosticId,
@@ -130,7 +130,7 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
       description: "The TWA0026 opt-out is a stated decision, not a silent override: the reason must be non-empty and non-whitespace."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule, EmptyReasonRule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor, EmptyReasonRuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -140,15 +140,15 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
     {
       if (!IsBlazorWebAssemblyCompilation(startContext.Options)) return;
 
-      INamedTypeSymbol? componentBase = startContext.Compilation.GetTypeByMetadataName(ComponentBaseFullName);
-      if (componentBase is null) return;
+      INamedTypeSymbol? componentBaseNamedTypeSymbol = startContext.Compilation.GetTypeByMetadataName(ComponentBaseFullName);
+      if (componentBaseNamedTypeSymbol is null) return;
 
       startContext.RegisterOperationAction
       (
         operationContext =>
         {
-          var invocation = (IInvocationOperation)operationContext.Operation;
-          Analyze(operationContext, invocation.TargetMethod, componentBase);
+          var invocationOperation = (IInvocationOperation)operationContext.Operation;
+          Analyze(operationContext, invocationOperation.TargetMethod, componentBaseNamedTypeSymbol);
         },
         OperationKind.Invocation
       );
@@ -157,8 +157,8 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
       (
         operationContext =>
         {
-          var reference = (IMethodReferenceOperation)operationContext.Operation;
-          Analyze(operationContext, reference.Method, componentBase);
+          var methodReferenceOperation = (IMethodReferenceOperation)operationContext.Operation;
+          Analyze(operationContext, methodReferenceOperation.Method, componentBaseNamedTypeSymbol);
         },
         OperationKind.MethodReference
       );
@@ -173,109 +173,109 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
     });
   }
 
-  internal static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions options) =>
-    options.AnalyzerConfigOptionsProvider.GlobalOptions
+  internal static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions analyzerOptions) =>
+    analyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions
       .TryGetValue(BlazorWasmSdkProperty, out string? value)
     && string.Equals(value?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
 
-  private static void Analyze(OperationAnalysisContext context, IMethodSymbol method, INamedTypeSymbol componentBase)
+  private static void Analyze(OperationAnalysisContext operationAnalysisContext, IMethodSymbol methodSymbol, INamedTypeSymbol componentBaseNamedTypeSymbol)
   {
-    if (!IsInComponent(context.ContainingSymbol, componentBase)) return;
-    INamedTypeSymbol? receiverType = GetReceiverType(method);
-    if (receiverType is null) return;
-    if (!IsSideEffect(method, receiverType)) return;
-    if (IsExemptGeneratedCode(context)) return;
-    if (HasOptOut(context.ContainingSymbol)) return;
+    if (!IsInComponent(operationAnalysisContext.ContainingSymbol, componentBaseNamedTypeSymbol)) return;
+    INamedTypeSymbol? receiverNamedTypeSymbol = GetReceiverType(methodSymbol);
+    if (receiverNamedTypeSymbol is null) return;
+    if (!IsSideEffect(methodSymbol, receiverNamedTypeSymbol)) return;
+    if (IsExemptGeneratedCode(operationAnalysisContext)) return;
+    if (HasOptOut(operationAnalysisContext.ContainingSymbol)) return;
 
-    string member = $"{receiverType.Name}.{method.Name}";
-    context.ReportDiagnostic(Diagnostic.Create(Rule, context.Operation.Syntax.GetLocation(), member));
+    string member = $"{receiverNamedTypeSymbol.Name}.{methodSymbol.Name}";
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, operationAnalysisContext.Operation.Syntax.GetLocation(), member));
   }
 
-  private static INamedTypeSymbol? GetReceiverType(IMethodSymbol method)
+  private static INamedTypeSymbol? GetReceiverType(IMethodSymbol methodSymbol)
   {
-    if (method.IsExtensionMethod && method.ReducedFrom is null && method.Parameters.Length > 0)
+    if (methodSymbol.IsExtensionMethod && methodSymbol.ReducedFrom is null && methodSymbol.Parameters.Length > 0)
     {
-      return method.Parameters[0].Type as INamedTypeSymbol;
+      return methodSymbol.Parameters[0].Type as INamedTypeSymbol;
     }
 
-    return method.ReducedFrom is not null
-      ? method.ReceiverType as INamedTypeSymbol
-      : method.ContainingType;
+    return methodSymbol.ReducedFrom is not null
+      ? methodSymbol.ReceiverType as INamedTypeSymbol
+      : methodSymbol.ContainingType;
   }
 
-  private static bool IsSideEffect(IMethodSymbol method, INamedTypeSymbol receiverType)
+  private static bool IsSideEffect(IMethodSymbol methodSymbol, INamedTypeSymbol receiverNamedTypeSymbol)
   {
-    string name = method.Name;
+    string name = methodSymbol.Name;
 
-    if (IsOrDerivesFrom(receiverType, NavigationManagerFullName))
+    if (IsOrDerivesFrom(receiverNamedTypeSymbol, NavigationManagerFullName))
       return NavigationMethodNames.Contains(name);
 
-    if (IsOrImplements(receiverType, JsRuntimeFullName) || IsOrImplements(receiverType, JsObjectReferenceFullName))
+    if (IsOrImplements(receiverNamedTypeSymbol, JsRuntimeFullName) || IsOrImplements(receiverNamedTypeSymbol, JsObjectReferenceFullName))
       return !name.StartsWith("Dispose", StringComparison.Ordinal);
 
-    if (IsOrImplements(receiverType, ApiServiceFullName))
+    if (IsOrImplements(receiverNamedTypeSymbol, ApiServiceFullName))
       return true;
 
-    if (IsOrDerivesFrom(receiverType, HttpClientFullName))
+    if (IsOrDerivesFrom(receiverNamedTypeSymbol, HttpClientFullName))
       return StartsWithAny(name, HttpClientMethodPrefixes);
 
-    if (IsBrowserStorage(receiverType))
+    if (IsBrowserStorage(receiverNamedTypeSymbol))
       return StartsWithAny(name, StorageWriteMethodPrefixes);
 
-    return HasSideEffectServiceMarker(method.ContainingType) || HasSideEffectServiceMarker(receiverType);
+    return HasSideEffectServiceMarker(methodSymbol.ContainingType) || HasSideEffectServiceMarker(receiverNamedTypeSymbol);
   }
 
   private static bool StartsWithAny(string name, ImmutableArray<string> prefixes) =>
     prefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal));
 
-  private static bool IsOrDerivesFrom(INamedTypeSymbol type, string fullName)
+  private static bool IsOrDerivesFrom(INamedTypeSymbol namedTypeSymbol, string fullName)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (current.ToDisplayString() == fullName) return true;
+      if (currentNamedTypeSymbol.ToDisplayString() == fullName) return true;
     }
 
     return false;
   }
 
-  private static bool IsOrImplements(INamedTypeSymbol type, string fullName) =>
-    type.OriginalDefinition.ToDisplayString() == fullName
-    || type.AllInterfaces.Any(i => i.OriginalDefinition.ToDisplayString() == fullName);
+  private static bool IsOrImplements(INamedTypeSymbol namedTypeSymbol, string fullName) =>
+    namedTypeSymbol.OriginalDefinition.ToDisplayString() == fullName
+    || namedTypeSymbol.AllInterfaces.Any(i => i.OriginalDefinition.ToDisplayString() == fullName);
 
-  private static bool IsBrowserStorage(INamedTypeSymbol type) =>
-    BrowserStorageFullNames.Contains(type.OriginalDefinition.ToDisplayString())
-    || type.AllInterfaces.Any(i => BrowserStorageFullNames.Contains(i.OriginalDefinition.ToDisplayString()));
+  private static bool IsBrowserStorage(INamedTypeSymbol namedTypeSymbol) =>
+    BrowserStorageFullNames.Contains(namedTypeSymbol.OriginalDefinition.ToDisplayString())
+    || namedTypeSymbol.AllInterfaces.Any(i => BrowserStorageFullNames.Contains(i.OriginalDefinition.ToDisplayString()));
 
-  private static bool HasSideEffectServiceMarker(INamedTypeSymbol? type)
+  private static bool HasSideEffectServiceMarker(INamedTypeSymbol? namedTypeSymbol)
   {
-    if (type is null) return false;
+    if (namedTypeSymbol is null) return false;
 
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (HasAttributeNamed(current, SideEffectServiceAttributeName)) return true;
+      if (HasAttributeNamed(currentNamedTypeSymbol, SideEffectServiceAttributeName)) return true;
     }
 
-    return type.AllInterfaces.Any(i => HasAttributeNamed(i, SideEffectServiceAttributeName));
+    return namedTypeSymbol.AllInterfaces.Any(i => HasAttributeNamed(i, SideEffectServiceAttributeName));
   }
 
   private static bool HasAttributeNamed(ISymbol symbol, string attributeName) =>
     symbol.GetAttributes().Any(attribute => attribute.AttributeClass?.Name == attributeName);
 
-  internal static bool IsInComponent(ISymbol? containingSymbol, INamedTypeSymbol componentBase)
+  internal static bool IsInComponent(ISymbol? containingSymbol, INamedTypeSymbol componentBaseNamedTypeSymbol)
   {
-    INamedTypeSymbol? type = null;
-    for (ISymbol? current = containingSymbol; current is not null; current = current.ContainingSymbol)
+    INamedTypeSymbol? namedTypeSymbol = null;
+    for (ISymbol? currentSymbol = containingSymbol; currentSymbol is not null; currentSymbol = currentSymbol.ContainingSymbol)
     {
-      if (current is INamedTypeSymbol namedType)
+      if (currentSymbol is INamedTypeSymbol namedTypeNamedTypeSymbol)
       {
-        type = namedType;
+        namedTypeSymbol = namedTypeNamedTypeSymbol;
         break;
       }
     }
 
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (SymbolEqualityComparer.Default.Equals(current, componentBase)) return true;
+      if (SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol, componentBaseNamedTypeSymbol)) return true;
     }
 
     return false;
@@ -283,13 +283,13 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
 
   internal static bool HasOptOut(ISymbol? containingSymbol)
   {
-    for (ISymbol? current = containingSymbol; current is not null; current = current.ContainingSymbol)
+    for (ISymbol? currentSymbol = containingSymbol; currentSymbol is not null; currentSymbol = currentSymbol.ContainingSymbol)
     {
-      if (current is INamespaceSymbol) break;
+      if (currentSymbol is INamespaceSymbol) break;
 
-      if (HasReasonedOptOut(current)) return true;
+      if (HasReasonedOptOut(currentSymbol)) return true;
 
-      if (current is IMethodSymbol { AssociatedSymbol: { } associated } && HasReasonedOptOut(associated))
+      if (currentSymbol is IMethodSymbol { AssociatedSymbol: { } associatedSymbol } && HasReasonedOptOut(associatedSymbol))
         return true;
     }
 
@@ -301,36 +301,36 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
       attribute.AttributeClass?.Name == OptOutAttributeName
       && !string.IsNullOrWhiteSpace(GetReason(attribute)));
 
-  private static string? GetReason(AttributeData attribute) =>
-    attribute.ConstructorArguments.Length > 0
-      ? attribute.ConstructorArguments[0].Value as string
+  private static string? GetReason(AttributeData attributeData) =>
+    attributeData.ConstructorArguments.Length > 0
+      ? attributeData.ConstructorArguments[0].Value as string
       : null;
 
-  private static void AnalyzeOptOutReason(SymbolAnalysisContext context)
+  private static void AnalyzeOptOutReason(SymbolAnalysisContext symbolAnalysisContext)
   {
-    foreach (AttributeData attribute in context.Symbol.GetAttributes())
+    foreach (AttributeData attributeData in symbolAnalysisContext.Symbol.GetAttributes())
     {
-      if (attribute.AttributeClass?.Name != OptOutAttributeName) continue;
-      if (!string.IsNullOrWhiteSpace(GetReason(attribute))) continue;
+      if (attributeData.AttributeClass?.Name != OptOutAttributeName) continue;
+      if (!string.IsNullOrWhiteSpace(GetReason(attributeData))) continue;
 
       Location location =
-        attribute.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation()
-        ?? context.Symbol.Locations.FirstOrDefault()
+        attributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation()
+        ?? symbolAnalysisContext.Symbol.Locations.FirstOrDefault()
         ?? Location.None;
 
-      context.ReportDiagnostic(Diagnostic.Create(EmptyReasonRule, location, context.Symbol.Name));
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(EmptyReasonRuleDiagnosticDescriptor, location, symbolAnalysisContext.Symbol.Name));
     }
   }
 
-  internal static bool IsExemptGeneratedCode(OperationAnalysisContext context)
+  internal static bool IsExemptGeneratedCode(OperationAnalysisContext operationAnalysisContext)
   {
-    string path = context.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
+    string path = operationAnalysisContext.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
 
     if (IsRazorGeneratedPath(path)) return false;
 
     if (IsGeneratedPath(path)) return true;
 
-    return HasGeneratedCodeAttribute(context.ContainingSymbol);
+    return HasGeneratedCodeAttribute(operationAnalysisContext.ContainingSymbol);
   }
 
   private static bool IsRazorGeneratedPath(string path) =>
@@ -346,11 +346,11 @@ public sealed class ComponentSideEffectAnalyzer : DiagnosticAnalyzer
 
   private static bool HasGeneratedCodeAttribute(ISymbol? symbol)
   {
-    for (ISymbol? current = symbol; current is not null; current = current.ContainingSymbol)
+    for (ISymbol? currentSymbol = symbol; currentSymbol is not null; currentSymbol = currentSymbol.ContainingSymbol)
     {
-      if (current is INamespaceSymbol) break;
+      if (currentSymbol is INamespaceSymbol) break;
 
-      if (current.GetAttributes().Any(attribute =>
+      if (currentSymbol.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == GeneratedCodeAttributeFullName))
       {
         return true;

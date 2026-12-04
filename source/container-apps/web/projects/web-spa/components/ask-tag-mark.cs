@@ -34,7 +34,7 @@ public static class AskTagMark
 
   public const string FieldKind = "Field";
 
-  public static string MessageBarKind(MessageBarIntent intent) => intent switch
+  public static string MessageBarKind(MessageBarIntent messageBarIntent) => messageBarIntent switch
   {
     MessageBarIntent.Error => "Error bar",
     MessageBarIntent.Warning => "Warning bar",

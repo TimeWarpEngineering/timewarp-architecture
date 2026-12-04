@@ -14,12 +14,12 @@
   {
     get
     {
-      if (Current.Kind == DesignSystemParts.SelectionKind.Part)
+      if (Current.SelectionKind == DesignSystemParts.SelectionKind.Part)
       {
         return Current.Part!.Title;
       }
 
-      if (Current.Kind == DesignSystemParts.SelectionKind.Unknown)
+      if (Current.SelectionKind == DesignSystemParts.SelectionKind.Unknown)
       {
         return Part;
       }
@@ -56,9 +56,9 @@
   <Description>Live brand tokens, type scale, and components for the configured brand.</Description>
   <ChildContent>
     <div class="ds-layout">
-      <DesignSystemCatalog SelectedSlug="@Current.Part?.Slug" Known="@(Current.Kind != DesignSystemParts.SelectionKind.Unknown)" />
+      <DesignSystemCatalog SelectedSlug="@Current.Part?.Slug" Known="@(Current.SelectionKind != DesignSystemParts.SelectionKind.Unknown)" />
       <div class="ds-stage" data-qa="DesignSystemStage">
-        @if (Current.Kind == DesignSystemParts.SelectionKind.Unknown)
+        @if (Current.SelectionKind == DesignSystemParts.SelectionKind.Unknown)
         {
           <div class="ds-missing" data-qa="DesignSystemUnknown">
             <p class="ds-missing__title">No such part.</p>
@@ -66,7 +66,7 @@
             <FluentButton Appearance="ButtonAppearance.Subtle" OnClick="ShowAllAsync" data-qa="DesignSystemUnknownAll">All</FluentButton>
           </div>
         }
-        else if (Current.Kind == DesignSystemParts.SelectionKind.All)
+        else if (Current.SelectionKind == DesignSystemParts.SelectionKind.All)
         {
           <div class="twe-stack">
             @foreach (DesignSystemParts.Part part in DesignSystemParts.PageOrder)

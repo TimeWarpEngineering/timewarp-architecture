@@ -4,4 +4,4 @@
 
 namespace TimeWarp.Foundation.Types;
 
-public delegate TResponse MockResponseFactory<out TResponse>(IApiRequest request) where TResponse : class;
+public delegate TResponse MockResponseFactory<out TResponse>(IApiRequest apiRequest) where TResponse : class;

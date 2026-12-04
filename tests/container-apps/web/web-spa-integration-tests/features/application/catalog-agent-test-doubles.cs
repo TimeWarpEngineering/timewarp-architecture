@@ -18,21 +18,21 @@ internal partial class CatalogAgent_Should
   private sealed class FeedbackSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
-    public ScriptedFeedbackApiService Api { get; } = new();
+    public ScriptedFeedbackApiService ScriptedFeedbackApiService { get; } = new();
 
     public FeedbackSpa()
     {
-      ClaimsPrincipal user = new(new ClaimsIdentity(
+      ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity(
         [
           new Claim("sub", Guid.NewGuid().ToString()),
           .. PermissionIds.All.Select(static permission => new Claim(PermissionIds.ClaimType, permission)),
         ],
         authenticationType: "test"));
 
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -43,21 +43,21 @@ internal partial class CatalogAgent_Should
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(TimeWarp.Architecture.PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(user));
-      services.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(Api);
-      services.AddScoped(_ => FakeItEasy.A.Fake<Microsoft.JSInterop.IJSRuntime>());
-      services.AddScoped<NavigationManager, TestNavigationManager>();
-      services.AddScoped<NavigationHistory>();
-      services.AddScoped<PageAgentRoute>();
-      services.AddScoped<AgentCallOutcome>();
-      services.AddScoped<WebMcpApprovalGate>();
-      services.AddScoped<WebMcpDispatcher>();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(TimeWarp.Architecture.PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(userClaimsPrincipal));
+      serviceCollection.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(ScriptedFeedbackApiService);
+      serviceCollection.AddScoped(_ => FakeItEasy.A.Fake<Microsoft.JSInterop.IJSRuntime>());
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<NavigationHistory>();
+      serviceCollection.AddScoped<PageAgentRoute>();
+      serviceCollection.AddScoped<AgentCallOutcome>();
+      serviceCollection.AddScoped<WebMcpApprovalGate>();
+      serviceCollection.AddScoped<WebMcpDispatcher>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()
@@ -70,10 +70,10 @@ internal partial class CatalogAgent_Should
   }
 
 #endif
-  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal user) : AuthenticationStateProvider
+  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal userClaimsPrincipal) : AuthenticationStateProvider
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-      Task.FromResult(new AuthenticationState(user));
+      Task.FromResult(new AuthenticationState(userClaimsPrincipal));
   }
 #if postgres
 
@@ -86,12 +86,12 @@ internal partial class CatalogAgent_Should
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       _ = cancellationToken;
-      if (request is SubmitFeedback.Command command)
+      if (apiRequest is SubmitFeedback.Command command)
       {
         Requests.Add(command);
         Guid id = Guid.NewGuid();
@@ -100,7 +100,7 @@ internal partial class CatalogAgent_Should
         (
           id,
           $"/Feedback/{id:D}",
-          command.Kind,
+          command.FeedbackKind,
           command.Title.Trim(),
           command.Body.Trim(),
           emailCopySent: false
@@ -111,7 +111,7 @@ internal partial class CatalogAgent_Should
         }
       }
 
-      if (request is ListMyFeedback.Query)
+      if (apiRequest is ListMyFeedback.Query)
       {
         List<ListMyFeedback.Item> items = [];
         for (int index = 1; index <= 21; index++)
@@ -130,16 +130,16 @@ internal partial class CatalogAgent_Should
           );
         }
 
-        ListMyFeedback.Response listed = new(items, emailCopyAvailable: true);
-        if (listed is TResponse listedTyped)
+        ListMyFeedback.Response listedResponse = new(items, emailCopyAvailable: true);
+        if (listedResponse is TResponse listedTyped)
         {
           return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(listedTyped);
         }
       }
 
-      if (request is GetFeedback.Query query)
+      if (apiRequest is GetFeedback.Query query)
       {
-        GetFeedback.Response opened = new
+        GetFeedback.Response openedResponse = new
         (
           query.FeedbackItemId,
           $"/Feedback/{query.FeedbackItemId:D}",
@@ -148,13 +148,13 @@ internal partial class CatalogAgent_Should
           "secret body that must not reach the model",
           FiledAt
         );
-        if (opened is TResponse openedTyped)
+        if (openedResponse is TResponse openedTyped)
         {
           return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(openedTyped);
         }
       }
 
-      throw new InvalidOperationException($"No scripted response for {request.GetType()} → {typeof(TResponse)}.");
+      throw new InvalidOperationException($"No scripted response for {apiRequest.GetType()} → {typeof(TResponse)}.");
     }
   }
 #endif
@@ -202,8 +202,8 @@ internal partial class CatalogAgent_Should
       if (!OfferedCall)
       {
         OfferedCall = true;
-        FunctionCallContent call = new("call-scripted", ToolName, Arguments);
-        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, [call])));
+        FunctionCallContent functionCallContent = new("call-scripted", ToolName, Arguments);
+        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, [functionCallContent])));
       }
 
       return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "Done.")));
@@ -216,10 +216,10 @@ internal partial class CatalogAgent_Should
       [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
-      ChatResponse response = await GetResponseAsync(messages, options, cancellationToken);
-      foreach (ChatMessage message in response.Messages)
+      ChatResponse chatResponse = await GetResponseAsync(messages, options, cancellationToken);
+      foreach (ChatMessage chatMessage in chatResponse.Messages)
       {
-        yield return new ChatResponseUpdate(message.Role, message.Contents);
+        yield return new ChatResponseUpdate(chatMessage.Role, chatMessage.Contents);
       }
     }
 
@@ -234,12 +234,12 @@ internal partial class CatalogAgent_Should
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       _ = cancellationToken;
-      Command = request.ShouldBeOfType<CompleteAgentChat.Command>();
+      Command = apiRequest.ShouldBeOfType<CompleteAgentChat.Command>();
       CompleteAgentChat.Response response = new() { Text = "ok" };
       return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>
       (
@@ -264,17 +264,17 @@ internal partial class CatalogAgent_Should
     {
       _ = options;
       _ = cancellationToken;
-      foreach (ChatMessage message in messages)
+      foreach (ChatMessage chatMessage in messages)
       {
-        foreach (AIContent content in message.Contents)
+        foreach (AIContent aiContent in chatMessage.Contents)
         {
-          if (content is FunctionResultContent result)
+          if (aiContent is FunctionResultContent functionResultContent)
           {
-            ToolResult = result.Result switch
+            ToolResult = functionResultContent.Result switch
             {
               string text => text,
               JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
-              _ => result.Result?.ToString(),
+              _ => functionResultContent.Result?.ToString(),
             };
           }
         }
@@ -283,13 +283,13 @@ internal partial class CatalogAgent_Should
       if (!OfferedCall)
       {
         OfferedCall = true;
-        FunctionCallContent call = new
+        FunctionCallContent functionCallContent = new
         (
           "call-page",
           PageAgentContext.ToolName,
           new Dictionary<string, object?>()
         );
-        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, [call])));
+        return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, [functionCallContent])));
       }
 
       return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "done")));
@@ -302,10 +302,10 @@ internal partial class CatalogAgent_Should
       [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
-      ChatResponse response = await GetResponseAsync(messages, options, cancellationToken);
-      foreach (ChatMessage message in response.Messages)
+      ChatResponse chatResponse = await GetResponseAsync(messages, options, cancellationToken);
+      foreach (ChatMessage chatMessage in chatResponse.Messages)
       {
-        yield return new ChatResponseUpdate(message.Role, message.Contents);
+        yield return new ChatResponseUpdate(chatMessage.Role, chatMessage.Contents);
       }
     }
 
@@ -316,16 +316,16 @@ internal partial class CatalogAgent_Should
 
   private sealed class StuckNavigationProvider : IServiceProvider
   {
-    private readonly IServiceProvider Inner;
-    private readonly NavigationManager Stuck = new TestNavigationManager();
+    private readonly IServiceProvider InnerServiceProvider;
+    private readonly NavigationManager StuckNavigationManager = new TestNavigationManager();
 
-    public StuckNavigationProvider(IServiceProvider inner)
+    public StuckNavigationProvider(IServiceProvider innerServiceProvider)
     {
-      Inner = inner;
+      InnerServiceProvider = innerServiceProvider;
     }
 
     public object? GetService(Type serviceType) =>
-      serviceType == typeof(NavigationManager) ? Stuck : Inner.GetService(serviceType);
+      serviceType == typeof(NavigationManager) ? StuckNavigationManager : InnerServiceProvider.GetService(serviceType);
   }
 #endif
 }

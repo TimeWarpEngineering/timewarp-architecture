@@ -64,15 +64,15 @@ internal static class FeatureFilenameGrammarGenerator
   internal static IReadOnlyList<string> OutputRelativePaths =>
     [CsRelativePath, .. Families.Select(family => PropsRelativePath(family.Family))];
 
-  internal static bool TryParse(string json, out FeatureFilenameGrammarRegistry registry, out string error)
+  internal static bool TryParse(string json, out FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry, out string error)
   {
-    registry = new FeatureFilenameGrammarRegistry([], [], []);
+    featureFilenameGrammarRegistry = new FeatureFilenameGrammarRegistry([], [], []);
     error = string.Empty;
 
     try
     {
-      using var document = JsonDocument.Parse(json);
-      JsonElement root = document.RootElement;
+      using var jsonDocument = JsonDocument.Parse(json);
+      JsonElement root = jsonDocument.RootElement;
 
       if (root.ValueKind != JsonValueKind.Object)
       {
@@ -91,38 +91,38 @@ internal static class FeatureFilenameGrammarGenerator
       }
 
       List<KeyValuePair<string, string>> functions = [];
-      foreach (JsonProperty property in functionsElement.EnumerateObject())
+      foreach (JsonProperty jsonProperty in functionsElement.EnumerateObject())
       {
-        if (property.Value.ValueKind != JsonValueKind.String)
+        if (jsonProperty.Value.ValueKind != JsonValueKind.String)
         {
-          error = $"Function '{property.Name}' must map to a layer name string.";
+          error = $"Function '{jsonProperty.Name}' must map to a layer name string.";
           return false;
         }
 
-        functions.Add(new KeyValuePair<string, string>(property.Name, property.Value.GetString()!));
+        functions.Add(new KeyValuePair<string, string>(jsonProperty.Name, jsonProperty.Value.GetString()!));
       }
 
-      registry = new FeatureFilenameGrammarRegistry(layers, unrouted, functions);
+      featureFilenameGrammarRegistry = new FeatureFilenameGrammarRegistry(layers, unrouted, functions);
       return true;
     }
-    catch (JsonException exception)
+    catch (JsonException jsonException)
     {
-      error = $"feature-filename-grammar.json is not valid JSON: {exception.Message}";
+      error = $"feature-filename-grammar.json is not valid JSON: {jsonException.Message}";
       return false;
     }
   }
 
-  internal static string? Validate(FeatureFilenameGrammarRegistry registry)
+  internal static string? Validate(FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry)
   {
-    foreach (KeyValuePair<string, string> function in registry.Functions)
+    foreach (KeyValuePair<string, string> functionKeyValuePair in featureFilenameGrammarRegistry.Functions)
     {
-      if (!registry.Layers.Contains(function.Value, StringComparer.Ordinal))
+      if (!featureFilenameGrammarRegistry.Layers.Contains(functionKeyValuePair.Value, StringComparer.Ordinal))
       {
-        return $"Function '{function.Key}' maps to unregistered layer '{function.Value}'.";
+        return $"Function '{functionKeyValuePair.Key}' maps to unregistered layer '{functionKeyValuePair.Value}'.";
       }
     }
 
-    string[] suffixes = registry.AllLayers.Select(layer => $"-{layer}").ToArray();
+    string[] suffixes = featureFilenameGrammarRegistry.AllLayers.Select(layer => $"-{layer}").ToArray();
     foreach (string a in suffixes)
     {
       foreach (string b in suffixes)
@@ -140,9 +140,9 @@ internal static class FeatureFilenameGrammarGenerator
   internal static bool TryGenerate(string json, out IReadOnlyList<FeatureFilenameGrammarOutput> outputs, out string error)
   {
     outputs = [];
-    if (!TryParse(json, out FeatureFilenameGrammarRegistry registry, out error)) return false;
+    if (!TryParse(json, out FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry, out error)) return false;
 
-    string? violation = Validate(registry);
+    string? violation = Validate(featureFilenameGrammarRegistry);
     if (violation is not null)
     {
       error = violation;
@@ -151,11 +151,11 @@ internal static class FeatureFilenameGrammarGenerator
 
     List<FeatureFilenameGrammarOutput> generated =
     [
-      new(CsRelativePath, EmitCs(registry, Families.Select(family => family.Family).ToArray())),
+      new(CsRelativePath, EmitCs(featureFilenameGrammarRegistry, Families.Select(family => family.Family).ToArray())),
     ];
     generated.AddRange(Families.Select(family => new FeatureFilenameGrammarOutput(
       PropsRelativePath(family.Family),
-      EmitProps(registry, family.Prefix))));
+      EmitProps(featureFilenameGrammarRegistry, family.Prefix))));
 
     outputs = generated;
     return true;
@@ -163,26 +163,26 @@ internal static class FeatureFilenameGrammarGenerator
 
   internal static void Write(string repoRoot, IEnumerable<FeatureFilenameGrammarOutput> outputs)
   {
-    UTF8Encoding encoding = new(encoderShouldEmitUTF8Identifier: false);
-    foreach (FeatureFilenameGrammarOutput output in outputs)
+    UTF8Encoding utf8Encoding = new(encoderShouldEmitUTF8Identifier: false);
+    foreach (FeatureFilenameGrammarOutput featureFilenameGrammarOutput in outputs)
     {
-      string path = Path.Combine(repoRoot, output.RelativePath);
+      string path = Path.Combine(repoRoot, featureFilenameGrammarOutput.RelativePath);
       string? directory = Path.GetDirectoryName(path);
       if (!string.IsNullOrEmpty(directory))
       {
         Directory.CreateDirectory(directory);
       }
 
-      File.WriteAllText(path, output.Text, encoding);
+      File.WriteAllText(path, featureFilenameGrammarOutput.Text, utf8Encoding);
     }
   }
 
-  internal static string EmitCs(FeatureFilenameGrammarRegistry registry, IReadOnlyList<string> families)
+  internal static string EmitCs(FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry, IReadOnlyList<string> families)
   {
-    string layerArgs = string.Join(", ", registry.AllLayers.Select(layer => $"\"{layer}\""));
-    string functionEntries = string.Join("\n", SortedFunctions(registry).Select(function =>
+    string layerArgs = string.Join(", ", featureFilenameGrammarRegistry.AllLayers.Select(layer => $"\"{layer}\""));
+    string functionEntries = string.Join("\n", SortedFunctions(featureFilenameGrammarRegistry).Select(function =>
       $"      new KeyValuePair<string, string>(\"{function.Key}\", \"{function.Value}\"),"));
-    string longestFirst = string.Join("\n", LongestFirst(registry.Functions.Select(function => function.Key))
+    string longestFirst = string.Join("\n", LongestFirst(featureFilenameGrammarRegistry.Functions.Select(function => function.Key))
       .Select(function => $"      \"{function}\","));
     string familyArgs = string.Join(", ", families.Select(family => $"\"{family}\""));
 
@@ -227,20 +227,20 @@ internal static class FeatureFilenameGrammarGenerator
     return Normalize(text);
   }
 
-  internal static string EmitProps(FeatureFilenameGrammarRegistry registry, string prefix)
+  internal static string EmitProps(FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry, string prefix)
   {
     string prefixLower = prefix.ToLowerInvariant();
-    string layerAlternation = string.Join("|", LongestFirst(registry.AllLayers));
+    string layerAlternation = string.Join("|", LongestFirst(featureFilenameGrammarRegistry.AllLayers));
 
-    var layerItems = registry.Layers
+    var layerItems = featureFilenameGrammarRegistry.Layers
       .Select(layer => $"    <FeatureFilenameGrammarLayer Include=\"{layer}\" Project=\"{prefixLower}-{layer}\" />")
       .ToList();
-    layerItems.AddRange(registry.UnroutedLayers
+    layerItems.AddRange(featureFilenameGrammarRegistry.UnroutedLayers
       .Select(layer => $"    <FeatureFilenameGrammarLayer Include=\"{layer}\" />"));
-    string functionItems = string.Join("\n", SortedFunctions(registry).Select(function =>
+    string functionItems = string.Join("\n", SortedFunctions(featureFilenameGrammarRegistry).Select(function =>
       $"    <FeatureFilenameGrammarFunction Include=\"{function.Key}\" Layer=\"{function.Value}\" />"));
 
-    string compileGroups = string.Join("\n", registry.Layers.Select(layer => $$"""
+    string compileGroups = string.Join("\n", featureFilenameGrammarRegistry.Layers.Select(layer => $$"""
         <ItemGroup Condition="'$(MSBuildProjectName)' == '{{prefixLower}}-{{layer}}'">
           <Compile Include="$({{prefix}}FeatureTreeRoot)/**/*-{{layer}}.cs"
                    Link="features\%(RecursiveDir)%(Filename)%(Extension)" />
@@ -275,8 +275,8 @@ internal static class FeatureFilenameGrammarGenerator
     return Normalize(text);
   }
 
-  private static IEnumerable<KeyValuePair<string, string>> SortedFunctions(FeatureFilenameGrammarRegistry registry) =>
-    registry.Functions.OrderBy(function => function.Key, StringComparer.Ordinal);
+  private static IEnumerable<KeyValuePair<string, string>> SortedFunctions(FeatureFilenameGrammarRegistry featureFilenameGrammarRegistry) =>
+    featureFilenameGrammarRegistry.Functions.OrderBy(function => function.Key, StringComparer.Ordinal);
 
   private static IEnumerable<string> LongestFirst(IEnumerable<string> names) =>
     names.OrderByDescending(name => name.Length).ThenBy(name => name, StringComparer.Ordinal);

@@ -30,6 +30,8 @@ public sealed class BrandOptions
 {
   public const string SectionName = "BrandOptions";
 
+  public const string TokensKey = "Tokens";
+
   public const string DefaultProductName = "TimeWarp.Architecture";
   public const string DefaultLogoSrc = "images/timewarp-horizontal.svg";
   public const int DefaultLogoWidth = 201;
@@ -72,7 +74,8 @@ public sealed class BrandOptions
 
   public string BackgroundColor { get; set; } = "";
 
-  public BrandTokenOptions Tokens { get; set; } = new();
+  [ConfigurationKeyName(TokensKey)]
+  public BrandTokenOptions BrandTokenOptions { get; set; } = new();
 
   public string NormalizedSeedColor => SeedColor.Trim();
 
@@ -137,9 +140,9 @@ public sealed class BrandOptions
         && !value.Contains('#', StringComparison.Ordinal);
     }
 
-    if (Uri.TryCreate(value, UriKind.Absolute, out Uri? absolute))
+    if (Uri.TryCreate(value, UriKind.Absolute, out Uri? absoluteUri))
     {
-      return IsHttpScheme(absolute.Scheme) && string.IsNullOrEmpty(absolute.UserInfo);
+      return IsHttpScheme(absoluteUri.Scheme) && string.IsNullOrEmpty(absoluteUri.UserInfo);
     }
 
     if (value.Contains('?', StringComparison.Ordinal) || value.Contains('#', StringComparison.Ordinal))

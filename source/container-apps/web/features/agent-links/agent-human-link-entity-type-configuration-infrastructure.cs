@@ -32,7 +32,7 @@ public sealed class AgentHumanLinkEntityTypeConfiguration : IEntityTypeConfigura
     builder.Property(link => link.AgentPrincipalId).IsRequired();
     builder.Property(link => link.HumanPrincipalId).IsRequired();
 
-    builder.Property(link => link.Status).IsRequired();
+    builder.Property(link => link.AgentHumanLinkStatus).IsRequired();
     builder.Property(link => link.CreatedAt).IsRequired();
     builder.Property(link => link.DecidedAt);
 

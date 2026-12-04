@@ -53,8 +53,8 @@ partial class ProfileState
 
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        string avatar = ProfileState.Profile?.Avatar ?? ProfileState.FallbackAvatar;
-        ProfileState.Profile = new GetProfile.Response(
+        string avatar = ProfileState.ProfileResponse?.Avatar ?? ProfileState.FallbackAvatar;
+        ProfileState.ProfileResponse = new GetProfile.Response(
           response.DisplayName,
           response.Email,
           response.Language,
@@ -65,10 +65,10 @@ partial class ProfileState
         return Task.CompletedTask;
       }
 
-      protected override async Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken)
+      protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        await base.HandleError(problemDetails, cancellationToken);
-        if (problemDetails.Status == 401)
+        await base.HandleError(sharedProblemDetails, cancellationToken);
+        if (sharedProblemDetails.Status == 401)
         {
           navigationManager.NavigateTo($"/Login?returnUrl={Uri.EscapeDataString("/Profile")}");
         }

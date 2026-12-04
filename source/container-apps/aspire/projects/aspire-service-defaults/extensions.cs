@@ -43,35 +43,35 @@ namespace Microsoft.Extensions.Hosting;
 
 public static class Extensions
 {
-  public static IHostApplicationBuilder AddServiceDefaults(this IHostApplicationBuilder builder)
+  public static IHostApplicationBuilder AddServiceDefaults(this IHostApplicationBuilder hostApplicationBuilder)
   {
-    builder.AddLogRedaction();
+    hostApplicationBuilder.AddLogRedaction();
 
-    builder.ConfigureOpenTelemetry();
+    hostApplicationBuilder.ConfigureOpenTelemetry();
 
-    builder.AddDefaultHealthChecks();
+    hostApplicationBuilder.AddDefaultHealthChecks();
 
-    builder.Services.AddServiceDiscovery();
+    hostApplicationBuilder.Services.AddServiceDiscovery();
 
-    builder.Services.ConfigureHttpClientDefaults(http =>
+    hostApplicationBuilder.Services.ConfigureHttpClientDefaults(http =>
     {
       http.AddStandardResilienceHandler();
 
       http.AddServiceDiscovery();
     });
 
-    return builder;
+    return hostApplicationBuilder;
   }
 
-  public static IHostApplicationBuilder ConfigureOpenTelemetry(this IHostApplicationBuilder builder)
+  public static IHostApplicationBuilder ConfigureOpenTelemetry(this IHostApplicationBuilder hostApplicationBuilder)
   {
-    builder.Logging.AddOpenTelemetry(logging =>
+    hostApplicationBuilder.Logging.AddOpenTelemetry(logging =>
     {
       logging.IncludeFormattedMessage = true;
       logging.IncludeScopes = true;
     });
 
-    builder.Services.AddOpenTelemetry()
+    hostApplicationBuilder.Services.AddOpenTelemetry()
         .WithMetrics(metrics =>
         {
           metrics.AddAspNetCoreInstrumentation()
@@ -87,47 +87,47 @@ public static class Extensions
                   .AddSource(TimeWarp.Foundation.Configuration.GenAiTelemetry.SourceName);
         });
 
-    builder.AddOpenTelemetryExporters();
+    hostApplicationBuilder.AddOpenTelemetryExporters();
 
-    return builder;
+    return hostApplicationBuilder;
   }
 
-  private static IHostApplicationBuilder AddOpenTelemetryExporters(this IHostApplicationBuilder builder)
+  private static IHostApplicationBuilder AddOpenTelemetryExporters(this IHostApplicationBuilder hostApplicationBuilder)
   {
-    if (!builder.TryAddSecondaryOtlpExporters())
+    if (!hostApplicationBuilder.TryAddSecondaryOtlpExporters())
     {
-      bool useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+      bool useOtlpExporter = !string.IsNullOrWhiteSpace(hostApplicationBuilder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
 
       if (useOtlpExporter)
       {
-        builder.Services.AddOpenTelemetry().UseOtlpExporter();
+        hostApplicationBuilder.Services.AddOpenTelemetry().UseOtlpExporter();
       }
     }
 
-    return builder;
+    return hostApplicationBuilder;
   }
 
-  public static IHostApplicationBuilder AddDefaultHealthChecks(this IHostApplicationBuilder builder)
+  public static IHostApplicationBuilder AddDefaultHealthChecks(this IHostApplicationBuilder hostApplicationBuilder)
   {
-    builder.Services.AddHealthChecks()
+    hostApplicationBuilder.Services.AddHealthChecks()
         .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
 
-    return builder;
+    return hostApplicationBuilder;
   }
 
-  public static WebApplication MapDefaultEndpoints(this WebApplication app)
+  public static WebApplication MapDefaultEndpoints(this WebApplication webApplication)
   {
-    app.MapHealthChecks(TimeWarp.Foundation.Configuration.HealthEndpointPaths.Alive, new HealthCheckOptions
+    webApplication.MapHealthChecks(TimeWarp.Foundation.Configuration.HealthEndpointPaths.Alive, new HealthCheckOptions
     {
       Predicate = r => r.Tags.Contains("live")
     }).AllowAnonymous();
 
-    if (app.Environment.IsDevelopment())
+    if (webApplication.Environment.IsDevelopment())
     {
-      app.MapHealthChecks(TimeWarp.Foundation.Configuration.HealthEndpointPaths.Health);
+      webApplication.MapHealthChecks(TimeWarp.Foundation.Configuration.HealthEndpointPaths.Health);
 
     }
 
-    return app;
+    return webApplication;
   }
 }

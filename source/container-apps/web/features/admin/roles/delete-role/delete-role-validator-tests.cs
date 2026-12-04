@@ -38,8 +38,8 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         RoleId = RoleIds.Member,
       };
 
-      ValidationResult result = new DeleteRole.Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new DeleteRole.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -50,9 +50,9 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         RoleId = Guid.Empty,
       };
 
-      ValidationResult result = new DeleteRole.Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => error.PropertyName == nameof(DeleteRole.Command.RoleId));
+      ValidationResult validationResult = new DeleteRole.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => error.PropertyName == nameof(DeleteRole.Command.RoleId));
       return Task.CompletedTask;
     }
   }

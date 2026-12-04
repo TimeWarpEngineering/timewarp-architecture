@@ -17,218 +17,218 @@ internal class Copies_
 
   public static async Task Cookie_And_Mock_Principal_Header_From_HttpContext()
   {
-    CapturingHandler inner = new();
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Headers.Cookie = $"{IdentitySessionDefaults.CookieName}=ticket";
+    CapturingHandler innerCapturingHandler = new();
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Headers.Cookie = $"{IdentitySessionDefaults.CookieName}=ticket";
     string mockPrincipalId = Guid.NewGuid().ToString();
-    httpContext.Request.Headers[MockAuthenticationDefaults.MockPrincipalIdHeader] = mockPrincipalId;
+    defaultHttpContext.Request.Headers[MockAuthenticationDefaults.MockPrincipalIdHeader] = mockPrincipalId;
 
-    IdentitySessionCookieForwardingHandler handler = new(new HttpContextAccessor { HttpContext = httpContext })
+    IdentitySessionCookieForwardingHandler identitySessionCookieForwardingHandler = new(new HttpContextAccessor { HttpContext = defaultHttpContext })
     {
-      InnerHandler = inner
+      InnerHandler = innerCapturingHandler
     };
 
-    using HttpClient client = new(handler);
-    await client.GetAsync("https://example.test/api/users/current/profile");
+    using HttpClient httpClient = new(identitySessionCookieForwardingHandler);
+    await httpClient.GetAsync("https://example.test/api/users/current/profile");
 
-    inner.LastRequest.ShouldNotBeNull();
-    inner.LastRequest!.Headers.GetValues("Cookie")
+    innerCapturingHandler.LastHttpRequestMessage.ShouldNotBeNull();
+    innerCapturingHandler.LastHttpRequestMessage!.Headers.GetValues("Cookie")
       .ShouldContain(value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
-    inner.LastRequest.Headers.GetValues(MockAuthenticationDefaults.MockPrincipalIdHeader)
+    innerCapturingHandler.LastHttpRequestMessage.Headers.GetValues(MockAuthenticationDefaults.MockPrincipalIdHeader)
       .ShouldContain(mockPrincipalId);
   }
 
   public static async Task Nothing_When_HttpContext_Has_No_Cookie()
   {
-    CapturingHandler inner = new();
-    IdentitySessionCookieForwardingHandler handler = new(new HttpContextAccessor())
+    CapturingHandler innerCapturingHandler = new();
+    IdentitySessionCookieForwardingHandler identitySessionCookieForwardingHandler = new(new HttpContextAccessor())
     {
-      InnerHandler = inner
+      InnerHandler = innerCapturingHandler
     };
 
-    using HttpClient client = new(handler);
-    await client.GetAsync("https://example.test/api/users/current/profile");
+    using HttpClient httpClient = new(identitySessionCookieForwardingHandler);
+    await httpClient.GetAsync("https://example.test/api/users/current/profile");
 
-    inner.LastRequest.ShouldNotBeNull();
-    inner.LastRequest!.Headers.Contains("Cookie").ShouldBeFalse();
-    inner.LastRequest.Headers.Contains(MockAuthenticationDefaults.MockPrincipalIdHeader).ShouldBeFalse();
-    inner.LastRequest.Headers.Contains(ForwardedHostHeader).ShouldBeFalse();
-    inner.LastRequest.Headers.Contains(ForwardedProtoHeader).ShouldBeFalse();
+    innerCapturingHandler.LastHttpRequestMessage.ShouldNotBeNull();
+    innerCapturingHandler.LastHttpRequestMessage!.Headers.Contains("Cookie").ShouldBeFalse();
+    innerCapturingHandler.LastHttpRequestMessage.Headers.Contains(MockAuthenticationDefaults.MockPrincipalIdHeader).ShouldBeFalse();
+    innerCapturingHandler.LastHttpRequestMessage.Headers.Contains(ForwardedHostHeader).ShouldBeFalse();
+    innerCapturingHandler.LastHttpRequestMessage.Headers.Contains(ForwardedProtoHeader).ShouldBeFalse();
   }
 
   public static async Task Public_Origin_From_HttpContext_Keeps_Port_And_Scheme_Without_Setting_Http_Host()
   {
-    CapturingHandler inner = new();
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "https";
-    httpContext.Request.Host = new HostString("localhost", 63610);
+    CapturingHandler innerCapturingHandler = new();
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "https";
+    defaultHttpContext.Request.Host = new HostString("localhost", 63610);
 
-    IdentitySessionCookieForwardingHandler handler = new(new HttpContextAccessor { HttpContext = httpContext })
+    IdentitySessionCookieForwardingHandler identitySessionCookieForwardingHandler = new(new HttpContextAccessor { HttpContext = defaultHttpContext })
     {
-      InnerHandler = inner
+      InnerHandler = innerCapturingHandler
     };
 
-    using HttpClient client = new(handler);
-    await client.GetAsync("https://localhost:63611/api/identity/passkey/authenticate");
+    using HttpClient httpClient = new(identitySessionCookieForwardingHandler);
+    await httpClient.GetAsync("https://localhost:63611/api/identity/passkey/authenticate");
 
-    inner.LastRequest.ShouldNotBeNull();
-    inner.LastRequest!.Headers.GetValues(ForwardedHostHeader).ShouldBe(["localhost:63610"]);
-    inner.LastRequest.Headers.GetValues(ForwardedProtoHeader).ShouldBe(["https"]);
-    string.IsNullOrEmpty(inner.LastRequest.Headers.Host).ShouldBeTrue();
+    innerCapturingHandler.LastHttpRequestMessage.ShouldNotBeNull();
+    innerCapturingHandler.LastHttpRequestMessage!.Headers.GetValues(ForwardedHostHeader).ShouldBe(["localhost:63610"]);
+    innerCapturingHandler.LastHttpRequestMessage.Headers.GetValues(ForwardedProtoHeader).ShouldBe(["https"]);
+    string.IsNullOrEmpty(innerCapturingHandler.LastHttpRequestMessage.Headers.Host).ShouldBeTrue();
   }
 
   public static async Task Public_Host_Is_Copied_When_HttpContext_Has_No_Cookie()
   {
-    CapturingHandler inner = new();
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "https";
-    httpContext.Request.Host = new HostString("arch.timewarp.work");
+    CapturingHandler innerCapturingHandler = new();
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "https";
+    defaultHttpContext.Request.Host = new HostString("arch.timewarp.work");
 
-    IdentitySessionCookieForwardingHandler handler = new(new HttpContextAccessor { HttpContext = httpContext })
+    IdentitySessionCookieForwardingHandler identitySessionCookieForwardingHandler = new(new HttpContextAccessor { HttpContext = defaultHttpContext })
     {
-      InnerHandler = inner
+      InnerHandler = innerCapturingHandler
     };
 
-    using HttpClient client = new(handler);
-    await client.GetAsync("https://localhost:63611/api/identity/passkey/authenticate");
+    using HttpClient httpClient = new(identitySessionCookieForwardingHandler);
+    await httpClient.GetAsync("https://localhost:63611/api/identity/passkey/authenticate");
 
-    inner.LastRequest.ShouldNotBeNull();
-    inner.LastRequest!.Headers.GetValues(ForwardedHostHeader)
+    innerCapturingHandler.LastHttpRequestMessage.ShouldNotBeNull();
+    innerCapturingHandler.LastHttpRequestMessage!.Headers.GetValues(ForwardedHostHeader)
       .ShouldContain("arch.timewarp.work");
-    inner.LastRequest.Headers.GetValues(ForwardedProtoHeader).ShouldBe(["https"]);
-    string.IsNullOrEmpty(inner.LastRequest.Headers.Host).ShouldBeTrue();
-    inner.LastRequest.Headers.Contains("Cookie").ShouldBeFalse();
+    innerCapturingHandler.LastHttpRequestMessage.Headers.GetValues(ForwardedProtoHeader).ShouldBe(["https"]);
+    string.IsNullOrEmpty(innerCapturingHandler.LastHttpRequestMessage.Headers.Host).ShouldBeTrue();
+    innerCapturingHandler.LastHttpRequestMessage.Headers.Contains("Cookie").ShouldBeFalse();
   }
 
   public static async Task Public_Origin_From_Forwarded_Headers_When_Behind_Ingress_Keeps_Port_And_Proto()
   {
-    CapturingHandler inner = new();
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "http";
-    httpContext.Request.Host = new HostString("web-server", 8080);
-    httpContext.Request.Headers[ForwardedHostHeader] = "arch.timewarp.work:8443";
-    httpContext.Request.Headers[ForwardedProtoHeader] = "https";
+    CapturingHandler innerCapturingHandler = new();
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "http";
+    defaultHttpContext.Request.Host = new HostString("web-server", 8080);
+    defaultHttpContext.Request.Headers[ForwardedHostHeader] = "arch.timewarp.work:8443";
+    defaultHttpContext.Request.Headers[ForwardedProtoHeader] = "https";
 
-    IdentitySessionCookieForwardingHandler handler = new(new HttpContextAccessor { HttpContext = httpContext })
+    IdentitySessionCookieForwardingHandler identitySessionCookieForwardingHandler = new(new HttpContextAccessor { HttpContext = defaultHttpContext })
     {
-      InnerHandler = inner
+      InnerHandler = innerCapturingHandler
     };
 
-    using HttpClient client = new(handler);
-    await client.GetAsync("http://web-server/api/identity/passkey/authenticate");
+    using HttpClient httpClient = new(identitySessionCookieForwardingHandler);
+    await httpClient.GetAsync("http://web-server/api/identity/passkey/authenticate");
 
-    inner.LastRequest.ShouldNotBeNull();
-    inner.LastRequest!.Headers.GetValues(ForwardedHostHeader).ShouldBe(["arch.timewarp.work:8443"]);
-    inner.LastRequest.Headers.GetValues(ForwardedProtoHeader).ShouldBe(["https"]);
-    string.IsNullOrEmpty(inner.LastRequest.Headers.Host).ShouldBeTrue();
+    innerCapturingHandler.LastHttpRequestMessage.ShouldNotBeNull();
+    innerCapturingHandler.LastHttpRequestMessage!.Headers.GetValues(ForwardedHostHeader).ShouldBe(["arch.timewarp.work:8443"]);
+    innerCapturingHandler.LastHttpRequestMessage.Headers.GetValues(ForwardedProtoHeader).ShouldBe(["https"]);
+    string.IsNullOrEmpty(innerCapturingHandler.LastHttpRequestMessage.Headers.Host).ShouldBeTrue();
   }
 
   public static async Task Self_Call_Headers_Give_Rp_Id_Without_Port_And_Mail_Origin_With_Port()
   {
-    CapturingHandler inner = new();
-    DefaultHttpContext circuit = new();
-    circuit.Request.Host = new HostString("web-server", 8080);
-    circuit.Request.Headers[ForwardedHostHeader] = "arch.timewarp.work:8443";
-    circuit.Request.Headers[ForwardedProtoHeader] = "https";
+    CapturingHandler innerCapturingHandler = new();
+    DefaultHttpContext circuitDefaultHttpContext = new();
+    circuitDefaultHttpContext.Request.Host = new HostString("web-server", 8080);
+    circuitDefaultHttpContext.Request.Headers[ForwardedHostHeader] = "arch.timewarp.work:8443";
+    circuitDefaultHttpContext.Request.Headers[ForwardedProtoHeader] = "https";
 
-    IdentitySessionCookieForwardingHandler handler = new(new HttpContextAccessor { HttpContext = circuit })
+    IdentitySessionCookieForwardingHandler identitySessionCookieForwardingHandler = new(new HttpContextAccessor { HttpContext = circuitDefaultHttpContext })
     {
-      InnerHandler = inner
+      InnerHandler = innerCapturingHandler
     };
 
-    using HttpClient client = new(handler);
-    await client.GetAsync("http://web-server/api/feedback");
+    using HttpClient httpClient = new(identitySessionCookieForwardingHandler);
+    await httpClient.GetAsync("http://web-server/api/feedback");
 
-    DefaultHttpContext selfCall = new();
-    selfCall.Request.Scheme = "http";
-    selfCall.Request.Host = new HostString("web-server");
-    selfCall.Request.Headers[ForwardedHostHeader] = inner.LastRequest!.Headers.GetValues(ForwardedHostHeader).ToArray();
-    selfCall.Request.Headers[ForwardedProtoHeader] = inner.LastRequest.Headers.GetValues(ForwardedProtoHeader).ToArray();
+    DefaultHttpContext selfCallDefaultHttpContext = new();
+    selfCallDefaultHttpContext.Request.Scheme = "http";
+    selfCallDefaultHttpContext.Request.Host = new HostString("web-server");
+    selfCallDefaultHttpContext.Request.Headers[ForwardedHostHeader] = innerCapturingHandler.LastHttpRequestMessage!.Headers.GetValues(ForwardedHostHeader).ToArray();
+    selfCallDefaultHttpContext.Request.Headers[ForwardedProtoHeader] = innerCapturingHandler.LastHttpRequestMessage.Headers.GetValues(ForwardedProtoHeader).ToArray();
 
-    HttpRequestHostAccessor.GetPublicHost(selfCall.Request).ShouldBe("arch.timewarp.work");
-    HttpAppBaseUrlAccessor.GetRequestOrigin(selfCall.Request).ShouldBe(new Uri("https://arch.timewarp.work:8443/"));
+    HttpRequestHostAccessor.GetPublicHost(selfCallDefaultHttpContext.Request).ShouldBe("arch.timewarp.work");
+    HttpAppBaseUrlAccessor.GetRequestOrigin(selfCallDefaultHttpContext.Request).ShouldBe(new Uri("https://arch.timewarp.work:8443/"));
   }
 
   public static async Task Http_Host_Already_Set_Is_Left_Alone_And_Public_Host_Is_Copied()
   {
-    CapturingHandler inner = new();
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "https";
-    httpContext.Request.Host = new HostString("arch.timewarp.work");
+    CapturingHandler innerCapturingHandler = new();
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "https";
+    defaultHttpContext.Request.Host = new HostString("arch.timewarp.work");
 
-    IdentitySessionCookieForwardingHandler handler = new(new HttpContextAccessor { HttpContext = httpContext })
+    IdentitySessionCookieForwardingHandler identitySessionCookieForwardingHandler = new(new HttpContextAccessor { HttpContext = defaultHttpContext })
     {
-      InnerHandler = inner
+      InnerHandler = innerCapturingHandler
     };
 
-    using HttpClient client = new(handler);
-    using HttpRequestMessage request = new(HttpMethod.Get, "https://localhost:63611/api/identity/passkey/authenticate");
-    request.Headers.Host = "already.set.test";
-    await client.SendAsync(request);
+    using HttpClient httpClient = new(identitySessionCookieForwardingHandler);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "https://localhost:63611/api/identity/passkey/authenticate");
+    httpRequestMessage.Headers.Host = "already.set.test";
+    await httpClient.SendAsync(httpRequestMessage);
 
-    inner.LastRequest.ShouldNotBeNull();
-    inner.LastRequest!.Headers.Host.ShouldBe("already.set.test");
-    inner.LastRequest.Headers.GetValues(ForwardedHostHeader)
+    innerCapturingHandler.LastHttpRequestMessage.ShouldNotBeNull();
+    innerCapturingHandler.LastHttpRequestMessage!.Headers.Host.ShouldBe("already.set.test");
+    innerCapturingHandler.LastHttpRequestMessage.Headers.GetValues(ForwardedHostHeader)
       .ShouldContain("arch.timewarp.work");
   }
 
   public static async Task Public_Host_Already_Set_Is_Not_Overwritten()
   {
-    CapturingHandler inner = new();
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "https";
-    httpContext.Request.Host = new HostString("arch.timewarp.work");
+    CapturingHandler innerCapturingHandler = new();
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "https";
+    defaultHttpContext.Request.Host = new HostString("arch.timewarp.work");
 
-    IdentitySessionCookieForwardingHandler handler = new(new HttpContextAccessor { HttpContext = httpContext })
+    IdentitySessionCookieForwardingHandler identitySessionCookieForwardingHandler = new(new HttpContextAccessor { HttpContext = defaultHttpContext })
     {
-      InnerHandler = inner
+      InnerHandler = innerCapturingHandler
     };
 
-    using HttpClient client = new(handler);
-    using HttpRequestMessage request = new(HttpMethod.Get, "https://localhost:63611/api/identity/passkey/authenticate");
-    request.Headers.TryAddWithoutValidation(ForwardedHostHeader, "already.set.test");
-    await client.SendAsync(request);
+    using HttpClient httpClient = new(identitySessionCookieForwardingHandler);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "https://localhost:63611/api/identity/passkey/authenticate");
+    httpRequestMessage.Headers.TryAddWithoutValidation(ForwardedHostHeader, "already.set.test");
+    await httpClient.SendAsync(httpRequestMessage);
 
-    inner.LastRequest.ShouldNotBeNull();
-    inner.LastRequest!.Headers.GetValues(ForwardedHostHeader)
+    innerCapturingHandler.LastHttpRequestMessage.ShouldNotBeNull();
+    innerCapturingHandler.LastHttpRequestMessage!.Headers.GetValues(ForwardedHostHeader)
       .ShouldContain("already.set.test");
-    inner.LastRequest.Headers.GetValues(ForwardedHostHeader)
+    innerCapturingHandler.LastHttpRequestMessage.Headers.GetValues(ForwardedHostHeader)
       .ShouldNotContain("arch.timewarp.work");
-    inner.LastRequest.Headers.GetValues(ForwardedProtoHeader).ShouldBe(["https"]);
-    string.IsNullOrEmpty(inner.LastRequest.Headers.Host).ShouldBeTrue();
+    innerCapturingHandler.LastHttpRequestMessage.Headers.GetValues(ForwardedProtoHeader).ShouldBe(["https"]);
+    string.IsNullOrEmpty(innerCapturingHandler.LastHttpRequestMessage.Headers.Host).ShouldBeTrue();
   }
 
   public static async Task Public_Proto_Already_Set_Is_Not_Overwritten()
   {
-    CapturingHandler inner = new();
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "http";
-    httpContext.Request.Host = new HostString("arch.timewarp.work", 8443);
+    CapturingHandler innerCapturingHandler = new();
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "http";
+    defaultHttpContext.Request.Host = new HostString("arch.timewarp.work", 8443);
 
-    IdentitySessionCookieForwardingHandler handler = new(new HttpContextAccessor { HttpContext = httpContext })
+    IdentitySessionCookieForwardingHandler identitySessionCookieForwardingHandler = new(new HttpContextAccessor { HttpContext = defaultHttpContext })
     {
-      InnerHandler = inner
+      InnerHandler = innerCapturingHandler
     };
 
-    using HttpClient client = new(handler);
-    using HttpRequestMessage request = new(HttpMethod.Get, "https://localhost:63611/api/identity/passkey/authenticate");
-    request.Headers.TryAddWithoutValidation(ForwardedProtoHeader, "https");
-    await client.SendAsync(request);
+    using HttpClient httpClient = new(identitySessionCookieForwardingHandler);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "https://localhost:63611/api/identity/passkey/authenticate");
+    httpRequestMessage.Headers.TryAddWithoutValidation(ForwardedProtoHeader, "https");
+    await httpClient.SendAsync(httpRequestMessage);
 
-    inner.LastRequest.ShouldNotBeNull();
-    inner.LastRequest!.Headers.GetValues(ForwardedProtoHeader).ShouldBe(["https"]);
-    inner.LastRequest.Headers.GetValues(ForwardedHostHeader).ShouldBe(["arch.timewarp.work:8443"]);
+    innerCapturingHandler.LastHttpRequestMessage.ShouldNotBeNull();
+    innerCapturingHandler.LastHttpRequestMessage!.Headers.GetValues(ForwardedProtoHeader).ShouldBe(["https"]);
+    innerCapturingHandler.LastHttpRequestMessage.Headers.GetValues(ForwardedHostHeader).ShouldBe(["arch.timewarp.work:8443"]);
   }
 
   private sealed class CapturingHandler : HttpMessageHandler
   {
-    public HttpRequestMessage? LastRequest { get; private set; }
+    public HttpRequestMessage? LastHttpRequestMessage { get; private set; }
 
     protected override Task<HttpResponseMessage> SendAsync(
       HttpRequestMessage request,
       CancellationToken cancellationToken)
     {
-      LastRequest = request;
+      LastHttpRequestMessage = request;
       return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
     }
   }

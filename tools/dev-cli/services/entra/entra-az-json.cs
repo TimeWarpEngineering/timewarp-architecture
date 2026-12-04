@@ -15,14 +15,14 @@ internal static class EntraAzJson
   {
     tenantId = "";
     user = "";
-    if (!TryParseObject(json, out JsonDocument document))
+    if (!TryParseObject(json, out JsonDocument jsonDocument))
     {
       return false;
     }
 
-    using (document)
+    using (jsonDocument)
     {
-      JsonElement root = document.RootElement;
+      JsonElement root = jsonDocument.RootElement;
       if (!TryReadStringProperty(root, "tenantId", out tenantId) || tenantId.Length == 0)
       {
         return false;
@@ -45,24 +45,24 @@ internal static class EntraAzJson
       return true;
     }
 
-    JsonDocument document;
+    JsonDocument jsonDocument;
     try
     {
-      document = JsonDocument.Parse(listJson);
+      jsonDocument = JsonDocument.Parse(listJson);
     }
     catch (JsonException)
     {
       return false;
     }
 
-    using (document)
+    using (jsonDocument)
     {
-      if (document.RootElement.ValueKind != JsonValueKind.Array)
+      if (jsonDocument.RootElement.ValueKind != JsonValueKind.Array)
       {
         return false;
       }
 
-      foreach (JsonElement app in document.RootElement.EnumerateArray())
+      foreach (JsonElement app in jsonDocument.RootElement.EnumerateArray())
       {
         if (app.ValueKind != JsonValueKind.Object)
         {
@@ -95,14 +95,14 @@ internal static class EntraAzJson
     appId = "";
     displayName = "";
     redirectUris = [];
-    if (!TryParseObject(json, out JsonDocument document))
+    if (!TryParseObject(json, out JsonDocument jsonDocument))
     {
       return false;
     }
 
-    using (document)
+    using (jsonDocument)
     {
-      JsonElement root = document.RootElement;
+      JsonElement root = jsonDocument.RootElement;
       TryReadStringProperty(root, "appId", out appId);
       TryReadStringProperty(root, "displayName", out displayName);
       if (root.TryGetProperty("redirectUris", out JsonElement urisElement))
@@ -131,19 +131,19 @@ internal static class EntraAzJson
       return true;
     }
 
-    JsonDocument document;
+    JsonDocument jsonDocument;
     try
     {
-      document = JsonDocument.Parse(json);
+      jsonDocument = JsonDocument.Parse(json);
     }
     catch (JsonException)
     {
       return false;
     }
 
-    using (document)
+    using (jsonDocument)
     {
-      JsonElement root = document.RootElement;
+      JsonElement root = jsonDocument.RootElement;
       if (root.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
       {
         return true;
@@ -172,9 +172,9 @@ internal static class EntraAzJson
     return true;
   }
 
-  internal static bool TryParseObject(string json, out JsonDocument document)
+  internal static bool TryParseObject(string json, out JsonDocument jsonDocument)
   {
-    document = null!;
+    jsonDocument = null!;
     if (string.IsNullOrWhiteSpace(json))
     {
       return false;
@@ -182,17 +182,17 @@ internal static class EntraAzJson
 
     try
     {
-      document = JsonDocument.Parse(json);
+      jsonDocument = JsonDocument.Parse(json);
     }
     catch (JsonException)
     {
       return false;
     }
 
-    if (document.RootElement.ValueKind != JsonValueKind.Object)
+    if (jsonDocument.RootElement.ValueKind != JsonValueKind.Object)
     {
-      document.Dispose();
-      document = null!;
+      jsonDocument.Dispose();
+      jsonDocument = null!;
       return false;
     }
 

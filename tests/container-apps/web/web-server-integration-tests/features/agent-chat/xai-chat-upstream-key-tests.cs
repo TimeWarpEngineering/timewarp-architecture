@@ -25,76 +25,76 @@ internal class XaiChatUpstream_Key_Given_
   {
     const string first = "xai-test-key-398-aaaa";
     const string second = "xai-test-key-398-bbbb";
-    MemoryProtectedSecretStore store = new();
-    CapturingChatClientFactory factory = new();
-    await using ServiceProvider provider = Build("Production", useFake: false, apiKey: null, store, factory);
-    await store.SetAsync(
+    MemoryProtectedSecretStore memoryProtectedSecretStore = new();
+    CapturingChatClientFactory capturingChatClientFactory = new();
+    await using ServiceProvider serviceProvider = Build("Production", useFake: false, apiKey: null, memoryProtectedSecretStore, capturingChatClientFactory);
+    await memoryProtectedSecretStore.SetAsync(
       SiteXaiApiKeyNames.Name,
       SiteXaiApiKeyNames.Purpose,
       first,
       Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
-    IAgentChatUpstream upstream = provider.GetRequiredService<IAgentChatUpstream>();
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
 
-    OneOf<Response, SharedProblemDetails> firstTurn = await upstream.CompleteAsync(UserTurn(), CancellationToken.None);
-    await store.SetAsync(
+    OneOf<Response, SharedProblemDetails> firstTurn = await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
+    await memoryProtectedSecretStore.SetAsync(
       SiteXaiApiKeyNames.Name,
       SiteXaiApiKeyNames.Purpose,
       second,
       Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
-    OneOf<Response, SharedProblemDetails> secondTurn = await upstream.CompleteAsync(UserTurn(), CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> secondTurn = await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
 
     firstTurn.IsT0.ShouldBeTrue();
     secondTurn.IsT0.ShouldBeTrue();
-    factory.Keys.ShouldBe([first, second]);
+    capturingChatClientFactory.Keys.ShouldBe([first, second]);
   }
 
   public static async Task Host_Key_Wins_Over_The_Stored_Key()
   {
     const string host = "xai-host-key-398-hhhh";
     const string stored = "xai-test-key-398-aaaa";
-    MemoryProtectedSecretStore store = new();
-    CapturingChatClientFactory factory = new();
-    await store.SetAsync(
+    MemoryProtectedSecretStore memoryProtectedSecretStore = new();
+    CapturingChatClientFactory capturingChatClientFactory = new();
+    await memoryProtectedSecretStore.SetAsync(
       SiteXaiApiKeyNames.Name,
       SiteXaiApiKeyNames.Purpose,
       stored,
       Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
-    await using ServiceProvider provider = Build("Production", useFake: false, apiKey: host, store, factory);
-    IAgentChatUpstream upstream = provider.GetRequiredService<IAgentChatUpstream>();
+    await using ServiceProvider serviceProvider = Build("Production", useFake: false, apiKey: host, memoryProtectedSecretStore, capturingChatClientFactory);
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
 
-    OneOf<Response, SharedProblemDetails> turn = await upstream.CompleteAsync(UserTurn(), CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> turn = await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
 
     turn.IsT0.ShouldBeTrue();
-    factory.Keys.ShouldBe([host]);
+    capturingChatClientFactory.Keys.ShouldBe([host]);
   }
 
   public static async Task One_Turn_Unprotects_The_Stored_Key_Once()
   {
     const string key = "xai-test-key-398-aaaa";
-    MemoryProtectedSecretStore store = new();
-    CapturingChatClientFactory factory = new();
-    await store.SetAsync(
+    MemoryProtectedSecretStore memoryProtectedSecretStore = new();
+    CapturingChatClientFactory capturingChatClientFactory = new();
+    await memoryProtectedSecretStore.SetAsync(
       SiteXaiApiKeyNames.Name,
       SiteXaiApiKeyNames.Purpose,
       key,
       Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
       DateTimeOffset.UnixEpoch,
       CancellationToken.None);
-    await using ServiceProvider provider = Build("Production", useFake: false, apiKey: null, store, factory);
-    IAgentChatUpstream upstream = provider.GetRequiredService<IAgentChatUpstream>();
+    await using ServiceProvider serviceProvider = Build("Production", useFake: false, apiKey: null, memoryProtectedSecretStore, capturingChatClientFactory);
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
 
-    upstream.BeginKeyResolution();
-    (await upstream.IsConfiguredAsync(CancellationToken.None)).ShouldBeTrue();
-    OneOf<Response, SharedProblemDetails> turn = await upstream.CompleteAsync(UserTurn(), CancellationToken.None);
+    agentChatUpstream.BeginKeyResolution();
+    (await agentChatUpstream.IsConfiguredAsync(CancellationToken.None)).ShouldBeTrue();
+    OneOf<Response, SharedProblemDetails> turn = await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
 
     turn.IsT0.ShouldBeTrue();
-    store.UnprotectCalls.ShouldBe(1);
-    factory.Keys.ShouldBe([key]);
+    memoryProtectedSecretStore.UnprotectCalls.ShouldBe(1);
+    capturingChatClientFactory.Keys.ShouldBe([key]);
   }
 }

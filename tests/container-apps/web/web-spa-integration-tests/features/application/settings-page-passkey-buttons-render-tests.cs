@@ -36,12 +36,12 @@ internal class SettingsPagePasskeyButtons_Should_
 
   private static async Task<string> RenderAsync(IReadOnlyList<SignInMethod> methods)
   {
-    ServiceCollection services = StaticRenderHost.CreateServices();
-    services.AddSingleton<IWebServerApiService>(new ScriptedApi(methods));
-    await using ServiceProvider provider = services.BuildServiceProvider();
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<PageHost>(ParameterView.Empty)).ToHtmlString());
+    ServiceCollection serviceCollection = StaticRenderHost.CreateServices();
+    serviceCollection.AddSingleton<IWebServerApiService>(new ScriptedApi(methods));
+    await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<PageHost>(ParameterView.Empty)).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 
@@ -63,16 +63,16 @@ internal class SettingsPagePasskeyButtons_Should_
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       _ = cancellationToken;
-      object answer = request switch
+      object answer = apiRequest switch
       {
         GetSignInMethods.Query => new GetSignInMethods.Response(methods),
         GetCredentials.Query => new GetCredentials.Response([]),
-        _ => throw new InvalidOperationException("No scripted response for " + request.GetType().Name + ".")
+        _ => throw new InvalidOperationException("No scripted response for " + apiRequest.GetType().Name + ".")
       };
 
       return Task.FromResult((OneOf<TResponse, FileResponse, SharedProblemDetails>)(TResponse)answer);

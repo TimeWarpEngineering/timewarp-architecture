@@ -18,31 +18,31 @@ namespace TimeWarp.Architecture.Analyzers;
 
 internal static class DetailsCopyClassification
 {
-  internal static bool IsDetailsInterface(INamedTypeSymbol type) =>
-    type.TypeKind == TypeKind.Interface
-    && type.Name.Length > "IDetails".Length
-    && type.Name[0] == 'I'
-    && type.Name.EndsWith("Details", StringComparison.Ordinal);
+  internal static bool IsDetailsInterface(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.TypeKind == TypeKind.Interface
+    && namedTypeSymbol.Name.Length > "IDetails".Length
+    && namedTypeSymbol.Name[0] == 'I'
+    && namedTypeSymbol.Name.EndsWith("Details", StringComparison.Ordinal);
 
-  internal static List<INamedTypeSymbol> DetailsInterfaces(INamedTypeSymbol type)
+  internal static List<INamedTypeSymbol> DetailsInterfaces(INamedTypeSymbol namedTypeSymbol)
   {
     List<INamedTypeSymbol> interfaces = [];
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
+    foreach (INamedTypeSymbol ifaceNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (IsDetailsInterface(iface))
+      if (IsDetailsInterface(ifaceNamedTypeSymbol))
       {
-        interfaces.Add(iface);
+        interfaces.Add(ifaceNamedTypeSymbol);
       }
     }
 
     return interfaces;
   }
 
-  internal static bool IsMutable(INamedTypeSymbol details)
+  internal static bool IsMutable(INamedTypeSymbol detailsNamedTypeSymbol)
   {
-    foreach (IPropertySymbol property in InterfaceProperties(details))
+    foreach (IPropertySymbol propertySymbol in InterfaceProperties(detailsNamedTypeSymbol))
     {
-      if (property.SetMethod is { IsInitOnly: false })
+      if (propertySymbol.SetMethod is { IsInitOnly: false })
       {
         return true;
       }
@@ -51,21 +51,21 @@ internal static class DetailsCopyClassification
     return false;
   }
 
-  internal static List<IPropertySymbol> InterfaceProperties(INamedTypeSymbol details)
+  internal static List<IPropertySymbol> InterfaceProperties(INamedTypeSymbol detailsNamedTypeSymbol)
   {
     List<IPropertySymbol> properties = [];
     HashSet<INamedTypeSymbol> seen = new(SymbolEqualityComparer.Default);
-    CollectProperties(details, properties, seen);
+    CollectProperties(detailsNamedTypeSymbol, properties, seen);
     return properties;
   }
 
-  internal static bool HasFrom(INamedTypeSymbol type, INamedTypeSymbol details)
+  internal static bool HasFrom(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol detailsNamedTypeSymbol)
   {
-    foreach (ISymbol member in type.GetMembers("From"))
+    foreach (ISymbol memberSymbol in namedTypeSymbol.GetMembers("From"))
     {
-      if (member is IMethodSymbol { IsStatic: true } method
-        && method.Parameters.Length == 1
-        && SymbolEqualityComparer.Default.Equals(method.Parameters[0].Type, details))
+      if (memberSymbol is IMethodSymbol { IsStatic: true } methodSymbol
+        && methodSymbol.Parameters.Length == 1
+        && SymbolEqualityComparer.Default.Equals(methodSymbol.Parameters[0].Type, detailsNamedTypeSymbol))
       {
         return true;
       }
@@ -74,55 +74,55 @@ internal static class DetailsCopyClassification
     return false;
   }
 
-  internal static bool HasClone(INamedTypeSymbol type) => CloneMethods(type).Any();
+  internal static bool HasClone(INamedTypeSymbol namedTypeSymbol) => CloneMethods(namedTypeSymbol).Any();
 
-  internal static IEnumerable<IMethodSymbol> CloneMethods(INamedTypeSymbol type)
+  internal static IEnumerable<IMethodSymbol> CloneMethods(INamedTypeSymbol namedTypeSymbol)
   {
     HashSet<ISymbol> seen = new(SymbolEqualityComparer.Default);
-    foreach (ISymbol member in type.GetMembers("Clone"))
+    foreach (ISymbol memberSymbol in namedTypeSymbol.GetMembers("Clone"))
     {
-      if (member is IMethodSymbol method && IsOwnClone(method, type) && seen.Add(method))
+      if (memberSymbol is IMethodSymbol methodSymbol && IsOwnClone(methodSymbol, namedTypeSymbol) && seen.Add(methodSymbol))
       {
-        yield return method;
+        yield return methodSymbol;
       }
     }
 
-    IMethodSymbol? interfaceClone = CloneableClone(type);
-    if (interfaceClone is null)
+    IMethodSymbol? interfaceCloneMethodSymbol = CloneableClone(namedTypeSymbol);
+    if (interfaceCloneMethodSymbol is null)
     {
       yield break;
     }
 
-    if (type.FindImplementationForInterfaceMember(interfaceClone) is IMethodSymbol implementation
-      && IsOwnClone(implementation, type)
-      && seen.Add(implementation))
+    if (namedTypeSymbol.FindImplementationForInterfaceMember(interfaceCloneMethodSymbol) is IMethodSymbol implementationMethodSymbol
+      && IsOwnClone(implementationMethodSymbol, namedTypeSymbol)
+      && seen.Add(implementationMethodSymbol))
     {
-      yield return implementation;
+      yield return implementationMethodSymbol;
     }
 
-    foreach (ISymbol member in type.GetMembers())
+    foreach (ISymbol symbol in namedTypeSymbol.GetMembers())
     {
-      if (member is not IMethodSymbol method || !IsOwnClone(method, type))
+      if (symbol is not IMethodSymbol methodMethodSymbol || !IsOwnClone(methodMethodSymbol, namedTypeSymbol))
       {
         continue;
       }
 
-      foreach (IMethodSymbol implemented in method.ExplicitInterfaceImplementations)
+      foreach (IMethodSymbol implementedMethodSymbol in methodMethodSymbol.ExplicitInterfaceImplementations)
       {
-        if (SymbolEqualityComparer.Default.Equals(implemented, interfaceClone) && seen.Add(method))
+        if (SymbolEqualityComparer.Default.Equals(implementedMethodSymbol, interfaceCloneMethodSymbol) && seen.Add(methodMethodSymbol))
         {
-          yield return method;
+          yield return methodMethodSymbol;
           break;
         }
       }
     }
   }
 
-  internal static bool HasParameterlessConstructor(INamedTypeSymbol type)
+  internal static bool HasParameterlessConstructor(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (IMethodSymbol constructor in type.InstanceConstructors)
+    foreach (IMethodSymbol constructorMethodSymbol in namedTypeSymbol.InstanceConstructors)
     {
-      if (constructor.Parameters.Length == 0)
+      if (constructorMethodSymbol.Parameters.Length == 0)
       {
         return true;
       }
@@ -131,19 +131,19 @@ internal static class DetailsCopyClassification
     return false;
   }
 
-  internal static bool IsPartialChain(INamedTypeSymbol type, CancellationToken cancellationToken)
+  internal static bool IsPartialChain(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      if (current.DeclaringSyntaxReferences.Length == 0)
+      if (currentNamedTypeSymbol.DeclaringSyntaxReferences.Length == 0)
       {
         return false;
       }
 
-      foreach (SyntaxReference reference in current.DeclaringSyntaxReferences)
+      foreach (SyntaxReference syntaxReference in currentNamedTypeSymbol.DeclaringSyntaxReferences)
       {
-        if (reference.GetSyntax(cancellationToken) is not TypeDeclarationSyntax declaration
-          || !declaration.Modifiers.Any(static token => token.IsKind(SyntaxKind.PartialKeyword)))
+        if (syntaxReference.GetSyntax(cancellationToken) is not TypeDeclarationSyntax typeDeclarationSyntax
+          || !typeDeclarationSyntax.Modifiers.Any(static token => token.IsKind(SyntaxKind.PartialKeyword)))
         {
           return false;
         }
@@ -154,43 +154,43 @@ internal static class DetailsCopyClassification
   }
 
   private static void CollectProperties(
-    INamedTypeSymbol details,
+    INamedTypeSymbol detailsNamedTypeSymbol,
     List<IPropertySymbol> properties,
     HashSet<INamedTypeSymbol> seen)
   {
-    if (!seen.Add(details))
+    if (!seen.Add(detailsNamedTypeSymbol))
     {
       return;
     }
 
-    foreach (ISymbol member in details.GetMembers())
+    foreach (ISymbol memberSymbol in detailsNamedTypeSymbol.GetMembers())
     {
-      if (member is IPropertySymbol { IsStatic: false, IsIndexer: false } property)
+      if (memberSymbol is IPropertySymbol { IsStatic: false, IsIndexer: false } propertySymbol)
       {
-        properties.Add(property);
+        properties.Add(propertySymbol);
       }
     }
 
-    foreach (INamedTypeSymbol parent in details.Interfaces)
+    foreach (INamedTypeSymbol parentNamedTypeSymbol in detailsNamedTypeSymbol.Interfaces)
     {
-      CollectProperties(parent, properties, seen);
+      CollectProperties(parentNamedTypeSymbol, properties, seen);
     }
   }
 
-  private static IMethodSymbol? CloneableClone(INamedTypeSymbol type)
+  private static IMethodSymbol? CloneableClone(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
+    foreach (INamedTypeSymbol ifaceNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (iface.Name != "ICloneable" || iface.ContainingNamespace.ToDisplayString() != "System")
+      if (ifaceNamedTypeSymbol.Name != "ICloneable" || ifaceNamedTypeSymbol.ContainingNamespace.ToDisplayString() != "System")
       {
         continue;
       }
 
-      foreach (ISymbol member in iface.GetMembers("Clone"))
+      foreach (ISymbol memberSymbol in ifaceNamedTypeSymbol.GetMembers("Clone"))
       {
-        if (member is IMethodSymbol { IsStatic: false } method && method.Parameters.Length == 0)
+        if (memberSymbol is IMethodSymbol { IsStatic: false } methodSymbol && methodSymbol.Parameters.Length == 0)
         {
-          return method;
+          return methodSymbol;
         }
       }
     }
@@ -198,8 +198,8 @@ internal static class DetailsCopyClassification
     return null;
   }
 
-  private static bool IsOwnClone(IMethodSymbol method, INamedTypeSymbol type) =>
-    !method.IsStatic
-    && method.Parameters.Length == 0
-    && SymbolEqualityComparer.Default.Equals(method.ContainingType, type);
+  private static bool IsOwnClone(IMethodSymbol methodSymbol, INamedTypeSymbol namedTypeSymbol) =>
+    !methodSymbol.IsStatic
+    && methodSymbol.Parameters.Length == 0
+    && SymbolEqualityComparer.Default.Equals(methodSymbol.ContainingType, namedTypeSymbol);
 }

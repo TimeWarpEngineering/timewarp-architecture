@@ -15,7 +15,7 @@ namespace TimeWarp.Architecture.Testing;
 
 public sealed class TestApiService : IApiService
 {
-  private readonly HttpApiService Core;
+  private readonly HttpApiService CoreHttpApiService;
 
   public TestApiService
   (
@@ -30,20 +30,20 @@ public sealed class TestApiService : IApiService
         new AuthenticationHeaderValue(scheme: "Bearer", bearerToken);
     }
 
-    Core = new HttpApiService(httpClient, jsonSerializerOptions, acquireBearerTokenAsync: null);
+    CoreHttpApiService = new HttpApiService(httpClient, jsonSerializerOptions, acquireBearerTokenAsync: null);
   }
 
   public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
-    IApiRequest request,
+    IApiRequest apiRequest,
     CancellationToken cancellationToken
   ) where TResponse : class =>
-    Core.GetResponse<TResponse>(request, cancellationToken);
+    CoreHttpApiService.GetResponse<TResponse>(apiRequest, cancellationToken);
 
   public Task<HttpResponseMessage> GetHttpResponseMessage
   (
     IApiRequest apiRequest,
     CancellationToken cancellationToken
   ) =>
-    Core.GetHttpResponseMessage(apiRequest, cancellationToken);
+    CoreHttpApiService.GetHttpResponseMessage(apiRequest, cancellationToken);
 }

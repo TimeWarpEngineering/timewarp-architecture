@@ -12,18 +12,18 @@ internal class Targets_Given_
 
   public static Task NoTarget_Should_UseTheAppHostDefaultCompose()
   {
-    AspireDeploy.ResolveTarget(null).ShouldBe(AspireDeploy.Compose);
-    AspireDeploy.ResolveTarget(" ").ShouldBe(AspireDeploy.Compose);
+    AspireDeploy.ResolveTarget(null).ShouldBe(AspireDeploy.ComposeDeployTarget);
+    AspireDeploy.ResolveTarget(" ").ShouldBe(AspireDeploy.ComposeDeployTarget);
     return Task.CompletedTask;
   }
 
   public static Task KnownTargets_Should_ResolveCaseInsensitively()
   {
-    AspireDeploy.ResolveTarget("compose").ShouldBe(AspireDeploy.Compose);
-    AspireDeploy.ResolveTarget("Kubernetes").ShouldBe(AspireDeploy.Kubernetes);
-    AspireDeploy.ResolveTarget("ACA").ShouldBe(AspireDeploy.ContainerApps);
-    AspireDeploy.ResolveTarget("aca-neon").ShouldBe(AspireDeploy.ContainerAppsNeon);
-    AspireDeploy.ResolveTarget("ACA-NEON").ShouldBe(AspireDeploy.ContainerAppsNeon);
+    AspireDeploy.ResolveTarget("compose").ShouldBe(AspireDeploy.ComposeDeployTarget);
+    AspireDeploy.ResolveTarget("Kubernetes").ShouldBe(AspireDeploy.KubernetesDeployTarget);
+    AspireDeploy.ResolveTarget("ACA").ShouldBe(AspireDeploy.ContainerAppsDeployTarget);
+    AspireDeploy.ResolveTarget("aca-neon").ShouldBe(AspireDeploy.ContainerAppsNeonDeployTarget);
+    AspireDeploy.ResolveTarget("ACA-NEON").ShouldBe(AspireDeploy.ContainerAppsNeonDeployTarget);
     return Task.CompletedTask;
   }
 

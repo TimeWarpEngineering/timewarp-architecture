@@ -37,7 +37,7 @@ public class OperationAttributeAnalyzer : DiagnosticAnalyzer
   private const string Category = "Design";
   private const string OperationAttributeFullName = "TimeWarp.Contracts.OperationAttribute";
 
-  private static readonly DiagnosticDescriptor MissingOperation =
+  private static readonly DiagnosticDescriptor MissingOperationDiagnosticDescriptor =
     new
     (
       MissingOperationId,
@@ -50,7 +50,7 @@ public class OperationAttributeAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(MissingOperation);
+    ImmutableArray.Create(MissingOperationDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -59,37 +59,37 @@ public class OperationAttributeAnalyzer : DiagnosticAnalyzer
     context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
   }
 
-  private static void Analyze(SymbolAnalysisContext context)
+  private static void Analyze(SymbolAnalysisContext symbolAnalysisContext)
   {
-    var type = (INamedTypeSymbol)context.Symbol;
-    if (!HostedRouteDiscovery.TryGetRoutedRequest(type, out RoutedRequestInfo info))
+    var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+    if (!HostedRouteDiscovery.TryGetRoutedRequest(namedTypeSymbol, out RoutedRequestInfo routedRequestInfo))
       return;
 
-    string? missing = MissingPart(info.RequestType);
+    string? missing = MissingPart(routedRequestInfo.RequestNamedTypeSymbol);
     if (missing is null)
       return;
 
-    Location location = info.ApiRouteAttribute.ApplicationSyntaxReference?
-        .GetSyntax(context.CancellationToken)
+    Location location = routedRequestInfo.ApiRouteAttributeData.ApplicationSyntaxReference?
+        .GetSyntax(symbolAnalysisContext.CancellationToken)
         .FirstAncestorOrSelf<ClassDeclarationSyntax>()?
         .Identifier.GetLocation()
-      ?? info.RequestType.Locations.FirstOrDefault()
+      ?? routedRequestInfo.RequestNamedTypeSymbol.Locations.FirstOrDefault()
       ?? Location.None;
 
-    context.ReportDiagnostic(Diagnostic.Create(MissingOperation, location, info.RequestType.ToDisplayString(), missing));
+    symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(MissingOperationDiagnosticDescriptor, location, routedRequestInfo.RequestNamedTypeSymbol.ToDisplayString(), missing));
   }
 
-  private static string? MissingPart(INamedTypeSymbol requestType)
+  private static string? MissingPart(INamedTypeSymbol requestNamedTypeSymbol)
   {
-    AttributeData? operation = requestType.GetAttributes().FirstOrDefault(static attr =>
+    AttributeData? operationAttributeData = requestNamedTypeSymbol.GetAttributes().FirstOrDefault(static attr =>
       HostedRouteDiscovery.HasMetadataName(attr.AttributeClass, OperationAttributeFullName)
       && attr.ConstructorArguments.Length > 0
       && attr.ConstructorArguments[0].Value is string name
       && !string.IsNullOrWhiteSpace(name));
-    if (operation is null)
+    if (operationAttributeData is null)
       return "has no [Operation]";
 
-    bool hasDescription = operation.NamedArguments.Any(static argument =>
+    bool hasDescription = operationAttributeData.NamedArguments.Any(static argument =>
       argument.Key == "Description"
       && argument.Value.Value is string description
       && !string.IsNullOrWhiteSpace(description));

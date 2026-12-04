@@ -28,60 +28,60 @@ public static class TipEnvironment
   public const string CdpApiKeyId = "CDP_API_KEY_ID";
   public const string CdpApiKeySecret = "CDP_API_KEY_SECRET";
 
-  public static void ApplyFromEnvironment(TipOptions options, Func<string, string?>? getEnv = null)
+  public static void ApplyFromEnvironment(TipOptions tipOptions, Func<string, string?>? getEnv = null)
   {
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(tipOptions);
     getEnv ??= static name => Environment.GetEnvironmentVariable(name);
 
     string? enabled = getEnv(Enabled);
     if (enabled is not null)
     {
-      options.Enabled = enabled == "true";
+      tipOptions.Enabled = enabled == "true";
     }
 
     string? payTo = getEnv(PayTo);
     if (!string.IsNullOrWhiteSpace(payTo))
     {
-      options.PayTo = payTo.Trim();
+      tipOptions.PayTo = payTo.Trim();
     }
 
     string? network = getEnv(Network);
     if (!string.IsNullOrWhiteSpace(network))
     {
-      options.Network = network.Trim();
+      tipOptions.Network = network.Trim();
     }
 
     string? price = getEnv(Price);
     if (!string.IsNullOrWhiteSpace(price))
     {
-      options.Price = price.Trim();
+      tipOptions.Price = price.Trim();
     }
 
     string? facilitator = getEnv(FacilitatorUrl);
     if (!string.IsNullOrWhiteSpace(facilitator))
     {
-      options.FacilitatorBase = facilitator.Trim();
+      tipOptions.FacilitatorBase = facilitator.Trim();
     }
 
     string? asset = getEnv(Asset);
     if (!string.IsNullOrWhiteSpace(asset))
     {
-      options.Asset = asset.Trim();
+      tipOptions.Asset = asset.Trim();
     }
 
     string? cdpId = getEnv(CdpApiKeyId)?.Trim();
     string? cdpSecret = getEnv(CdpApiKeySecret)?.Trim();
     bool hasCdp = !string.IsNullOrEmpty(cdpId) && !string.IsNullOrEmpty(cdpSecret);
-    options.HasFacilitatorAuth = hasCdp;
+    tipOptions.HasFacilitatorAuth = hasCdp;
 
     if (hasCdp && string.IsNullOrWhiteSpace(getEnv(FacilitatorUrl)))
     {
-      options.FacilitatorBase = FacilitatorUrls.CdpPlatform;
+      tipOptions.FacilitatorBase = FacilitatorUrls.CdpPlatform;
     }
 
-    if (string.Equals(options.Network, "eip155:8453", StringComparison.Ordinal))
+    if (string.Equals(tipOptions.Network, "eip155:8453", StringComparison.Ordinal))
     {
-      options.RequiresFacilitatorAuth = true;
+      tipOptions.RequiresFacilitatorAuth = true;
     }
   }
 }

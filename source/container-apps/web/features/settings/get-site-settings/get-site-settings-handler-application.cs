@@ -47,62 +47,62 @@ public sealed class GetSiteSettings
       CancellationToken cancellationToken)
     {
       _ = request;
-      SiteSettings? settings = await SiteSettingsStore.GetAsync(cancellationToken)
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken)
         .ConfigureAwait(false);
-      if (settings is null)
+      if (siteSettings is null)
       {
         return SiteSettingsProblems.Unavailable();
       }
 
       bool microsoft365Configured = SignInOptions.Value.Lists(SignInMethod.Microsoft365);
       List<string> stillIntended = AuthenticationSetupChecklist.IntendedStillInEffect(
-        settings.AuthenticationSetupIntendedItemIds,
-        settings,
+        siteSettings.AuthenticationSetupIntendedItemIds,
+        siteSettings,
         microsoft365Configured);
-      if (!stillIntended.SequenceEqual(settings.AuthenticationSetupIntendedItemIds))
+      if (!stillIntended.SequenceEqual(siteSettings.AuthenticationSetupIntendedItemIds))
       {
-        settings.ReplaceAuthenticationSetupIntended(stillIntended);
+        siteSettings.ReplaceAuthenticationSetupIntended(stillIntended);
         try
         {
-          await SiteSettingsStore.UpdateAsync(settings, cancellationToken).ConfigureAwait(false);
+          await SiteSettingsStore.UpdateAsync(siteSettings, cancellationToken).ConfigureAwait(false);
         }
         catch (ConcurrencyConflictException)
         {
         }
 
-        settings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? settings;
+        siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? siteSettings;
       }
 
-      return ToResponse(settings, Options.Value, SignInOptions.Value);
+      return ToResponse(siteSettings, Options.Value, SignInOptions.Value);
     }
 
     private static Response ToResponse(
-      SiteSettings settings,
-      EntraAuthenticationOptions configured,
+      SiteSettings siteSettings,
+      EntraAuthenticationOptions configuredEntraAuthenticationOptions,
       SignInOptions signInOptions)
     {
-      string? tenantId = string.IsNullOrWhiteSpace(configured.TenantId) ? null : configured.TenantId.Trim();
-      string? displayName = string.IsNullOrWhiteSpace(configured.TenantDisplayName)
+      string? tenantId = string.IsNullOrWhiteSpace(configuredEntraAuthenticationOptions.TenantId) ? null : configuredEntraAuthenticationOptions.TenantId.Trim();
+      string? displayName = string.IsNullOrWhiteSpace(configuredEntraAuthenticationOptions.TenantDisplayName)
         ? null
-        : configured.TenantDisplayName.Trim();
-      string? domain = string.IsNullOrWhiteSpace(configured.TenantDomain) ? null : configured.TenantDomain.Trim();
+        : configuredEntraAuthenticationOptions.TenantDisplayName.Trim();
+      string? domain = string.IsNullOrWhiteSpace(configuredEntraAuthenticationOptions.TenantDomain) ? null : configuredEntraAuthenticationOptions.TenantDomain.Trim();
       return new(
-        entraSignInEnabled: settings.EntraSignInEnabled,
-        entraAllowBootstrap: settings.EntraAllowBootstrap,
-        passkeyPromptMode: settings.PasskeyPromptMode,
-        assistantName: settings.AssistantName,
-        version: settings.Version,
+        entraSignInEnabled: siteSettings.EntraSignInEnabled,
+        entraAllowBootstrap: siteSettings.EntraAllowBootstrap,
+        passkeyPromptMode: siteSettings.PasskeyPromptMode,
+        assistantName: siteSettings.AssistantName,
+        version: siteSettings.Version,
         configurationTenantId: tenantId,
         configurationTenantDisplayName: displayName,
         configurationTenantDomain: domain,
         configurationEnabled: signInOptions.Lists(SignInMethod.Microsoft365),
-        configurationAllowBootstrap: configured.AllowBootstrap,
-        entraTenantAcceptanceMode: settings.EntraTenantAcceptanceMode,
-        entraAcceptedTenants: [.. settings.EntraAcceptedTenants],
-        xaiByokMode: settings.XaiByokMode,
-        allowNewPasskeyAccounts: settings.AllowNewPasskeyAccounts,
+        configurationAllowBootstrap: configuredEntraAuthenticationOptions.AllowBootstrap,
+        entraTenantAcceptanceMode: siteSettings.EntraTenantAcceptanceMode,
+        entraAcceptedTenants: [.. siteSettings.EntraAcceptedTenants],
+        xaiByokMode: siteSettings.XaiByokMode,
+        allowNewPasskeyAccounts: siteSettings.AllowNewPasskeyAccounts,
         setupChecklist: AuthenticationSetupChecklist.Visible(
-          settings,
+          siteSettings,
           signInOptions.Lists(SignInMethod.Microsoft365)));
     }
   }

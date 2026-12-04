@@ -50,15 +50,15 @@ internal static class EntraSetup
 
   internal static string FormatInvocation(string executable, IReadOnlyList<string> arguments)
   {
-    StringBuilder builder = new();
-    builder.Append(executable);
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append(executable);
     foreach (string argument in arguments)
     {
-      builder.Append(' ');
-      builder.Append(QuoteArgument(argument));
+      stringBuilder.Append(' ');
+      stringBuilder.Append(QuoteArgument(argument));
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
   private static string QuoteArgument(string argument)
   {

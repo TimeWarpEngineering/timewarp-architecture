@@ -40,8 +40,8 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
     public static Task EmptyQuery_Should_PassValidation()
     {
-      ValidationResult result = new ListQuery.Validator().Validate(new ListQuery.Query());
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new ListQuery.Validator().Validate(new ListQuery.Query());
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
   }
@@ -55,48 +55,48 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     public static async Task Unauthenticated_Should_Return401()
     {
       ListHandler handler = new(new StubCurrentPrincipalAccessor(null), new InMemoryAgentHumanLinkStore());
-      SharedProblemDetails problem = (await handler.Handle(new ListQuery.Query(), CancellationToken.None))
+      SharedProblemDetails sharedProblemDetails = (await handler.Handle(new ListQuery.Query(), CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), p => p);
-      problem.Status.ShouldBe(401);
+      sharedProblemDetails.Status.ShouldBe(401);
     }
 
     public static async Task HumanCaller_Should_ListLinksWhereTheyAreTheHuman()
     {
-      (InMemoryAgentHumanLinkStore store, PrincipalId agent, PrincipalId human, AgentHumanLink owned) =
+      (InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore, PrincipalId agentPrincipalId, PrincipalId humanPrincipalId, AgentHumanLink ownedAgentHumanLink) =
         await SeedOwnedAndUnrelatedAsync();
 
-      ListHandler handler = new(new StubCurrentPrincipalAccessor(human), store);
+      ListHandler handler = new(new StubCurrentPrincipalAccessor(humanPrincipalId), inMemoryAgentHumanLinkStore);
       ListQuery.Response response = (await handler.Handle(new ListQuery.Query(), CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
 
       response.Items.Count.ShouldBe(1);
-      response.Items[0].LinkId.ShouldBe(owned.Id.Value);
-      response.Items[0].AgentPrincipalId.ShouldBe(agent.Value);
-      response.Items[0].HumanPrincipalId.ShouldBe(human.Value);
+      response.Items[0].LinkId.ShouldBe(ownedAgentHumanLink.Id.Value);
+      response.Items[0].AgentPrincipalId.ShouldBe(agentPrincipalId.Value);
+      response.Items[0].HumanPrincipalId.ShouldBe(humanPrincipalId.Value);
       response.Items[0].Status.ShouldBe(nameof(AgentHumanLinkStatus.Pending));
     }
 
     public static async Task AgentCaller_Should_ListLinksWhereTheyAreTheAgent()
     {
-      (InMemoryAgentHumanLinkStore store, PrincipalId agent, PrincipalId human, AgentHumanLink owned) =
+      (InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore, PrincipalId agentPrincipalId, PrincipalId humanPrincipalId, AgentHumanLink ownedAgentHumanLink) =
         await SeedOwnedAndUnrelatedAsync();
 
-      ListHandler handler = new(new StubCurrentPrincipalAccessor(agent), store);
+      ListHandler handler = new(new StubCurrentPrincipalAccessor(agentPrincipalId), inMemoryAgentHumanLinkStore);
       ListQuery.Response response = (await handler.Handle(new ListQuery.Query(), CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
 
       response.Items.Count.ShouldBe(1);
-      response.Items[0].LinkId.ShouldBe(owned.Id.Value);
-      response.Items[0].AgentPrincipalId.ShouldBe(agent.Value);
-      response.Items[0].HumanPrincipalId.ShouldBe(human.Value);
+      response.Items[0].LinkId.ShouldBe(ownedAgentHumanLink.Id.Value);
+      response.Items[0].AgentPrincipalId.ShouldBe(agentPrincipalId.Value);
+      response.Items[0].HumanPrincipalId.ShouldBe(humanPrincipalId.Value);
       response.Items[0].Status.ShouldBe(nameof(AgentHumanLinkStatus.Pending));
     }
 
     public static async Task OtherPrincipal_Should_NotSeeUnrelatedLinks()
     {
-      (InMemoryAgentHumanLinkStore store, _, _, _) = await SeedOwnedAndUnrelatedAsync();
+      (InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore, _, _, _) = await SeedOwnedAndUnrelatedAsync();
 
-      ListHandler handler = new(new StubCurrentPrincipalAccessor(PrincipalId.New()), store);
+      ListHandler handler = new(new StubCurrentPrincipalAccessor(PrincipalId.New()), inMemoryAgentHumanLinkStore);
       ListQuery.Response response = (await handler.Handle(new ListQuery.Query(), CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
 
@@ -105,13 +105,13 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
     private static async Task<(InMemoryAgentHumanLinkStore Store, PrincipalId Agent, PrincipalId Human, AgentHumanLink Owned)> SeedOwnedAndUnrelatedAsync()
     {
-      InMemoryAgentHumanLinkStore store = new();
-      PrincipalId agent = PrincipalId.New();
-      PrincipalId human = PrincipalId.New();
-      AgentHumanLink owned = AgentHumanLink.Create(agent.Value, human.Value);
-      await store.AddAsync(owned);
-      await store.AddAsync(AgentHumanLink.Create(PrincipalId.New().Value, PrincipalId.New().Value));
-      return (store, agent, human, owned);
+      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
+      PrincipalId agentPrincipalId = PrincipalId.New();
+      PrincipalId humanPrincipalId = PrincipalId.New();
+      AgentHumanLink ownedAgentHumanLink = AgentHumanLink.Create(agentPrincipalId.Value, humanPrincipalId.Value);
+      await inMemoryAgentHumanLinkStore.AddAsync(ownedAgentHumanLink);
+      await inMemoryAgentHumanLinkStore.AddAsync(AgentHumanLink.Create(PrincipalId.New().Value, PrincipalId.New().Value));
+      return (inMemoryAgentHumanLinkStore, agentPrincipalId, humanPrincipalId, ownedAgentHumanLink);
     }
 
     private sealed class StubCurrentPrincipalAccessor : ICurrentPrincipalAccessor

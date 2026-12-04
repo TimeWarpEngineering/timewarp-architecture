@@ -65,19 +65,19 @@ internal class IsAllowed
 
   public static Task Explicit_list_rejects_unlisted_http_localhost()
   {
-    WebAuthnRelyingParty rp = new("localhost", "Test RP", ["https://localhost:63611"]);
+    WebAuthnRelyingParty webAuthnRelyingParty = new("localhost", "Test RP", ["https://localhost:63611"]);
 
-    WebAuthnOrigin.IsAllowed(rp, "https://localhost:63611").ShouldBeTrue();
-    WebAuthnOrigin.IsAllowed(rp, "http://localhost:36371").ShouldBeFalse();
+    WebAuthnOrigin.IsAllowed(webAuthnRelyingParty, "https://localhost:63611").ShouldBeTrue();
+    WebAuthnOrigin.IsAllowed(webAuthnRelyingParty, "http://localhost:36371").ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Explicit_list_accepts_listed_http_localhost_exactly()
   {
-    WebAuthnRelyingParty rp = new("localhost", "Test RP", ["http://localhost:36371"]);
+    WebAuthnRelyingParty webAuthnRelyingParty = new("localhost", "Test RP", ["http://localhost:36371"]);
 
-    WebAuthnOrigin.IsAllowed(rp, "http://localhost:36371").ShouldBeTrue();
-    WebAuthnOrigin.IsAllowed(rp, "http://localhost:36372").ShouldBeFalse();
+    WebAuthnOrigin.IsAllowed(webAuthnRelyingParty, "http://localhost:36371").ShouldBeTrue();
+    WebAuthnOrigin.IsAllowed(webAuthnRelyingParty, "http://localhost:36372").ShouldBeFalse();
     return Task.CompletedTask;
   }
 

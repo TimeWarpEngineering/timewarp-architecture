@@ -391,9 +391,9 @@ dotnet_diagnostic.globalusingsanalyzer0003.severity = warning
 # TW0007 file-level usings (TimeWarp.SourceGenerators ≥ 1.0.0-beta.11). Must sit under [*.cs].
 # On at package severity (warning, an error under TreatWarningsAsErrors). A file that starts with
 # #! is a runfile and the analyzer skips it. A file pulled into a runfile by #:include has no
-# shebang and no project global-usings.cs; none of those has a file-level using today, so
-# excluded_files is unset. Add one there (one name per key: .editorconfig reads a ; or # after
-# the value as a comment) only when such a file needs a using.
+# shebang and no project global-usings.cs, so it keeps its usings and is named in
+# excluded_files in its own section below (one name per key: .editorconfig reads a ; or # after
+# the value as a comment).
 dotnet_diagnostic.TW0007.filename = global-usings.cs
 
 # TWA0055 an override calls the method it overrides (TimeWarp.SourceGenerators 1.0.0-beta.19).
@@ -459,6 +459,28 @@ dotnet_diagnostic.CA1515.severity = none
 # test class (task 565-004). CA1852 stays off, same as tests/Directory.Build.props.
 [source/container-apps/**/*-tests.cs]
 dotnet_diagnostic.CA1852.severity = none
+
+# TW0007: files pulled into co-located runfiles by #:include (no shebang, no project
+# global-usings.cs; the including runfile compiles alone). They keep their usings (task 566).
+[source/container-apps/web/features/agent-chat/user-xai-api-key-harness-tests.cs]
+# #:include of user-xai-api-key-tests.cs
+dotnet_diagnostic.TW0007.excluded_files = user-xai-api-key-harness-tests.cs
+
+[source/container-apps/web/features/feedback/feedback-attachment-world-tests.cs]
+# #:include of feedback-attachment-submit-tests.cs and feedback-attachment-tests.cs
+dotnet_diagnostic.TW0007.excluded_files = feedback-attachment-world-tests.cs
+
+[source/container-apps/web/features/feedback/feedback-postgres-stores-tests.cs]
+# #:include of the feedback admin, attachment, filing, owner-name, and triage runfiles
+dotnet_diagnostic.TW0007.excluded_files = feedback-postgres-stores-tests.cs
+
+[source/container-apps/web/features/feedback/feedback-triage-world-tests.cs]
+# #:include of feedback-admin-tests.cs, feedback-owner-name-tests.cs, and feedback-triage-tests.cs
+dotnet_diagnostic.TW0007.excluded_files = feedback-triage-world-tests.cs
+
+[source/container-apps/web/platform/authorization/permission-evaluator-fakes-tests.cs]
+# #:include of permission-evaluator-tests.cs and permission-evaluator-agent-tests.cs
+dotnet_diagnostic.TW0007.excluded_files = permission-evaluator-fakes-tests.cs
 
 [ganda.audit]
 # documentation/ retired (210-005); regions + skills are the record (see AGENTS.md §Documentation).

@@ -45,7 +45,7 @@ public partial class TemplateConditionalTokenAnalyzer : DiagnosticAnalyzer
   [GeneratedRegex(@"#\s*(if|elif|else|endif)\b", RegexOptions.CultureInvariant)]
   private static partial Regex TokenPattern();
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -63,7 +63,7 @@ public partial class TemplateConditionalTokenAnalyzer : DiagnosticAnalyzer
         "disable conditional processing for the region with the cnd:noEmit comment-marker pair."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -72,35 +72,35 @@ public partial class TemplateConditionalTokenAnalyzer : DiagnosticAnalyzer
     context.RegisterSyntaxTreeAction(AnalyzeTree);
   }
 
-  private static void AnalyzeTree(SyntaxTreeAnalysisContext context)
+  private static void AnalyzeTree(SyntaxTreeAnalysisContext syntaxTreeAnalysisContext)
   {
-    SyntaxNode root = context.Tree.GetRoot(context.CancellationToken);
+    SyntaxNode rootSyntaxNode = syntaxTreeAnalysisContext.Tree.GetRoot(syntaxTreeAnalysisContext.CancellationToken);
 
-    List<TextSpan> exemptSpans = CollectNoEmitSpans(root);
+    List<TextSpan> exemptSpans = CollectNoEmitSpans(rootSyntaxNode);
 
-    foreach (SyntaxTrivia trivia in root.DescendantTrivia(descendIntoTrivia: true))
+    foreach (SyntaxTrivia syntaxTrivia in rootSyntaxNode.DescendantTrivia(descendIntoTrivia: true))
     {
-      if (!trivia.IsKind(SyntaxKind.SingleLineCommentTrivia) && !trivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
+      if (!syntaxTrivia.IsKind(SyntaxKind.SingleLineCommentTrivia) && !syntaxTrivia.IsKind(SyntaxKind.MultiLineCommentTrivia))
       {
         continue;
       }
 
-      ReportMatches(context, trivia.ToString(), trivia.SpanStart, exemptSpans);
+      ReportMatches(syntaxTreeAnalysisContext, syntaxTrivia.ToString(), syntaxTrivia.SpanStart, exemptSpans);
     }
 
-    foreach (SyntaxToken token in root.DescendantTokens(descendIntoTrivia: true))
+    foreach (SyntaxToken syntaxToken in rootSyntaxNode.DescendantTokens(descendIntoTrivia: true))
     {
-      if (!IsTextBearingToken(token))
+      if (!IsTextBearingToken(syntaxToken))
       {
         continue;
       }
 
-      ReportMatches(context, token.Text, token.SpanStart, exemptSpans);
+      ReportMatches(syntaxTreeAnalysisContext, syntaxToken.Text, syntaxToken.SpanStart, exemptSpans);
     }
   }
 
-  private static bool IsTextBearingToken(SyntaxToken token) =>
-    token.Kind() is
+  private static bool IsTextBearingToken(SyntaxToken syntaxToken) =>
+    syntaxToken.Kind() is
       SyntaxKind.StringLiteralToken or
       SyntaxKind.SingleLineRawStringLiteralToken or
       SyntaxKind.MultiLineRawStringLiteralToken or
@@ -110,50 +110,50 @@ public partial class TemplateConditionalTokenAnalyzer : DiagnosticAnalyzer
       SyntaxKind.Utf8MultiLineRawStringLiteralToken or
       SyntaxKind.XmlTextLiteralToken;
 
-  private static void ReportMatches(SyntaxTreeAnalysisContext context, string text, int offset, List<TextSpan> exemptSpans)
+  private static void ReportMatches(SyntaxTreeAnalysisContext syntaxTreeAnalysisContext, string text, int offset, List<TextSpan> exemptSpans)
   {
     foreach (Match match in TokenPattern().Matches(text))
     {
-      var matchSpan = new TextSpan(offset + match.Index, match.Length);
-      if (exemptSpans.Any(exempt => exempt.Contains(matchSpan.Start)))
+      var matchTextSpan = new TextSpan(offset + match.Index, match.Length);
+      if (exemptSpans.Any(exempt => exempt.Contains(matchTextSpan.Start)))
       {
         continue;
       }
 
-      context.ReportDiagnostic(Diagnostic.Create(
-        Rule,
-        Location.Create(context.Tree, matchSpan),
+      syntaxTreeAnalysisContext.ReportDiagnostic(Diagnostic.Create(
+        RuleDiagnosticDescriptor,
+        Location.Create(syntaxTreeAnalysisContext.Tree, matchTextSpan),
         match.Groups[1].Value));
     }
   }
 
-  private static List<TextSpan> CollectNoEmitSpans(SyntaxNode root)
+  private static List<TextSpan> CollectNoEmitSpans(SyntaxNode rootSyntaxNode)
   {
     var spans = new List<TextSpan>();
     int? openStart = null;
 
-    foreach (SyntaxTrivia trivia in root.DescendantTrivia(descendIntoTrivia: true))
+    foreach (SyntaxTrivia syntaxTrivia in rootSyntaxNode.DescendantTrivia(descendIntoTrivia: true))
     {
-      if (!trivia.IsKind(SyntaxKind.SingleLineCommentTrivia))
+      if (!syntaxTrivia.IsKind(SyntaxKind.SingleLineCommentTrivia))
       {
         continue;
       }
 
-      string body = trivia.ToString().TrimStart('/').Trim();
+      string body = syntaxTrivia.ToString().TrimStart('/').Trim();
       if (body.StartsWith(DisableMarker, System.StringComparison.Ordinal))
       {
-        openStart ??= trivia.SpanStart;
+        openStart ??= syntaxTrivia.SpanStart;
       }
       else if (body.StartsWith(EnableMarker, System.StringComparison.Ordinal) && openStart is int start)
       {
-        spans.Add(TextSpan.FromBounds(start, trivia.Span.End));
+        spans.Add(TextSpan.FromBounds(start, syntaxTrivia.Span.End));
         openStart = null;
       }
     }
 
     if (openStart is int unclosed)
     {
-      spans.Add(TextSpan.FromBounds(unclosed, root.FullSpan.End));
+      spans.Add(TextSpan.FromBounds(unclosed, rootSyntaxNode.FullSpan.End));
     }
 
     return spans;

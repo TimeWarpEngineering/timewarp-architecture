@@ -17,36 +17,36 @@ using static TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identit
 
 internal class Given_Emptied_Store_
 {
-  private static readonly EmptiableSiteSettingsStore Store = new();
-  private static readonly CapturingLoggerProvider Logs = new();
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static readonly EmptiableSiteSettingsStore StoreEmptiableSiteSettingsStore = new();
+  private static readonly CapturingLoggerProvider LogsCapturingLoggerProvider = new();
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Given_Emptied_Store_>();
 
   public static async Task SetupOnce()
   {
-    await Store.AddAsync(SiteSettings.Create(false, true, PasskeyPromptMode.Required));
+    await StoreEmptiableSiteSettingsStore.AddAsync(SiteSettings.Create(false, true, PasskeyPromptMode.Required));
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: ConfigureWeb);
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: ConfigureWeb);
 #else
-    Graph = await HostGraphFactory.CreateWebAsync(ConfigureWeb);
+    HostGraph = await HostGraphFactory.CreateWebAsync(ConfigureWeb);
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static Task Boot_Should_Log_AllowBootstrap_Drift()
   {
-    Logs.Messages.ShouldContain(message =>
+    LogsCapturingLoggerProvider.Messages.ShouldContain(message =>
       message.Contains("EntraAllowBootstrap is True", StringComparison.Ordinal)
       && message.Contains("dev entra reseed", StringComparison.Ordinal));
     return Task.CompletedTask;
@@ -54,74 +54,74 @@ internal class Given_Emptied_Store_
 
   public static async Task Settings_Get_Should_Return_Seeded_Values_Not_503()
   {
-    (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(Web);
-    await using (AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope())
+    (PrincipalId principalId, string sessionCookie) = await RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await using (AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope())
     {
-      IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-      await roleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+      IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+      await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
     }
 
-    Store.Clear();
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    HttpResponseMessage response = await client.GetAsync("api/settings");
+    StoreEmptiableSiteSettingsStore.Clear();
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/settings");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    GetSiteSettings.Response settings =
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    GetSiteSettings.Response settingsResponse =
       JsonSerializer.Deserialize<GetSiteSettings.Response>(
-        await response.Content.ReadAsStringAsync(),
-        ContractSerializationDefaults.Options)
+        await httpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetSiteSettings deserialized to null.");
-    settings.EntraSignInEnabled.ShouldBeFalse();
-    settings.EntraAllowBootstrap.ShouldBeFalse();
-    settings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
-    settings.Version.ShouldBe(0);
+    settingsResponse.EntraSignInEnabled.ShouldBeFalse();
+    settingsResponse.EntraAllowBootstrap.ShouldBeFalse();
+    settingsResponse.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
+    settingsResponse.Version.ShouldBe(0);
   }
 
   public static async Task Offered_Should_Reseed_The_Deleted_Row()
   {
-    Store.Clear();
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    HttpResponseMessage response = await client.GetAsync("api/identity/sign-in-methods");
+    StoreEmptiableSiteSettingsStore.Clear();
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/identity/sign-in-methods");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    GetSignInMethods.Response? offered =
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    GetSignInMethods.Response? offeredResponse =
       JsonSerializer.Deserialize<GetSignInMethods.Response>(
-        await response.Content.ReadAsStringAsync(),
-        ContractSerializationDefaults.Options);
-    offered.ShouldNotBeNull();
-    offered.Methods.ShouldNotContain(SignInMethod.Microsoft365);
-    SiteSettings? seeded = await Store.GetAsync();
-    seeded.ShouldNotBeNull();
-    seeded.EntraAllowBootstrap.ShouldBeFalse();
-    seeded.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
+        await httpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions);
+    offeredResponse.ShouldNotBeNull();
+    offeredResponse.Methods.ShouldNotContain(SignInMethod.Microsoft365);
+    SiteSettings? seededSiteSettings = await StoreEmptiableSiteSettingsStore.GetAsync();
+    seededSiteSettings.ShouldNotBeNull();
+    seededSiteSettings.EntraAllowBootstrap.ShouldBeFalse();
+    seededSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
   }
 
-  private static void ConfigureWeb(IServiceCollection services)
+  private static void ConfigureWeb(IServiceCollection serviceCollection)
   {
-    services.AddKeyedSingleton<ISiteSettingsStore>(SeedOnReadSiteSettingsStore.InnerStoreKey, Store);
-    services.PostConfigure<EntraAuthenticationOptions>(options =>
+    serviceCollection.AddKeyedSingleton<ISiteSettingsStore>(SeedOnReadSiteSettingsStore.InnerStoreKey, StoreEmptiableSiteSettingsStore);
+    serviceCollection.PostConfigure<EntraAuthenticationOptions>(options =>
     {
       options.AllowBootstrap = false;
       options.ReseedSiteSettings = false;
     });
-    services.AddSingleton<ILoggerProvider>(Logs);
+    serviceCollection.AddSingleton<ILoggerProvider>(LogsCapturingLoggerProvider);
   }
 
   private sealed class EmptiableSiteSettingsStore : ISiteSettingsStore
   {
-    private InMemorySiteSettingsStore Current = new();
+    private InMemorySiteSettingsStore CurrentInMemorySiteSettingsStore = new();
 
-    public void Clear() => Current = new InMemorySiteSettingsStore();
+    public void Clear() => CurrentInMemorySiteSettingsStore = new InMemorySiteSettingsStore();
 
     public Task<SiteSettings?> GetAsync(CancellationToken cancellationToken = default) =>
-      Current.GetAsync(cancellationToken);
+      CurrentInMemorySiteSettingsStore.GetAsync(cancellationToken);
 
     public Task AddAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
-      Current.AddAsync(siteSettings, cancellationToken);
+      CurrentInMemorySiteSettingsStore.AddAsync(siteSettings, cancellationToken);
 
     public Task UpdateAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
-      Current.UpdateAsync(siteSettings, cancellationToken);
+      CurrentInMemorySiteSettingsStore.UpdateAsync(siteSettings, cancellationToken);
   }
 
   private sealed class CapturingLoggerProvider : ILoggerProvider
@@ -143,7 +143,7 @@ internal class Given_Emptied_Store_
 
     public void Dispose() { }
 
-    private sealed class CapturingLogger(CapturingLoggerProvider owner) : ILogger
+    private sealed class CapturingLogger(CapturingLoggerProvider ownerCapturingLoggerProvider) : ILogger
     {
       public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
@@ -161,9 +161,9 @@ internal class Given_Emptied_Store_
           return;
         }
 
-        lock (owner.Captured)
+        lock (ownerCapturingLoggerProvider.Captured)
         {
-          owner.Captured.Add(formatter(state, exception));
+          ownerCapturingLoggerProvider.Captured.Add(formatter(state, exception));
         }
       }
     }

@@ -54,15 +54,15 @@ internal class Should_Enforce_Nested_Invariants
 
   private static CSharpAnalyzerTest<AggregateInvariantsAnalyzer, RoslynTestVerifier> Test(params (string path, string source)[] files)
   {
-    CSharpAnalyzerTest<AggregateInvariantsAnalyzer, RoslynTestVerifier> test = new();
-    test.TestState.Sources.Add(("FluentValidationStub.cs", FluentValidationStub));
-    test.TestState.Sources.Add(("IAggregateRootStub.cs", AggregateRootStub));
+    CSharpAnalyzerTest<AggregateInvariantsAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
+    csharpAnalyzerTest.TestState.Sources.Add(("FluentValidationStub.cs", FluentValidationStub));
+    csharpAnalyzerTest.TestState.Sources.Add(("IAggregateRootStub.cs", AggregateRootStub));
     foreach ((string path, string source) in files)
     {
-      test.TestState.Sources.Add((path, source));
+      csharpAnalyzerTest.TestState.Sources.Add((path, source));
     }
 
-    return test;
+    return csharpAnalyzerTest;
   }
 
   public static async Task Given_AggregateRoot_With_Private_Invariants_IsClean()

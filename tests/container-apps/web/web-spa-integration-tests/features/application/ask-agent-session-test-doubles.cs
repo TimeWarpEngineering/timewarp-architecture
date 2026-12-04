@@ -34,21 +34,21 @@ internal partial class AskAgentSession_Should_
 
   private sealed class RemountHost : ComponentBase, IDisposable
   {
-    [Inject] public RemountSignal Signal { get; set; } = null!;
+    [Inject] public RemountSignal RemountSignal { get; set; } = null!;
 
     [Parameter] public Action<AgentAsk?>? Capture { get; set; }
 
     protected override void OnInitialized()
     {
       base.OnInitialized();
-      Signal.Listen(RequestRender);
+      RemountSignal.Listen(RequestRender);
     }
 
-    public void Dispose() => Signal.Forget(RequestRender);
+    public void Dispose() => RemountSignal.Forget(RequestRender);
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
-      if (!Signal.Show)
+      if (!RemountSignal.Show)
       {
         Capture?.Invoke(null);
         return;
@@ -64,17 +64,17 @@ internal partial class AskAgentSession_Should_
 
   private sealed class NavigatingChatClient : IChatClient
   {
-    private readonly TaskCompletionSource ToolResultReachedSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly TaskCompletionSource Remounted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource ToolResultReachedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource RemountedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int Phase;
 
-    public Task ToolResultReached => ToolResultReachedSource.Task;
+    public Task ToolResultReached => ToolResultReachedTaskCompletionSource.Task;
 
     public int NavigateOffers { get; private set; }
 
     public IReadOnlyList<ChatMessage>? SecondTurn { get; private set; }
 
-    public void Continue() => Remounted.TrySetResult();
+    public void Continue() => RemountedTaskCompletionSource.TrySetResult();
 
     public async Task<ChatResponse> GetResponseAsync(
       IEnumerable<ChatMessage> messages,
@@ -88,18 +88,18 @@ internal partial class AskAgentSession_Should_
       {
         Phase = 1;
         NavigateOffers++;
-        FunctionCallContent call = new(
+        FunctionCallContent functionCallContent = new(
           "call-navigate",
           AgentNavigate.ToolName,
           new Dictionary<string, object?> { ["url"] = "/Admin/Roles/New" });
-        return new ChatResponse(new ChatMessage(ChatRole.Assistant, [call]));
+        return new ChatResponse(new ChatMessage(ChatRole.Assistant, [functionCallContent]));
       }
 
       if (Phase == 1)
       {
         Phase = 2;
-        ToolResultReachedSource.TrySetResult();
-        await Remounted.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+        ToolResultReachedTaskCompletionSource.TrySetResult();
+        await RemountedTaskCompletionSource.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
         return new ChatResponse(new ChatMessage(ChatRole.Assistant, "Opened the new role page."));
       }
 
@@ -112,10 +112,10 @@ internal partial class AskAgentSession_Should_
       ChatOptions? options = null,
       [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-      ChatResponse response = await GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
-      foreach (ChatMessage message in response.Messages)
+      ChatResponse chatResponse = await GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
+      foreach (ChatMessage chatMessage in chatResponse.Messages)
       {
-        yield return new ChatResponseUpdate(message.Role, message.Contents);
+        yield return new ChatResponseUpdate(chatMessage.Role, chatMessage.Contents);
       }
     }
 
@@ -128,9 +128,9 @@ internal partial class AskAgentSession_Should_
 
   private sealed class HeldChatClient : IChatClient
   {
-    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource StartedTaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public TaskCompletionSource Cancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource CancelledTaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public Task<ChatResponse> GetResponseAsync(
       IEnumerable<ChatMessage> messages,
@@ -145,14 +145,14 @@ internal partial class AskAgentSession_Should_
     {
       _ = messages;
       _ = options;
-      Started.TrySetResult();
+      StartedTaskCompletionSource.TrySetResult();
       try
       {
         await Task.Delay(System.Threading.Timeout.Infinite, cancellationToken).ConfigureAwait(false);
       }
       catch (OperationCanceledException)
       {
-        Cancelled.TrySetResult();
+        CancelledTaskCompletionSource.TrySetResult();
         throw;
       }
 
@@ -168,23 +168,23 @@ internal partial class AskAgentSession_Should_
 
   private sealed class SessionHost : IDisposable
   {
-    private readonly ServiceProvider Provider;
+    private readonly ServiceProvider ServiceProvider;
 
-    public RecordingRuntime Runtime { get; } = new();
+    public RecordingRuntime RecordingRuntime { get; } = new();
 
-    public SessionHost(IChatClient client)
+    public SessionHost(IChatClient chatClient)
     {
-      ClaimsPrincipal user = new(new ClaimsIdentity(
+      ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity(
         [
           new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
           .. PermissionIds.All.Select(static permission => new Claim(PermissionIds.ClaimType, permission)),
         ],
         authenticationType: "test"));
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState(options =>
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState(options =>
       {
         options.Assemblies =
         [
@@ -192,37 +192,37 @@ internal partial class AskAgentSession_Should_
           typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly,
         ];
       });
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddBlazoredLocalStorage();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(user));
-      services.AddScoped<IJSRuntime>(_ => Runtime);
-      services.AddScoped(provider => new AskDiagnostics(isDevelopment: true, provider.GetRequiredService<IJSRuntime>()));
-      services.AddScoped<NavigationManager, TestNavigationManager>();
-      services.AddScoped<PageAgentRoute>();
-      services.AddScoped<AgentCallOutcome>();
-      services.AddScoped<AskConversationThreads>();
-      services.AddScoped<AskAgentSession>();
-      services.AddScoped<RemountSignal>();
-      services.AddScoped<IWebServerApiService>(_ => new ScriptedServer());
-      services.AddSingleton<IChatClient>(client);
-      Provider = services.BuildServiceProvider();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddBlazoredLocalStorage();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(userClaimsPrincipal));
+      serviceCollection.AddScoped<IJSRuntime>(_ => RecordingRuntime);
+      serviceCollection.AddScoped(provider => new AskDiagnostics(isDevelopment: true, provider.GetRequiredService<IJSRuntime>()));
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<PageAgentRoute>();
+      serviceCollection.AddScoped<AgentCallOutcome>();
+      serviceCollection.AddScoped<AskConversationThreads>();
+      serviceCollection.AddScoped<AskAgentSession>();
+      serviceCollection.AddScoped<RemountSignal>();
+      serviceCollection.AddScoped<IWebServerApiService>(_ => new ScriptedServer());
+      serviceCollection.AddSingleton<IChatClient>(chatClient);
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
-    public IServiceScope CreateScope() => Provider.CreateScope();
+    public IServiceScope CreateScope() => ServiceProvider.CreateScope();
 
-    public void Dispose() => Provider.Dispose();
+    public void Dispose() => ServiceProvider.Dispose();
   }
 
   private sealed class ScriptedServer : IWebServerApiService
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>(
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken) where TResponse : class
     {
-      _ = request;
+      _ = apiRequest;
       _ = cancellationToken;
       if (typeof(TResponse) == typeof(GetAgentChatConfiguration.Response))
       {
@@ -241,10 +241,10 @@ internal partial class AskAgentSession_Should_
     }
   }
 
-  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal user) : AuthenticationStateProvider
+  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal userClaimsPrincipal) : AuthenticationStateProvider
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-      Task.FromResult(new AuthenticationState(user));
+      Task.FromResult(new AuthenticationState(userClaimsPrincipal));
   }
 
   private sealed class RecordingRuntime : IJSRuntime

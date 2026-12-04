@@ -9,6 +9,6 @@
 namespace DevCli.Services;
 
 internal sealed record TenantSelection(
-  TenantSelectionStatus Status,
-  EntraTenant? Selected,
+  TenantSelectionStatus TenantSelectionStatus,
+  EntraTenant? SelectedEntraTenant,
   IReadOnlyList<EntraTenant> Candidates);

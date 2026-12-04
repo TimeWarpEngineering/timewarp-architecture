@@ -30,39 +30,39 @@ internal sealed class BrandOptionsValidator : AbstractValidator<BrandOptions>
     RuleFor(brand => brand.SeedColor).Must(BrandOptions.IsHexColor);
     Color(brand => brand.EffectiveThemeColor);
     Color(brand => brand.EffectiveBackgroundColor);
-    RuleFor(brand => brand.Tokens).NotNull();
+    RuleFor(brand => brand.BrandTokenOptions).NotNull();
 
     When
     (
-      brand => brand.Tokens is not null,
+      brand => brand.BrandTokenOptions is not null,
       () =>
       {
-        Color(brand => brand.Tokens.Primary);
-        Color(brand => brand.Tokens.PrimaryHover);
-        Color(brand => brand.Tokens.PrimaryActive);
-        Color(brand => brand.Tokens.PrimarySoft);
-        Color(brand => brand.Tokens.OnPrimary);
-        Color(brand => brand.Tokens.Secondary);
-        Color(brand => brand.Tokens.SecondaryHover);
-        Color(brand => brand.Tokens.SecondaryActive);
-        Color(brand => brand.Tokens.SecondaryBright);
-        Color(brand => brand.Tokens.Highlight);
-        Color(brand => brand.Tokens.HighlightSoft);
-        Color(brand => brand.Tokens.Info);
-        Color(brand => brand.Tokens.PrimaryDark);
-        Color(brand => brand.Tokens.SecondaryDark);
-        Color(brand => brand.Tokens.HighlightDark);
+        Color(brand => brand.BrandTokenOptions.Primary);
+        Color(brand => brand.BrandTokenOptions.PrimaryHover);
+        Color(brand => brand.BrandTokenOptions.PrimaryActive);
+        Color(brand => brand.BrandTokenOptions.PrimarySoft);
+        Color(brand => brand.BrandTokenOptions.OnPrimary);
+        Color(brand => brand.BrandTokenOptions.Secondary);
+        Color(brand => brand.BrandTokenOptions.SecondaryHover);
+        Color(brand => brand.BrandTokenOptions.SecondaryActive);
+        Color(brand => brand.BrandTokenOptions.SecondaryBright);
+        Color(brand => brand.BrandTokenOptions.Highlight);
+        Color(brand => brand.BrandTokenOptions.HighlightSoft);
+        Color(brand => brand.BrandTokenOptions.Info);
+        Color(brand => brand.BrandTokenOptions.PrimaryDark);
+        Color(brand => brand.BrandTokenOptions.SecondaryDark);
+        Color(brand => brand.BrandTokenOptions.HighlightDark);
       }
     );
   }
 
-  private void Asset(Expression<Func<BrandOptions, string>> asset) =>
-    RuleFor(asset)
+  private void Asset(Expression<Func<BrandOptions, string>> assetExpression) =>
+    RuleFor(assetExpression)
       .Must(BrandOptions.IsAssetReference)
       .WithMessage("{PropertyName} must be a relative path, a root-relative path, or an absolute http(s) URL.");
 
-  private void Color(Expression<Func<BrandOptions, string>> color) =>
-    RuleFor(color)
+  private void Color(Expression<Func<BrandOptions, string>> colorExpression) =>
+    RuleFor(colorExpression)
       .Must(BrandOptions.IsHexColor)
       .WithMessage("Brand color must be a #RGB or #RRGGBB hex value.");
 }

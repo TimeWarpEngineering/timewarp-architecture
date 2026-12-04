@@ -27,22 +27,22 @@ internal static partial class ContractsCollector
     AppendTargets(byHint, routes);
 
     ImmutableArray<ContractTarget>.Builder builder = ImmutableArray.CreateBuilder<ContractTarget>(byHint.Count);
-    foreach (ContractTarget target in byHint.Values.OrderBy(static t => t.HintBase, StringComparer.Ordinal))
-      builder.Add(OrderParts(target));
+    foreach (ContractTarget contractTarget in byHint.Values.OrderBy(static t => t.HintBase, StringComparer.Ordinal))
+      builder.Add(OrderParts(contractTarget));
     return builder.ToImmutable();
   }
 
   private static void AppendTargets(Dictionary<string, ContractTarget> byHint, ImmutableArray<ContractTarget> targets)
   {
-    foreach (ContractTarget target in targets)
+    foreach (ContractTarget contractTarget in targets)
     {
-      if (byHint.TryGetValue(target.HintBase, out ContractTarget existing))
+      if (byHint.TryGetValue(contractTarget.HintBase, out ContractTarget existingContractTarget))
       {
-        byHint[target.HintBase] = existing with { Parts = existing.Parts.AddRange(target.Parts) };
+        byHint[contractTarget.HintBase] = existingContractTarget with { Parts = existingContractTarget.Parts.AddRange(contractTarget.Parts) };
       }
       else
       {
-        byHint[target.HintBase] = target;
+        byHint[contractTarget.HintBase] = contractTarget;
       }
     }
   }
@@ -51,9 +51,9 @@ internal static partial class ContractsCollector
   {
     bool seen = false;
     ImmutableArray<ContractPart>.Builder builder = ImmutableArray.CreateBuilder<ContractPart>(parts.Length);
-    foreach (ContractPart part in parts)
+    foreach (ContractPart contractPart in parts)
     {
-      if (part.Kind == kind)
+      if (contractPart.Kind == kind)
       {
         if (seen)
           continue;
@@ -61,20 +61,20 @@ internal static partial class ContractsCollector
         seen = true;
       }
 
-      builder.Add(part);
+      builder.Add(contractPart);
     }
 
     return builder.ToImmutable();
   }
 
-  private static ContractTarget OrderParts(ContractTarget target)
+  private static ContractTarget OrderParts(ContractTarget contractTarget)
   {
-    ImmutableArray<ContractPart> parts = DedupeKind(target.Parts, OperationPartKind);
+    ImmutableArray<ContractPart> parts = DedupeKind(contractTarget.Parts, OperationPartKind);
     if (parts.Length <= 1)
-      return target with { Parts = parts };
+      return contractTarget with { Parts = parts };
 
     ImmutableArray<ContractPart> ordered = [.. parts.OrderBy(static p => KindOrder(p.Kind))];
-    return target with { Parts = ordered };
+    return contractTarget with { Parts = ordered };
   }
 
   private static int KindOrder(string kind) => kind switch
@@ -84,46 +84,46 @@ internal static partial class ContractsCollector
     _ => 2
   };
 
-  internal static ContractTarget? Transform(GeneratorAttributeSyntaxContext context, string kind)
+  internal static ContractTarget? Transform(GeneratorAttributeSyntaxContext generatorAttributeSyntaxContext, string kind)
   {
-    if (context.TargetSymbol is not INamedTypeSymbol symbol)
+    if (generatorAttributeSyntaxContext.TargetSymbol is not INamedTypeSymbol namedTypeSymbol)
       return null;
 
-    ImmutableArray<ContractPart>.Builder parts = ImmutableArray.CreateBuilder<ContractPart>();
-    foreach (AttributeData attr in context.Attributes)
+    ImmutableArray<ContractPart>.Builder partsBuilder = ImmutableArray.CreateBuilder<ContractPart>();
+    foreach (AttributeData attributeData in generatorAttributeSyntaxContext.Attributes)
     {
-      ContractPart? part = kind == RouteName ? BuildRoute(attr) : null;
-      if (part is not null)
+      ContractPart? contractPart = kind == RouteName ? BuildRoute(attributeData) : null;
+      if (contractPart is not null)
       {
-        parts.Add(part.Value);
+        partsBuilder.Add(contractPart.Value);
         break;
       }
     }
 
-    if (parts.Count == 0)
+    if (partsBuilder.Count == 0)
       return null;
 
-    AppendOperation(symbol, parts);
-    return ToTarget(symbol, parts.ToImmutable());
+    AppendOperation(namedTypeSymbol, partsBuilder);
+    return ToTarget(namedTypeSymbol, partsBuilder.ToImmutable());
   }
 
-  private static void AppendOperation(INamedTypeSymbol symbol, ImmutableArray<ContractPart>.Builder parts)
+  private static void AppendOperation(INamedTypeSymbol namedTypeSymbol, ImmutableArray<ContractPart>.Builder partsBuilder)
   {
-    AttributeData? operation = null;
-    foreach (AttributeData attribute in symbol.GetAttributes())
+    AttributeData? operationAttributeData = null;
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      if (!IsOperationAttribute(attribute))
+      if (!IsOperationAttribute(attributeData))
         continue;
 
-      operation = attribute;
+      operationAttributeData = attributeData;
       break;
     }
 
-    if (operation is null)
+    if (operationAttributeData is null)
       return;
 
-    string? name = operation.ConstructorArguments.Length > 0
-      ? operation.ConstructorArguments[0].Value as string
+    string? name = operationAttributeData.ConstructorArguments.Length > 0
+      ? operationAttributeData.ConstructorArguments[0].Value as string
       : null;
     if (string.IsNullOrWhiteSpace(name))
       return;
@@ -131,19 +131,19 @@ internal static partial class ContractsCollector
     string? description = null;
     string? group = null;
     string? title = null;
-    foreach (KeyValuePair<string, TypedConstant> named in operation.NamedArguments)
+    foreach (KeyValuePair<string, TypedConstant> namedKeyValuePair in operationAttributeData.NamedArguments)
     {
-      if (named.Key == "Description")
+      if (namedKeyValuePair.Key == "Description")
       {
-        description = named.Value.Value as string;
+        description = namedKeyValuePair.Value.Value as string;
       }
-      else if (named.Key == "Group")
+      else if (namedKeyValuePair.Key == "Group")
       {
-        group = named.Value.Value as string;
+        group = namedKeyValuePair.Value.Value as string;
       }
-      else if (named.Key == "Title")
+      else if (namedKeyValuePair.Key == "Title")
       {
-        title = named.Value.Value as string;
+        title = namedKeyValuePair.Value.Value as string;
       }
     }
 
@@ -156,63 +156,63 @@ internal static partial class ContractsCollector
     if (string.IsNullOrWhiteSpace(title))
       title = null;
 
-    bool? destructive = ReadBoolHint(symbol, DestructiveAttributeFullName);
-    bool? openWorld = ReadBoolHint(symbol, OpenWorldAttributeFullName);
-    parts.Add(new ContractPart(
+    bool? destructive = ReadBoolHint(namedTypeSymbol, DestructiveAttributeFullName);
+    bool? openWorld = ReadBoolHint(namedTypeSymbol, OpenWorldAttributeFullName);
+    partsBuilder.Add(new ContractPart(
       OperationPartKind,
       null,
       ContractsEmitter.OperationBody(name, description, group, title, destructive, openWorld)));
   }
 
-  private static bool IsOperationAttribute(AttributeData attribute) =>
-    IsAttributeFullName(attribute, OperationAttributeFullName);
+  private static bool IsOperationAttribute(AttributeData attributeData) =>
+    IsAttributeFullName(attributeData, OperationAttributeFullName);
 
-  private static bool IsAttributeFullName(AttributeData attribute, string fullName)
+  private static bool IsAttributeFullName(AttributeData attributeData, string fullName)
   {
-    INamedTypeSymbol? type = attribute.AttributeClass;
-    if (type?.ContainingNamespace is not { IsGlobalNamespace: false } containingNamespace)
+    INamedTypeSymbol? namedTypeSymbol = attributeData.AttributeClass;
+    if (namedTypeSymbol?.ContainingNamespace is not { IsGlobalNamespace: false } containingNamespaceSymbol)
       return false;
 
-    return containingNamespace.ToDisplayString() + "." + type.Name == fullName;
+    return containingNamespaceSymbol.ToDisplayString() + "." + namedTypeSymbol.Name == fullName;
   }
 
-  private static bool? ReadBoolHint(INamedTypeSymbol symbol, string attributeFullName)
+  private static bool? ReadBoolHint(INamedTypeSymbol namedTypeSymbol, string attributeFullName)
   {
-    foreach (AttributeData attribute in symbol.GetAttributes())
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      if (!IsAttributeFullName(attribute, attributeFullName))
+      if (!IsAttributeFullName(attributeData, attributeFullName))
         continue;
 
-      return attribute.ConstructorArguments.Length == 0
-        || attribute.ConstructorArguments[0].Value is not false;
+      return attributeData.ConstructorArguments.Length == 0
+        || attributeData.ConstructorArguments[0].Value is not false;
     }
 
     return null;
   }
 
-  private static ContractTarget? ToTarget(INamedTypeSymbol symbol, ImmutableArray<ContractPart> parts)
+  private static ContractTarget? ToTarget(INamedTypeSymbol namedTypeSymbol, ImmutableArray<ContractPart> parts)
   {
-    if (symbol.ContainingNamespace is not { IsGlobalNamespace: false } containingNamespace)
+    if (namedTypeSymbol.ContainingNamespace is not { IsGlobalNamespace: false } containingNamespaceSymbol)
       return null;
 
-    string ns = containingNamespace.ToDisplayString();
+    string ns = containingNamespaceSymbol.ToDisplayString();
     List<string> containers = [];
-    for (INamedTypeSymbol? container = symbol.ContainingType; container is not null; container = container.ContainingType)
-      containers.Insert(0, container.Name);
+    for (INamedTypeSymbol? containerNamedTypeSymbol = namedTypeSymbol.ContainingType; containerNamedTypeSymbol is not null; containerNamedTypeSymbol = containerNamedTypeSymbol.ContainingType)
+      containers.Insert(0, containerNamedTypeSymbol.Name);
 
-    string className = symbol.Name;
+    string className = namedTypeSymbol.Name;
     ImmutableArray<string> containerArray = [.. containers];
     string hint = ns + "." + string.Join(".", containerArray.Add(className));
     return new ContractTarget(ns, containerArray, className, hint, parts);
   }
 
-  private static ContractPart? BuildRoute(AttributeData attr)
+  private static ContractPart? BuildRoute(AttributeData attributeData)
   {
-    if (attr.ConstructorArguments.Length < 2)
+    if (attributeData.ConstructorArguments.Length < 2)
       return null;
 
-    string? route = attr.ConstructorArguments[0].Value as string;
-    string? verb = ResolveVerbName(attr.ConstructorArguments[1]);
+    string? route = attributeData.ConstructorArguments[0].Value as string;
+    string? verb = ResolveVerbName(attributeData.ConstructorArguments[1]);
     if (route is null || verb is null)
       return null;
 
@@ -222,16 +222,16 @@ internal static partial class ContractsCollector
 
     foreach (string segment in route.Split('/'))
     {
-      Match m = RouteParam().Match(segment);
-      if (!m.Success)
+      Match match = RouteParam().Match(segment);
+      if (!match.Success)
       {
         urlSegments.Add(segment);
         formatParts.Add(segment);
         continue;
       }
 
-      string paramName = m.Groups[1].Value;
-      string constraint = m.Groups[2].Success ? m.Groups[2].Value : "string";
+      string paramName = match.Groups[1].Value;
+      string constraint = match.Groups[2].Success ? match.Groups[2].Value : "string";
       string lower = constraint.ToLowerInvariant();
       string format = lower == "datetime" ? ":yyyy-MM-dd" : string.Empty;
       string csType = MapConstraintToClrType(constraint);
@@ -247,17 +247,17 @@ internal static partial class ContractsCollector
     return new ContractPart(RouteName, null, ContractsEmitter.RouteBody(routeConst, verb, formatString, parameters));
   }
 
-  private static string? ResolveVerbName(TypedConstant verbArgument)
+  private static string? ResolveVerbName(TypedConstant verbArgumentTypedConstant)
   {
-    if (verbArgument.Type is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
+    if (verbArgumentTypedConstant.Type is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumNamedTypeSymbol)
     {
-      IFieldSymbol? field = enumType.GetMembers().OfType<IFieldSymbol>()
-        .FirstOrDefault(f => f.HasConstantValue && Equals(f.ConstantValue, verbArgument.Value));
-      if (field is not null)
-        return field.Name;
+      IFieldSymbol? fieldSymbol = enumNamedTypeSymbol.GetMembers().OfType<IFieldSymbol>()
+        .FirstOrDefault(f => f.HasConstantValue && Equals(f.ConstantValue, verbArgumentTypedConstant.Value));
+      if (fieldSymbol is not null)
+        return fieldSymbol.Name;
     }
 
-    return verbArgument.Value?.ToString();
+    return verbArgumentTypedConstant.Value?.ToString();
   }
 
   private static string MapConstraintToClrType(string constraint)

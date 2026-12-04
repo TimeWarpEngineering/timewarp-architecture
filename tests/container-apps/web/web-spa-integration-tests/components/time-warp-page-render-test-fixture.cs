@@ -10,9 +10,9 @@ internal partial class TimeWarpPage_Should_
 
   private static void SetProperty(object target, string name, object? value)
   {
-    PropertyInfo? property = target.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-    property.ShouldNotBeNull(name);
-    property.SetValue(target, value);
+    PropertyInfo? propertyInfo = target.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+    propertyInfo.ShouldNotBeNull(name);
+    propertyInfo.SetValue(target, value);
   }
 
   private static RenderFragment Text(string value) => builder => builder.AddContent(0, value);
@@ -28,29 +28,29 @@ internal partial class TimeWarpPage_Should_
   private static async Task<string> RenderAsync
   (
     Dictionary<string, object> parameters,
-    BrandOptions? brand = null,
-    ClaimsPrincipal? user = null
+    BrandOptions? brandOptions = null,
+    ClaimsPrincipal? userClaimsPrincipal = null
   )
   {
-    await using ServiceProvider provider = StaticRenderHost.CreateServices(brand ?? new BrandOptions(), user).BuildServiceProvider();
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices(brandOptions ?? new BrandOptions(), userClaimsPrincipal).BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
       Dictionary<string, object?> hostParameters = new()
       {
         ["PageParameters"] = parameters
       };
-      return (await renderer.RenderComponentAsync<ShellHost>(ParameterView.FromDictionary(hostParameters))).ToHtmlString();
+      return (await htmlRenderer.RenderComponentAsync<ShellHost>(ParameterView.FromDictionary(hostParameters))).ToHtmlString();
     });
     return WebUtility.HtmlDecode(html);
   }
 
-  private static async Task<string> RenderFocusedAsync(BrandOptions brand)
+  private static async Task<string> RenderFocusedAsync(BrandOptions brandOptions)
   {
-    await using ServiceProvider provider = StaticRenderHost.CreateServices(brand).BuildServiceProvider();
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<TimeWarpFocusedPage>(ParameterView.Empty)).ToHtmlString());
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices(brandOptions).BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<TimeWarpFocusedPage>(ParameterView.Empty)).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 

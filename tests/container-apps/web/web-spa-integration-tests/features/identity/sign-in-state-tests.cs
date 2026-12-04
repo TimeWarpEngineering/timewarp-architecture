@@ -28,23 +28,23 @@ internal class SignInActions_Should_
 
   public static async Task LinkMicrosoft365_ForceLoad_The_Link_Challenge_Back_To_Settings()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
 
-    await scope.Send(new CredentialsState.LinkMicrosoft365ActionSet.Action());
+    await spaTestScope.Send(new CredentialsState.LinkMicrosoft365ActionSet.Action());
 
-    spa.Navigations(scope).ShouldBe([("/api/identity/entra/challenge?mode=link&returnUrl=%2FSettings", true)]);
+    signInSpa.Navigations(spaTestScope).ShouldBe([("/api/identity/entra/challenge?mode=link&returnUrl=%2FSettings", true)]);
   }
 
   public static async Task SignInWithMicrosoft365_ForceLoad_The_Bootstrap_Challenge_With_A_Safe_Return()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
 
-    await scope.Send(new SignInState.SignInWithMicrosoft365ActionSet.Action("/Admin/Roles"));
-    await scope.Send(new SignInState.SignInWithMicrosoft365ActionSet.Action("//evil.example"));
+    await spaTestScope.Send(new SignInState.SignInWithMicrosoft365ActionSet.Action("/Admin/Roles"));
+    await spaTestScope.Send(new SignInState.SignInWithMicrosoft365ActionSet.Action("//evil.example"));
 
-    spa.Navigations(scope).ShouldBe
+    signInSpa.Navigations(spaTestScope).ShouldBe
     ([
       ("/api/identity/entra/challenge?mode=bootstrap&returnUrl=%2FAdmin%2FRoles", true),
       ("/api/identity/entra/challenge?mode=bootstrap&returnUrl=%2F", true)
@@ -53,15 +53,15 @@ internal class SignInActions_Should_
 
   public static async Task RedirectToLogin_ForceLoad_Login_With_A_Safe_Return()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
 
-    await scope.Send(new SignInState.RedirectToLoginActionSet.Action("/Admin/Roles?tab=2"));
-    await scope.Send(new SignInState.RedirectToLoginActionSet.Action("/"));
-    await scope.Send(new SignInState.RedirectToLoginActionSet.Action("//evil.example"));
-    await scope.Send(new SignInState.RedirectToLoginActionSet.Action("/Login"));
+    await spaTestScope.Send(new SignInState.RedirectToLoginActionSet.Action("/Admin/Roles?tab=2"));
+    await spaTestScope.Send(new SignInState.RedirectToLoginActionSet.Action("/"));
+    await spaTestScope.Send(new SignInState.RedirectToLoginActionSet.Action("//evil.example"));
+    await spaTestScope.Send(new SignInState.RedirectToLoginActionSet.Action("/Login"));
 
-    spa.Navigations(scope).ShouldBe
+    signInSpa.Navigations(spaTestScope).ShouldBe
     ([
       ("/Login?returnUrl=%2FAdmin%2FRoles%3Ftab%3D2", true),
       ("/Login", true),
@@ -72,256 +72,256 @@ internal class SignInActions_Should_
 
   public static async Task FetchOfferedSignInMethods_Read_The_Server_List_And_Fail_Closed()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
 
-    scope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBeNull();
-    scope.Store.GetState<SignInState>().PasskeyOffered.ShouldBeNull();
+    spaTestScope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBeNull();
+    spaTestScope.Store.GetState<SignInState>().PasskeyOffered.ShouldBeNull();
 
-    spa.Api.Answer<GetSignInMethods.Query>(_ =>
+    signInSpa.ScriptedApiService.Answer<GetSignInMethods.Query>(_ =>
       new GetSignInMethods.Response([SignInMethod.Passkey, SignInMethod.Microsoft365]));
-    await scope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
-    scope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBe(true);
-    scope.Store.GetState<SignInState>().PasskeyOffered.ShouldBe(true);
-    scope.Store.GetState<SignInState>().AllowNewPasskeyAccounts.ShouldBeTrue();
+    await spaTestScope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
+    spaTestScope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBe(true);
+    spaTestScope.Store.GetState<SignInState>().PasskeyOffered.ShouldBe(true);
+    spaTestScope.Store.GetState<SignInState>().AllowNewPasskeyAccounts.ShouldBeTrue();
 
-    spa.Api.Answer<GetSignInMethods.Query>(_ => throw new HttpRequestException("BFF down"));
-    await scope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
-    scope.Store.GetState<SignInState>().OfferedMethods.ShouldBeNull();
-    scope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBeNull();
-    scope.Store.GetState<SignInState>().PasskeyOffered.ShouldBeNull();
-    scope.Store.GetState<SignInState>().OfferedMethodsFailed.ShouldBeTrue();
+    signInSpa.ScriptedApiService.Answer<GetSignInMethods.Query>(_ => throw new HttpRequestException("BFF down"));
+    await spaTestScope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
+    spaTestScope.Store.GetState<SignInState>().OfferedMethods.ShouldBeNull();
+    spaTestScope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBeNull();
+    spaTestScope.Store.GetState<SignInState>().PasskeyOffered.ShouldBeNull();
+    spaTestScope.Store.GetState<SignInState>().OfferedMethodsFailed.ShouldBeTrue();
 
-    spa.Api.Answer<GetSignInMethods.Query>(_ =>
+    signInSpa.ScriptedApiService.Answer<GetSignInMethods.Query>(_ =>
       new GetSignInMethods.Response([SignInMethod.Passkey], allowNewPasskeyAccounts: false));
-    await scope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
-    scope.Store.GetState<SignInState>().OfferedMethodsFailed.ShouldBeFalse();
-    scope.Store.GetState<SignInState>().AllowNewPasskeyAccounts.ShouldBeFalse();
-    scope.Store.GetState<SignInState>().PasskeyOffered.ShouldBe(true);
-    scope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBe(false);
+    await spaTestScope.Send(new SignInState.FetchOfferedSignInMethodsActionSet.Action());
+    spaTestScope.Store.GetState<SignInState>().OfferedMethodsFailed.ShouldBeFalse();
+    spaTestScope.Store.GetState<SignInState>().AllowNewPasskeyAccounts.ShouldBeFalse();
+    spaTestScope.Store.GetState<SignInState>().PasskeyOffered.ShouldBe(true);
+    spaTestScope.Store.GetState<SignInState>().Microsoft365Offered.ShouldBe(false);
   }
 
   public static async Task CreateAccountFromMicrosoft365_Navigate_To_The_Safe_Destination()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Browser.Answer<CompleteEntraBootstrapCreate.Command>
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
+    signInSpa.BrowserFetchScript.Answer<CompleteEntraBootstrapCreate.Command>
     (
       new CompleteEntraBootstrapCreate.Response(PrincipalId.New(), "/Settings")
     );
 
-    await scope.Send(new SignInState.CreateAccountFromMicrosoft365ActionSet.Action());
+    await spaTestScope.Send(new SignInState.CreateAccountFromMicrosoft365ActionSet.Action());
 
-    SignInState state = scope.Store.GetState<SignInState>();
-    state.CeremonyFailed.ShouldBeFalse();
-    state.IsAuthenticated.ShouldBe(true);
-    spa.Navigations(scope).ShouldBe([("/Settings", true)]);
-    spa.Browser.Sent.ShouldBe([("POST", "http://localhost/api/identity/entra/choice/create")]);
+    SignInState signInState = spaTestScope.Store.GetState<SignInState>();
+    signInState.CeremonyFailed.ShouldBeFalse();
+    signInState.IsAuthenticated.ShouldBe(true);
+    signInSpa.Navigations(spaTestScope).ShouldBe([("/Settings", true)]);
+    signInSpa.BrowserFetchScript.Sent.ShouldBe([("POST", "http://localhost/api/identity/entra/choice/create")]);
   }
 
   public static async Task CreateAccountFromMicrosoft365_Mark_The_Choice_Expired_On_An_Expired_Problem()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Answer<GetEntraBootstrapChoice.Query>(_ => new GetEntraBootstrapChoice.Response(valid: true, destination: "/"));
-    spa.Browser.Problem<CompleteEntraBootstrapCreate.Command>
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
+    signInSpa.ScriptedApiService.Answer<GetEntraBootstrapChoice.Query>(_ => new GetEntraBootstrapChoice.Response(valid: true, destination: "/"));
+    signInSpa.BrowserFetchScript.Problem<CompleteEntraBootstrapCreate.Command>
     (
       new SharedProblemDetails { Status = 400, Title = "Microsoft 365 sign-in expired" }
     );
 
-    await scope.Send(new SignInState.FetchMicrosoft365ChoiceActionSet.Action());
-    scope.Store.GetState<SignInState>().Microsoft365ChoiceValid.ShouldBe(true);
+    await spaTestScope.Send(new SignInState.FetchMicrosoft365ChoiceActionSet.Action());
+    spaTestScope.Store.GetState<SignInState>().Microsoft365ChoiceValid.ShouldBe(true);
 
-    await scope.Send(new SignInState.CreateAccountFromMicrosoft365ActionSet.Action());
+    await spaTestScope.Send(new SignInState.CreateAccountFromMicrosoft365ActionSet.Action());
 
-    SignInState state = scope.Store.GetState<SignInState>();
-    state.CeremonyFailed.ShouldBeTrue();
-    state.Microsoft365ChoiceValid.ShouldBe(false);
-    spa.Navigations(scope).ShouldBeEmpty();
-    scope.Store.GetState<NotificationState>().Messages
+    SignInState signInState = spaTestScope.Store.GetState<SignInState>();
+    signInState.CeremonyFailed.ShouldBeTrue();
+    signInState.Microsoft365ChoiceValid.ShouldBe(false);
+    signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
+    spaTestScope.Store.GetState<NotificationState>().Messages
       .ShouldContain(message => message.Title == "Microsoft 365 sign-in expired");
   }
 
   public static async Task SignInWithPasskey_Complete_In_The_Browser_And_Force_Load()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Answer<StartPasskeyAuthentication.Command>(_ => new StartPasskeyAuthentication.Response("{}"));
-    spa.Browser.Answer<CompletePasskeyAuthentication.Command>(new CompletePasskeyAuthentication.Response(PrincipalId.New()));
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
+    signInSpa.ScriptedApiService.Answer<StartPasskeyAuthentication.Command>(_ => new StartPasskeyAuthentication.Response("{}"));
+    signInSpa.BrowserFetchScript.Answer<CompletePasskeyAuthentication.Command>(new CompletePasskeyAuthentication.Response(PrincipalId.New()));
 
-    await scope.Send(new SignInState.SignInWithPasskeyActionSet.Action("/Admin/Roles"));
+    await spaTestScope.Send(new SignInState.SignInWithPasskeyActionSet.Action("/Admin/Roles"));
 
-    SignInState state = scope.Store.GetState<SignInState>();
-    state.CeremonyFailed.ShouldBeFalse();
-    state.IsAuthenticated.ShouldBe(true);
-    spa.Navigations(scope).ShouldBe([("/Admin/Roles", true)]);
-    spa.Browser.Sent.ShouldBe([("POST", "http://localhost/api/identity/passkey/authenticate")]);
+    SignInState signInState = spaTestScope.Store.GetState<SignInState>();
+    signInState.CeremonyFailed.ShouldBeFalse();
+    signInState.IsAuthenticated.ShouldBe(true);
+    signInSpa.Navigations(spaTestScope).ShouldBe([("/Admin/Roles", true)]);
+    signInSpa.BrowserFetchScript.Sent.ShouldBe([("POST", "http://localhost/api/identity/passkey/authenticate")]);
   }
 
   public static async Task CreateAccountWithPasskey_Complete_In_The_Browser_And_Force_Load()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Answer<StartPasskeyRegistration.Command>(_ => new StartPasskeyRegistration.Response("{}"));
-    spa.Browser.Answer<CompletePasskeyRegistration.Command>
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
+    signInSpa.ScriptedApiService.Answer<StartPasskeyRegistration.Command>(_ => new StartPasskeyRegistration.Response("{}"));
+    signInSpa.BrowserFetchScript.Answer<CompletePasskeyRegistration.Command>
     (
       new CompletePasskeyRegistration.Response(PrincipalId.New(), CredentialId.New(), "Test Provider")
     );
 
-    await scope.Send(new SignInState.CreateAccountWithPasskeyActionSet.Action("/"));
+    await spaTestScope.Send(new SignInState.CreateAccountWithPasskeyActionSet.Action("/"));
 
-    SignInState state = scope.Store.GetState<SignInState>();
-    state.CeremonyFailed.ShouldBeFalse();
-    state.IsAuthenticated.ShouldBe(true);
-    spa.Navigations(scope).ShouldBe([("/Settings", true)]);
-    spa.Browser.Sent.ShouldBe([("POST", "http://localhost/api/identity/passkey/register")]);
+    SignInState signInState = spaTestScope.Store.GetState<SignInState>();
+    signInState.CeremonyFailed.ShouldBeFalse();
+    signInState.IsAuthenticated.ShouldBe(true);
+    signInSpa.Navigations(spaTestScope).ShouldBe([("/Settings", true)]);
+    signInSpa.BrowserFetchScript.Sent.ShouldBe([("POST", "http://localhost/api/identity/passkey/register")]);
   }
 
   public static async Task CreateAccountWithPasskey_Report_A_Problem_From_The_Browser_Completion()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Answer<StartPasskeyRegistration.Command>(_ => new StartPasskeyRegistration.Response("{}"));
-    spa.Browser.Problem<CompletePasskeyRegistration.Command>
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
+    signInSpa.ScriptedApiService.Answer<StartPasskeyRegistration.Command>(_ => new StartPasskeyRegistration.Response("{}"));
+    signInSpa.BrowserFetchScript.Problem<CompletePasskeyRegistration.Command>
     (
       new SharedProblemDetails { Status = 409, Title = "Passkey already registered" }
     );
 
-    await scope.Send(new SignInState.CreateAccountWithPasskeyActionSet.Action("/Settings"));
+    await spaTestScope.Send(new SignInState.CreateAccountWithPasskeyActionSet.Action("/Settings"));
 
-    scope.Store.GetState<SignInState>().CeremonyFailed.ShouldBeTrue();
-    spa.Navigations(scope).ShouldBeEmpty();
-    scope.Store.GetState<NotificationState>().Messages
+    spaTestScope.Store.GetState<SignInState>().CeremonyFailed.ShouldBeTrue();
+    signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
+    spaTestScope.Store.GetState<NotificationState>().Messages
       .ShouldContain(message => message.Title == "Passkey already registered");
   }
 
   public static async Task SignInWithPasskey_Report_A_Failed_Ceremony_Without_Navigating()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Problem<StartPasskeyAuthentication.Command>
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
+    signInSpa.ScriptedApiService.Problem<StartPasskeyAuthentication.Command>
     (
       new SharedProblemDetails { Status = 501, Title = "Passkey sign-in unavailable" }
     );
 
-    await scope.Send(new SignInState.SignInWithPasskeyActionSet.Action("/Settings"));
+    await spaTestScope.Send(new SignInState.SignInWithPasskeyActionSet.Action("/Settings"));
 
-    scope.Store.GetState<SignInState>().CeremonyFailed.ShouldBeTrue();
-    spa.Navigations(scope).ShouldBeEmpty();
-    scope.Store.GetState<NotificationState>().Messages
+    spaTestScope.Store.GetState<SignInState>().CeremonyFailed.ShouldBeTrue();
+    signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
+    spaTestScope.Store.GetState<NotificationState>().Messages
       .ShouldContain(message => message.Title == "Passkey sign-in unavailable");
   }
 
   public static async Task CreateAccountWithPasskey_Report_A_Failed_Ceremony_Without_Navigating()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Problem<StartPasskeyRegistration.Command>
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
+    signInSpa.ScriptedApiService.Problem<StartPasskeyRegistration.Command>
     (
       new SharedProblemDetails { Status = 501, Title = "Passkey registration unavailable" }
     );
 
-    await scope.Send(new SignInState.CreateAccountWithPasskeyActionSet.Action("/Settings"));
+    await spaTestScope.Send(new SignInState.CreateAccountWithPasskeyActionSet.Action("/Settings"));
 
-    scope.Store.GetState<SignInState>().CeremonyFailed.ShouldBeTrue();
-    spa.Navigations(scope).ShouldBeEmpty();
-    scope.Store.GetState<NotificationState>().Messages
+    spaTestScope.Store.GetState<SignInState>().CeremonyFailed.ShouldBeTrue();
+    signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
+    spaTestScope.Store.GetState<NotificationState>().Messages
       .ShouldContain(message => message.Title == "Passkey registration unavailable");
   }
 
   public static async Task UseExistingAccountForMicrosoft365_Report_A_Failure_Without_Navigating()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Answer<GetEntraBootstrapChoice.Query>(_ => new GetEntraBootstrapChoice.Response(valid: true, destination: "/"));
-    spa.Api.Problem<StartPasskeyAuthentication.Command>
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
+    signInSpa.ScriptedApiService.Answer<GetEntraBootstrapChoice.Query>(_ => new GetEntraBootstrapChoice.Response(valid: true, destination: "/"));
+    signInSpa.ScriptedApiService.Problem<StartPasskeyAuthentication.Command>
     (
       new SharedProblemDetails { Status = 400, Title = "Microsoft 365 sign-in expired" }
     );
 
-    await scope.Send(new SignInState.FetchMicrosoft365ChoiceActionSet.Action());
-    await scope.Send(new SignInState.UseExistingAccountForMicrosoft365ActionSet.Action());
+    await spaTestScope.Send(new SignInState.FetchMicrosoft365ChoiceActionSet.Action());
+    await spaTestScope.Send(new SignInState.UseExistingAccountForMicrosoft365ActionSet.Action());
 
-    SignInState state = scope.Store.GetState<SignInState>();
-    state.CeremonyFailed.ShouldBeTrue();
-    state.Microsoft365ChoiceValid.ShouldBe(false);
-    spa.Navigations(scope).ShouldBeEmpty();
-    scope.Store.GetState<NotificationState>().Messages
+    SignInState signInState = spaTestScope.Store.GetState<SignInState>();
+    signInState.CeremonyFailed.ShouldBeTrue();
+    signInState.Microsoft365ChoiceValid.ShouldBe(false);
+    signInSpa.Navigations(spaTestScope).ShouldBeEmpty();
+    spaTestScope.Store.GetState<NotificationState>().Messages
       .ShouldContain(message => message.Title == "Microsoft 365 sign-in expired");
   }
 
   public static async Task FetchSession_Read_The_Session_And_Fail_Closed()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
 
-    spa.Api.Answer<GetCurrentSession.Query>(_ => new GetCurrentSession.Response(true, PrincipalId.New()));
-    await scope.Send(new SignInState.FetchSessionActionSet.Action());
-    scope.Store.GetState<SignInState>().IsAuthenticated.ShouldBe(true);
+    signInSpa.ScriptedApiService.Answer<GetCurrentSession.Query>(_ => new GetCurrentSession.Response(true, PrincipalId.New()));
+    await spaTestScope.Send(new SignInState.FetchSessionActionSet.Action());
+    spaTestScope.Store.GetState<SignInState>().IsAuthenticated.ShouldBe(true);
 
-    spa.Api.Answer<GetCurrentSession.Query>(_ => new GetCurrentSession.Response(false, null));
-    await scope.Send(new SignInState.FetchSessionActionSet.Action());
-    scope.Store.GetState<SignInState>().IsAuthenticated.ShouldBe(false);
+    signInSpa.ScriptedApiService.Answer<GetCurrentSession.Query>(_ => new GetCurrentSession.Response(false, null));
+    await spaTestScope.Send(new SignInState.FetchSessionActionSet.Action());
+    spaTestScope.Store.GetState<SignInState>().IsAuthenticated.ShouldBe(false);
 
-    spa.Api.Problem<GetCurrentSession.Query>(new SharedProblemDetails { Status = 500, Title = "Session unavailable" });
-    await scope.Send(new SignInState.FetchSessionActionSet.Action());
-    scope.Store.GetState<SignInState>().IsAuthenticated.ShouldBeNull();
+    signInSpa.ScriptedApiService.Problem<GetCurrentSession.Query>(new SharedProblemDetails { Status = 500, Title = "Session unavailable" });
+    await spaTestScope.Send(new SignInState.FetchSessionActionSet.Action());
+    spaTestScope.Store.GetState<SignInState>().IsAuthenticated.ShouldBeNull();
   }
 
   public static async Task FetchMicrosoft365Choice_Read_Expired_On_Failure()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
 
-    spa.Api.Answer<GetEntraBootstrapChoice.Query>(_ => new GetEntraBootstrapChoice.Response(valid: true, destination: "/"));
-    await scope.Send(new SignInState.FetchMicrosoft365ChoiceActionSet.Action());
-    scope.Store.GetState<SignInState>().Microsoft365ChoiceValid.ShouldBe(true);
+    signInSpa.ScriptedApiService.Answer<GetEntraBootstrapChoice.Query>(_ => new GetEntraBootstrapChoice.Response(valid: true, destination: "/"));
+    await spaTestScope.Send(new SignInState.FetchMicrosoft365ChoiceActionSet.Action());
+    spaTestScope.Store.GetState<SignInState>().Microsoft365ChoiceValid.ShouldBe(true);
 
-    spa.Api.Answer<GetEntraBootstrapChoice.Query>(_ => throw new HttpRequestException("BFF down"));
-    await scope.Send(new SignInState.FetchMicrosoft365ChoiceActionSet.Action());
-    scope.Store.GetState<SignInState>().Microsoft365ChoiceValid.ShouldBe(false);
+    signInSpa.ScriptedApiService.Answer<GetEntraBootstrapChoice.Query>(_ => throw new HttpRequestException("BFF down"));
+    await spaTestScope.Send(new SignInState.FetchMicrosoft365ChoiceActionSet.Action());
+    spaTestScope.Store.GetState<SignInState>().Microsoft365ChoiceValid.ShouldBe(false);
   }
 
   public static async Task ForgetPasskeySoftPromptLater_Remove_The_Session_Key()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
 
-    await scope.Send(new CredentialsState.ForgetPasskeySoftPromptLaterActionSet.Action());
+    await spaTestScope.Send(new CredentialsState.ForgetPasskeySoftPromptLaterActionSet.Action());
 
-    A.CallTo(() => spa.SessionStorage.RemoveItemAsync(PasskeySoftPrompt.LaterStorageKey, A<CancellationToken>._))
+    A.CallTo(() => signInSpa.SessionStorageService.RemoveItemAsync(PasskeySoftPrompt.LaterStorageKey, A<CancellationToken>._))
       .MustHaveHappenedOnceExactly();
   }
 
   public static async Task DismissPasskeySoftPrompt_Persist_Later_Only_When_Asked()
   {
-    using SignInSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using SignInSpa signInSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signInSpa);
 
-    await scope.Send(new CredentialsState.DismissPasskeySoftPromptActionSet.Action());
-    A.CallTo(spa.SessionStorage).MustNotHaveHappened();
+    await spaTestScope.Send(new CredentialsState.DismissPasskeySoftPromptActionSet.Action());
+    A.CallTo(signInSpa.SessionStorageService).MustNotHaveHappened();
 
-    await scope.Send(new CredentialsState.DismissPasskeySoftPromptActionSet.Action(rememberForSession: true));
+    await spaTestScope.Send(new CredentialsState.DismissPasskeySoftPromptActionSet.Action(rememberForSession: true));
 
-    scope.Store.GetState<CredentialsState>().PasskeySoftPromptDismissed.ShouldBeTrue();
-    A.CallTo(() => spa.SessionStorage.SetItemAsync(PasskeySoftPrompt.LaterStorageKey, true, A<CancellationToken>._))
+    spaTestScope.Store.GetState<CredentialsState>().PasskeySoftPromptDismissed.ShouldBeTrue();
+    A.CallTo(() => signInSpa.SessionStorageService.SetItemAsync(PasskeySoftPrompt.LaterStorageKey, true, A<CancellationToken>._))
       .MustHaveHappenedOnceExactly();
   }
 
   private sealed class SignInSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
-    public ScriptedApiService Api { get; } = new();
-    public BrowserFetchScript Browser { get; } = new();
-    public ISessionStorageService SessionStorage { get; } = A.Fake<ISessionStorageService>();
+    public ScriptedApiService ScriptedApiService { get; } = new();
+    public BrowserFetchScript BrowserFetchScript { get; } = new();
+    public ISessionStorageService SessionStorageService { get; } = A.Fake<ISessionStorageService>();
 
     public SignInSpa()
     {
-      ServiceCollection services = new();
+      ServiceCollection serviceCollection = new();
 
-      services.AddLogging();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      serviceCollection.AddLogging();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -332,22 +332,22 @@ internal class SignInActions_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
+      serviceCollection.AddTimeWarpStateBlazor();
 
-      services.AddTimeWarpStatePersistence();
-      services.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(Api);
-      services.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
-      services.AddSingleton<IJSRuntime>(new BrowserJsRuntime(Browser));
-      services.Configure<JsonSerializerOptions>(ContractSerializationDefaults.Apply);
-      services.AddSingleton(SessionStorage);
-      services.AddScoped<TimeWarp.Architecture.Services.PasskeyCeremonyClient>();
-      services.AddScoped<NavigationManager, RecordingNavigationManager>();
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(ScriptedApiService);
+      serviceCollection.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
+      serviceCollection.AddSingleton<IJSRuntime>(new BrowserJsRuntime(BrowserFetchScript));
+      serviceCollection.Configure<JsonSerializerOptions>(ContractSerializationDefaults.Apply);
+      serviceCollection.AddSingleton(SessionStorageService);
+      serviceCollection.AddScoped<TimeWarp.Architecture.Services.PasskeyCeremonyClient>();
+      serviceCollection.AddScoped<NavigationManager, RecordingNavigationManager>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
-    public List<(string Uri, bool ForceLoad)> Navigations(SpaTestScope scope) =>
-      ((RecordingNavigationManager)scope.ServiceProvider.GetRequiredService<NavigationManager>()).Navigations;
+    public List<(string Uri, bool ForceLoad)> Navigations(SpaTestScope spaTestScope) =>
+      ((RecordingNavigationManager)spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>()).Navigations;
 
     public void Dispose()
     {
@@ -365,24 +365,24 @@ internal class SignInActions_Should_
     public void Answer<TRequest>(Func<TRequest, object> answer) where TRequest : IApiRequest =>
       Answers[typeof(TRequest)] = request => answer((TRequest)request);
 
-    public void Problem<TRequest>(SharedProblemDetails problem) where TRequest : IApiRequest =>
-      Answers[typeof(TRequest)] = _ => problem;
+    public void Problem<TRequest>(SharedProblemDetails sharedProblemDetails) where TRequest : IApiRequest =>
+      Answers[typeof(TRequest)] = _ => sharedProblemDetails;
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       _ = cancellationToken;
-      if (!Answers.TryGetValue(request.GetType(), out Func<IApiRequest, object>? answer))
+      if (!Answers.TryGetValue(apiRequest.GetType(), out Func<IApiRequest, object>? answer))
       {
-        throw new InvalidOperationException($"No scripted response for {request.GetType()}.");
+        throw new InvalidOperationException($"No scripted response for {apiRequest.GetType()}.");
       }
 
-      return answer(request) switch
+      return answer(apiRequest) switch
       {
-        SharedProblemDetails problem => Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(problem),
+        SharedProblemDetails sharedProblemDetails => Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(sharedProblemDetails),
         TResponse response => Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(response),
         object other => throw new InvalidOperationException($"Scripted {other.GetType()} is not {typeof(TResponse)}."),
         _ => throw new InvalidOperationException("Scripted response was null.")
@@ -398,11 +398,11 @@ internal class SignInActions_Should_
 
     public void Answer<TRequest>(object response) where TRequest : IApiRequest, new() =>
       Replies[RoutePath<TRequest>()] =
-        (200, "application/json; charset=utf-8", JsonSerializer.Serialize(response, ContractSerializationDefaults.Options));
+        (200, "application/json; charset=utf-8", JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions));
 
-    public void Problem<TRequest>(SharedProblemDetails problem) where TRequest : IApiRequest, new() =>
+    public void Problem<TRequest>(SharedProblemDetails sharedProblemDetails) where TRequest : IApiRequest, new() =>
       Replies[RoutePath<TRequest>()] =
-        (problem.Status ?? 400, "application/problem+json", JsonSerializer.Serialize(problem, ContractSerializationDefaults.Options));
+        (sharedProblemDetails.Status ?? 400, "application/problem+json", JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions));
 
     public string Reply(string method, string url)
     {
@@ -419,7 +419,7 @@ internal class SignInActions_Should_
       "/" + new TRequest().GetRoute().TrimStart('/');
   }
 
-  private sealed class BrowserJsRuntime(BrowserFetchScript script) : IJSRuntime, IJSObjectReference
+  private sealed class BrowserJsRuntime(BrowserFetchScript browserFetchScript) : IJSRuntime, IJSObjectReference
   {
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
@@ -443,7 +443,7 @@ internal class SignInActions_Should_
           CredentialJson =
             """{"credentialId":"cid","clientDataJson":"cdj","authenticatorData":"ad","signature":"sig","userHandle":null}"""
         },
-        "SendJson" => script.Reply((string)args![0]!, (string)args[1]!),
+        "SendJson" => browserFetchScript.Reply((string)args![0]!, (string)args[1]!),
         _ => default(TValue)
       };
       return ValueTask.FromResult((TValue)result!);
@@ -456,8 +456,8 @@ internal class SignInActions_Should_
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-      ClaimsIdentity identity = new([new Claim("sub", Guid.NewGuid().ToString())], authenticationType: "test");
-      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+      ClaimsIdentity claimsIdentity = new([new Claim("sub", Guid.NewGuid().ToString())], authenticationType: "test");
+      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(claimsIdentity)));
     }
   }
 

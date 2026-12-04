@@ -54,7 +54,7 @@ partial class SiteSettingsState
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         SiteSettingsState.SaveFailed = false;
-        SiteSettingsState.ResolvedTenant = null;
+        SiteSettingsState.ResolvedEntraAcceptedTenant = null;
         SiteSettingsState.AcceptedTenantsMessage = null;
         SiteSettingsState.ReviseSiteSettings
         (

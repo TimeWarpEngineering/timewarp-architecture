@@ -49,26 +49,26 @@ namespace TimeWarp.Architecture.Features.AgentLinks
       GetHumanUx.Response response = new(
         title: "Linked human",
         summary: "Present this to your operator.",
-        link: new HumanUxLink(
+        humanUxLink: new HumanUxLink(
           Guid.Parse("11111111-2222-3333-4444-555555555555"),
           "Approved",
           Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
           Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff")),
-        human: new HumanUxHuman("Ada", "ada@example.com"),
+        humanUxHuman: new HumanUxHuman("Ada", "ada@example.com"),
         actions: [new HumanUxAction("open-profile", "Open profile", "/Profile")]);
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      GetHumanUx.Response? parsed = JsonSerializer.Deserialize<GetHumanUx.Response>(
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      GetHumanUx.Response? parsedResponse = JsonSerializer.Deserialize<GetHumanUx.Response>(
         json,
-        ContractSerializationDefaults.Options);
+        ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.Spec.ShouldBe(GetHumanUx.Response.SpecId);
-      parsed.Kind.ShouldBe(GetHumanUx.Response.KindId);
-      parsed.Link.Status.ShouldBe("Approved");
-      parsed.Human.ShouldNotBeNull();
-      parsed.Human.DisplayName.ShouldBe("Ada");
-      parsed.Actions.Count.ShouldBe(1);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.Spec.ShouldBe(GetHumanUx.Response.SpecId);
+      parsedResponse.Kind.ShouldBe(GetHumanUx.Response.KindId);
+      parsedResponse.HumanUxLink.Status.ShouldBe("Approved");
+      parsedResponse.HumanUxHuman.ShouldNotBeNull();
+      parsedResponse.HumanUxHuman.DisplayName.ShouldBe("Ada");
+      parsedResponse.Actions.Count.ShouldBe(1);
       json.ShouldContain("timewarp.humanUx/v1");
       return Task.CompletedTask;
     }
@@ -76,8 +76,8 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     public static Task Empty_HumanPrincipalId_Should_FailValidation()
     {
       RequestAgentHumanLink.Command command = new() { HumanPrincipalId = Guid.Empty };
-      ValidationResult result = new RequestAgentHumanLink.Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new RequestAgentHumanLink.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
   }
@@ -92,11 +92,11 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     {
       Guid agent = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
       Guid human = Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff");
-      AgentHumanLink link = AgentHumanLink.Create(agent, human);
-      link.Status.ShouldBe(AgentHumanLinkStatus.Pending);
-      link.DecidedAt.ShouldBeNull();
-      link.AgentPrincipalId.ShouldBe(agent);
-      link.HumanPrincipalId.ShouldBe(human);
+      AgentHumanLink agentHumanLink = AgentHumanLink.Create(agent, human);
+      agentHumanLink.AgentHumanLinkStatus.ShouldBe(AgentHumanLinkStatus.Pending);
+      agentHumanLink.DecidedAt.ShouldBeNull();
+      agentHumanLink.AgentPrincipalId.ShouldBe(agent);
+      agentHumanLink.HumanPrincipalId.ShouldBe(human);
       return Task.CompletedTask;
     }
 
@@ -109,11 +109,11 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
     public static Task Approve_twice_Should_Throw()
     {
-      AgentHumanLink link = AgentHumanLink.Create(
+      AgentHumanLink agentHumanLink = AgentHumanLink.Create(
         Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
         Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff"));
-      link.Approve();
-      Should.Throw<InvalidOperationException>(link.Approve);
+      agentHumanLink.Approve();
+      Should.Throw<InvalidOperationException>(agentHumanLink.Approve);
       return Task.CompletedTask;
     }
   }
@@ -126,37 +126,37 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
     public static async Task FindOpen_Should_IgnoreDenied()
     {
-      InMemoryAgentHumanLinkStore store = new();
-      PrincipalId agent = PrincipalId.New();
-      PrincipalId human = PrincipalId.New();
-      AgentHumanLink link = AgentHumanLink.Create(agent.Value, human.Value);
-      await store.AddAsync(link);
-      link.Deny();
-      await store.UpdateAsync(link);
+      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
+      PrincipalId agentPrincipalId = PrincipalId.New();
+      PrincipalId humanPrincipalId = PrincipalId.New();
+      AgentHumanLink agentHumanLink = AgentHumanLink.Create(agentPrincipalId.Value, humanPrincipalId.Value);
+      await inMemoryAgentHumanLinkStore.AddAsync(agentHumanLink);
+      agentHumanLink.Deny();
+      await inMemoryAgentHumanLinkStore.UpdateAsync(agentHumanLink);
 
-      AgentHumanLink? open = await store.FindOpenAsync(agent, human);
-      open.ShouldBeNull();
+      AgentHumanLink? openAgentHumanLink = await inMemoryAgentHumanLinkStore.FindOpenAsync(agentPrincipalId, humanPrincipalId);
+      openAgentHumanLink.ShouldBeNull();
     }
 
     public static async Task Add_SecondOpenPair_Should_Throw_And_SucceedAfterDeny()
     {
-      InMemoryAgentHumanLinkStore store = new();
-      PrincipalId agent = PrincipalId.New();
-      PrincipalId human = PrincipalId.New();
-      AgentHumanLink first = AgentHumanLink.Create(agent.Value, human.Value);
-      await store.AddAsync(first);
+      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
+      PrincipalId agentPrincipalId = PrincipalId.New();
+      PrincipalId humanPrincipalId = PrincipalId.New();
+      AgentHumanLink firstAgentHumanLink = AgentHumanLink.Create(agentPrincipalId.Value, humanPrincipalId.Value);
+      await inMemoryAgentHumanLinkStore.AddAsync(firstAgentHumanLink);
 
-      AgentHumanLink duplicate = AgentHumanLink.Create(agent.Value, human.Value);
-      await Should.ThrowAsync<InvalidOperationException>(async () => await store.AddAsync(duplicate));
+      AgentHumanLink duplicateAgentHumanLink = AgentHumanLink.Create(agentPrincipalId.Value, humanPrincipalId.Value);
+      await Should.ThrowAsync<InvalidOperationException>(async () => await inMemoryAgentHumanLinkStore.AddAsync(duplicateAgentHumanLink));
 
-      first.Deny();
-      await store.UpdateAsync(first);
+      firstAgentHumanLink.Deny();
+      await inMemoryAgentHumanLinkStore.UpdateAsync(firstAgentHumanLink);
 
-      AgentHumanLink retry = AgentHumanLink.Create(agent.Value, human.Value);
-      await store.AddAsync(retry);
-      AgentHumanLink? open = await store.FindOpenAsync(agent, human);
-      open.ShouldNotBeNull();
-      open.Id.ShouldBe(retry.Id);
+      AgentHumanLink retryAgentHumanLink = AgentHumanLink.Create(agentPrincipalId.Value, humanPrincipalId.Value);
+      await inMemoryAgentHumanLinkStore.AddAsync(retryAgentHumanLink);
+      AgentHumanLink? openAgentHumanLink = await inMemoryAgentHumanLinkStore.FindOpenAsync(agentPrincipalId, humanPrincipalId);
+      openAgentHumanLink.ShouldNotBeNull();
+      openAgentHumanLink.Id.ShouldBe(retryAgentHumanLink.Id);
     }
   }
 
@@ -168,120 +168,120 @@ namespace TimeWarp.Architecture.Features.AgentLinks
 
     public static async Task Agent_Should_Request_And_Human_Should_Approve_Then_HumanUx()
     {
-      InMemoryPrincipalStore principals = new();
-      InMemoryAgentHumanLinkStore links = new();
-      Principal agent = Principal.Create(PrincipalKind.Agent);
-      Principal human = Principal.Create(PrincipalKind.Human);
-      human.SetDisplayName("Ada");
-      await principals.AddPrincipalAsync(agent);
-      await principals.AddPrincipalAsync(human);
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
+      Principal agentPrincipal = Principal.Create(PrincipalKind.Agent);
+      Principal humanPrincipal = Principal.Create(PrincipalKind.Human);
+      humanPrincipal.SetDisplayName("Ada");
+      await inMemoryPrincipalStore.AddPrincipalAsync(agentPrincipal);
+      await inMemoryPrincipalStore.AddPrincipalAsync(humanPrincipal);
 
-      RequestHandler request = new(
-        new StubCurrentPrincipalAccessor(agent.Id),
-        principals,
-        links);
+      RequestHandler requestHandler = new(
+        new StubCurrentPrincipalAccessor(agentPrincipal.Id),
+        inMemoryPrincipalStore,
+        inMemoryAgentHumanLinkStore);
       OneOf<RequestAgentHumanLink.Response, SharedProblemDetails> requested =
-        await request.Handle(
-          new RequestAgentHumanLink.Command { HumanPrincipalId = human.Id.Value },
+        await requestHandler.Handle(
+          new RequestAgentHumanLink.Command { HumanPrincipalId = humanPrincipal.Id.Value },
           CancellationToken.None);
-      RequestAgentHumanLink.Response created = requested.Match(
+      RequestAgentHumanLink.Response createdResponse = requested.Match(
         ok => ok,
         _ => throw new InvalidOperationException("Expected request success"));
-      created.Status.ShouldBe(nameof(AgentHumanLinkStatus.Pending));
+      createdResponse.Status.ShouldBe(nameof(AgentHumanLinkStatus.Pending));
 
-      ApproveHandler approve = new(
-        new StubCurrentPrincipalAccessor(human.Id),
-        principals,
-        links);
+      ApproveHandler approveHandler = new(
+        new StubCurrentPrincipalAccessor(humanPrincipal.Id),
+        inMemoryPrincipalStore,
+        inMemoryAgentHumanLinkStore);
       ApproveAgentHumanLink.Command approveCommand = new();
-      approveCommand.LinkId = created.LinkId;
+      approveCommand.LinkId = createdResponse.LinkId;
       OneOf<ApproveAgentHumanLink.Response, SharedProblemDetails> approved =
-        await approve.Handle(approveCommand, CancellationToken.None);
+        await approveHandler.Handle(approveCommand, CancellationToken.None);
       approved.Match(ok => ok.Status, _ => throw new InvalidOperationException("Expected approve"))
         .ShouldBe(nameof(AgentHumanLinkStatus.Approved));
 
-      HumanUxHandler humanUx = new(
-        new StubCurrentPrincipalAccessor(agent.Id),
-        principals,
-        links);
+      HumanUxHandler humanUxHandler = new(
+        new StubCurrentPrincipalAccessor(agentPrincipal.Id),
+        inMemoryPrincipalStore,
+        inMemoryAgentHumanLinkStore);
       GetHumanUx.Query humanUxQuery = new();
-      humanUxQuery.LinkId = created.LinkId;
-      GetHumanUx.Response document = (await humanUx.Handle(humanUxQuery, CancellationToken.None))
+      humanUxQuery.LinkId = createdResponse.LinkId;
+      GetHumanUx.Response documentResponse = (await humanUxHandler.Handle(humanUxQuery, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected humanUx"));
-      document.Spec.ShouldBe("timewarp.humanUx/v1");
-      document.Link.Status.ShouldBe(nameof(AgentHumanLinkStatus.Approved));
-      document.Human.ShouldNotBeNull();
-      document.Human.DisplayName.ShouldBe("Ada");
+      documentResponse.Spec.ShouldBe("timewarp.humanUx/v1");
+      documentResponse.HumanUxLink.Status.ShouldBe(nameof(AgentHumanLinkStatus.Approved));
+      documentResponse.HumanUxHuman.ShouldNotBeNull();
+      documentResponse.HumanUxHuman.DisplayName.ShouldBe("Ada");
     }
 
     public static async Task Human_Should_Not_Request_Link()
     {
-      InMemoryPrincipalStore principals = new();
-      InMemoryAgentHumanLinkStore links = new();
-      Principal human = Principal.Create(PrincipalKind.Human);
-      Principal other = Principal.Create(PrincipalKind.Human);
-      await principals.AddPrincipalAsync(human);
-      await principals.AddPrincipalAsync(other);
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
+      Principal humanPrincipal = Principal.Create(PrincipalKind.Human);
+      Principal otherPrincipal = Principal.Create(PrincipalKind.Human);
+      await inMemoryPrincipalStore.AddPrincipalAsync(humanPrincipal);
+      await inMemoryPrincipalStore.AddPrincipalAsync(otherPrincipal);
 
-      RequestHandler request = new(
-        new StubCurrentPrincipalAccessor(human.Id),
-        principals,
-        links);
-      SharedProblemDetails problem = (await request.Handle(
-          new RequestAgentHumanLink.Command { HumanPrincipalId = other.Id.Value },
+      RequestHandler requestHandler = new(
+        new StubCurrentPrincipalAccessor(humanPrincipal.Id),
+        inMemoryPrincipalStore,
+        inMemoryAgentHumanLinkStore);
+      SharedProblemDetails sharedProblemDetails = (await requestHandler.Handle(
+          new RequestAgentHumanLink.Command { HumanPrincipalId = otherPrincipal.Id.Value },
           CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected problem"), p => p);
-      problem.Status.ShouldBe(403);
+      sharedProblemDetails.Status.ShouldBe(403);
     }
 
     public static async Task Duplicate_Open_Link_Should_Conflict()
     {
-      InMemoryPrincipalStore principals = new();
-      InMemoryAgentHumanLinkStore links = new();
-      Principal agent = Principal.Create(PrincipalKind.Agent);
-      Principal human = Principal.Create(PrincipalKind.Human);
-      await principals.AddPrincipalAsync(agent);
-      await principals.AddPrincipalAsync(human);
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
+      Principal agentPrincipal = Principal.Create(PrincipalKind.Agent);
+      Principal humanPrincipal = Principal.Create(PrincipalKind.Human);
+      await inMemoryPrincipalStore.AddPrincipalAsync(agentPrincipal);
+      await inMemoryPrincipalStore.AddPrincipalAsync(humanPrincipal);
 
-      RequestHandler request = new(
-        new StubCurrentPrincipalAccessor(agent.Id),
-        principals,
-        links);
-      RequestAgentHumanLink.Command command = new() { HumanPrincipalId = human.Id.Value };
-      (await request.Handle(command, CancellationToken.None)).IsT0.ShouldBeTrue();
-      SharedProblemDetails problem = (await request.Handle(command, CancellationToken.None))
+      RequestHandler requestHandler = new(
+        new StubCurrentPrincipalAccessor(agentPrincipal.Id),
+        inMemoryPrincipalStore,
+        inMemoryAgentHumanLinkStore);
+      RequestAgentHumanLink.Command command = new() { HumanPrincipalId = humanPrincipal.Id.Value };
+      (await requestHandler.Handle(command, CancellationToken.None)).IsT0.ShouldBeTrue();
+      SharedProblemDetails sharedProblemDetails = (await requestHandler.Handle(command, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected problem"), p => p);
-      problem.Status.ShouldBe(409);
+      sharedProblemDetails.Status.ShouldBe(409);
     }
 
     public static async Task Deny_Should_Allow_New_Request()
     {
-      InMemoryPrincipalStore principals = new();
-      InMemoryAgentHumanLinkStore links = new();
-      Principal agent = Principal.Create(PrincipalKind.Agent);
-      Principal human = Principal.Create(PrincipalKind.Human);
-      await principals.AddPrincipalAsync(agent);
-      await principals.AddPrincipalAsync(human);
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      InMemoryAgentHumanLinkStore inMemoryAgentHumanLinkStore = new();
+      Principal agentPrincipal = Principal.Create(PrincipalKind.Agent);
+      Principal humanPrincipal = Principal.Create(PrincipalKind.Human);
+      await inMemoryPrincipalStore.AddPrincipalAsync(agentPrincipal);
+      await inMemoryPrincipalStore.AddPrincipalAsync(humanPrincipal);
 
-      RequestHandler request = new(
-        new StubCurrentPrincipalAccessor(agent.Id),
-        principals,
-        links);
-      RequestAgentHumanLink.Response created = (await request.Handle(
-          new RequestAgentHumanLink.Command { HumanPrincipalId = human.Id.Value },
+      RequestHandler requestHandler = new(
+        new StubCurrentPrincipalAccessor(agentPrincipal.Id),
+        inMemoryPrincipalStore,
+        inMemoryAgentHumanLinkStore);
+      RequestAgentHumanLink.Response createdResponse = (await requestHandler.Handle(
+          new RequestAgentHumanLink.Command { HumanPrincipalId = humanPrincipal.Id.Value },
           CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected request"));
 
-      DenyHandler deny = new(
-        new StubCurrentPrincipalAccessor(human.Id),
-        principals,
-        links);
+      DenyHandler denyHandler = new(
+        new StubCurrentPrincipalAccessor(humanPrincipal.Id),
+        inMemoryPrincipalStore,
+        inMemoryAgentHumanLinkStore);
       DenyAgentHumanLink.Command denyCommand = new();
-      denyCommand.LinkId = created.LinkId;
-      (await deny.Handle(denyCommand, CancellationToken.None)).IsT0.ShouldBeTrue();
+      denyCommand.LinkId = createdResponse.LinkId;
+      (await denyHandler.Handle(denyCommand, CancellationToken.None)).IsT0.ShouldBeTrue();
 
-      (await request.Handle(
-          new RequestAgentHumanLink.Command { HumanPrincipalId = human.Id.Value },
+      (await requestHandler.Handle(
+          new RequestAgentHumanLink.Command { HumanPrincipalId = humanPrincipal.Id.Value },
           CancellationToken.None))
         .IsT0.ShouldBeTrue();
     }

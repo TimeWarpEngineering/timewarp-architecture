@@ -29,11 +29,11 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
 
   public static Task Should_Emit_Policies_For_EndpointAuthorize_Policy()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(PolicyAuthorizedContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(PolicyAuthorizedContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    string generatedCode = runResult.Results
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(r => r.GeneratedSources)
       .Single()
       .SourceText.ToString();
@@ -64,11 +64,11 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
 
   public static Task Should_Emit_Roles_For_EndpointAuthorize_Roles()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(RolesAuthorizedContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(RolesAuthorizedContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    string generatedCode = runResult.Results
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(r => r.GeneratedSources)
       .Single()
       .SourceText.ToString();
@@ -98,11 +98,11 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
 
   public static Task Should_Emit_AuthSchemes_Without_AllowAnonymous()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(SchemesOnlyContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(SchemesOnlyContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    string generatedCode = runResult.Results
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(r => r.GeneratedSources)
       .Single()
       .SourceText.ToString();
@@ -133,11 +133,11 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
 
   public static Task Should_Emit_Both_AuthSchemes_And_Policies_When_Both_Set()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(PolicyAndSchemesContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(PolicyAndSchemesContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    string generatedCode = runResult.Results
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(r => r.GeneratedSources)
       .Single()
       .SourceText.ToString();
@@ -169,11 +169,11 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
 
   public static Task Should_Emit_AllowAnonymous_For_EndpointAllowAnonymous()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(ExplicitAnonymousContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(ExplicitAnonymousContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    string generatedCode = runResult.Results
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(r => r.GeneratedSources)
       .Single()
       .SourceText.ToString();
@@ -206,11 +206,11 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
 
   public static Task Should_Prefer_EndpointAuthorize_When_Both_Markers_Present()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(BothMarkersContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(BothMarkersContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    string generatedCode = runResult.Results
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(r => r.GeneratedSources)
       .Single()
       .SourceText.ToString();
@@ -254,9 +254,9 @@ internal class FastEndpointSourceGenerator_Authorization_Tests
       }
       """;
 
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(source);
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
-    string generatedCode = runResult.Results
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(source);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(r => r.GeneratedSources)
       .Single()
       .SourceText.ToString();

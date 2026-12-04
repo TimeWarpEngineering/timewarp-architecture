@@ -66,17 +66,17 @@ internal class ShouldShow_Given_
   private static CredentialSummary AgentKey() =>
     Summary(CredentialType.AgentKey, isActive: true);
 
-  private static CredentialSummary Summary(CredentialType type, bool isActive) =>
+  private static CredentialSummary Summary(CredentialType credentialType, bool isActive) =>
     new
     (
       CredentialId.New(),
-      type,
-      label: type.ToString(),
+      credentialType,
+      label: credentialType.ToString(),
       nickname: null,
       DateTimeOffset.UtcNow,
       revokedAt: isActive ? null : DateTimeOffset.UtcNow,
       isActive,
-      RegisteredWith.Unknown,
+      RegisteredWith.UnknownRegisteredWith,
       "0123abcd"
     );
 }

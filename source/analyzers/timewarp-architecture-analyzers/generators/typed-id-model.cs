@@ -11,7 +11,7 @@ internal readonly record struct TypedIdModel(
   string NamespaceName,
   string HintName);
 
-internal readonly record struct TypedIdCandidate(TypedIdModel? Model, string? InvalidName, Location? InvalidLocation);
+internal readonly record struct TypedIdCandidate(TypedIdModel? TypedIdModel, string? InvalidName, Location? InvalidLocation);
 
 internal sealed class TypedIdEfModel : IEquatable<TypedIdEfModel>
 {
@@ -32,8 +32,8 @@ internal sealed class TypedIdEfModel : IEquatable<TypedIdEfModel>
   public override int GetHashCode()
   {
     int hash = HasEf ? 17 : 31;
-    foreach (TypedIdModel model in Ids)
-      hash = unchecked((hash * 397) ^ model.FullyQualifiedName.GetHashCode(StringComparison.Ordinal));
+    foreach (TypedIdModel typedIdModel in Ids)
+      hash = unchecked((hash * 397) ^ typedIdModel.FullyQualifiedName.GetHashCode(StringComparison.Ordinal));
     return hash;
   }
 }

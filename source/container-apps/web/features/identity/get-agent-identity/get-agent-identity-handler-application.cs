@@ -24,30 +24,30 @@ public sealed partial class GetAgentIdentity
 {
   public class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly IAgentCallerContext CallerContext;
+    private readonly IAgentCallerContext AgentCallerContext;
     private readonly IPrincipalStore PrincipalStore;
 
-    public Handler(IAgentCallerContext callerContext, IPrincipalStore principalStore)
+    public Handler(IAgentCallerContext agentCallerContext, IPrincipalStore principalStore)
     {
-      CallerContext = callerContext;
+      AgentCallerContext = agentCallerContext;
       PrincipalStore = principalStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Query query, CancellationToken cancellationToken)
     {
-      AgentCaller? caller = CallerContext.GetCurrentCaller();
-      if (caller is null)
+      AgentCaller? agentCaller = AgentCallerContext.GetCurrentCaller();
+      if (agentCaller is null)
       {
         return IdentityProblems.Unauthorized();
       }
 
-      Principal? principal = await PrincipalStore.GetPrincipalAsync(caller.PrincipalId, cancellationToken);
+      Principal? principal = await PrincipalStore.GetPrincipalAsync(agentCaller.PrincipalId, cancellationToken);
       if (principal is null)
       {
         return IdentityProblems.Unauthorized();
       }
 
-      return new Response(principal.Id, principal.Kind, principal.TrustTier, caller.Scopes);
+      return new Response(principal.Id, principal.PrincipalKind, principal.TrustTier, agentCaller.Scopes);
     }
   }
 }

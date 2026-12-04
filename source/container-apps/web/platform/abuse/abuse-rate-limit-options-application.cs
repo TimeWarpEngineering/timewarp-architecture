@@ -35,21 +35,24 @@ public sealed class AbuseRateLimitOptions
 
   public bool Enabled { get; set; } = true;
 
-  public SlidingWindowLimitOptions PrincipalRegistration { get; set; } = new()
+  [ConfigurationKeyName("PrincipalRegistration")]
+  public SlidingWindowLimitOptions PrincipalRegistrationSlidingWindowLimitOptions { get; set; } = new()
   {
     PermitLimit = 10,
     WindowSeconds = 60,
     SegmentsPerWindow = 6,
   };
 
-  public SlidingWindowLimitOptions PaymentChallenge { get; set; } = new()
+  [ConfigurationKeyName("PaymentChallenge")]
+  public SlidingWindowLimitOptions PaymentChallengeSlidingWindowLimitOptions { get; set; } = new()
   {
     PermitLimit = 30,
     WindowSeconds = 60,
     SegmentsPerWindow = 6,
   };
 
-  public SlidingWindowLimitOptions EntraTenantLookup { get; set; } = new()
+  [ConfigurationKeyName("EntraTenantLookup")]
+  public SlidingWindowLimitOptions EntraTenantLookupSlidingWindowLimitOptions { get; set; } = new()
   {
     PermitLimit = 20,
     WindowSeconds = 60,

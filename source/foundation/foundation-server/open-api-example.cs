@@ -27,28 +27,28 @@ internal static class OpenApiExample
 
   private static Task TransformSchemaAsync
   (
-    OpenApiSchema schema,
-    OpenApiSchemaTransformerContext context,
+    OpenApiSchema openApiSchema,
+    OpenApiSchemaTransformerContext openApiSchemaTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    if (context.JsonPropertyInfo?.AttributeProvider is not PropertyInfo property
-      || property.GetCustomAttribute<ExampleAttribute>(inherit: true) is not { } example)
+    if (openApiSchemaTransformerContext.JsonPropertyInfo?.AttributeProvider is not PropertyInfo propertyInfo
+      || propertyInfo.GetCustomAttribute<ExampleAttribute>(inherit: true) is not { } exampleAttribute)
     {
       return Task.CompletedTask;
     }
 
-    JsonNode value = JsonValue.Create(example.Value);
-    bool isReference = schema.Metadata?.TryGetValue(SchemaIdKey, out object? id) == true
+    JsonNode valueJsonNode = JsonValue.Create(exampleAttribute.Value);
+    bool isReference = openApiSchema.Metadata?.TryGetValue(SchemaIdKey, out object? id) == true
       && id is string { Length: > 0 };
     if (isReference)
     {
-      schema.Metadata![RefExampleKey] = value;
+      openApiSchema.Metadata![RefExampleKey] = valueJsonNode;
     }
-    else if (schema.Examples is not { Count: > 0 })
+    else if (openApiSchema.Examples is not { Count: > 0 })
     {
-      schema.Examples = [value];
+      openApiSchema.Examples = [valueJsonNode];
     }
 
     return Task.CompletedTask;

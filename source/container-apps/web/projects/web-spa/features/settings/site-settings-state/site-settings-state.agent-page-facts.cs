@@ -18,61 +18,61 @@ namespace TimeWarp.Architecture.Features.Settings;
 
 partial class SiteSettingsState : IAgentPageFacts
 {
-  public void AddAgentPageFacts(JsonObject document, string path)
+  public void AddAgentPageFacts(JsonObject documentJsonObject, string path)
   {
-    ArgumentNullException.ThrowIfNull(document);
-    GetSiteSettings.Response? settings = SiteSettings;
-    document["hasSnapshot"] = settings is not null;
-    JsonArray tenants = [];
-    JsonArray setupChecklist = [];
-    if (settings is not null)
+    ArgumentNullException.ThrowIfNull(documentJsonObject);
+    GetSiteSettings.Response? settingsResponse = SiteSettingsResponse;
+    documentJsonObject["hasSnapshot"] = settingsResponse is not null;
+    JsonArray tenantsJsonArray = [];
+    JsonArray setupChecklistJsonArray = [];
+    if (settingsResponse is not null)
     {
-      foreach (EntraAcceptedTenant tenant in settings.EntraAcceptedTenants)
+      foreach (EntraAcceptedTenant entraAcceptedTenant in settingsResponse.EntraAcceptedTenants)
       {
-        tenants.Add
+        tenantsJsonArray.Add
         (
           new JsonObject
           {
-            ["tenantId"] = tenant.TenantId.ToString("D"),
-            ["domain"] = tenant.Domain,
+            ["tenantId"] = entraAcceptedTenant.TenantId.ToString("D"),
+            ["domain"] = entraAcceptedTenant.Domain,
           }
         );
       }
 
-      foreach (AuthenticationSetupChecklistItem item in settings.SetupChecklist)
+      foreach (AuthenticationSetupChecklistItem authenticationSetupChecklistItem in settingsResponse.SetupChecklist)
       {
-        setupChecklist.Add
+        setupChecklistJsonArray.Add
         (
           new JsonObject
           {
-            ["id"] = item.Id,
-            ["text"] = item.Text,
+            ["id"] = authenticationSetupChecklistItem.Id,
+            ["text"] = authenticationSetupChecklistItem.Text,
           }
         );
       }
     }
 
-    JsonObject siteSettings = new()
+    JsonObject siteSettingsJsonObject = new()
     {
       ["entraSignInEnabled"] = null,
       ["entraAllowBootstrap"] = null,
       ["allowNewPasskeyAccounts"] = null,
-      ["passkeyPromptMode"] = settings?.PasskeyPromptMode.ToString(),
-      ["assistantName"] = settings?.AssistantName,
-      ["xaiByokMode"] = settings?.XaiByokMode.ToString(),
-      ["entraTenantAcceptanceMode"] = settings?.EntraTenantAcceptanceMode.ToString(),
-      ["entraAcceptedTenants"] = tenants,
-      ["setupChecklist"] = setupChecklist,
+      ["passkeyPromptMode"] = settingsResponse?.PasskeyPromptMode.ToString(),
+      ["assistantName"] = settingsResponse?.AssistantName,
+      ["xaiByokMode"] = settingsResponse?.XaiByokMode.ToString(),
+      ["entraTenantAcceptanceMode"] = settingsResponse?.EntraTenantAcceptanceMode.ToString(),
+      ["entraAcceptedTenants"] = tenantsJsonArray,
+      ["setupChecklist"] = setupChecklistJsonArray,
       ["version"] = null,
     };
-    if (settings is not null)
+    if (settingsResponse is not null)
     {
-      siteSettings["entraSignInEnabled"] = JsonValue.Create(settings.EntraSignInEnabled);
-      siteSettings["entraAllowBootstrap"] = JsonValue.Create(settings.EntraAllowBootstrap);
-      siteSettings["allowNewPasskeyAccounts"] = JsonValue.Create(settings.AllowNewPasskeyAccounts);
-      siteSettings["version"] = JsonValue.Create(settings.Version);
+      siteSettingsJsonObject["entraSignInEnabled"] = JsonValue.Create(settingsResponse.EntraSignInEnabled);
+      siteSettingsJsonObject["entraAllowBootstrap"] = JsonValue.Create(settingsResponse.EntraAllowBootstrap);
+      siteSettingsJsonObject["allowNewPasskeyAccounts"] = JsonValue.Create(settingsResponse.AllowNewPasskeyAccounts);
+      siteSettingsJsonObject["version"] = JsonValue.Create(settingsResponse.Version);
     }
 
-    document["siteSettings"] = siteSettings;
+    documentJsonObject["siteSettings"] = siteSettingsJsonObject;
   }
 }

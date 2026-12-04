@@ -23,96 +23,96 @@ namespace TimeWarp.X402;
 
 public sealed class PaymentGate
 {
-  private static readonly JsonSerializerOptions JsonOptions = new()
+  private static readonly JsonSerializerOptions JsonSerializerOptions = new()
   {
     PropertyNamingPolicy = null,
     DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
   };
 
-  private readonly IFacilitatorClient Facilitator;
+  private readonly IFacilitatorClient FacilitatorClient;
 
-  public PaymentGate(IFacilitatorClient facilitator)
+  public PaymentGate(IFacilitatorClient facilitatorClient)
   {
-    Facilitator = facilitator ?? throw new ArgumentNullException(nameof(facilitator));
+    FacilitatorClient = facilitatorClient ?? throw new ArgumentNullException(nameof(facilitatorClient));
   }
 
   public async Task<PaymentGateOutcome> EvaluateAsync(
-    PaymentOptions options,
+    PaymentOptions paymentOptions,
     string? paymentSignatureHeader,
     CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(paymentOptions);
 
-    PaymentConfigEvaluation config = PaymentConfigEvaluator.Evaluate(options);
-    if (config.Status != PaymentConfigStatus.Ready)
+    PaymentConfigEvaluation paymentConfigEvaluation = PaymentConfigEvaluator.Evaluate(paymentOptions);
+    if (paymentConfigEvaluation.PaymentConfigStatus != PaymentConfigStatus.Ready)
     {
       return new PaymentUnavailable(
-        config.Status,
-        config.ErrorCode ?? PaymentConfigEvaluator.ErrorMisconfigured,
-        config.Message ?? "Payment is unavailable.");
+        paymentConfigEvaluation.PaymentConfigStatus,
+        paymentConfigEvaluation.ErrorCode ?? PaymentConfigEvaluator.ErrorMisconfigured,
+        paymentConfigEvaluation.Message ?? "Payment is unavailable.");
     }
 
-    (PaymentRequiredPayload challengePayload, string challengeHeader) =
-      PaymentChallengeBuilder.Build(options);
+    (PaymentRequiredPayload challengePaymentRequiredPayload, string challengeHeader) =
+      PaymentChallengeBuilder.Build(paymentOptions);
 
     if (string.IsNullOrWhiteSpace(paymentSignatureHeader))
     {
-      return new PaymentChallenge(challengePayload, challengeHeader);
+      return new PaymentChallenge(challengePaymentRequiredPayload, challengeHeader);
     }
 
     string? signatureJson = PaymentChallengeBuilder.TryDecodeHeaderPayload(paymentSignatureHeader);
     if (signatureJson is null)
     {
-      return new PaymentRejected("malformed_payment_signature", challengePayload, challengeHeader);
+      return new PaymentRejected("malformed_payment_signature", challengePaymentRequiredPayload, challengeHeader);
     }
 
     JsonElement paymentPayloadElement;
     try
     {
-      using var doc = JsonDocument.Parse(signatureJson);
-      paymentPayloadElement = doc.RootElement.Clone();
+      using var jsonDocument = JsonDocument.Parse(signatureJson);
+      paymentPayloadElement = jsonDocument.RootElement.Clone();
     }
     catch (JsonException)
     {
-      return new PaymentRejected("malformed_payment_signature_json", challengePayload, challengeHeader);
+      return new PaymentRejected("malformed_payment_signature_json", challengePaymentRequiredPayload, challengeHeader);
     }
 
     JsonElement requirementsElement = JsonSerializer.SerializeToElement(
-      challengePayload.Accepts[0],
-      JsonOptions);
+      challengePaymentRequiredPayload.Accepts[0],
+      JsonSerializerOptions);
 
-    FacilitatorPaymentRequest facilitatorRequest = new()
+    FacilitatorPaymentRequest facilitatorPaymentRequest = new()
     {
-      X402Version = options.X402Version,
+      X402Version = paymentOptions.X402Version,
       PaymentPayload = paymentPayloadElement,
       PaymentRequirements = requirementsElement,
     };
 
-    FacilitatorVerifyResult verify = await Facilitator
-      .VerifyAsync(facilitatorRequest, cancellationToken)
+    FacilitatorVerifyResult facilitatorVerifyResult = await FacilitatorClient
+      .VerifyAsync(facilitatorPaymentRequest, cancellationToken)
       .ConfigureAwait(false);
 
-    if (!verify.IsValid)
+    if (!facilitatorVerifyResult.IsValid)
     {
       return new PaymentRejected(
-        verify.InvalidReason ?? "invalid_payment",
-        challengePayload,
+        facilitatorVerifyResult.InvalidReason ?? "invalid_payment",
+        challengePaymentRequiredPayload,
         challengeHeader);
     }
 
-    FacilitatorSettleResult settle = await Facilitator
-      .SettleAsync(facilitatorRequest, cancellationToken)
+    FacilitatorSettleResult facilitatorSettleResult = await FacilitatorClient
+      .SettleAsync(facilitatorPaymentRequest, cancellationToken)
       .ConfigureAwait(false);
 
-    if (!settle.Success)
+    if (!facilitatorSettleResult.Success)
     {
       return new PaymentRejected(
-        settle.ErrorReason ?? "settle_failed",
-        challengePayload,
+        facilitatorSettleResult.ErrorReason ?? "settle_failed",
+        challengePaymentRequiredPayload,
         challengeHeader);
     }
 
-    string responseHeader = PaymentChallengeBuilder.EncodeHeaderPayload(settle);
-    return new PaymentSettled(settle, responseHeader);
+    string responseHeader = PaymentChallengeBuilder.EncodeHeaderPayload(facilitatorSettleResult);
+    return new PaymentSettled(facilitatorSettleResult, responseHeader);
   }
 }

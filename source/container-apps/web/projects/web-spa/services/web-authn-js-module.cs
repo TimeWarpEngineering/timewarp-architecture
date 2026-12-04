@@ -73,30 +73,30 @@ internal static class WebAuthnJsModule
     params object?[] arguments
   )
   {
-    IJSObjectReference? module = null;
+    IJSObjectReference? moduleJSObjectReference = null;
     try
     {
-      module = await jsRuntime.InvokeAsync<IJSObjectReference>
+      moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>
       (
         "import",
         cancellationToken,
         Specifier
       );
-      BrowserCeremonyResult? result = await module.InvokeAsync<BrowserCeremonyResult?>
+      BrowserCeremonyResult? browserCeremonyResult = await moduleJSObjectReference.InvokeAsync<BrowserCeremonyResult?>
       (
         exportName,
         cancellationToken,
         arguments
       );
 
-      if (result is { Ok: true, CredentialJson: { Length: > 0 } credentialJson })
+      if (browserCeremonyResult is { Ok: true, CredentialJson: { Length: > 0 } credentialJson })
       {
         return credentialJson;
       }
 
-      if (result is { Ok: false })
+      if (browserCeremonyResult is { Ok: false })
       {
-        return PasskeyCeremonyFailure.Create(result.Name, result.Message);
+        return PasskeyCeremonyFailure.Create(browserCeremonyResult.Name, browserCeremonyResult.Message);
       }
 
       return PasskeyCeremonyFailure.Create
@@ -109,17 +109,17 @@ internal static class WebAuthnJsModule
     {
       return PasskeyCeremonyFailure.Create("JSException", jsException.Message);
     }
-    catch (JSDisconnectedException exception)
+    catch (JSDisconnectedException jsDisconnectedException)
     {
-      throw new InvalidOperationException("The browser circuit disconnected during the passkey ceremony.", exception);
+      throw new InvalidOperationException("The browser circuit disconnected during the passkey ceremony.", jsDisconnectedException);
     }
     finally
     {
-      if (module is not null)
+      if (moduleJSObjectReference is not null)
       {
         try
         {
-          await module.DisposeAsync();
+          await moduleJSObjectReference.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {
@@ -136,33 +136,33 @@ internal static class WebAuthnJsModule
     params object?[] arguments
   )
   {
-    IJSObjectReference? module = null;
+    IJSObjectReference? moduleJSObjectReference = null;
     try
     {
-      module = await jsRuntime.InvokeAsync<IJSObjectReference>
+      moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>
       (
         "import",
         cancellationToken,
         Specifier
       );
-      return await module.InvokeAsync<string>
+      return await moduleJSObjectReference.InvokeAsync<string>
       (
         exportName,
         cancellationToken,
         arguments
       );
     }
-    catch (JSDisconnectedException exception)
+    catch (JSDisconnectedException jsDisconnectedException)
     {
-      throw new InvalidOperationException("The browser circuit disconnected during the passkey ceremony.", exception);
+      throw new InvalidOperationException("The browser circuit disconnected during the passkey ceremony.", jsDisconnectedException);
     }
     finally
     {
-      if (module is not null)
+      if (moduleJSObjectReference is not null)
       {
         try
         {
-          await module.DisposeAsync();
+          await moduleJSObjectReference.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {

@@ -25,10 +25,10 @@ internal static class WebMcpDiscoveryEndpoint
     IActionCatalog actionCatalog
   )
   {
-    ClaimsPrincipal anonymous = new(new ClaimsIdentity());
+    ClaimsPrincipal anonymousClaimsPrincipal = new(new ClaimsIdentity());
     string json = await WebMcpDiscoveryCatalog.DocumentJsonAsync
     (
-      anonymous,
+      anonymousClaimsPrincipal,
       authorizationService,
       actionCatalog.Entries,
       "/"

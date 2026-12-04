@@ -21,10 +21,10 @@ internal partial class AskEditModePill_Should_
 
   public static async Task Show_Ask_First_By_Default_With_Both_Options()
   {
-    using PillSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using PillSpa pillSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(pillSpa);
 
-    string html = await RenderAsync(scope);
+    string html = await RenderAsync(spaTestScope);
 
     string pill = TagOf(html, "AskEditMode");
     pill.ShouldContain("aria-label=\"Edit mode: Ask before editing\"");
@@ -40,13 +40,13 @@ internal partial class AskEditModePill_Should_
 
   public static async Task Reflect_The_Mode_SetEditMode_Chose()
   {
-    using PillSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using PillSpa pillSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(pillSpa);
 
-    await scope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit));
-    string html = await RenderAsync(scope);
+    await spaTestScope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit));
+    string html = await RenderAsync(spaTestScope);
 
-    scope.Store.GetState<AgentSurfaceState>().EditMode.ShouldBe(AgentEditMode.AutomaticallyEdit);
+    spaTestScope.Store.GetState<AgentSurfaceState>().AgentEditMode.ShouldBe(AgentEditMode.AutomaticallyEdit);
     string pill = TagOf(html, "AskEditMode");
     pill.ShouldContain("aria-label=\"Edit mode: Automatically edit\"");
     pill.ShouldContain("data-mode=\"AutomaticallyEdit\"");
@@ -55,17 +55,17 @@ internal partial class AskEditModePill_Should_
     IsChecked(html, "AskAutomaticallyEdit").ShouldBeTrue();
     IsChecked(html, "AskBeforeEditing").ShouldBeFalse();
 
-    await scope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AskBeforeEditing));
-    html = await RenderAsync(scope);
+    await spaTestScope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AskBeforeEditing));
+    html = await RenderAsync(spaTestScope);
     TagOf(html, "AskEditMode").ShouldContain("data-mode=\"AskBeforeEditing\"");
     IsChecked(html, "AskBeforeEditing").ShouldBeTrue();
   }
 
-  private static async Task<string> RenderAsync(SpaTestScope scope)
+  private static async Task<string> RenderAsync(SpaTestScope spaTestScope)
   {
-    IServiceProvider services = scope.ServiceProvider;
-    await using HtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<AskEditModePill>()).ToHtmlString());
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () => (await htmlRenderer.RenderComponentAsync<AskEditModePill>()).ToHtmlString());
   }
 
   private static string TagOf(string html, string dataQa)
@@ -92,11 +92,11 @@ internal partial class AskEditModePill_Should_
 
     public PillSpa()
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -107,15 +107,15 @@ internal partial class AskEditModePill_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
-      services.AddScoped<IJSRuntime, NoJsRuntime>();
-      services.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
+      serviceCollection.AddScoped<IJSRuntime, NoJsRuntime>();
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()

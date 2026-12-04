@@ -81,7 +81,7 @@ internal class StaleScript_Given_
     string[] missing = DeployStaleScript.MigrationsMissingFromScript(
       DeployStaleScript.ParseSourceMigrationIds(Folder), DeployStaleScript.ParseScriptMigrationIds(Script));
     missing.ShouldBe(["20261010075816_AddFeedbackAttachments"]);
-    string warning = DeployStaleScript.StaleScriptWarning(AspireDeploy.Kubernetes, missing);
+    string warning = DeployStaleScript.StaleScriptWarning(AspireDeploy.KubernetesDeployTarget, missing);
     warning.ShouldStartWith("⚠ Published script is stale: source has 1 migration(s) the script does not");
     warning.ShouldContain("(20261010075816_AddFeedbackAttachments)");
     warning.ShouldContain("Run `dev publish kubernetes` first");
@@ -102,7 +102,7 @@ internal class StaleScript_Given_
     DeployStaleScript.RefuseStaleUnattended(stale: true, yes: true, allowStale: true).ShouldBeFalse();
     DeployStaleScript.RefuseStaleUnattended(stale: true, yes: false, allowStale: false).ShouldBeFalse();
     DeployStaleScript.RefuseStaleUnattended(stale: false, yes: true, allowStale: false).ShouldBeFalse();
-    string refusal = DeployStaleScript.StaleUnattendedRefusal(AspireDeploy.Compose);
+    string refusal = DeployStaleScript.StaleUnattendedRefusal(AspireDeploy.ComposeDeployTarget);
     refusal.ShouldContain("dev publish compose");
     refusal.ShouldContain("--allow-stale");
     return Task.CompletedTask;

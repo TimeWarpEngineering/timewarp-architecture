@@ -41,7 +41,7 @@ public sealed partial class StartPasskeyRegistration
 {
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly IWebAuthnChallengeStore ChallengeStore;
+    private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly IBrowserSessionService BrowserSessionService;
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IOptions<WebAuthnOptions> Options;
@@ -49,14 +49,14 @@ public sealed partial class StartPasskeyRegistration
 
     public Handler
     (
-      IWebAuthnChallengeStore challengeStore,
+      IWebAuthnChallengeStore webAuthnChallengeStore,
       IBrowserSessionService browserSessionService,
       IRequestHostAccessor requestHostAccessor,
       IOptions<WebAuthnOptions> options,
       ISiteSettingsStore siteSettingsStore
     )
     {
-      ChallengeStore = challengeStore;
+      WebAuthnChallengeStore = webAuthnChallengeStore;
       BrowserSessionService = browserSessionService;
       RequestHostAccessor = requestHostAccessor;
       Options = options;
@@ -65,18 +65,18 @@ public sealed partial class StartPasskeyRegistration
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      PrincipalId? callerId = null;
+      PrincipalId? callerPrincipalId = null;
       if (command.ForCurrentAccount)
       {
-        callerId = await BrowserSessionService.GetCurrentPrincipalIdAsync(cancellationToken);
-        if (callerId is null)
+        callerPrincipalId = await BrowserSessionService.GetCurrentPrincipalIdAsync(cancellationToken);
+        if (callerPrincipalId is null)
         {
           return IdentityProblems.Unauthenticated();
         }
       }
-      else if (await PasskeyRegistrationPolicy.ClosedProblemAsync(SiteSettingsStore, cancellationToken).ConfigureAwait(false) is { } closed)
+      else if (await PasskeyRegistrationPolicy.ClosedProblemAsync(SiteSettingsStore, cancellationToken).ConfigureAwait(false) is { } closedSharedProblemDetails)
       {
-        return closed;
+        return closedSharedProblemDetails;
       }
 
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
@@ -86,17 +86,17 @@ public sealed partial class StartPasskeyRegistration
         return relyingPartyResult.AsT1;
       }
 
-      WebAuthnRelyingParty relyingParty = relyingPartyResult.AsT0;
+      WebAuthnRelyingParty webAuthnRelyingParty = relyingPartyResult.AsT0;
 
-      PrincipalId? pendingPrincipalId = callerId is null ? PrincipalId.New() : null;
-      PrincipalId namedPrincipalId = callerId ?? pendingPrincipalId!.Value;
+      PrincipalId? pendingPrincipalId = callerPrincipalId is null ? PrincipalId.New() : null;
+      PrincipalId namedPrincipalId = callerPrincipalId ?? pendingPrincipalId!.Value;
 
-      byte[] challenge = ChallengeStore.Issue(WebAuthnCeremonyType.Registration, pendingPrincipalId);
+      byte[] challenge = WebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration, pendingPrincipalId);
 
       byte[] userHandle = RandomNumberGenerator.GetBytes(32);
 
       string accountName = PasskeyAccountName.For(namedPrincipalId);
-      string optionsJson = WebAuthnRegistration.BuildOptionsJson(relyingParty, challenge, userHandle, accountName, accountName);
+      string optionsJson = WebAuthnRegistration.BuildOptionsJson(webAuthnRelyingParty, challenge, userHandle, accountName, accountName);
 
       return new Response(optionsJson);
     }

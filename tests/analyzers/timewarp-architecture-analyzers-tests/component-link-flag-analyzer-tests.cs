@@ -39,9 +39,9 @@ internal class Should_Flag_Component_Markup_Links
       }
       """;
 
-    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "FluentAnchorButton Href"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "FluentAnchorButton Href"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_FluentAnchor_Href_Flags()
@@ -66,9 +66,9 @@ internal class Should_Flag_Component_Markup_Links
       }
       """;
 
-    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "FluentAnchor Href"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "FluentAnchor Href"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_NavLink_Href_Flags()
@@ -89,9 +89,9 @@ internal class Should_Flag_Component_Markup_Links
       }
       """;
 
-    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "NavLink href"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "NavLink href"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Anchor_Element_Href_Flags()
@@ -116,9 +116,9 @@ internal class Should_Flag_Component_Markup_Links
       }
       """;
 
-    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "<a href>"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "<a href>"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_FluentButton_Href_Flags()
@@ -141,9 +141,9 @@ internal class Should_Flag_Component_Markup_Links
       }
       """;
 
-    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "FluentButton Href"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "FluentButton Href"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Static_Anchor_Markup_Flags()
@@ -163,9 +163,9 @@ internal class Should_Flag_Component_Markup_Links
       }
       """;
 
-    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "<a href>"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "<a href>"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Link_In_A_Child_Content_Lambda_Flags()
@@ -192,9 +192,9 @@ internal class Should_Flag_Component_Markup_Links
       }
       """;
 
-    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "<a href>"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "<a href>"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Https_Link_Without_New_Tab_Flags()
@@ -215,8 +215,8 @@ internal class Should_Flag_Component_Markup_Links
       }
       """;
 
-    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "NavLink href"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "NavLink href"));
+    await csharpAnalyzerTest.RunAsync();
   }
 }

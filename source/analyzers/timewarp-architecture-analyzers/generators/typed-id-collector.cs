@@ -22,51 +22,51 @@ internal static class TypedIdCollector
   private const string ValueConverterMetadataName =
     "Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter`2";
 
-  internal static bool IsCandidate(SyntaxNode node) => node switch
+  internal static bool IsCandidate(SyntaxNode syntaxNode) => syntaxNode switch
   {
     StructDeclarationSyntax { AttributeLists.Count: > 0 } => true,
-    RecordDeclarationSyntax { AttributeLists.Count: > 0 } record =>
-      record.IsKind(SyntaxKind.RecordStructDeclaration),
+    RecordDeclarationSyntax { AttributeLists.Count: > 0 } recordDeclarationSyntax =>
+      recordDeclarationSyntax.IsKind(SyntaxKind.RecordStructDeclaration),
     _ => false,
   };
 
-  internal static TypedIdCandidate? GetCandidate(GeneratorSyntaxContext context, CancellationToken cancellationToken)
+  internal static TypedIdCandidate? GetCandidate(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
   {
-    var declaration = (TypeDeclarationSyntax)context.Node;
+    var typeDeclarationSyntax = (TypeDeclarationSyntax)generatorSyntaxContext.Node;
 
-    if (!HasTypedIdAttribute(declaration.AttributeLists))
+    if (!HasTypedIdAttribute(typeDeclarationSyntax.AttributeLists))
       return null;
 
-    if (context.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not INamedTypeSymbol symbol)
+    if (generatorSyntaxContext.SemanticModel.GetDeclaredSymbol(typeDeclarationSyntax, cancellationToken) is not INamedTypeSymbol namedTypeSymbol)
       return null;
 
-    bool isPartial = symbol.DeclaringSyntaxReferences
+    bool isPartial = namedTypeSymbol.DeclaringSyntaxReferences
       .Select(reference => reference.GetSyntax(cancellationToken))
       .OfType<TypeDeclarationSyntax>()
       .Any(static d => d.Modifiers.Any(SyntaxKind.PartialKeyword));
 
-    if (IsValidTypedIdShape(symbol) && isPartial)
-      return new TypedIdCandidate(ToModel(symbol), null, null);
+    if (IsValidTypedIdShape(namedTypeSymbol) && isPartial)
+      return new TypedIdCandidate(ToModel(namedTypeSymbol), null, null);
 
-    return new TypedIdCandidate(null, symbol.Name, declaration.Identifier.GetLocation());
+    return new TypedIdCandidate(null, namedTypeSymbol.Name, typeDeclarationSyntax.Identifier.GetLocation());
   }
 
-  private static bool IsValidTypedIdShape(INamedTypeSymbol symbol) =>
-    symbol is { TypeKind: TypeKind.Struct, IsRecord: true, IsReadOnly: true, IsGenericType: false };
+  private static bool IsValidTypedIdShape(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol is { TypeKind: TypeKind.Struct, IsRecord: true, IsReadOnly: true, IsGenericType: false };
 
-  private static TypedIdModel ToModel(INamedTypeSymbol symbol)
+  private static TypedIdModel ToModel(INamedTypeSymbol namedTypeSymbol)
   {
-    string fullyQualified = symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    string fullyQualified = namedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
     string hint = fullyQualified.Replace("global::", string.Empty, StringComparison.Ordinal)
       .Replace('.', '_');
-    string ns = symbol.ContainingNamespace.IsGlobalNamespace
+    string ns = namedTypeSymbol.ContainingNamespace.IsGlobalNamespace
       ? string.Empty
-      : symbol.ContainingNamespace.ToDisplayString();
-    return new TypedIdModel(symbol.Name, fullyQualified, ns, hint);
+      : namedTypeSymbol.ContainingNamespace.ToDisplayString();
+    return new TypedIdModel(namedTypeSymbol.Name, fullyQualified, ns, hint);
   }
 
-  private static bool HasTypedIdAttribute(SyntaxList<AttributeListSyntax> attributeLists) =>
-    attributeLists
+  private static bool HasTypedIdAttribute(SyntaxList<AttributeListSyntax> attributeSyntaxList) =>
+    attributeSyntaxList
       .SelectMany(static list => list.Attributes)
       .Any(static attribute => IsTypedIdAttributeName(attribute.Name.ToString()));
 
@@ -79,8 +79,8 @@ internal static class TypedIdCollector
     return name is AttributeSimpleName or AttributeSimpleName + "Attribute";
   }
 
-  private static bool HasTypedIdAttribute(INamedTypeSymbol type) =>
-    type.GetAttributes().Any(static attr =>
+  private static bool HasTypedIdAttribute(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.GetAttributes().Any(static attr =>
     {
       string? name = attr.AttributeClass?.Name;
       return name is AttributeSimpleName or AttributeSimpleName + "Attribute";
@@ -96,76 +96,76 @@ internal static class TypedIdCollector
 
     var typedIds = new List<TypedIdModel>();
 
-    foreach (TypedIdCandidate candidate in candidates)
+    foreach (TypedIdCandidate typedIdCandidate in candidates)
     {
-      if (candidate.Model is TypedIdModel model)
-        typedIds.Add(model);
+      if (typedIdCandidate.TypedIdModel is TypedIdModel typedIdModel)
+        typedIds.Add(typedIdModel);
     }
 
-    foreach (IAssemblySymbol assembly in compilation.SourceModule.ReferencedAssemblySymbols)
+    foreach (IAssemblySymbol assemblySymbol in compilation.SourceModule.ReferencedAssemblySymbols)
     {
       cancellationToken.ThrowIfCancellationRequested();
 
-      if (!HasEmbeddedMarker(assembly))
+      if (!HasEmbeddedMarker(assemblySymbol))
         continue;
 
-      CollectTypedIds(assembly.GlobalNamespace, typedIds);
+      CollectTypedIds(assemblySymbol.GlobalNamespace, typedIds);
     }
 
     typedIds.Sort(static (a, b) => string.CompareOrdinal(a.FullyQualifiedName, b.FullyQualifiedName));
 
     var seen = new HashSet<string>(StringComparer.Ordinal);
-    ImmutableArray<TypedIdModel>.Builder unique = ImmutableArray.CreateBuilder<TypedIdModel>(typedIds.Count);
-    foreach (TypedIdModel model in typedIds)
+    ImmutableArray<TypedIdModel>.Builder uniqueBuilder = ImmutableArray.CreateBuilder<TypedIdModel>(typedIds.Count);
+    foreach (TypedIdModel modelTypedIdModel in typedIds)
     {
-      if (seen.Add(model.FullyQualifiedName))
-        unique.Add(model);
+      if (seen.Add(modelTypedIdModel.FullyQualifiedName))
+        uniqueBuilder.Add(modelTypedIdModel);
     }
 
-    return new TypedIdEfModel(hasEf: true, unique.ToImmutable());
+    return new TypedIdEfModel(hasEf: true, uniqueBuilder.ToImmutable());
   }
 
-  private static bool HasEmbeddedMarker(IAssemblySymbol assembly) =>
-    assembly.GetAttributes().Any(static attr => attr.AttributeClass?.Name == MarkerAttributeSimpleName);
+  private static bool HasEmbeddedMarker(IAssemblySymbol assemblySymbol) =>
+    assemblySymbol.GetAttributes().Any(static attr => attr.AttributeClass?.Name == MarkerAttributeSimpleName);
 
-  private static void CollectTypedIds(INamespaceSymbol root, List<TypedIdModel> results)
+  private static void CollectTypedIds(INamespaceSymbol rootNamespaceSymbol, List<TypedIdModel> results)
   {
-    foreach (INamedTypeSymbol type in GetAllTypes(root))
+    foreach (INamedTypeSymbol namedTypeSymbol in GetAllTypes(rootNamespaceSymbol))
     {
-      if (!IsValidMetadataTypedId(type) || !HasTypedIdAttribute(type))
+      if (!IsValidMetadataTypedId(namedTypeSymbol) || !HasTypedIdAttribute(namedTypeSymbol))
         continue;
 
-      results.Add(ToModel(type));
+      results.Add(ToModel(namedTypeSymbol));
     }
   }
 
-  private static bool IsValidMetadataTypedId(INamedTypeSymbol type) =>
-    type is { TypeKind: TypeKind.Struct, IsGenericType: false }
-    && type.GetMembers("Value").OfType<IPropertySymbol>().Any(static p => IsSystemGuid(p.Type))
-    && type.GetMembers("From").OfType<IMethodSymbol>().Any(static m =>
+  private static bool IsValidMetadataTypedId(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol is { TypeKind: TypeKind.Struct, IsGenericType: false }
+    && namedTypeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(static p => IsSystemGuid(p.Type))
+    && namedTypeSymbol.GetMembers("From").OfType<IMethodSymbol>().Any(static m =>
       m.IsStatic && m.Parameters.Length == 1 && IsSystemGuid(m.Parameters[0].Type));
 
-  private static bool IsSystemGuid(ITypeSymbol type) =>
-    type is INamedTypeSymbol
+  private static bool IsSystemGuid(ITypeSymbol typeSymbol) =>
+    typeSymbol is INamedTypeSymbol
     {
       Name: "Guid",
       ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true },
     };
 
-  private static IEnumerable<INamedTypeSymbol> GetAllTypes(INamespaceSymbol root)
+  private static IEnumerable<INamedTypeSymbol> GetAllTypes(INamespaceSymbol rootNamespaceSymbol)
   {
-    foreach (INamespaceOrTypeSymbol member in root.GetMembers())
+    foreach (INamespaceOrTypeSymbol memberNamespaceOrTypeSymbol in rootNamespaceSymbol.GetMembers())
     {
-      switch (member)
+      switch (memberNamespaceOrTypeSymbol)
       {
-        case INamespaceSymbol ns:
-          foreach (INamedTypeSymbol nested in GetAllTypes(ns))
-            yield return nested;
+        case INamespaceSymbol namespaceSymbol:
+          foreach (INamedTypeSymbol nestedNamedTypeSymbol in GetAllTypes(namespaceSymbol))
+            yield return nestedNamedTypeSymbol;
           break;
-        case INamedTypeSymbol type:
-          yield return type;
-          foreach (INamedTypeSymbol nested in GetNestedTypes(type))
-            yield return nested;
+        case INamedTypeSymbol namedTypeSymbol:
+          yield return namedTypeSymbol;
+          foreach (INamedTypeSymbol otherNestedNamedTypeSymbol in GetNestedTypes(namedTypeSymbol))
+            yield return otherNestedNamedTypeSymbol;
           break;
         default:
           break;
@@ -173,13 +173,13 @@ internal static class TypedIdCollector
     }
   }
 
-  private static IEnumerable<INamedTypeSymbol> GetNestedTypes(INamedTypeSymbol type)
+  private static IEnumerable<INamedTypeSymbol> GetNestedTypes(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (INamedTypeSymbol nested in type.GetTypeMembers())
+    foreach (INamedTypeSymbol nestedNamedTypeSymbol in namedTypeSymbol.GetTypeMembers())
     {
-      yield return nested;
-      foreach (INamedTypeSymbol deeper in GetNestedTypes(nested))
-        yield return deeper;
+      yield return nestedNamedTypeSymbol;
+      foreach (INamedTypeSymbol deeperNamedTypeSymbol in GetNestedTypes(nestedNamedTypeSymbol))
+        yield return deeperNamedTypeSymbol;
     }
   }
 

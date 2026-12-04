@@ -20,9 +20,9 @@ internal class Create
 
   public static Task Assigns_distinct_ids()
   {
-    Profile a = Profile.Create("Ada", "en-US", "US", "dark");
-    Profile b = Profile.Create("Ada", "en-US", "US", "dark");
-    a.Id.ShouldNotBe(b.Id);
+    Profile profile = Profile.Create("Ada", "en-US", "US", "dark");
+    Profile bProfile = Profile.Create("Ada", "en-US", "US", "dark");
+    profile.Id.ShouldNotBe(bProfile.Id);
     return Task.CompletedTask;
   }
 
@@ -52,12 +52,12 @@ internal class Create
 
   public static Task Accepts_thai_language_and_independent_region()
   {
-    Profile thaiLanguage = Profile.Create("Ada", "th-TH", "US", "dark");
-    thaiLanguage.Language.ShouldBe("th-TH");
-    thaiLanguage.Region.ShouldBe("US");
+    Profile thaiLanguageProfile = Profile.Create("Ada", "th-TH", "US", "dark");
+    thaiLanguageProfile.Language.ShouldBe("th-TH");
+    thaiLanguageProfile.Region.ShouldBe("US");
 
-    Profile thaiRegion = Profile.Create("Ada", "en-US", "TH", "dark");
-    thaiRegion.Region.ShouldBe("TH");
+    Profile thaiRegionProfile = Profile.Create("Ada", "en-US", "TH", "dark");
+    thaiRegionProfile.Region.ShouldBe("TH");
     return Task.CompletedTask;
   }
 
@@ -102,10 +102,10 @@ internal class Create
 
   public static Task Create_with_fixed_id_Should_use_that_id()
   {
-    ProfileId fixedId = ProfileId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
-    Profile profile = Profile.Create(fixedId, "Member", "en-US", "US", "system");
+    ProfileId fixedProfileId = ProfileId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
+    Profile profile = Profile.Create(fixedProfileId, "Member", "en-US", "US", "system");
 
-    profile.Id.ShouldBe(fixedId);
+    profile.Id.ShouldBe(fixedProfileId);
     profile.DisplayName.ShouldBe("Member");
     profile.Language.ShouldBe("en-US");
     profile.Region.ShouldBe("US");

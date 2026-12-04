@@ -30,31 +30,31 @@ partial class UnsavedChangesState
     private readonly NavigationManager NavigationManager;
     private readonly IStore Store;
     private readonly ILogger<NavigationListener> Logger;
-    private readonly IServiceProvider Services;
-    private readonly IDisposable Registration;
+    private readonly IServiceProvider ServicesServiceProvider;
+    private readonly IDisposable RegistrationDisposable;
 
     public NavigationListener
     (
       NavigationManager navigationManager,
       IStore store,
       ILogger<NavigationListener> logger,
-      IServiceProvider services
+      IServiceProvider serviceProvider
     )
     {
       ArgumentNullException.ThrowIfNull(navigationManager);
       ArgumentNullException.ThrowIfNull(store);
       ArgumentNullException.ThrowIfNull(logger);
-      ArgumentNullException.ThrowIfNull(services);
+      ArgumentNullException.ThrowIfNull(serviceProvider);
       NavigationManager = navigationManager;
       Store = store;
       Logger = logger;
-      Services = services;
-      Registration = NavigationManager.RegisterLocationChangingHandler(HandleLocationChangingAsync);
+      ServicesServiceProvider = serviceProvider;
+      RegistrationDisposable = NavigationManager.RegisterLocationChangingHandler(HandleLocationChangingAsync);
     }
 
-    public async ValueTask HandleLocationChangingAsync(LocationChangingContext context)
+    public async ValueTask HandleLocationChangingAsync(LocationChangingContext locationChangingContext)
     {
-      ArgumentNullException.ThrowIfNull(context);
+      ArgumentNullException.ThrowIfNull(locationChangingContext);
       int promptId = 0;
       try
       {
@@ -63,44 +63,44 @@ partial class UnsavedChangesState
           return;
         }
 
-        FormDraftSession? drafts = Services.GetService<FormDraftSession>();
-        if (drafts is not null)
+        FormDraftSession? formDraftSession = ServicesServiceProvider.GetService<FormDraftSession>();
+        if (formDraftSession is not null)
         {
-          await drafts.FlushAsync(context.CancellationToken);
+          await formDraftSession.FlushAsync(locationChangingContext.CancellationToken);
         }
 
-        if (context.CancellationToken.IsCancellationRequested)
+        if (locationChangingContext.CancellationToken.IsCancellationRequested)
         {
-          context.PreventNavigation();
+          locationChangingContext.PreventNavigation();
           return;
         }
 
         promptId = LeavePromptSessions.Begin(Store);
         await Store.GetState<UnsavedChangesState>().OpenLeavePrompt(promptId);
-        UnsavedChangesState opened = Store.GetState<UnsavedChangesState>();
-        if (!opened.LeavePromptOpen || opened.LeavePromptId != promptId)
+        UnsavedChangesState openedUnsavedChangesState = Store.GetState<UnsavedChangesState>();
+        if (!openedUnsavedChangesState.LeavePromptOpen || openedUnsavedChangesState.LeavePromptId != promptId)
         {
           LeavePromptSessions.Abandon(Store, promptId);
-          context.PreventNavigation();
+          locationChangingContext.PreventNavigation();
           return;
         }
 
-        await using CancellationTokenRegistration registration = context.CancellationToken.Register
+        await using CancellationTokenRegistration cancellationTokenRegistration = locationChangingContext.CancellationToken.Register
         (
           () => LeavePromptSessions.Abandon(Store, promptId)
         );
 
         bool? answer = await LeavePromptSessions.Answer(Store, promptId);
-        if (answer is null || context.CancellationToken.IsCancellationRequested)
+        if (answer is null || locationChangingContext.CancellationToken.IsCancellationRequested)
         {
           await Store.GetState<UnsavedChangesState>().CancelLeavePrompt(promptId);
-          context.PreventNavigation();
+          locationChangingContext.PreventNavigation();
           return;
         }
 
         if (answer == false)
         {
-          context.PreventNavigation();
+          locationChangingContext.PreventNavigation();
         }
       }
       catch (Exception)
@@ -112,24 +112,24 @@ partial class UnsavedChangesState
           {
             await Store.GetState<UnsavedChangesState>().CancelLeavePrompt(promptId);
           }
-          catch (Exception cancelFailure)
+          catch (Exception cancelFailureException)
           {
             Logger.LogDebug
             (
-              cancelFailure,
+              cancelFailureException,
               "Leave prompt {PromptId} could not be cleared after the prompt path failed.",
               promptId
             );
           }
         }
 
-        context.PreventNavigation();
+        locationChangingContext.PreventNavigation();
       }
     }
 
     public void Dispose()
     {
-      Registration.Dispose();
+      RegistrationDisposable.Dispose();
     }
   }
 }

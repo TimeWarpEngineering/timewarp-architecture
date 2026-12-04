@@ -19,12 +19,12 @@ internal class CompleteAgentKeyRegistration_Command_Should
       Nickname = "prod-worker-3"
     };
 
-    CompleteAgentKeyRegistration.Command parsed = ContractSerialization.RoundTrip(command);
+    CompleteAgentKeyRegistration.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.PublicKey.ShouldBe(command.PublicKey);
-    parsed.Challenge.ShouldBe(command.Challenge);
-    parsed.Signature.ShouldBe(command.Signature);
-    parsed.Nickname.ShouldBe(command.Nickname);
+    parsedCommand.PublicKey.ShouldBe(command.PublicKey);
+    parsedCommand.Challenge.ShouldBe(command.Challenge);
+    parsedCommand.Signature.ShouldBe(command.Signature);
+    parsedCommand.Nickname.ShouldBe(command.Nickname);
     return Task.CompletedTask;
   }
 
@@ -37,9 +37,9 @@ internal class CompleteAgentKeyRegistration_Command_Should
       Signature = "CQoLDA"
     };
 
-    CompleteAgentKeyRegistration.Command parsed = ContractSerialization.RoundTrip(command);
+    CompleteAgentKeyRegistration.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.Nickname.ShouldBeNull();
+    parsedCommand.Nickname.ShouldBeNull();
     return Task.CompletedTask;
   }
 }

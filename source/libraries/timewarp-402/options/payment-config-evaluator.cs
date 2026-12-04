@@ -20,7 +20,7 @@ public enum PaymentConfigStatus
 }
 
 public sealed record PaymentConfigEvaluation(
-  PaymentConfigStatus Status,
+  PaymentConfigStatus PaymentConfigStatus,
   string? ErrorCode,
   string? Message);
 
@@ -29,11 +29,11 @@ public static class PaymentConfigEvaluator
   public const string ErrorDisabled = "payment_disabled";
   public const string ErrorMisconfigured = "payment_misconfigured";
 
-  public static PaymentConfigEvaluation Evaluate(PaymentOptions options)
+  public static PaymentConfigEvaluation Evaluate(PaymentOptions paymentOptions)
   {
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(paymentOptions);
 
-    if (!options.Enabled)
+    if (!paymentOptions.Enabled)
     {
       return new(
         PaymentConfigStatus.Disabled,
@@ -41,7 +41,7 @@ public static class PaymentConfigEvaluator
         "Payment for this resource is disabled.");
     }
 
-    if (!PayToValidator.IsValid(options.PayTo))
+    if (!PayToValidator.IsValid(paymentOptions.PayTo))
     {
       return new(
         PaymentConfigStatus.Misconfigured,
@@ -49,7 +49,7 @@ public static class PaymentConfigEvaluator
         "Payment receive address (payTo) is missing or invalid.");
     }
 
-    if (string.IsNullOrWhiteSpace(options.Network))
+    if (string.IsNullOrWhiteSpace(paymentOptions.Network))
     {
       return new(
         PaymentConfigStatus.Misconfigured,
@@ -57,7 +57,7 @@ public static class PaymentConfigEvaluator
         "Payment network is missing.");
     }
 
-    if (string.IsNullOrWhiteSpace(options.Price))
+    if (string.IsNullOrWhiteSpace(paymentOptions.Price))
     {
       return new(
         PaymentConfigStatus.Misconfigured,
@@ -65,7 +65,7 @@ public static class PaymentConfigEvaluator
         "Payment price is missing.");
     }
 
-    if (string.IsNullOrWhiteSpace(options.Resource))
+    if (string.IsNullOrWhiteSpace(paymentOptions.Resource))
     {
       return new(
         PaymentConfigStatus.Misconfigured,
@@ -73,7 +73,7 @@ public static class PaymentConfigEvaluator
         "Payment resource URL is missing.");
     }
 
-    if (string.IsNullOrWhiteSpace(options.FacilitatorBase))
+    if (string.IsNullOrWhiteSpace(paymentOptions.FacilitatorBase))
     {
       return new(
         PaymentConfigStatus.Misconfigured,
@@ -81,7 +81,7 @@ public static class PaymentConfigEvaluator
         "Facilitator URL is missing.");
     }
 
-    if (options.RequiresFacilitatorAuth && !options.HasFacilitatorAuth)
+    if (paymentOptions.RequiresFacilitatorAuth && !paymentOptions.HasFacilitatorAuth)
     {
       return new(
         PaymentConfigStatus.Misconfigured,

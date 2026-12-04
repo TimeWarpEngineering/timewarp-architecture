@@ -29,18 +29,18 @@ public sealed partial class SubmitTip
 {
   public class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly PaymentGate Gate;
+    private readonly PaymentGate PaymentGate;
     private readonly IOptions<TipOptions> Options;
-    private readonly IPaymentHttpContext PaymentHttp;
+    private readonly IPaymentHttpContext PaymentHttpContext;
 
     public Handler(
-      PaymentGate gate,
+      PaymentGate paymentGate,
       IOptions<TipOptions> options,
-      IPaymentHttpContext paymentHttp)
+      IPaymentHttpContext paymentHttpContext)
     {
-      Gate = gate;
+      PaymentGate = paymentGate;
       Options = options;
-      PaymentHttp = paymentHttp;
+      PaymentHttpContext = paymentHttpContext;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -48,7 +48,7 @@ public sealed partial class SubmitTip
       CancellationToken cancellationToken)
     {
       return await TipPaymentMapper
-        .EvaluateAsync(Gate, Options.Value, PaymentHttp, cancellationToken)
+        .EvaluateAsync(PaymentGate, Options.Value, PaymentHttpContext, cancellationToken)
         .ConfigureAwait(false);
     }
   }
@@ -60,18 +60,18 @@ public sealed partial class SubmitTipPost
     TimeWarp.Architecture.Features.Tip.SubmitTipPost.Command,
     OneOf<TimeWarp.Architecture.Features.Tip.SubmitTipPost.Response, SharedProblemDetails>>
   {
-    private readonly PaymentGate Gate;
+    private readonly PaymentGate PaymentGate;
     private readonly IOptions<TipOptions> Options;
-    private readonly IPaymentHttpContext PaymentHttp;
+    private readonly IPaymentHttpContext PaymentHttpContext;
 
     public Handler(
-      PaymentGate gate,
+      PaymentGate paymentGate,
       IOptions<TipOptions> options,
-      IPaymentHttpContext paymentHttp)
+      IPaymentHttpContext paymentHttpContext)
     {
-      Gate = gate;
+      PaymentGate = paymentGate;
       Options = options;
-      PaymentHttp = paymentHttp;
+      PaymentHttpContext = paymentHttpContext;
     }
 
     public async ValueTask<OneOf<TimeWarp.Architecture.Features.Tip.SubmitTipPost.Response, SharedProblemDetails>> Handle(
@@ -79,7 +79,7 @@ public sealed partial class SubmitTipPost
       CancellationToken cancellationToken)
     {
       OneOf<Response, SharedProblemDetails> outcome = await TipPaymentMapper
-        .EvaluateAsync(Gate, Options.Value, PaymentHttp, cancellationToken)
+        .EvaluateAsync(PaymentGate, Options.Value, PaymentHttpContext, cancellationToken)
         .ConfigureAwait(false);
 
       return outcome.Match<OneOf<TimeWarp.Architecture.Features.Tip.SubmitTipPost.Response, SharedProblemDetails>>(
@@ -93,42 +93,42 @@ public sealed partial class SubmitTipPost
 internal static class TipPaymentMapper
 {
   public static async Task<OneOf<Response, SharedProblemDetails>> EvaluateAsync(
-    PaymentGate gate,
+    PaymentGate paymentGate,
     TipOptions tipOptions,
-    IPaymentHttpContext paymentHttp,
+    IPaymentHttpContext paymentHttpContext,
     CancellationToken cancellationToken)
   {
     var paymentOptions = tipOptions.ToPaymentOptions();
-    PaymentGateOutcome outcome = await gate
-      .EvaluateAsync(paymentOptions, paymentHttp.PaymentSignatureHeader, cancellationToken)
+    PaymentGateOutcome paymentGateOutcome = await paymentGate
+      .EvaluateAsync(paymentOptions, paymentHttpContext.PaymentSignatureHeader, cancellationToken)
       .ConfigureAwait(false);
 
-    return outcome switch
+    return paymentGateOutcome switch
     {
-      PaymentSettled settled => MapSettled(settled, tipOptions, paymentHttp),
-      PaymentChallenge challenge => MapChallenge(challenge, paymentHttp, invalidReason: null),
-      PaymentRejected rejected => MapChallenge(
-        new PaymentChallenge(rejected.Payload, rejected.PaymentRequiredHeader),
-        paymentHttp,
-        rejected.Reason),
-      PaymentUnavailable unavailable => MapUnavailable(unavailable),
+      PaymentSettled paymentSettled => MapSettled(paymentSettled, tipOptions, paymentHttpContext),
+      PaymentChallenge paymentChallenge => MapChallenge(paymentChallenge, paymentHttpContext, invalidReason: null),
+      PaymentRejected paymentRejected => MapChallenge(
+        new PaymentChallenge(paymentRejected.PaymentRequiredPayload, paymentRejected.PaymentRequiredHeader),
+        paymentHttpContext,
+        paymentRejected.Reason),
+      PaymentUnavailable paymentUnavailable => MapUnavailable(paymentUnavailable),
       _ => new SharedProblemDetails
       {
         Title = "Unexpected payment outcome",
         Status = 500,
-        Detail = $"Unhandled outcome type: {outcome.GetType().Name}",
+        Detail = $"Unhandled outcome type: {paymentGateOutcome.GetType().Name}",
       },
     };
   }
 
   private static Response MapSettled(
-    PaymentSettled settled,
+    PaymentSettled paymentSettled,
     TipOptions tipOptions,
-    IPaymentHttpContext paymentHttp)
+    IPaymentHttpContext paymentHttpContext)
   {
-    if (!string.IsNullOrWhiteSpace(settled.PaymentResponseHeader))
+    if (!string.IsNullOrWhiteSpace(paymentSettled.PaymentResponseHeader))
     {
-      paymentHttp.SetPaymentResponseHeader(settled.PaymentResponseHeader);
+      paymentHttpContext.SetPaymentResponseHeader(paymentSettled.PaymentResponseHeader);
     }
 
     return new Response(
@@ -138,13 +138,13 @@ internal static class TipPaymentMapper
   }
 
   private static SharedProblemDetails MapChallenge(
-    PaymentChallenge challenge,
-    IPaymentHttpContext paymentHttp,
+    PaymentChallenge paymentChallenge,
+    IPaymentHttpContext paymentHttpContext,
     string? invalidReason)
   {
-    paymentHttp.SetPaymentRequiredHeader(challenge.PaymentRequiredHeader);
+    paymentHttpContext.SetPaymentRequiredHeader(paymentChallenge.PaymentRequiredHeader);
 
-    SharedProblemDetails problem = new()
+    SharedProblemDetails sharedProblemDetails = new()
     {
       Title = "Payment required",
       Status = 402,
@@ -152,35 +152,35 @@ internal static class TipPaymentMapper
         ? "Voluntary tip: present a valid PAYMENT-SIGNATURE to tip. Site content remains free."
         : $"Payment rejected: {invalidReason}. Present a valid PAYMENT-SIGNATURE to tip.",
     };
-    problem.Extensions["tip"] = true;
-    problem.Extensions["payment"] = true;
+    sharedProblemDetails.Extensions["tip"] = true;
+    sharedProblemDetails.Extensions["payment"] = true;
     if (!string.IsNullOrWhiteSpace(invalidReason))
     {
-      problem.Extensions["reason"] = invalidReason;
+      sharedProblemDetails.Extensions["reason"] = invalidReason;
     }
 
-    return problem;
+    return sharedProblemDetails;
   }
 
-  private static SharedProblemDetails MapUnavailable(PaymentUnavailable unavailable)
+  private static SharedProblemDetails MapUnavailable(PaymentUnavailable paymentUnavailable)
   {
-    PaymentErrorPayload payload = unavailable.ToErrorPayload();
-    string error = unavailable.Status == PaymentConfigStatus.Disabled
+    PaymentErrorPayload paymentErrorPayload = paymentUnavailable.ToErrorPayload();
+    string error = paymentUnavailable.PaymentConfigStatus == PaymentConfigStatus.Disabled
       ? "tips_disabled"
-      : payload.Error;
+      : paymentErrorPayload.Error;
 
-    SharedProblemDetails problem = new()
+    SharedProblemDetails sharedProblemDetails = new()
     {
       Title = "Tips unavailable",
       Status = 503,
-      Detail = unavailable.Status == PaymentConfigStatus.Disabled
+      Detail = paymentUnavailable.PaymentConfigStatus == PaymentConfigStatus.Disabled
         ? "Voluntary tips are not enabled on this deployment."
-        : payload.Message,
+        : paymentErrorPayload.Message,
     };
-    problem.Extensions["tip"] = true;
-    problem.Extensions["payment"] = payload.Payment;
-    problem.Extensions["error"] = error;
-    problem.Extensions["ok"] = payload.Ok;
-    return problem;
+    sharedProblemDetails.Extensions["tip"] = true;
+    sharedProblemDetails.Extensions["payment"] = paymentErrorPayload.Payment;
+    sharedProblemDetails.Extensions["error"] = error;
+    sharedProblemDetails.Extensions["ok"] = paymentErrorPayload.Ok;
+    return sharedProblemDetails;
   }
 }

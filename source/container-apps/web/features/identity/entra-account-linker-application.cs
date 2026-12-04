@@ -27,26 +27,26 @@ internal sealed class EntraAccountLinker
 {
   private readonly IPrincipalStore PrincipalStore;
   private readonly IEntraSignInPolicy EntraSignInPolicy;
-  private readonly EntraSignInStamp Stamp;
+  private readonly EntraSignInStamp EntraSignInStamp;
 
   public EntraAccountLinker
   (
     IPrincipalStore principalStore,
     IEntraSignInPolicy entraSignInPolicy,
-    EntraSignInStamp stamp
+    EntraSignInStamp entraSignInStamp
   )
   {
     PrincipalStore = principalStore;
     EntraSignInPolicy = entraSignInPolicy;
-    Stamp = stamp;
+    EntraSignInStamp = entraSignInStamp;
   }
 
   public async Task<OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails>> LinkAsync
   (
-    Credential? existing,
+    Credential? existingCredential,
     byte[] handle,
     byte[] material,
-    EntraIdTokenClaims claims,
+    EntraIdTokenClaims entraIdTokenClaims,
     PrincipalId? linkCallerPrincipalId,
     CancellationToken cancellationToken
   )
@@ -56,28 +56,28 @@ internal sealed class EntraAccountLinker
       return IdentityProblems.Unauthenticated();
     }
 
-    EntraSignInDecision linkDecision = await EntraSignInPolicy.EvaluateAsync(
+    EntraSignInDecision linkEntraSignInDecision = await EntraSignInPolicy.EvaluateAsync(
       EntraSignInMode.Link,
-      claims.TenantId,
+      entraIdTokenClaims.TenantId,
       cancellationToken);
-    if (!linkDecision.Allowed)
+    if (!linkEntraSignInDecision.Allowed)
     {
-      return linkDecision.Problem ?? IdentityProblems.UntrustedTenant();
+      return linkEntraSignInDecision.SharedProblemDetails ?? IdentityProblems.UntrustedTenant();
     }
 
-    PrincipalId caller = linkCallerPrincipalId.Value;
-    if (existing is { IsRevoked: true })
+    PrincipalId callerPrincipalId = linkCallerPrincipalId.Value;
+    if (existingCredential is { IsRevoked: true })
     {
       return IdentityProblems.EntraCredentialRevoked();
     }
 
-    if (existing is { IsRevoked: false })
+    if (existingCredential is { IsRevoked: false })
     {
-      return await CompleteLinkWhenHandleOwnedAsync(existing, claims, caller, cancellationToken);
+      return await CompleteLinkWhenHandleOwnedAsync(existingCredential, entraIdTokenClaims, callerPrincipalId, cancellationToken);
     }
 
     OneOf<PrincipalId, SharedProblemDetails> alreadyLinked = await RefuseIfCallerAlreadyHasEntraAsync(
-      caller,
+      callerPrincipalId,
       cancellationToken);
     if (alreadyLinked.IsT1)
     {
@@ -85,7 +85,7 @@ internal sealed class EntraAccountLinker
     }
 
     OneOf<PrincipalId, SharedProblemDetails> attached =
-      await AddEntraCredentialAsync(handle, material, claims.AccountHint, caller, cancellationToken);
+      await AddEntraCredentialAsync(handle, material, entraIdTokenClaims.AccountHint, callerPrincipalId, cancellationToken);
     if (attached.IsT1)
     {
       return attached.AsT1;
@@ -95,19 +95,19 @@ internal sealed class EntraAccountLinker
   }
 
   public async Task<OneOf<PrincipalId, SharedProblemDetails>> AttachToPrincipalAsync(
-    EntraIdTokenClaims claims,
+    EntraIdTokenClaims entraIdTokenClaims,
     PrincipalId principalId,
     CancellationToken cancellationToken)
   {
-    byte[] handle = EntraAccountHandle.Encode(claims.TenantId, claims.ObjectId);
-    byte[] material = EntraIssuerMaterial.FromTenantId(claims.TenantId);
-    Credential? existing = await PrincipalStore.FindCredentialByHandleAsync(
+    byte[] handle = EntraAccountHandle.Encode(entraIdTokenClaims.TenantId, entraIdTokenClaims.ObjectId);
+    byte[] material = EntraIssuerMaterial.FromTenantId(entraIdTokenClaims.TenantId);
+    Credential? existingCredential = await PrincipalStore.FindCredentialByHandleAsync(
       CredentialType.EntraAccount,
       handle,
       cancellationToken);
-    if (existing is not null)
+    if (existingCredential is not null)
     {
-      if (existing.PrincipalId == principalId && !existing.IsRevoked)
+      if (existingCredential.PrincipalId == principalId && !existingCredential.IsRevoked)
       {
         return IdentityProblems.AlreadyOnThisAccount("Microsoft 365 account");
       }
@@ -126,35 +126,35 @@ internal sealed class EntraAccountLinker
     return await AddEntraCredentialAsync(
       handle,
       material,
-      claims.AccountHint,
+      entraIdTokenClaims.AccountHint,
       principalId,
       cancellationToken);
   }
 
   private async Task<OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails>> CompleteLinkWhenHandleOwnedAsync(
-    Credential existing,
-    EntraIdTokenClaims claims,
-    PrincipalId caller,
+    Credential existingCredential,
+    EntraIdTokenClaims entraIdTokenClaims,
+    PrincipalId callerPrincipalId,
     CancellationToken cancellationToken)
   {
-    if (existing.PrincipalId == caller)
+    if (existingCredential.PrincipalId == callerPrincipalId)
     {
       return IdentityProblems.AlreadyOnThisAccount("Microsoft 365 account");
     }
 
-    Principal? owner = await PrincipalStore.GetPrincipalAsync(existing.PrincipalId, cancellationToken);
-    if (owner is null)
+    Principal? ownerPrincipal = await PrincipalStore.GetPrincipalAsync(existingCredential.PrincipalId, cancellationToken);
+    if (ownerPrincipal is null)
     {
       return IdentityProblems.AuthenticationFailed();
     }
 
-    if (!owner.IsActive || owner.MergedIntoPrincipalId is not null)
+    if (!ownerPrincipal.IsActive || ownerPrincipal.MergedIntoPrincipalId is not null)
     {
       return IdentityProblems.CredentialAlreadyRegistered("Entra account");
     }
 
     OneOf<PrincipalId, SharedProblemDetails> alreadyLinked = await RefuseIfCallerAlreadyHasEntraAsync(
-      caller,
+      callerPrincipalId,
       cancellationToken);
     if (alreadyLinked.IsT1)
     {
@@ -163,7 +163,7 @@ internal sealed class EntraAccountLinker
 
     try
     {
-      await PrincipalStore.MergePrincipalAsync(existing.PrincipalId, caller, cancellationToken);
+      await PrincipalStore.MergePrincipalAsync(existingCredential.PrincipalId, callerPrincipalId, cancellationToken);
     }
     catch (InvalidOperationException)
     {
@@ -174,13 +174,13 @@ internal sealed class EntraAccountLinker
       return IdentityProblems.TooMuchContention();
     }
 
-    Credential? merged = await PrincipalStore.GetCredentialAsync(existing.Id, cancellationToken);
-    if (merged is { IsRevoked: false })
+    Credential? mergedCredential = await PrincipalStore.GetCredentialAsync(existingCredential.Id, cancellationToken);
+    if (mergedCredential is { IsRevoked: false })
     {
-      await Stamp.RecordSignInAsync(merged, claims, cancellationToken);
+      await EntraSignInStamp.RecordSignInAsync(mergedCredential, entraIdTokenClaims, cancellationToken);
     }
 
-    return caller;
+    return callerPrincipalId;
   }
 
   private async Task<OneOf<PrincipalId, SharedProblemDetails>> RefuseIfCallerAlreadyHasEntraAsync(
@@ -191,7 +191,7 @@ internal sealed class EntraAccountLinker
       principalId,
       includeRevoked: false,
       cancellationToken);
-    if (CredentialRules.HoldsMicrosoft365(callerCredentials.Select(static credential => credential.Type)))
+    if (CredentialRules.HoldsMicrosoft365(callerCredentials.Select(static credential => credential.CredentialType)))
     {
       return IdentityProblems.Microsoft365AlreadyLinked();
     }
@@ -222,7 +222,7 @@ internal sealed class EntraAccountLinker
       return IdentityProblems.CredentialAlreadyRegistered("Entra account");
     }
 
-    await Stamp.RecordNewAsync(credential, cancellationToken);
+    await EntraSignInStamp.RecordNewAsync(credential, cancellationToken);
     return principalId;
   }
 }

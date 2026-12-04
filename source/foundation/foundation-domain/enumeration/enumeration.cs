@@ -71,18 +71,18 @@ public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEqua
   public static bool TryFromValue<T>(int value, [NotNullWhen(true)] out T? result) where T : Enumeration =>
     MemberCache<T>.Get().ByValue.TryGetValue(value, out result);
 
-  public static IEnumerable<T> GetAll<T>() where T : Enumeration => MemberCache<T>.Get().All;
+  public static IEnumerable<T> GetAll<T>() where T : Enumeration => MemberCache<T>.Get().AllReadOnlyCollection;
 
   public int CompareTo(object? obj)
   {
     if (obj is null) return 1;
 
-    if (obj is not Enumeration other)
+    if (obj is not Enumeration otherEnumeration)
     {
       throw new ArgumentException($"Object must be of type {nameof(Enumeration)}.", nameof(obj));
     }
 
-    return CompareTo(other);
+    return CompareTo(otherEnumeration);
   }
 
   public int CompareTo(Enumeration? other) => other is null ? 1 : Value.CompareTo(other.Value);
@@ -96,21 +96,21 @@ public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEqua
 
   public override string ToString() => Name;
 
-  public static bool operator ==(Enumeration? left, Enumeration? right) =>
-    left is null ? right is null : left.Equals(right);
+  public static bool operator ==(Enumeration? leftEnumeration, Enumeration? rightEnumeration) =>
+    leftEnumeration is null ? rightEnumeration is null : leftEnumeration.Equals(rightEnumeration);
 
-  public static bool operator !=(Enumeration? left, Enumeration? right) => !(left == right);
+  public static bool operator !=(Enumeration? leftEnumeration, Enumeration? rightEnumeration) => !(leftEnumeration == rightEnumeration);
 
-  public static bool operator <(Enumeration? left, Enumeration? right) => Compare(left, right) < 0;
+  public static bool operator <(Enumeration? leftEnumeration, Enumeration? rightEnumeration) => Compare(leftEnumeration, rightEnumeration) < 0;
 
-  public static bool operator <=(Enumeration? left, Enumeration? right) => Compare(left, right) <= 0;
+  public static bool operator <=(Enumeration? leftEnumeration, Enumeration? rightEnumeration) => Compare(leftEnumeration, rightEnumeration) <= 0;
 
-  public static bool operator >(Enumeration? left, Enumeration? right) => Compare(left, right) > 0;
+  public static bool operator >(Enumeration? leftEnumeration, Enumeration? rightEnumeration) => Compare(leftEnumeration, rightEnumeration) > 0;
 
-  public static bool operator >=(Enumeration? left, Enumeration? right) => Compare(left, right) >= 0;
+  public static bool operator >=(Enumeration? leftEnumeration, Enumeration? rightEnumeration) => Compare(leftEnumeration, rightEnumeration) >= 0;
 
-  private static int Compare(Enumeration? left, Enumeration? right) =>
-    left is null ? (right is null ? 0 : -1) : left.CompareTo(right);
+  private static int Compare(Enumeration? leftEnumeration, Enumeration? rightEnumeration) =>
+    leftEnumeration is null ? (rightEnumeration is null ? 0 : -1) : leftEnumeration.CompareTo(rightEnumeration);
 
   private static T Parse<TKey, T>(Dictionary<TKey, T> index, TKey key, string description)
     where TKey : notnull
@@ -125,7 +125,7 @@ public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEqua
   {
     public Members(T[] all)
     {
-      All = new ReadOnlyCollection<T>(all);
+      AllReadOnlyCollection = new ReadOnlyCollection<T>(all);
 
       foreach (T member in all)
       {
@@ -151,23 +151,23 @@ public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEqua
         }
       }
 
-      foreach (KeyValuePair<string, T> entry in ByName)
+      foreach (KeyValuePair<string, T> entryKeyValuePair in ByName)
       {
-        ByString.Add(entry.Key, entry.Value);
+        ByString.Add(entryKeyValuePair.Key, entryKeyValuePair.Value);
       }
 
-      foreach (KeyValuePair<string, T> entry in ByAlternateCode)
+      foreach (KeyValuePair<string, T> keyValuePair in ByAlternateCode)
       {
-        if (ByString.TryGetValue(entry.Key, out T? named) && !ReferenceEquals(named, entry.Value))
+        if (ByString.TryGetValue(keyValuePair.Key, out T? named) && !ReferenceEquals(named, keyValuePair.Value))
         {
-          throw Ambiguous($"'{entry.Key}' is the name of '{named.Name}' and an alternate code of '{entry.Value.Name}'");
+          throw Ambiguous($"'{keyValuePair.Key}' is the name of '{named.Name}' and an alternate code of '{keyValuePair.Value.Name}'");
         }
 
-        ByString.TryAdd(entry.Key, entry.Value);
+        ByString.TryAdd(keyValuePair.Key, keyValuePair.Value);
       }
     }
 
-    public ReadOnlyCollection<T> All { get; }
+    public ReadOnlyCollection<T> AllReadOnlyCollection { get; }
     public Dictionary<string, T> ByAlternateCode { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, T> ByName { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, T> ByString { get; } = new(StringComparer.Ordinal);
@@ -179,34 +179,34 @@ public abstract class Enumeration : IComparable, IComparable<Enumeration>, IEqua
 
   private static class MemberCache<T> where T : Enumeration
   {
-    private static volatile Members<T>? Cached;
+    private static volatile Members<T>? CachedMembers;
 
     public static Members<T> Get()
     {
-      Members<T>? cached = Cached;
-      if (cached is not null) return cached;
+      Members<T>? cachedMembers = CachedMembers;
+      if (cachedMembers is not null) return cachedMembers;
 
       FieldInfo[] fields = typeof(T).GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly);
       List<T> members = new(fields.Length);
       bool complete = true;
 
-      foreach (FieldInfo field in fields)
+      foreach (FieldInfo fieldInfo in fields)
       {
-        object? value = field.GetValue(null);
+        object? value = fieldInfo.GetValue(null);
         if (value is T member)
         {
           members.Add(member);
         }
-        else if (value is null && typeof(T).IsAssignableFrom(field.FieldType))
+        else if (value is null && typeof(T).IsAssignableFrom(fieldInfo.FieldType))
         {
           complete = false;
         }
       }
 
-      Members<T> built = new([.. members]);
-      if (complete) Cached = built;
+      Members<T> builtMembers = new([.. members]);
+      if (complete) CachedMembers = builtMembers;
 
-      return built;
+      return builtMembers;
     }
   }
 }

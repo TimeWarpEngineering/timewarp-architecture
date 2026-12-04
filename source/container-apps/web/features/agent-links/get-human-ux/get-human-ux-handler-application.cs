@@ -18,63 +18,63 @@ public sealed class GetHumanUx
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IPrincipalStore PrincipalStore;
-    private readonly IAgentHumanLinkStore LinkStore;
+    private readonly IAgentHumanLinkStore AgentHumanLinkStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IPrincipalStore principalStore,
-      IAgentHumanLinkStore linkStore)
+      IAgentHumanLinkStore agentHumanLinkStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       PrincipalStore = principalStore;
-      LinkStore = linkStore;
+      AgentHumanLinkStore = agentHumanLinkStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Query query,
       CancellationToken cancellationToken)
     {
-      PrincipalId? callerId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
-      if (callerId is null)
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
+      if (callerPrincipalId is null)
       {
         return AgentLinkProblems.Unauthenticated();
       }
 
-      var linkId = AgentHumanLinkId.From(query.LinkId);
-      AgentHumanLink? link = await LinkStore.FindAsync(linkId, cancellationToken).ConfigureAwait(false);
-      if (link is null)
+      var agentHumanLinkId = AgentHumanLinkId.From(query.LinkId);
+      AgentHumanLink? agentHumanLink = await AgentHumanLinkStore.FindAsync(agentHumanLinkId, cancellationToken).ConfigureAwait(false);
+      if (agentHumanLink is null)
       {
         return AgentLinkProblems.NotFound();
       }
 
-      if (link.AgentPrincipalId != callerId.Value.Value)
+      if (agentHumanLink.AgentPrincipalId != callerPrincipalId.Value.Value)
       {
         return AgentLinkProblems.Forbidden("This link belongs to a different agent.");
       }
 
-      if (link.Status != AgentHumanLinkStatus.Approved)
+      if (agentHumanLink.AgentHumanLinkStatus != AgentHumanLinkStatus.Approved)
       {
         return AgentLinkProblems.NotApproved();
       }
 
-      HumanUxHuman? human = null;
+      HumanUxHuman? humanUxHuman = null;
       Principal? humanPrincipal = await PrincipalStore.GetPrincipalAsync(
-        PrincipalId.From(link.HumanPrincipalId),
+        PrincipalId.From(agentHumanLink.HumanPrincipalId),
         cancellationToken).ConfigureAwait(false);
       if (humanPrincipal?.DisplayName is string displayName && displayName.Length > 0)
       {
-        human = new HumanUxHuman(displayName, email: null);
+        humanUxHuman = new HumanUxHuman(displayName, email: null);
       }
 
       return new Response(
         title: "Linked human",
         summary: "Present this to your operator. Paid service does not require a linked human — this payload is optional chrome for agents that have one.",
-        link: new HumanUxLink(
-          link.Id.Value,
-          link.Status.ToString(),
-          link.AgentPrincipalId,
-          link.HumanPrincipalId),
-        human: human,
+        humanUxLink: new HumanUxLink(
+          agentHumanLink.Id.Value,
+          agentHumanLink.AgentHumanLinkStatus.ToString(),
+          agentHumanLink.AgentPrincipalId,
+          agentHumanLink.HumanPrincipalId),
+        humanUxHuman: humanUxHuman,
         actions:
         [
           new HumanUxAction("open-profile", "Open profile", "/Profile"),

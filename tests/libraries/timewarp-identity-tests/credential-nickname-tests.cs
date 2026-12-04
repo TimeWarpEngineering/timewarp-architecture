@@ -63,17 +63,17 @@ internal class RegisteredWith_
   {
     Credential credential = Credential.Create(PrincipalId.New(), CredentialType.AgentKey, [1], [2]);
 
-    credential.RegisteredWith.ShouldBe(RegisteredWith.Unknown);
+    credential.RegisteredWith.ShouldBe(RegisteredWith.UnknownRegisteredWith);
     credential.RegisteredWith.IsUnknown.ShouldBeTrue();
     return Task.CompletedTask;
   }
 
   public static Task Is_captured_at_create_and_normalized()
   {
-    var context = new RegisteredWith(AuthenticatorAttachment.Platform, " Chrome ", new string('o', 40));
-    Credential credential = Credential.Create(PrincipalId.New(), CredentialType.Passkey, [1], [2], registeredWith: context);
+    var contextRegisteredWith = new RegisteredWith(AuthenticatorAttachment.Platform, " Chrome ", new string('o', 40));
+    Credential credential = Credential.Create(PrincipalId.New(), CredentialType.Passkey, [1], [2], registeredWith: contextRegisteredWith);
 
-    credential.RegisteredWith.Attachment.ShouldBe(AuthenticatorAttachment.Platform);
+    credential.RegisteredWith.AuthenticatorAttachment.ShouldBe(AuthenticatorAttachment.Platform);
     credential.RegisteredWith.Browser.ShouldBe("Chrome");
     credential.RegisteredWith.Os!.Length.ShouldBe(RegisteredWith.MaxFamilyLength);
     credential.RegisteredWith.IsUnknown.ShouldBeFalse();
@@ -90,28 +90,28 @@ internal class RegisteredWith_
 
   public static Task Snapshot_copies_nickname_and_registered_with()
   {
-    var context = new RegisteredWith(AuthenticatorAttachment.CrossPlatform, "Safari", "iOS");
-    Credential credential = Credential.Create(PrincipalId.New(), CredentialType.Passkey, [1], [2], "1Password", "Phone", context);
+    var contextRegisteredWith = new RegisteredWith(AuthenticatorAttachment.CrossPlatform, "Safari", "iOS");
+    Credential credential = Credential.Create(PrincipalId.New(), CredentialType.Passkey, [1], [2], "1Password", "Phone", contextRegisteredWith);
 
-    var store = new InMemoryPrincipalStore();
-    return RoundTripAsync(store, credential);
+    var inMemoryPrincipalStore = new InMemoryPrincipalStore();
+    return RoundTripAsync(inMemoryPrincipalStore, credential);
 
     static async Task RoundTripAsync(InMemoryPrincipalStore store, Credential credential)
     {
       var principal = Principal.Create(PrincipalKind.Human);
-      Credential owned = Credential.Create(principal.Id, credential.Type, credential.Handle, credential.PublicMaterial, credential.Label, credential.Nickname, credential.RegisteredWith);
+      Credential ownedCredential = Credential.Create(principal.Id, credential.CredentialType, credential.Handle, credential.PublicMaterial, credential.Label, credential.Nickname, credential.RegisteredWith);
       await store.AddPrincipalAsync(principal);
-      await store.AddCredentialAsync(owned);
+      await store.AddCredentialAsync(ownedCredential);
 
-      Credential? loaded = await store.GetCredentialAsync(owned.Id);
-      loaded.ShouldNotBeNull();
-      loaded.Nickname.ShouldBe("Phone");
-      loaded.RegisteredWith.ShouldBe(credential.RegisteredWith);
-      loaded.Fingerprint.ShouldBe(owned.Fingerprint);
+      Credential? loadedCredential = await store.GetCredentialAsync(ownedCredential.Id);
+      loadedCredential.ShouldNotBeNull();
+      loadedCredential.Nickname.ShouldBe("Phone");
+      loadedCredential.RegisteredWith.ShouldBe(credential.RegisteredWith);
+      loadedCredential.Fingerprint.ShouldBe(ownedCredential.Fingerprint);
 
-      loaded.Rename("Old phone");
-      await store.UpdateCredentialAsync(loaded);
-      (await store.GetCredentialAsync(owned.Id))!.Nickname.ShouldBe("Old phone");
+      loadedCredential.Rename("Old phone");
+      await store.UpdateCredentialAsync(loadedCredential);
+      (await store.GetCredentialAsync(ownedCredential.Id))!.Nickname.ShouldBe("Old phone");
     }
   }
 }

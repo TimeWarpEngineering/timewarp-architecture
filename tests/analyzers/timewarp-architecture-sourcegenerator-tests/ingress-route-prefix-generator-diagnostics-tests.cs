@@ -28,12 +28,12 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
 
   public static Task Should_Not_Generate_When_Disabled()
   {
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
 
     var options = new Dictionary<string, string> { ["IngressWebContractAssemblies"] = "web-contracts" };
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, options);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, options);
 
-    runResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
 
     return Task.CompletedTask;
   }
@@ -44,11 +44,11 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
       namespace Test.Web.Empty;
       public static class Nothing { }
       """;
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(noRoutes, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(noRoutes, "web-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    string generated = GeneratedSource(runResult);
+    string generated = GeneratedSource(generatorDriverRunResult);
     generated.ShouldContain("public static class WebServerApiRoutePrefixes");
     generated.ShouldContain("ImmutableArray<string>.Empty");
 
@@ -57,17 +57,17 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
 
   public static Task Should_Report_TWA0019_When_Configured_Assembly_Not_Found()
   {
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
 
     Dictionary<string, string> options = new()
     {
       ["EnableIngressRouteGeneration"] = "true",
       ["IngressWebContractAssemblies"] = "web-contractz",
     };
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, options);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, options);
 
-    runResult.Diagnostics.ShouldContain(d => d.Id == "TWA0019");
-    string generated = GeneratedSource(runResult);
+    generatorDriverRunResult.Diagnostics.ShouldContain(d => d.Id == "TWA0019");
+    string generated = GeneratedSource(generatorDriverRunResult);
     generated.ShouldContain("public static class WebServerApiRoutePrefixes");
     generated.ShouldContain("ImmutableArray<string>.Empty");
 
@@ -76,7 +76,7 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
 
   public static Task Should_Report_TWA0019_When_Configured_Assembly_Is_Unmarked()
   {
-    MetadataReference unmarked = GeneratorTestHarness.CompileContractAssembly(
+    MetadataReference unmarkedMetadataReference = GeneratorTestHarness.CompileContractAssembly(
       WebContracts,
       "web-contracts",
       stampMarker: false);
@@ -86,10 +86,10 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
       ["EnableIngressRouteGeneration"] = "true",
       ["IngressWebContractAssemblies"] = "web-contracts",
     };
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { unmarked }, options);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { unmarkedMetadataReference }, options);
 
-    runResult.Diagnostics.ShouldContain(d => d.Id == "TWA0019");
-    string generated = GeneratedSource(runResult);
+    generatorDriverRunResult.Diagnostics.ShouldContain(d => d.Id == "TWA0019");
+    string generated = GeneratedSource(generatorDriverRunResult);
     generated.ShouldContain("public static class WebServerApiRoutePrefixes");
     generated.ShouldContain("ImmutableArray<string>.Empty");
 
@@ -127,12 +127,12 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
       }
       """;
 
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(webCollides, "web-contracts");
-    MetadataReference api = GeneratorTestHarness.CompileContractAssembly(apiContracts, "api-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(webCollides, "web-contracts");
+    MetadataReference apiMetadataReference = GeneratorTestHarness.CompileContractAssembly(apiContracts, "api-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web, api }, EnabledForWebContracts());
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference, apiMetadataReference }, EnabledForWebContracts());
 
-    runResult.Diagnostics.ShouldContain(d => d.Id == "TWA0017");
+    generatorDriverRunResult.Diagnostics.ShouldContain(d => d.Id == "TWA0017");
 
     return Task.CompletedTask;
   }
@@ -153,11 +153,11 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
           public sealed class Response { }
       }
       """;
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(webGrpc, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(webGrpc, "web-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    runResult.Diagnostics.ShouldContain(d => d.Id == "TWA0017");
+    generatorDriverRunResult.Diagnostics.ShouldContain(d => d.Id == "TWA0017");
 
     return Task.CompletedTask;
   }
@@ -186,12 +186,12 @@ internal class IngressRoutePrefixGenerator_Diagnostics_Tests
           public sealed class Response { }
       }
       """;
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(nonDerivable, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(nonDerivable, "web-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    runResult.Diagnostics.Count(d => d.Id == "TWA0018").ShouldBe(2);
-    string generated = GeneratedSource(runResult);
+    generatorDriverRunResult.Diagnostics.Count(d => d.Id == "TWA0018").ShouldBe(2);
+    string generated = GeneratedSource(generatorDriverRunResult);
     generated.ShouldContain("ImmutableArray<string>.Empty");
 
     return Task.CompletedTask;

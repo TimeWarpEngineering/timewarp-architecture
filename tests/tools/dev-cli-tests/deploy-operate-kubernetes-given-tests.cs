@@ -36,10 +36,10 @@ internal class Kubernetes_Given_
     {
       string? address = DeployKubernetes.ParseLoadBalancerAddress(json);
       address.ShouldBeNull(json);
-      OpenPlan plan = DeployKubernetes.DecideKubernetesOpen(address, "ingress-nginx", "ingress-nginx-controller", 9090);
-      plan.PortForward.ShouldBeTrue();
-      plan.Url.ShouldBe("http://localhost:9090");
-      plan.Detail.ShouldContain("Ctrl+C");
+      OpenPlan openPlan = DeployKubernetes.DecideKubernetesOpen(address, "ingress-nginx", "ingress-nginx-controller", 9090);
+      openPlan.PortForward.ShouldBeTrue();
+      openPlan.Url.ShouldBe("http://localhost:9090");
+      openPlan.Detail.ShouldContain("Ctrl+C");
     }
 
     return Task.CompletedTask;
@@ -47,10 +47,10 @@ internal class Kubernetes_Given_
 
   public static Task ExternalAddress_Should_OpenItWithoutForwarding()
   {
-    OpenPlan ip = DeployKubernetes.DecideKubernetesOpen(DeployKubernetes.ParseLoadBalancerAddress(IpLoadBalancer), "ingress-nginx", "ingress-nginx-controller", 36371);
-    ip.PortForward.ShouldBeFalse();
-    ip.Url.ShouldBe("http://20.1.2.3");
-    ip.Detail.ShouldContain("no port-forward");
+    OpenPlan ipOpenPlan = DeployKubernetes.DecideKubernetesOpen(DeployKubernetes.ParseLoadBalancerAddress(IpLoadBalancer), "ingress-nginx", "ingress-nginx-controller", 36371);
+    ipOpenPlan.PortForward.ShouldBeFalse();
+    ipOpenPlan.Url.ShouldBe("http://20.1.2.3");
+    ipOpenPlan.Detail.ShouldContain("no port-forward");
 
     DeployKubernetes.DecideKubernetesOpen(DeployKubernetes.ParseLoadBalancerAddress(HostnameLoadBalancer), "n", "s", 36371).Url.ShouldBe("http://lb.example.com");
     DeployKubernetes.DecideKubernetesOpen("2001:db8::1", "n", "s", 36371).Url.ShouldBe("http://[2001:db8::1]");
@@ -69,8 +69,8 @@ internal class Kubernetes_Given_
     DeployKubernetes.BuildKubectlMigrateArguments("kind-app", "my-app", DeployMigrationHistory.PsqlHistoryCommand)[^1].ShouldBe(
       "PGPASSWORD=\"$POSTGRES_PASSWORD\" psql -U postgres -d postgres-db -At -v VERBOSITY=sqlstate "
       + "-c 'SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\"'");
-    DeployOperate.MigrationArtifact(AspireDeploy.Kubernetes).ShouldBe("efmigrations/web-migrations.sql");
-    DeployOperate.PublishedOutputDirectory(AspireDeploy.Kubernetes).ShouldBe("artifacts/aspire-output/kubernetes");
+    DeployOperate.MigrationArtifact(AspireDeploy.KubernetesDeployTarget).ShouldBe("efmigrations/web-migrations.sql");
+    DeployOperate.PublishedOutputDirectory(AspireDeploy.KubernetesDeployTarget).ShouldBe("artifacts/aspire-output/kubernetes");
     return Task.CompletedTask;
   }
 

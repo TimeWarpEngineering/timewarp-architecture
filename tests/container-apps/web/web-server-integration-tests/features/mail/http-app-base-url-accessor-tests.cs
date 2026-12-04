@@ -12,13 +12,13 @@ internal class GetBaseUrl_Should
 
   public static Task Return_Configured_Public_Base_Url_First()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "http";
-    httpContext.Request.Host = new HostString("web-server", 8080);
-    httpContext.Request.Headers["X-Forwarded-Proto"] = "https";
-    httpContext.Request.Headers["X-Forwarded-Host"] = "evil.test";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "http";
+    defaultHttpContext.Request.Host = new HostString("web-server", 8080);
+    defaultHttpContext.Request.Headers["X-Forwarded-Proto"] = "https";
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = "evil.test";
 
-    Accessor(httpContext, publicBaseUrl: "https://arch.timewarp.work/app")
+    Accessor(defaultHttpContext, publicBaseUrl: "https://arch.timewarp.work/app")
       .GetBaseUrl()!.AbsoluteUri.ShouldBe("https://arch.timewarp.work/app");
 
     return Task.CompletedTask;
@@ -34,50 +34,50 @@ internal class GetBaseUrl_Should
 
   public static Task Return_Forwarded_Origin_Over_Internal_Hop()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "http";
-    httpContext.Request.Host = new HostString("web-server", 8080);
-    httpContext.Request.Headers["X-Forwarded-Proto"] = "https";
-    httpContext.Request.Headers["X-Forwarded-Host"] = "arch.timewarp.work";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "http";
+    defaultHttpContext.Request.Host = new HostString("web-server", 8080);
+    defaultHttpContext.Request.Headers["X-Forwarded-Proto"] = "https";
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = "arch.timewarp.work";
 
-    Accessor(httpContext).GetBaseUrl()!.AbsoluteUri.ShouldBe("https://arch.timewarp.work/");
+    Accessor(defaultHttpContext).GetBaseUrl()!.AbsoluteUri.ShouldBe("https://arch.timewarp.work/");
 
     return Task.CompletedTask;
   }
 
   public static Task Keep_The_Port_From_X_Forwarded_Host()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "http";
-    httpContext.Request.Host = new HostString("web-server");
-    httpContext.Request.Headers["X-Forwarded-Proto"] = "https";
-    httpContext.Request.Headers["X-Forwarded-Host"] = "localhost:63610, evil.test";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "http";
+    defaultHttpContext.Request.Host = new HostString("web-server");
+    defaultHttpContext.Request.Headers["X-Forwarded-Proto"] = "https";
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = "localhost:63610, evil.test";
 
-    Accessor(httpContext).GetBaseUrl()!.AbsoluteUri.ShouldBe("https://localhost:63610/");
+    Accessor(defaultHttpContext).GetBaseUrl()!.AbsoluteUri.ShouldBe("https://localhost:63610/");
 
     return Task.CompletedTask;
   }
 
   public static Task Ignore_An_Unknown_Forwarded_Proto()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "https";
-    httpContext.Request.Host = new HostString("arch.timewarp.work");
-    httpContext.Request.Headers["X-Forwarded-Proto"] = "javascript";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "https";
+    defaultHttpContext.Request.Host = new HostString("arch.timewarp.work");
+    defaultHttpContext.Request.Headers["X-Forwarded-Proto"] = "javascript";
 
-    Accessor(httpContext).GetBaseUrl()!.AbsoluteUri.ShouldBe("https://arch.timewarp.work/");
+    Accessor(defaultHttpContext).GetBaseUrl()!.AbsoluteUri.ShouldBe("https://arch.timewarp.work/");
 
     return Task.CompletedTask;
   }
 
   public static Task Fall_Back_To_Request_Scheme_Host_And_Path_Base()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "https";
-    httpContext.Request.Host = new HostString("localhost", 7000);
-    httpContext.Request.PathBase = "/app";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "https";
+    defaultHttpContext.Request.Host = new HostString("localhost", 7000);
+    defaultHttpContext.Request.PathBase = "/app";
 
-    Accessor(httpContext).GetBaseUrl()!.AbsoluteUri.ShouldBe("https://localhost:7000/app");
+    Accessor(defaultHttpContext).GetBaseUrl()!.AbsoluteUri.ShouldBe("https://localhost:7000/app");
 
     return Task.CompletedTask;
   }
@@ -91,13 +91,13 @@ internal class GetBaseUrl_Should
 
   public static Task Return_Null_For_A_Forwarded_Host_That_Is_Not_A_Host()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Scheme = "https";
-    httpContext.Request.Host = new HostString("localhost", 7000);
-    httpContext.Request.Headers["X-Forwarded-Proto"] = "https";
-    httpContext.Request.Headers["X-Forwarded-Host"] = "user@evil.test";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Scheme = "https";
+    defaultHttpContext.Request.Host = new HostString("localhost", 7000);
+    defaultHttpContext.Request.Headers["X-Forwarded-Proto"] = "https";
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = "user@evil.test";
 
-    Accessor(httpContext).GetBaseUrl().ShouldBeNull();
+    Accessor(defaultHttpContext).GetBaseUrl().ShouldBeNull();
 
     return Task.CompletedTask;
   }
@@ -105,5 +105,5 @@ internal class GetBaseUrl_Should
   private static HttpAppBaseUrlAccessor Accessor(HttpContext? httpContext, string? publicBaseUrl = null) =>
     new(
       new HttpContextAccessor { HttpContext = httpContext },
-      Options.Create(new MailOptions { PublicBaseUrl = publicBaseUrl is null ? null : new Uri(publicBaseUrl) }));
+      Options.Create(new MailOptions { PublicBaseUrlUri = publicBaseUrl is null ? null : new Uri(publicBaseUrl) }));
 }

@@ -51,65 +51,65 @@ internal class AssemblyInfoCopy_Should_
 
   public static async Task Hide_Copy_Button_While_AssemblyInfo_Is_Null()
   {
-    using CopySpa spa = new(clipboardThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using CopySpa copySpa = new(clipboardThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
 
-    await using ClickRenderer renderer = new(scope.ServiceProvider);
-    await renderer.RenderAsync<AssemblyInfoCopyButton>
+    await using ClickRenderer clickRenderer = new(spaTestScope.ServiceProvider);
+    await clickRenderer.RenderAsync<AssemblyInfoCopyButton>
     (
       new Dictionary<string, object?> { [nameof(AssemblyInfoCopyButton.AssemblyInfo)] = null }
     );
 
-    renderer.ClickHandlers.ShouldNotContainKey("AssemblyInfoCopy");
-    renderer.Labels.ShouldNotContainKey("AssemblyInfoCopy");
+    clickRenderer.ClickHandlers.ShouldNotContainKey("AssemblyInfoCopy");
+    clickRenderer.Labels.ShouldNotContainKey("AssemblyInfoCopy");
   }
 
   public static async Task Copy_Button_Writes_The_Dialog_Text_And_Confirms()
   {
-    using CopySpa spa = new(clipboardThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using CopySpa copySpa = new(clipboardThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
 
-    await using ClickRenderer renderer = new(scope.ServiceProvider);
-    await renderer.RenderAsync<AssemblyInfoCopyButton>
+    await using ClickRenderer clickRenderer = new(spaTestScope.ServiceProvider);
+    await clickRenderer.RenderAsync<AssemblyInfoCopyButton>
     (
       new Dictionary<string, object?> { [nameof(AssemblyInfoCopyButton.AssemblyInfo)] = FakeAssemblyInfo() }
     );
-    renderer.Labels["AssemblyInfoCopy"].ShouldBe("Copy version info");
+    clickRenderer.Labels["AssemblyInfoCopy"].ShouldBe("Copy version info");
 
-    await renderer.ClickAsync("AssemblyInfoCopy");
+    await clickRenderer.ClickAsync("AssemblyInfoCopy");
 
-    spa.JsRuntime.ImportedSpecifier.ShouldBe(ClipboardJsModule.Specifier);
-    (string export, string text) = spa.JsRuntime.Module.Calls.ShouldHaveSingleItem();
+    copySpa.RecordingJsRuntime.ImportedSpecifier.ShouldBe(ClipboardJsModule.Specifier);
+    (string export, string text) = copySpa.RecordingJsRuntime.RecordingModule.Calls.ShouldHaveSingleItem();
     export.ShouldBe(ClipboardJsModule.WriteTextExport);
     text.ShouldBe(ExpectedText);
     text.ShouldContain(CommitHash);
     text.ShouldContain($"CommitUrl: {RepositoryUrl}/commit/{CommitHash}");
     text.ShouldContain($"RepositoryUrl: {RepositoryUrl}");
-    scope.Store.GetState<ApplicationState>().IsAssemblyInfoCopied.ShouldBeTrue();
-    renderer.UpdatedLabels.ShouldContain("Copied", "the button swaps to the Copied confirmation");
-    scope.Store.GetState<NotificationState>().Messages.ShouldBeEmpty("a successful copy adds no bar");
+    spaTestScope.Store.GetState<ApplicationState>().IsAssemblyInfoCopied.ShouldBeTrue();
+    clickRenderer.UpdatedLabels.ShouldContain("Copied", "the button swaps to the Copied confirmation");
+    spaTestScope.Store.GetState<NotificationState>().Messages.ShouldBeEmpty("a successful copy adds no bar");
 
-    await scope.Send(new ApplicationState.SetActiveModalActionSet.Action(AssemblyInfoModal.ModalId));
-    scope.Store.GetState<ApplicationState>().IsAssemblyInfoCopied.ShouldBeFalse("reopening the dialog clears Copied");
+    await spaTestScope.Send(new ApplicationState.SetActiveModalActionSet.Action(AssemblyInfoModal.ModalId));
+    spaTestScope.Store.GetState<ApplicationState>().IsAssemblyInfoCopied.ShouldBeFalse("reopening the dialog clears Copied");
   }
 
   public static async Task Render_Copy_Beside_One_Close_In_The_Open_Dialog()
   {
-    using CopySpa spa = new(clipboardThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    ModalHost? host = null;
+    using CopySpa copySpa = new(clipboardThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
+    ModalHost? modalHost = null;
 
-    await using HtmlRenderer renderer = new(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
-    HtmlRootComponent root = await renderer.Dispatcher.InvokeAsync(() =>
-      renderer.RenderComponentAsync<ModalHost>
+    await using HtmlRenderer htmlRenderer = new(spaTestScope.ServiceProvider, spaTestScope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+    HtmlRootComponent htmlRootComponent = await htmlRenderer.Dispatcher.InvokeAsync(() =>
+      htmlRenderer.RenderComponentAsync<ModalHost>
       (
-        ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(ModalHost.Registered)] = (Action<ModalHost>)(h => host = h) })
+        ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(ModalHost.Registered)] = (Action<ModalHost>)(h => modalHost = h) })
       ));
-    string closed = await renderer.Dispatcher.InvokeAsync(() => root.ToHtmlString());
+    string closed = await htmlRenderer.Dispatcher.InvokeAsync(() => htmlRootComponent.ToHtmlString());
     closed.ShouldNotContain("data-qa=\"ModalButton\"");
 
-    await host!.OpenAsync(AssemblyInfoModal.ModalId);
-    string open = await renderer.Dispatcher.InvokeAsync(() => root.ToHtmlString());
+    await modalHost!.OpenAsync(AssemblyInfoModal.ModalId);
+    string open = await htmlRenderer.Dispatcher.InvokeAsync(() => htmlRootComponent.ToHtmlString());
 
     Occurrences(open, "data-qa=\"ModalButton\"").ShouldBe(1, "ActionContent replaces the container's default Close");
     Occurrences(open, "data-qa=\"AssemblyInfoCopy\"").ShouldBe(1, "Copy renders once the dialog loads AssemblyInfo");
@@ -120,54 +120,54 @@ internal class AssemblyInfoCopy_Should_
 
   public static async Task Close_The_Dialog_From_Its_Own_Close_Button()
   {
-    using CopySpa spa = new(clipboardThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new ApplicationState.SetActiveModalActionSet.Action(AssemblyInfoModal.ModalId));
-    ModalHost? host = null;
+    using CopySpa copySpa = new(clipboardThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
+    await spaTestScope.Send(new ApplicationState.SetActiveModalActionSet.Action(AssemblyInfoModal.ModalId));
+    ModalHost? modalHost = null;
 
-    await using ClickRenderer renderer = new(scope.ServiceProvider);
-    await renderer.RenderAsync<ModalHost>
+    await using ClickRenderer clickRenderer = new(spaTestScope.ServiceProvider);
+    await clickRenderer.RenderAsync<ModalHost>
     (
-      new Dictionary<string, object?> { [nameof(ModalHost.Registered)] = (Action<ModalHost>)(h => host = h) }
+      new Dictionary<string, object?> { [nameof(ModalHost.Registered)] = (Action<ModalHost>)(h => modalHost = h) }
     );
-    await host!.OpenAsync(AssemblyInfoModal.ModalId);
-    renderer.ClickHandlers.ShouldContainKey("AssemblyInfoCopy");
+    await modalHost!.OpenAsync(AssemblyInfoModal.ModalId);
+    clickRenderer.ClickHandlers.ShouldContainKey("AssemblyInfoCopy");
 
-    await renderer.ClickAsync("ModalButton");
+    await clickRenderer.ClickAsync("ModalButton");
 
-    scope.Store.GetState<ApplicationState>().ActiveModalId.ShouldBeNull("the re-declared Close dispatches CloseModal");
+    spaTestScope.Store.GetState<ApplicationState>().ActiveModalId.ShouldBeNull("the re-declared Close dispatches CloseModal");
   }
 
   public static async Task Report_Warning_When_Clipboard_Rejects()
   {
-    using CopySpa spa = new(clipboardThrows: true);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using CopySpa copySpa = new(clipboardThrows: true);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
 
-    await scope.Send(new ApplicationState.CopyAssemblyInfoActionSet.Action(ExpectedText));
+    await spaTestScope.Send(new ApplicationState.CopyAssemblyInfoActionSet.Action(ExpectedText));
 
-    spa.JsRuntime.Module.Calls.Count.ShouldBe(1);
-    scope.Store.GetState<ApplicationState>().IsAssemblyInfoCopied.ShouldBeFalse();
-    NotificationMessage warning = scope.Store.GetState<NotificationState>().Messages.ShouldHaveSingleItem();
-    warning.Intent.ShouldBe(MessageBarIntent.Warning);
-    warning.Title.ShouldBe(ApplicationState.AssemblyInfoCopyFailedTitle);
-    warning.Body.ShouldBe(ClipboardJsModule.DeniedBody);
+    copySpa.RecordingJsRuntime.RecordingModule.Calls.Count.ShouldBe(1);
+    spaTestScope.Store.GetState<ApplicationState>().IsAssemblyInfoCopied.ShouldBeFalse();
+    NotificationMessage warningNotificationMessage = spaTestScope.Store.GetState<NotificationState>().Messages.ShouldHaveSingleItem();
+    warningNotificationMessage.MessageBarIntent.ShouldBe(MessageBarIntent.Warning);
+    warningNotificationMessage.Title.ShouldBe(ApplicationState.AssemblyInfoCopyFailedTitle);
+    warningNotificationMessage.Body.ShouldBe(ClipboardJsModule.DeniedBody);
   }
 
   public static async Task Report_Warning_When_Clipboard_Times_Out()
   {
-    using CopySpa spa = new(clipboardThrows: false, clipboardTimesOut: true);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using CopySpa copySpa = new(clipboardThrows: false, clipboardTimesOut: true);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
 
-    await scope.Send(new ApplicationState.CopyAssemblyInfoActionSet.Action(ExpectedText));
+    await spaTestScope.Send(new ApplicationState.CopyAssemblyInfoActionSet.Action(ExpectedText));
 
-    scope.Store.GetState<ApplicationState>().IsAssemblyInfoCopied.ShouldBeFalse();
-    scope.Store.GetState<NotificationState>().Messages.ShouldHaveSingleItem().Title
+    spaTestScope.Store.GetState<ApplicationState>().IsAssemblyInfoCopied.ShouldBeFalse();
+    spaTestScope.Store.GetState<NotificationState>().Messages.ShouldHaveSingleItem().Title
       .ShouldBe(ApplicationState.AssemblyInfoCopyFailedTitle);
   }
 
   private static AssemblyInfo FakeAssemblyInfo()
   {
-    AssemblyBuilder assembly = AssemblyBuilder.DefineDynamicAssembly
+    AssemblyBuilder assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly
     (
       new AssemblyName("Fake.Spa") { Version = new Version(1, 2, 3, 4) },
       AssemblyBuilderAccess.Run,
@@ -179,7 +179,7 @@ internal class AssemblyInfoCopy_Should_
         Metadata("CommitDate", CommitDate),
       ]
     );
-    return new AssemblyInfo(assembly);
+    return new AssemblyInfo(assemblyBuilder);
   }
 
   private static CustomAttributeBuilder Metadata(string key, string value) =>

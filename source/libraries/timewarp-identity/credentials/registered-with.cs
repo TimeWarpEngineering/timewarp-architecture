@@ -20,22 +20,22 @@ public sealed record RegisteredWith
 {
   public const int MaxFamilyLength = 32;
 
-  public static RegisteredWith Unknown { get; } = new(AuthenticatorAttachment.Unknown, browser: null, os: null);
+  public static RegisteredWith UnknownRegisteredWith { get; } = new(AuthenticatorAttachment.Unknown, browser: null, os: null);
 
-  public RegisteredWith(AuthenticatorAttachment attachment, string? browser, string? os)
+  public RegisteredWith(AuthenticatorAttachment authenticatorAttachment, string? browser, string? os)
   {
-    if (!Enum.IsDefined(attachment))
+    if (!Enum.IsDefined(authenticatorAttachment))
     {
-      throw new ArgumentOutOfRangeException(nameof(attachment), attachment, "AuthenticatorAttachment must be a defined value.");
+      throw new ArgumentOutOfRangeException(nameof(authenticatorAttachment), authenticatorAttachment, "AuthenticatorAttachment must be a defined value.");
     }
 
-    Attachment = attachment;
+    AuthenticatorAttachment = authenticatorAttachment;
     Browser = NormalizeFamily(browser);
     Os = NormalizeFamily(os);
   }
 
   [System.ComponentModel.Description("Platform / cross-platform / unknown.")]
-  public AuthenticatorAttachment Attachment { get; }
+  public AuthenticatorAttachment AuthenticatorAttachment { get; }
 
   [System.ComponentModel.Description("Browser family (\"Chrome\", \"Safari\") or null when not captured.")]
   public string? Browser { get; }
@@ -44,7 +44,7 @@ public sealed record RegisteredWith
   public string? Os { get; }
 
   [System.ComponentModel.Description("True when nothing was captured.")]
-  public bool IsUnknown => Attachment == AuthenticatorAttachment.Unknown && Browser is null && Os is null;
+  public bool IsUnknown => AuthenticatorAttachment == AuthenticatorAttachment.Unknown && Browser is null && Os is null;
 
   private static string? NormalizeFamily(string? value)
   {

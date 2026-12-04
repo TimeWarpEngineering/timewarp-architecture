@@ -16,64 +16,64 @@ using static TimeWarp.Architecture.Features.Counters.CounterState;
 [TestTag("Integration")]
 internal class Should
 {
-  private static SpaSessionFixture? Session;
-  private static AspireSpaTestApplication? Spa;
+  private static SpaSessionFixture? SpaSessionFixture;
+  private static AspireSpaTestApplication? AspireSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should>();
 
   public static async Task SetupOnce()
   {
-    Session = await SessionFixture.GetAsync<SpaSessionFixture>();
-    Spa = new AspireSpaTestApplication(Session.Inner);
+    SpaSessionFixture = await SessionFixture.GetAsync<SpaSessionFixture>();
+    AspireSpaTestApplication = new AspireSpaTestApplication(SpaSessionFixture.Inner);
   }
 
   public static Task CleanUpOnce()
   {
-    Session = null;
-    Spa = null;
+    SpaSessionFixture = null;
+    AspireSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
   public static async Task CloneState()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
-    scope.Store.GetState<CounterState>().Initialize(count: 15);
-    Guid preActionGuid = scope.Store.GetState<CounterState>().Guid;
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 15);
+    Guid preActionGuid = spaTestScope.Store.GetState<CounterState>().Guid;
 
     IncrementCounterActionSet.Action action = new(amount: -2);
 
-    await scope.Send(action);
+    await spaTestScope.Send(action);
 
-    scope.Store.GetState<CounterState>().Guid.ShouldNotBe(preActionGuid);
+    spaTestScope.Store.GetState<CounterState>().Guid.ShouldNotBe(preActionGuid);
   }
 
   public static async Task RollBackState_When_Exception()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
-    scope.Store.GetState<CounterState>().Initialize(count: 22);
-    Guid preActionGuid = scope.Store.GetState<CounterState>().Guid;
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 22);
+    Guid preActionGuid = spaTestScope.Store.GetState<CounterState>().Guid;
 
     ThrowExceptionActionSet.Action action = new(message: "Test Rollback of State");
 
-    await scope.Send(action);
+    await spaTestScope.Send(action);
 
-    scope.Store.GetState<CounterState>().Guid.ShouldBe(preActionGuid);
+    spaTestScope.Store.GetState<CounterState>().Guid.ShouldBe(preActionGuid);
 
-    TimeWarp.Architecture.Features.NotificationState toast =
-      scope.Store.GetState<TimeWarp.Architecture.Features.NotificationState>();
-    toast.Messages.Count.ShouldBe(1);
-    toast.Messages[0].Title.ShouldBe("Test Rollback of State");
-    toast.Messages[0].Intent.ShouldBe(MessageBarIntent.Error);
+    TimeWarp.Architecture.Features.NotificationState toastNotificationState =
+      spaTestScope.Store.GetState<TimeWarp.Architecture.Features.NotificationState>();
+    toastNotificationState.Messages.Count.ShouldBe(1);
+    toastNotificationState.Messages[0].Title.ShouldBe("Test Rollback of State");
+    toastNotificationState.Messages[0].MessageBarIntent.ShouldBe(MessageBarIntent.Error);
   }
 
   public static async Task AddNotification_Records_MessageBar_Without_Provider()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
-    await scope.Send
+    await spaTestScope.Send
     (
       new TimeWarp.Architecture.Features.NotificationState.AddNotificationActionSet.Action
       (
@@ -82,10 +82,10 @@ internal class Should
       )
     );
 
-    TimeWarp.Architecture.Features.NotificationState toast =
-      scope.Store.GetState<TimeWarp.Architecture.Features.NotificationState>();
-    toast.Messages.Count.ShouldBe(1);
-    toast.Messages[0].Title.ShouldBe("Saved");
-    toast.Messages[0].Intent.ShouldBe(MessageBarIntent.Success);
+    TimeWarp.Architecture.Features.NotificationState toastNotificationState =
+      spaTestScope.Store.GetState<TimeWarp.Architecture.Features.NotificationState>();
+    toastNotificationState.Messages.Count.ShouldBe(1);
+    toastNotificationState.Messages[0].Title.ShouldBe("Saved");
+    toastNotificationState.Messages[0].MessageBarIntent.ShouldBe(MessageBarIntent.Success);
   }
 }

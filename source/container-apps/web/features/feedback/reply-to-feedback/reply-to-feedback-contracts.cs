@@ -42,13 +42,13 @@ public static partial class ReplyToFeedback
   public sealed class Response : BaseResponse
   {
     [Description("The feedback item with its updated thread.")]
-    public FeedbackAdminView Item { get; }
+    public FeedbackAdminView ItemFeedbackAdminView { get; }
     [Description("True when the filer was emailed the reply.")]
     public bool FilerEmailed { get; }
 
-    public Response(FeedbackAdminView item, bool filerEmailed)
+    public Response(FeedbackAdminView itemFeedbackAdminView, bool filerEmailed)
     {
-      Item = Guard.Against.Null(item);
+      ItemFeedbackAdminView = Guard.Against.Null(itemFeedbackAdminView);
       FilerEmailed = filerEmailed;
     }
   }

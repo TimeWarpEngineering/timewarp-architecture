@@ -24,6 +24,8 @@
   <ItemGroup>
     <Using Include="$(TwArchitectureRootNamespace)" Condition="'$(UseAnalyzerPackages)' == 'true'" />
     <Using Include="TimeWarp.Architecture" Condition="'$(UseAnalyzerPackages)' != 'true'" />
+    <Using Include="$(TwArchitectureAttributesNamespace)" Condition="'$(UseAnalyzerPackages)' == 'true'" />
+    <Using Include="TimeWarp.Architecture.Attributes" Condition="'$(UseAnalyzerPackages)' != 'true'" />
   </ItemGroup>
 
 
@@ -34,6 +36,14 @@
          foundation (application/server layers). -->
     <ProjectReference Include="../../foundation/foundation-domain/foundation-domain.csproj" Condition="'$(UseFoundationPackages)' != 'true'" />
     <PackageReference Include="TimeWarp.Foundation.Domain" Condition="'$(UseFoundationPackages)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- [TypeStemIdentifier] for EF-bound entity constructor parameters (task 566). -->
+    <ProjectReference Include="../../analyzers/timewarp-architecture-attributes/timewarp-architecture-attributes.csproj"
+                      Condition="'$(UseAnalyzerPackages)' != 'true'" />
+    <PackageReference Include="$(TwArchitectureAttributesPackageId)"
+                      Condition="'$(UseAnalyzerPackages)' == 'true'" />
   </ItemGroup>
 
   <ItemGroup>

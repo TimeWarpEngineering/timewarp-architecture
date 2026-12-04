@@ -23,9 +23,9 @@ internal static class AspireDeployEnvironment
     IReadOnlyList<ResolvedDeployParameter> secrets,
     Func<string, string?> environment)
   {
-    foreach (ResolvedDeployParameter secret in secrets)
+    foreach (ResolvedDeployParameter secretResolvedDeployParameter in secrets)
     {
-      CopyWhenUnset(aspireEnvironment, environment, AspireDeployParameters.ParameterEnvironmentVariable(secret.Name), secret.Value);
+      CopyWhenUnset(aspireEnvironment, environment, AspireDeployParameters.ParameterEnvironmentVariable(secretResolvedDeployParameter.Name), secretResolvedDeployParameter.Value);
     }
   }
 

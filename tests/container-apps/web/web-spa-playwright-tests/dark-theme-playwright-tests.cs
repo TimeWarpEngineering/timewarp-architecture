@@ -107,33 +107,33 @@ internal class DarkTheme_Given_Shell
 
   public static async Task StoredDark_Should_Darken_EveryPage_And_Ask()
   {
-    await using HostGraph graph = await CreateHostAsync();
+    await using HostGraph hostGraph = await CreateHostAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await NewContextAsync(browser, ColorScheme.Light);
-    await context.AddInitScriptAsync(StoreDarkScript);
-    IPage page = await context.NewPageAsync();
-    await FeedbackAttachmentTestFixture.SignInWithNewPasskeyAsync(page, context);
-    await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(graph);
+    await using IBrowserContext browserContext = await NewContextAsync(browser, ColorScheme.Light);
+    await browserContext.AddInitScriptAsync(StoreDarkScript);
+    IPage page = await browserContext.NewPageAsync();
+    await FeedbackAttachmentTestFixture.SignInWithNewPasskeyAsync(page, browserContext);
+    await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(hostGraph);
 
     List<string> failures = [];
-    foreach (PageRegistryEntry entry in PageRegistry.All)
+    foreach (PageRegistryEntry pageRegistryEntry in PageRegistry.All)
     {
-      await GotoAsync(page, entry.Url);
+      await GotoAsync(page, pageRegistryEntry.Url);
       try
       {
         await WaitInteractiveAsync(page, timeout: 30_000);
       }
       catch (TimeoutException)
       {
-        await page.ScreenshotAsync(new PageScreenshotOptions { Path = ShotPath("stuck", entry.Url), FullPage = true });
-        failures.Add($"{entry.Url}: not interactive at {page.Url}");
+        await page.ScreenshotAsync(new PageScreenshotOptions { Path = ShotPath("stuck", pageRegistryEntry.Url), FullPage = true });
+        failures.Add($"{pageRegistryEntry.Url}: not interactive at {page.Url}");
         continue;
       }
 
       await WaitThemeAsync(page, dark: true);
       await page.WaitForTimeoutAsync(500);
-      await page.ScreenshotAsync(new PageScreenshotOptions { Path = ShotPath("dark", entry.Url), FullPage = true });
-      failures.AddRange(await DarkFailuresAsync(page, entry.Url));
+      await page.ScreenshotAsync(new PageScreenshotOptions { Path = ShotPath("dark", pageRegistryEntry.Url), FullPage = true });
+      failures.AddRange(await DarkFailuresAsync(page, pageRegistryEntry.Url));
     }
 
     await GotoAsync(page, "/");
@@ -144,15 +144,15 @@ internal class DarkTheme_Given_Shell
     failures.AddRange(await DarkFailuresAsync(page, "Ask"));
 
     failures.ShouldBeEmpty("Dark mode left light surfaces:\n" + string.Join('\n', failures));
-    _ = graph;
+    _ = hostGraph;
   }
 
   public static async Task ThemeButton_Should_Toggle_Remember_And_Restore_Light()
   {
-    await using HostGraph graph = await CreateHostAsync();
+    await using HostGraph hostGraph = await CreateHostAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await NewContextAsync(browser, ColorScheme.Light);
-    IPage page = await context.NewPageAsync();
+    await using IBrowserContext browserContext = await NewContextAsync(browser, ColorScheme.Light);
+    IPage page = await browserContext.NewPageAsync();
 
     await GotoAsync(page, "/");
     await WaitInteractiveAsync(page);
@@ -160,37 +160,37 @@ internal class DarkTheme_Given_Shell
     await AssertLightAsync(page);
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = PlaywrightScreenshot.PathFor<DarkTheme_Given_Shell>("light-home.png") });
 
-    ILocator toggle = page.Locator("[data-qa=ThemeToggle]");
-    await ClickUntilThemeAsync(page, toggle, dark: true);
+    ILocator toggleLocator = page.Locator("[data-qa=ThemeToggle]");
+    await ClickUntilThemeAsync(page, toggleLocator, dark: true);
     (await SettledDarkFailuresAsync(page, "/ after toggle")).ShouldBeEmpty();
 
     await page.ReloadAsync(new PageReloadOptions { WaitUntil = WaitUntilState.Load, Timeout = 120_000 });
     await WaitInteractiveAsync(page);
     await WaitThemeAsync(page, dark: true);
 
-    await ClickUntilThemeAsync(page, toggle, dark: false);
+    await ClickUntilThemeAsync(page, toggleLocator, dark: false);
     await AssertLightAsync(page);
 
     await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Dark });
     await page.WaitForTimeoutAsync(500);
     await AssertLightAsync(page);
-    _ = graph;
+    _ = hostGraph;
   }
 
   public static async Task FirstVisit_On_DarkOs_Should_Paint_Dark_Without_Storing_A_Mode()
   {
-    await using HostGraph graph = await CreateHostAsync();
+    await using HostGraph hostGraph = await CreateHostAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await NewContextAsync(browser, ColorScheme.Dark);
+    await using IBrowserContext browserContext = await NewContextAsync(browser, ColorScheme.Dark);
 
-    IPage firstPaint = await FirstPaintPageAsync(context);
-    await firstPaint.ScreenshotAsync(new PageScreenshotOptions { Path = PlaywrightScreenshot.PathFor<DarkTheme_Given_Shell>("os-dark-first-paint.png") });
-    (await firstPaint.EvaluateAsync<string?>("() => document.body.getAttribute('data-theme')")).ShouldBe("dark");
-    (await AppBarBackgroundAsync(firstPaint)).ShouldBe(DarkPaper);
-    (await firstPaint.EvaluateAsync<string?>(StoredModeScript)).ShouldBeNull();
-    await firstPaint.CloseAsync();
+    IPage firstPaintPage = await FirstPaintPageAsync(browserContext);
+    await firstPaintPage.ScreenshotAsync(new PageScreenshotOptions { Path = PlaywrightScreenshot.PathFor<DarkTheme_Given_Shell>("os-dark-first-paint.png") });
+    (await firstPaintPage.EvaluateAsync<string?>("() => document.body.getAttribute('data-theme')")).ShouldBe("dark");
+    (await AppBarBackgroundAsync(firstPaintPage)).ShouldBe(DarkPaper);
+    (await firstPaintPage.EvaluateAsync<string?>(StoredModeScript)).ShouldBeNull();
+    await firstPaintPage.CloseAsync();
 
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
     await GotoAsync(page, "/");
     await WaitInteractiveAsync(page);
     await WaitThemeAsync(page, dark: true);
@@ -201,35 +201,35 @@ internal class DarkTheme_Given_Shell
     await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = ColorScheme.Light });
     await WaitThemeAsync(page, dark: false);
     await AssertLightAsync(page);
-    _ = graph;
+    _ = hostGraph;
   }
 
   public static async Task StoredLight_On_DarkOs_Should_Stay_Light()
   {
-    await using HostGraph graph = await CreateHostAsync();
+    await using HostGraph hostGraph = await CreateHostAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await NewContextAsync(browser, ColorScheme.Dark);
-    await context.AddInitScriptAsync(StoreLightScript);
+    await using IBrowserContext browserContext = await NewContextAsync(browser, ColorScheme.Dark);
+    await browserContext.AddInitScriptAsync(StoreLightScript);
 
-    IPage firstPaint = await FirstPaintPageAsync(context);
-    await firstPaint.ScreenshotAsync(new PageScreenshotOptions { Path = PlaywrightScreenshot.PathFor<DarkTheme_Given_Shell>("stored-light-first-paint.png") });
-    (await firstPaint.EvaluateAsync<string?>("() => document.body.getAttribute('data-theme')")).ShouldBe("light");
-    (await AppBarBackgroundAsync(firstPaint)).ShouldBe(LightPaper);
-    await firstPaint.CloseAsync();
+    IPage firstPaintPage = await FirstPaintPageAsync(browserContext);
+    await firstPaintPage.ScreenshotAsync(new PageScreenshotOptions { Path = PlaywrightScreenshot.PathFor<DarkTheme_Given_Shell>("stored-light-first-paint.png") });
+    (await firstPaintPage.EvaluateAsync<string?>("() => document.body.getAttribute('data-theme')")).ShouldBe("light");
+    (await AppBarBackgroundAsync(firstPaintPage)).ShouldBe(LightPaper);
+    await firstPaintPage.CloseAsync();
 
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
     await GotoAsync(page, "/");
     await WaitInteractiveAsync(page);
     await page.WaitForTimeoutAsync(500);
     (await page.EvaluateAsync<string?>("() => document.body.getAttribute('data-theme')")).ShouldNotBe("dark");
     await AssertLightAsync(page);
     (await page.EvaluateAsync<string?>(StoredModeScript)).ShouldBe("light");
-    _ = graph;
+    _ = hostGraph;
   }
 
-  private static async Task<IPage> FirstPaintPageAsync(IBrowserContext context)
+  private static async Task<IPage> FirstPaintPageAsync(IBrowserContext browserContext)
   {
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
     await page.RouteAsync("**/_framework/blazor.web*.js", route => route.AbortAsync());
     await GotoAsync(page, "/");
     await page.Locator(".twe-appbar").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
@@ -254,12 +254,12 @@ internal class DarkTheme_Given_Shell
       });
     });
 
-  private static async Task<IBrowserContext> NewContextAsync(IBrowser browser, ColorScheme scheme) =>
+  private static async Task<IBrowserContext> NewContextAsync(IBrowser browser, ColorScheme colorScheme) =>
     await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       Locale = "en-US",
-      ColorScheme = scheme,
+      ColorScheme = colorScheme,
       ViewportSize = new ViewportSize { Width = 1440, Height = 900 },
     });
 
@@ -288,12 +288,12 @@ internal class DarkTheme_Given_Shell
       new PageWaitForFunctionOptions { Timeout = 30_000 }
     );
 
-  private static async Task ClickUntilThemeAsync(IPage page, ILocator toggle, bool dark)
+  private static async Task ClickUntilThemeAsync(IPage page, ILocator toggleLocator, bool dark)
   {
-    await toggle.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+    await toggleLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
     for (int attempt = 0; attempt < 10; attempt++)
     {
-      await toggle.ClickAsync();
+      await toggleLocator.ClickAsync();
       try
       {
         await WaitThemeAsync(page, dark);
@@ -307,15 +307,15 @@ internal class DarkTheme_Given_Shell
 
   private static async Task OpenAskAsync(IPage page)
   {
-    ILocator button = page.Locator("[data-qa=AskAiButton]");
-    await button.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
-    ILocator input = page.Locator(".twe-agent-ask .sc-ai-input__textarea");
+    ILocator buttonLocator = page.Locator("[data-qa=AskAiButton]");
+    await buttonLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+    ILocator inputLocator = page.Locator(".twe-agent-ask .sc-ai-input__textarea");
     for (int attempt = 0; attempt < 15; attempt++)
     {
-      await button.ClickAsync();
+      await buttonLocator.ClickAsync();
       try
       {
-        await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 4_000 });
+        await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 4_000 });
         await page.WaitForTimeoutAsync(500);
         return;
       }

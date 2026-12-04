@@ -15,33 +15,33 @@ using static TimeWarp.Architecture.Features.Analytics.TrackEvent;
 internal sealed class RecordingWebServerApiService : IWebServerApiService
 {
   public List<IApiRequest> Requests { get; } = [];
-  public Exception? ExceptionToThrow { get; set; }
-  public SharedProblemDetails? ProblemToReturn { get; set; }
+  public Exception? ExceptionToThrowException { get; set; }
+  public SharedProblemDetails? ProblemToReturnSharedProblemDetails { get; set; }
 
   public void Reset()
   {
     Requests.Clear();
-    ExceptionToThrow = null;
-    ProblemToReturn = null;
+    ExceptionToThrowException = null;
+    ProblemToReturnSharedProblemDetails = null;
   }
 
   public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
-    IApiRequest request,
+    IApiRequest apiRequest,
     CancellationToken cancellationToken
   ) where TResponse : class
   {
     _ = cancellationToken;
-    Requests.Add(request);
+    Requests.Add(apiRequest);
 
-    if (ExceptionToThrow is not null)
+    if (ExceptionToThrowException is not null)
     {
-      throw ExceptionToThrow;
+      throw ExceptionToThrowException;
     }
 
-    if (ProblemToReturn is not null)
+    if (ProblemToReturnSharedProblemDetails is not null)
     {
-      return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(ProblemToReturn);
+      return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(ProblemToReturnSharedProblemDetails);
     }
 
     if (new Response() is TResponse response)

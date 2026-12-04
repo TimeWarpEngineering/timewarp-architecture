@@ -64,21 +64,21 @@ public sealed class ContractsGenerator : IIncrementalGenerator
     context.RegisterPostInitializationOutput(static ctx =>
       ctx.AddSource("ContractsGeneratorAttributes.g.cs", SourceText.From(ContractsEmitter.BuildAttributes(), Encoding.UTF8)));
 
-    IncrementalValuesProvider<ContractTarget> routes = CreateAttributeProvider(
+    IncrementalValuesProvider<ContractTarget> routesIncrementalValuesProvider = CreateAttributeProvider(
       context, ApiRouteAttributeMetadataName, static (ctx, _) => ContractsCollector.Transform(ctx, ContractsCollector.RouteName));
-    IncrementalValuesProvider<ContractTarget> merged = routes.Collect()
+    IncrementalValuesProvider<ContractTarget> mergedIncrementalValuesProvider = routesIncrementalValuesProvider.Collect()
       .SelectMany(static (targets, _) => ContractsCollector.MergeTargets(targets));
 
-    context.RegisterSourceOutput(merged, static (spc, t) =>
+    context.RegisterSourceOutput(mergedIncrementalValuesProvider, static (spc, t) =>
       spc.AddSource($"{t.HintBase}.g.cs", SourceText.From(ContractsEmitter.Wrap(t), Encoding.UTF8)));
   }
 
   private static IncrementalValuesProvider<ContractTarget> CreateAttributeProvider(
-    IncrementalGeneratorInitializationContext context,
+    IncrementalGeneratorInitializationContext incrementalGeneratorInitializationContext,
     string metadataName,
     Func<GeneratorAttributeSyntaxContext, CancellationToken, ContractTarget?> transform)
   {
-    return context.SyntaxProvider
+    return incrementalGeneratorInitializationContext.SyntaxProvider
       .ForAttributeWithMetadataName(
         metadataName,
         predicate: static (node, _) => IsPartialClass(node),
@@ -87,7 +87,7 @@ public sealed class ContractsGenerator : IIncrementalGenerator
       .Select(static (t, _) => t!.Value);
   }
 
-  private static bool IsPartialClass(SyntaxNode node) =>
-    node is ClassDeclarationSyntax classDeclaration
-    && classDeclaration.Modifiers.Any(SyntaxKind.PartialKeyword);
+  private static bool IsPartialClass(SyntaxNode syntaxNode) =>
+    syntaxNode is ClassDeclarationSyntax classDeclarationSyntax
+    && classDeclarationSyntax.Modifiers.Any(SyntaxKind.PartialKeyword);
 }

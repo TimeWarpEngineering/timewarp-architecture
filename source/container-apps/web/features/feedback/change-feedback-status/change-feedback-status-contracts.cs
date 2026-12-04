@@ -27,7 +27,7 @@ public static partial class ChangeFeedbackStatus
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
     [Description("The status to move the feedback item to.")]
-    public FeedbackStatus Status { get; set; }
+    public FeedbackStatus FeedbackStatus { get; set; }
   }
 
   public sealed class Validator : AbstractValidator<Command>
@@ -35,7 +35,7 @@ public static partial class ChangeFeedbackStatus
     public Validator()
     {
       RuleFor(command => command.FeedbackItemId).NotEmpty();
-      RuleFor(command => command.Status)
+      RuleFor(command => command.FeedbackStatus)
         .IsInEnum()
         .NotEqual(FeedbackStatus.New)
         .WithMessage("An item cannot return to New.");
@@ -45,13 +45,13 @@ public static partial class ChangeFeedbackStatus
   public sealed class Response : BaseResponse
   {
     [Description("The feedback item after the status change.")]
-    public FeedbackAdminView Item { get; }
+    public FeedbackAdminView ItemFeedbackAdminView { get; }
     [Description("True when the filer was emailed about the change.")]
     public bool FilerEmailed { get; }
 
-    public Response(FeedbackAdminView item, bool filerEmailed)
+    public Response(FeedbackAdminView itemFeedbackAdminView, bool filerEmailed)
     {
-      Item = Guard.Against.Null(item);
+      ItemFeedbackAdminView = Guard.Against.Null(itemFeedbackAdminView);
       FilerEmailed = filerEmailed;
     }
   }
@@ -62,9 +62,9 @@ public static partial class ChangeFeedbackStatus
       Guid id = request is Command { FeedbackItemId: var routeId } && routeId != Guid.Empty
         ? routeId
         : Guid.Parse("11111111-1111-1111-1111-111111111111");
-      FeedbackStatus status = request is Command { Status: var chosen } && chosen != FeedbackStatus.New
-        ? chosen
+      FeedbackStatus feedbackStatus = request is Command { FeedbackStatus: var chosenFeedbackStatus } && chosenFeedbackStatus != FeedbackStatus.New
+        ? chosenFeedbackStatus
         : FeedbackStatus.UnderReview;
-      return new Response(FeedbackAdminView.Sample(id, status), FeedbackStatusRules.NotifiesFiler(status));
+      return new Response(FeedbackAdminView.Sample(id, feedbackStatus), FeedbackStatusRules.NotifiesFiler(feedbackStatus));
     };
 }

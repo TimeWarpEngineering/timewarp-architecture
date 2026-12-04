@@ -94,46 +94,46 @@ internal class FilterBar_Should_
 
   public static async Task Several_Keystrokes_Produce_One_Callback_With_The_Last_Text()
   {
-    ManualDelay clock = new();
+    ManualDelay clockManualDelay = new();
     List<string> seen = [];
-    SearchDebouncer debouncer = new(clock);
-    Task first = Schedule(debouncer, seen, "a");
-    Task second = Schedule(debouncer, seen, "ac");
-    Task third = Schedule(debouncer, seen, "acme");
-    clock.Release();
+    SearchDebouncer searchDebouncer = new(clockManualDelay);
+    Task first = Schedule(searchDebouncer, seen, "a");
+    Task second = Schedule(searchDebouncer, seen, "ac");
+    Task third = Schedule(searchDebouncer, seen, "acme");
+    clockManualDelay.Release();
     await Task.WhenAll(first, second, third);
-    debouncer.Dispose();
+    searchDebouncer.Dispose();
 
     seen.ShouldBe(["acme"]);
   }
 
   public static async Task A_Clear_Fires_Immediately_And_Drops_The_Pending_Text()
   {
-    ManualDelay clock = new();
+    ManualDelay clockManualDelay = new();
     List<string> seen = [];
-    SearchDebouncer debouncer = new(clock);
-    Task typed = Schedule(debouncer, seen, "acme");
-    Task cleared = debouncer.ScheduleAsync("", TimeSpan.FromMilliseconds(300), immediate: true, Publish(seen));
+    SearchDebouncer searchDebouncer = new(clockManualDelay);
+    Task typed = Schedule(searchDebouncer, seen, "acme");
+    Task cleared = searchDebouncer.ScheduleAsync("", TimeSpan.FromMilliseconds(300), immediate: true, Publish(seen));
     seen.ShouldBe([""]);
-    clock.Release();
+    clockManualDelay.Release();
     await Task.WhenAll(typed, cleared);
-    debouncer.Dispose();
+    searchDebouncer.Dispose();
 
     seen.ShouldBe([""]);
   }
 
   public static async Task Dispose_Cancels_The_Pending_Callback()
   {
-    ManualDelay clock = new();
+    ManualDelay clockManualDelay = new();
     List<string> seen = [];
-    SearchDebouncer debouncer = new(clock);
+    SearchDebouncer searchDebouncer = new(clockManualDelay);
 #pragma warning disable CA2025 // The pending wait is what dispose must cancel.
-    Task pending = Schedule(debouncer, seen, "acme");
-    debouncer.Dispose();
+    Task pending = Schedule(searchDebouncer, seen, "acme");
+    searchDebouncer.Dispose();
 #pragma warning restore CA2025
-    clock.Release();
+    clockManualDelay.Release();
     await pending;
-    await debouncer.ScheduleAsync("later", TimeSpan.FromMilliseconds(300), immediate: true, Publish(seen));
+    await searchDebouncer.ScheduleAsync("later", TimeSpan.FromMilliseconds(300), immediate: true, Publish(seen));
 
     seen.ShouldBeEmpty();
   }
@@ -141,14 +141,14 @@ internal class FilterBar_Should_
   public static async Task The_Bar_Publishes_Immediately_When_The_Delay_Is_Zero()
   {
     List<string> seen = [];
-    (FilterBar bar, HtmlRenderer renderer) = await MountAsync(new Dictionary<string, object?>
+    (FilterBar filterBar, HtmlRenderer htmlRenderer) = await MountAsync(new Dictionary<string, object?>
     {
       ["SearchDelay"] = TimeSpan.Zero,
       ["SearchTextChanged"] = EventCallback.Factory.Create<string>(new object(), (string text) => seen.Add(text))
     });
-    await using (renderer)
+    await using (htmlRenderer)
     {
-      await renderer.Dispatcher.InvokeAsync(() => bar.OnSearchChanged("acme"));
+      await htmlRenderer.Dispatcher.InvokeAsync(() => filterBar.OnSearchChanged("acme"));
     }
 
     seen.ShouldBe(["acme"]);
@@ -156,21 +156,21 @@ internal class FilterBar_Should_
 
   public static async Task Disposing_The_Bar_Drops_The_Pending_Callback()
   {
-    ManualDelay clock = new();
+    ManualDelay clockManualDelay = new();
     List<string> seen = [];
-    (FilterBar bar, HtmlRenderer renderer) = await MountAsync(
+    (FilterBar filterBar, HtmlRenderer htmlRenderer) = await MountAsync(
       new Dictionary<string, object?>
       {
         ["SearchTextChanged"] = EventCallback.Factory.Create<string>(new object(), (string text) => seen.Add(text))
       },
-      clock);
-    await using (renderer)
+      clockManualDelay);
+    await using (htmlRenderer)
     {
 #pragma warning disable CA2025 // Dispose must cancel this in-flight wait.
-      Task pending = bar.OnSearchChanged("acme");
-      bar.Dispose();
+      Task pending = filterBar.OnSearchChanged("acme");
+      filterBar.Dispose();
 #pragma warning restore CA2025
-      clock.Release();
+      clockManualDelay.Release();
       await pending;
     }
 
@@ -179,12 +179,12 @@ internal class FilterBar_Should_
 
   public static async Task A_Clear_Of_Published_Text_Fires_Immediately_On_The_Bar()
   {
-    ManualDelay clock = new();
+    ManualDelay clockManualDelay = new();
     List<string> seen = [];
-    (FilterBar bar, HtmlRenderer renderer) = await MountAsync(Listening(seen, "acme"), clock);
-    await using (renderer)
+    (FilterBar filterBar, HtmlRenderer htmlRenderer) = await MountAsync(Listening(seen, "acme"), clockManualDelay);
+    await using (htmlRenderer)
     {
-      await renderer.Dispatcher.InvokeAsync(() => bar.OnSearchChanged(""));
+      await htmlRenderer.Dispatcher.InvokeAsync(() => filterBar.OnSearchChanged(""));
     }
 
     seen.ShouldBe([""]);
@@ -192,12 +192,12 @@ internal class FilterBar_Should_
 
   public static async Task Escape_On_Published_Text_Fires_Immediately_On_The_Bar()
   {
-    ManualDelay clock = new();
+    ManualDelay clockManualDelay = new();
     List<string> seen = [];
-    (FilterBar bar, HtmlRenderer renderer) = await MountAsync(Listening(seen, "acme"), clock);
-    await using (renderer)
+    (FilterBar filterBar, HtmlRenderer htmlRenderer) = await MountAsync(Listening(seen, "acme"), clockManualDelay);
+    await using (htmlRenderer)
     {
-      await renderer.Dispatcher.InvokeAsync(() => bar.OnSearchKeyDown(EscapeKey()));
+      await htmlRenderer.Dispatcher.InvokeAsync(() => filterBar.OnSearchKeyDown(EscapeKey()));
     }
 
     seen.ShouldBe([""]);
@@ -205,21 +205,21 @@ internal class FilterBar_Should_
 
   public static async Task Repeated_Text_Does_Not_Publish_Again()
   {
-    ManualDelay clock = new();
+    ManualDelay clockManualDelay = new();
     List<string> seen = [];
-    (FilterBar bar, HtmlRenderer renderer) = await MountAsync(Listening(seen, "acme"), clock);
-    await using (renderer)
+    (FilterBar filterBar, HtmlRenderer htmlRenderer) = await MountAsync(Listening(seen, "acme"), clockManualDelay);
+    await using (htmlRenderer)
     {
-      await renderer.Dispatcher.InvokeAsync(async () =>
+      await htmlRenderer.Dispatcher.InvokeAsync(async () =>
       {
-        await bar.OnSearchChanged("acme");
-        Task drifted = bar.OnSearchChanged("acmex");
-        await bar.OnSearchChanged("acme");
-        clock.Release();
+        await filterBar.OnSearchChanged("acme");
+        Task drifted = filterBar.OnSearchChanged("acmex");
+        await filterBar.OnSearchChanged("acme");
+        clockManualDelay.Release();
         await drifted;
-        await bar.OnSearchKeyDown(EscapeKey());
-        await bar.OnSearchChanged("");
-        await bar.OnSearchKeyDown(EscapeKey());
+        await filterBar.OnSearchKeyDown(EscapeKey());
+        await filterBar.OnSearchChanged("");
+        await filterBar.OnSearchKeyDown(EscapeKey());
       });
     }
 
@@ -228,17 +228,17 @@ internal class FilterBar_Should_
 
   public static async Task Text_That_Returns_To_The_Published_Value_Before_The_Delay_Publishes_Nothing()
   {
-    ManualDelay clock = new();
+    ManualDelay clockManualDelay = new();
     List<string> seen = [];
-    (FilterBar bar, HtmlRenderer renderer) = await MountAsync(Listening(seen), clock);
-    await using (renderer)
+    (FilterBar filterBar, HtmlRenderer htmlRenderer) = await MountAsync(Listening(seen), clockManualDelay);
+    await using (htmlRenderer)
     {
-      await renderer.Dispatcher.InvokeAsync(async () =>
+      await htmlRenderer.Dispatcher.InvokeAsync(async () =>
       {
-        Task pending = bar.OnSearchChanged("acme");
-        await bar.OnSearchChanged("");
-        await bar.OnSearchKeyDown(EscapeKey());
-        clock.Release();
+        Task pending = filterBar.OnSearchChanged("acme");
+        await filterBar.OnSearchChanged("");
+        await filterBar.OnSearchKeyDown(EscapeKey());
+        clockManualDelay.Release();
         await pending;
       });
     }
@@ -246,8 +246,8 @@ internal class FilterBar_Should_
     seen.ShouldBeEmpty();
   }
 
-  private static Task Schedule(SearchDebouncer debouncer, List<string> seen, string text) =>
-    debouncer.ScheduleAsync(text, TimeSpan.FromMilliseconds(300), immediate: false, Publish(seen));
+  private static Task Schedule(SearchDebouncer searchDebouncer, List<string> seen, string text) =>
+    searchDebouncer.ScheduleAsync(text, TimeSpan.FromMilliseconds(300), immediate: false, Publish(seen));
 
   private static Func<string, Task> Publish(List<string> seen) =>
     text =>
@@ -274,38 +274,38 @@ internal class FilterBar_Should_
 
   private static async Task<string> RenderAsync(Dictionary<string, object?> parameters)
   {
-    await using ServiceProvider provider = Services(System.TimeProvider.System);
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<FilterBar>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = Services(System.TimeProvider.System);
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<FilterBar>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 
   private static async Task<(FilterBar Bar, HtmlRenderer Renderer)> MountAsync(
     Dictionary<string, object?> parameters,
-    TimeProvider? clock = null)
+    TimeProvider? clockTimeProvider = null)
   {
-    ServiceProvider provider = Services(clock ?? System.TimeProvider.System);
-    HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    FilterBar? bar = null;
+    ServiceProvider serviceProvider = Services(clockTimeProvider ?? System.TimeProvider.System);
+    HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    FilterBar? filterBar = null;
     Dictionary<string, object?> attributes = new(parameters)
     {
-      ["Capture"] = (Action<FilterBar>)(captured => bar = captured)
+      ["Capture"] = (Action<FilterBar>)(captured => filterBar = captured)
     };
-    await renderer.Dispatcher.InvokeAsync(async () =>
-      await renderer.RenderComponentAsync<FilterBarHost>(ParameterView.FromDictionary(attributes)));
-    bar.ShouldNotBeNull();
-    return (bar, renderer);
+    await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      await htmlRenderer.RenderComponentAsync<FilterBarHost>(ParameterView.FromDictionary(attributes)));
+    filterBar.ShouldNotBeNull();
+    return (filterBar, htmlRenderer);
   }
 
-  private static ServiceProvider Services(TimeProvider clock)
+  private static ServiceProvider Services(TimeProvider clockTimeProvider)
   {
-    ServiceCollection services = new();
-    services.AddLogging();
-    services.AddFluentUIComponents();
-    services.AddSingleton(clock);
-    services.AddSingleton<IJSRuntime, NoopJsRuntime>();
-    return services.BuildServiceProvider();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddLogging();
+    serviceCollection.AddFluentUIComponents();
+    serviceCollection.AddSingleton(clockTimeProvider);
+    serviceCollection.AddSingleton<IJSRuntime, NoopJsRuntime>();
+    return serviceCollection.BuildServiceProvider();
   }
 
   private static string RootTag(string html)
@@ -367,9 +367,9 @@ internal class FilterBar_Should_
         Waits.Clear();
       }
 
-      foreach ((TimerCallback callback, object? state) in pending)
+      foreach ((TimerCallback timerCallback, object? state) in pending)
       {
-        callback(state);
+        timerCallback(state);
       }
     }
 

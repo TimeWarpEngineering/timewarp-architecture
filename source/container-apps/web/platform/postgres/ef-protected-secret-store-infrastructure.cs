@@ -23,17 +23,17 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
       "Protected secret could not be unprotected ({Reason})"
     );
 
-  private readonly PostgresDbContext Db;
-  private readonly IDataProtectionProvider Protector;
+  private readonly PostgresDbContext PostgresDbContext;
+  private readonly IDataProtectionProvider ProtectorDataProtectionProvider;
   private readonly ILogger<EfProtectedSecretStore> Logger;
 
   public EfProtectedSecretStore(
-    PostgresDbContext db,
-    IDataProtectionProvider protector,
+    PostgresDbContext postgresDbContext,
+    IDataProtectionProvider protectorDataProtectionProvider,
     ILogger<EfProtectedSecretStore> logger)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
-    Protector = protector ?? throw new ArgumentNullException(nameof(protector));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
+    ProtectorDataProtectionProvider = protectorDataProtectionProvider ?? throw new ArgumentNullException(nameof(protectorDataProtectionProvider));
     Logger = logger ?? throw new ArgumentNullException(nameof(logger));
   }
 
@@ -43,10 +43,10 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
     cancellationToken.ThrowIfCancellationRequested();
-    ProtectedSecret? row = await Db.ProtectedSecrets.AsNoTracking()
+    ProtectedSecret? rowProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet.AsNoTracking()
       .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
       .ConfigureAwait(false);
-    return row is null ? null : ToRecord(row);
+    return rowProtectedSecret is null ? null : ToRecord(rowProtectedSecret);
   }
 
   public async Task<ProtectedSecretWrite> SetAsync(
@@ -62,37 +62,37 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     ArgumentException.ThrowIfNullOrWhiteSpace(plaintext);
     cancellationToken.ThrowIfCancellationRequested();
 
-    string ciphertext = Protector.CreateProtector(purpose).Protect(plaintext);
+    string ciphertext = ProtectorDataProtectionProvider.CreateProtector(purpose).Protect(plaintext);
     string suffix = ProtectedSecretSuffix.From(plaintext);
-    ProtectedSecret? row = await Db.ProtectedSecrets
+    ProtectedSecret? rowProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
       .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
       .ConfigureAwait(false);
-    if (row is not null)
+    if (rowProtectedSecret is not null)
     {
-      row.Replace(purpose, ciphertext, suffix, setAt, setByPrincipalId);
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      rowProtectedSecret.Replace(purpose, ciphertext, suffix, setAt, setByPrincipalId);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
       return ProtectedSecretWrite.Replaced;
     }
 
-    Db.ProtectedSecrets.Add(ProtectedSecret.Create(name, purpose, ciphertext, suffix, setAt, setByPrincipalId));
+    PostgresDbContext.ProtectedSecretsDbSet.Add(ProtectedSecret.Create(name, purpose, ciphertext, suffix, setAt, setByPrincipalId));
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
       return ProtectedSecretWrite.Inserted;
     }
-    catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+    catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
       DetachAdded();
-      ProtectedSecret? winner = await Db.ProtectedSecrets
+      ProtectedSecret? winnerProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
         .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
         .ConfigureAwait(false);
-      if (winner is null)
+      if (winnerProtectedSecret is null)
       {
         throw;
       }
 
-      winner.Replace(purpose, ciphertext, suffix, setAt, setByPrincipalId);
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      winnerProtectedSecret.Replace(purpose, ciphertext, suffix, setAt, setByPrincipalId);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
       return ProtectedSecretWrite.Replaced;
     }
   }
@@ -102,21 +102,21 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
     ArgumentException.ThrowIfNullOrWhiteSpace(purpose);
     cancellationToken.ThrowIfCancellationRequested();
-    ProtectedSecret? row = await Db.ProtectedSecrets.AsNoTracking()
+    ProtectedSecret? rowProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet.AsNoTracking()
       .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
       .ConfigureAwait(false);
-    if (row is null || !string.Equals(row.Purpose, purpose, StringComparison.Ordinal))
+    if (rowProtectedSecret is null || !string.Equals(rowProtectedSecret.Purpose, purpose, StringComparison.Ordinal))
     {
       return null;
     }
 
     try
     {
-      return Protector.CreateProtector(purpose).Unprotect(row.Ciphertext);
+      return ProtectorDataProtectionProvider.CreateProtector(purpose).Unprotect(rowProtectedSecret.Ciphertext);
     }
-    catch (CryptographicException exception)
+    catch (CryptographicException cryptographicException)
     {
-      LogUnprotectFailed(Logger, exception.GetType().Name, null);
+      LogUnprotectFailed(Logger, cryptographicException.GetType().Name, null);
       return null;
     }
   }
@@ -125,48 +125,48 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
     cancellationToken.ThrowIfCancellationRequested();
-    ProtectedSecret? row = await Db.ProtectedSecrets
+    ProtectedSecret? rowProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
       .FirstOrDefaultAsync(secret => secret.Name == name, cancellationToken)
       .ConfigureAwait(false);
-    if (row is null)
+    if (rowProtectedSecret is null)
     {
       return false;
     }
 
-    Db.ProtectedSecrets.Remove(row);
-    await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    PostgresDbContext.ProtectedSecretsDbSet.Remove(rowProtectedSecret);
+    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     return true;
   }
 
   private void DetachAdded()
   {
-    foreach (EntityEntry<ProtectedSecret> entry in Db.ChangeTracker.Entries<ProtectedSecret>().ToList())
+    foreach (EntityEntry<ProtectedSecret> entityEntry in PostgresDbContext.ChangeTracker.Entries<ProtectedSecret>().ToList())
     {
-      if (entry.State == EntityState.Added)
+      if (entityEntry.State == EntityState.Added)
       {
-        entry.State = EntityState.Detached;
+        entityEntry.State = EntityState.Detached;
       }
     }
   }
 
-  private static bool IsUniqueViolation(DbUpdateException exception)
+  private static bool IsUniqueViolation(DbUpdateException dbUpdateException)
   {
-    Exception? current = exception;
-    while (current is not null)
+    Exception? currentException = dbUpdateException;
+    while (currentException is not null)
     {
-      string text = current.GetType().FullName + " " + current.Message;
+      string text = currentException.GetType().FullName + " " + currentException.Message;
       if (text.Contains("23505", StringComparison.Ordinal)
         || text.Contains("unique", StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }
 
-      current = current.InnerException;
+      currentException = currentException.InnerException;
     }
 
     return false;
   }
 
-  private static ProtectedSecretRecord ToRecord(ProtectedSecret row) =>
-    new(row.Name, row.Purpose, row.Suffix, row.SetAt, row.SetByPrincipalId);
+  private static ProtectedSecretRecord ToRecord(ProtectedSecret rowProtectedSecret) =>
+    new(rowProtectedSecret.Name, rowProtectedSecret.Purpose, rowProtectedSecret.Suffix, rowProtectedSecret.SetAt, rowProtectedSecret.SetByPrincipalId);
 }

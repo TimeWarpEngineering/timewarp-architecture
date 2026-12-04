@@ -26,10 +26,10 @@ partial class NotificationState
 {
   public const string CopyFailedTitle = "Couldn't copy the message.";
 
-  public static string ClipboardText(NotificationMessage message)
+  public static string ClipboardText(NotificationMessage notificationMessage)
   {
-    ArgumentNullException.ThrowIfNull(message);
-    return ClipboardText(message.Title, message.Body);
+    ArgumentNullException.ThrowIfNull(notificationMessage);
+    return ClipboardText(notificationMessage.Title, notificationMessage.Body);
   }
 
   public static string ClipboardText(string title, string? body) =>
@@ -37,7 +37,7 @@ partial class NotificationState
 
   private static async ValueTask WriteAndConfirmAsync
   (
-    NotificationState state,
+    NotificationState notificationState,
     IJSRuntime jsRuntime,
     string copiedId,
     string text,
@@ -47,10 +47,10 @@ partial class NotificationState
     switch (await ClipboardJsModule.TryWriteTextAsync(jsRuntime, text, cancellationToken))
     {
       case ClipboardJsModule.WriteResult.Written:
-        state.MarkCopied(copiedId, DateTimeOffset.UtcNow);
+        notificationState.MarkCopied(copiedId, DateTimeOffset.UtcNow);
         break;
       case ClipboardJsModule.WriteResult.Denied:
-        state.AddMessage(MessageBarIntent.Warning, CopyFailedTitle, ClipboardJsModule.DeniedBody, DateTimeOffset.UtcNow);
+        notificationState.AddMessage(MessageBarIntent.Warning, CopyFailedTitle, ClipboardJsModule.DeniedBody, DateTimeOffset.UtcNow);
         break;
       case ClipboardJsModule.WriteResult.Cancelled:
         break;
@@ -84,13 +84,13 @@ partial class NotificationState
         CancellationToken cancellationToken
       )
       {
-        NotificationMessage? message = NotificationState.Messages.FirstOrDefault(row => row.Id == action.Id);
-        if (message is null)
+        NotificationMessage? notificationMessage = NotificationState.Messages.FirstOrDefault(row => row.Id == action.Id);
+        if (notificationMessage is null)
         {
           return;
         }
 
-        await WriteAndConfirmAsync(NotificationState, JsRuntime, message.Id, ClipboardText(message), cancellationToken);
+        await WriteAndConfirmAsync(NotificationState, JsRuntime, notificationMessage.Id, ClipboardText(notificationMessage), cancellationToken);
       }
     }
   }

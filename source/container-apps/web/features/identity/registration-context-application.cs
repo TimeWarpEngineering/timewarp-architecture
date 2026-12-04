@@ -34,9 +34,9 @@ public static class RegistrationContext
 
   public static RegisteredWith Resolve(string? authenticatorAttachment, IReadOnlyList<string>? transports, string? userAgent)
   {
-    AuthenticatorAttachment attachment = ResolveAttachment(authenticatorAttachment, transports);
+    AuthenticatorAttachment attachmentAuthenticatorAttachment = ResolveAttachment(authenticatorAttachment, transports);
     (string? browser, string? os) = ParseUserAgent(userAgent);
-    return new RegisteredWith(attachment, browser, os);
+    return new RegisteredWith(attachmentAuthenticatorAttachment, browser, os);
   }
 
   public static RegisteredWith ResolveForAgentKey(string? userAgent) => Resolve(authenticatorAttachment: null, transports: null, userAgent);

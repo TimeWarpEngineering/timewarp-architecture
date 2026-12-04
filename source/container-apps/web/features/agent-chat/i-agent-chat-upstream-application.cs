@@ -36,7 +36,7 @@ public interface IAgentChatUpstream
     CancellationToken cancellationToken
   );
 
-  XaiByokMode ResolvedMode => XaiByokMode.Allow;
+  XaiByokMode ResolvedXaiByokMode => XaiByokMode.Allow;
 
   string MissingKeyDetail(bool development) => XaiChatDefaults.HostSetupText(development);
 }

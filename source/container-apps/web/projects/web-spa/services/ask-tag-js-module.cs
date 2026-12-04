@@ -22,7 +22,7 @@ internal static class AskTagJsModule
 {
   internal const string Specifier = "./js/features/ask-tag.js";
 
-  private static readonly JsonSerializerOptions CandidateJson = new(JsonSerializerDefaults.Web);
+  private static readonly JsonSerializerOptions CandidateJsonSerializerOptions = new(JsonSerializerDefaults.Web);
 
   internal static async Task<AskTagCandidate?> PickAsync
   (
@@ -38,24 +38,24 @@ internal static class AskTagJsModule
     string? json;
     try
     {
-      await using IJSObjectReference module = await jsRuntime.InvokeAsync<IJSObjectReference>
+      await using IJSObjectReference moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>
       (
         "import",
         cancellationToken,
         Specifier
       );
-      if (!await module.InvokeAsync<bool>("Start", cancellationToken, PageAgentContext.SurfaceRootSelector, token))
+      if (!await moduleJSObjectReference.InvokeAsync<bool>("Start", cancellationToken, PageAgentContext.SurfaceRootSelector, token))
       {
         return null;
       }
 
       if (!armed())
       {
-        await module.InvokeVoidAsync("CancelPick", token);
+        await moduleJSObjectReference.InvokeVoidAsync("CancelPick", token);
         return null;
       }
 
-      json = await module.InvokeAsync<string?>("Answer", cancellationToken, token);
+      json = await moduleJSObjectReference.InvokeAsync<string?>("Answer", cancellationToken, token);
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException or TaskCanceledException)
     {
@@ -69,7 +69,7 @@ internal static class AskTagJsModule
 
     try
     {
-      return JsonSerializer.Deserialize<AskTagCandidate>(json, CandidateJson);
+      return JsonSerializer.Deserialize<AskTagCandidate>(json, CandidateJsonSerializerOptions);
     }
     catch (JsonException)
     {
@@ -83,13 +83,13 @@ internal static class AskTagJsModule
     ArgumentException.ThrowIfNullOrEmpty(token);
     try
     {
-      await using IJSObjectReference module = await jsRuntime.InvokeAsync<IJSObjectReference>
+      await using IJSObjectReference moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>
       (
         "import",
         CancellationToken.None,
         Specifier
       );
-      await module.InvokeVoidAsync("CancelPick", token);
+      await moduleJSObjectReference.InvokeVoidAsync("CancelPick", token);
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException)
     {

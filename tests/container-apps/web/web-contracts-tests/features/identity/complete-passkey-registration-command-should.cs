@@ -18,11 +18,11 @@ internal class CompletePasskeyRegistration_Command_Should
       AttestationObject = "o2NmbXRkbm9uZQ"
     };
 
-    CompletePasskeyRegistration.Command parsed = ContractSerialization.RoundTrip(command);
+    CompletePasskeyRegistration.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.CredentialId.ShouldBe(command.CredentialId);
-    parsed.ClientDataJson.ShouldBe(command.ClientDataJson);
-    parsed.AttestationObject.ShouldBe(command.AttestationObject);
+    parsedCommand.CredentialId.ShouldBe(command.CredentialId);
+    parsedCommand.ClientDataJson.ShouldBe(command.ClientDataJson);
+    parsedCommand.AttestationObject.ShouldBe(command.AttestationObject);
     return Task.CompletedTask;
   }
 }

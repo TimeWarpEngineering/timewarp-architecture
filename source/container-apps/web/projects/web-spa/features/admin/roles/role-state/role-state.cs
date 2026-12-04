@@ -36,7 +36,7 @@ public sealed partial class RoleState : State<RoleState>
 
   public IReadOnlyList<RoleDto>? RoleList => RoleRows?.AsReadOnly();
 
-  public GetRole.Response? RoleSnapshot { get; private set; }
+  public GetRole.Response? RoleSnapshotResponse { get; private set; }
 
   public Guid? LastCreatedRoleId { get; private set; }
 
@@ -46,7 +46,7 @@ public sealed partial class RoleState : State<RoleState>
   public override void Initialize()
   {
     RoleRows = null;
-    RoleSnapshot = null;
+    RoleSnapshotResponse = null;
     LastCreatedRoleId = null;
     LastSetRolePermissionsSucceeded = false;
     LastSetRoleAgentScopesSucceeded = false;

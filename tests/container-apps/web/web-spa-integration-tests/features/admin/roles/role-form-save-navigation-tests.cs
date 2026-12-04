@@ -26,82 +26,82 @@ internal class SaveThenNavigate_Should_
 
   public static async Task SuccessfulCreate_Should_ClearDirtyBeforeNavigation()
   {
-    using RoleSpa spa = new(succeed: true);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Components.Services = scope.ServiceProvider;
-    await using InteractiveHtmlRenderer renderer = RendererFor(scope);
-    (RoleForm form, FormPrefillScope<RoleState.CreateRoleActionSet.Action> prefill) =
-      await Render(renderer, spa);
+    using RoleSpa roleSpa = new(succeed: true);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
+    roleSpa.ComponentsCapturingActivator.ServicesServiceProvider = spaTestScope.ServiceProvider;
+    await using InteractiveHtmlRenderer interactiveHtmlRenderer = RendererFor(spaTestScope);
+    (RoleForm roleForm, FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope) =
+      await Render(interactiveHtmlRenderer, roleSpa);
 
-    CommandOf(form).Name = "Auditor";
-    CommandOf(form).Description = "Reviews";
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(prefill);
-    scope.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
+    CommandOf(roleForm).Name = "Auditor";
+    CommandOf(roleForm).Description = "Reviews";
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(formPrefillScope);
+    spaTestScope.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
 
-    await Submit(renderer, form);
+    await Submit(interactiveHtmlRenderer, roleForm);
 
-    CommandOf(form).Name.ShouldBeNull();
-    scope.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
-    scope.Store.GetState<RoleState>().LastCreatedRoleId.ShouldBe(CreatedRoleId);
+    CommandOf(roleForm).Name.ShouldBeNull();
+    spaTestScope.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
+    spaTestScope.Store.GetState<RoleState>().LastCreatedRoleId.ShouldBe(CreatedRoleId);
 
-    UnsavedChangesState.NavigationListener listener =
-      scope.ServiceProvider.GetRequiredService<UnsavedChangesState.NavigationListener>();
-    LocationChangingContext context = new()
+    UnsavedChangesState.NavigationListener navigationListener =
+      spaTestScope.ServiceProvider.GetRequiredService<UnsavedChangesState.NavigationListener>();
+    LocationChangingContext locationChangingContext = new()
     {
       TargetLocation = "http://localhost/Admin/Roles/" + CreatedRoleId,
       IsNavigationIntercepted = true
     };
-    await listener.HandleLocationChangingAsync(context);
+    await navigationListener.HandleLocationChangingAsync(locationChangingContext);
 
-    Prevented(context).ShouldBeFalse();
-    scope.Store.GetState<UnsavedChangesState>().LeavePromptOpen.ShouldBeFalse();
+    Prevented(locationChangingContext).ShouldBeFalse();
+    spaTestScope.Store.GetState<UnsavedChangesState>().LeavePromptOpen.ShouldBeFalse();
   }
 
   public static async Task FailedCreate_Should_StayDirty()
   {
-    using RoleSpa spa = new(succeed: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Components.Services = scope.ServiceProvider;
-    await using InteractiveHtmlRenderer renderer = RendererFor(scope);
-    (RoleForm form, FormPrefillScope<RoleState.CreateRoleActionSet.Action> prefill) =
-      await Render(renderer, spa);
+    using RoleSpa roleSpa = new(succeed: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
+    roleSpa.ComponentsCapturingActivator.ServicesServiceProvider = spaTestScope.ServiceProvider;
+    await using InteractiveHtmlRenderer interactiveHtmlRenderer = RendererFor(spaTestScope);
+    (RoleForm roleForm, FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope) =
+      await Render(interactiveHtmlRenderer, roleSpa);
 
-    CommandOf(form).Name = "Auditor";
-    CommandOf(form).Description = "Reviews";
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(prefill);
-    scope.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
+    CommandOf(roleForm).Name = "Auditor";
+    CommandOf(roleForm).Description = "Reviews";
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(formPrefillScope);
+    spaTestScope.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
 
-    await Submit(renderer, form);
+    await Submit(interactiveHtmlRenderer, roleForm);
 
-    CommandOf(form).Name.ShouldBe("Auditor");
-    scope.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
-    scope.Store.GetState<RoleState>().LastCreatedRoleId.ShouldBeNull();
+    CommandOf(roleForm).Name.ShouldBe("Auditor");
+    spaTestScope.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
+    spaTestScope.Store.GetState<RoleState>().LastCreatedRoleId.ShouldBeNull();
   }
 
-  private static InteractiveHtmlRenderer RendererFor(SpaTestScope scope) =>
-    new(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+  private static InteractiveHtmlRenderer RendererFor(SpaTestScope spaTestScope) =>
+    new(spaTestScope.ServiceProvider, spaTestScope.ServiceProvider.GetRequiredService<ILoggerFactory>());
 
-  private static bool Prevented(LocationChangingContext context)
+  private static bool Prevented(LocationChangingContext locationChangingContext)
   {
-    PropertyInfo property = typeof(LocationChangingContext).GetProperty
+    PropertyInfo propertyInfo = typeof(LocationChangingContext).GetProperty
     (
       "DidPreventNavigation",
       BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
     ) ?? throw new InvalidOperationException("DidPreventNavigation");
-    return (bool)(property.GetValue(context) ?? false);
+    return (bool)(propertyInfo.GetValue(locationChangingContext) ?? false);
   }
 
-  private static async Task Submit(InteractiveHtmlRenderer renderer, RoleForm form)
+  private static async Task Submit(InteractiveHtmlRenderer interactiveHtmlRenderer, RoleForm roleForm)
   {
-    MethodInfo method = typeof(RoleForm).GetMethod
+    MethodInfo methodInfo = typeof(RoleForm).GetMethod
     (
       "HandleValidSubmit",
       BindingFlags.Instance | BindingFlags.NonPublic
     ) ?? throw new InvalidOperationException("HandleValidSubmit");
 
-    await renderer.Dispatcher.InvokeAsync(async () =>
+    await interactiveHtmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      Task task = (Task?)method.Invoke(form, null)
+      Task task = (Task?)methodInfo.Invoke(roleForm, null)
         ?? throw new InvalidOperationException("HandleValidSubmit returned no task.");
       await task;
     });
@@ -109,43 +109,43 @@ internal class SaveThenNavigate_Should_
 
   private static async Task<(RoleForm Form, FormPrefillScope<RoleState.CreateRoleActionSet.Action> Prefill)> Render
   (
-    InteractiveHtmlRenderer renderer,
-    RoleSpa spa
+    InteractiveHtmlRenderer interactiveHtmlRenderer,
+    RoleSpa roleSpa
   )
   {
-    FormCapture capture = new();
-    HtmlRootComponent root = await renderer.Dispatcher.InvokeAsync(() =>
-      renderer.BeginRenderingComponent(
+    FormCapture formCapture = new();
+    HtmlRootComponent htmlRootComponent = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+      interactiveHtmlRenderer.BeginRenderingComponent(
         typeof(FormHost),
         ParameterView.FromDictionary(new Dictionary<string, object?>
         {
-          [nameof(FormHost.Capture)] = capture
+          [nameof(FormHost.FormCapture)] = formCapture
         })));
-    await root.QuiescenceTask;
-    RoleForm form = capture.Form ?? throw new InvalidOperationException("RoleForm did not render.");
-    FormPrefillScope<RoleState.CreateRoleActionSet.Action> prefill =
-      spa.Components.Scopes.Single();
-    return (form, prefill);
+    await htmlRootComponent.QuiescenceTask;
+    RoleForm roleForm = formCapture.RoleForm ?? throw new InvalidOperationException("RoleForm did not render.");
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope =
+      roleSpa.ComponentsCapturingActivator.Scopes.Single();
+    return (roleForm, formPrefillScope);
   }
 
-  private static CreateRole.Command CommandOf(RoleForm form)
+  private static CreateRole.Command CommandOf(RoleForm roleForm)
   {
-    PropertyInfo property = typeof(RoleForm).GetProperty
+    PropertyInfo propertyInfo = typeof(RoleForm).GetProperty
     (
       "Command",
       BindingFlags.Instance | BindingFlags.NonPublic
     ) ?? throw new InvalidOperationException("Command");
-    return (CreateRole.Command?)property.GetValue(form) ?? throw new InvalidOperationException("Command");
+    return (CreateRole.Command?)propertyInfo.GetValue(roleForm) ?? throw new InvalidOperationException("Command");
   }
 
   private sealed class FormCapture
   {
-    public RoleForm? Form { get; set; }
+    public RoleForm? RoleForm { get; set; }
   }
 
   private sealed class FormHost : ComponentBase
   {
-    [Parameter] public FormCapture? Capture { get; set; }
+    [Parameter] public FormCapture? FormCapture { get; set; }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
@@ -155,9 +155,9 @@ internal class SaveThenNavigate_Should_
         child.OpenComponent<RoleForm>(0);
         child.AddComponentReferenceCapture(1, instance =>
         {
-          if (Capture is not null)
+          if (FormCapture is not null)
           {
-            Capture.Form = (RoleForm)instance;
+            FormCapture.RoleForm = (RoleForm)instance;
           }
         });
         child.CloseComponent();
@@ -168,41 +168,41 @@ internal class SaveThenNavigate_Should_
 
   private sealed class RoleSpa : ISpaTestApplication, IDisposable
   {
-    private readonly ServiceProvider Provider;
+    private readonly ServiceProvider ProviderServiceProvider;
 
     public RoleSpa(bool succeed)
     {
-      ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test");
-      ServiceCollection services = StaticRenderHost.CreateServices(user: new ClaimsPrincipal(identity));
-      services.AddScoped<NavigationManager, LockingTestNavigationManager>();
-      services.AddSingleton<IWebServerApiService>(new ScriptedCreateRoleApi(succeed, CreatedRoleId));
-      services.AddScoped<UnsavedChangesState.NavigationListener>();
-      Components = new CapturingActivator();
-      services.AddSingleton<IComponentActivator>(Components);
-      Provider = services.BuildServiceProvider();
+      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test");
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
+      serviceCollection.AddScoped<NavigationManager, LockingTestNavigationManager>();
+      serviceCollection.AddSingleton<IWebServerApiService>(new ScriptedCreateRoleApi(succeed, CreatedRoleId));
+      serviceCollection.AddScoped<UnsavedChangesState.NavigationListener>();
+      ComponentsCapturingActivator = new CapturingActivator();
+      serviceCollection.AddSingleton<IComponentActivator>(ComponentsCapturingActivator);
+      ProviderServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
-    public IServiceProvider ServiceProvider => Provider;
+    public IServiceProvider ServiceProvider => ProviderServiceProvider;
 
-    public CapturingActivator Components { get; }
+    public CapturingActivator ComponentsCapturingActivator { get; }
 
-    public void Dispose() => Provider.Dispose();
+    public void Dispose() => ProviderServiceProvider.Dispose();
   }
 
   private sealed class CapturingActivator : IComponentActivator
   {
-    public IServiceProvider? Services { get; set; }
+    public IServiceProvider? ServicesServiceProvider { get; set; }
 
     public List<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Scopes { get; } = [];
 
     public IComponent CreateInstance(Type componentType)
     {
       ArgumentNullException.ThrowIfNull(componentType);
-      IServiceProvider services = Services ?? throw new InvalidOperationException("Component services are not set.");
-      IComponent component = (IComponent)ActivatorUtilities.CreateInstance(services, componentType);
-      if (component is FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope)
+      IServiceProvider serviceProvider = ServicesServiceProvider ?? throw new InvalidOperationException("Component services are not set.");
+      IComponent component = (IComponent)ActivatorUtilities.CreateInstance(serviceProvider, componentType);
+      if (component is FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope)
       {
-        Scopes.Add(scope);
+        Scopes.Add(formPrefillScope);
       }
 
       return component;
@@ -213,34 +213,34 @@ internal class SaveThenNavigate_Should_
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
-      _ = request;
+      _ = apiRequest;
       _ = cancellationToken;
       if (!succeed)
       {
-        SharedProblemDetails problem = new()
+        SharedProblemDetails sharedProblemDetails = new()
         {
           Status = 400,
           Title = "Create failed"
         };
-        return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(problem);
+        return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(sharedProblemDetails);
       }
 
-      CreateRole.Response created = new(roleId);
-      if (created is TResponse response)
+      CreateRole.Response createdResponse = new(roleId);
+      if (createdResponse is TResponse response)
       {
         return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(response);
       }
 
-      SharedProblemDetails missing = new()
+      SharedProblemDetails missingSharedProblemDetails = new()
       {
         Status = 500,
         Title = "No scripted response for " + typeof(TResponse).Name + "."
       };
-      return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(missing);
+      return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(missingSharedProblemDetails);
     }
   }
 }

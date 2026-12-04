@@ -7,17 +7,17 @@ internal class Mint
 
   public static Task Returns_non_empty_id()
   {
-    ProfileId id = ProfileId.New();
-    id.Value.ShouldNotBe(Guid.Empty);
-    id.IsEmpty.ShouldBeFalse();
+    ProfileId profileId = ProfileId.New();
+    profileId.Value.ShouldNotBe(Guid.Empty);
+    profileId.IsEmpty.ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Returns_distinct_ids()
   {
-    ProfileId a = ProfileId.New();
-    ProfileId b = ProfileId.New();
-    a.ShouldNotBe(b);
+    ProfileId profileId = ProfileId.New();
+    ProfileId bProfileId = ProfileId.New();
+    profileId.ShouldNotBe(bProfileId);
     return Task.CompletedTask;
   }
 }
@@ -30,8 +30,8 @@ internal class From
   public static Task Accepts_non_empty_guid()
   {
     Guid value = Guid.CreateVersion7();
-    ProfileId id = ProfileId.From(value);
-    id.Value.ShouldBe(value);
+    ProfileId profileId = ProfileId.From(value);
+    profileId.Value.ShouldBe(value);
     return Task.CompletedTask;
   }
 
@@ -49,18 +49,18 @@ internal class Json
 
   public static Task Serializes_as_plain_guid_string()
   {
-    ProfileId id = ProfileId.New();
-    string json = JsonSerializer.Serialize(id);
-    json.ShouldBe($"\"{id.Value}\"");
+    ProfileId profileId = ProfileId.New();
+    string json = JsonSerializer.Serialize(profileId);
+    json.ShouldBe($"\"{profileId.Value}\"");
     return Task.CompletedTask;
   }
 
   public static Task Round_trips_new_id()
   {
-    ProfileId original = ProfileId.New();
-    string json = JsonSerializer.Serialize(original);
-    ProfileId restored = JsonSerializer.Deserialize<ProfileId>(json);
-    restored.ShouldBe(original);
+    ProfileId originalProfileId = ProfileId.New();
+    string json = JsonSerializer.Serialize(originalProfileId);
+    ProfileId restoredProfileId = JsonSerializer.Deserialize<ProfileId>(json);
+    restoredProfileId.ShouldBe(originalProfileId);
     return Task.CompletedTask;
   }
 

@@ -15,16 +15,16 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 internal static class LeavePromptSessions
 {
-  private static readonly ConditionalWeakTable<IStore, Slot> Slots = new();
+  private static readonly ConditionalWeakTable<IStore, Slot> SlotsConditionalWeakTable = new();
 
   public static int Begin(IStore store)
   {
     ArgumentNullException.ThrowIfNull(store);
-    Slot slot = Slots.GetOrCreateValue(store);
+    Slot slot = SlotsConditionalWeakTable.GetOrCreateValue(store);
     lock (slot.Gate)
     {
       slot.ActiveId++;
-      slot.Active = new TaskCompletionSource<bool?>(TaskCreationOptions.RunContinuationsAsynchronously);
+      slot.ActiveTaskCompletionSource = new TaskCompletionSource<bool?>(TaskCreationOptions.RunContinuationsAsynchronously);
       return slot.ActiveId;
     }
   }
@@ -32,52 +32,52 @@ internal static class LeavePromptSessions
   public static Task<bool?> Answer(IStore store, int promptId)
   {
     ArgumentNullException.ThrowIfNull(store);
-    Slot slot = Slots.GetOrCreateValue(store);
+    Slot slot = SlotsConditionalWeakTable.GetOrCreateValue(store);
     lock (slot.Gate)
     {
-      if (slot.Active is null || slot.ActiveId != promptId)
+      if (slot.ActiveTaskCompletionSource is null || slot.ActiveId != promptId)
       {
         return Task.FromResult<bool?>(null);
       }
 
-      return slot.Active.Task;
+      return slot.ActiveTaskCompletionSource.Task;
     }
   }
 
   public static bool TryComplete(IStore store, int promptId, bool leave)
   {
     ArgumentNullException.ThrowIfNull(store);
-    Slot slot = Slots.GetOrCreateValue(store);
-    TaskCompletionSource<bool?>? active;
+    Slot slot = SlotsConditionalWeakTable.GetOrCreateValue(store);
+    TaskCompletionSource<bool?>? activeTaskCompletionSource;
     lock (slot.Gate)
     {
-      if (slot.Active is null || slot.ActiveId != promptId || slot.Active.Task.IsCompleted)
+      if (slot.ActiveTaskCompletionSource is null || slot.ActiveId != promptId || slot.ActiveTaskCompletionSource.Task.IsCompleted)
       {
         return false;
       }
 
-      active = slot.Active;
+      activeTaskCompletionSource = slot.ActiveTaskCompletionSource;
     }
 
-    return active.TrySetResult(leave);
+    return activeTaskCompletionSource.TrySetResult(leave);
   }
 
   public static void Abandon(IStore store, int promptId)
   {
     ArgumentNullException.ThrowIfNull(store);
-    Slot slot = Slots.GetOrCreateValue(store);
-    TaskCompletionSource<bool?>? active;
+    Slot slot = SlotsConditionalWeakTable.GetOrCreateValue(store);
+    TaskCompletionSource<bool?>? activeTaskCompletionSource;
     lock (slot.Gate)
     {
-      if (slot.Active is null || slot.ActiveId != promptId || slot.Active.Task.IsCompleted)
+      if (slot.ActiveTaskCompletionSource is null || slot.ActiveId != promptId || slot.ActiveTaskCompletionSource.Task.IsCompleted)
       {
         return;
       }
 
-      active = slot.Active;
+      activeTaskCompletionSource = slot.ActiveTaskCompletionSource;
     }
 
-    active.TrySetResult(null);
+    activeTaskCompletionSource.TrySetResult(null);
   }
 
   private sealed class Slot
@@ -86,6 +86,6 @@ internal static class LeavePromptSessions
 
     public int ActiveId { get; set; }
 
-    public TaskCompletionSource<bool?>? Active { get; set; }
+    public TaskCompletionSource<bool?>? ActiveTaskCompletionSource { get; set; }
   }
 }

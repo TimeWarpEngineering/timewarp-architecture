@@ -15,70 +15,70 @@ namespace TrustedProxyConfiguration_;
 [TestTag("Integration")]
 internal class TrustedProxy_Given_
 {
-  private static readonly IPAddress ClusterProxy = IPAddress.Parse("10.1.2.3");
+  private static readonly IPAddress ClusterProxyIPAddress = IPAddress.Parse("10.1.2.3");
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TrustedProxy_Given_>();
 
   public static async Task AbsentSection_Should_TrustLoopback()
   {
-    HttpContext context = await SendForwardedAsync("{}", IPAddress.Loopback);
+    HttpContext httpContext = await SendForwardedAsync("{}", IPAddress.Loopback);
 
-    context.Request.Scheme.ShouldBe("https");
-    context.Request.Host.Value.ShouldBe("public.example.test");
+    httpContext.Request.Scheme.ShouldBe("https");
+    httpContext.Request.Host.Value.ShouldBe("public.example.test");
   }
 
   public static async Task EmptyLists_Should_IgnoreForwardedHeaders()
   {
-    HttpContext context = await SendForwardedAsync
+    HttpContext httpContext = await SendForwardedAsync
     (
       """{ "TrustedProxy": { "KnownProxies": [], "KnownNetworks": [] } }""",
       IPAddress.Loopback
     );
 
-    context.Request.Scheme.ShouldBe("http");
-    context.Request.Host.Value.ShouldBe("ingress.internal");
+    httpContext.Request.Scheme.ShouldBe("http");
+    httpContext.Request.Host.Value.ShouldBe("ingress.internal");
   }
 
   public static async Task NetworkOnly_Should_ReplaceTheLoopbackDefault()
   {
     const string json = """{ "TrustedProxy": { "KnownNetworks": [ "10.0.0.0/8" ] } }""";
 
-    HttpContext loopback = await SendForwardedAsync(json, IPAddress.Loopback);
-    HttpContext clusterProxy = await SendForwardedAsync(json, ClusterProxy);
+    HttpContext loopbackHttpContext = await SendForwardedAsync(json, IPAddress.Loopback);
+    HttpContext clusterProxyHttpContext = await SendForwardedAsync(json, ClusterProxyIPAddress);
 
-    loopback.Request.Scheme.ShouldBe("http");
-    clusterProxy.Request.Scheme.ShouldBe("https");
-    clusterProxy.Request.Host.Value.ShouldBe("public.example.test");
+    loopbackHttpContext.Request.Scheme.ShouldBe("http");
+    clusterProxyHttpContext.Request.Scheme.ShouldBe("https");
+    clusterProxyHttpContext.Request.Host.Value.ShouldBe("public.example.test");
   }
 
   public static async Task ScalarValue_Should_FailStartup()
   {
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
     (
       () => SendForwardedAsync("""{ "TrustedProxy": { "KnownProxies": "127.0.0.1" } }""", IPAddress.Loopback)
     );
 
-    exception.Message.ShouldContain("TrustedProxy:KnownProxies");
+    invalidOperationException.Message.ShouldContain("TrustedProxy:KnownProxies");
   }
 
   public static async Task MalformedNetwork_Should_FailStartup()
   {
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>
     (
       () => SendForwardedAsync("""{ "TrustedProxy": { "KnownNetworks": [ "not-a-cidr" ] } }""", IPAddress.Loopback)
     );
 
-    exception.Message.ShouldContain("not-a-cidr");
+    invalidOperationException.Message.ShouldContain("not-a-cidr");
   }
 
-  private static async Task<HttpContext> SendForwardedAsync(string json, IPAddress remoteIp)
+  private static async Task<HttpContext> SendForwardedAsync(string json, IPAddress remoteIPAddress)
   {
-    WebApplicationBuilder builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
-    builder.Configuration.AddJsonStream(new MemoryStream(Encoding.UTF8.GetBytes(json)));
-    builder.WebHost.UseTestServer();
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
+    webApplicationBuilder.Configuration.AddJsonStream(new MemoryStream(Encoding.UTF8.GetBytes(json)));
+    webApplicationBuilder.WebHost.UseTestServer();
 
-    await using WebApplication webApplication = builder.Build();
+    await using WebApplication webApplication = webApplicationBuilder.Build();
     webApplication.UseTrustedProxyForwardedHeaders();
     webApplication.Run(_ => Task.CompletedTask);
     await webApplication.StartAsync();
@@ -87,7 +87,7 @@ internal class TrustedProxy_Given_
     (
       context =>
       {
-        context.Connection.RemoteIpAddress = remoteIp;
+        context.Connection.RemoteIpAddress = remoteIPAddress;
         context.Request.Scheme = "http";
         context.Request.Host = new HostString("ingress.internal");
         context.Request.Headers["X-Forwarded-Proto"] = "https";

@@ -16,5 +16,5 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 internal interface IAgentPageFacts
 {
-  void AddAgentPageFacts(JsonObject document, string path);
+  void AddAgentPageFacts(JsonObject documentJsonObject, string path);
 }

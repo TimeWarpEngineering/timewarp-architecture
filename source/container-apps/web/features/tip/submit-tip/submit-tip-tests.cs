@@ -48,85 +48,85 @@ namespace TimeWarp.Architecture.Features.Tip
   [TestTag("Integration")]
   internal class SubmitTipEndpoint_Given_
   {
-    private static HostGraph? Graph;
-    private static WebTestServerApplication Web => Graph!.Web!;
-    private static MockFacilitatorClient Facilitator = null!;
+    private static HostGraph? HostGraph;
+    private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
+    private static MockFacilitatorClient MockFacilitatorClient = null!;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<SubmitTipEndpoint_Given_>();
 
     public static async Task SetupOnce()
     {
-      Facilitator = new MockFacilitatorClient();
+      MockFacilitatorClient = new MockFacilitatorClient();
 #if(api)
-      Graph = await HostGraphFactory.CreateWebWithApiAsync(
-        configureWeb: services => ReplaceFacilitator(services, Facilitator, enableTip: true));
+      HostGraph = await HostGraphFactory.CreateWebWithApiAsync(
+        configureWeb: services => ReplaceFacilitator(services, MockFacilitatorClient, enableTip: true));
 #else
-      Graph = await HostGraphFactory.CreateWebAsync(
-        configureWeb: services => ReplaceFacilitator(services, Facilitator, enableTip: true));
+      HostGraph = await HostGraphFactory.CreateWebAsync(
+        configureWeb: services => ReplaceFacilitator(services, MockFacilitatorClient, enableTip: true));
 #endif
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Graph is not null)
+      if (HostGraph is not null)
       {
-        await Graph.DisposeAsync();
-        Graph = null;
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
       }
     }
 
     public static async Task PaymentRequired_402_Given_Enabled_And_No_Signature_Get()
     {
-      Facilitator.Reset();
+      MockFacilitatorClient.Reset();
       ForceTipEnabled(true);
 
-      using HttpResponseMessage response = await GetTip();
+      using HttpResponseMessage httpResponseMessage = await GetTip();
 
-      response.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
-      response.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
-      string challenge = response.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
+      httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
+      string challenge = httpResponseMessage.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
       challenge.ShouldNotBeNullOrWhiteSpace();
       string? json = PaymentChallengeBuilder.TryDecodeHeaderPayload(challenge);
       json.ShouldNotBeNull();
       json.ShouldContain("api/tip");
-      Facilitator.VerifyCalls.ShouldBe(0);
+      MockFacilitatorClient.VerifyCalls.ShouldBe(0);
     }
 
     public static async Task PaymentRequired_402_Given_Enabled_And_No_Signature_Post()
     {
-      Facilitator.Reset();
+      MockFacilitatorClient.Reset();
       ForceTipEnabled(true);
 
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      using HttpResponseMessage response = await client.PostAsync(
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      using HttpResponseMessage httpResponseMessage = await httpClient.PostAsync(
         SubmitTipPost.Command.RouteTemplate,
         content: null);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
-      response.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
+      httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
     }
 
     public static async Task PaymentRequired_402_Given_Discovery_Alias_Bare_Api()
     {
-      Facilitator.Reset();
+      MockFacilitatorClient.Reset();
       ForceTipEnabled(true);
 
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      using HttpResponseMessage response = await client.GetAsync("/api");
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/api");
 
-      response.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
-      response.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
-      string challenge = response.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
+      httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
+      string challenge = httpResponseMessage.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
       string? json = PaymentChallengeBuilder.TryDecodeHeaderPayload(challenge);
       json.ShouldNotBeNull();
       json.ShouldContain("api/tip");
-      Facilitator.VerifyCalls.ShouldBe(0);
+      MockFacilitatorClient.VerifyCalls.ShouldBe(0);
     }
 
     public static async Task Free_Discovery_Routes_Never_402_While_Tip_Enabled()
     {
-      Facilitator.Reset();
+      MockFacilitatorClient.Reset();
       ForceTipEnabled(true);
 
       string[] freePaths =
@@ -139,56 +139,56 @@ namespace TimeWarp.Architecture.Features.Tip
         "/index.md",
       ];
 
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
       foreach (string path in freePaths)
       {
-        using HttpResponseMessage response = await client.GetAsync(path);
-        response.StatusCode.ShouldNotBe(
+        using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(path);
+        httpResponseMessage.StatusCode.ShouldNotBe(
           HttpStatusCode.PaymentRequired,
           customMessage: $"{path} must not return 402 when tip is enabled");
-        response.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeFalse(
+        httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeFalse(
           customMessage: $"{path} must not carry PAYMENT-REQUIRED");
       }
     }
 
     public static async Task ApiHealth_Should_ReturnPlaintextStatus()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      using HttpResponseMessage response = await client.GetAsync("/api/health");
-      string body = (await response.Content.ReadAsStringAsync()).Trim();
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/api/health");
+      string body = (await httpResponseMessage.Content.ReadAsStringAsync()).Trim();
 
-      response.Content.Headers.ContentType.ShouldNotBeNull();
-      response.Content.Headers.ContentType!.MediaType.ShouldBe("text/plain");
+      httpResponseMessage.Content.Headers.ContentType.ShouldNotBeNull();
+      httpResponseMessage.Content.Headers.ContentType!.MediaType.ShouldBe("text/plain");
       (body is "Healthy" or "Degraded" or "Unhealthy").ShouldBeTrue(body);
       if (body == "Unhealthy")
       {
-        response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+        httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
       }
       else
       {
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       }
     }
 
     public static async Task ServiceUnavailable_503_Given_Tips_Disabled()
     {
-      Facilitator.Reset();
+      MockFacilitatorClient.Reset();
       ForceTipEnabled(false);
 
-      using HttpResponseMessage response = await GetTip();
+      using HttpResponseMessage httpResponseMessage = await GetTip();
 
-      response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-      response.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeFalse();
-      string body = await response.Content.ReadAsStringAsync();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+      httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeFalse();
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
       body.ShouldContain("tips_disabled");
     }
 
     public static async Task Ok_ThankYou_Given_Valid_Payment_Signature_With_Mock_Facilitator()
     {
-      Facilitator.Reset();
+      MockFacilitatorClient.Reset();
       ForceTipEnabled(true);
-      Facilitator.VerifyResult = new FacilitatorVerifyResult { IsValid = true };
-      Facilitator.SettleResult = new FacilitatorSettleResult
+      MockFacilitatorClient.FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true };
+      MockFacilitatorClient.FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = true,
         Transaction = $"0xtip-{Guid.NewGuid():N}",
@@ -197,28 +197,28 @@ namespace TimeWarp.Architecture.Features.Tip
       };
 
       string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
-      using HttpResponseMessage response = await GetTip(signature);
+      using HttpResponseMessage httpResponseMessage = await GetTip(signature);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      response.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
-      string body = await response.Content.ReadAsStringAsync();
-      Response? parsed = JsonSerializer.Deserialize<Response>(body, ContractSerializationDefaults.Options);
-      parsed.ShouldNotBeNull();
-      parsed.Tip.ShouldBeTrue();
-      parsed.Message.ShouldContain("Thank you");
-      parsed.Amount.ShouldBe("$0.10");
-      Facilitator.VerifyCalls.ShouldBe(1);
-      Facilitator.SettleCalls.ShouldBe(1);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
+      Response? parsedResponse = JsonSerializer.Deserialize<Response>(body, ContractSerializationDefaults.JsonSerializerOptions);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.Tip.ShouldBeTrue();
+      parsedResponse.Message.ShouldContain("Thank you");
+      parsedResponse.Amount.ShouldBe("$0.10");
+      MockFacilitatorClient.VerifyCalls.ShouldBe(1);
+      MockFacilitatorClient.SettleCalls.ShouldBe(1);
     }
 
     private static void ReplaceFacilitator(
-      IServiceCollection services,
-      MockFacilitatorClient mock,
+      IServiceCollection serviceCollection,
+      MockFacilitatorClient mockFacilitatorClient,
       bool enableTip)
     {
-      services.RemoveAll<IFacilitatorClient>();
-      services.AddSingleton<IFacilitatorClient>(mock);
-      services.PostConfigure<TipOptions>(options =>
+      serviceCollection.RemoveAll<IFacilitatorClient>();
+      serviceCollection.AddSingleton<IFacilitatorClient>(mockFacilitatorClient);
+      serviceCollection.PostConfigure<TipOptions>(options =>
       {
         options.Enabled = enableTip;
         options.PayTo = "0x000000000000000000000000000000000000dEaD";
@@ -234,26 +234,26 @@ namespace TimeWarp.Architecture.Features.Tip
     private static void ForceTipEnabled(bool enabled)
     {
       Microsoft.Extensions.Options.IOptions<TipOptions> options =
-        Web.WebApplicationHost.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<TipOptions>>();
-      TipOptions value = options.Value;
-      value.Enabled = enabled;
+        WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<TipOptions>>();
+      TipOptions valueTipOptions = options.Value;
+      valueTipOptions.Enabled = enabled;
       if (enabled)
       {
-        value.PayTo = "0x000000000000000000000000000000000000dEaD";
+        valueTipOptions.PayTo = "0x000000000000000000000000000000000000dEaD";
       }
     }
 
     private static async Task<HttpResponseMessage> GetTip(string? paymentSignature = null)
     {
-      HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+      HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
       if (!string.IsNullOrWhiteSpace(paymentSignature))
       {
-        client.DefaultRequestHeaders.TryAddWithoutValidation(
+        httpClient.DefaultRequestHeaders.TryAddWithoutValidation(
           PaymentHeaders.PaymentSignature,
           paymentSignature);
       }
 
-      return await client.GetAsync(Query.RouteTemplate);
+      return await httpClient.GetAsync(Query.RouteTemplate);
     }
   }
 
@@ -290,26 +290,26 @@ namespace TimeWarp.Architecture.Features.Tip
 
     public static Task Enabled_Only_When_Env_Is_String_True()
     {
-      var options = new TipOptions { Enabled = false };
-      TipEnvironment.ApplyFromEnvironment(options, name => name == TipEnvironment.Enabled ? "true" : null);
-      options.Enabled.ShouldBeTrue();
+      var tipOptions = new TipOptions { Enabled = false };
+      TipEnvironment.ApplyFromEnvironment(tipOptions, name => name == TipEnvironment.Enabled ? "true" : null);
+      tipOptions.Enabled.ShouldBeTrue();
 
-      options = new TipOptions { Enabled = true };
-      TipEnvironment.ApplyFromEnvironment(options, name => name == TipEnvironment.Enabled ? "1" : null);
-      options.Enabled.ShouldBeFalse();
+      tipOptions = new TipOptions { Enabled = true };
+      TipEnvironment.ApplyFromEnvironment(tipOptions, name => name == TipEnvironment.Enabled ? "1" : null);
+      tipOptions.Enabled.ShouldBeFalse();
 
-      options = new TipOptions { Enabled = true };
-      TipEnvironment.ApplyFromEnvironment(options, name => name == TipEnvironment.Enabled ? "false" : null);
-      options.Enabled.ShouldBeFalse();
+      tipOptions = new TipOptions { Enabled = true };
+      TipEnvironment.ApplyFromEnvironment(tipOptions, name => name == TipEnvironment.Enabled ? "false" : null);
+      tipOptions.Enabled.ShouldBeFalse();
 
       return Task.CompletedTask;
     }
 
     public static Task PayTo_Network_Price_From_Env()
     {
-      var options = new TipOptions();
+      var tipOptions = new TipOptions();
       TipEnvironment.ApplyFromEnvironment(
-        options,
+        tipOptions,
         name => name switch
         {
           TipEnvironment.PayTo => "0x000000000000000000000000000000000000dEaD",
@@ -318,17 +318,17 @@ namespace TimeWarp.Architecture.Features.Tip
           _ => null,
         });
 
-      options.PayTo.ShouldBe("0x000000000000000000000000000000000000dEaD");
-      options.Network.ShouldBe("eip155:84532");
-      options.Price.ShouldBe("$0.25");
+      tipOptions.PayTo.ShouldBe("0x000000000000000000000000000000000000dEaD");
+      tipOptions.Network.ShouldBe("eip155:84532");
+      tipOptions.Price.ShouldBe("$0.25");
       return Task.CompletedTask;
     }
 
     public static Task Mainnet_Sets_RequiresFacilitatorAuth_And_Cdp_Auth()
     {
-      var options = new TipOptions { Network = "eip155:84532" };
+      var tipOptions = new TipOptions { Network = "eip155:84532" };
       TipEnvironment.ApplyFromEnvironment(
-        options,
+        tipOptions,
         name => name switch
         {
           TipEnvironment.Network => "eip155:8453",
@@ -337,20 +337,20 @@ namespace TimeWarp.Architecture.Features.Tip
           _ => null,
         });
 
-      options.Network.ShouldBe("eip155:8453");
-      options.RequiresFacilitatorAuth.ShouldBeTrue();
-      options.HasFacilitatorAuth.ShouldBeTrue();
-      options.FacilitatorBase.ShouldBe(FacilitatorUrls.CdpPlatform);
+      tipOptions.Network.ShouldBe("eip155:8453");
+      tipOptions.RequiresFacilitatorAuth.ShouldBeTrue();
+      tipOptions.HasFacilitatorAuth.ShouldBeTrue();
+      tipOptions.FacilitatorBase.ShouldBe(FacilitatorUrls.CdpPlatform);
       return Task.CompletedTask;
     }
   }
 
   internal sealed class MockFacilitatorClient : IFacilitatorClient
   {
-    public FacilitatorVerifyResult VerifyResult { get; set; } =
+    public FacilitatorVerifyResult FacilitatorVerifyResult { get; set; } =
       new() { IsValid = false, InvalidReason = "invalid_payload" };
 
-    public FacilitatorSettleResult SettleResult { get; set; } =
+    public FacilitatorSettleResult FacilitatorSettleResult { get; set; } =
       new() { Success = false, ErrorReason = "not_implemented", Network = "eip155:84532" };
 
     public int VerifyCalls { get; private set; }
@@ -360,8 +360,8 @@ namespace TimeWarp.Architecture.Features.Tip
     {
       VerifyCalls = 0;
       SettleCalls = 0;
-      VerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "invalid_payload" };
-      SettleResult = new FacilitatorSettleResult
+      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "invalid_payload" };
+      FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = false,
         ErrorReason = "not_implemented",
@@ -379,19 +379,19 @@ namespace TimeWarp.Architecture.Features.Tip
       });
 
     public Task<FacilitatorVerifyResult> VerifyAsync(
-      FacilitatorPaymentRequest request,
+      FacilitatorPaymentRequest facilitatorPaymentRequest,
       CancellationToken cancellationToken = default)
     {
       VerifyCalls++;
-      return Task.FromResult(VerifyResult);
+      return Task.FromResult(FacilitatorVerifyResult);
     }
 
     public Task<FacilitatorSettleResult> SettleAsync(
-      FacilitatorPaymentRequest request,
+      FacilitatorPaymentRequest facilitatorPaymentRequest,
       CancellationToken cancellationToken = default)
     {
       SettleCalls++;
-      return Task.FromResult(SettleResult);
+      return Task.FromResult(FacilitatorSettleResult);
     }
   }
 

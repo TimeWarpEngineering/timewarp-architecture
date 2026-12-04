@@ -33,56 +33,56 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
       "xAI speech-to-text stream did not open: {Reason}"
     );
 
-  private static readonly AsyncLocal<KeySlot?> OpenTurn = new();
+  private static readonly AsyncLocal<KeySlot?> OpenTurnAsyncLocal = new();
 
-  private readonly IOptionsMonitor<XaiChatOptions> Options;
-  private readonly IHostEnvironment Environment;
-  private readonly IServiceScopeFactory Scopes;
+  private readonly IOptionsMonitor<XaiChatOptions> OptionsOptionsMonitor;
+  private readonly IHostEnvironment HostEnvironment;
+  private readonly IServiceScopeFactory ServiceScopeFactory;
   private readonly ILogger<XaiSpeechToText> Logger;
 
   public XaiSpeechToText
   (
-    IOptionsMonitor<XaiChatOptions> options,
-    IHostEnvironment environment,
-    IServiceScopeFactory scopes,
+    IOptionsMonitor<XaiChatOptions> optionsMonitor,
+    IHostEnvironment hostEnvironment,
+    IServiceScopeFactory serviceScopeFactory,
     ILogger<XaiSpeechToText> logger
   )
   {
-    Options = options;
-    Environment = environment;
-    Scopes = scopes;
+    OptionsOptionsMonitor = optionsMonitor;
+    HostEnvironment = hostEnvironment;
+    ServiceScopeFactory = serviceScopeFactory;
     Logger = logger;
   }
 
   private bool AllowFake =>
-    Environment.IsDevelopment() || Environment.IsEnvironment("Testing");
+    HostEnvironment.IsDevelopment() || HostEnvironment.IsEnvironment("Testing");
 
   public void BeginKeyResolution()
   {
-    OpenTurn.Value = new KeySlot();
+    OpenTurnAsyncLocal.Value = new KeySlot();
   }
 
   public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken)
   {
-    XaiChatOptions options = Options.CurrentValue;
-    if (AllowFake && options.UseFakeUpstream)
+    XaiChatOptions xaiChatOptions = OptionsOptionsMonitor.CurrentValue;
+    if (AllowFake && xaiChatOptions.UseFakeUpstream)
     {
       return true;
     }
 
-    ResolvedKey resolved = await ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
-    if (OpenTurn.Value is { } slot)
+    ResolvedKey resolvedKey = await ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
+    if (OpenTurnAsyncLocal.Value is { } keySlot)
     {
-      slot.Key = resolved.ApiKey;
-      slot.Mode = resolved.Mode;
-      slot.Filled = true;
+      keySlot.Key = resolvedKey.ApiKey;
+      keySlot.XaiByokMode = resolvedKey.XaiByokMode;
+      keySlot.Filled = true;
     }
 
-    return !string.IsNullOrWhiteSpace(resolved.ApiKey);
+    return !string.IsNullOrWhiteSpace(resolvedKey.ApiKey);
   }
 
   public string MissingKeyDetail(bool development) =>
-    XaiByokCopy.MissingKeyDetail(OpenTurn.Value?.Mode ?? XaiByokMode.Allow, development);
+    XaiByokCopy.MissingKeyDetail(OpenTurnAsyncLocal.Value?.XaiByokMode ?? XaiByokMode.Allow, development);
 
   public async Task<OneOf<IAgentSpeechSession, SharedProblemDetails>> OpenAsync
   (
@@ -90,43 +90,43 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
     CancellationToken cancellationToken
   )
   {
-    XaiChatOptions options = Options.CurrentValue;
-    if (AllowFake && options.UseFakeUpstream)
+    XaiChatOptions xaiChatOptions = OptionsOptionsMonitor.CurrentValue;
+    if (AllowFake && xaiChatOptions.UseFakeUpstream)
     {
       return new FakeSpeechSession();
     }
 
     string? apiKey;
-    XaiByokMode mode;
-    if (OpenTurn.Value is { Filled: true } slot)
+    XaiByokMode xaiByokMode;
+    if (OpenTurnAsyncLocal.Value is { Filled: true } keySlot)
     {
-      apiKey = slot.Key;
-      mode = slot.Mode;
-      OpenTurn.Value = null;
+      apiKey = keySlot.Key;
+      xaiByokMode = keySlot.XaiByokMode;
+      OpenTurnAsyncLocal.Value = null;
     }
     else
     {
-      ResolvedKey resolved = await ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
-      apiKey = resolved.ApiKey;
-      mode = resolved.Mode;
+      ResolvedKey resolvedKey = await ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
+      apiKey = resolvedKey.ApiKey;
+      xaiByokMode = resolvedKey.XaiByokMode;
     }
 
     if (string.IsNullOrWhiteSpace(apiKey))
     {
-      return AgentChatProblems.NotConfigured(XaiByokCopy.MissingKeyDetail(mode, Environment.IsDevelopment()));
+      return AgentChatProblems.NotConfigured(XaiByokCopy.MissingKeyDetail(xaiByokMode, HostEnvironment.IsDevelopment()));
     }
 
-    Uri uri = XaiSpeech.StreamUri(options.Endpoint, sampleRate);
-    ClientWebSocket? socket = new();
+    Uri uri = XaiSpeech.StreamUri(xaiChatOptions.Endpoint, sampleRate);
+    ClientWebSocket? clientWebSocket = new();
     try
     {
-      socket.Options.SetRequestHeader("Authorization", "Bearer " + apiKey);
-      using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-      timeout.CancelAfter(ConnectTimeout);
+      clientWebSocket.Options.SetRequestHeader("Authorization", "Bearer " + apiKey);
+      using var timeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+      timeoutCancellationTokenSource.CancelAfter(ConnectTimeout);
       try
       {
-        await socket.ConnectAsync(uri, timeout.Token).ConfigureAwait(false);
-        string? first = await XaiSpeechSession.ReceiveTextAsync(socket, timeout.Token).ConfigureAwait(false);
+        await clientWebSocket.ConnectAsync(uri, timeoutCancellationTokenSource.Token).ConfigureAwait(false);
+        string? first = await XaiSpeechSession.ReceiveTextAsync(clientWebSocket, timeoutCancellationTokenSource.Token).ConfigureAwait(false);
         if (first is null || !XaiSpeech.IsCreated(first))
         {
           LogOpenFailed(Logger, "no transcript.created", null);
@@ -142,38 +142,38 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
         LogOpenFailed(Logger, "timed out", null);
         return AgentChatProblems.UpstreamFailed();
       }
-      catch (WebSocketException exception)
+      catch (WebSocketException webSocketException)
       {
-        LogOpenFailed(Logger, exception.WebSocketErrorCode.ToString(), null);
+        LogOpenFailed(Logger, webSocketException.WebSocketErrorCode.ToString(), null);
         return AgentChatProblems.UpstreamFailed();
       }
 
-      XaiSpeechSession opened = new(socket);
-      socket = null;
-      return opened;
+      XaiSpeechSession openedXaiSpeechSession = new(clientWebSocket);
+      clientWebSocket = null;
+      return openedXaiSpeechSession;
     }
     finally
     {
-      socket?.Dispose();
+      clientWebSocket?.Dispose();
     }
   }
 
   private async Task<ResolvedKey> ResolveApiKeyAsync(CancellationToken cancellationToken)
   {
-    await using AsyncServiceScope scope = Scopes.CreateAsyncScope();
-    IXaiApiKeyResolver? resolver = scope.ServiceProvider.GetService<IXaiApiKeyResolver>();
-    if (resolver is not null)
+    await using AsyncServiceScope asyncServiceScope = ServiceScopeFactory.CreateAsyncScope();
+    IXaiApiKeyResolver? xaiApiKeyResolver = asyncServiceScope.ServiceProvider.GetService<IXaiApiKeyResolver>();
+    if (xaiApiKeyResolver is not null)
     {
-      ResolvedXaiApiKey resolved = await resolver.ResolveAsync(cancellationToken).ConfigureAwait(false);
-      return new ResolvedKey(resolved.ApiKey, resolved.Mode);
+      ResolvedXaiApiKey resolvedXaiApiKey = await xaiApiKeyResolver.ResolveAsync(cancellationToken).ConfigureAwait(false);
+      return new ResolvedKey(resolvedXaiApiKey.ApiKey, resolvedXaiApiKey.XaiByokMode);
     }
 
-    ISiteXaiApiKey keys = scope.ServiceProvider.GetRequiredService<ISiteXaiApiKey>();
-    string? apiKey = await keys.ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
+    ISiteXaiApiKey siteXaiApiKey = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteXaiApiKey>();
+    string? apiKey = await siteXaiApiKey.ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
     return new ResolvedKey(apiKey, XaiByokMode.Allow);
   }
 
-  private readonly record struct ResolvedKey(string? ApiKey, XaiByokMode Mode);
+  private readonly record struct ResolvedKey(string? ApiKey, XaiByokMode XaiByokMode);
 
   private sealed class KeySlot
   {
@@ -181,12 +181,12 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
 
     public string? Key { get; set; }
 
-    public XaiByokMode Mode { get; set; }
+    public XaiByokMode XaiByokMode { get; set; }
   }
 
   private sealed class FakeSpeechSession : IAgentSpeechSession
   {
-    private readonly Channel<SpeechEvent> Events = Channel.CreateUnbounded<SpeechEvent>();
+    private readonly Channel<SpeechEvent> EventsChannel = Channel.CreateUnbounded<SpeechEvent>();
     private bool SentInterim;
 
     public ValueTask SendAudioAsync(ReadOnlyMemory<byte> audio, CancellationToken cancellationToken)
@@ -194,7 +194,7 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
       if (!SentInterim)
       {
         SentInterim = true;
-        Events.Writer.TryWrite(new SpeechEvent(SpeechEventKind.Interim, "Voice"));
+        EventsChannel.Writer.TryWrite(new SpeechEvent(SpeechEventKind.Interim, "Voice"));
       }
 
       return ValueTask.CompletedTask;
@@ -202,19 +202,19 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
 
     public ValueTask CompleteAsync(CancellationToken cancellationToken)
     {
-      Events.Writer.TryWrite
+      EventsChannel.Writer.TryWrite
       (
         new SpeechEvent(SpeechEventKind.UtteranceFinal, TranscribeAgentAudio.FakeTranscript)
       );
-      Events.Writer.TryWrite(new SpeechEvent(SpeechEventKind.Done, string.Empty));
-      Events.Writer.TryComplete();
+      EventsChannel.Writer.TryWrite(new SpeechEvent(SpeechEventKind.Done, string.Empty));
+      EventsChannel.Writer.TryComplete();
       return ValueTask.CompletedTask;
     }
 
     public async ValueTask<SpeechEvent?> ReceiveAsync(CancellationToken cancellationToken)
     {
-      if (await Events.Reader.WaitToReadAsync(cancellationToken).ConfigureAwait(false)
-        && Events.Reader.TryRead(out SpeechEvent speechEvent))
+      if (await EventsChannel.Reader.WaitToReadAsync(cancellationToken).ConfigureAwait(false)
+        && EventsChannel.Reader.TryRead(out SpeechEvent speechEvent))
       {
         return speechEvent;
       }
@@ -224,7 +224,7 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
 
     public ValueTask DisposeAsync()
     {
-      Events.Writer.TryComplete();
+      EventsChannel.Writer.TryComplete();
       return ValueTask.CompletedTask;
     }
   }
@@ -234,18 +234,18 @@ internal sealed class XaiSpeechSession : IAgentSpeechSession
 {
   private const int MaxMessageBytes = 1024 * 1024;
 
-  private readonly ClientWebSocket Socket;
+  private readonly ClientWebSocket ClientWebSocket;
 
-  internal XaiSpeechSession(ClientWebSocket socket)
+  internal XaiSpeechSession(ClientWebSocket clientWebSocket)
   {
-    Socket = socket;
+    ClientWebSocket = clientWebSocket;
   }
 
   public ValueTask SendAudioAsync(ReadOnlyMemory<byte> audio, CancellationToken cancellationToken) =>
-    Socket.SendAsync(audio, WebSocketMessageType.Binary, endOfMessage: true, cancellationToken);
+    ClientWebSocket.SendAsync(audio, WebSocketMessageType.Binary, endOfMessage: true, cancellationToken);
 
   public ValueTask CompleteAsync(CancellationToken cancellationToken) =>
-    Socket.SendAsync
+    ClientWebSocket.SendAsync
     (
       Encoding.UTF8.GetBytes(XaiSpeech.AudioDoneMessage).AsMemory(),
       WebSocketMessageType.Text,
@@ -257,14 +257,14 @@ internal sealed class XaiSpeechSession : IAgentSpeechSession
   {
     while (true)
     {
-      string? text = await ReceiveTextAsync(Socket, cancellationToken).ConfigureAwait(false);
+      string? text = await ReceiveTextAsync(ClientWebSocket, cancellationToken).ConfigureAwait(false);
       if (text is null)
       {
         return null;
       }
 
       SpeechEvent speechEvent = XaiSpeech.Parse(text);
-      if (speechEvent.Kind != SpeechEventKind.Ignored)
+      if (speechEvent.SpeechEventKind != SpeechEventKind.Ignored)
       {
         return speechEvent;
       }
@@ -273,50 +273,50 @@ internal sealed class XaiSpeechSession : IAgentSpeechSession
 
   public async ValueTask DisposeAsync()
   {
-    if (Socket.State == WebSocketState.Open)
+    if (ClientWebSocket.State == WebSocketState.Open)
     {
-      using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(2));
+      using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromSeconds(2));
       try
       {
-        await Socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, timeout.Token).ConfigureAwait(false);
+        await ClientWebSocket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, timeoutCancellationTokenSource.Token).ConfigureAwait(false);
       }
       catch (Exception exception) when (exception is WebSocketException or OperationCanceledException)
       {
       }
     }
 
-    Socket.Dispose();
+    ClientWebSocket.Dispose();
   }
 
-  internal static async Task<string?> ReceiveTextAsync(WebSocket socket, CancellationToken cancellationToken)
+  internal static async Task<string?> ReceiveTextAsync(WebSocket webSocket, CancellationToken cancellationToken)
   {
-    ArrayBufferWriter<byte> message = new();
+    ArrayBufferWriter<byte> messageArrayBufferWriter = new();
     while (true)
     {
-      Memory<byte> target = message.GetMemory(16 * 1024);
-      ValueWebSocketReceiveResult result = await socket.ReceiveAsync(target, cancellationToken).ConfigureAwait(false);
-      if (result.MessageType == WebSocketMessageType.Close)
+      Memory<byte> target = messageArrayBufferWriter.GetMemory(16 * 1024);
+      ValueWebSocketReceiveResult valueWebSocketReceiveResult = await webSocket.ReceiveAsync(target, cancellationToken).ConfigureAwait(false);
+      if (valueWebSocketReceiveResult.MessageType == WebSocketMessageType.Close)
       {
         return null;
       }
 
-      message.Advance(result.Count);
-      if (message.WrittenCount > MaxMessageBytes)
+      messageArrayBufferWriter.Advance(valueWebSocketReceiveResult.Count);
+      if (messageArrayBufferWriter.WrittenCount > MaxMessageBytes)
       {
         return null;
       }
 
-      if (!result.EndOfMessage)
+      if (!valueWebSocketReceiveResult.EndOfMessage)
       {
         continue;
       }
 
-      if (result.MessageType == WebSocketMessageType.Text)
+      if (valueWebSocketReceiveResult.MessageType == WebSocketMessageType.Text)
       {
-        return Encoding.UTF8.GetString(message.WrittenSpan);
+        return Encoding.UTF8.GetString(messageArrayBufferWriter.WrittenSpan);
       }
 
-      message.ResetWrittenCount();
+      messageArrayBufferWriter.ResetWrittenCount();
     }
   }
 }

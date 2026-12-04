@@ -12,16 +12,16 @@ namespace TimeWarp.Architecture.Features.AgentLinks.Application;
 
 public interface IAgentHumanLinkStore
 {
-  Task<AgentHumanLink?> FindAsync(AgentHumanLinkId id, CancellationToken cancellationToken = default);
+  Task<AgentHumanLink?> FindAsync(AgentHumanLinkId agentHumanLinkId, CancellationToken cancellationToken = default);
 
   Task<AgentHumanLink?> FindOpenAsync(
     PrincipalId agentPrincipalId,
     PrincipalId humanPrincipalId,
     CancellationToken cancellationToken = default);
 
-  Task AddAsync(AgentHumanLink link, CancellationToken cancellationToken = default);
+  Task AddAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken = default);
 
-  Task UpdateAsync(AgentHumanLink link, CancellationToken cancellationToken = default);
+  Task UpdateAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken = default);
 
   Task<IReadOnlyList<AgentHumanLink>> ListByPrincipalAsync(
     PrincipalId principalId,

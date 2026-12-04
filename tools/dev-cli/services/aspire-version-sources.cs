@@ -262,14 +262,14 @@ internal static class AspireVersionSources
 
   private static string WithoutYamlComments(string text)
   {
-    System.Text.StringBuilder builder = new(text.Length);
+    System.Text.StringBuilder stringBuilder = new(text.Length);
     foreach (string line in text.Split('\n'))
     {
-      builder.Append(StripUnquotedHashComment(line));
-      builder.Append('\n');
+      stringBuilder.Append(StripUnquotedHashComment(line));
+      stringBuilder.Append('\n');
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 
   private static string StripUnquotedHashComment(string line)
@@ -319,18 +319,18 @@ internal static class AspireVersionSources
 
   private static string WithoutXmlComments(string xml)
   {
-    System.Text.StringBuilder builder = new(xml.Length);
+    System.Text.StringBuilder stringBuilder = new(xml.Length);
     int index = 0;
     while (index < xml.Length)
     {
       int open = xml.IndexOf("<!--", index, StringComparison.Ordinal);
       if (open < 0)
       {
-        builder.Append(xml, index, xml.Length - index);
+        stringBuilder.Append(xml, index, xml.Length - index);
         break;
       }
 
-      builder.Append(xml, index, open - index);
+      stringBuilder.Append(xml, index, open - index);
       int close = xml.IndexOf("-->", open + 4, StringComparison.Ordinal);
       if (close < 0)
       {
@@ -340,6 +340,6 @@ internal static class AspireVersionSources
       index = close + 3;
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 }

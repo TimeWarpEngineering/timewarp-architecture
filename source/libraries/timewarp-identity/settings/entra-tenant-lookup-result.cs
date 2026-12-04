@@ -13,20 +13,20 @@ namespace TimeWarp.Identity;
 public sealed record EntraTenantLookupResult
 {
   private EntraTenantLookupResult(
-    EntraTenantLookupOutcome outcome,
+    EntraTenantLookupOutcome entraTenantLookupOutcome,
     Guid tenantId,
     string? domain,
     int? statusCode,
-    EntraIssuerParseFailure issuerFailure)
+    EntraIssuerParseFailure entraIssuerParseFailure)
   {
-    Outcome = outcome;
+    EntraTenantLookupOutcome = entraTenantLookupOutcome;
     TenantId = tenantId;
     Domain = domain;
     StatusCode = statusCode;
-    IssuerFailure = issuerFailure;
+    EntraIssuerParseFailure = entraIssuerParseFailure;
   }
 
-  public EntraTenantLookupOutcome Outcome { get; }
+  public EntraTenantLookupOutcome EntraTenantLookupOutcome { get; }
 
   public Guid TenantId { get; }
 
@@ -34,7 +34,7 @@ public sealed record EntraTenantLookupResult
 
   public int? StatusCode { get; }
 
-  public EntraIssuerParseFailure IssuerFailure { get; }
+  public EntraIssuerParseFailure EntraIssuerParseFailure { get; }
 
   public static EntraTenantLookupResult Found(Guid tenantId, string domain) =>
     new(EntraTenantLookupOutcome.Found, tenantId, domain, null, EntraIssuerParseFailure.None);
@@ -54,6 +54,6 @@ public sealed record EntraTenantLookupResult
   public static EntraTenantLookupResult UnexpectedStatus(string domain, int statusCode) =>
     new(EntraTenantLookupOutcome.UnexpectedStatus, Guid.Empty, domain, statusCode, EntraIssuerParseFailure.None);
 
-  public static EntraTenantLookupResult UnexpectedIssuer(string domain, EntraIssuerParseFailure failure) =>
-    new(EntraTenantLookupOutcome.UnexpectedIssuer, Guid.Empty, domain, null, failure);
+  public static EntraTenantLookupResult UnexpectedIssuer(string domain, EntraIssuerParseFailure entraIssuerParseFailure) =>
+    new(EntraTenantLookupOutcome.UnexpectedIssuer, Guid.Empty, domain, null, entraIssuerParseFailure);
 }

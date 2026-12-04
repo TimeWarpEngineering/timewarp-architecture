@@ -157,135 +157,135 @@ internal class Select_Given_
 
   public static Task PlaywrightFile_Should_RunItsProjectFilteredToItsClass()
   {
-    TestFileSelectionResult result = Select("tests/container-apps/web/web-spa-playwright-tests/dark-theme-playwright-tests.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("tests/container-apps/web/web-spa-playwright-tests/dark-theme-playwright-tests.cs");
 
-    result.Errors.ShouldBeEmpty();
-    result.Runfiles.ShouldBeEmpty();
-    result.ProjectRuns.Length.ShouldBe(1);
-    result.ProjectRuns[0].Project.ShouldBe(Playwright);
-    result.ProjectRuns[0].ClassFilters.ShouldBe(["DarkThemePlaywright_.DarkTheme_Given_Shell"]);
+    testFileSelectionResult.Errors.ShouldBeEmpty();
+    testFileSelectionResult.Runfiles.ShouldBeEmpty();
+    testFileSelectionResult.ProjectRuns.Length.ShouldBe(1);
+    testFileSelectionResult.ProjectRuns[0].Project.ShouldBe(Playwright);
+    testFileSelectionResult.ProjectRuns[0].ClassFilters.ShouldBe(["DarkThemePlaywright_.DarkTheme_Given_Shell"]);
     return Task.CompletedTask;
   }
 
   public static Task FileWithSeveralClasses_Should_FilterEachTestClassButNotOthers()
   {
-    TestFileSelectionResult result = Select("tests/container-apps/web/web-spa-playwright-tests/shell-nav-playwright-tests.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("tests/container-apps/web/web-spa-playwright-tests/shell-nav-playwright-tests.cs");
 
-    result.Errors.ShouldBeEmpty();
-    result.ProjectRuns[0].ClassFilters.ShouldBe(["ShellNav_.NavWidth_Given_Shell", "ShellNav_.NavCollapse_Given_Shell"]);
+    testFileSelectionResult.Errors.ShouldBeEmpty();
+    testFileSelectionResult.ProjectRuns[0].ClassFilters.ShouldBe(["ShellNav_.NavWidth_Given_Shell", "ShellNav_.NavCollapse_Given_Shell"]);
     return Task.CompletedTask;
   }
 
   public static Task SeveralFilesInOneProject_Should_MergeIntoOneProjectRun()
   {
-    TestFileSelectionResult result = Select(
+    TestFileSelectionResult testFileSelectionResult = Select(
       "tests/container-apps/web/web-spa-playwright-tests/dark-theme-playwright-tests.cs",
       "tests/container-apps/web/web-spa-playwright-tests/shell-nav-playwright-tests.cs",
       "tests/container-apps/web/web-spa-playwright-tests/dark-theme-playwright-tests.cs");
 
-    result.Errors.ShouldBeEmpty();
-    result.ProjectRuns.Length.ShouldBe(1);
-    result.ProjectRuns[0].ClassFilters.ShouldBe(
+    testFileSelectionResult.Errors.ShouldBeEmpty();
+    testFileSelectionResult.ProjectRuns.Length.ShouldBe(1);
+    testFileSelectionResult.ProjectRuns[0].ClassFilters.ShouldBe(
       ["DarkThemePlaywright_.DarkTheme_Given_Shell", "ShellNav_.NavWidth_Given_Shell", "ShellNav_.NavCollapse_Given_Shell"]);
     return Task.CompletedTask;
   }
 
   public static Task PartialPartWithoutRegistration_Should_StillMapToItsClass()
   {
-    TestFileSelectionResult result = Select("tests/container-apps/web/web-spa-playwright-tests/first-paint-part.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("tests/container-apps/web/web-spa-playwright-tests/first-paint-part.cs");
 
-    result.Errors.ShouldBeEmpty();
-    result.ProjectRuns[0].ClassFilters.ShouldBe(["FirstPaint_.FirstPaint_Given_PrerenderedShell"]);
+    testFileSelectionResult.Errors.ShouldBeEmpty();
+    testFileSelectionResult.ProjectRuns[0].ClassFilters.ShouldBe(["FirstPaint_.FirstPaint_Given_PrerenderedShell"]);
     return Task.CompletedTask;
   }
 
   public static Task NestedProject_Should_OwnItsFiles_And_NestedClass_Should_UsePlusFilter()
   {
-    TestFileSelectionResult result = Select("tests/container-apps/web/web-spa-playwright-tests/nested/nested-class-tests.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("tests/container-apps/web/web-spa-playwright-tests/nested/nested-class-tests.cs");
 
-    result.Errors.ShouldBeEmpty();
-    result.ProjectRuns[0].Project.ShouldBe(Nested);
-    result.ProjectRuns[0].ClassFilters.ShouldBe(["+Inner_Given_"]);
+    testFileSelectionResult.Errors.ShouldBeEmpty();
+    testFileSelectionResult.ProjectRuns[0].Project.ShouldBe(Nested);
+    testFileSelectionResult.ProjectRuns[0].ClassFilters.ShouldBe(["+Inner_Given_"]);
     return Task.CompletedTask;
   }
 
   public static Task RawStringFixtureText_Should_NotAddClasses()
   {
-    TestFileSelectionResult result = Select("tests/container-apps/web/web-spa-playwright-tests/fixture-text-tests.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("tests/container-apps/web/web-spa-playwright-tests/fixture-text-tests.cs");
 
-    result.Errors.ShouldBeEmpty();
-    result.ProjectRuns[0].ClassFilters.ShouldBe(["Fixtures_.Fixtures_Given_"]);
+    testFileSelectionResult.Errors.ShouldBeEmpty();
+    testFileSelectionResult.ProjectRuns[0].ClassFilters.ShouldBe(["Fixtures_.Fixtures_Given_"]);
     return Task.CompletedTask;
   }
 
   public static Task ClassWhoseFilterIsInAnotherClassName_Should_FailNamingFileClassAndOtherClass()
   {
-    TestFileSelectionResult result = Select("tests/container-apps/web/web-jaribu-tests/entity-tests.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("tests/container-apps/web/web-jaribu-tests/entity-tests.cs");
 
-    result.ProjectRuns.ShouldBeEmpty();
-    result.Errors.Length.ShouldBe(1);
-    result.Errors[0].ShouldContain("tests/container-apps/web/web-jaribu-tests/entity-tests.cs");
-    result.Errors[0].ShouldContain("Domain.Tests.Equality cannot run alone");
-    result.Errors[0].ShouldContain("also selects Domain.Tests.Equality_Operators in web-jaribu-tests");
+    testFileSelectionResult.ProjectRuns.ShouldBeEmpty();
+    testFileSelectionResult.Errors.Length.ShouldBe(1);
+    testFileSelectionResult.Errors[0].ShouldContain("tests/container-apps/web/web-jaribu-tests/entity-tests.cs");
+    testFileSelectionResult.Errors[0].ShouldContain("Domain.Tests.Equality cannot run alone");
+    testFileSelectionResult.Errors[0].ShouldContain("also selects Domain.Tests.Equality_Operators in web-jaribu-tests");
     return Task.CompletedTask;
   }
 
   public static Task LongerClassName_Should_StillRunAlone()
   {
-    TestFileSelectionResult result = Select("tests/container-apps/web/web-jaribu-tests/enumeration-tests.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("tests/container-apps/web/web-jaribu-tests/enumeration-tests.cs");
 
-    result.Errors.ShouldBeEmpty();
-    result.ProjectRuns[0].Project.ShouldBe(Web);
-    result.ProjectRuns[0].ClassFilters.ShouldBe(["Domain.Tests.Equality_Operators"]);
+    testFileSelectionResult.Errors.ShouldBeEmpty();
+    testFileSelectionResult.ProjectRuns[0].Project.ShouldBe(Web);
+    testFileSelectionResult.ProjectRuns[0].ClassFilters.ShouldBe(["Domain.Tests.Equality_Operators"]);
     return Task.CompletedTask;
   }
 
   public static Task GuardedRunfile_Should_RunAsRunfile()
   {
-    TestFileSelectionResult result = Select("source/container-apps/web/platform/abuse/abuse-rate-limiting-tests.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("source/container-apps/web/platform/abuse/abuse-rate-limiting-tests.cs");
 
-    result.Errors.ShouldBeEmpty();
-    result.ProjectRuns.ShouldBeEmpty();
-    result.Runfiles.ShouldBe([Path.Combine(Root, "source/container-apps/web/platform/abuse/abuse-rate-limiting-tests.cs")]);
+    testFileSelectionResult.Errors.ShouldBeEmpty();
+    testFileSelectionResult.ProjectRuns.ShouldBeEmpty();
+    testFileSelectionResult.Runfiles.ShouldBe([Path.Combine(Root, "source/container-apps/web/platform/abuse/abuse-rate-limiting-tests.cs")]);
     return Task.CompletedTask;
   }
 
   public static Task HelperFile_Should_FailNamingTheFileAndAskForTheTestClassFile()
   {
-    TestFileSelectionResult result = Select("tests/container-apps/web/web-spa-playwright-tests/drawer-page-asserts.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("tests/container-apps/web/web-spa-playwright-tests/drawer-page-asserts.cs");
 
-    result.ProjectRuns.ShouldBeEmpty();
-    result.Errors.Length.ShouldBe(1);
-    result.Errors[0].ShouldContain("tests/container-apps/web/web-spa-playwright-tests/drawer-page-asserts.cs declares no test class");
-    result.Errors[0].ShouldContain("pass the test class file");
+    testFileSelectionResult.ProjectRuns.ShouldBeEmpty();
+    testFileSelectionResult.Errors.Length.ShouldBe(1);
+    testFileSelectionResult.Errors[0].ShouldContain("tests/container-apps/web/web-spa-playwright-tests/drawer-page-asserts.cs declares no test class");
+    testFileSelectionResult.Errors[0].ShouldContain("pass the test class file");
     return Task.CompletedTask;
   }
 
   public static Task FileInNoProject_Should_FailNamingTheFile()
   {
-    TestFileSelectionResult result = Select("tools/stray.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("tools/stray.cs");
 
-    result.Errors.Length.ShouldBe(1);
-    result.Errors[0].ShouldContain("tools/stray.cs is in no test project under tests/ and is not a Jaribu runfile");
+    testFileSelectionResult.Errors.Length.ShouldBe(1);
+    testFileSelectionResult.Errors[0].ShouldContain("tools/stray.cs is in no test project under tests/ and is not a Jaribu runfile");
     return Task.CompletedTask;
   }
 
   public static Task MissingFile_Should_FailNamingTheFile()
   {
-    TestFileSelectionResult result = Select("tests/no-such-tests.cs", "tools/stray.cs");
+    TestFileSelectionResult testFileSelectionResult = Select("tests/no-such-tests.cs", "tools/stray.cs");
 
-    result.Errors.Length.ShouldBe(2);
-    result.Errors[0].ShouldBe("tests/no-such-tests.cs does not exist.");
+    testFileSelectionResult.Errors.Length.ShouldBe(2);
+    testFileSelectionResult.Errors[0].ShouldBe("tests/no-such-tests.cs does not exist.");
     return Task.CompletedTask;
   }
 
   public static Task RelativeArgument_Should_ResolveAgainstTheWorkingDirectory()
   {
-    TestFileSelectionResult result = TestFileSelection.Select(
+    TestFileSelectionResult testFileSelectionResult = TestFileSelection.Select(
       ["dark-theme-playwright-tests.cs"], PlaywrightDirectory, Root, Projects, Read, Sources);
 
-    result.Errors.ShouldBeEmpty();
-    result.ProjectRuns[0].Project.ShouldBe(Playwright);
+    testFileSelectionResult.Errors.ShouldBeEmpty();
+    testFileSelectionResult.ProjectRuns[0].Project.ShouldBe(Playwright);
     return Task.CompletedTask;
   }
 

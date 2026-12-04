@@ -33,12 +33,12 @@ internal sealed class PrincipalRoleClaimsTransformation : IClaimsTransformation
 
   public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
   {
-    if (principal.Identity is not ClaimsIdentity identity)
+    if (principal.Identity is not ClaimsIdentity claimsIdentity)
     {
       return principal;
     }
 
-    if (!IsHumanSessionScheme(identity.AuthenticationType))
+    if (!IsHumanSessionScheme(claimsIdentity.AuthenticationType))
     {
       return principal;
     }
@@ -54,14 +54,14 @@ internal sealed class PrincipalRoleClaimsTransformation : IClaimsTransformation
       .GetEffectiveRoleIdsAsync(principalId)
       .ConfigureAwait(false);
 
-    foreach (Claim existing in identity.FindAll(ClaimTypes.Role).ToArray())
+    foreach (Claim existingClaim in claimsIdentity.FindAll(ClaimTypes.Role).ToArray())
     {
-      identity.RemoveClaim(existing);
+      claimsIdentity.RemoveClaim(existingClaim);
     }
 
     foreach (Guid roleId in roleIds)
     {
-      identity.AddClaim(new Claim(ClaimTypes.Role, roleId.ToString()));
+      claimsIdentity.AddClaim(new Claim(ClaimTypes.Role, roleId.ToString()));
     }
 
     return principal;

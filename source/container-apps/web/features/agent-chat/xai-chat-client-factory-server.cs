@@ -34,18 +34,18 @@ internal sealed class OpenAiXaiChatClientFactory : IXaiChatClientFactory
     ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
     ArgumentException.ThrowIfNullOrWhiteSpace(endpoint);
     ArgumentException.ThrowIfNullOrWhiteSpace(model);
-    OpenAIClient client = new(new ApiKeyCredential(apiKey), new OpenAIClientOptions { Endpoint = new Uri(endpoint) });
-    return Instrument(client.GetChatClient(model).AsIChatClient(), LoggerFactory, enableSensitiveTelemetry);
+    OpenAIClient openAIClient = new(new ApiKeyCredential(apiKey), new OpenAIClientOptions { Endpoint = new Uri(endpoint) });
+    return Instrument(openAIClient.GetChatClient(model).AsIChatClient(), LoggerFactory, enableSensitiveTelemetry);
   }
 
   internal static IChatClient Instrument(
-    IChatClient inner,
+    IChatClient innerChatClient,
     ILoggerFactory loggerFactory,
     bool enableSensitiveTelemetry)
   {
-    ArgumentNullException.ThrowIfNull(inner);
+    ArgumentNullException.ThrowIfNull(innerChatClient);
     ArgumentNullException.ThrowIfNull(loggerFactory);
-    return inner
+    return innerChatClient
       .AsBuilder()
       .UseOpenTelemetry
       (

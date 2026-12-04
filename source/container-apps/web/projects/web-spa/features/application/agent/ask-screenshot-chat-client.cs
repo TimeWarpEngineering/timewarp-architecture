@@ -25,10 +25,10 @@ public sealed class AskScreenshotChatClient : DelegatingChatClient
 
   public AskScreenshotChatClient
   (
-    IChatClient inner,
+    IChatClient innerChatClient,
     Func<ScreenshotCapture?> pending,
     Func<int, Task> markSent
-  ) : base(inner)
+  ) : base(innerChatClient)
   {
     Pending = pending ?? throw new ArgumentNullException(nameof(pending));
     MarkSent = markSent ?? throw new ArgumentNullException(nameof(markSent));
@@ -42,9 +42,9 @@ public sealed class AskScreenshotChatClient : DelegatingChatClient
   )
   {
     (IEnumerable<ChatMessage> outgoing, int? sentId) = Attach(messages);
-    ChatResponse response = await base.GetResponseAsync(outgoing, options, cancellationToken);
+    ChatResponse chatResponse = await base.GetResponseAsync(outgoing, options, cancellationToken);
     await ReportAsync(sentId);
-    return response;
+    return chatResponse;
   }
 
   public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync
@@ -56,7 +56,7 @@ public sealed class AskScreenshotChatClient : DelegatingChatClient
   {
     (IEnumerable<ChatMessage> outgoing, int? sentId) = Attach(messages);
     bool reported = sentId is null;
-    await foreach (ChatResponseUpdate update in base.GetStreamingResponseAsync(outgoing, options, cancellationToken))
+    await foreach (ChatResponseUpdate chatResponseUpdate in base.GetStreamingResponseAsync(outgoing, options, cancellationToken))
     {
       if (!reported)
       {
@@ -64,7 +64,7 @@ public sealed class AskScreenshotChatClient : DelegatingChatClient
         await ReportAsync(sentId);
       }
 
-      yield return update;
+      yield return chatResponseUpdate;
     }
 
     if (!reported)
@@ -73,32 +73,32 @@ public sealed class AskScreenshotChatClient : DelegatingChatClient
     }
   }
 
-  public static List<ChatMessage>? WithScreenshot(IEnumerable<ChatMessage> messages, ScreenshotCapture? capture)
+  public static List<ChatMessage>? WithScreenshot(IEnumerable<ChatMessage> messages, ScreenshotCapture? screenshotCapture)
   {
     ArgumentNullException.ThrowIfNull(messages);
     List<ChatMessage> list = [.. messages];
-    if (capture is null || list.Count == 0)
+    if (screenshotCapture is null || list.Count == 0)
     {
       return null;
     }
 
-    ChatMessage last = list[^1];
-    if (last.Role != ChatRole.User || !last.Contents.Any(static content => content is TextContent))
+    ChatMessage lastChatMessage = list[^1];
+    if (lastChatMessage.Role != ChatRole.User || !lastChatMessage.Contents.Any(static content => content is TextContent))
     {
       return null;
     }
 
-    ChatMessage attached = last.Clone();
-    attached.Contents = [.. last.Contents, new DataContent(capture.Png, ScreenshotState.ContentType)];
-    list[^1] = attached;
+    ChatMessage attachedChatMessage = lastChatMessage.Clone();
+    attachedChatMessage.Contents = [.. lastChatMessage.Contents, new DataContent(screenshotCapture.Png, ScreenshotState.ContentType)];
+    list[^1] = attachedChatMessage;
     return list;
   }
 
   private (IEnumerable<ChatMessage> Messages, int? SentId) Attach(IEnumerable<ChatMessage> messages)
   {
-    ScreenshotCapture? pending = Pending();
-    List<ChatMessage>? attached = WithScreenshot(messages, pending);
-    return attached is null ? (messages, null) : (attached, pending!.Id);
+    ScreenshotCapture? pendingScreenshotCapture = Pending();
+    List<ChatMessage>? attached = WithScreenshot(messages, pendingScreenshotCapture);
+    return attached is null ? (messages, null) : (attached, pendingScreenshotCapture!.Id);
   }
 
   private Task ReportAsync(int? sentId) => sentId is { } id ? MarkSent(id) : Task.CompletedTask;

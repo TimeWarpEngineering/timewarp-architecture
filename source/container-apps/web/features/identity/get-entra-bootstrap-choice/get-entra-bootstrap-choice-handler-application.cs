@@ -15,25 +15,25 @@ public sealed partial class GetEntraBootstrapChoice
 {
   public class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly IParkedEntraClaimsStore ParkedStore;
-    private readonly IEntraChoiceTicketAccessor ChoiceTicketAccessor;
+    private readonly IParkedEntraClaimsStore ParkedEntraClaimsStore;
+    private readonly IEntraChoiceTicketAccessor EntraChoiceTicketAccessor;
 
-    public Handler(IParkedEntraClaimsStore parkedStore, IEntraChoiceTicketAccessor choiceTicketAccessor)
+    public Handler(IParkedEntraClaimsStore parkedEntraClaimsStore, IEntraChoiceTicketAccessor entraChoiceTicketAccessor)
     {
-      ParkedStore = parkedStore;
-      ChoiceTicketAccessor = choiceTicketAccessor;
+      ParkedEntraClaimsStore = parkedEntraClaimsStore;
+      EntraChoiceTicketAccessor = entraChoiceTicketAccessor;
     }
 
     public ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Query query, CancellationToken cancellationToken)
     {
-      if (!ChoiceTicketAccessor.TryReadParkId(out string parkId)
-        || !ParkedStore.TryGet(parkId, out ParkedEntraClaims? parked)
-        || parked is null)
+      if (!EntraChoiceTicketAccessor.TryReadParkId(out string parkId)
+        || !ParkedEntraClaimsStore.TryGet(parkId, out ParkedEntraClaims? parkedEntraClaims)
+        || parkedEntraClaims is null)
       {
         return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(new Response(valid: false, "/"));
       }
 
-      return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(new Response(valid: true, parked.Destination));
+      return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(new Response(valid: true, parkedEntraClaims.Destination));
     }
   }
 }

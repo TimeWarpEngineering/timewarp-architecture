@@ -25,7 +25,7 @@ public partial class CorsPolicy
         options =>
           options.AddPolicy
           (
-            CorsPolicy.Any.Name,
+            CorsPolicy.AnyCorsPolicy.Name,
             builder =>
             {
               builder

@@ -17,25 +17,25 @@ public sealed class AddFeedbackNote
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IFeedbackStore FeedbackStore;
-    private readonly IFeedbackAttachmentStore AttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore BlobStore;
+    private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
+    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
     private readonly IProfileEmailLookup ProfileEmailLookup;
-    private readonly FeedbackOwnerNames OwnerNames;
+    private readonly FeedbackOwnerNames FeedbackOwnerNames;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackStore feedbackStore,
-      IFeedbackAttachmentStore attachmentStore,
-      IFeedbackAttachmentBlobStore blobStore,
+      IFeedbackAttachmentStore feedbackAttachmentStore,
+      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
       IProfileEmailLookup profileEmailLookup,
-      FeedbackOwnerNames ownerNames)
+      FeedbackOwnerNames feedbackOwnerNames)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackStore = feedbackStore;
-      AttachmentStore = attachmentStore;
-      BlobStore = blobStore;
+      FeedbackAttachmentStore = feedbackAttachmentStore;
+      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
       ProfileEmailLookup = profileEmailLookup;
-      OwnerNames = ownerNames;
+      FeedbackOwnerNames = feedbackOwnerNames;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -55,22 +55,22 @@ public sealed class AddFeedbackNote
         return FeedbackProblems.InvalidMessage();
       }
 
-      FeedbackItem? item = await FeedbackStore
+      FeedbackItem? feedbackItem = await FeedbackStore
         .FindAsync(FeedbackItemId.From(request.FeedbackItemId), cancellationToken)
         .ConfigureAwait(false);
-      if (item is null)
+      if (feedbackItem is null)
       {
         return FeedbackProblems.NotFound();
       }
 
-      item.AddInternalNote(principalId.Value.Value, request.Body, DateTimeOffset.UtcNow);
-      if (!await FeedbackStore.UpdateAsync(item, cancellationToken).ConfigureAwait(false))
+      feedbackItem.AddInternalNote(principalId.Value.Value, request.Body, DateTimeOffset.UtcNow);
+      if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();
       }
 
       return new Response(
-        item: await FeedbackContractMap.AdminViewAsync(item, AttachmentStore, BlobStore, ProfileEmailLookup, OwnerNames, cancellationToken)
+        itemFeedbackAdminView: await FeedbackContractMap.AdminViewAsync(feedbackItem, FeedbackAttachmentStore, FeedbackAttachmentBlobStore, ProfileEmailLookup, FeedbackOwnerNames, cancellationToken)
           .ConfigureAwait(false));
     }
   }

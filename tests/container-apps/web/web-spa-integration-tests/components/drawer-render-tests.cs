@@ -156,28 +156,28 @@ internal class Drawer_Should_
 
   private static async Task<string> RenderRawAsync(Dictionary<string, object?> parameters)
   {
-    await using ServiceProvider services = Services();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    return await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<Drawer>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = Services();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<Drawer>(ParameterView.FromDictionary(parameters))).ToHtmlString());
   }
 
   private static async Task<string> RenderPairAsync()
   {
-    await using ServiceProvider services = Services();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<Pair>()).ToHtmlString());
+    await using ServiceProvider serviceProvider = Services();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<Pair>()).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 
   private static ServiceProvider Services()
   {
-    ServiceCollection services = new();
-    services.AddLogging();
-    services.AddFluentUIComponents();
-    services.AddSingleton<IJSRuntime, NoopJsRuntime>();
-    return services.BuildServiceProvider();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddLogging();
+    serviceCollection.AddFluentUIComponents();
+    serviceCollection.AddSingleton<IJSRuntime, NoopJsRuntime>();
+    return serviceCollection.BuildServiceProvider();
   }
 
   private static string RootTag(string html)

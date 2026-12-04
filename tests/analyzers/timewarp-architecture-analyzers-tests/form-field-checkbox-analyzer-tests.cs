@@ -105,15 +105,15 @@ internal class Should_Flag_FormField_Wrapping_A_Lone_Checkbox
     string? globalConfig = BlazorWasmGlobalConfig
   )
   {
-    CSharpAnalyzerTest<FormFieldCheckboxAnalyzer, RoslynTestVerifier> test = new();
+    CSharpAnalyzerTest<FormFieldCheckboxAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
     if (globalConfig is not null)
     {
-      test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
+      csharpAnalyzerTest.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
     }
 
-    test.TestState.Sources.Add(("Stubs.cs", Stubs));
-    test.TestState.Sources.Add((sourcePath, source));
-    return test;
+    csharpAnalyzerTest.TestState.Sources.Add(("Stubs.cs", Stubs));
+    csharpAnalyzerTest.TestState.Sources.Add((sourcePath, source));
+    return csharpAnalyzerTest;
   }
 
   private static DiagnosticResult Flag(string path, int line, int startColumn, int endColumn) =>
@@ -122,9 +122,9 @@ internal class Should_Flag_FormField_Wrapping_A_Lone_Checkbox
 
   public static async Task Given_Lone_FluentCheckbox_In_FormField_Flags()
   {
-    CSharpAnalyzerTest<FormFieldCheckboxAnalyzer, RoslynTestVerifier> test = Test(LoneCheckboxPage);
-    test.ExpectedDiagnostics.Add(Flag("SettingsPage_razor.g.cs", 13, 5, 40));
-    await test.RunAsync();
+    CSharpAnalyzerTest<FormFieldCheckboxAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(LoneCheckboxPage);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("SettingsPage_razor.g.cs", 13, 5, 40));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Hidden_OpenComponent_Reports_On_The_Mapped_Parameter()
@@ -161,9 +161,9 @@ internal class Should_Flag_FormField_Wrapping_A_Lone_Checkbox
       }
       """;
 
-    CSharpAnalyzerTest<FormFieldCheckboxAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("SettingsPage_razor.g.cs", 17, 7, 22));
-    await test.RunAsync();
+    CSharpAnalyzerTest<FormFieldCheckboxAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("SettingsPage_razor.g.cs", 17, 7, 22));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Lone_Checkbox_With_ValidationMessage_Still_Flags()
@@ -196,9 +196,9 @@ internal class Should_Flag_FormField_Wrapping_A_Lone_Checkbox
       }
       """;
 
-    CSharpAnalyzerTest<FormFieldCheckboxAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("SettingsPage_razor.g.cs", 14, 5, 40));
-    await test.RunAsync();
+    CSharpAnalyzerTest<FormFieldCheckboxAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("SettingsPage_razor.g.cs", 14, 5, 40));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Renamed_Components_Namespace_Flags()
@@ -207,9 +207,9 @@ internal class Should_Flag_FormField_Wrapping_A_Lone_Checkbox
       "using TimeWarp.Architecture.Components;",
       "using Contoso.App.Components;",
       StringComparison.Ordinal);
-    CSharpAnalyzerTest<FormFieldCheckboxAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("SettingsPage_razor.g.cs", 13, 5, 40));
-    await test.RunAsync();
+    CSharpAnalyzerTest<FormFieldCheckboxAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("SettingsPage_razor.g.cs", 13, 5, 40));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_FluentTextInput_In_FormField_Does_Not_Flag()

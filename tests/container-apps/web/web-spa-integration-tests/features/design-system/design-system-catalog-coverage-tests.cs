@@ -77,16 +77,16 @@ internal class DesignSystemCatalog_Should_
 
   private static string WebSpaRoot()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      string candidate = Path.Combine(dir.FullName, "source", "container-apps", "web", "projects", "web-spa");
+      string candidate = Path.Combine(directoryInfo.FullName, "source", "container-apps", "web", "projects", "web-spa");
       if (Directory.Exists(Path.Combine(candidate, "components", "elements")))
       {
         return candidate;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate projects/web-spa from " + AppContext.BaseDirectory);

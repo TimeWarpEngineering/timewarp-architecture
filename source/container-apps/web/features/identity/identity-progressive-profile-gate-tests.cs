@@ -43,42 +43,42 @@ namespace TimeWarp.Architecture.Features.Identity.ProgressiveProfileGate
 
     public static Task PasskeyRegistration_Should_Not_Depend_On_ProfileStore()
     {
-      Type handler = typeof(CompletePasskeyRegistration.Handler);
-      AssertHandlerDoesNotTake(handler, typeof(IProfileStore));
-      AssertHandlerDoesNotTake(handler, typeof(IAgentHumanLinkStore));
+      Type handlerType = typeof(CompletePasskeyRegistration.Handler);
+      AssertHandlerDoesNotTake(handlerType, typeof(IProfileStore));
+      AssertHandlerDoesNotTake(handlerType, typeof(IAgentHumanLinkStore));
       return Task.CompletedTask;
     }
 
     public static Task AgentKeyRegistration_Should_Not_Depend_On_ProfileStore()
     {
-      Type handler = typeof(CompleteAgentKeyRegistration.Handler);
-      AssertHandlerDoesNotTake(handler, typeof(IProfileStore));
-      AssertHandlerDoesNotTake(handler, typeof(IAgentHumanLinkStore));
+      Type handlerType = typeof(CompleteAgentKeyRegistration.Handler);
+      AssertHandlerDoesNotTake(handlerType, typeof(IProfileStore));
+      AssertHandlerDoesNotTake(handlerType, typeof(IAgentHumanLinkStore));
       return Task.CompletedTask;
     }
 
     public static Task TokenIssuance_Should_Not_Depend_On_ProfileStore()
     {
-      Type handler = typeof(CompleteAgentTokenIssuance.Handler);
-      AssertHandlerDoesNotTake(handler, typeof(IProfileStore));
-      AssertHandlerDoesNotTake(handler, typeof(IAgentHumanLinkStore));
+      Type handlerType = typeof(CompleteAgentTokenIssuance.Handler);
+      AssertHandlerDoesNotTake(handlerType, typeof(IProfileStore));
+      AssertHandlerDoesNotTake(handlerType, typeof(IAgentHumanLinkStore));
       return Task.CompletedTask;
     }
 
     public static Task MeteredCapability_Should_Not_Depend_On_ProfileOrLinkStore()
     {
-      Type handler = typeof(InvokeMeteredCapability.Handler);
-      AssertHandlerDoesNotTake(handler, typeof(IProfileStore));
-      AssertHandlerDoesNotTake(handler, typeof(IAgentHumanLinkStore));
+      Type handlerType = typeof(InvokeMeteredCapability.Handler);
+      AssertHandlerDoesNotTake(handlerType, typeof(IProfileStore));
+      AssertHandlerDoesNotTake(handlerType, typeof(IAgentHumanLinkStore));
       return Task.CompletedTask;
     }
 
-    private static void AssertHandlerDoesNotTake(Type handlerType, Type forbidden)
+    private static void AssertHandlerDoesNotTake(Type handlerType, Type forbiddenType)
     {
-      ConstructorInfo constructor = handlerType.GetConstructors().ShouldHaveSingleItem();
-      constructor.GetParameters()
+      ConstructorInfo constructorInfo = handlerType.GetConstructors().ShouldHaveSingleItem();
+      constructorInfo.GetParameters()
         .Select(parameter => parameter.ParameterType)
-        .ShouldNotContain(forbidden);
+        .ShouldNotContain(forbiddenType);
     }
   }
 

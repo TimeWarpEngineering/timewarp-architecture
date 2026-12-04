@@ -23,35 +23,35 @@ internal class NullApiService_GetResponse
 
   public static async Task Returns_problem_arm_with_501_and_does_not_throw()
   {
-    NullApiService service = new();
-    SampleRequest request = new();
+    NullApiService nullApiService = new();
+    SampleRequest sampleRequest = new();
 
     OneOf<object, FileResponse, SharedProblemDetails> result =
-      await service.GetResponse<object>(request, CancellationToken.None);
+      await nullApiService.GetResponse<object>(sampleRequest, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue();
-    SharedProblemDetails problem = result.AsT2;
-    problem.Status.ShouldBe((int)HttpStatusCode.NotImplemented);
-    problem.Title.ShouldBe("No API backend");
-    problem.Detail.ShouldNotBeNull();
-    problem.Detail.ShouldContain(typeof(SampleRequest).FullName!);
-    problem.Detail.ShouldContain("Get");
-    problem.Detail.ShouldContain("/api/sample");
+    SharedProblemDetails sharedProblemDetails = result.AsT2;
+    sharedProblemDetails.Status.ShouldBe((int)HttpStatusCode.NotImplemented);
+    sharedProblemDetails.Title.ShouldBe("No API backend");
+    sharedProblemDetails.Detail.ShouldNotBeNull();
+    sharedProblemDetails.Detail.ShouldContain(typeof(SampleRequest).FullName!);
+    sharedProblemDetails.Detail.ShouldContain("Get");
+    sharedProblemDetails.Detail.ShouldContain("/api/sample");
   }
 
   public static async Task Returns_problem_arm_when_route_metadata_throws()
   {
-    NullApiService service = new();
-    ThrowingRouteRequest request = new();
+    NullApiService nullApiService = new();
+    ThrowingRouteRequest throwingRouteRequest = new();
 
     OneOf<object, FileResponse, SharedProblemDetails> result =
-      await service.GetResponse<object>(request, CancellationToken.None);
+      await nullApiService.GetResponse<object>(throwingRouteRequest, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue();
-    SharedProblemDetails problem = result.AsT2;
-    problem.Status.ShouldBe((int)HttpStatusCode.NotImplemented);
-    problem.Detail.ShouldNotBeNull();
-    problem.Detail!.ShouldContain(typeof(ThrowingRouteRequest).FullName!);
-    problem.Detail.ShouldContain("route unavailable");
+    SharedProblemDetails sharedProblemDetails = result.AsT2;
+    sharedProblemDetails.Status.ShouldBe((int)HttpStatusCode.NotImplemented);
+    sharedProblemDetails.Detail.ShouldNotBeNull();
+    sharedProblemDetails.Detail!.ShouldContain(typeof(ThrowingRouteRequest).FullName!);
+    sharedProblemDetails.Detail.ShouldContain("route unavailable");
   }
 }

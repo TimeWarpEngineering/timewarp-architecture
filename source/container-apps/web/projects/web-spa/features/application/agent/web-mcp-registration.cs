@@ -14,17 +14,17 @@ public static class WebMcpRegistration
 {
   public static async ValueTask<WebMcpApplyResult> ApplyAsync
   (
-    IWebMcpModelContext? context,
+    IWebMcpModelContext? webMcpModelContext,
     IReadOnlyList<WebMcpToolDescriptor> tools,
     CancellationToken cancellationToken
   )
   {
-    if (context is null)
+    if (webMcpModelContext is null)
     {
       return new WebMcpApplyResult(Available: false, Registered: 0);
     }
 
     ArgumentNullException.ThrowIfNull(tools);
-    return await context.ReplaceAsync(tools, cancellationToken);
+    return await webMcpModelContext.ReplaceAsync(tools, cancellationToken);
   }
 }

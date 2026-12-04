@@ -22,10 +22,10 @@ public sealed class ChangeFeedbackStatus
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IFeedbackStore FeedbackStore;
-    private readonly IFeedbackAttachmentStore AttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore BlobStore;
+    private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
+    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
     private readonly IProfileEmailLookup ProfileEmailLookup;
-    private readonly FeedbackOwnerNames OwnerNames;
+    private readonly FeedbackOwnerNames FeedbackOwnerNames;
     private readonly IEmailSender EmailSender;
     private readonly IAppBaseUrlAccessor AppBaseUrlAccessor;
     private readonly ILogger<Handler> Logger;
@@ -33,20 +33,20 @@ public sealed class ChangeFeedbackStatus
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackStore feedbackStore,
-      IFeedbackAttachmentStore attachmentStore,
-      IFeedbackAttachmentBlobStore blobStore,
+      IFeedbackAttachmentStore feedbackAttachmentStore,
+      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
       IProfileEmailLookup profileEmailLookup,
-      FeedbackOwnerNames ownerNames,
+      FeedbackOwnerNames feedbackOwnerNames,
       IEmailSender emailSender,
       IAppBaseUrlAccessor appBaseUrlAccessor,
       ILogger<Handler> logger)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackStore = feedbackStore;
-      AttachmentStore = attachmentStore;
-      BlobStore = blobStore;
+      FeedbackAttachmentStore = feedbackAttachmentStore;
+      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
       ProfileEmailLookup = profileEmailLookup;
-      OwnerNames = ownerNames;
+      FeedbackOwnerNames = feedbackOwnerNames;
       EmailSender = emailSender;
       AppBaseUrlAccessor = appBaseUrlAccessor;
       Logger = logger;
@@ -64,39 +64,39 @@ public sealed class ChangeFeedbackStatus
         return FeedbackProblems.Unauthenticated();
       }
 
-      if (FeedbackContractMap.ToDomain(request.Status) is not { } status || status == DomainStatus.New)
+      if (FeedbackContractMap.ToDomain(request.FeedbackStatus) is not { } feedbackStatus || feedbackStatus == DomainStatus.New)
       {
         return FeedbackProblems.InvalidStatus();
       }
 
-      FeedbackItem? item = await FeedbackStore
+      FeedbackItem? feedbackItem = await FeedbackStore
         .FindAsync(FeedbackItemId.From(request.FeedbackItemId), cancellationToken)
         .ConfigureAwait(false);
-      if (item is null)
+      if (feedbackItem is null)
       {
         return FeedbackProblems.NotFound();
       }
 
-      if (!item.CanChangeStatusTo(status))
+      if (!feedbackItem.CanChangeStatusTo(feedbackStatus))
       {
-        return FeedbackProblems.StatusUnchanged(status.ToString());
+        return FeedbackProblems.StatusUnchanged(feedbackStatus.ToString());
       }
 
-      item.ChangeStatus(status, principalId.Value.Value, DateTimeOffset.UtcNow);
-      if (!await FeedbackStore.UpdateAsync(item, cancellationToken).ConfigureAwait(false))
+      feedbackItem.ChangeStatus(feedbackStatus, principalId.Value.Value, DateTimeOffset.UtcNow);
+      if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();
       }
 
-      bool filerEmailed = FeedbackStatusRules.NotifiesFiler(request.Status)
+      bool filerEmailed = FeedbackStatusRules.NotifiesFiler(request.FeedbackStatus)
         && await FeedbackFilerMail
-          .SendStatusChangeAsync(item, status, ProfileEmailLookup, EmailSender, AppBaseUrlAccessor, Logger)
+          .SendStatusChangeAsync(feedbackItem, feedbackStatus, ProfileEmailLookup, EmailSender, AppBaseUrlAccessor, Logger)
           .ConfigureAwait(false);
 
-      FeedbackAdminView view = await FeedbackContractMap
-        .AdminViewAsync(item, AttachmentStore, BlobStore, ProfileEmailLookup, OwnerNames, cancellationToken)
+      FeedbackAdminView feedbackAdminView = await FeedbackContractMap
+        .AdminViewAsync(feedbackItem, FeedbackAttachmentStore, FeedbackAttachmentBlobStore, ProfileEmailLookup, FeedbackOwnerNames, cancellationToken)
         .ConfigureAwait(false);
-      return new Response(item: view, filerEmailed: filerEmailed);
+      return new Response(itemFeedbackAdminView: feedbackAdminView, filerEmailed: filerEmailed);
     }
   }
 }

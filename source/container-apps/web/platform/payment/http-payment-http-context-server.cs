@@ -12,25 +12,25 @@ namespace TimeWarp.Architecture.Payment;
 
 internal sealed class HttpPaymentHttpContext : IPaymentHttpContext
 {
-  private readonly IHttpContextAccessor Accessor;
+  private readonly IHttpContextAccessor AccessorHttpContextAccessor;
 
-  public HttpPaymentHttpContext(IHttpContextAccessor accessor)
+  public HttpPaymentHttpContext(IHttpContextAccessor httpContextAccessor)
   {
-    Accessor = accessor ?? throw new ArgumentNullException(nameof(accessor));
+    AccessorHttpContextAccessor = httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
   }
 
   public string? PaymentSignatureHeader
   {
     get
     {
-      HttpContext? httpContext = Accessor.HttpContext;
+      HttpContext? httpContext = AccessorHttpContextAccessor.HttpContext;
       if (httpContext is null)
       {
         return null;
       }
 
-      return httpContext.Request.Headers.TryGetValue(PaymentHeaders.PaymentSignature, out Microsoft.Extensions.Primitives.StringValues values)
-        ? values.ToString()
+      return httpContext.Request.Headers.TryGetValue(PaymentHeaders.PaymentSignature, out Microsoft.Extensions.Primitives.StringValues stringValues)
+        ? stringValues.ToString()
         : null;
     }
   }
@@ -38,7 +38,7 @@ internal sealed class HttpPaymentHttpContext : IPaymentHttpContext
   public void SetPaymentRequiredHeader(string headerValue)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(headerValue);
-    HttpContext httpContext = Accessor.HttpContext
+    HttpContext httpContext = AccessorHttpContextAccessor.HttpContext
       ?? throw new InvalidOperationException("No ambient HttpContext for payment headers.");
     httpContext.Response.Headers[PaymentHeaders.PaymentRequired] = headerValue;
   }
@@ -46,7 +46,7 @@ internal sealed class HttpPaymentHttpContext : IPaymentHttpContext
   public void SetPaymentResponseHeader(string headerValue)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(headerValue);
-    HttpContext httpContext = Accessor.HttpContext
+    HttpContext httpContext = AccessorHttpContextAccessor.HttpContext
       ?? throw new InvalidOperationException("No ambient HttpContext for payment headers.");
     httpContext.Response.Headers[PaymentHeaders.PaymentResponse] = headerValue;
   }

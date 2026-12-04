@@ -60,30 +60,30 @@ internal class TypedIdSourceGenerator_Tests
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
   }
 
-  private static GeneratorDriverRunResult Run(CSharpCompilation compilation)
+  private static GeneratorDriverRunResult Run(CSharpCompilation csharpCompilation)
   {
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       generators: ImmutableArray.Create(new TypedIdSourceGenerator().AsSourceGenerator()));
-    return driver.RunGenerators(compilation).GetRunResult();
+    return generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
   }
 
-  private static string Concat(GeneratorDriverRunResult result) =>
+  private static string Concat(GeneratorDriverRunResult generatorDriverRunResult) =>
     string.Join(
       Environment.NewLine,
-      result.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
+      generatorDriverRunResult.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
 
   private static MetadataReference CompileWithGeneratorToReference(string assemblyName, params string[] sources)
   {
-    CSharpCompilation compilation = CreateCompilation(assemblyName, sources);
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
+    CSharpCompilation csharpCompilation = CreateCompilation(assemblyName, sources);
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       generators: ImmutableArray.Create(new TypedIdSourceGenerator().AsSourceGenerator()));
-    _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation updated, out _);
+    _ = generatorDriver.RunGeneratorsAndUpdateCompilation(csharpCompilation, out Compilation updatedCompilation, out _);
 
-    using var stream = new MemoryStream();
-    Microsoft.CodeAnalysis.Emit.EmitResult emit = updated.Emit(stream);
-    emit.Success.ShouldBeTrue(
-      string.Join(Environment.NewLine, emit.Diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)));
-    return MetadataReference.CreateFromImage(stream.ToArray());
+    using var memoryStream = new MemoryStream();
+    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = updatedCompilation.Emit(memoryStream);
+    emitResult.Success.ShouldBeTrue(
+      string.Join(Environment.NewLine, emitResult.Diagnostics.Where(static d => d.Severity == DiagnosticSeverity.Error)));
+    return MetadataReference.CreateFromImage(memoryStream.ToArray());
   }
 
   public static Task Should_Emit_Internal_TypedIdAttribute()
@@ -137,29 +137,29 @@ internal class TypedIdSourceGenerator_Tests
 
   public static Task Should_Report_TWE006_For_Non_Partial_Record_Struct()
   {
-    GeneratorDriverRunResult result = Run(CreateCompilation("Test.TypedIds", ["""
+    GeneratorDriverRunResult generatorDriverRunResult = Run(CreateCompilation("Test.TypedIds", ["""
       namespace Sample;
 
       [TimeWarp.Architecture.TypedId]
       public readonly record struct BadId;
       """]));
 
-    result.Diagnostics.ShouldContain(static d => d.Id == "TWE006" && d.Severity == DiagnosticSeverity.Error);
-    Concat(result).ShouldNotContain("public static BadId New()");
+    generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "TWE006" && d.Severity == DiagnosticSeverity.Error);
+    Concat(generatorDriverRunResult).ShouldNotContain("public static BadId New()");
     return Task.CompletedTask;
   }
 
   public static Task Should_Report_TWE006_For_Plain_Struct()
   {
-    GeneratorDriverRunResult result = Run(CreateCompilation("Test.TypedIds", ["""
+    GeneratorDriverRunResult generatorDriverRunResult = Run(CreateCompilation("Test.TypedIds", ["""
       namespace Sample;
 
       [TimeWarp.Architecture.TypedId]
       public readonly partial struct BadId;
       """]));
 
-    result.Diagnostics.ShouldContain(static d => d.Id == "TWE006" && d.Severity == DiagnosticSeverity.Error);
-    Concat(result).ShouldNotContain("public static BadId New()");
+    generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "TWE006" && d.Severity == DiagnosticSeverity.Error);
+    Concat(generatorDriverRunResult).ShouldNotContain("public static BadId New()");
     return Task.CompletedTask;
   }
 
@@ -187,14 +187,14 @@ internal class TypedIdSourceGenerator_Tests
 
   public static Task Should_Emit_Ef_Converters_For_Ids_In_Referenced_Assembly()
   {
-    MetadataReference idAssembly = CompileWithGeneratorToReference("Sample.Ids", SampleSource);
+    MetadataReference idAssemblyMetadataReference = CompileWithGeneratorToReference("Sample.Ids", SampleSource);
 
-    CSharpCompilation host = CreateCompilation(
+    CSharpCompilation hostCSharpCompilation = CreateCompilation(
       "Sample.EfHost",
       ["namespace Host; public class Anchor;", EfStubs],
-      [idAssembly]);
+      [idAssemblyMetadataReference]);
 
-    string generated = Concat(Run(host));
+    string generated = Concat(Run(hostCSharpCompilation));
 
     generated.ShouldContain("internal sealed class OrderIdValueConverter");
     generated.ShouldContain("ValueConverter<global::Sample.OrderId, Guid>");
@@ -204,9 +204,9 @@ internal class TypedIdSourceGenerator_Tests
 
   public static Task Should_Not_Collide_When_Host_Declares_Own_Ids_And_References_Id_Assembly()
   {
-    MetadataReference idAssembly = CompileWithGeneratorToReference("Sample.Ids", SampleSource);
+    MetadataReference idAssemblyMetadataReference = CompileWithGeneratorToReference("Sample.Ids", SampleSource);
 
-    CSharpCompilation host = CreateCompilation(
+    CSharpCompilation hostCSharpCompilation = CreateCompilation(
       "Sample.Host",
       ["""
       namespace Host;
@@ -214,13 +214,13 @@ internal class TypedIdSourceGenerator_Tests
       [TimeWarp.Architecture.TypedId]
       public readonly partial record struct SessionId;
       """],
-      [idAssembly]);
+      [idAssemblyMetadataReference]);
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       generators: ImmutableArray.Create(new TypedIdSourceGenerator().AsSourceGenerator()));
-    _ = driver.RunGeneratorsAndUpdateCompilation(host, out Compilation updated, out _);
+    _ = generatorDriver.RunGeneratorsAndUpdateCompilation(hostCSharpCompilation, out Compilation updatedCompilation, out _);
 
-    ImmutableArray<Diagnostic> diagnostics = updated.GetDiagnostics();
+    ImmutableArray<Diagnostic> diagnostics = updatedCompilation.GetDiagnostics();
     diagnostics.ShouldNotContain(static d => d.Id == "CS0436");
     diagnostics.ShouldNotContain(static d => d.Severity == DiagnosticSeverity.Error);
     return Task.CompletedTask;
@@ -228,7 +228,7 @@ internal class TypedIdSourceGenerator_Tests
 
   public static Task Should_Emit_Once_For_Multiple_Attributed_Partial_Declarations()
   {
-    GeneratorDriverRunResult result = Run(CreateCompilation("Test.TypedIds", ["""
+    GeneratorDriverRunResult generatorDriverRunResult = Run(CreateCompilation("Test.TypedIds", ["""
       namespace Sample;
 
       [TimeWarp.Architecture.TypedId]
@@ -238,7 +238,7 @@ internal class TypedIdSourceGenerator_Tests
       public readonly partial record struct OrderId;
       """]));
 
-    result.Results
+    generatorDriverRunResult.Results
       .SelectMany(static r => r.GeneratedSources)
       .Count(static s => s.HintName.Contains("OrderId.TypedId", StringComparison.Ordinal))
       .ShouldBe(1);

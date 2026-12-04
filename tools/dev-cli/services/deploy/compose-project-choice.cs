@@ -8,4 +8,4 @@
 
 namespace DevCli.Services;
 
-internal sealed record ComposeProjectChoice(ComposeProject? Project, string? Refusal);
+internal sealed record ComposeProjectChoice(ComposeProject? ComposeProject, string? Refusal);

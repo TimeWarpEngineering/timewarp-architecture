@@ -27,10 +27,10 @@ internal class Validate_Should
   public static Task Have_error_when_EventName_is_empty()
 
   {
-    TestValidationResult<Command> result =
+    TestValidationResult<Command> testValidationResult =
       new Validator().TestValidate(new Command { EventName = "" });
 
-    result.ShouldHaveValidationErrorFor(trackEventRequest => trackEventRequest.EventName);
+    testValidationResult.ShouldHaveValidationErrorFor(trackEventRequest => trackEventRequest.EventName);
 
     return Task.CompletedTask;
 

@@ -78,8 +78,8 @@ internal static class DrawerCloseAsserts
       }
       """);
 
-    using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(result);
-    System.Text.Json.JsonElement root = document.RootElement;
+    using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(result);
+    System.Text.Json.JsonElement root = jsonDocument.RootElement;
     root.GetProperty("openedImmediately").GetBoolean().ShouldBeTrue();
     root.GetProperty("moduleCloseRequestCount").GetInt32().ShouldBe(0);
     root.GetProperty("closed").GetBoolean().ShouldBeTrue();
@@ -196,38 +196,38 @@ internal static class DrawerCloseAsserts
       }
       """);
 
-  internal static async Task GrantDeveloperAsync(HostGraph graph)
+  internal static async Task GrantDeveloperAsync(HostGraph hostGraph)
   {
-    await using AsyncServiceScope scope = graph.Web!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalStore principals = scope.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    IPrincipalRoleStore roles = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    IReadOnlyList<Principal> all = await principals.ListPrincipalsAsync();
-    Principal? administrator = null;
+    await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    IReadOnlyList<Principal> all = await principalStore.ListPrincipalsAsync();
+    Principal? administratorPrincipal = null;
     foreach (Principal principal in all)
     {
-      IReadOnlyList<Guid> current = await roles.GetRoleIdsAsync(principal.Id);
+      IReadOnlyList<Guid> current = await principalRoleStore.GetRoleIdsAsync(principal.Id);
       if (!current.Contains(RoleIds.Administrator))
       {
         continue;
       }
 
-      administrator = principal;
+      administratorPrincipal = principal;
       if (!current.Contains(RoleIds.Developer))
       {
-        await roles.SetRoleIdsAsync(principal.Id, [.. current, RoleIds.Developer]);
+        await principalRoleStore.SetRoleIdsAsync(principal.Id, [.. current, RoleIds.Developer]);
       }
 
       break;
     }
 
-    administrator.ShouldNotBeNull("the first passkey account claims Administrator");
+    administratorPrincipal.ShouldNotBeNull("the first passkey account claims Administrator");
   }
 
-  internal static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext context)
+  internal static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext browserContext)
   {
-    ICDPSession cdp = await context.NewCDPSessionAsync(page);
-    await cdp.SendAsync("WebAuthn.enable");
-    await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
+    ICDPSession cdpSession = await browserContext.NewCDPSessionAsync(page);
+    await cdpSession.SendAsync("WebAuthn.enable");
+    await cdpSession.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
     {
       ["options"] = new Dictionary<string, object>
       {

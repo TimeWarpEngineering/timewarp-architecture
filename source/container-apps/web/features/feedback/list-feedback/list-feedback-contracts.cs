@@ -70,11 +70,11 @@ public static partial class ListFeedback
   public sealed partial class Query : IApiRequest, IQueryStringRouteProvider, IQuery<OneOf<Response, SharedProblemDetails>>
   {
     [Description("Only items in this status. Omit for any status, with closed items hidden unless IncludeClosed is true.")]
-    public FeedbackStatus? Status { get; set; }
+    public FeedbackStatus? FeedbackStatus { get; set; }
     [Description("Only items with this severity. Unset selects items not yet reviewed. Omit for any severity.")]
-    public FeedbackSeverity? Severity { get; set; }
+    public FeedbackSeverity? FeedbackSeverity { get; set; }
     [Description("Only items of this kind. Omit for any kind.")]
-    public FeedbackKind? Kind { get; set; }
+    public FeedbackKind? FeedbackKind { get; set; }
     [Description("Inclusive lower bound on when the item was filed.")]
     public DateTimeOffset? FiledFrom { get; set; }
     [Description("Exclusive upper bound on when the item was filed.")]
@@ -88,7 +88,7 @@ public static partial class ListFeedback
     [Description("The number of items per page.")]
     public int PageSize { get; set; } = DefaultPageSize;
     [Description("The column the whole match set is ordered by before paging.")]
-    public FeedbackListSortColumn SortBy { get; set; } = FeedbackListSortColumn.FiledAt;
+    public FeedbackListSortColumn SortByFeedbackListSortColumn { get; set; } = FeedbackListSortColumn.FiledAt;
     [Description("True for descending order, false for ascending.")]
     public bool SortDescending { get; set; } = true;
     [Description("Optional text; keeps items whose title contains it, ignoring case.")]
@@ -96,22 +96,22 @@ public static partial class ListFeedback
 
     public string GetRouteWithQueryString()
     {
-      var parameters = new NameValueCollection
+      var parametersNameValueCollection = new NameValueCollection
       {
-        { nameof(Status), Status?.ToString() },
-        { nameof(Severity), Severity?.ToString() },
-        { nameof(Kind), Kind?.ToString() },
+        { nameof(FeedbackStatus), FeedbackStatus?.ToString() },
+        { nameof(FeedbackSeverity), FeedbackSeverity?.ToString() },
+        { nameof(FeedbackKind), FeedbackKind?.ToString() },
         { nameof(FiledFrom), FiledFrom?.ToString("O", CultureInfo.InvariantCulture) },
         { nameof(FiledTo), FiledTo?.ToString("O", CultureInfo.InvariantCulture) },
         { nameof(ActivityFrom), ActivityFrom?.ToString("O", CultureInfo.InvariantCulture) },
         { nameof(IncludeClosed), IncludeClosed ? "true" : null },
         { nameof(Page), Page.ToString(CultureInfo.InvariantCulture) },
         { nameof(PageSize), PageSize.ToString(CultureInfo.InvariantCulture) },
-        { nameof(SortBy), SortBy.ToString() },
+        { nameof(SortByFeedbackListSortColumn), SortByFeedbackListSortColumn.ToString() },
         { nameof(SortDescending), SortDescending ? "true" : "false" },
         { nameof(Search), string.IsNullOrWhiteSpace(Search) ? null : Search.Trim() },
       };
-      return $"{GetRoute()}?{this.GetQueryString(parameters)}";
+      return $"{GetRoute()}?{this.GetQueryString(parametersNameValueCollection)}";
     }
   }
 
@@ -119,12 +119,12 @@ public static partial class ListFeedback
   {
     public Validator()
     {
-      RuleFor(query => query.Status).IsInEnum();
-      RuleFor(query => query.Severity).IsInEnum();
-      RuleFor(query => query.Kind).IsInEnum();
+      RuleFor(query => query.FeedbackStatus).IsInEnum();
+      RuleFor(query => query.FeedbackSeverity).IsInEnum();
+      RuleFor(query => query.FeedbackKind).IsInEnum();
       RuleFor(query => query.Page).InclusiveBetween(1, MaxPage);
       RuleFor(query => query.PageSize).InclusiveBetween(1, MaxPageSize);
-      RuleFor(query => query.SortBy).IsInEnum();
+      RuleFor(query => query.SortByFeedbackListSortColumn).IsInEnum();
       RuleFor(query => query.Search).MaximumLength(MaxSearchLength);
       RuleFor(query => query.FiledTo)
         .GreaterThan(query => query.FiledFrom)
@@ -141,11 +141,11 @@ public static partial class ListFeedback
     [Description("The principal that filed the item.")]
     public Guid OwnerPrincipalId { get; }
     [Description("What kind of feedback the item is.")]
-    public FeedbackKind Kind { get; }
+    public FeedbackKind FeedbackKind { get; }
     [Description("The item's current triage status.")]
-    public FeedbackStatus Status { get; }
+    public FeedbackStatus FeedbackStatus { get; }
     [Description("The item's review severity.")]
-    public FeedbackSeverity Severity { get; }
+    public FeedbackSeverity FeedbackSeverity { get; }
     [Description("The item's title.")]
     public string Title { get; }
     [Description("When the item was filed.")]
@@ -163,36 +163,36 @@ public static partial class ListFeedback
     public Item(
       Guid feedbackItemId,
       Guid ownerPrincipalId,
-      FeedbackKind kind,
-      FeedbackStatus status,
+      FeedbackKind feedbackKind,
+      FeedbackStatus feedbackStatus,
       string title,
       DateTimeOffset filedAt,
       DateTimeOffset lastActivityAt,
       string? ownerDisplayName = null,
-      FeedbackSeverity severity = FeedbackSeverity.Unset,
+      FeedbackSeverity feedbackSeverity = FeedbackSeverity.Unset,
       string? appVersion = null,
       string? pagePath = null)
     {
       FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
       OwnerPrincipalId = Guard.Against.NullOrEmpty(ownerPrincipalId);
-      if (!Enum.IsDefined(kind))
+      if (!Enum.IsDefined(feedbackKind))
       {
-        throw new ArgumentException("Kind must be a defined feedback kind.", nameof(kind));
+        throw new ArgumentException("Kind must be a defined feedback kind.", nameof(feedbackKind));
       }
 
-      if (!Enum.IsDefined(status))
+      if (!Enum.IsDefined(feedbackStatus))
       {
-        throw new ArgumentException("Status must be a defined feedback status.", nameof(status));
+        throw new ArgumentException("Status must be a defined feedback status.", nameof(feedbackStatus));
       }
 
-      if (!Enum.IsDefined(severity))
+      if (!Enum.IsDefined(feedbackSeverity))
       {
-        throw new ArgumentException("Severity must be a defined feedback severity.", nameof(severity));
+        throw new ArgumentException("Severity must be a defined feedback severity.", nameof(feedbackSeverity));
       }
 
-      Kind = kind;
-      Status = status;
-      Severity = severity;
+      FeedbackKind = feedbackKind;
+      FeedbackStatus = feedbackStatus;
+      FeedbackSeverity = feedbackSeverity;
       Title = Guard.Against.NullOrWhiteSpace(title);
       FiledAt = filedAt;
       LastActivityAt = lastActivityAt;

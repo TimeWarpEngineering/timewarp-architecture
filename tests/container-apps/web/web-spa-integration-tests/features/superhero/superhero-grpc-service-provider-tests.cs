@@ -22,14 +22,14 @@ internal class Channel_
 
   public static async Task Wasm_Shape_Keeps_The_Ingress_Grpc_Prefix()
   {
-    CapturingHandler capturing = new();
-    await using ServiceProvider services = BuildServices(new Uri($"https://host{IngressPaths.GrpcPathPrefix}/"), capturing);
-    using SuperheroGrpcServiceProvider provider = CreateProvider(services);
+    CapturingHandler capturingHandler = new();
+    await using ServiceProvider serviceProvider = BuildServices(new Uri($"https://host{IngressPaths.GrpcPathPrefix}/"), capturingHandler);
+    using SuperheroGrpcServiceProvider superheroGrpcServiceProvider = CreateProvider(serviceProvider);
 
-    await CallAsync(provider);
+    await CallAsync(superheroGrpcServiceProvider);
 
-    capturing.LastRequest.ShouldNotBeNull();
-    Uri requestUri = capturing.LastRequest!.RequestUri!;
+    capturingHandler.LastHttpRequestMessage.ShouldNotBeNull();
+    Uri requestUri = capturingHandler.LastHttpRequestMessage!.RequestUri!;
     requestUri.Scheme.ShouldBe(Uri.UriSchemeHttps);
     requestUri.Authority.ShouldBe("host");
     requestUri.AbsolutePath.ShouldStartWith($"{IngressPaths.GrpcPathPrefix}/");
@@ -38,56 +38,56 @@ internal class Channel_
 
   public static async Task Server_Shape_Is_Rebased_Before_Discovery_With_Http2_Exact()
   {
-    CapturingHandler capturing = new();
-    await using ServiceProvider services = BuildServices(new Uri($"https+http://{ServiceNames.GrpcServiceName}/"), capturing);
-    using SuperheroGrpcServiceProvider provider = CreateProvider(services);
+    CapturingHandler capturingHandler = new();
+    await using ServiceProvider serviceProvider = BuildServices(new Uri($"https+http://{ServiceNames.GrpcServiceName}/"), capturingHandler);
+    using SuperheroGrpcServiceProvider superheroGrpcServiceProvider = CreateProvider(serviceProvider);
 
-    await CallAsync(provider);
+    await CallAsync(superheroGrpcServiceProvider);
 
-    capturing.LastRequest.ShouldNotBeNull();
-    HttpRequestMessage request = capturing.LastRequest!;
-    request.RequestUri!.Scheme.ShouldBe("https+http");
-    request.RequestUri.Host.ShouldBe(ServiceNames.GrpcServiceName);
-    request.RequestUri.AbsolutePath.ShouldEndWith("/GetSuperhero");
-    request.Version.ShouldBe(HttpVersion.Version20);
-    request.VersionPolicy.ShouldBe(HttpVersionPolicy.RequestVersionExact);
+    capturingHandler.LastHttpRequestMessage.ShouldNotBeNull();
+    HttpRequestMessage httpRequestMessage = capturingHandler.LastHttpRequestMessage!;
+    httpRequestMessage.RequestUri!.Scheme.ShouldBe("https+http");
+    httpRequestMessage.RequestUri.Host.ShouldBe(ServiceNames.GrpcServiceName);
+    httpRequestMessage.RequestUri.AbsolutePath.ShouldEndWith("/GetSuperhero");
+    httpRequestMessage.Version.ShouldBe(HttpVersion.Version20);
+    httpRequestMessage.VersionPolicy.ShouldBe(HttpVersionPolicy.RequestVersionExact);
   }
 
   public static async Task Unregistered_Client_Fails_Loudly()
   {
     ServiceCollection serviceCollection = new();
     serviceCollection.AddHttpClient();
-    await using ServiceProvider services = serviceCollection.BuildServiceProvider();
-    using SuperheroGrpcServiceProvider provider = CreateProvider(services);
+    await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    using SuperheroGrpcServiceProvider superheroGrpcServiceProvider = CreateProvider(serviceProvider);
 
-    InvalidOperationException exception = Should.Throw<InvalidOperationException>(provider.GetGrpcService);
-    exception.Message.ShouldContain(ServiceNames.GrpcServiceName);
+    InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(superheroGrpcServiceProvider.GetGrpcService);
+    invalidOperationException.Message.ShouldContain(ServiceNames.GrpcServiceName);
   }
 
-  private static ServiceProvider BuildServices(Uri baseAddress, CapturingHandler capturing)
+  private static ServiceProvider BuildServices(Uri baseAddressUri, CapturingHandler capturingHandler)
   {
     ServiceCollection serviceCollection = new();
-    serviceCollection.AddHttpClient(ServiceNames.GrpcServiceName, client => client.BaseAddress = baseAddress)
-      .ConfigurePrimaryHttpMessageHandler(() => capturing);
+    serviceCollection.AddHttpClient(ServiceNames.GrpcServiceName, client => client.BaseAddress = baseAddressUri)
+      .ConfigurePrimaryHttpMessageHandler(() => capturingHandler);
     return serviceCollection.BuildServiceProvider();
   }
 
-  private static SuperheroGrpcServiceProvider CreateProvider(ServiceProvider services) =>
-    new(services.GetRequiredService<IHttpClientFactory>(), services.GetRequiredService<IHttpMessageHandlerFactory>());
+  private static SuperheroGrpcServiceProvider CreateProvider(ServiceProvider serviceProvider) =>
+    new(serviceProvider.GetRequiredService<IHttpClientFactory>(), serviceProvider.GetRequiredService<IHttpMessageHandlerFactory>());
 
-  private static async Task CallAsync(SuperheroGrpcServiceProvider provider)
+  private static async Task CallAsync(SuperheroGrpcServiceProvider superheroGrpcServiceProvider)
   {
-    ISuperheroService service = provider.GetGrpcService();
-    await Should.ThrowAsync<RpcException>(() => service.GetSuperheroAsync(new SuperheroRequest { NumberOfHeros = 1 }));
+    ISuperheroService superheroService = superheroGrpcServiceProvider.GetGrpcService();
+    await Should.ThrowAsync<RpcException>(() => superheroService.GetSuperheroAsync(new SuperheroRequest { NumberOfHeros = 1 }));
   }
 
   private sealed class CapturingHandler : HttpMessageHandler
   {
-    public HttpRequestMessage? LastRequest { get; private set; }
+    public HttpRequestMessage? LastHttpRequestMessage { get; private set; }
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-      LastRequest = request;
+      LastHttpRequestMessage = request;
       throw new HttpRequestException("Captured; no network in this test.");
     }
   }

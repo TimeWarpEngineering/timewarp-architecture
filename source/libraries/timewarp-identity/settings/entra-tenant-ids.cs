@@ -30,7 +30,7 @@ public static class EntraTenantIds
 
   public static readonly Guid Consumers = Guid.Parse("9188040d-6c67-4c5b-b112-36a304b66dad");
 
-  private static readonly JsonSerializerOptions EntryJsonOptions = new(JsonSerializerDefaults.Web);
+  private static readonly JsonSerializerOptions EntryJsonSerializerOptions = new(JsonSerializerDefaults.Web);
 
   public static bool TryNormalize(
     IEnumerable<EntraAcceptedTenant>? tenants,
@@ -45,41 +45,41 @@ public static class EntraTenantIds
     }
 
     Dictionary<Guid, EntraAcceptedTenant> byId = [];
-    foreach (EntraAcceptedTenant? tenant in tenants)
+    foreach (EntraAcceptedTenant? entraAcceptedTenant in tenants)
     {
-      if (tenant is null || tenant.TenantId == Guid.Empty)
+      if (entraAcceptedTenant is null || entraAcceptedTenant.TenantId == Guid.Empty)
       {
         error = "Accepted tenant ids must be non-empty GUIDs.";
         normalized = [];
         return false;
       }
 
-      if (!TryNormalizeDomain(tenant.Domain, out string? domain))
+      if (!TryNormalizeDomain(entraAcceptedTenant.Domain, out string? domain))
       {
-        error = $"'{tenant.Domain?.Trim()}' is not a domain name.";
+        error = $"'{entraAcceptedTenant.Domain?.Trim()}' is not a domain name.";
         normalized = [];
         return false;
       }
 
-      if (byId.TryGetValue(tenant.TenantId, out EntraAcceptedTenant? existing))
+      if (byId.TryGetValue(entraAcceptedTenant.TenantId, out EntraAcceptedTenant? existingEntraAcceptedTenant))
       {
-        if (existing.Domain is not null
+        if (existingEntraAcceptedTenant.Domain is not null
           && domain is not null
-          && !string.Equals(existing.Domain, domain, StringComparison.Ordinal))
+          && !string.Equals(existingEntraAcceptedTenant.Domain, domain, StringComparison.Ordinal))
         {
-          error = $"Tenant {tenant.TenantId:D} is listed with more than one domain.";
+          error = $"Tenant {entraAcceptedTenant.TenantId:D} is listed with more than one domain.";
           normalized = [];
           return false;
         }
 
-        if (existing.Domain is null && domain is not null)
+        if (existingEntraAcceptedTenant.Domain is null && domain is not null)
         {
-          byId[tenant.TenantId] = new EntraAcceptedTenant(tenant.TenantId, domain);
+          byId[entraAcceptedTenant.TenantId] = new EntraAcceptedTenant(entraAcceptedTenant.TenantId, domain);
         }
       }
       else
       {
-        byId[tenant.TenantId] = new EntraAcceptedTenant(tenant.TenantId, domain);
+        byId[entraAcceptedTenant.TenantId] = new EntraAcceptedTenant(entraAcceptedTenant.TenantId, domain);
       }
     }
 
@@ -152,7 +152,7 @@ public static class EntraTenantIds
   public static string ToJson(IReadOnlyList<EntraAcceptedTenant>? tenants)
   {
     IReadOnlyList<EntraAcceptedTenant> entries = tenants ?? [];
-    return JsonSerializer.Serialize(entries, EntryJsonOptions);
+    return JsonSerializer.Serialize(entries, EntryJsonSerializerOptions);
   }
 
   public static IReadOnlyList<EntraAcceptedTenant> FromJson(string? json)
@@ -164,7 +164,7 @@ public static class EntraTenantIds
 
     try
     {
-      List<EntraAcceptedTenant>? parsed = JsonSerializer.Deserialize<List<EntraAcceptedTenant>>(json, EntryJsonOptions);
+      List<EntraAcceptedTenant>? parsed = JsonSerializer.Deserialize<List<EntraAcceptedTenant>>(json, EntryJsonSerializerOptions);
       if (parsed is null || !TryNormalize(parsed, out IReadOnlyList<EntraAcceptedTenant> normalized, out _))
       {
         return [];

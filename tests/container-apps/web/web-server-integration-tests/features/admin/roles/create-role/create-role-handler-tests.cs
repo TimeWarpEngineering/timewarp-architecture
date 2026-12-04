@@ -9,8 +9,8 @@ using static TimeWarp.Architecture.Features.Admin.Roles.CreateRole;
 internal class Handle_Returns
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Handle_Returns>();
@@ -18,18 +18,18 @@ internal class Handle_Returns
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -44,7 +44,7 @@ internal class Handle_Returns
 
     Command command = CreateValidCommand();
 
-    OneOf<Response, SharedProblemDetails> result = await Web.Send(command);
+    OneOf<Response, SharedProblemDetails> result = await WebTestServerApplication.Send(command);
 
     result.Switch
     (

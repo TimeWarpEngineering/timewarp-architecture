@@ -16,12 +16,12 @@ namespace TimeWarp.X402;
 
 public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
 {
-  private static readonly JsonSerializerOptions JsonOptions = new()
+  private static readonly JsonSerializerOptions JsonSerializerOptions = new()
   {
     PropertyNameCaseInsensitive = true,
   };
 
-  private readonly HttpClient Http;
+  private readonly HttpClient HttpClient;
   private readonly bool OwnsHttp;
   private readonly Func<string, CancellationToken, Task<IReadOnlyDictionary<string, string>>>? CreateAuthHeaders;
 
@@ -37,15 +37,15 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
 
     if (httpClient is null)
     {
-      Http = new HttpClient { BaseAddress = new Uri(trimmed + "/") };
+      HttpClient = new HttpClient { BaseAddress = new Uri(trimmed + "/") };
       OwnsHttp = true;
     }
     else
     {
-      Http = httpClient;
-      if (Http.BaseAddress is null)
+      HttpClient = httpClient;
+      if (HttpClient.BaseAddress is null)
       {
-        Http.BaseAddress = new Uri(trimmed + "/");
+        HttpClient.BaseAddress = new Uri(trimmed + "/");
       }
 
       OwnsHttp = false;
@@ -54,53 +54,53 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
 
   public async Task<FacilitatorSupported> GetSupportedAsync(CancellationToken cancellationToken = default)
   {
-    using HttpRequestMessage request = new(HttpMethod.Get, "supported");
-    await ApplyAuthAsync(request, "supported", cancellationToken).ConfigureAwait(false);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "supported");
+    await ApplyAuthAsync(httpRequestMessage, "supported", cancellationToken).ConfigureAwait(false);
 
-    using HttpResponseMessage response = await Http
-      .SendAsync(request, cancellationToken)
+    using HttpResponseMessage httpResponseMessage = await HttpClient
+      .SendAsync(httpRequestMessage, cancellationToken)
       .ConfigureAwait(false);
-    response.EnsureSuccessStatusCode();
+    httpResponseMessage.EnsureSuccessStatusCode();
 
-    FacilitatorSupported? body = await response.Content
-      .ReadFromJsonAsync<FacilitatorSupported>(JsonOptions, cancellationToken)
+    FacilitatorSupported? bodyFacilitatorSupported = await httpResponseMessage.Content
+      .ReadFromJsonAsync<FacilitatorSupported>(JsonSerializerOptions, cancellationToken)
       .ConfigureAwait(false);
 
-    return body ?? new FacilitatorSupported();
+    return bodyFacilitatorSupported ?? new FacilitatorSupported();
   }
 
   public async Task<FacilitatorVerifyResult> VerifyAsync(
-    FacilitatorPaymentRequest request,
+    FacilitatorPaymentRequest facilitatorPaymentRequest,
     CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(request);
+    ArgumentNullException.ThrowIfNull(facilitatorPaymentRequest);
 
-    using HttpRequestMessage httpRequest = new(HttpMethod.Post, "verify")
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, "verify")
     {
-      Content = JsonContent.Create(request, options: JsonOptions),
+      Content = JsonContent.Create(facilitatorPaymentRequest, options: JsonSerializerOptions),
     };
-    await ApplyAuthAsync(httpRequest, "verify", cancellationToken).ConfigureAwait(false);
+    await ApplyAuthAsync(httpRequestMessage, "verify", cancellationToken).ConfigureAwait(false);
 
-    using HttpResponseMessage response = await Http
-      .SendAsync(httpRequest, cancellationToken)
+    using HttpResponseMessage httpResponseMessage = await HttpClient
+      .SendAsync(httpRequestMessage, cancellationToken)
       .ConfigureAwait(false);
 
-    FacilitatorVerifyResult? body = await TryReadJsonAsync<FacilitatorVerifyResult>(
-        response,
+    FacilitatorVerifyResult? bodyFacilitatorVerifyResult = await TryReadJsonAsync<FacilitatorVerifyResult>(
+        httpResponseMessage,
         cancellationToken)
       .ConfigureAwait(false);
 
-    if (body is not null)
+    if (bodyFacilitatorVerifyResult is not null)
     {
-      return body;
+      return bodyFacilitatorVerifyResult;
     }
 
-    if (!response.IsSuccessStatusCode)
+    if (!httpResponseMessage.IsSuccessStatusCode)
     {
       return new FacilitatorVerifyResult
       {
         IsValid = false,
-        InvalidReason = $"facilitator_http_{(int)response.StatusCode}",
+        InvalidReason = $"facilitator_http_{(int)httpResponseMessage.StatusCode}",
       };
     }
 
@@ -108,37 +108,37 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
   }
 
   public async Task<FacilitatorSettleResult> SettleAsync(
-    FacilitatorPaymentRequest request,
+    FacilitatorPaymentRequest facilitatorPaymentRequest,
     CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(request);
+    ArgumentNullException.ThrowIfNull(facilitatorPaymentRequest);
 
-    using HttpRequestMessage httpRequest = new(HttpMethod.Post, "settle")
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, "settle")
     {
-      Content = JsonContent.Create(request, options: JsonOptions),
+      Content = JsonContent.Create(facilitatorPaymentRequest, options: JsonSerializerOptions),
     };
-    await ApplyAuthAsync(httpRequest, "settle", cancellationToken).ConfigureAwait(false);
+    await ApplyAuthAsync(httpRequestMessage, "settle", cancellationToken).ConfigureAwait(false);
 
-    using HttpResponseMessage response = await Http
-      .SendAsync(httpRequest, cancellationToken)
+    using HttpResponseMessage httpResponseMessage = await HttpClient
+      .SendAsync(httpRequestMessage, cancellationToken)
       .ConfigureAwait(false);
 
-    FacilitatorSettleResult? body = await TryReadJsonAsync<FacilitatorSettleResult>(
-        response,
+    FacilitatorSettleResult? bodyFacilitatorSettleResult = await TryReadJsonAsync<FacilitatorSettleResult>(
+        httpResponseMessage,
         cancellationToken)
       .ConfigureAwait(false);
 
-    if (body is not null)
+    if (bodyFacilitatorSettleResult is not null)
     {
-      return body;
+      return bodyFacilitatorSettleResult;
     }
 
-    if (!response.IsSuccessStatusCode)
+    if (!httpResponseMessage.IsSuccessStatusCode)
     {
       return new FacilitatorSettleResult
       {
         Success = false,
-        ErrorReason = $"facilitator_http_{(int)response.StatusCode}",
+        ErrorReason = $"facilitator_http_{(int)httpResponseMessage.StatusCode}",
       };
     }
 
@@ -146,16 +146,16 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
   }
 
   private static async Task<T?> TryReadJsonAsync<T>(
-    HttpResponseMessage response,
+    HttpResponseMessage httpResponseMessage,
     CancellationToken cancellationToken)
     where T : class
   {
-    if (response.Content is null)
+    if (httpResponseMessage.Content is null)
     {
       return null;
     }
 
-    long? length = response.Content.Headers.ContentLength;
+    long? length = httpResponseMessage.Content.Headers.ContentLength;
     if (length is 0)
     {
       return null;
@@ -163,8 +163,8 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
 
     try
     {
-      return await response.Content
-        .ReadFromJsonAsync<T>(JsonOptions, cancellationToken)
+      return await httpResponseMessage.Content
+        .ReadFromJsonAsync<T>(JsonSerializerOptions, cancellationToken)
         .ConfigureAwait(false);
     }
     catch (JsonException)
@@ -174,7 +174,7 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
   }
 
   private async Task ApplyAuthAsync(
-    HttpRequestMessage request,
+    HttpRequestMessage httpRequestMessage,
     string path,
     CancellationToken cancellationToken)
   {
@@ -187,7 +187,7 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
       .ConfigureAwait(false);
     foreach ((string key, string value) in headers)
     {
-      request.Headers.TryAddWithoutValidation(key, value);
+      httpRequestMessage.Headers.TryAddWithoutValidation(key, value);
     }
   }
 
@@ -195,7 +195,7 @@ public sealed class HttpFacilitatorClient : IFacilitatorClient, IDisposable
   {
     if (OwnsHttp)
     {
-      Http.Dispose();
+      HttpClient.Dispose();
     }
   }
 }

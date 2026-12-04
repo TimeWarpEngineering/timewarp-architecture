@@ -194,31 +194,31 @@ internal sealed class SoftwareAuthenticator
 
   public static byte[] BuildAttestationObject(byte[] authenticatorData, string fmt = "none", bool garbageAttStmt = false)
   {
-    var writer = new CborWriter();
-    writer.WriteStartMap(3);
+    var cborWriter = new CborWriter();
+    cborWriter.WriteStartMap(3);
 
-    writer.WriteTextString("fmt");
-    writer.WriteTextString(fmt);
+    cborWriter.WriteTextString("fmt");
+    cborWriter.WriteTextString(fmt);
 
-    writer.WriteTextString("attStmt");
+    cborWriter.WriteTextString("attStmt");
     if (garbageAttStmt)
     {
-      writer.WriteStartMap(1);
-      writer.WriteTextString("sig");
-      writer.WriteByteString([0xDE, 0xAD, 0xBE, 0xEF]);
-      writer.WriteEndMap();
+      cborWriter.WriteStartMap(1);
+      cborWriter.WriteTextString("sig");
+      cborWriter.WriteByteString([0xDE, 0xAD, 0xBE, 0xEF]);
+      cborWriter.WriteEndMap();
     }
     else
     {
-      writer.WriteStartMap(0);
-      writer.WriteEndMap();
+      cborWriter.WriteStartMap(0);
+      cborWriter.WriteEndMap();
     }
 
-    writer.WriteTextString("authData");
-    writer.WriteByteString(authenticatorData);
+    cborWriter.WriteTextString("authData");
+    cborWriter.WriteByteString(authenticatorData);
 
-    writer.WriteEndMap();
-    return writer.Encode();
+    cborWriter.WriteEndMap();
+    return cborWriter.Encode();
   }
 
   public byte[] Sign(byte[] authenticatorData, byte[] clientDataJson)
@@ -238,20 +238,20 @@ internal sealed class SoftwareAuthenticator
 
   public static byte[] BuildUnsupportedAlgorithmCoseKey()
   {
-    var writer = new CborWriter();
-    writer.WriteStartMap(5);
-    writer.WriteInt32(1);
-    writer.WriteInt32(2);
-    writer.WriteInt32(3);
-    writer.WriteInt32(-8);
-    writer.WriteInt32(-1);
-    writer.WriteInt32(1);
-    writer.WriteInt32(-2);
-    writer.WriteByteString(Es256X);
-    writer.WriteInt32(-3);
-    writer.WriteByteString(Es256Y);
-    writer.WriteEndMap();
-    return writer.Encode();
+    var cborWriter = new CborWriter();
+    cborWriter.WriteStartMap(5);
+    cborWriter.WriteInt32(1);
+    cborWriter.WriteInt32(2);
+    cborWriter.WriteInt32(3);
+    cborWriter.WriteInt32(-8);
+    cborWriter.WriteInt32(-1);
+    cborWriter.WriteInt32(1);
+    cborWriter.WriteInt32(-2);
+    cborWriter.WriteByteString(Es256X);
+    cborWriter.WriteInt32(-3);
+    cborWriter.WriteByteString(Es256Y);
+    cborWriter.WriteEndMap();
+    return cborWriter.Encode();
   }
 
   public static byte[] BuildWeakRsaCoseKey() => BuildRsaCoseKey(WeakRsa512Modulus, WeakRsa512Exponent);
@@ -262,14 +262,14 @@ internal sealed class SoftwareAuthenticator
 
   private static ECDsa CreateEcdsa()
   {
-    ECParameters parameters = new()
+    ECParameters ecParameters = new()
     {
       Curve = ECCurve.NamedCurves.nistP256,
       D = Es256D,
       Q = new ECPoint { X = Es256X, Y = Es256Y }
     };
 
-    return ECDsa.Create(parameters);
+    return ECDsa.Create(ecParameters);
   }
 
   private static RSA CreateRsa()
@@ -292,35 +292,35 @@ internal sealed class SoftwareAuthenticator
 
   private static byte[] BuildEc2CoseKey(byte[] x, byte[] y)
   {
-    var writer = new CborWriter();
-    writer.WriteStartMap(5);
-    writer.WriteInt32(1);
-    writer.WriteInt32(2);
-    writer.WriteInt32(3);
-    writer.WriteInt32(-7);
-    writer.WriteInt32(-1);
-    writer.WriteInt32(1);
-    writer.WriteInt32(-2);
-    writer.WriteByteString(x);
-    writer.WriteInt32(-3);
-    writer.WriteByteString(y);
-    writer.WriteEndMap();
-    return writer.Encode();
+    var cborWriter = new CborWriter();
+    cborWriter.WriteStartMap(5);
+    cborWriter.WriteInt32(1);
+    cborWriter.WriteInt32(2);
+    cborWriter.WriteInt32(3);
+    cborWriter.WriteInt32(-7);
+    cborWriter.WriteInt32(-1);
+    cborWriter.WriteInt32(1);
+    cborWriter.WriteInt32(-2);
+    cborWriter.WriteByteString(x);
+    cborWriter.WriteInt32(-3);
+    cborWriter.WriteByteString(y);
+    cborWriter.WriteEndMap();
+    return cborWriter.Encode();
   }
 
   private static byte[] BuildRsaCoseKey(byte[] modulus, byte[] exponent)
   {
-    var writer = new CborWriter();
-    writer.WriteStartMap(4);
-    writer.WriteInt32(1);
-    writer.WriteInt32(3);
-    writer.WriteInt32(3);
-    writer.WriteInt32(-257);
-    writer.WriteInt32(-1);
-    writer.WriteByteString(modulus);
-    writer.WriteInt32(-2);
-    writer.WriteByteString(exponent);
-    writer.WriteEndMap();
-    return writer.Encode();
+    var cborWriter = new CborWriter();
+    cborWriter.WriteStartMap(4);
+    cborWriter.WriteInt32(1);
+    cborWriter.WriteInt32(3);
+    cborWriter.WriteInt32(3);
+    cborWriter.WriteInt32(-257);
+    cborWriter.WriteInt32(-1);
+    cborWriter.WriteByteString(modulus);
+    cborWriter.WriteInt32(-2);
+    cborWriter.WriteByteString(exponent);
+    cborWriter.WriteEndMap();
+    return cborWriter.Encode();
   }
 }

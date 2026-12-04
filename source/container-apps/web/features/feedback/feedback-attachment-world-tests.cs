@@ -30,31 +30,31 @@ namespace TimeWarp.Architecture.Features.Feedback
     internal static readonly byte[] Png = Convert.FromBase64String(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
-    private readonly FeedbackTestStores Stores = new();
+    private readonly FeedbackTestStores FeedbackTestStores = new();
 
-    public PostgresFeedbackTestStore Feedback => Stores.Feedback;
-    public PostgresFeedbackAttachmentTestStore Attachments => Stores.Attachments;
-    public PostgresFeedbackAttachmentBlobTestStore Blobs => Stores.Blobs;
-    public AttachmentGrantingPermissionEvaluator Permissions { get; } = new();
-    public AttachmentHeldAgentCallers Agents { get; } = new();
-    public PrincipalId Owner { get; } = PrincipalId.New();
-    public IFeedbackAttachmentBlobStore? UploadBlobs { get; set; }
+    public PostgresFeedbackTestStore PostgresFeedbackTestStore => FeedbackTestStores.PostgresFeedbackTestStore;
+    public PostgresFeedbackAttachmentTestStore PostgresFeedbackAttachmentTestStore => FeedbackTestStores.PostgresFeedbackAttachmentTestStore;
+    public PostgresFeedbackAttachmentBlobTestStore PostgresFeedbackAttachmentBlobTestStore => FeedbackTestStores.PostgresFeedbackAttachmentBlobTestStore;
+    public AttachmentGrantingPermissionEvaluator AttachmentGrantingPermissionEvaluator { get; } = new();
+    public AttachmentHeldAgentCallers AttachmentHeldAgentCallers { get; } = new();
+    public PrincipalId OwnerPrincipalId { get; } = PrincipalId.New();
+    public IFeedbackAttachmentBlobStore? UploadFeedbackAttachmentBlobStore { get; set; }
 
     public async Task<FeedbackItemId> FileItemAsync()
     {
-      FeedbackItem item = FeedbackItem.File(Owner.Value, Domain.FeedbackKind.Complaint, "Elsewhere", "Body", DateTimeOffset.UtcNow);
-      await Feedback.AddAsync(item);
-      return item.Id;
+      FeedbackItem feedbackItem = FeedbackItem.File(OwnerPrincipalId.Value, Domain.FeedbackKind.Complaint, "Elsewhere", "Body", DateTimeOffset.UtcNow);
+      await PostgresFeedbackTestStore.AddAsync(feedbackItem);
+      return feedbackItem.Id;
     }
 
-    public async Task<Guid> UploadAsync(PrincipalId principal, string fileName, string contentType, byte[] content)
+    public async Task<Guid> UploadAsync(PrincipalId principalId, string fileName, string contentType, byte[] content)
     {
-      UploadFeedbackAttachment.Response response = (await UploadAs(principal).Handle(
+      UploadFeedbackAttachment.Response response = (await UploadAs(principalId).Handle(
           new UploadFeedbackAttachment.Command
           {
             FileName = fileName,
             ContentType = contentType,
-            Content = new MemoryStream(content),
+            ContentStream = new MemoryStream(content),
           },
           CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected upload success"));
@@ -62,108 +62,108 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
 
     public async Task<SharedProblemDetails> UploadProblemAsync(
-      PrincipalId principal,
+      PrincipalId principalId,
       string fileName,
       string contentType,
       byte[] content) =>
-      (await UploadAs(principal).Handle(
+      (await UploadAs(principalId).Handle(
           new UploadFeedbackAttachment.Command
           {
             FileName = fileName,
             ContentType = contentType,
-            Content = new MemoryStream(content),
+            ContentStream = new MemoryStream(content),
           },
           CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected upload problem"), problem => problem);
 
-    public async Task<DownloadFeedbackAttachment.Response> DownloadAsync(PrincipalId principal, Guid attachmentId) =>
-      (await DownloadAs(principal).Handle(
+    public async Task<DownloadFeedbackAttachment.Response> DownloadAsync(PrincipalId principalId, Guid attachmentId) =>
+      (await DownloadAs(principalId).Handle(
           new DownloadFeedbackAttachment.Query { AttachmentId = attachmentId },
           CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected download success"));
 
-    public async Task<SharedProblemDetails> DownloadProblemAsync(PrincipalId principal, Guid attachmentId) =>
-      (await DownloadAs(principal).Handle(
+    public async Task<SharedProblemDetails> DownloadProblemAsync(PrincipalId principalId, Guid attachmentId) =>
+      (await DownloadAs(principalId).Handle(
           new DownloadFeedbackAttachment.Query { AttachmentId = attachmentId },
           CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected download problem"), problem => problem);
 
     public async Task<DownloadFeedbackAttachment.Response> DownloadWithAsync(
-      PrincipalId principal,
+      PrincipalId principalId,
       Guid attachmentId,
-      IPermissionEvaluator evaluator,
-      IAgentPermissionScopeSource scopes) =>
-      (await DownloadAs(principal, evaluator, scopes).Handle(
+      IPermissionEvaluator permissionEvaluator,
+      IAgentPermissionScopeSource agentPermissionScopeSource) =>
+      (await DownloadAs(principalId, permissionEvaluator, agentPermissionScopeSource).Handle(
           new DownloadFeedbackAttachment.Query { AttachmentId = attachmentId },
           CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected download success"));
 
     public async Task<SharedProblemDetails> DownloadProblemWithAsync(
-      PrincipalId principal,
+      PrincipalId principalId,
       Guid attachmentId,
-      IPermissionEvaluator evaluator,
-      IAgentPermissionScopeSource scopes) =>
-      (await DownloadAs(principal, evaluator, scopes).Handle(
+      IPermissionEvaluator permissionEvaluator,
+      IAgentPermissionScopeSource agentPermissionScopeSource) =>
+      (await DownloadAs(principalId, permissionEvaluator, agentPermissionScopeSource).Handle(
           new DownloadFeedbackAttachment.Query { AttachmentId = attachmentId },
           CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected download problem"), problem => problem);
 
-    public async Task<SharedProblemDetails> RemoveProblemAsync(PrincipalId principal, Guid attachmentId) =>
-      (await RemoveAs(principal).Handle(
+    public async Task<SharedProblemDetails> RemoveProblemAsync(PrincipalId principalId, Guid attachmentId) =>
+      (await RemoveAs(principalId).Handle(
           new RemoveFeedbackAttachment.Command { AttachmentId = attachmentId },
           CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected remove problem"), problem => problem);
 
-    public async Task<SubmitFeedback.Response> SubmitAsync(PrincipalId principal, IReadOnlyList<Guid> attachmentIds) =>
-      (await SubmitAs(principal).Handle(Command(attachmentIds), CancellationToken.None))
+    public async Task<SubmitFeedback.Response> SubmitAsync(PrincipalId principalId, IReadOnlyList<Guid> attachmentIds) =>
+      (await SubmitAs(principalId).Handle(Command(attachmentIds), CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected submit success"));
 
-    public async Task SubmitThrowsAsync(PrincipalId principal, IReadOnlyList<Guid> attachmentIds, IFeedbackAttachmentStore attachmentStore) =>
-      _ = await SubmitAs(principal, attachmentStore).Handle(Command(attachmentIds), CancellationToken.None);
+    public async Task SubmitThrowsAsync(PrincipalId principalId, IReadOnlyList<Guid> attachmentIds, IFeedbackAttachmentStore feedbackAttachmentStore) =>
+      _ = await SubmitAs(principalId, feedbackAttachmentStore).Handle(Command(attachmentIds), CancellationToken.None);
 
     public async Task<SharedProblemDetails> SubmitProblemAsync(
-      PrincipalId principal,
+      PrincipalId principalId,
       IReadOnlyList<Guid> attachmentIds,
-      IFeedbackAttachmentStore? attachmentStore = null) =>
-      (await SubmitAs(principal, attachmentStore).Handle(Command(attachmentIds), CancellationToken.None))
+      IFeedbackAttachmentStore? feedbackAttachmentStore = null) =>
+      (await SubmitAs(principalId, feedbackAttachmentStore).Handle(Command(attachmentIds), CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected submit problem"), problem => problem);
 
-    public async Task<GetFeedback.Response> GetAsync(PrincipalId principal, Guid feedbackItemId) =>
-      (await GetAs(principal).Handle(new GetFeedback.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
+    public async Task<GetFeedback.Response> GetAsync(PrincipalId principalId, Guid feedbackItemId) =>
+      (await GetAs(principalId).Handle(new GetFeedback.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected get success"));
 
-    private UploadHandler UploadAs(PrincipalId principal) =>
-      new(new AttachmentStubCurrentPrincipalAccessor(principal), Attachments, UploadBlobs ?? Blobs, NullLogger<UploadHandler>.Instance);
+    private UploadHandler UploadAs(PrincipalId principalId) =>
+      new(new AttachmentStubCurrentPrincipalAccessor(principalId), PostgresFeedbackAttachmentTestStore, UploadFeedbackAttachmentBlobStore ?? PostgresFeedbackAttachmentBlobTestStore, NullLogger<UploadHandler>.Instance);
 
-    private DownloadHandler DownloadAs(PrincipalId principal) =>
-      DownloadAs(principal, Permissions, Agents);
+    private DownloadHandler DownloadAs(PrincipalId principalId) =>
+      DownloadAs(principalId, AttachmentGrantingPermissionEvaluator, AttachmentHeldAgentCallers);
 
     private DownloadHandler DownloadAs(
-      PrincipalId principal,
-      IPermissionEvaluator evaluator,
-      IAgentPermissionScopeSource scopes) =>
-      new(new AttachmentStubCurrentPrincipalAccessor(principal), Attachments, Blobs, evaluator, scopes);
+      PrincipalId principalId,
+      IPermissionEvaluator permissionEvaluator,
+      IAgentPermissionScopeSource agentPermissionScopeSource) =>
+      new(new AttachmentStubCurrentPrincipalAccessor(principalId), PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore, permissionEvaluator, agentPermissionScopeSource);
 
-    private RemoveHandler RemoveAs(PrincipalId principal) =>
-      new(new AttachmentStubCurrentPrincipalAccessor(principal), Attachments, Blobs);
+    private RemoveHandler RemoveAs(PrincipalId principalId) =>
+      new(new AttachmentStubCurrentPrincipalAccessor(principalId), PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore);
 
-    private SubmitHandler SubmitAs(PrincipalId principal, IFeedbackAttachmentStore? attachmentStore = null) =>
+    private SubmitHandler SubmitAs(PrincipalId principalId, IFeedbackAttachmentStore? feedbackAttachmentStore = null) =>
       new(
-        new AttachmentStubCurrentPrincipalAccessor(principal),
-        Feedback,
+        new AttachmentStubCurrentPrincipalAccessor(principalId),
+        PostgresFeedbackTestStore,
         new AttachmentNoEmail(),
         new AttachmentNoMail(),
         new AttachmentNoBaseUrl(),
         NullLogger<SubmitHandler>.Instance,
-        attachmentStore ?? Attachments,
+        feedbackAttachmentStore ?? PostgresFeedbackAttachmentTestStore,
         new AttachmentNoVersion());
 
-    private GetHandler GetAs(PrincipalId principal) =>
-      new(new AttachmentStubCurrentPrincipalAccessor(principal), Feedback, Attachments, Blobs);
+    private GetHandler GetAs(PrincipalId principalId) =>
+      new(new AttachmentStubCurrentPrincipalAccessor(principalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore);
 
     private static SubmitFeedback.Command Command(IReadOnlyList<Guid> attachmentIds) => new()
     {
-      Kind = ContractKind.Complaint,
+      FeedbackKind = ContractKind.Complaint,
       Title = "With files",
       Body = "Details",
       AttachmentIds = attachmentIds.ToList(),
@@ -172,90 +172,90 @@ namespace TimeWarp.Architecture.Features.Feedback
 
   internal sealed class RacingAttachmentStore : IFeedbackAttachmentStore
   {
-    private readonly IFeedbackAttachmentStore Inner;
-    private readonly FeedbackAttachmentId Contested;
+    private readonly IFeedbackAttachmentStore InnerFeedbackAttachmentStore;
+    private readonly FeedbackAttachmentId ContestedFeedbackAttachmentId;
     private readonly Guid Owner;
-    private readonly FeedbackItemId Elsewhere;
+    private readonly FeedbackItemId ElsewhereFeedbackItemId;
 
     public bool CommitThenThrow { get; init; }
 
     public bool ThrowOnUnlink { get; init; }
 
     public RacingAttachmentStore(
-      IFeedbackAttachmentStore inner,
-      FeedbackAttachmentId contested,
+      IFeedbackAttachmentStore innerFeedbackAttachmentStore,
+      FeedbackAttachmentId contestedFeedbackAttachmentId,
       Guid owner,
-      FeedbackItemId elsewhere)
+      FeedbackItemId elsewhereFeedbackItemId)
     {
-      Inner = inner;
-      Contested = contested;
+      InnerFeedbackAttachmentStore = innerFeedbackAttachmentStore;
+      ContestedFeedbackAttachmentId = contestedFeedbackAttachmentId;
       Owner = owner;
-      Elsewhere = elsewhere;
+      ElsewhereFeedbackItemId = elsewhereFeedbackItemId;
     }
 
-    public Task AddAsync(FeedbackAttachment attachment, CancellationToken cancellationToken = default) =>
-      Inner.AddAsync(attachment, cancellationToken);
+    public Task AddAsync(FeedbackAttachment feedbackAttachment, CancellationToken cancellationToken = default) =>
+      InnerFeedbackAttachmentStore.AddAsync(feedbackAttachment, cancellationToken);
 
-    public Task<FeedbackAttachment?> FindAsync(FeedbackAttachmentId id, CancellationToken cancellationToken = default) =>
-      Inner.FindAsync(id, cancellationToken);
+    public Task<FeedbackAttachment?> FindAsync(FeedbackAttachmentId feedbackAttachmentId, CancellationToken cancellationToken = default) =>
+      InnerFeedbackAttachmentStore.FindAsync(feedbackAttachmentId, cancellationToken);
 
     public Task<IReadOnlyList<FeedbackAttachment>> ListByItemAsync(
-      FeedbackItemId itemId,
+      FeedbackItemId feedbackItemId,
       CancellationToken cancellationToken = default) =>
-      Inner.ListByItemAsync(itemId, cancellationToken);
+      InnerFeedbackAttachmentStore.ListByItemAsync(feedbackItemId, cancellationToken);
 
     public Task<int> CountUnlinkedByOwnerAsync(Guid ownerPrincipalId, CancellationToken cancellationToken = default) =>
-      Inner.CountUnlinkedByOwnerAsync(ownerPrincipalId, cancellationToken);
+      InnerFeedbackAttachmentStore.CountUnlinkedByOwnerAsync(ownerPrincipalId, cancellationToken);
 
     public async Task<bool> TryLinkAsync(
-      FeedbackAttachmentId id,
+      FeedbackAttachmentId feedbackAttachmentId,
       Guid ownerPrincipalId,
-      FeedbackItemId itemId,
+      FeedbackItemId feedbackItemId,
       CancellationToken cancellationToken = default)
     {
-      if (id == Contested && CommitThenThrow)
+      if (feedbackAttachmentId == ContestedFeedbackAttachmentId && CommitThenThrow)
       {
-        (await Inner.TryLinkAsync(id, ownerPrincipalId, itemId, cancellationToken)).ShouldBeTrue();
+        (await InnerFeedbackAttachmentStore.TryLinkAsync(feedbackAttachmentId, ownerPrincipalId, feedbackItemId, cancellationToken)).ShouldBeTrue();
         throw new InvalidOperationException("link committed then threw");
       }
 
-      if (id == Contested)
+      if (feedbackAttachmentId == ContestedFeedbackAttachmentId)
       {
-        (await Inner.TryLinkAsync(Contested, Owner, Elsewhere, cancellationToken)).ShouldBeTrue();
+        (await InnerFeedbackAttachmentStore.TryLinkAsync(ContestedFeedbackAttachmentId, Owner, ElsewhereFeedbackItemId, cancellationToken)).ShouldBeTrue();
       }
 
-      return await Inner.TryLinkAsync(id, ownerPrincipalId, itemId, cancellationToken);
+      return await InnerFeedbackAttachmentStore.TryLinkAsync(feedbackAttachmentId, ownerPrincipalId, feedbackItemId, cancellationToken);
     }
 
-    public Task UnlinkAllAsync(FeedbackItemId itemId, CancellationToken cancellationToken = default) =>
+    public Task UnlinkAllAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default) =>
       ThrowOnUnlink
         ? throw new InvalidOperationException("unlink failed")
-        : Inner.UnlinkAllAsync(itemId, cancellationToken);
+        : InnerFeedbackAttachmentStore.UnlinkAllAsync(feedbackItemId, cancellationToken);
 
     public Task<IReadOnlyList<FeedbackAttachment>> RemoveExpiredUnlinkedAsync(
       Guid ownerPrincipalId,
       DateTimeOffset uploadedBefore,
       CancellationToken cancellationToken = default) =>
-      Inner.RemoveExpiredUnlinkedAsync(ownerPrincipalId, uploadedBefore, cancellationToken);
+      InnerFeedbackAttachmentStore.RemoveExpiredUnlinkedAsync(ownerPrincipalId, uploadedBefore, cancellationToken);
 
-    public Task RemoveAsync(FeedbackAttachmentId id, CancellationToken cancellationToken = default) =>
-      Inner.RemoveAsync(id, cancellationToken);
+    public Task RemoveAsync(FeedbackAttachmentId feedbackAttachmentId, CancellationToken cancellationToken = default) =>
+      InnerFeedbackAttachmentStore.RemoveAsync(feedbackAttachmentId, cancellationToken);
   }
 
   internal sealed class UndeletableBlobStore : IFeedbackAttachmentBlobStore
   {
-    private readonly IFeedbackAttachmentBlobStore Inner;
+    private readonly IFeedbackAttachmentBlobStore InnerFeedbackAttachmentBlobStore;
 
-    public UndeletableBlobStore(IFeedbackAttachmentBlobStore inner) => Inner = inner;
+    public UndeletableBlobStore(IFeedbackAttachmentBlobStore innerFeedbackAttachmentBlobStore) => InnerFeedbackAttachmentBlobStore = innerFeedbackAttachmentBlobStore;
 
     public Task PutAsync(string key, byte[] content, string contentType, CancellationToken cancellationToken = default) =>
-      Inner.PutAsync(key, content, contentType, cancellationToken);
+      InnerFeedbackAttachmentBlobStore.PutAsync(key, content, contentType, cancellationToken);
 
     public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default) =>
-      Inner.OpenReadAsync(key, cancellationToken);
+      InnerFeedbackAttachmentBlobStore.OpenReadAsync(key, cancellationToken);
 
     public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default) =>
-      Inner.ExistsAsync(key, cancellationToken);
+      InnerFeedbackAttachmentBlobStore.ExistsAsync(key, cancellationToken);
 
     public Task DeleteAsync(string key, CancellationToken cancellationToken = default) =>
       throw new IOException("blob delete failed");
@@ -294,7 +294,7 @@ namespace TimeWarp.Architecture.Features.Feedback
   {
     private readonly HashSet<Guid> Agents = [];
 
-    public void Mark(PrincipalId principal) => Agents.Add(principal.Value);
+    public void Mark(PrincipalId principalId) => Agents.Add(principalId.Value);
 
     public IReadOnlyList<string>? GetHeldScopesFor(PrincipalId principalId) =>
       Agents.Contains(principalId.Value) ? [] : null;
@@ -304,8 +304,8 @@ namespace TimeWarp.Architecture.Features.Feedback
   {
     private readonly Dictionary<Guid, IReadOnlyList<string>> Scopes = [];
 
-    public void Hold(PrincipalId principal, params string[] scopes) =>
-      Scopes[principal.Value] = scopes;
+    public void Hold(PrincipalId principalId, params string[] scopes) =>
+      Scopes[principalId.Value] = scopes;
 
     public IReadOnlyList<string>? GetHeldScopesFor(PrincipalId principalId) =>
       Scopes.TryGetValue(principalId.Value, out IReadOnlyList<string>? scopes) ? scopes : null;
@@ -315,8 +315,8 @@ namespace TimeWarp.Architecture.Features.Feedback
   {
     private readonly HashSet<(Guid Principal, string Scheme, string Permission)> Grants = [];
 
-    public void Grant(PrincipalId principal, string scheme, string permission) =>
-      Grants.Add((principal.Value, scheme, permission));
+    public void Grant(PrincipalId principalId, string scheme, string permission) =>
+      Grants.Add((principalId.Value, scheme, permission));
 
     public Task<bool> HasPermissionAsync(
       PrincipalId principalId,
@@ -352,7 +352,7 @@ namespace TimeWarp.Architecture.Features.Feedback
 
   internal sealed class AttachmentNoMail : IEmailSender
   {
-    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default) =>
+    public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
       Task.CompletedTask;
   }
 

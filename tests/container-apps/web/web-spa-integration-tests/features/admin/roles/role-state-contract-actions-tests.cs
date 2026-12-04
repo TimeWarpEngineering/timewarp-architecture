@@ -27,190 +27,190 @@ internal class RoleState_Contract_Actions_Should
 
   public static async Task GetRoles_Should_Store_The_List()
   {
-    ScriptedWebServer server = new();
-    using RoleSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    ScriptedWebServer scriptedWebServer = new();
+    using RoleSpa roleSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
 
-    await scope.Store.GetState<RoleState>().GetRoles();
+    await spaTestScope.Store.GetState<RoleState>().GetRoles();
 
-    RoleState state = scope.Store.GetState<RoleState>();
-    state.RoleList.ShouldNotBeNull().Select(role => role.RoleId).ShouldBe([RoleId]);
-    state.RoleSnapshot.ShouldBeNull();
-    GetRoles.Query sent = server.Requests.OfType<GetRoles.Query>().ShouldHaveSingleItem();
+    RoleState roleState = spaTestScope.Store.GetState<RoleState>();
+    roleState.RoleList.ShouldNotBeNull().Select(role => role.RoleId).ShouldBe([RoleId]);
+    roleState.RoleSnapshotResponse.ShouldBeNull();
+    GetRoles.Query sentQuery = scriptedWebServer.Requests.OfType<GetRoles.Query>().ShouldHaveSingleItem();
   }
 
   public static async Task GetRole_Should_Store_The_Response()
   {
-    ScriptedWebServer server = new();
-    using RoleSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    ScriptedWebServer scriptedWebServer = new();
+    using RoleSpa roleSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
 
-    await scope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
+    await spaTestScope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
 
-    GetRole.Response stored = scope.Store.GetState<RoleState>().RoleSnapshot.ShouldNotBeNull();
-    stored.RoleId.ShouldBe(RoleId);
-    stored.Name.ShouldBe("Editor");
-    stored.Description.ShouldBe("Edits things.");
-    stored.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
-    stored.AgentScopes.ShouldBe(["scope.read"]);
-    GetRole.Query sent = server.Requests.OfType<GetRole.Query>().ShouldHaveSingleItem();
-    sent.RoleId.ShouldBe(RoleId);
+    GetRole.Response storedResponse = spaTestScope.Store.GetState<RoleState>().RoleSnapshotResponse.ShouldNotBeNull();
+    storedResponse.RoleId.ShouldBe(RoleId);
+    storedResponse.Name.ShouldBe("Editor");
+    storedResponse.Description.ShouldBe("Edits things.");
+    storedResponse.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
+    storedResponse.AgentScopes.ShouldBe(["scope.read"]);
+    GetRole.Query sentQuery = scriptedWebServer.Requests.OfType<GetRole.Query>().ShouldHaveSingleItem();
+    sentQuery.RoleId.ShouldBe(RoleId);
 
-    UpdateRole.Command copy = UpdateRole.Command.From(stored);
-    copy.RoleId.ShouldBe(RoleId);
-    copy.Name.ShouldBe("Editor");
-    copy.Name = "draft";
-    scope.Store.GetState<RoleState>().RoleSnapshot!.Name.ShouldBe("Editor");
+    UpdateRole.Command copyCommand = UpdateRole.Command.From(storedResponse);
+    copyCommand.RoleId.ShouldBe(RoleId);
+    copyCommand.Name.ShouldBe("Editor");
+    copyCommand.Name = "draft";
+    spaTestScope.Store.GetState<RoleState>().RoleSnapshotResponse!.Name.ShouldBe("Editor");
   }
 
   public static async Task UpdateRole_Should_Keep_Permissions_And_Replace_The_Name()
   {
-    ScriptedWebServer server = new();
-    using RoleSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
+    ScriptedWebServer scriptedWebServer = new();
+    using RoleSpa roleSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
+    await spaTestScope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
 
-    UpdateRole.Command page = UpdateRole.Command.From(scope.Store.GetState<RoleState>().RoleSnapshot!);
-    page.Name = "Copy editor";
-    await scope.Store.GetState<RoleState>().UpdateRole(page);
+    UpdateRole.Command pageCommand = UpdateRole.Command.From(spaTestScope.Store.GetState<RoleState>().RoleSnapshotResponse!);
+    pageCommand.Name = "Copy editor";
+    await spaTestScope.Store.GetState<RoleState>().UpdateRole(pageCommand);
 
-    GetRole.Response stored = scope.Store.GetState<RoleState>().RoleSnapshot.ShouldNotBeNull();
-    stored.Name.ShouldBe("Copy editor");
-    stored.Description.ShouldBe("Edits things.");
-    stored.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
-    stored.AgentScopes.ShouldBe(["scope.read"]);
-    UpdateRole.Command sent = server.Requests.OfType<UpdateRole.Command>().ShouldHaveSingleItem();
-    sent.ShouldNotBeSameAs(page);
-    sent.Name.ShouldBe("Copy editor");
-    page.Name.ShouldBe("Copy editor");
+    GetRole.Response storedResponse = spaTestScope.Store.GetState<RoleState>().RoleSnapshotResponse.ShouldNotBeNull();
+    storedResponse.Name.ShouldBe("Copy editor");
+    storedResponse.Description.ShouldBe("Edits things.");
+    storedResponse.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
+    storedResponse.AgentScopes.ShouldBe(["scope.read"]);
+    UpdateRole.Command sentCommand = scriptedWebServer.Requests.OfType<UpdateRole.Command>().ShouldHaveSingleItem();
+    sentCommand.ShouldNotBeSameAs(pageCommand);
+    sentCommand.Name.ShouldBe("Copy editor");
+    pageCommand.Name.ShouldBe("Copy editor");
   }
 
   public static async Task UpdateRole_Should_Store_The_Name_That_Was_Sent()
   {
-    ScriptedWebServer server = new();
-    using RoleSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
+    ScriptedWebServer scriptedWebServer = new();
+    using RoleSpa roleSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
+    await spaTestScope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
 
-    UpdateRole.Command page = UpdateRole.Command.From(scope.Store.GetState<RoleState>().RoleSnapshot!);
-    page.Name = "Copy editor";
-    page.Description = "Edits things.";
-    server.BeforeResponse = request =>
+    UpdateRole.Command pageCommand = UpdateRole.Command.From(spaTestScope.Store.GetState<RoleState>().RoleSnapshotResponse!);
+    pageCommand.Name = "Copy editor";
+    pageCommand.Description = "Edits things.";
+    scriptedWebServer.BeforeResponse = request =>
     {
       if (request is UpdateRole.Command)
       {
-        page.Name = "typed while saving";
-        page.Description = "typed description";
+        pageCommand.Name = "typed while saving";
+        pageCommand.Description = "typed description";
       }
     };
 
-    await scope.Store.GetState<RoleState>().UpdateRole(page);
+    await spaTestScope.Store.GetState<RoleState>().UpdateRole(pageCommand);
 
-    GetRole.Response stored = scope.Store.GetState<RoleState>().RoleSnapshot.ShouldNotBeNull();
-    stored.Name.ShouldBe("Copy editor");
-    stored.Description.ShouldBe("Edits things.");
-    stored.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
-    stored.AgentScopes.ShouldBe(["scope.read"]);
-    UpdateRole.Command sent = server.Requests.OfType<UpdateRole.Command>().ShouldHaveSingleItem();
-    sent.Name.ShouldBe("Copy editor");
-    sent.Description.ShouldBe("Edits things.");
-    sent.ShouldNotBeSameAs(page);
-    page.Name.ShouldBe("typed while saving");
-    page.Description.ShouldBe("typed description");
+    GetRole.Response storedResponse = spaTestScope.Store.GetState<RoleState>().RoleSnapshotResponse.ShouldNotBeNull();
+    storedResponse.Name.ShouldBe("Copy editor");
+    storedResponse.Description.ShouldBe("Edits things.");
+    storedResponse.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
+    storedResponse.AgentScopes.ShouldBe(["scope.read"]);
+    UpdateRole.Command sentCommand = scriptedWebServer.Requests.OfType<UpdateRole.Command>().ShouldHaveSingleItem();
+    sentCommand.Name.ShouldBe("Copy editor");
+    sentCommand.Description.ShouldBe("Edits things.");
+    sentCommand.ShouldNotBeSameAs(pageCommand);
+    pageCommand.Name.ShouldBe("typed while saving");
+    pageCommand.Description.ShouldBe("typed description");
   }
 
   public static async Task SetRolePermissions_Should_Send_The_Page_List()
   {
-    ScriptedWebServer server = new();
-    using RoleSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
+    ScriptedWebServer scriptedWebServer = new();
+    using RoleSpa roleSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
+    await spaTestScope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
 
-    SetRolePermissions.Command page = new()
+    SetRolePermissions.Command pageCommand = new()
     {
       RoleId = RoleId,
       PermissionIds = [PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage]
     };
-    await scope.Store.GetState<RoleState>().SetRolePermissions(page);
+    await spaTestScope.Store.GetState<RoleState>().SetRolePermissions(pageCommand);
 
-    SetRolePermissions.Command sent = server.Requests.OfType<SetRolePermissions.Command>().ShouldHaveSingleItem();
-    sent.RoleId.ShouldBe(RoleId);
-    sent.PermissionIds.ShouldBe([PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage], ignoreOrder: true);
-    sent.ShouldNotBeSameAs(page);
-    page.PermissionIds.Count.ShouldBe(2);
-    RoleState state = scope.Store.GetState<RoleState>();
-    state.LastSetRolePermissionsSucceeded.ShouldBeTrue();
-    state.RoleSnapshot.ShouldNotBeNull().Permissions.ShouldBe(
+    SetRolePermissions.Command sentCommand = scriptedWebServer.Requests.OfType<SetRolePermissions.Command>().ShouldHaveSingleItem();
+    sentCommand.RoleId.ShouldBe(RoleId);
+    sentCommand.PermissionIds.ShouldBe([PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage], ignoreOrder: true);
+    sentCommand.ShouldNotBeSameAs(pageCommand);
+    pageCommand.PermissionIds.Count.ShouldBe(2);
+    RoleState roleState = spaTestScope.Store.GetState<RoleState>();
+    roleState.LastSetRolePermissionsSucceeded.ShouldBeTrue();
+    roleState.RoleSnapshotResponse.ShouldNotBeNull().Permissions.ShouldBe(
       [PermissionIds.AdminRolesRead, PermissionIds.AdminRolesManage],
       ignoreOrder: true);
-    state.RoleSnapshot.AgentScopes.ShouldBe(["scope.read"]);
+    roleState.RoleSnapshotResponse.AgentScopes.ShouldBe(["scope.read"]);
   }
 
   public static async Task SetRoleAgentScopes_Should_Send_The_Page_List()
   {
-    ScriptedWebServer server = new();
-    using RoleSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
+    ScriptedWebServer scriptedWebServer = new();
+    using RoleSpa roleSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
+    await spaTestScope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
 
-    SetRoleAgentScopes.Command page = new()
+    SetRoleAgentScopes.Command pageCommand = new()
     {
       RoleId = RoleId,
       Scopes = ["scope.read", "scope.write"]
     };
-    await scope.Store.GetState<RoleState>().SetRoleAgentScopes(page);
+    await spaTestScope.Store.GetState<RoleState>().SetRoleAgentScopes(pageCommand);
 
-    SetRoleAgentScopes.Command sent = server.Requests.OfType<SetRoleAgentScopes.Command>().ShouldHaveSingleItem();
-    sent.Scopes.ShouldBe(["scope.read", "scope.write"]);
-    sent.ShouldNotBeSameAs(page);
-    RoleState state = scope.Store.GetState<RoleState>();
-    state.LastSetRoleAgentScopesSucceeded.ShouldBeTrue();
-    state.RoleSnapshot.ShouldNotBeNull().AgentScopes.ShouldBe(["scope.read", "scope.write"]);
-    state.RoleSnapshot.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
+    SetRoleAgentScopes.Command sentCommand = scriptedWebServer.Requests.OfType<SetRoleAgentScopes.Command>().ShouldHaveSingleItem();
+    sentCommand.Scopes.ShouldBe(["scope.read", "scope.write"]);
+    sentCommand.ShouldNotBeSameAs(pageCommand);
+    RoleState roleState = spaTestScope.Store.GetState<RoleState>();
+    roleState.LastSetRoleAgentScopesSucceeded.ShouldBeTrue();
+    roleState.RoleSnapshotResponse.ShouldNotBeNull().AgentScopes.ShouldBe(["scope.read", "scope.write"]);
+    roleState.RoleSnapshotResponse.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
   }
 
   public static async Task SetRolePermissions_Should_Leave_The_Snapshot_When_The_Save_Fails()
   {
-    ScriptedWebServer server = new();
-    server.Problems.Add(typeof(SetRolePermissions.Command));
-    using RoleSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.Problems.Add(typeof(SetRolePermissions.Command));
+    using RoleSpa roleSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
+    await spaTestScope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
 
-    await scope.Store.GetState<RoleState>().SetRolePermissions(new SetRolePermissions.Command
+    await spaTestScope.Store.GetState<RoleState>().SetRolePermissions(new SetRolePermissions.Command
     {
       RoleId = RoleId,
       PermissionIds = [PermissionIds.AdminRolesManage]
     });
 
-    RoleState state = scope.Store.GetState<RoleState>();
-    state.LastSetRolePermissionsSucceeded.ShouldBeFalse();
-    GetRole.Response stored = state.RoleSnapshot.ShouldNotBeNull();
-    stored.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
-    stored.AgentScopes.ShouldBe(["scope.read"]);
-    stored.Name.ShouldBe("Editor");
+    RoleState roleState = spaTestScope.Store.GetState<RoleState>();
+    roleState.LastSetRolePermissionsSucceeded.ShouldBeFalse();
+    GetRole.Response storedResponse = roleState.RoleSnapshotResponse.ShouldNotBeNull();
+    storedResponse.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
+    storedResponse.AgentScopes.ShouldBe(["scope.read"]);
+    storedResponse.Name.ShouldBe("Editor");
   }
 
   public static async Task SetRoleAgentScopes_Should_Leave_The_Snapshot_When_The_Save_Fails()
   {
-    ScriptedWebServer server = new();
-    server.Problems.Add(typeof(SetRoleAgentScopes.Command));
-    using RoleSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.Problems.Add(typeof(SetRoleAgentScopes.Command));
+    using RoleSpa roleSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
+    await spaTestScope.Store.GetState<RoleState>().GetRole(new GetRole.Query { RoleId = RoleId });
 
-    await scope.Store.GetState<RoleState>().SetRoleAgentScopes(new SetRoleAgentScopes.Command
+    await spaTestScope.Store.GetState<RoleState>().SetRoleAgentScopes(new SetRoleAgentScopes.Command
     {
       RoleId = RoleId,
       Scopes = ["scope.write"]
     });
 
-    RoleState state = scope.Store.GetState<RoleState>();
-    state.LastSetRoleAgentScopesSucceeded.ShouldBeFalse();
-    GetRole.Response stored = state.RoleSnapshot.ShouldNotBeNull();
-    stored.AgentScopes.ShouldBe(["scope.read"]);
-    stored.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
-    stored.Name.ShouldBe("Editor");
+    RoleState roleState = spaTestScope.Store.GetState<RoleState>();
+    roleState.LastSetRoleAgentScopesSucceeded.ShouldBeFalse();
+    GetRole.Response storedResponse = roleState.RoleSnapshotResponse.ShouldNotBeNull();
+    storedResponse.AgentScopes.ShouldBe(["scope.read"]);
+    storedResponse.Permissions.ShouldBe([PermissionIds.AdminRolesRead]);
+    storedResponse.Name.ShouldBe("Editor");
   }
 
   private sealed class ScriptedWebServer : IWebServerApiService
@@ -223,14 +223,14 @@ internal class RoleState_Contract_Actions_Should
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       cancellationToken.ThrowIfCancellationRequested();
-      Requests.Add(request);
-      BeforeResponse?.Invoke(request);
-      if (Problems.Contains(request.GetType()))
+      Requests.Add(apiRequest);
+      BeforeResponse?.Invoke(apiRequest);
+      if (Problems.Contains(apiRequest.GetType()))
       {
         return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>
         (
@@ -238,7 +238,7 @@ internal class RoleState_Contract_Actions_Should
         );
       }
 
-      object response = request switch
+      object response = apiRequest switch
       {
         GetRoles.Query => new GetRoles.Response
         (
@@ -256,15 +256,15 @@ internal class RoleState_Contract_Actions_Should
         UpdateRole.Command => new UpdateRole.Response(),
         SetRolePermissions.Command command => new SetRolePermissions.Response([.. command.PermissionIds]),
         SetRoleAgentScopes.Command command => new SetRoleAgentScopes.Response([.. command.Scopes]),
-        _ => throw new InvalidOperationException($"No scripted response for {request.GetType().FullName}."),
+        _ => throw new InvalidOperationException($"No scripted response for {apiRequest.GetType().FullName}."),
       };
       return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>((TResponse)response);
     }
   }
 
-  private sealed class RoleSpa(IWebServerApiService WebServer) : ISpaTestApplication, IDisposable
+  private sealed class RoleSpa(IWebServerApiService WebServerApiService) : ISpaTestApplication, IDisposable
   {
-    public IServiceProvider ServiceProvider { get; } = Build(WebServer);
+    public IServiceProvider ServiceProvider { get; } = Build(WebServerApiService);
 
     public void Dispose()
     {
@@ -274,13 +274,13 @@ internal class RoleState_Contract_Actions_Should
       }
     }
 
-    private static ServiceProvider Build(IWebServerApiService webServer)
+    private static ServiceProvider Build(IWebServerApiService webServerApiService)
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -291,12 +291,12 @@ internal class RoleState_Contract_Actions_Should
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped(_ => webServer);
-      return services.BuildServiceProvider();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped(_ => webServerApiService);
+      return serviceCollection.BuildServiceProvider();
     }
   }
 }

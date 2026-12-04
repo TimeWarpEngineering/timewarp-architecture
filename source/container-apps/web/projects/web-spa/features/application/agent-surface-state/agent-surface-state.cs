@@ -56,7 +56,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public bool HasPendingApproval => PendingCallId is not null;
 
-  public CatalogAgentReadiness ChatReadiness { get; private set; }
+  public CatalogAgentReadiness ChatCatalogAgentReadiness { get; private set; }
 
   public string ChatSetupCommand { get; private set; } = XaiChatDefaults.DeployedSetupHint;
 
@@ -74,7 +74,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public bool ComposerFocusPending { get; private set; }
 
-  public AgentEditMode EditMode { get; private set; }
+  public AgentEditMode AgentEditMode { get; private set; }
 
   public Guid? ConversationId { get; private set; }
 
@@ -120,7 +120,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public string? PageSurfacePath { get; private set; }
 
-  public AskVoicePhase VoicePhase { get; private set; }
+  public AskVoicePhase AskVoicePhase { get; private set; }
 
   public string? VoiceError { get; private set; }
 
@@ -132,7 +132,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   private bool VoiceBusy;
 
-  public AgentConversationCredential? Conversation
+  public AgentConversationCredential? AgentConversationCredential
   {
     get
     {
@@ -157,7 +157,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
     PendingCallId = null;
     PendingToolName = null;
     PendingArgumentsJson = null;
-    ChatReadiness = CatalogAgentReadiness.Unknown;
+    ChatCatalogAgentReadiness = CatalogAgentReadiness.Unknown;
     ChatSetupCommand = XaiChatDefaults.DeployedSetupHint;
     ChatAdminHint = null;
     ChatKeyHint = null;
@@ -166,7 +166,7 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
     IsPanelOpen = false;
     IsPanelExpanded = false;
     ComposerFocusPending = false;
-    EditMode = AgentEditMode.AskBeforeEditing;
+    AgentEditMode = AgentEditMode.AskBeforeEditing;
     ConversationId = null;
     ConversationPrincipalId = null;
     ConversationScopes = [];

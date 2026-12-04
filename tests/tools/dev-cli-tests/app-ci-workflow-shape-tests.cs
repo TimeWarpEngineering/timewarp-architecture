@@ -44,8 +44,8 @@ internal class Source_Given_
 
   public static Task TemplateJsonAndPack_Should_MapTheSourceIntoPlace()
   {
-    using var document = JsonDocument.Parse(Read(".template.config/template.json"));
-    JsonElement unconditional = document.RootElement.GetProperty("sources").EnumerateArray()
+    using var jsonDocument = JsonDocument.Parse(Read(".template.config/template.json"));
+    JsonElement unconditional = jsonDocument.RootElement.GetProperty("sources").EnumerateArray()
       .SelectMany(source => source.GetProperty("modifiers").EnumerateArray())
       .Single(modifier => modifier.GetProperty("condition").GetString() == "(true)");
 
@@ -63,13 +63,13 @@ internal class Source_Given_
 
   internal static string Read(string relativePath)
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null && !Path.Exists(Path.Combine(directory.FullName, ".git")))
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null && !Path.Exists(Path.Combine(directoryInfo.FullName, ".git")))
     {
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
-    return File.ReadAllText(Path.Combine(directory.ShouldNotBeNull().FullName, relativePath));
+    return File.ReadAllText(Path.Combine(directoryInfo.ShouldNotBeNull().FullName, relativePath));
   }
 }
 

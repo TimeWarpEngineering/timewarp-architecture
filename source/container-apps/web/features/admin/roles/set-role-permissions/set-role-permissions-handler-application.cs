@@ -36,12 +36,12 @@ public sealed partial class SetRolePermissions
       }
 
       IReadOnlyList<string> requested = command.PermissionIds ?? [];
-      SharedProblemDetails? protectedCore = AdminLockoutGuards.ProtectedCoreConflict(
+      SharedProblemDetails? protectedCoreSharedProblemDetails = AdminLockoutGuards.ProtectedCoreConflict(
         command.RoleId,
         requested);
-      if (protectedCore is not null)
+      if (protectedCoreSharedProblemDetails is not null)
       {
-        return protectedCore;
+        return protectedCoreSharedProblemDetails;
       }
 
       role.SetPermissions(requested);

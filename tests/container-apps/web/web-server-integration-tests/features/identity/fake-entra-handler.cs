@@ -7,10 +7,10 @@ namespace EntraChallenge_;
 internal sealed class FakeEntraHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
   public FakeEntraHandler(
-    IOptionsMonitor<AuthenticationSchemeOptions> options,
-    ILoggerFactory logger,
-    UrlEncoder encoder)
-    : base(options, logger, encoder)
+    IOptionsMonitor<AuthenticationSchemeOptions> optionsMonitor,
+    ILoggerFactory loggerFactory,
+    UrlEncoder urlEncoder)
+    : base(optionsMonitor, loggerFactory, urlEncoder)
   {
   }
 
@@ -28,25 +28,25 @@ internal sealed class FakeEntraHandler : AuthenticationHandler<AuthenticationSch
       issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(tenantId));
     }
 
-    ClaimsIdentity identity = new(EntraLinkDefaults.Scheme);
-    identity.AddClaim(new Claim("tid", tenantId.ToString("D")));
+    ClaimsIdentity claimsIdentity = new(EntraLinkDefaults.Scheme);
+    claimsIdentity.AddClaim(new Claim("tid", tenantId.ToString("D")));
     if (!string.Equals(Request.Headers[FakeEntraHeaders.OmitObjectId], "1", StringComparison.Ordinal))
     {
-      identity.AddClaim(new Claim("oid", objectId.ToString("D")));
+      claimsIdentity.AddClaim(new Claim("oid", objectId.ToString("D")));
     }
 
-    identity.AddClaim(new Claim("iss", issuer));
+    claimsIdentity.AddClaim(new Claim("iss", issuer));
     string name = Request.Headers[FakeEntraHeaders.Name].ToString();
-    identity.AddClaim(new Claim("name", string.IsNullOrWhiteSpace(name) ? "Test User" : name));
+    claimsIdentity.AddClaim(new Claim("name", string.IsNullOrWhiteSpace(name) ? "Test User" : name));
     string preferredUsername = Request.Headers[FakeEntraHeaders.PreferredUsername].ToString();
     if (!string.IsNullOrWhiteSpace(preferredUsername))
     {
-      identity.AddClaim(new Claim("preferred_username", preferredUsername));
+      claimsIdentity.AddClaim(new Claim("preferred_username", preferredUsername));
     }
 
     await EntraTicketHttp.HandleTicketAsync(
       Context,
-      new ClaimsPrincipal(identity),
+      new ClaimsPrincipal(claimsIdentity),
       properties,
       Context.RequestAborted);
   }

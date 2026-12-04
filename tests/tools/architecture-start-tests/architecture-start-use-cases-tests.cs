@@ -12,23 +12,23 @@ internal class Definition_Given_
   [Proves(typeof(ArchitectureStartUseCases), nameof(ArchitectureStartUseCases.Definition))]
   public static Task Model_Should_PassDefinitionValidator()
   {
-    UseCaseModelDefinition definition = ArchitectureStartUseCases.Definition();
-    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(definition);
+    UseCaseModelDefinition useCaseModelDefinition = ArchitectureStartUseCases.Definition();
+    IReadOnlyList<ConformanceDiagnostic> diagnostics = DefinitionValidator.Validate(useCaseModelDefinition);
     diagnostics.ShouldBeEmpty();
-    definition.Diagnostics.ShouldBeEmpty();
-    definition.Name.ShouldBe(ArchitectureStartUseCases.ModelName);
-    definition.FindActor(ArchitectureStartUseCases.Human).ShouldNotBeNull();
-    definition.FindActor(ArchitectureStartUseCases.ShellAgent).ShouldNotBeNull();
-    definition.Subjects.ShouldHaveSingleItem().Name.ShouldBe(ArchitectureStartUseCases.SubjectName);
+    useCaseModelDefinition.Diagnostics.ShouldBeEmpty();
+    useCaseModelDefinition.Name.ShouldBe(ArchitectureStartUseCases.ModelName);
+    useCaseModelDefinition.FindActor(ArchitectureStartUseCases.Human).ShouldNotBeNull();
+    useCaseModelDefinition.FindActor(ArchitectureStartUseCases.ShellAgent).ShouldNotBeNull();
+    useCaseModelDefinition.Subjects.ShouldHaveSingleItem().Name.ShouldBe(ArchitectureStartUseCases.SubjectName);
     return Task.CompletedTask;
   }
 
   public static Task Traces_Should_PlayIncludesAndConditionalExtends()
   {
-    UseCaseModelDefinition definition = ArchitectureStartUseCases.Definition();
+    UseCaseModelDefinition useCaseModelDefinition = ArchitectureStartUseCases.Definition();
     string[] started = [ArchitectureStartUseCases.CreateApp];
-    UseCaseTrace.Available(definition, ArchitectureStartUseCases.Human).ShouldBe(started);
-    UseCaseTrace.Available(definition, ArchitectureStartUseCases.ShellAgent).ShouldBe(started);
+    UseCaseTrace.Available(useCaseModelDefinition, ArchitectureStartUseCases.Human).ShouldBe(started);
+    UseCaseTrace.Available(useCaseModelDefinition, ArchitectureStartUseCases.ShellAgent).ShouldBe(started);
 
     string[] included =
     [
@@ -38,22 +38,22 @@ internal class Definition_Given_
       "InitGit",
       "InstallDevCli",
     ];
-    UseCaseTrace.Play(definition, ArchitectureStartUseCases.CreateApp).ShouldBe(included);
+    UseCaseTrace.Play(useCaseModelDefinition, ArchitectureStartUseCases.CreateApp).ShouldBe(included);
 
-    string[] everyExtension = [.. definition.Extends.Select(extend => extend.Extension)];
+    string[] everyExtension = [.. useCaseModelDefinition.Extends.Select(extend => extend.Extension)];
     string[] full = [.. included, .. everyExtension];
-    UseCaseTrace.Play(definition, ArchitectureStartUseCases.CreateApp, everyExtension).ShouldBe(full);
+    UseCaseTrace.Play(useCaseModelDefinition, ArchitectureStartUseCases.CreateApp, everyExtension).ShouldBe(full);
 
-    UseCaseTrace.Play(definition, ArchitectureStartUseCases.CreateApp, ["InstallSdk"])
+    UseCaseTrace.Play(useCaseModelDefinition, ArchitectureStartUseCases.CreateApp, ["InstallSdk"])
       .ShouldBe([.. included, "InstallSdk"]);
     return Task.CompletedTask;
   }
 
   public static Task Extensions_Should_CoverTheStartPageBranches()
   {
-    UseCaseModelDefinition definition = ArchitectureStartUseCases.Definition();
-    UseCase create = definition.FindUseCase(ArchitectureStartUseCases.CreateApp).ShouldNotBeNull();
-    string[] points = [.. create.ExtensionPoints.Select(point => point.Name)];
+    UseCaseModelDefinition useCaseModelDefinition = ArchitectureStartUseCases.Definition();
+    UseCase createUseCase = useCaseModelDefinition.FindUseCase(ArchitectureStartUseCases.CreateApp).ShouldNotBeNull();
+    string[] points = [.. createUseCase.ExtensionPoints.Select(point => point.Name)];
     points.ShouldBe(
     [
       "sdkMissing",
@@ -65,7 +65,7 @@ internal class Definition_Given_
       "verify",
     ]);
 
-    string[] extended = [.. definition.Extends.Select(extend => extend.Extension)];
+    string[] extended = [.. useCaseModelDefinition.Extends.Select(extend => extend.Extension)];
     extended.ShouldBe(
     [
       "InstallSdk",
@@ -76,9 +76,9 @@ internal class Definition_Given_
       "AddFirstSlice",
       "VerifyApp",
     ]);
-    definition.Extends.ShouldAllBe(extend =>
+    useCaseModelDefinition.Extends.ShouldAllBe(extend =>
       extend.ExtendedCase == ArchitectureStartUseCases.CreateApp && extend.Condition != null);
-    definition.Includes.Select(include => include.Addition).ShouldBe(
+    useCaseModelDefinition.Includes.Select(include => include.Addition).ShouldBe(
     [
       "InstallTemplate",
       "GenerateApp",
@@ -96,20 +96,20 @@ internal class SkillMap_Given_
 
   public static Task EveryUseCaseAndExtend_Should_NameASandboxScenario()
   {
-    UseCaseModelDefinition definition = ArchitectureStartUseCases.Definition();
-    string[] useCases = [.. definition.UseCases.Select(useCase => useCase.Name)];
+    UseCaseModelDefinition useCaseModelDefinition = ArchitectureStartUseCases.Definition();
+    string[] useCases = [.. useCaseModelDefinition.UseCases.Select(useCase => useCase.Name)];
     string[] mapped = [.. ArchitectureStartUseCases.Maps.Select(map => map.UseCase)];
     mapped.ShouldBe(useCases);
 
     string[] scenarios = [.. ArchitectureStartUseCases.Maps.Select(map => map.Scenario)];
     scenarios.Distinct(StringComparer.Ordinal).Count().ShouldBe(scenarios.Length);
-    foreach (ArchitectureStartUseCases.SkillMap map in ArchitectureStartUseCases.Maps)
+    foreach (ArchitectureStartUseCases.SkillMap skillMap in ArchitectureStartUseCases.Maps)
     {
-      map.Scenario.ShouldNotBeNullOrWhiteSpace();
-      map.Skills.ShouldNotBeEmpty();
+      skillMap.Scenario.ShouldNotBeNullOrWhiteSpace();
+      skillMap.Skills.ShouldNotBeEmpty();
     }
 
-    foreach (Extend extend in definition.Extends)
+    foreach (Extend extend in useCaseModelDefinition.Extends)
     {
       ArchitectureStartUseCases.Maps.ShouldContain(map => map.UseCase == extend.Extension);
     }

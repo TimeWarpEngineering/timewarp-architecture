@@ -49,7 +49,7 @@ public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
   private const string HostGeneratedFileName = "components_forms_TextArea_razor.g.cs";
   private const string DirectFluentTextAreaAttributeName = "DirectFluentTextAreaAttribute";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -61,7 +61,7 @@ public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
       description: "FluentTextArea's visible box is its shadow part=\"root\", whose --inline-size defaults to 18rem; Width=\"100%\" on the host does not size it. The shared TextArea component sets the shadow sizing custom properties once, so pages and feature components render <TextArea>, never a raw FluentTextArea."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -75,75 +75,75 @@ public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
     });
   }
 
-  private static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions options) =>
-    options.AnalyzerConfigOptionsProvider.GlobalOptions
+  private static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions analyzerOptions) =>
+    analyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions
       .TryGetValue(BlazorWasmSdkProperty, out string? value)
     && string.Equals(value?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
 
-  private static void AnalyzeInvocation(OperationAnalysisContext context)
+  private static void AnalyzeInvocation(OperationAnalysisContext operationAnalysisContext)
   {
-    var invocation = (IInvocationOperation)context.Operation;
-    if (!string.Equals(invocation.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
+    var invocationOperation = (IInvocationOperation)operationAnalysisContext.Operation;
+    if (!string.Equals(invocationOperation.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
       return;
 
-    if (invocation.TargetMethod.TypeArguments.Length != 1)
+    if (invocationOperation.TargetMethod.TypeArguments.Length != 1)
       return;
 
-    if (!IsFluentTextAreaType(invocation.TargetMethod.TypeArguments[0]))
+    if (!IsFluentTextAreaType(invocationOperation.TargetMethod.TypeArguments[0]))
       return;
 
-    SyntaxTree tree = invocation.Syntax.SyntaxTree;
-    string path = tree.FilePath ?? string.Empty;
+    SyntaxTree syntaxTree = invocationOperation.Syntax.SyntaxTree;
+    string path = syntaxTree.FilePath ?? string.Empty;
     if (!IsRazorGeneratedPath(path) && IsGeneratedPath(path))
       return;
 
     if (IsHostPath(path))
       return;
 
-    FileLinePositionSpan mapped = invocation.Syntax.GetLocation().GetMappedLineSpan();
-    if (mapped.HasMappedPath && IsHostPath(mapped.Path))
+    FileLinePositionSpan mappedFileLinePositionSpan = invocationOperation.Syntax.GetLocation().GetMappedLineSpan();
+    if (mappedFileLinePositionSpan.HasMappedPath && IsHostPath(mappedFileLinePositionSpan.Path))
       return;
 
-    if (HasOptOut(context.ContainingSymbol))
+    if (HasOptOut(operationAnalysisContext.ContainingSymbol))
       return;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, ReportLocation(invocation)));
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, ReportLocation(invocationOperation)));
   }
 
-  private static Location ReportLocation(IInvocationOperation invocation)
+  private static Location ReportLocation(IInvocationOperation invocationOperation)
   {
-    Location fallback = invocation.Syntax.GetLocation();
-    IOperation? statement = invocation.Parent is IExpressionStatementOperation ? invocation.Parent : invocation;
-    if (statement?.Parent is not IBlockOperation block)
-      return fallback;
+    Location fallbackLocation = invocationOperation.Syntax.GetLocation();
+    IOperation? statementOperation = invocationOperation.Parent is IExpressionStatementOperation ? invocationOperation.Parent : invocationOperation;
+    if (statementOperation?.Parent is not IBlockOperation blockOperation)
+      return fallbackLocation;
 
-    int index = block.Operations.IndexOf(statement);
-    for (int i = index + 1; i < block.Operations.Length; i++)
+    int index = blockOperation.Operations.IndexOf(statementOperation);
+    for (int i = index + 1; i < blockOperation.Operations.Length; i++)
     {
-      IOperation operation = block.Operations[i];
-      if (operation is IExpressionStatementOperation { Operation: IInvocationOperation call }
-        && string.Equals(call.TargetMethod.Name, CloseComponentMethodName, StringComparison.Ordinal))
+      IOperation operation = blockOperation.Operations[i];
+      if (operation is IExpressionStatementOperation { Operation: IInvocationOperation callInvocationOperation }
+        && string.Equals(callInvocationOperation.TargetMethod.Name, CloseComponentMethodName, StringComparison.Ordinal))
       {
         break;
       }
 
-      foreach (SyntaxNode node in operation.Syntax.DescendantNodesAndSelf())
+      foreach (SyntaxNode syntaxNode in operation.Syntax.DescendantNodesAndSelf())
       {
-        Location location = node.GetLocation();
-        if (location.GetMappedLineSpan().HasMappedPath && IsVisibleLine(node))
+        Location location = syntaxNode.GetLocation();
+        if (location.GetMappedLineSpan().HasMappedPath && IsVisibleLine(syntaxNode))
           return location;
       }
     }
 
-    return fallback;
+    return fallbackLocation;
   }
 
-  private static bool IsVisibleLine(SyntaxNode node) =>
-    node.SyntaxTree.GetLineVisibility(node.SpanStart) == LineVisibility.Visible;
+  private static bool IsVisibleLine(SyntaxNode syntaxNode) =>
+    syntaxNode.SyntaxTree.GetLineVisibility(syntaxNode.SpanStart) == LineVisibility.Visible;
 
-  private static bool IsFluentTextAreaType(ITypeSymbol type) =>
-    type.Name == FluentTextAreaTypeName
-    && type.ContainingNamespace.ToDisplayString() == FluentUiNamespace;
+  private static bool IsFluentTextAreaType(ITypeSymbol typeSymbol) =>
+    typeSymbol.Name == FluentTextAreaTypeName
+    && typeSymbol.ContainingNamespace.ToDisplayString() == FluentUiNamespace;
 
   private static bool IsHostPath(string path)
   {
@@ -175,24 +175,24 @@ public sealed class DirectFluentTextAreaAnalyzer : DiagnosticAnalyzer
 
   private static bool HasOptOut(ISymbol? symbol)
   {
-    for (ISymbol? current = symbol; current is not null and not INamespaceSymbol; current = current.ContainingSymbol)
+    for (ISymbol? currentSymbol = symbol; currentSymbol is not null and not INamespaceSymbol; currentSymbol = currentSymbol.ContainingSymbol)
     {
-      if (current is INamedTypeSymbol namedType && HasOptOutAttribute(namedType))
+      if (currentSymbol is INamedTypeSymbol namedTypeSymbol && HasOptOutAttribute(namedTypeSymbol))
         return true;
     }
 
     return false;
   }
 
-  private static bool HasOptOutAttribute(INamedTypeSymbol type)
+  private static bool HasOptOutAttribute(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (AttributeData attribute in type.GetAttributes())
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      if (attribute.AttributeClass?.Name != DirectFluentTextAreaAttributeName)
+      if (attributeData.AttributeClass?.Name != DirectFluentTextAreaAttributeName)
         continue;
 
-      if (attribute.ConstructorArguments.Length > 0
-        && attribute.ConstructorArguments[0].Value is string reason
+      if (attributeData.ConstructorArguments.Length > 0
+        && attributeData.ConstructorArguments[0].Value is string reason
         && !string.IsNullOrWhiteSpace(reason))
       {
         return true;

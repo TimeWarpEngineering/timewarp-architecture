@@ -24,84 +24,84 @@ internal class Persist_Should_
   [Proves(typeof(FormDraftState.SaveDraftActionSet.Handler), nameof(FormDraftState.SaveDraftActionSet.Handler.Handle))]
   public static async Task Save_Should_RoundTripThroughSessionStorage()
   {
-    MemorySessionStorage memory = new();
-    await using Host first = new(memory, Ada());
-    await first.Ready("ada");
-    await first.State.SaveDraft(Form, "ada", Draft, Baseline);
+    MemorySessionStorage memorySessionStorage = new();
+    await using Host firstHost = new(memorySessionStorage, Ada());
+    await firstHost.Ready("ada");
+    await firstHost.FormDraftState.SaveDraft(Form, "ada", Draft, Baseline);
 
-    memory.Read(StorageKey).ShouldContain("Ada Lovelace");
+    memorySessionStorage.Read(StorageKey).ShouldContain("Ada Lovelace");
 
-    await using Host second = new(memory, Ada());
-    await second.Store.WaitForInitializationAsync<FormDraftState>();
+    await using Host secondHost = new(memorySessionStorage, Ada());
+    await secondHost.Store.WaitForInitializationAsync<FormDraftState>();
 
-    second.State.PrincipalId.ShouldBe("ada");
-    second.State.Drafts[Form].DraftJson.ShouldBe(Draft);
-    second.State.Drafts[Form].BaselineJson.ShouldBe(Baseline);
+    secondHost.FormDraftState.PrincipalId.ShouldBe("ada");
+    secondHost.FormDraftState.Drafts[Form].DraftJson.ShouldBe(Draft);
+    secondHost.FormDraftState.Drafts[Form].BaselineJson.ShouldBe(Baseline);
   }
 
   [Proves(typeof(FormDraftState), nameof(FormDraftState.Initialize))]
   public static async Task InitializeInPlace_Should_LeaveTheStoredPayload()
   {
-    MemorySessionStorage memory = new();
-    await using Host host = new(memory, Ada());
+    MemorySessionStorage memorySessionStorage = new();
+    await using Host host = new(memorySessionStorage, Ada());
     await host.Ready("ada");
-    await host.State.SaveDraft(Form, "ada", Draft, Baseline);
-    string stored = memory.Read(StorageKey);
+    await host.FormDraftState.SaveDraft(Form, "ada", Draft, Baseline);
+    string stored = memorySessionStorage.Read(StorageKey);
 
-    host.State.Initialize();
+    host.FormDraftState.Initialize();
 
-    memory.Read(StorageKey).ShouldBe(stored);
-    host.State.Drafts.ShouldBeEmpty();
+    memorySessionStorage.Read(StorageKey).ShouldBe(stored);
+    host.FormDraftState.Drafts.ShouldBeEmpty();
   }
 
   [Proves(typeof(FormDraftState.ClearDraftsActionSet.Handler), nameof(FormDraftState.ClearDraftsActionSet.Handler.Handle))]
   public static async Task ClearDrafts_Should_OverwriteSessionStorage()
   {
-    MemorySessionStorage memory = new();
-    await using Host host = new(memory, Ada());
+    MemorySessionStorage memorySessionStorage = new();
+    await using Host host = new(memorySessionStorage, Ada());
     await host.Ready("ada");
-    await host.State.SaveDraft(Form, "ada", Draft, Baseline);
+    await host.FormDraftState.SaveDraft(Form, "ada", Draft, Baseline);
 
-    await host.State.ClearDrafts();
+    await host.FormDraftState.ClearDrafts();
 
-    host.State.Drafts.ShouldBeEmpty();
-    host.State.PrincipalId.ShouldBe("");
-    memory.Read(StorageKey).ShouldNotContain("Ada Lovelace");
+    host.FormDraftState.Drafts.ShouldBeEmpty();
+    host.FormDraftState.PrincipalId.ShouldBe("");
+    memorySessionStorage.Read(StorageKey).ShouldNotContain("Ada Lovelace");
   }
 
   [Proves(typeof(ProfileState.SignOutActionSet.Handler), nameof(ProfileState.SignOutActionSet.Handler.Handle))]
   public static async Task SignOut_Should_ClearTheStoredPayloadBeforeTheBrowserPost()
   {
-    MemorySessionStorage memory = new();
-    PostWatchingJsRuntime javascript = new(memory, StorageKey);
-    await using Host host = new(memory, Ada(), javascript: javascript);
+    MemorySessionStorage memorySessionStorage = new();
+    PostWatchingJsRuntime javascriptPostWatchingJsRuntime = new(memorySessionStorage, StorageKey);
+    await using Host host = new(memorySessionStorage, Ada(), javascriptJSRuntime: javascriptPostWatchingJsRuntime);
     await host.Ready("ada");
-    await host.State.SaveDraft(Form, "ada", Draft, Baseline);
+    await host.FormDraftState.SaveDraft(Form, "ada", Draft, Baseline);
 
     await host.Store.GetState<ProfileState>().SignOut();
 
-    javascript.AtPost.ShouldNotBeNull();
-    javascript.AtPost.ShouldNotContain("Ada Lovelace");
-    memory.Read(StorageKey).ShouldNotContain("Ada Lovelace");
-    host.State.Drafts.ShouldBeEmpty();
+    javascriptPostWatchingJsRuntime.AtPost.ShouldNotBeNull();
+    javascriptPostWatchingJsRuntime.AtPost.ShouldNotContain("Ada Lovelace");
+    memorySessionStorage.Read(StorageKey).ShouldNotContain("Ada Lovelace");
+    host.FormDraftState.Drafts.ShouldBeEmpty();
   }
 
   [Proves(typeof(FormDraftState.SaveDraftActionSet.Handler), nameof(FormDraftState.SaveDraftActionSet.Handler.Handle))]
   public static async Task EmptyPrincipal_Should_NotStoreADraft()
   {
-    MemorySessionStorage memory = new();
-    await using Host host = new(memory, Ada(), session: true);
+    MemorySessionStorage memorySessionStorage = new();
+    await using Host host = new(memorySessionStorage, Ada(), session: true);
     await host.Ready("ada");
-    await host.State.SaveDraft(Form, "ada", Draft, Baseline);
-    await host.State.ClearDrafts();
+    await host.FormDraftState.SaveDraft(Form, "ada", Draft, Baseline);
+    await host.FormDraftState.ClearDrafts();
 
-    await host.State.SaveDraft(Form, "", Draft, Baseline);
-    await host.Session.NoteAsync(Form, Baseline, Draft);
-    await host.Session.FlushAsync();
+    await host.FormDraftState.SaveDraft(Form, "", Draft, Baseline);
+    await host.FormDraftSession.NoteAsync(Form, Baseline, Draft);
+    await host.FormDraftSession.FlushAsync();
 
-    host.State.PrincipalId.ShouldBe("");
-    host.State.Drafts.ShouldBeEmpty();
-    memory.Read(StorageKey).ShouldNotContain("Ada Lovelace");
+    host.FormDraftState.PrincipalId.ShouldBe("");
+    host.FormDraftState.Drafts.ShouldBeEmpty();
+    memorySessionStorage.Read(StorageKey).ShouldNotContain("Ada Lovelace");
   }
 
   [Proves(typeof(FormDraftSession), nameof(FormDraftSession.RestoreAsync))]
@@ -109,44 +109,44 @@ internal class Persist_Should_
   {
     Guid roleA = Guid.Parse("11111111-1111-1111-1111-111111111111");
     Guid roleB = Guid.Parse("22222222-2222-2222-2222-222222222222");
-    CreateRole.Command serverA = new() { Name = "Ada", Description = "Keeper" };
-    string baselineA = FormDraftJson.Of(serverA);
+    CreateRole.Command serverACommand = new() { Name = "Ada", Description = "Keeper" };
+    string baselineA = FormDraftJson.Of(serverACommand);
     string draftA = FormDraftJson.Of(new CreateRole.Command { Name = "Ada Lovelace", Description = "Keeper" });
     string form = FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));
     string keyA = form + ":" + roleA.ToString("D");
-    await using ScopeHost host = new(Ada());
-    await host.Ready("ada");
-    await host.State.SaveDraft(keyA, "ada", draftA, baselineA);
+    await using ScopeHost scopeHost = new(Ada());
+    await scopeHost.Ready("ada");
+    await scopeHost.FormDraftState.SaveDraft(keyA, "ada", draftA, baselineA);
 
-    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scopeA = await host.Render(serverA, roleA.ToString("D"));
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(scopeA);
-    serverA.Name.ShouldBe("Ada Lovelace");
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scopeAFormPrefillScope = await scopeHost.Render(serverACommand, roleA.ToString("D"));
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(scopeAFormPrefillScope);
+    serverACommand.Name.ShouldBe("Ada Lovelace");
 
-    CreateRole.Command serverB = new() { Name = "Bea", Description = "Other" };
-    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scopeB = await host.Render(serverB, roleB.ToString("D"));
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(scopeB);
+    CreateRole.Command serverBCommand = new() { Name = "Bea", Description = "Other" };
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scopeBFormPrefillScope = await scopeHost.Render(serverBCommand, roleB.ToString("D"));
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(scopeBFormPrefillScope);
 
-    serverB.Name.ShouldBe("Bea");
-    host.State.Drafts[keyA].DraftJson.ShouldBe(draftA);
+    serverBCommand.Name.ShouldBe("Bea");
+    scopeHost.FormDraftState.Drafts[keyA].DraftJson.ShouldBe(draftA);
   }
 
   [Proves(typeof(FormDraftState.SessionChangedActionSet.Handler), nameof(FormDraftState.SessionChangedActionSet.Handler.Handle))]
   public static async Task SessionChanged_Should_DropThePreviousPrincipal()
   {
-    MemorySessionStorage memory = new();
-    await using Host host = new(memory, Ada());
+    MemorySessionStorage memorySessionStorage = new();
+    await using Host host = new(memorySessionStorage, Ada());
     await host.Ready("ada");
-    await host.State.SaveDraft(Form, "ada", Draft, Baseline);
+    await host.FormDraftState.SaveDraft(Form, "ada", Draft, Baseline);
 
-    await host.State.SessionChanged("bee");
+    await host.FormDraftState.SessionChanged("bee");
 
-    host.State.PrincipalId.ShouldBe("bee");
-    host.State.Drafts.ShouldBeEmpty();
-    memory.Read(StorageKey).ShouldNotContain("Ada Lovelace");
+    host.FormDraftState.PrincipalId.ShouldBe("bee");
+    host.FormDraftState.Drafts.ShouldBeEmpty();
+    memorySessionStorage.Read(StorageKey).ShouldNotContain("Ada Lovelace");
 
-    await host.State.SaveDraft(Form, "bee", Draft, Baseline);
-    await host.State.SessionChanged("bee");
-    host.State.Drafts.ShouldContainKey(Form);
+    await host.FormDraftState.SaveDraft(Form, "bee", Draft, Baseline);
+    await host.FormDraftState.SessionChanged("bee");
+    host.FormDraftState.Drafts.ShouldContainKey(Form);
   }
 
   [Proves(typeof(FormDraftState), nameof(FormDraftState.IsSecretForm))]
@@ -154,33 +154,33 @@ internal class Persist_Should_
   {
     typeof(FormDraftState).GetProperties().Any(property => property.Name.Contains("ApiKey", StringComparison.Ordinal))
       .ShouldBeFalse();
-    MemorySessionStorage memory = new();
-    await using Host host = new(memory, Ada());
+    MemorySessionStorage memorySessionStorage = new();
+    await using Host host = new(memorySessionStorage, Ada());
     await host.Ready("ada");
 
-    await host.State.SaveDraft("UserXaiApiKeyForm", "ada", "sk-live-secret", Baseline);
+    await host.FormDraftState.SaveDraft("UserXaiApiKeyForm", "ada", "sk-live-secret", Baseline);
 
-    host.State.Drafts.ShouldBeEmpty();
-    string stored = memory.Read(StorageKey);
+    host.FormDraftState.Drafts.ShouldBeEmpty();
+    string stored = memorySessionStorage.Read(StorageKey);
     stored.ShouldNotContain("sk-live-secret");
   }
 
   [Proves(typeof(FormDraftSession), nameof(FormDraftSession.RestoreAsync))]
   public static async Task MatchingBaseline_Should_RestoreAndLeaveTheFormDirty()
   {
-    CreateRole.Command server = new() { Name = "Ada", Description = "Keeper" };
-    string baseline = FormDraftJson.Of(server);
+    CreateRole.Command serverCommand = new() { Name = "Ada", Description = "Keeper" };
+    string baseline = FormDraftJson.Of(serverCommand);
     string draft = FormDraftJson.Of(new CreateRole.Command { Name = "Ada Lovelace", Description = "Keeper" });
-    await using ScopeHost host = new(Ada());
-    await host.Ready("ada");
+    await using ScopeHost scopeHost = new(Ada());
+    await scopeHost.Ready("ada");
     string form = FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));
-    await host.State.SaveDraft(form, "ada", draft, baseline);
+    await scopeHost.FormDraftState.SaveDraft(form, "ada", draft, baseline);
 
-    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = await host.Render(server);
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(scope);
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope = await scopeHost.Render(serverCommand);
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(formPrefillScope);
 
-    server.Name.ShouldBe("Ada Lovelace");
-    host.Store.GetState<UnsavedChangesState>().IsDirty(form).ShouldBeTrue();
+    serverCommand.Name.ShouldBe("Ada Lovelace");
+    scopeHost.Store.GetState<UnsavedChangesState>().IsDirty(form).ShouldBeTrue();
   }
 
   [Proves(typeof(FormDraftSession), nameof(FormDraftSession.RestoreAsync))]
@@ -188,18 +188,18 @@ internal class Persist_Should_
   {
     string staleBaseline = FormDraftJson.Of(new CreateRole.Command { Name = "Old", Description = "Keeper" });
     string draft = FormDraftJson.Of(new CreateRole.Command { Name = "Ada Lovelace", Description = "Keeper" });
-    CreateRole.Command server = new() { Name = "Ada", Description = "Keeper" };
-    await using ScopeHost host = new(Ada());
-    await host.Ready("ada");
+    CreateRole.Command serverCommand = new() { Name = "Ada", Description = "Keeper" };
+    await using ScopeHost scopeHost = new(Ada());
+    await scopeHost.Ready("ada");
     string form = FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));
-    await host.State.SaveDraft(form, "ada", draft, staleBaseline);
+    await scopeHost.FormDraftState.SaveDraft(form, "ada", draft, staleBaseline);
 
-    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = await host.Render(server);
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(scope);
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope = await scopeHost.Render(serverCommand);
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(formPrefillScope);
 
-    server.Name.ShouldBe("Ada");
-    host.State.Drafts.ContainsKey(form).ShouldBeFalse();
-    host.Store.GetState<UnsavedChangesState>().IsDirty(form).ShouldBeFalse();
+    serverCommand.Name.ShouldBe("Ada");
+    scopeHost.FormDraftState.Drafts.ContainsKey(form).ShouldBeFalse();
+    scopeHost.Store.GetState<UnsavedChangesState>().IsDirty(form).ShouldBeFalse();
   }
 
   [Proves(typeof(FormDraftSession), nameof(FormDraftSession.FlushAsync))]
@@ -208,12 +208,12 @@ internal class Persist_Should_
     await using Host host = new(new MemorySessionStorage(), Ada(), session: true);
     await host.Ready("ada");
 
-    await host.Session.NoteAsync(Form, Baseline, Draft);
-    host.State.Drafts.ShouldBeEmpty();
+    await host.FormDraftSession.NoteAsync(Form, Baseline, Draft);
+    host.FormDraftState.Drafts.ShouldBeEmpty();
 
-    await host.Session.FlushAsync();
+    await host.FormDraftSession.FlushAsync();
 
-    host.State.Drafts[Form].DraftJson.ShouldBe(Draft);
+    host.FormDraftState.Drafts[Form].DraftJson.ShouldBe(Draft);
   }
 
   [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
@@ -222,15 +222,15 @@ internal class Persist_Should_
     await using Host host = new(new MemorySessionStorage(), Ada(), session: true, listener: true);
     await host.Ready("ada");
     await host.Store.GetState<UnsavedChangesState>().SetFormDirty(Form, true);
-    await host.Session.NoteAsync(Form, Baseline, Draft);
-    LocationChangingContext context = new()
+    await host.FormDraftSession.NoteAsync(Form, Baseline, Draft);
+    LocationChangingContext locationChangingContext = new()
     {
       TargetLocation = "http://localhost/other",
       IsNavigationIntercepted = true,
       CancellationToken = CancellationToken.None
     };
 
-    Task handling = host.Listener.HandleLocationChangingAsync(context).AsTask();
+    Task handling = host.NavigationListener.HandleLocationChangingAsync(locationChangingContext).AsTask();
     DateTime started = DateTime.UtcNow;
     while (!host.Store.GetState<UnsavedChangesState>().LeavePromptOpen)
     {
@@ -247,7 +247,7 @@ internal class Persist_Should_
       await Task.Delay(10);
     }
 
-    host.State.Drafts[Form].DraftJson.ShouldBe(Draft);
+    host.FormDraftState.Drafts[Form].DraftJson.ShouldBe(Draft);
     await host.Store.GetState<UnsavedChangesState>().AnswerLeavePrompt
     (
       host.Store.GetState<UnsavedChangesState>().LeavePromptId,
@@ -265,146 +265,146 @@ internal class Persist_Should_
 
   private sealed class Host : IAsyncDisposable
   {
-    private readonly ServiceProvider Provider;
-    private readonly IServiceScope Scope;
+    private readonly ServiceProvider ServiceProvider;
+    private readonly IServiceScope ServiceScope;
 
     public Host
     (
-      MemorySessionStorage memory,
-      ClaimsPrincipal user,
+      MemorySessionStorage memorySessionStorage,
+      ClaimsPrincipal userClaimsPrincipal,
       bool session = false,
       bool listener = false,
-      IJSRuntime? javascript = null
+      IJSRuntime? javascriptJSRuntime = null
     )
     {
-      ServiceCollection services = StaticRenderHost.CreateServices(user: user);
-      for (int index = services.Count - 1; index >= 0; index--)
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: userClaimsPrincipal);
+      for (int index = serviceCollection.Count - 1; index >= 0; index--)
       {
-        if (services[index].ServiceType == typeof(ISessionStorageService))
+        if (serviceCollection[index].ServiceType == typeof(ISessionStorageService))
         {
-          services.RemoveAt(index);
+          serviceCollection.RemoveAt(index);
         }
       }
 
-      services.AddSingleton<ISessionStorageService>(memory);
-      if (javascript is not null)
+      serviceCollection.AddSingleton<ISessionStorageService>(memorySessionStorage);
+      if (javascriptJSRuntime is not null)
       {
-        for (int index = services.Count - 1; index >= 0; index--)
+        for (int index = serviceCollection.Count - 1; index >= 0; index--)
         {
-          if (services[index].ServiceType == typeof(IJSRuntime))
+          if (serviceCollection[index].ServiceType == typeof(IJSRuntime))
           {
-            services.RemoveAt(index);
+            serviceCollection.RemoveAt(index);
           }
         }
 
-        services.AddSingleton(javascript);
+        serviceCollection.AddSingleton(javascriptJSRuntime);
       }
 
       if (session || listener)
       {
-        services.AddScoped<FormDraftSession>();
+        serviceCollection.AddScoped<FormDraftSession>();
       }
 
       if (listener)
       {
-        services.AddScoped<NavigationManager, LockingTestNavigationManager>();
-        services.AddScoped<UnsavedChangesState.NavigationListener>();
+        serviceCollection.AddScoped<NavigationManager, LockingTestNavigationManager>();
+        serviceCollection.AddScoped<UnsavedChangesState.NavigationListener>();
       }
 
-      Provider = services.BuildServiceProvider();
-      Scope = Provider.CreateScope();
-      Store = Scope.ServiceProvider.GetRequiredService<IStore>();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
+      ServiceScope = ServiceProvider.CreateScope();
+      Store = ServiceScope.ServiceProvider.GetRequiredService<IStore>();
     }
 
     public IStore Store { get; }
 
-    public IServiceProvider Services => Scope.ServiceProvider;
+    public IServiceProvider ServicesServiceProvider => ServiceScope.ServiceProvider;
 
-    public FormDraftState State => Store.GetState<FormDraftState>();
+    public FormDraftState FormDraftState => Store.GetState<FormDraftState>();
 
-    public FormDraftSession Session => Scope.ServiceProvider.GetRequiredService<FormDraftSession>();
+    public FormDraftSession FormDraftSession => ServiceScope.ServiceProvider.GetRequiredService<FormDraftSession>();
 
-    public UnsavedChangesState.NavigationListener Listener =>
-      Scope.ServiceProvider.GetRequiredService<UnsavedChangesState.NavigationListener>();
+    public UnsavedChangesState.NavigationListener NavigationListener =>
+      ServiceScope.ServiceProvider.GetRequiredService<UnsavedChangesState.NavigationListener>();
 
     public async Task Ready(string principalId)
     {
       await Store.WaitForInitializationAsync<FormDraftState>();
-      await State.SessionChanged(principalId);
+      await FormDraftState.SessionChanged(principalId);
     }
 
     public async ValueTask DisposeAsync()
     {
-      if (Scope.ServiceProvider.GetService<FormDraftSession>() is IDisposable drafts)
+      if (ServiceScope.ServiceProvider.GetService<FormDraftSession>() is IDisposable draftsDisposable)
       {
-        drafts.Dispose();
+        draftsDisposable.Dispose();
       }
 
-      Scope.Dispose();
-      await Provider.DisposeAsync();
+      ServiceScope.Dispose();
+      await ServiceProvider.DisposeAsync();
     }
   }
 
   private sealed class ScopeHost : IAsyncDisposable
   {
-    private readonly Host Inner;
-    private readonly InteractiveHtmlRenderer Renderer;
+    private readonly Host InnerHost;
+    private readonly InteractiveHtmlRenderer InteractiveHtmlRenderer;
 
-    public ScopeHost(ClaimsPrincipal user)
+    public ScopeHost(ClaimsPrincipal userClaimsPrincipal)
     {
-      Inner = new Host(new MemorySessionStorage(), user, session: true);
-      Renderer = new InteractiveHtmlRenderer
+      InnerHost = new Host(new MemorySessionStorage(), userClaimsPrincipal, session: true);
+      InteractiveHtmlRenderer = new InteractiveHtmlRenderer
       (
-        InnerScope,
-        InnerScope.GetRequiredService<ILoggerFactory>()
+        InnerScopeServiceProvider,
+        InnerScopeServiceProvider.GetRequiredService<ILoggerFactory>()
       );
     }
 
-    private IServiceProvider InnerScope => Inner.Services;
+    private IServiceProvider InnerScopeServiceProvider => InnerHost.ServicesServiceProvider;
 
-    public IStore Store => Inner.Store;
+    public IStore Store => InnerHost.Store;
 
-    public FormDraftState State => Inner.State;
+    public FormDraftState FormDraftState => InnerHost.FormDraftState;
 
-    public Task Ready(string principalId) => Inner.Ready(principalId);
+    public Task Ready(string principalId) => InnerHost.Ready(principalId);
 
     public async Task<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Render
     (
-      CreateRole.Command model,
+      CreateRole.Command modelCommand,
       string? recordKey = null
     )
     {
       Capture capture = new();
-      HtmlRootComponent root = await Renderer.Dispatcher.InvokeAsync(() =>
-        Renderer.BeginRenderingComponent(
+      HtmlRootComponent htmlRootComponent = await InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+        InteractiveHtmlRenderer.BeginRenderingComponent(
           typeof(CaptureHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
-            [nameof(CaptureHost.Model)] = model,
+            [nameof(CaptureHost.ModelCommand)] = modelCommand,
             [nameof(CaptureHost.RecordKey)] = recordKey,
             [nameof(CaptureHost.Capture)] = capture
           })));
-      await root.QuiescenceTask;
-      return capture.Scope ?? throw new InvalidOperationException("FormPrefillScope did not render.");
+      await htmlRootComponent.QuiescenceTask;
+      return capture.FormPrefillScope ?? throw new InvalidOperationException("FormPrefillScope did not render.");
     }
 
     public async ValueTask DisposeAsync()
     {
-      await using (Renderer)
+      await using (InteractiveHtmlRenderer)
       {
       }
 
-      await Inner.DisposeAsync();
+      await InnerHost.DisposeAsync();
     }
 
     private sealed class Capture
     {
-      public FormPrefillScope<RoleState.CreateRoleActionSet.Action>? Scope { get; set; }
+      public FormPrefillScope<RoleState.CreateRoleActionSet.Action>? FormPrefillScope { get; set; }
     }
 
     private sealed class CaptureHost : ComponentBase
     {
-      [Parameter] public CreateRole.Command? Model { get; set; }
+      [Parameter] public CreateRole.Command? ModelCommand { get; set; }
 
       [Parameter] public string? RecordKey { get; set; }
 
@@ -413,14 +413,14 @@ internal class Persist_Should_
       protected override void BuildRenderTree(RenderTreeBuilder builder)
       {
         builder.OpenComponent<FormPrefillScope<RoleState.CreateRoleActionSet.Action>>(0);
-        builder.AddAttribute(1, "Model", Model);
+        builder.AddAttribute(1, "Model", ModelCommand);
         builder.AddAttribute(2, "Noun", "role");
         builder.AddAttribute(3, "RecordKey", RecordKey);
         builder.AddComponentReferenceCapture(4, instance =>
         {
           if (Capture is not null)
           {
-            Capture.Scope = (FormPrefillScope<RoleState.CreateRoleActionSet.Action>)instance;
+            Capture.FormPrefillScope = (FormPrefillScope<RoleState.CreateRoleActionSet.Action>)instance;
           }
         });
         builder.CloseComponent();

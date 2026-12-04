@@ -17,10 +17,10 @@ partial class CredentialsState
     [CommandPaletteOptOut("Answers the passkey soft prompt; only meaningful from the prompt itself.")]
     public sealed class Action : IBaseAction;
 
-    internal sealed class Handler(IStore store, ISessionStorageService sessionStorage) : BaseHandler<Action>(store)
+    internal sealed class Handler(IStore store, ISessionStorageService sessionStorageService) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken) =>
-        await sessionStorage.RemoveItemAsync(PasskeySoftPrompt.LaterStorageKey, cancellationToken);
+        await sessionStorageService.RemoveItemAsync(PasskeySoftPrompt.LaterStorageKey, cancellationToken);
     }
   }
 }

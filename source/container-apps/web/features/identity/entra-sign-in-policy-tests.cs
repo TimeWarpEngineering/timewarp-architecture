@@ -37,96 +37,96 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
 
     public static async Task Challenge_Disabled_Should_Refuse_Sign_In_Disabled()
     {
-      SiteSettingsEntraSignInPolicy policy = await PolicyAsync(enabled: false, allowBootstrap: true, Trusted);
-      EntraSignInDecision decision = await policy.EvaluateAsync(EntraSignInMode.Challenge, null);
-      decision.Allowed.ShouldBeFalse();
-      decision.Problem.ShouldNotBeNull();
-      decision.Problem!.Title.ShouldBe("Sign-in disabled");
-      decision.Problem.Status.ShouldBe(403);
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(enabled: false, allowBootstrap: true, Trusted);
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.Challenge, null);
+      entraSignInDecision.Allowed.ShouldBeFalse();
+      entraSignInDecision.SharedProblemDetails.ShouldNotBeNull();
+      entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Sign-in disabled");
+      entraSignInDecision.SharedProblemDetails.Status.ShouldBe(403);
     }
 
     public static async Task Bootstrap_Disabled_Should_Refuse()
     {
-      SiteSettingsEntraSignInPolicy policy = await PolicyAsync(enabled: true, allowBootstrap: false, Trusted);
-      EntraSignInDecision decision = await policy.EvaluateAsync(EntraSignInMode.BootstrapCreate, Trusted);
-      decision.Allowed.ShouldBeFalse();
-      decision.Problem.ShouldNotBeNull();
-      decision.Problem!.Title.ShouldBe("Bootstrap not allowed");
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(enabled: true, allowBootstrap: false, Trusted);
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.BootstrapCreate, Trusted);
+      entraSignInDecision.Allowed.ShouldBeFalse();
+      entraSignInDecision.SharedProblemDetails.ShouldNotBeNull();
+      entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Bootstrap not allowed");
     }
 
     public static async Task Untrusted_Tenant_Should_Refuse()
     {
-      SiteSettingsEntraSignInPolicy policy = await PolicyAsync(enabled: true, allowBootstrap: true, Trusted);
-      EntraSignInDecision decision = await policy.EvaluateAsync(EntraSignInMode.BootstrapCreate, Untrusted);
-      decision.Allowed.ShouldBeFalse();
-      decision.Problem.ShouldNotBeNull();
-      decision.Problem!.Title.ShouldBe("Untrusted tenant");
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(enabled: true, allowBootstrap: true, Trusted);
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.BootstrapCreate, Untrusted);
+      entraSignInDecision.Allowed.ShouldBeFalse();
+      entraSignInDecision.SharedProblemDetails.ShouldNotBeNull();
+      entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Untrusted tenant");
     }
 
     public static async Task Empty_Restricted_List_Should_Refuse()
     {
-      SiteSettingsEntraSignInPolicy policy = await PolicyAsync(
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(
         enabled: true,
         allowBootstrap: true,
         EntraTenantAcceptanceMode.Restricted,
         []);
-      EntraSignInDecision decision = await policy.EvaluateAsync(EntraSignInMode.BootstrapCreate, Trusted);
-      decision.Allowed.ShouldBeFalse();
-      decision.Problem!.Title.ShouldBe("Untrusted tenant");
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.BootstrapCreate, Trusted);
+      entraSignInDecision.Allowed.ShouldBeFalse();
+      entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Untrusted tenant");
     }
 
     public static async Task Any_Tenant_Should_Allow_A_Different_Tid()
     {
-      SiteSettingsEntraSignInPolicy policy = await PolicyAsync(
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(
         enabled: true,
         allowBootstrap: true,
         EntraTenantAcceptanceMode.Any,
         [Trusted]);
-      EntraSignInDecision decision = await policy.EvaluateAsync(EntraSignInMode.Link, Untrusted);
-      decision.Allowed.ShouldBeTrue();
-      decision.Problem.ShouldBeNull();
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.Link, Untrusted);
+      entraSignInDecision.Allowed.ShouldBeTrue();
+      entraSignInDecision.SharedProblemDetails.ShouldBeNull();
     }
 
     public static async Task Empty_Guid_Should_Refuse_Even_When_Any()
     {
-      SiteSettingsEntraSignInPolicy policy = await PolicyAsync(
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(
         enabled: true,
         allowBootstrap: true,
         EntraTenantAcceptanceMode.Any,
         []);
-      EntraSignInDecision decision = await policy.EvaluateAsync(EntraSignInMode.SyncHit, Guid.Empty);
-      decision.Allowed.ShouldBeFalse();
-      decision.Problem!.Title.ShouldBe("Untrusted tenant");
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.SyncHit, Guid.Empty);
+      entraSignInDecision.Allowed.ShouldBeFalse();
+      entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Untrusted tenant");
     }
 
     public static async Task Allowed_Bootstrap_Should_Allow()
     {
-      SiteSettingsEntraSignInPolicy policy = await PolicyAsync(enabled: true, allowBootstrap: true, Trusted);
-      EntraSignInDecision decision = await policy.EvaluateAsync(EntraSignInMode.BootstrapCreate, Trusted);
-      decision.Allowed.ShouldBeTrue();
-      decision.Problem.ShouldBeNull();
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(enabled: true, allowBootstrap: true, Trusted);
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.BootstrapCreate, Trusted);
+      entraSignInDecision.Allowed.ShouldBeTrue();
+      entraSignInDecision.SharedProblemDetails.ShouldBeNull();
     }
 
     public static async Task Sync_Hit_Should_Allow_When_Trusted_Even_If_Bootstrap_Disabled()
     {
-      SiteSettingsEntraSignInPolicy policy = await PolicyAsync(enabled: true, allowBootstrap: false, Trusted);
-      EntraSignInDecision decision = await policy.EvaluateAsync(EntraSignInMode.SyncHit, Trusted);
-      decision.Allowed.ShouldBeTrue();
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(enabled: true, allowBootstrap: false, Trusted);
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.SyncHit, Trusted);
+      entraSignInDecision.Allowed.ShouldBeTrue();
     }
 
     public static async Task Link_Foreign_Tid_Should_Refuse()
     {
-      SiteSettingsEntraSignInPolicy policy = await PolicyAsync(enabled: true, allowBootstrap: true, Trusted);
-      EntraSignInDecision decision = await policy.EvaluateAsync(EntraSignInMode.Link, Untrusted);
-      decision.Allowed.ShouldBeFalse();
-      decision.Problem!.Title.ShouldBe("Untrusted tenant");
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(enabled: true, allowBootstrap: true, Trusted);
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.Link, Untrusted);
+      entraSignInDecision.Allowed.ShouldBeFalse();
+      entraSignInDecision.SharedProblemDetails!.Title.ShouldBe("Untrusted tenant");
     }
 
     public static async Task Challenge_Enabled_Should_Allow_Without_Tenant()
     {
-      SiteSettingsEntraSignInPolicy policy = await PolicyAsync(enabled: true, allowBootstrap: false, Trusted);
-      EntraSignInDecision decision = await policy.EvaluateAsync(EntraSignInMode.Challenge, null);
-      decision.Allowed.ShouldBeTrue();
+      SiteSettingsEntraSignInPolicy siteSettingsEntraSignInPolicy = await PolicyAsync(enabled: true, allowBootstrap: false, Trusted);
+      EntraSignInDecision entraSignInDecision = await siteSettingsEntraSignInPolicy.EvaluateAsync(EntraSignInMode.Challenge, null);
+      entraSignInDecision.Allowed.ShouldBeTrue();
     }
 
     private static Task<SiteSettingsEntraSignInPolicy> PolicyAsync(
@@ -140,18 +140,18 @@ namespace TimeWarp.Architecture.Features.Identity.EntraSignInPolicyTests
     private static async Task<SiteSettingsEntraSignInPolicy> PolicyAsync(
       bool enabled,
       bool allowBootstrap,
-      EntraTenantAcceptanceMode mode,
+      EntraTenantAcceptanceMode entraTenantAcceptanceMode,
       Guid[] acceptedTenantIds)
     {
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(
         SiteSettings.Create(
           enabled,
           allowBootstrap,
           PasskeyPromptMode.Soft,
-          entraTenantAcceptanceMode: mode,
+          entraTenantAcceptanceMode: entraTenantAcceptanceMode,
           entraAcceptedTenants: acceptedTenantIds.Select(EntraAcceptedTenant.IdOnly).ToArray()));
-      return new SiteSettingsEntraSignInPolicy(store);
+      return new SiteSettingsEntraSignInPolicy(inMemorySiteSettingsStore);
     }
   }
 }

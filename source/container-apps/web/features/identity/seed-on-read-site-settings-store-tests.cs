@@ -48,59 +48,59 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
 
     public static async Task Empty_Store_Read_Should_Seed_From_Configuration()
     {
-      InMemorySiteSettingsStore inner = new();
-      SeedOnReadSiteSettingsStore store = Create(inner, enabled: true, allowBootstrap: true);
+      InMemorySiteSettingsStore innerInMemorySiteSettingsStore = new();
+      SeedOnReadSiteSettingsStore seedOnReadSiteSettingsStore = Create(innerInMemorySiteSettingsStore, enabled: true, allowBootstrap: true);
 
-      SiteSettings? read = await store.GetAsync();
+      SiteSettings? readSiteSettings = await seedOnReadSiteSettingsStore.GetAsync();
 
-      read.ShouldNotBeNull();
-      read.EntraSignInEnabled.ShouldBeTrue();
-      read.EntraAllowBootstrap.ShouldBeTrue();
-      read.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
-      (await inner.GetAsync()).ShouldNotBeNull();
+      readSiteSettings.ShouldNotBeNull();
+      readSiteSettings.EntraSignInEnabled.ShouldBeTrue();
+      readSiteSettings.EntraAllowBootstrap.ShouldBeTrue();
+      readSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
+      (await innerInMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
     }
 
     public static async Task Existing_Row_Should_Be_Returned_Unchanged()
     {
-      InMemorySiteSettingsStore inner = new();
-      await inner.AddAsync(SiteSettings.Create(false, false, PasskeyPromptMode.Required));
-      SeedOnReadSiteSettingsStore store = Create(inner, enabled: true, allowBootstrap: true);
+      InMemorySiteSettingsStore innerInMemorySiteSettingsStore = new();
+      await innerInMemorySiteSettingsStore.AddAsync(SiteSettings.Create(false, false, PasskeyPromptMode.Required));
+      SeedOnReadSiteSettingsStore seedOnReadSiteSettingsStore = Create(innerInMemorySiteSettingsStore, enabled: true, allowBootstrap: true);
 
-      SiteSettings? read = await store.GetAsync();
+      SiteSettings? readSiteSettings = await seedOnReadSiteSettingsStore.GetAsync();
 
-      read.ShouldNotBeNull();
-      read.EntraSignInEnabled.ShouldBeFalse();
-      read.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
+      readSiteSettings.ShouldNotBeNull();
+      readSiteSettings.EntraSignInEnabled.ShouldBeFalse();
+      readSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
     }
 
     public static async Task Emptied_Store_Should_Reseed_On_Next_Read()
     {
-      ResettableSiteSettingsStore inner = new();
-      await inner.AddAsync(SiteSettings.Create(false, false, PasskeyPromptMode.Required));
-      SeedOnReadSiteSettingsStore store = Create(inner, enabled: true, allowBootstrap: false);
+      ResettableSiteSettingsStore innerResettableSiteSettingsStore = new();
+      await innerResettableSiteSettingsStore.AddAsync(SiteSettings.Create(false, false, PasskeyPromptMode.Required));
+      SeedOnReadSiteSettingsStore seedOnReadSiteSettingsStore = Create(innerResettableSiteSettingsStore, enabled: true, allowBootstrap: false);
 
-      inner.Clear();
-      SiteSettings? read = await store.GetAsync();
+      innerResettableSiteSettingsStore.Clear();
+      SiteSettings? readSiteSettings = await seedOnReadSiteSettingsStore.GetAsync();
 
-      read.ShouldNotBeNull();
-      read.EntraSignInEnabled.ShouldBeTrue();
-      read.EntraAllowBootstrap.ShouldBeFalse();
-      read.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
-      read.Version.ShouldBe(0);
+      readSiteSettings.ShouldNotBeNull();
+      readSiteSettings.EntraSignInEnabled.ShouldBeTrue();
+      readSiteSettings.EntraAllowBootstrap.ShouldBeFalse();
+      readSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
+      readSiteSettings.Version.ShouldBe(0);
     }
 
     public static async Task Concurrent_Empty_Reads_Should_Produce_One_Row()
     {
-      AddRaceSiteSettingsStore inner = new(expectedAdds: 2);
-      SeedOnReadSiteSettingsStore first = Create(inner, enabled: true, allowBootstrap: true);
-      SeedOnReadSiteSettingsStore second = Create(inner, enabled: true, allowBootstrap: true);
+      AddRaceSiteSettingsStore innerAddRaceSiteSettingsStore = new(expectedAdds: 2);
+      SeedOnReadSiteSettingsStore firstSeedOnReadSiteSettingsStore = Create(innerAddRaceSiteSettingsStore, enabled: true, allowBootstrap: true);
+      SeedOnReadSiteSettingsStore secondSeedOnReadSiteSettingsStore = Create(innerAddRaceSiteSettingsStore, enabled: true, allowBootstrap: true);
 
       SiteSettings?[] reads = await Task.WhenAll(
-        Task.Run(() => first.GetAsync()),
-        Task.Run(() => second.GetAsync()));
+        Task.Run(() => firstSeedOnReadSiteSettingsStore.GetAsync()),
+        Task.Run(() => secondSeedOnReadSiteSettingsStore.GetAsync()));
 
-      inner.AddAttempts.ShouldBe(2);
-      inner.RejectedAdds.ShouldBe(1);
+      innerAddRaceSiteSettingsStore.AddAttempts.ShouldBe(2);
+      innerAddRaceSiteSettingsStore.RejectedAdds.ShouldBe(1);
       reads[0].ShouldNotBeNull();
       reads[1].ShouldNotBeNull();
       reads[0]!.Id.ShouldBe(reads[1]!.Id);
@@ -111,113 +111,113 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
 
     public static async Task Concurrent_Empty_Reads_With_Development_Reseed_Should_Not_Conflict()
     {
-      AddRaceSiteSettingsStore inner = new(expectedAdds: 2);
-      SeedOnReadSiteSettingsStore first = Create(
-        inner, enabled: true, allowBootstrap: true, reseedSiteSettings: true, isDevelopment: true);
-      SeedOnReadSiteSettingsStore second = Create(
-        inner, enabled: true, allowBootstrap: true, reseedSiteSettings: true, isDevelopment: true);
+      AddRaceSiteSettingsStore innerAddRaceSiteSettingsStore = new(expectedAdds: 2);
+      SeedOnReadSiteSettingsStore firstSeedOnReadSiteSettingsStore = Create(
+        innerAddRaceSiteSettingsStore, enabled: true, allowBootstrap: true, reseedSiteSettings: true, isDevelopment: true);
+      SeedOnReadSiteSettingsStore secondSeedOnReadSiteSettingsStore = Create(
+        innerAddRaceSiteSettingsStore, enabled: true, allowBootstrap: true, reseedSiteSettings: true, isDevelopment: true);
 
       SiteSettings?[] reads = await Task.WhenAll(
-        Task.Run(() => first.GetAsync()),
-        Task.Run(() => second.GetAsync()));
+        Task.Run(() => firstSeedOnReadSiteSettingsStore.GetAsync()),
+        Task.Run(() => secondSeedOnReadSiteSettingsStore.GetAsync()));
 
       reads[0].ShouldNotBeNull();
       reads[1].ShouldNotBeNull();
       reads[0]!.EntraSignInEnabled.ShouldBeTrue();
       reads[1]!.EntraAllowBootstrap.ShouldBeTrue();
-      (await inner.GetAsync()).ShouldNotBeNull();
+      (await innerAddRaceSiteSettingsStore.GetAsync()).ShouldNotBeNull();
     }
 
     public static async Task Development_Reseed_Losing_Update_Race_Should_Reget_Instead_Of_Throwing()
     {
-      ConflictOnceUpdateSiteSettingsStore inner = new();
-      SeedOnReadSiteSettingsStore store = Create(
-        inner, enabled: true, allowBootstrap: true, reseedSiteSettings: true, isDevelopment: true);
+      ConflictOnceUpdateSiteSettingsStore innerConflictOnceUpdateSiteSettingsStore = new();
+      SeedOnReadSiteSettingsStore seedOnReadSiteSettingsStore = Create(
+        innerConflictOnceUpdateSiteSettingsStore, enabled: true, allowBootstrap: true, reseedSiteSettings: true, isDevelopment: true);
 
-      SiteSettings? read = await store.GetAsync();
+      SiteSettings? readSiteSettings = await seedOnReadSiteSettingsStore.GetAsync();
 
-      inner.Conflicts.ShouldBe(1);
-      read.ShouldNotBeNull();
-      read.EntraSignInEnabled.ShouldBeTrue();
-      read.EntraAllowBootstrap.ShouldBeTrue();
+      innerConflictOnceUpdateSiteSettingsStore.Conflicts.ShouldBe(1);
+      readSiteSettings.ShouldNotBeNull();
+      readSiteSettings.EntraSignInEnabled.ShouldBeTrue();
+      readSiteSettings.EntraAllowBootstrap.ShouldBeTrue();
     }
 
     public static async Task Undefined_Table_Should_Read_Null_And_Warn()
     {
-      ResettableSiteSettingsStore inner = new() { ThrowUndefinedTable = true };
-      CapturingLogger<SeedOnReadSiteSettingsStore> logger = new();
-      SeedOnReadSiteSettingsStore store = Create(inner, enabled: true, allowBootstrap: true, storeLogger: logger);
+      ResettableSiteSettingsStore innerResettableSiteSettingsStore = new() { ThrowUndefinedTable = true };
+      CapturingLogger<SeedOnReadSiteSettingsStore> capturingLogger = new();
+      SeedOnReadSiteSettingsStore seedOnReadSiteSettingsStore = Create(innerResettableSiteSettingsStore, enabled: true, allowBootstrap: true, storeLogger: capturingLogger);
 
-      SiteSettings? read = await store.GetAsync();
+      SiteSettings? readSiteSettings = await seedOnReadSiteSettingsStore.GetAsync();
 
-      read.ShouldBeNull();
-      logger.Levels.ShouldContain(LogLevel.Warning);
-      logger.Messages.ShouldContain(message => message.Contains("identity.site_settings", StringComparison.Ordinal));
+      readSiteSettings.ShouldBeNull();
+      capturingLogger.Levels.ShouldContain(LogLevel.Warning);
+      capturingLogger.Messages.ShouldContain(message => message.Contains("identity.site_settings", StringComparison.Ordinal));
     }
 
     public static async Task Other_Failures_Should_Propagate()
     {
-      ResettableSiteSettingsStore inner = new() { ThrowOther = true };
-      SeedOnReadSiteSettingsStore store = Create(inner, enabled: true, allowBootstrap: true);
+      ResettableSiteSettingsStore innerResettableSiteSettingsStore = new() { ThrowOther = true };
+      SeedOnReadSiteSettingsStore seedOnReadSiteSettingsStore = Create(innerResettableSiteSettingsStore, enabled: true, allowBootstrap: true);
 
-      await Should.ThrowAsync<InvalidOperationException>(() => store.GetAsync());
+      await Should.ThrowAsync<InvalidOperationException>(() => seedOnReadSiteSettingsStore.GetAsync());
     }
 
     public static async Task Development_Reseed_Flag_Should_Reach_Lazy_Seed()
     {
-      InMemorySiteSettingsStore inner = new();
-      CapturingLogger<SiteSettingsSeeder> seederLogger = new();
-      SeedOnReadSiteSettingsStore store = Create(
-        inner,
+      InMemorySiteSettingsStore innerInMemorySiteSettingsStore = new();
+      CapturingLogger<SiteSettingsSeeder> seederCapturingLogger = new();
+      SeedOnReadSiteSettingsStore seedOnReadSiteSettingsStore = Create(
+        innerInMemorySiteSettingsStore,
         enabled: true,
         allowBootstrap: true,
         reseedSiteSettings: true,
         isDevelopment: true,
-        seederLogger: seederLogger);
+        seederLogger: seederCapturingLogger);
 
-      SiteSettings? read = await store.GetAsync();
+      SiteSettings? readSiteSettings = await seedOnReadSiteSettingsStore.GetAsync();
 
-      read.ShouldNotBeNull();
-      read.Version.ShouldBe(1);
-      seederLogger.Messages.ShouldContain(message => message.Contains("Overwrote EntraSignInEnabled", StringComparison.Ordinal));
+      readSiteSettings.ShouldNotBeNull();
+      readSiteSettings.Version.ShouldBe(1);
+      seederCapturingLogger.Messages.ShouldContain(message => message.Contains("Overwrote EntraSignInEnabled", StringComparison.Ordinal));
     }
 
     public static async Task Non_Development_Reseed_Flag_Should_Be_Ignored_On_Lazy_Seed()
     {
-      InMemorySiteSettingsStore inner = new();
-      CapturingLogger<SiteSettingsSeeder> seederLogger = new();
-      SeedOnReadSiteSettingsStore store = Create(
-        inner,
+      InMemorySiteSettingsStore innerInMemorySiteSettingsStore = new();
+      CapturingLogger<SiteSettingsSeeder> seederCapturingLogger = new();
+      SeedOnReadSiteSettingsStore seedOnReadSiteSettingsStore = Create(
+        innerInMemorySiteSettingsStore,
         enabled: true,
         allowBootstrap: true,
         reseedSiteSettings: true,
         isDevelopment: false,
-        seederLogger: seederLogger);
+        seederLogger: seederCapturingLogger);
 
-      SiteSettings? read = await store.GetAsync();
+      SiteSettings? readSiteSettings = await seedOnReadSiteSettingsStore.GetAsync();
 
-      read.ShouldNotBeNull();
-      read.Version.ShouldBe(0);
-      seederLogger.Messages.ShouldContain(message => message.Contains("honoured only in Development", StringComparison.Ordinal));
+      readSiteSettings.ShouldNotBeNull();
+      readSiteSettings.Version.ShouldBe(0);
+      seederCapturingLogger.Messages.ShouldContain(message => message.Contains("honoured only in Development", StringComparison.Ordinal));
     }
 
     public static async Task Update_Should_Pass_Through_To_Inner()
     {
-      InMemorySiteSettingsStore inner = new();
-      SeedOnReadSiteSettingsStore store = Create(inner, enabled: false, allowBootstrap: false);
-      SiteSettings seeded = (await store.GetAsync())!;
+      InMemorySiteSettingsStore innerInMemorySiteSettingsStore = new();
+      SeedOnReadSiteSettingsStore seedOnReadSiteSettingsStore = Create(innerInMemorySiteSettingsStore, enabled: false, allowBootstrap: false);
+      SiteSettings seededSiteSettings = (await seedOnReadSiteSettingsStore.GetAsync())!;
 
-      seeded.ReplacePolicy(true, true, PasskeyPromptMode.Required);
-      await store.UpdateAsync(seeded);
+      seededSiteSettings.ReplacePolicy(true, true, PasskeyPromptMode.Required);
+      await seedOnReadSiteSettingsStore.UpdateAsync(seededSiteSettings);
 
-      SiteSettings? stored = await inner.GetAsync();
-      stored.ShouldNotBeNull();
-      stored.EntraSignInEnabled.ShouldBeTrue();
-      stored.Version.ShouldBe(1);
+      SiteSettings? storedSiteSettings = await innerInMemorySiteSettingsStore.GetAsync();
+      storedSiteSettings.ShouldNotBeNull();
+      storedSiteSettings.EntraSignInEnabled.ShouldBeTrue();
+      storedSiteSettings.Version.ShouldBe(1);
     }
 
     private static SeedOnReadSiteSettingsStore Create(
-      ISiteSettingsStore inner,
+      ISiteSettingsStore innerSiteSettingsStore,
       bool enabled,
       bool allowBootstrap,
       bool reseedSiteSettings = false,
@@ -231,20 +231,20 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
           AllowBootstrap = allowBootstrap,
           ReseedSiteSettings = reseedSiteSettings
         });
-      SignInOptions signIn = new()
+      SignInOptions signInOptions = new()
       {
         Methods = enabled
           ? [SignInMethod.Passkey, SignInMethod.Microsoft365]
           : [SignInMethod.Passkey]
       };
-      SiteSettingsSeeder seeder = new(
-        inner,
+      SiteSettingsSeeder siteSettingsSeeder = new(
+        innerSiteSettingsStore,
         options,
-        Options.Create(signIn),
+        Options.Create(signInOptions),
         seederLogger ?? NullLogger<SiteSettingsSeeder>.Instance);
       return new SeedOnReadSiteSettingsStore(
-        inner,
-        seeder,
+        innerSiteSettingsStore,
+        siteSettingsSeeder,
         isDevelopment,
         storeLogger ?? NullLogger<SeedOnReadSiteSettingsStore>.Instance);
     }
@@ -252,12 +252,12 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
 
   internal sealed class ResettableSiteSettingsStore : ISiteSettingsStore
   {
-    private InMemorySiteSettingsStore Current = new();
+    private InMemorySiteSettingsStore CurrentInMemorySiteSettingsStore = new();
 
     public bool ThrowUndefinedTable { get; set; }
     public bool ThrowOther { get; set; }
 
-    public void Clear() => Current = new InMemorySiteSettingsStore();
+    public void Clear() => CurrentInMemorySiteSettingsStore = new InMemorySiteSettingsStore();
 
     public Task<SiteSettings?> GetAsync(CancellationToken cancellationToken = default)
     {
@@ -272,21 +272,21 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
         throw new InvalidOperationException("Connection refused.");
       }
 
-      return Current.GetAsync(cancellationToken);
+      return CurrentInMemorySiteSettingsStore.GetAsync(cancellationToken);
     }
 
     public Task AddAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
-      Current.AddAsync(siteSettings, cancellationToken);
+      CurrentInMemorySiteSettingsStore.AddAsync(siteSettings, cancellationToken);
 
     public Task UpdateAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
-      Current.UpdateAsync(siteSettings, cancellationToken);
+      CurrentInMemorySiteSettingsStore.UpdateAsync(siteSettings, cancellationToken);
   }
 
   internal sealed class AddRaceSiteSettingsStore : ISiteSettingsStore
   {
-    private readonly InMemorySiteSettingsStore Inner = new();
+    private readonly InMemorySiteSettingsStore InnerInMemorySiteSettingsStore = new();
     private readonly int ExpectedAdds;
-    private readonly TaskCompletionSource AllArrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource AllArrivedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private int Attempts;
     private int Rejected;
 
@@ -299,19 +299,19 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
     public int RejectedAdds => Volatile.Read(ref Rejected);
 
     public Task<SiteSettings?> GetAsync(CancellationToken cancellationToken = default) =>
-      Inner.GetAsync(cancellationToken);
+      InnerInMemorySiteSettingsStore.GetAsync(cancellationToken);
 
     public async Task AddAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default)
     {
       if (Interlocked.Increment(ref Attempts) >= ExpectedAdds)
       {
-        AllArrived.TrySetResult();
+        AllArrivedTaskCompletionSource.TrySetResult();
       }
 
-      await AllArrived.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+      await AllArrivedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
       try
       {
-        await Inner.AddAsync(siteSettings, cancellationToken);
+        await InnerInMemorySiteSettingsStore.AddAsync(siteSettings, cancellationToken);
       }
       catch (InvalidOperationException)
       {
@@ -321,20 +321,20 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
     }
 
     public Task UpdateAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
-      Inner.UpdateAsync(siteSettings, cancellationToken);
+      InnerInMemorySiteSettingsStore.UpdateAsync(siteSettings, cancellationToken);
   }
 
   internal sealed class ConflictOnceUpdateSiteSettingsStore : ISiteSettingsStore
   {
-    private readonly InMemorySiteSettingsStore Inner = new();
+    private readonly InMemorySiteSettingsStore InnerInMemorySiteSettingsStore = new();
 
     public int Conflicts { get; private set; }
 
     public Task<SiteSettings?> GetAsync(CancellationToken cancellationToken = default) =>
-      Inner.GetAsync(cancellationToken);
+      InnerInMemorySiteSettingsStore.GetAsync(cancellationToken);
 
     public Task AddAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
-      Inner.AddAsync(siteSettings, cancellationToken);
+      InnerInMemorySiteSettingsStore.AddAsync(siteSettings, cancellationToken);
 
     public Task UpdateAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default)
     {
@@ -345,7 +345,7 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
           typeof(SiteSettings), siteSettings.Id.ToString(), siteSettings.Version, siteSettings.Version + 1);
       }
 
-      return Inner.UpdateAsync(siteSettings, cancellationToken);
+      return InnerInMemorySiteSettingsStore.UpdateAsync(siteSettings, cancellationToken);
     }
   }
 

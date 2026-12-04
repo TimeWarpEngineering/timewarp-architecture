@@ -56,7 +56,7 @@ partial class SiteSettingsState
           string shown = action.Domain?.Trim() ?? "";
           RecordLookup
           (
-            tenant: null,
+            entraAcceptedTenant: null,
             message: shown.Length == 0
               ? "Enter a domain name."
               : $"'{shown}' is not a domain name."
@@ -78,13 +78,13 @@ partial class SiteSettingsState
         string? message = string.IsNullOrWhiteSpace(problem.Detail)
           ? problem.Title
           : $"{problem.Title}. {problem.Detail}";
-        RecordLookup(tenant: null, message);
+        RecordLookup(entraAcceptedTenant: null, message);
         return base.HandleError(problem, cancellationToken);
       }
 
-      private void RecordLookup(EntraAcceptedTenant? tenant, string? message)
+      private void RecordLookup(EntraAcceptedTenant? entraAcceptedTenant, string? message)
       {
-        SiteSettingsState.ResolvedTenant = tenant;
+        SiteSettingsState.ResolvedEntraAcceptedTenant = entraAcceptedTenant;
         SiteSettingsState.AcceptedTenantsMessage = message;
         SiteSettingsState.TenantLookupCount++;
       }

@@ -57,8 +57,8 @@ internal sealed class UploadFeedbackAttachmentEndpoint
     {
       await base.HandleAsync(request, cancellationToken).ConfigureAwait(false);
     }
-    catch (BadHttpRequestException exception)
-      when (exception.StatusCode == StatusCodes.Status413PayloadTooLarge && !HttpContext.Response.HasStarted)
+    catch (BadHttpRequestException badHttpRequestException)
+      when (badHttpRequestException.StatusCode == StatusCodes.Status413PayloadTooLarge && !HttpContext.Response.HasStarted)
     {
       await SharedProblemDetailsHttp.WriteAsync(HttpContext.Response, FeedbackAttachmentHttp.TooLarge(), cancellationToken)
         .ConfigureAwait(false);

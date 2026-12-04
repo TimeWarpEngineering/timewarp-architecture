@@ -48,7 +48,7 @@ public static partial class GetFeedback
     [Computed]
     public string Permalink { get; }
     [Description("What kind of feedback the item is.")]
-    public FeedbackKind Kind { get; }
+    public FeedbackKind FeedbackKind { get; }
     [Description("The item's title.")]
     public string Title { get; }
     [Description("The item's body text.")]
@@ -59,39 +59,39 @@ public static partial class GetFeedback
     [Computed]
     public IReadOnlyList<Attachment> Attachments { get; }
     [Description("The item's current triage status.")]
-    public FeedbackStatus Status { get; }
+    public FeedbackStatus FeedbackStatus { get; }
     [Description("The thread entries the filer may see, oldest first.")]
     public IReadOnlyList<FeedbackActivityEntry> Activity { get; }
 
     public Response(
       Guid feedbackItemId,
       string permalink,
-      FeedbackKind kind,
+      FeedbackKind feedbackKind,
       string title,
       string body,
       DateTimeOffset filedAt,
       IReadOnlyList<Attachment>? attachments = null,
-      FeedbackStatus status = FeedbackStatus.New,
+      FeedbackStatus feedbackStatus = FeedbackStatus.New,
       IReadOnlyList<FeedbackActivityEntry>? activity = null)
     {
       FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
       Permalink = Guard.Against.NullOrWhiteSpace(permalink);
-      if (!Enum.IsDefined(kind))
+      if (!Enum.IsDefined(feedbackKind))
       {
-        throw new ArgumentException("Kind must be a defined feedback kind.", nameof(kind));
+        throw new ArgumentException("Kind must be a defined feedback kind.", nameof(feedbackKind));
       }
 
-      Kind = kind;
+      FeedbackKind = feedbackKind;
       Title = Guard.Against.NullOrWhiteSpace(title);
       Body = Guard.Against.NullOrWhiteSpace(body);
       FiledAt = filedAt;
       Attachments = attachments ?? [];
-      if (!Enum.IsDefined(status))
+      if (!Enum.IsDefined(feedbackStatus))
       {
-        throw new ArgumentException("Status must be a defined feedback status.", nameof(status));
+        throw new ArgumentException("Status must be a defined feedback status.", nameof(feedbackStatus));
       }
 
-      Status = status;
+      FeedbackStatus = feedbackStatus;
       Activity = activity ?? [];
     }
   }
@@ -144,7 +144,7 @@ public static partial class GetFeedback
         ? routeId
         : feedbackItemId;
       var sampleId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-      Attachment sample = new(
+      Attachment sampleAttachment = new(
         sampleId,
         "mock.txt",
         FeedbackAttachmentRules.Text,
@@ -158,7 +158,7 @@ public static partial class GetFeedback
         "Mock complaint",
         "Mock body",
         DateTimeOffset.Parse("2026-10-09T00:00:00Z"),
-        [sample],
+        [sampleAttachment],
         FeedbackStatus.UnderReview,
         [
           new FeedbackActivityEntry(

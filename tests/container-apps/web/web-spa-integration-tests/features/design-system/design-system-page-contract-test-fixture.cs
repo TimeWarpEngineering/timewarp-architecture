@@ -149,11 +149,11 @@ internal partial class DesignSystemPage_Should_
 
   private static string FeatureRoot()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
       string candidate = Path.Combine(
-        dir.FullName,
+        directoryInfo.FullName,
         "source",
         "container-apps",
         "web",
@@ -166,7 +166,7 @@ internal partial class DesignSystemPage_Should_
         return candidate;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate features/design-system from " + AppContext.BaseDirectory);
@@ -223,14 +223,14 @@ internal partial class DesignSystemPage_Should_
 
   private static async Task<string> RenderAsync(string? part = null)
   {
-    await using ServiceProvider provider = StaticRenderHost.CreateServices().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
     Dictionary<string, object?> parameters = new()
     {
       [nameof(PageHost.Part)] = part,
     };
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<PageHost>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<PageHost>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 

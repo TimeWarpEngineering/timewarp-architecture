@@ -67,9 +67,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
       response.SetupCommand.ShouldNotContain("Admin");
       response.AdminHint.ShouldBe(XaiChatDefaults.AdminAiSentence);
 
-      GetAgentChatConfiguration.Response withoutStorage = await Handle("Development", adminStorage: false);
-      withoutStorage.SetupCommand.ShouldBe(XaiChatDefaults.SetupCommand);
-      withoutStorage.AdminHint.ShouldBeNull();
+      GetAgentChatConfiguration.Response withoutStorageResponse = await Handle("Development", adminStorage: false);
+      withoutStorageResponse.SetupCommand.ShouldBe(XaiChatDefaults.SetupCommand);
+      withoutStorageResponse.AdminHint.ShouldBeNull();
     }
 
     public static async Task Production_Handler_Does_Not_Name_User_Secrets()
@@ -102,7 +102,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       Handler handler = new(
         new FixedPrincipal(),
-        new UnconfiguredUpstream { Mode = XaiByokMode.Required },
+        new UnconfiguredUpstream { XaiByokMode = XaiByokMode.Required },
         Options.Create(new XaiChatOptions()),
         new NamedHostEnvironment("Production"),
         new FixedKeys(storageAvailable: true));
@@ -160,12 +160,12 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     private sealed class UnconfiguredUpstream : IAgentChatUpstream
     {
-      public XaiByokMode Mode { get; init; } = XaiByokMode.Allow;
+      public XaiByokMode XaiByokMode { get; init; } = XaiByokMode.Allow;
 
-      public XaiByokMode ResolvedMode => Mode;
+      public XaiByokMode ResolvedXaiByokMode => XaiByokMode;
 
       public string MissingKeyDetail(bool development) =>
-        XaiByokCopy.MissingKeyDetail(Mode, development);
+        XaiByokCopy.MissingKeyDetail(XaiByokMode, development);
 
       public Task<bool> IsConfiguredAsync(CancellationToken cancellationToken)
       {

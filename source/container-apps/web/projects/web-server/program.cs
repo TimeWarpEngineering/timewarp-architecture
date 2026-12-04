@@ -134,13 +134,13 @@ public partial class Program : IAspNetProgram
     ILogger<Program>? logger = null;
     try
     {
-      WebApplicationBuilder builder = WebApplication.CreateBuilder(argumentArray);
+      WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(argumentArray);
 
-      ConfigureHostApplicationBuilder(builder);
-      ConfigureConfiguration(builder.Configuration);
-      ConfigureServices(builder.Services, builder.Configuration, builder.Environment.EnvironmentName);
+      ConfigureHostApplicationBuilder(webApplicationBuilder);
+      ConfigureConfiguration(webApplicationBuilder.Configuration);
+      ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration, webApplicationBuilder.Environment.EnvironmentName);
 
-      WebApplication webApplication = builder.Build();
+      WebApplication webApplication = webApplicationBuilder.Build();
       logger = webApplication.Services.GetRequiredService<ILogger<Program>>();
 
       webApplication.MapDefaultEndpoints();
@@ -169,10 +169,10 @@ public partial class Program : IAspNetProgram
     }
   }
 
-  private static void ConfigureHostApplicationBuilder(IHostApplicationBuilder builder)
+  private static void ConfigureHostApplicationBuilder(IHostApplicationBuilder hostApplicationBuilder)
   {
-    builder.AddServiceDefaults();
-    WebServerStateDevTools.AddExport(builder);
+    hostApplicationBuilder.AddServiceDefaults();
+    WebServerStateDevTools.AddExport(hostApplicationBuilder);
   }
 
   public static void ConfigureConfiguration(ConfigurationManager configurationManager)
@@ -213,7 +213,7 @@ public partial class Program : IAspNetProgram
     SiteSettingsSeedRegistration.ConfigureServices(serviceCollection);
     serviceCollection.AddSingleton<IChatHubService, ChatHubService>();
     serviceCollection.AddSingleton<BrowserLogRateLimiter>();
-    CorsPolicy.Any.Apply(serviceCollection);
+    CorsPolicy.AnyCorsPolicy.Apply(serviceCollection);
     ConfigureInfrastructure(serviceCollection);
     serviceCollection.AddSignalR();
 
@@ -278,9 +278,9 @@ public partial class Program : IAspNetProgram
         OpenApiPaymentResponses.Register(options);
         OpenApiAgentReviewerGuide.Register(options);
       },
-      sessionCookie: OpenApiSessionCookieRegistration.Create(),
+      openApiSessionCookie: OpenApiSessionCookieRegistration.Create(),
       excludedWebRoutes: WebServerOpenApiExcludedRoutes.All,
-      documentInfo: WebServerOpenApiTags.DocumentInfo()
+      openApiDocumentInfo: WebServerOpenApiTags.DocumentInfo()
     );
   }
 
@@ -294,7 +294,7 @@ public partial class Program : IAspNetProgram
 
     if (webApplication.Environment.IsDevelopment())
     {
-      webApplication.UseCors(CorsPolicy.Any.Name);
+      webApplication.UseCors(CorsPolicy.AnyCorsPolicy.Name);
       webApplication.UseDeveloperExceptionPage();
     }
 

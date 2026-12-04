@@ -58,7 +58,7 @@ public sealed partial class CompletePasskeyRegistration
   {
     private readonly IPrincipalStore PrincipalStore;
     private readonly IPrincipalRoleStore PrincipalRoleStore;
-    private readonly IWebAuthnChallengeStore ChallengeStore;
+    private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly IBrowserSessionService BrowserSessionService;
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IRequestUserAgentAccessor RequestUserAgentAccessor;
@@ -69,7 +69,7 @@ public sealed partial class CompletePasskeyRegistration
     (
       IPrincipalStore principalStore,
       IPrincipalRoleStore principalRoleStore,
-      IWebAuthnChallengeStore challengeStore,
+      IWebAuthnChallengeStore webAuthnChallengeStore,
       IBrowserSessionService browserSessionService,
       IRequestHostAccessor requestHostAccessor,
       IRequestUserAgentAccessor requestUserAgentAccessor,
@@ -79,7 +79,7 @@ public sealed partial class CompletePasskeyRegistration
     {
       PrincipalStore = principalStore;
       PrincipalRoleStore = principalRoleStore;
-      ChallengeStore = challengeStore;
+      WebAuthnChallengeStore = webAuthnChallengeStore;
       BrowserSessionService = browserSessionService;
       RequestHostAccessor = requestHostAccessor;
       RequestUserAgentAccessor = requestUserAgentAccessor;
@@ -89,9 +89,9 @@ public sealed partial class CompletePasskeyRegistration
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      if (await PasskeyRegistrationPolicy.ClosedProblemAsync(SiteSettingsStore, cancellationToken).ConfigureAwait(false) is { } closed)
+      if (await PasskeyRegistrationPolicy.ClosedProblemAsync(SiteSettingsStore, cancellationToken).ConfigureAwait(false) is { } closedSharedProblemDetails)
       {
-        return closed;
+        return closedSharedProblemDetails;
       }
 
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
@@ -101,15 +101,15 @@ public sealed partial class CompletePasskeyRegistration
         return relyingPartyResult.AsT1;
       }
 
-      WebAuthnRelyingParty relyingParty = relyingPartyResult.AsT0;
+      WebAuthnRelyingParty webAuthnRelyingParty = relyingPartyResult.AsT0;
 
       OneOf<PasskeyRegistrationCeremony.Materials, SharedProblemDetails> ceremonyResult =
         await PasskeyRegistrationCeremony.TryCompleteAsync(
           command.CredentialId,
           command.ClientDataJson,
           command.AttestationObject,
-          relyingParty,
-          ChallengeStore,
+          webAuthnRelyingParty,
+          WebAuthnChallengeStore,
           PrincipalStore,
           cancellationToken);
       if (ceremonyResult.IsT1)

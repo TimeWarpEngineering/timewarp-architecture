@@ -14,17 +14,17 @@ internal class GetAgentIdentity_Response_Should
     GetAgentIdentity.Response response = new
     (
       principalId: PrincipalId.New(),
-      kind: PrincipalKind.Agent,
+      principalKind: PrincipalKind.Agent,
       trustTier: TrustTier.Keyed,
       scopes: [AgentScopes.IdentityRead]
     );
 
-    GetAgentIdentity.Response parsed = ContractSerialization.RoundTrip(response);
+    GetAgentIdentity.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.PrincipalId.ShouldBe(response.PrincipalId);
-    parsed.Kind.ShouldBe(PrincipalKind.Agent);
-    parsed.TrustTier.ShouldBe(TrustTier.Keyed);
-    parsed.Scopes.ShouldBe(response.Scopes);
+    parsedResponse.PrincipalId.ShouldBe(response.PrincipalId);
+    parsedResponse.PrincipalKind.ShouldBe(PrincipalKind.Agent);
+    parsedResponse.TrustTier.ShouldBe(TrustTier.Keyed);
+    parsedResponse.Scopes.ShouldBe(response.Scopes);
     return Task.CompletedTask;
   }
 
@@ -33,12 +33,12 @@ internal class GetAgentIdentity_Response_Should
     GetAgentIdentity.Response response = new
     (
       principalId: PrincipalId.New(),
-      kind: PrincipalKind.Agent,
+      principalKind: PrincipalKind.Agent,
       trustTier: TrustTier.Keyed,
       scopes: [AgentScopes.IdentityRead]
     );
 
-    string json = JsonSerializer.Serialize(response, ContractSerialization.Options);
+    string json = JsonSerializer.Serialize(response, ContractSerialization.JsonSerializerOptions);
 
     json.ShouldContain("\"kind\":\"Agent\"");
     json.ShouldContain("\"trustTier\":\"Keyed\"");
@@ -53,7 +53,7 @@ internal class GetAgentIdentity_Response_Should
       """{"principalId":"019f6a8b-0000-7000-8000-000000000001","kind":"NotAKind","trustTier":"Keyed","scopes":[]}""";
 
     Should.Throw<JsonException>(() =>
-      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.Options));
+      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.JsonSerializerOptions));
     return Task.CompletedTask;
   }
 
@@ -63,7 +63,7 @@ internal class GetAgentIdentity_Response_Should
       """{"principalId":"019f6a8b-0000-7000-8000-000000000001","kind":2,"trustTier":"Keyed","scopes":[]}""";
 
     Should.Throw<JsonException>(() =>
-      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.Options));
+      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.JsonSerializerOptions));
     return Task.CompletedTask;
   }
 
@@ -72,11 +72,11 @@ internal class GetAgentIdentity_Response_Should
     const string json =
       """{"principalId":"019f6a8b-0000-7000-8000-000000000001","kind":"agent","trustTier":"Keyed","scopes":[]}""";
 
-    GetAgentIdentity.Response? parsed =
-      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.Options);
+    GetAgentIdentity.Response? parsedResponse =
+      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.JsonSerializerOptions);
 
-    parsed.ShouldNotBeNull();
-    parsed.Kind.ShouldBe(PrincipalKind.Agent);
+    parsedResponse.ShouldNotBeNull();
+    parsedResponse.PrincipalKind.ShouldBe(PrincipalKind.Agent);
     return Task.CompletedTask;
   }
 }

@@ -58,7 +58,7 @@ partial class FeedbackState
 
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        FeedbackState.CurrentStatus = response.Status;
+        FeedbackState.CurrentFeedbackStatus = response.FeedbackStatus;
         FeedbackState.CurrentActivity = response.Activity;
         FeedbackState.LastReplySucceeded = true;
         await Publisher.Publish(new OutcomeNotification(MessageBarIntent.Success, "Reply sent."), cancellationToken);

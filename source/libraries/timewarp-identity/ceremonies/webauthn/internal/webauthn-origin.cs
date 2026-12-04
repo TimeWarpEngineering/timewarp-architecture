@@ -15,18 +15,18 @@ namespace TimeWarp.Identity;
 
 internal static class WebAuthnOrigin
 {
-  public static bool IsAllowed(WebAuthnRelyingParty rp, string? origin)
+  public static bool IsAllowed(WebAuthnRelyingParty webAuthnRelyingParty, string? origin)
   {
     if (string.IsNullOrEmpty(origin)) return false;
 
-    if (rp.Origins.Count > 0)
+    if (webAuthnRelyingParty.Origins.Count > 0)
     {
-      return rp.Origins.Contains(origin, StringComparer.Ordinal);
+      return webAuthnRelyingParty.Origins.Contains(origin, StringComparer.Ordinal);
     }
 
     if (!Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri)) return false;
 
-    if (!string.Equals(uri.Host, rp.Id, StringComparison.OrdinalIgnoreCase)) return false;
+    if (!string.Equals(uri.Host, webAuthnRelyingParty.Id, StringComparison.OrdinalIgnoreCase)) return false;
 
     return string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal)
       || (string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.Ordinal) && LoopbackHost.IsLoopback(uri.Host));

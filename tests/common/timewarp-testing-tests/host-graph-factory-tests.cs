@@ -88,7 +88,7 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
   [TestTag("Integration")]
   internal class HostGraphFactory_CreateWebWithApi_Given_
   {
-    private static HostGraph? Graph;
+    private static HostGraph? HostGraph;
     private static bool OverrideInvoked;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
@@ -97,7 +97,7 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
     public static async Task SetupOnce()
     {
       OverrideInvoked = false;
-      Graph = await HostGraphFactory.CreateWebWithApiAsync(
+      HostGraph = await HostGraphFactory.CreateWebWithApiAsync(
         configureWeb: services =>
         {
           OverrideInvoked = true;
@@ -107,51 +107,51 @@ namespace TimeWarp.Architecture.Testing.HostGraphFactoryTests
 
     public static async Task CleanUpOnce()
     {
-      if (Graph is not null)
+      if (HostGraph is not null)
       {
-        await Graph.DisposeAsync();
-        Graph = null;
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
       }
     }
 
     public static Task Should_Register_MockAccessTokenProvider_On_Web()
     {
-      Graph.ShouldNotBeNull();
-      Graph.Web.ShouldNotBeNull();
-      Graph.Api.ShouldNotBeNull();
+      HostGraph.ShouldNotBeNull();
+      HostGraph.WebTestServerApplication.ShouldNotBeNull();
+      HostGraph.ApiTestServerApplication.ShouldNotBeNull();
 
-      IAccessTokenProvider? provider =
-        Graph.Web.WebApplicationHost.ServiceProvider.GetService<IAccessTokenProvider>();
-      provider.ShouldNotBeNull();
-      provider.ShouldBeOfType<MockAccessTokenProvider>();
+      IAccessTokenProvider? accessTokenProvider =
+        HostGraph.WebTestServerApplication.WebApplicationHost.ServiceProvider.GetService<IAccessTokenProvider>();
+      accessTokenProvider.ShouldNotBeNull();
+      accessTokenProvider.ShouldBeOfType<MockAccessTokenProvider>();
       return Task.CompletedTask;
     }
 
     public static Task Should_Invoke_PerHost_ConfigureServices_Override()
     {
       OverrideInvoked.ShouldBeTrue();
-      Graph!.Web!.WebApplicationHost.ServiceProvider.GetService<OverrideHookMarker>()
+      HostGraph!.WebTestServerApplication!.WebApplicationHost.ServiceProvider.GetService<OverrideHookMarker>()
         .ShouldNotBeNull();
       return Task.CompletedTask;
     }
 
     public static async Task Should_Attach_MockAccessTokenProvider_Bearer_On_Real_ApiServerApiService_Call()
     {
-      Graph.ShouldNotBeNull();
-      Graph.Web.ShouldNotBeNull();
-      Graph.Api.ShouldNotBeNull();
+      HostGraph.ShouldNotBeNull();
+      HostGraph.WebTestServerApplication.ShouldNotBeNull();
+      HostGraph.ApiTestServerApplication.ShouldNotBeNull();
 
       IAccessTokenProvider accessTokenProvider =
-        Graph.Web.WebApplicationHost.ServiceProvider.GetRequiredService<IAccessTokenProvider>();
+        HostGraph.WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IAccessTokenProvider>();
 
       CapturingHandler capturingHandler = new();
       using HttpClient httpClient = new(capturingHandler)
       {
-        BaseAddress = Graph.Api.HttpClient.BaseAddress
+        BaseAddress = HostGraph.ApiTestServerApplication.HttpClient.BaseAddress
       };
 
       ApiServerApiService apiServerApiService =
-        new(httpClient, accessTokenProvider, ContractSerializationDefaults.Options);
+        new(httpClient, accessTokenProvider, ContractSerializationDefaults.JsonSerializerOptions);
 
       OneOf<Response, FileResponse, SharedProblemDetails> response =
         await apiServerApiService.GetResponse<Response>(new Query { Days = 1 }, CancellationToken.None);

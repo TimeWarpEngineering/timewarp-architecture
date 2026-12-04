@@ -19,15 +19,15 @@ namespace PendingMigrationsProbe_.Ef;
 
 file sealed class ProbeDatabase
 {
-  private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
+  private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_site_settings_probe_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
   public static bool IsAvailable
   {
     get
     {
-      PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-      if (availability.AdminConnectionString is not null)
+      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+      if (postgresTestAvailability.AdminConnectionString is not null)
       {
         return true;
       }
@@ -36,59 +36,59 @@ file sealed class ProbeDatabase
       {
         throw new InvalidOperationException(
           "EfPendingMigrationsProbe tests require a connection string or Docker under CI. " +
-          (availability.SkipReason ?? "no connection"));
+          (postgresTestAvailability.SkipReason ?? "no connection"));
       }
 
-      Console.WriteLine($"[SKIP] PendingMigrationsProbe_.Ef: {availability.SkipReason ?? "no connection"}");
+      Console.WriteLine($"[SKIP] PendingMigrationsProbe_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
       return false;
     }
   }
 
-  public static PostgresDbContext CreateEmpty(CapturingLoggerProvider logs)
+  public static PostgresDbContext CreateEmpty(CapturingLoggerProvider logsCapturingLoggerProvider)
   {
-    PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-    string adminConnectionString = availability.AdminConnectionString
-      ?? throw new InvalidOperationException(availability.SkipReason ?? "Postgres is not available.");
+    PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+    string adminConnectionString = postgresTestAvailability.AdminConnectionString
+      ?? throw new InvalidOperationException(postgresTestAvailability.SkipReason ?? "Postgres is not available.");
 
     string databaseName = "probe_" + Guid.NewGuid().ToString("N");
-    using (NpgsqlConnection connection = new(adminConnectionString))
+    using (NpgsqlConnection npgsqlConnection = new(adminConnectionString))
     {
-      connection.Open();
-      using NpgsqlCommand command = connection.CreateCommand();
+      npgsqlConnection.Open();
+      using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();
 #pragma warning disable CA2100 // databaseName is minted above from a Guid, never caller input.
-      command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+      npgsqlCommand.CommandText = $"CREATE DATABASE \"{databaseName}\"";
 #pragma warning restore CA2100
-      command.ExecuteNonQuery();
+      npgsqlCommand.ExecuteNonQuery();
     }
 
     string connectionString = new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = databaseName }.ConnectionString;
-    DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
+    DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
-      .UseLoggerFactory(LoggerFactory.Create(builder => builder.AddProvider(logs).SetMinimumLevel(LogLevel.Trace)))
+      .UseLoggerFactory(LoggerFactory.Create(builder => builder.AddProvider(logsCapturingLoggerProvider).SetMinimumLevel(LogLevel.Trace)))
       .Options;
-    return new PostgresDbContext(options);
+    return new PostgresDbContext(dbContextOptions);
   }
 }
 
 file sealed class CapturingLoggerProvider : ILoggerProvider
 {
-  public ConcurrentQueue<(LogLevel Level, string Category, string Message)> Entries { get; } = new();
+  public ConcurrentQueue<(LogLevel Level, string Category, string Message)> EntriesConcurrentQueue { get; } = new();
 
   public IReadOnlyList<string> ErrorsAndAbove =>
-    [.. Entries.Where(entry => entry.Level >= LogLevel.Error).Select(entry => $"{entry.Category}: {entry.Message}")];
+    [.. EntriesConcurrentQueue.Where(entry => entry.Level >= LogLevel.Error).Select(entry => $"{entry.Category}: {entry.Message}")];
 
   public ILogger CreateLogger(string categoryName) => new CapturingLogger(this, categoryName);
 
   public void Dispose() { }
 
-  private sealed class CapturingLogger(CapturingLoggerProvider provider, string category) : ILogger
+  private sealed class CapturingLogger(CapturingLoggerProvider capturingLoggerProvider, string category) : ILogger
   {
     public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
     public bool IsEnabled(LogLevel logLevel) => true;
 
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-      provider.Entries.Enqueue((logLevel, category, formatter(state, exception)));
+      capturingLoggerProvider.EntriesConcurrentQueue.Enqueue((logLevel, category, formatter(state, exception)));
   }
 }
 
@@ -104,15 +104,15 @@ internal class Probe_Given_
       return;
     }
 
-    CapturingLoggerProvider logs = new();
-    await using PostgresDbContext db = ProbeDatabase.CreateEmpty(logs);
-    EfPendingMigrationsProbe probe = new(db);
+    CapturingLoggerProvider logsCapturingLoggerProvider = new();
+    await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(logsCapturingLoggerProvider);
+    EfPendingMigrationsProbe efPendingMigrationsProbe = new(postgresDbContext);
 
-    IReadOnlyList<string> pending = await probe.GetPendingMigrationsAsync();
+    IReadOnlyList<string> pending = await efPendingMigrationsProbe.GetPendingMigrationsAsync();
 
-    pending.ShouldBe([.. db.Database.GetMigrations()]);
+    pending.ShouldBe([.. postgresDbContext.Database.GetMigrations()]);
     pending.ShouldNotBeEmpty();
-    logs.ErrorsAndAbove.ShouldBeEmpty(string.Join(Environment.NewLine, logs.ErrorsAndAbove));
+    logsCapturingLoggerProvider.ErrorsAndAbove.ShouldBeEmpty(string.Join(Environment.NewLine, logsCapturingLoggerProvider.ErrorsAndAbove));
   }
 
   public static async Task Partially_Migrated_Database_Should_Report_Only_The_Latest_Migration()
@@ -122,17 +122,17 @@ internal class Probe_Given_
       return;
     }
 
-    CapturingLoggerProvider logs = new();
-    await using PostgresDbContext db = ProbeDatabase.CreateEmpty(logs);
-    string[] migrations = [.. db.Database.GetMigrations()];
-    await db.GetService<IMigrator>().MigrateAsync(migrations[^2]);
-    logs.Entries.Clear();
-    EfPendingMigrationsProbe probe = new(db);
+    CapturingLoggerProvider logsCapturingLoggerProvider = new();
+    await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(logsCapturingLoggerProvider);
+    string[] migrations = [.. postgresDbContext.Database.GetMigrations()];
+    await postgresDbContext.GetService<IMigrator>().MigrateAsync(migrations[^2]);
+    logsCapturingLoggerProvider.EntriesConcurrentQueue.Clear();
+    EfPendingMigrationsProbe efPendingMigrationsProbe = new(postgresDbContext);
 
-    IReadOnlyList<string> pending = await probe.GetPendingMigrationsAsync();
+    IReadOnlyList<string> pending = await efPendingMigrationsProbe.GetPendingMigrationsAsync();
 
     pending.ShouldBe([migrations[^1]]);
-    logs.ErrorsAndAbove.ShouldBeEmpty(string.Join(Environment.NewLine, logs.ErrorsAndAbove));
+    logsCapturingLoggerProvider.ErrorsAndAbove.ShouldBeEmpty(string.Join(Environment.NewLine, logsCapturingLoggerProvider.ErrorsAndAbove));
   }
 
   public static async Task Fully_Migrated_Database_Should_Report_None()
@@ -142,14 +142,14 @@ internal class Probe_Given_
       return;
     }
 
-    CapturingLoggerProvider logs = new();
-    await using PostgresDbContext db = ProbeDatabase.CreateEmpty(logs);
-    await db.Database.MigrateAsync();
-    logs.Entries.Clear();
-    EfPendingMigrationsProbe probe = new(db);
+    CapturingLoggerProvider logsCapturingLoggerProvider = new();
+    await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(logsCapturingLoggerProvider);
+    await postgresDbContext.Database.MigrateAsync();
+    logsCapturingLoggerProvider.EntriesConcurrentQueue.Clear();
+    EfPendingMigrationsProbe efPendingMigrationsProbe = new(postgresDbContext);
 
-    (await probe.GetPendingMigrationsAsync()).ShouldBeEmpty();
-    logs.ErrorsAndAbove.ShouldBeEmpty(string.Join(Environment.NewLine, logs.ErrorsAndAbove));
+    (await efPendingMigrationsProbe.GetPendingMigrationsAsync()).ShouldBeEmpty();
+    logsCapturingLoggerProvider.ErrorsAndAbove.ShouldBeEmpty(string.Join(Environment.NewLine, logsCapturingLoggerProvider.ErrorsAndAbove));
   }
 }
 
@@ -165,12 +165,12 @@ internal class Store_Read_Control
       return;
     }
 
-    CapturingLoggerProvider logs = new();
-    await using PostgresDbContext db = ProbeDatabase.CreateEmpty(logs);
-    EfSiteSettingsStore store = new(db);
+    CapturingLoggerProvider logsCapturingLoggerProvider = new();
+    await using PostgresDbContext postgresDbContext = ProbeDatabase.CreateEmpty(logsCapturingLoggerProvider);
+    EfSiteSettingsStore efSiteSettingsStore = new(postgresDbContext);
 
-    await Should.ThrowAsync<Exception>(() => store.GetAsync());
+    await Should.ThrowAsync<Exception>(() => efSiteSettingsStore.GetAsync());
 
-    logs.ErrorsAndAbove.ShouldNotBeEmpty();
+    logsCapturingLoggerProvider.ErrorsAndAbove.ShouldNotBeEmpty();
   }
 }

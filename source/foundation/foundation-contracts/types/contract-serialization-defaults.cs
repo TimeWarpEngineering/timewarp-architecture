@@ -30,22 +30,22 @@ namespace TimeWarp.Foundation.Types;
 
 public static class ContractSerializationDefaults
 {
-  public static JsonSerializerOptions Options { get; } = CreateOptions();
+  public static JsonSerializerOptions JsonSerializerOptions { get; } = CreateOptions();
 
-  public static void Apply(JsonSerializerOptions options)
+  public static void Apply(JsonSerializerOptions jsonSerializerOptions)
   {
-    options.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
-    if (!options.Converters.OfType<JsonStringEnumConverter>().Any())
+    jsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+    if (!jsonSerializerOptions.Converters.OfType<JsonStringEnumConverter>().Any())
     {
-      options.Converters.Add(
+      jsonSerializerOptions.Converters.Add(
         new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
     }
   }
 
   private static JsonSerializerOptions CreateOptions()
   {
-    JsonSerializerOptions options = new();
-    Apply(options);
-    return options;
+    JsonSerializerOptions jsonSerializerOptions = new();
+    Apply(jsonSerializerOptions);
+    return jsonSerializerOptions;
   }
 }

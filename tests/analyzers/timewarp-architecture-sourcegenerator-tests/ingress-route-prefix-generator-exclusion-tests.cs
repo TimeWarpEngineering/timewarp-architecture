@@ -21,11 +21,11 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
 
   public static Task Should_Collapse_Web_Contracts_To_Top_Level_Prefixes()
   {
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    string generated = GeneratedSource(runResult);
+    string generated = GeneratedSource(generatorDriverRunResult);
 
     generated.ShouldContain("public static class WebServerApiRoutePrefixes");
     int hello = generated.IndexOf("\"api/Hello\"", System.StringComparison.Ordinal);
@@ -43,11 +43,11 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
 
   public static Task Should_Collapse_Multiple_Identity_Routes_To_One_Prefix()
   {
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    string generated = GeneratedSource(runResult);
+    string generated = GeneratedSource(generatorDriverRunResult);
 
     int count = generated.Split(new[] { "\"api/identity\"" }, System.StringSplitOptions.None).Length - 1;
     count.ShouldBe(1);
@@ -59,11 +59,11 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
 
   public static Task Should_Exclude_ClientOnlyContract_Routes()
   {
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    GeneratedSource(runResult).ShouldNotContain("GetCurrentUser");
+    GeneratedSource(generatorDriverRunResult).ShouldNotContain("GetCurrentUser");
 
     return Task.CompletedTask;
   }
@@ -86,11 +86,11 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
 
   public static Task Should_Exclude_ApiEndpoint_With_Nested_ClientOnlyContract()
   {
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(ApiEndpointWithNestedClientOnly, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(ApiEndpointWithNestedClientOnly, "web-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    string generated = GeneratedSource(runResult);
+    string generated = GeneratedSource(generatorDriverRunResult);
     generated.ShouldNotContain("api/legacy");
     generated.ShouldContain("ImmutableArray<string>.Empty");
 
@@ -122,11 +122,11 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
 
   public static Task Should_Ignore_Foreign_ApiRouteAttribute_Same_Simple_Name()
   {
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(ApiEndpointWithForeignApiRoute, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(ApiEndpointWithForeignApiRoute, "web-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    string generated = GeneratedSource(runResult);
+    string generated = GeneratedSource(generatorDriverRunResult);
     generated.ShouldNotContain("api/collided");
     generated.ShouldContain("ImmutableArray<string>.Empty");
 
@@ -135,11 +135,11 @@ internal class IngressRoutePrefixGenerator_Exclusion_Tests
 
   public static Task Should_Skip_Non_Api_Routes()
   {
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(WebContracts, "web-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.RunIngress(new[] { web }, EnabledForWebContracts());
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.RunIngress(new[] { webMetadataReference }, EnabledForWebContracts());
 
-    GeneratedSource(runResult).ShouldNotContain("Analytics");
+    GeneratedSource(generatorDriverRunResult).ShouldNotContain("Analytics");
 
     return Task.CompletedTask;
   }

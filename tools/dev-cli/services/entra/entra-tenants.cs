@@ -14,26 +14,26 @@ namespace DevCli.Services;
 
 internal static class EntraTenants
 {
-  internal static string FormatTenantLine(EntraTenant tenant)
+  internal static string FormatTenantLine(EntraTenant entraTenant)
   {
-    bool hasName = !string.IsNullOrWhiteSpace(tenant.DisplayName);
-    bool hasDomain = !string.IsNullOrWhiteSpace(tenant.DefaultDomain);
-    if (!tenant.NameResolved || (!hasName && !hasDomain))
+    bool hasName = !string.IsNullOrWhiteSpace(entraTenant.DisplayName);
+    bool hasDomain = !string.IsNullOrWhiteSpace(entraTenant.DefaultDomain);
+    if (!entraTenant.NameResolved || (!hasName && !hasDomain))
     {
-      return $"{tenant.TenantId} (name unavailable)";
+      return $"{entraTenant.TenantId} (name unavailable)";
     }
 
     if (hasName && hasDomain)
     {
-      return $"{tenant.DisplayName} ({tenant.DefaultDomain}) — {tenant.TenantId}";
+      return $"{entraTenant.DisplayName} ({entraTenant.DefaultDomain}) — {entraTenant.TenantId}";
     }
 
     if (hasName)
     {
-      return $"{tenant.DisplayName} — {tenant.TenantId}";
+      return $"{entraTenant.DisplayName} — {entraTenant.TenantId}";
     }
 
-    return $"{tenant.DefaultDomain} — {tenant.TenantId}";
+    return $"{entraTenant.DefaultDomain} — {entraTenant.TenantId}";
   }
 
   internal static string AzLoginTenantHint(string tenantId) =>
@@ -62,12 +62,12 @@ internal static class EntraTenants
     return collected;
   }
 
-  internal static EntraTenant MergeTenant(EntraTenant existing, EntraTenant incoming)
+  internal static EntraTenant MergeTenant(EntraTenant existingEntraTenant, EntraTenant incomingEntraTenant)
   {
-    string tenantId = existing.TenantId.Length > 0 ? existing.TenantId : incoming.TenantId;
-    string? displayName = PreferResolved(existing.DisplayName, incoming.DisplayName, existing.NameResolved, incoming.NameResolved);
-    string? defaultDomain = PreferResolved(existing.DefaultDomain, incoming.DefaultDomain, existing.NameResolved, incoming.NameResolved);
-    bool nameResolved = existing.NameResolved || incoming.NameResolved;
+    string tenantId = existingEntraTenant.TenantId.Length > 0 ? existingEntraTenant.TenantId : incomingEntraTenant.TenantId;
+    string? displayName = PreferResolved(existingEntraTenant.DisplayName, incomingEntraTenant.DisplayName, existingEntraTenant.NameResolved, incomingEntraTenant.NameResolved);
+    string? defaultDomain = PreferResolved(existingEntraTenant.DefaultDomain, incomingEntraTenant.DefaultDomain, existingEntraTenant.NameResolved, incomingEntraTenant.NameResolved);
+    bool nameResolved = existingEntraTenant.NameResolved || incomingEntraTenant.NameResolved;
     if (!nameResolved
       && (!string.IsNullOrWhiteSpace(displayName) || !string.IsNullOrWhiteSpace(defaultDomain)))
     {
@@ -96,11 +96,11 @@ internal static class EntraTenants
     }
 
     List<EntraTenant> matches = [];
-    foreach (EntraTenant tenant in tenants)
+    foreach (EntraTenant entraTenant in tenants)
     {
-      if (MatchesTenant(tenant, option))
+      if (MatchesTenant(entraTenant, option))
       {
-        matches.Add(tenant);
+        matches.Add(entraTenant);
       }
     }
 
@@ -132,21 +132,21 @@ internal static class EntraTenants
     return false;
   }
 
-  private static bool MatchesTenant(EntraTenant tenant, string option)
+  private static bool MatchesTenant(EntraTenant entraTenant, string option)
   {
-    if (TenantIdsEqual(tenant.TenantId, option))
+    if (TenantIdsEqual(entraTenant.TenantId, option))
     {
       return true;
     }
 
-    if (!string.IsNullOrWhiteSpace(tenant.DefaultDomain)
-      && string.Equals(tenant.DefaultDomain, option, StringComparison.OrdinalIgnoreCase))
+    if (!string.IsNullOrWhiteSpace(entraTenant.DefaultDomain)
+      && string.Equals(entraTenant.DefaultDomain, option, StringComparison.OrdinalIgnoreCase))
     {
       return true;
     }
 
-    if (!string.IsNullOrWhiteSpace(tenant.DisplayName)
-      && string.Equals(tenant.DisplayName, option, StringComparison.OrdinalIgnoreCase))
+    if (!string.IsNullOrWhiteSpace(entraTenant.DisplayName)
+      && string.Equals(entraTenant.DisplayName, option, StringComparison.OrdinalIgnoreCase))
     {
       return true;
     }

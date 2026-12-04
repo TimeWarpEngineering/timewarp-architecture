@@ -73,7 +73,7 @@
     IsAnyActive(typeof(RoleState.SetRoleAgentScopesActionSet.Action));
 
   private GetRole.Response? Role =>
-    RoleState.RoleSnapshot is { } snapshot && snapshot.RoleId == RoleId
+    RoleState.RoleSnapshotResponse is { } snapshot && snapshot.RoleId == RoleId
       ? snapshot
       : null;
 

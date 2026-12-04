@@ -35,7 +35,7 @@ internal class FeedbackAttachmentPicker_Given_Wasm
 
   public static async Task ChooseFiles_Should_OpenThePicker_And_SpaceTheActions()
   {
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync();
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
     await ProveThemeAsync(browser, dark: false);
     await ProveThemeAsync(browser, dark: true);
@@ -44,7 +44,7 @@ internal class FeedbackAttachmentPicker_Given_Wasm
   private static async Task ProveThemeAsync(IBrowser browser, bool dark)
   {
     string theme = dark ? "dark" : "light";
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
@@ -53,78 +53,78 @@ internal class FeedbackAttachmentPicker_Given_Wasm
     });
     if (dark)
     {
-      await context.AddInitScriptAsync(StoreDarkScript);
+      await browserContext.AddInitScriptAsync(StoreDarkScript);
     }
 
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
 
-    await SignInWithNewPasskeyAsync(page, context);
-    await OpenFeedbackAsync(page, console);
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await OpenFeedbackAsync(page, consoleConcurrentQueue);
     await page.WaitForFunctionAsync(
       $"() => (document.body.getAttribute('data-theme') ?? 'light') === '{theme}'",
       null,
       new PageWaitForFunctionOptions { Timeout = 30_000 });
 
-    ILocator field = page.Locator(".twe-form-field").Filter(new LocatorFilterOptions { Has = page.Locator(ChooseFiles) });
-    ILocator input = page.Locator("[data-qa=FeedbackFile]");
-    ILocator button = page.Locator(ChooseFiles);
-    ILocator attachments = page.Locator("[data-qa=FeedbackAttachment]");
+    ILocator fieldLocator = page.Locator(".twe-form-field").Filter(new LocatorFilterOptions { Has = page.Locator(ChooseFiles) });
+    ILocator inputLocator = page.Locator("[data-qa=FeedbackFile]");
+    ILocator buttonLocator = page.Locator(ChooseFiles);
+    ILocator attachmentsLocator = page.Locator("[data-qa=FeedbackAttachment]");
 
-    (await input.EvaluateAsync<string>("element => element.tagName")).ShouldBe("INPUT");
-    (await input.GetAttributeAsync("type")).ShouldBe("file");
-    (await input.GetAttributeAsync("aria-label")).ShouldBe("Attachments");
-    (await input.GetAttributeAsync("multiple")).ShouldNotBeNull();
-    (await input.IsVisibleAsync()).ShouldBeFalse($"{theme}: the native file widget is visible");
-    (await field.InnerTextAsync()).ShouldNotContain("No file chosen");
-    (await button.EvaluateAsync<string>("element => element.tagName")).ShouldBe("FLUENT-BUTTON");
-    (await button.InnerTextAsync()).Trim().ShouldBe("Choose files");
-    (await attachments.CountAsync()).ShouldBe(0);
+    (await inputLocator.EvaluateAsync<string>("element => element.tagName")).ShouldBe("INPUT");
+    (await inputLocator.GetAttributeAsync("type")).ShouldBe("file");
+    (await inputLocator.GetAttributeAsync("aria-label")).ShouldBe("Attachments");
+    (await inputLocator.GetAttributeAsync("multiple")).ShouldNotBeNull();
+    (await inputLocator.IsVisibleAsync()).ShouldBeFalse($"{theme}: the native file widget is visible");
+    (await fieldLocator.InnerTextAsync()).ShouldNotContain("No file chosen");
+    (await buttonLocator.EvaluateAsync<string>("element => element.tagName")).ShouldBe("FLUENT-BUTTON");
+    (await buttonLocator.InnerTextAsync()).Trim().ShouldBe("Choose files");
+    (await attachmentsLocator.CountAsync()).ShouldBe(0);
     (await page.Locator(".feedback-attachments").CountAsync()).ShouldBe(0, "an empty chips list renders nothing");
 
     await AssertActionRowAsync(page, theme);
-    await field.ScreenshotAsync(new LocatorScreenshotOptions { Path = ShotPath($"attachments-empty-{theme}.png") });
+    await fieldLocator.ScreenshotAsync(new LocatorScreenshotOptions { Path = ShotPath($"attachments-empty-{theme}.png") });
 
     await page.Locator($"{ChooseFiles}[fluentuiBlazorFileInputHandlerAttached]")
       .WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
 
     foreach (string key in new[] { "Enter", " " })
     {
-      await button.FocusAsync();
-      (await button.EvaluateAsync<bool>("element => document.activeElement === element"))
+      await buttonLocator.FocusAsync();
+      (await buttonLocator.EvaluateAsync<bool>("element => document.activeElement === element"))
         .ShouldBeTrue($"{theme}: Choose files did not take focus");
-      IFileChooser keyed = await page.RunAndWaitForFileChooserAsync(
+      IFileChooser keyedFileChooser = await page.RunAndWaitForFileChooserAsync(
         () => page.Keyboard.PressAsync(key),
         new PageRunAndWaitForFileChooserOptions { Timeout = 10_000 });
-      keyed.IsMultiple.ShouldBeTrue();
+      keyedFileChooser.IsMultiple.ShouldBeTrue();
     }
 
-    IFileChooser chooser = await page.RunAndWaitForFileChooserAsync(
-      () => button.ClickAsync(),
+    IFileChooser fileChooser = await page.RunAndWaitForFileChooserAsync(
+      () => buttonLocator.ClickAsync(),
       new PageRunAndWaitForFileChooserOptions { Timeout = 10_000 });
-    chooser.IsMultiple.ShouldBeTrue();
-    await chooser.SetFilesAsync(
+    fileChooser.IsMultiple.ShouldBeTrue();
+    await fileChooser.SetFilesAsync(
     [
       new FilePayload { Name = "steps.txt", MimeType = "text/plain", Buffer = "steps to reproduce"u8.ToArray() },
       new FilePayload { Name = "pixel.png", MimeType = "image/png", Buffer = Convert.FromBase64String(PngBase64) },
     ]);
-    await Assertions.Expect(attachments).ToHaveCountAsync(2, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
+    await Assertions.Expect(attachmentsLocator).ToHaveCountAsync(2, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
     await AssertChipsUnderActionsAsync(page, theme);
-    await field.ScreenshotAsync(new LocatorScreenshotOptions { Path = ShotPath($"attachments-two-files-{theme}.png") });
+    await fieldLocator.ScreenshotAsync(new LocatorScreenshotOptions { Path = ShotPath($"attachments-two-files-{theme}.png") });
 
-    await attachments.First.Locator("[data-qa=FeedbackAttachmentRemove]").ClickAsync();
-    await Assertions.Expect(attachments).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
-    await attachments.First.Locator("[data-qa=FeedbackAttachmentRemove]").ClickAsync();
-    await Assertions.Expect(attachments).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
+    await attachmentsLocator.First.Locator("[data-qa=FeedbackAttachmentRemove]").ClickAsync();
+    await Assertions.Expect(attachmentsLocator).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
+    await attachmentsLocator.First.Locator("[data-qa=FeedbackAttachmentRemove]").ClickAsync();
+    await Assertions.Expect(attachmentsLocator).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
     await page.Locator("[data-qa=FeedbackCaptureScreenshot]").ClickAsync();
-    await Assertions.Expect(attachments).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
-    await attachments.First.Locator("img").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    await Assertions.Expect(attachmentsLocator).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
+    await attachmentsLocator.First.Locator("img").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await AssertChipsUnderActionsAsync(page, theme);
-    await field.ScreenshotAsync(new LocatorScreenshotOptions { Path = ShotPath($"attachments-captured-page-{theme}.png") });
+    await fieldLocator.ScreenshotAsync(new LocatorScreenshotOptions { Path = ShotPath($"attachments-captured-page-{theme}.png") });
 
-    string log = string.Join('\n', console);
+    string log = string.Join('\n', consoleConcurrentQueue);
     log.ShouldNotContain("Unhandled exception rendering component");
   }
 

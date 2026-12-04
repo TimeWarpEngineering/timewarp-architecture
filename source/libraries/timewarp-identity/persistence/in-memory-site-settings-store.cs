@@ -15,13 +15,13 @@ namespace TimeWarp.Identity;
 public sealed class InMemorySiteSettingsStore : ISiteSettingsStore
 {
   private readonly Lock WriteLock = new();
-  private SiteSettings? Stored;
+  private SiteSettings? StoredSiteSettings;
 
   public Task<SiteSettings?> GetAsync(CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    SiteSettings? stored = Stored;
-    return Task.FromResult(stored?.Snapshot(stored.Version));
+    SiteSettings? storedSiteSettings = StoredSiteSettings;
+    return Task.FromResult(storedSiteSettings?.Snapshot(storedSiteSettings.Version));
   }
 
   public Task AddAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default)
@@ -32,12 +32,12 @@ public sealed class InMemorySiteSettingsStore : ISiteSettingsStore
 
     lock (WriteLock)
     {
-      if (Stored is not null)
+      if (StoredSiteSettings is not null)
       {
         throw new InvalidOperationException("Site settings already exist.");
       }
 
-      Stored = siteSettings.Snapshot(siteSettings.Version);
+      StoredSiteSettings = siteSettings.Snapshot(siteSettings.Version);
     }
 
     return Task.CompletedTask;
@@ -51,21 +51,21 @@ public sealed class InMemorySiteSettingsStore : ISiteSettingsStore
 
     lock (WriteLock)
     {
-      if (Stored is null)
+      if (StoredSiteSettings is null)
       {
         throw new InvalidOperationException("Site settings do not exist.");
       }
 
-      if (siteSettings.Version != Stored.Version)
+      if (siteSettings.Version != StoredSiteSettings.Version)
       {
         throw new ConcurrencyConflictException(
           typeof(SiteSettings),
           siteSettings.Id.ToString(),
           siteSettings.Version,
-          Stored.Version);
+          StoredSiteSettings.Version);
       }
 
-      Stored = siteSettings.Snapshot(EntityVersion.Next(Stored.Version));
+      StoredSiteSettings = siteSettings.Snapshot(EntityVersion.Next(StoredSiteSettings.Version));
     }
 
     return Task.CompletedTask;
@@ -73,10 +73,10 @@ public sealed class InMemorySiteSettingsStore : ISiteSettingsStore
 
   private static void EnsureSingleton(SiteSettings siteSettings)
   {
-    if (siteSettings.Id != SiteSettings.SingletonId)
+    if (siteSettings.Id != SiteSettings.SingletonSiteSettingsId)
     {
       throw new InvalidOperationException(
-        $"Site settings id must be the singleton '{SiteSettings.SingletonId}'.");
+        $"Site settings id must be the singleton '{SiteSettings.SingletonSiteSettingsId}'.");
     }
   }
 }

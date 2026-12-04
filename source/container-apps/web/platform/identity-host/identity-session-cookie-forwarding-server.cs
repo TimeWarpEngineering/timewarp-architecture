@@ -60,38 +60,38 @@ public sealed class IdentitySessionCookieForwardingHandler : DelegatingHandler
     return base.SendAsync(request, cancellationToken);
   }
 
-  private static void CopyHeader(HttpContext httpContext, HttpRequestMessage request, string headerName)
+  private static void CopyHeader(HttpContext httpContext, HttpRequestMessage httpRequestMessage, string headerName)
   {
-    if (request.Headers.Contains(headerName))
+    if (httpRequestMessage.Headers.Contains(headerName))
     {
       return;
     }
 
-    if (!httpContext.Request.Headers.TryGetValue(headerName, out StringValues values)
-      || StringValues.IsNullOrEmpty(values))
+    if (!httpContext.Request.Headers.TryGetValue(headerName, out StringValues stringValues)
+      || StringValues.IsNullOrEmpty(stringValues))
     {
       return;
     }
 
-    request.Headers.TryAddWithoutValidation(headerName, values.ToArray());
+    httpRequestMessage.Headers.TryAddWithoutValidation(headerName, stringValues.ToArray());
   }
 
-  private static void ForwardPublicOrigin(HttpContext httpContext, HttpRequestMessage request)
+  private static void ForwardPublicOrigin(HttpContext httpContext, HttpRequestMessage httpRequestMessage)
   {
-    Uri? origin = HttpAppBaseUrlAccessor.GetRequestOrigin(httpContext.Request);
-    if (origin is null)
+    Uri? originUri = HttpAppBaseUrlAccessor.GetRequestOrigin(httpContext.Request);
+    if (originUri is null)
     {
       return;
     }
 
-    if (!request.Headers.Contains(ForwardedHeadersDefaults.XForwardedHostHeaderName))
+    if (!httpRequestMessage.Headers.Contains(ForwardedHeadersDefaults.XForwardedHostHeaderName))
     {
-      request.Headers.TryAddWithoutValidation(ForwardedHeadersDefaults.XForwardedHostHeaderName, origin.Authority);
+      httpRequestMessage.Headers.TryAddWithoutValidation(ForwardedHeadersDefaults.XForwardedHostHeaderName, originUri.Authority);
     }
 
-    if (!request.Headers.Contains(ForwardedHeadersDefaults.XForwardedProtoHeaderName))
+    if (!httpRequestMessage.Headers.Contains(ForwardedHeadersDefaults.XForwardedProtoHeaderName))
     {
-      request.Headers.TryAddWithoutValidation(ForwardedHeadersDefaults.XForwardedProtoHeaderName, origin.Scheme);
+      httpRequestMessage.Headers.TryAddWithoutValidation(ForwardedHeadersDefaults.XForwardedProtoHeaderName, originUri.Scheme);
     }
   }
 }

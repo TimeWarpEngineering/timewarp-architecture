@@ -25,24 +25,24 @@ namespace TimeWarp.Architecture.Api.Server;
 
 internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
-  private readonly IAgentTokenStore TokenStore;
+  private readonly IAgentTokenStore AgentTokenStore;
   private readonly IPrincipalStore PrincipalStore;
-  private readonly CredentialUsageRecorder UsageRecorder;
+  private readonly CredentialUsageRecorder CredentialUsageRecorder;
   private bool TokenWasPresented;
 
   public AgentTokenAuthenticationHandler
   (
-    IOptionsMonitor<AuthenticationSchemeOptions> options,
-    ILoggerFactory logger,
-    UrlEncoder encoder,
-    IAgentTokenStore tokenStore,
+    IOptionsMonitor<AuthenticationSchemeOptions> optionsMonitor,
+    ILoggerFactory loggerFactory,
+    UrlEncoder urlEncoder,
+    IAgentTokenStore agentTokenStore,
     IPrincipalStore principalStore,
-    CredentialUsageRecorder usageRecorder
-  ) : base(options, logger, encoder)
+    CredentialUsageRecorder credentialUsageRecorder
+  ) : base(optionsMonitor, loggerFactory, urlEncoder)
   {
-    TokenStore = tokenStore;
+    AgentTokenStore = agentTokenStore;
     PrincipalStore = principalStore;
-    UsageRecorder = usageRecorder;
+    CredentialUsageRecorder = credentialUsageRecorder;
   }
 
   protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -53,38 +53,38 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
       return AuthenticateResult.NoResult();
     }
 
-    if (!AuthenticationHeaderValue.TryParse(authorizationHeader, out AuthenticationHeaderValue? headerValue)
-      || !string.Equals(headerValue.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
-      || string.IsNullOrEmpty(headerValue.Parameter))
+    if (!AuthenticationHeaderValue.TryParse(authorizationHeader, out AuthenticationHeaderValue? authenticationHeaderValue)
+      || !string.Equals(authenticationHeaderValue.Scheme, "Bearer", StringComparison.OrdinalIgnoreCase)
+      || string.IsNullOrEmpty(authenticationHeaderValue.Parameter))
     {
       return AuthenticateResult.NoResult();
     }
 
     TokenWasPresented = true;
-    string token = headerValue.Parameter;
+    string token = authenticationHeaderValue.Parameter;
 
-    AgentTokenGrant? grant = TokenStore.Validate(token);
-    if (grant is null)
+    AgentTokenGrant? agentTokenGrant = AgentTokenStore.Validate(token);
+    if (agentTokenGrant is null)
     {
       return AuthenticateResult.Fail("Invalid or expired token.");
     }
 
-    Principal? principal = await PrincipalStore.GetPrincipalAsync(grant.PrincipalId, Context.RequestAborted);
+    Principal? principal = await PrincipalStore.GetPrincipalAsync(agentTokenGrant.PrincipalId, Context.RequestAborted);
     if (principal?.IsActive != true)
     {
       return AuthenticateResult.Fail("Principal not found or inactive.");
     }
 
-    await UsageRecorder.RecordCoalescedAsync(PrincipalStore, grant.CredentialId, Context.RequestAborted);
+    await CredentialUsageRecorder.RecordCoalescedAsync(PrincipalStore, agentTokenGrant.CredentialId, Context.RequestAborted);
 
-    List<Claim> claims = [new Claim(AgentTokenDefaults.PrincipalIdClaimType, grant.PrincipalId.Value.ToString())];
-    claims.AddRange(grant.Scopes.Select(scope => new Claim(AgentTokenDefaults.ScopeClaimType, scope)));
+    List<Claim> claims = [new Claim(AgentTokenDefaults.PrincipalIdClaimType, agentTokenGrant.PrincipalId.Value.ToString())];
+    claims.AddRange(agentTokenGrant.Scopes.Select(scope => new Claim(AgentTokenDefaults.ScopeClaimType, scope)));
 
-    var identity = new ClaimsIdentity(claims, AgentTokenDefaults.Scheme);
-    var claimsPrincipal = new ClaimsPrincipal(identity);
-    var ticket = new AuthenticationTicket(claimsPrincipal, AgentTokenDefaults.Scheme);
+    var claimsIdentity = new ClaimsIdentity(claims, AgentTokenDefaults.Scheme);
+    var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
+    var authenticationTicket = new AuthenticationTicket(claimsPrincipal, AgentTokenDefaults.Scheme);
 
-    return AuthenticateResult.Success(ticket);
+    return AuthenticateResult.Success(authenticationTicket);
   }
 
   protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
@@ -94,14 +94,14 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     Response.Headers.WWWAuthenticate = TokenWasPresented ? "Bearer error=\"invalid_token\"" : "Bearer";
     Response.ContentType = "application/problem+json";
 
-    var problemDetails = new SharedProblemDetails
+    var sharedProblemDetails = new SharedProblemDetails
     {
       Title = "Unauthorized",
       Status = StatusCodes.Status401Unauthorized,
       Detail = "A valid agent bearer token is required."
     };
 
-    await Response.WriteAsync(JsonSerializer.Serialize(problemDetails, ContractSerializationDefaults.Options)).ConfigureAwait(false);
+    await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
   }
 
   protected override async Task HandleForbiddenAsync(AuthenticationProperties properties)
@@ -111,13 +111,13 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     Response.Headers.WWWAuthenticate = "Bearer error=\"insufficient_scope\"";
     Response.ContentType = "application/problem+json";
 
-    var problemDetails = new SharedProblemDetails
+    var sharedProblemDetails = new SharedProblemDetails
     {
       Title = "Forbidden",
       Status = StatusCodes.Status403Forbidden,
       Detail = "The token does not carry the required scope."
     };
 
-    await Response.WriteAsync(JsonSerializer.Serialize(problemDetails, ContractSerializationDefaults.Options)).ConfigureAwait(false);
+    await Response.WriteAsync(JsonSerializer.Serialize(sharedProblemDetails, ContractSerializationDefaults.JsonSerializerOptions)).ConfigureAwait(false);
   }
 }

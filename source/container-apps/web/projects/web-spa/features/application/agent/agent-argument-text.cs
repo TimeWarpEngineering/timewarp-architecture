@@ -16,7 +16,7 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public static class AgentArgumentText
 {
-  private static readonly JsonSerializerOptions Indented = new()
+  private static readonly JsonSerializerOptions IndentedJsonSerializerOptions = new()
   {
     WriteIndented = true,
   };
@@ -29,11 +29,11 @@ public static class AgentArgumentText
     }
 
     Dictionary<string, object?> copy = [];
-    foreach (KeyValuePair<string, object?> pair in arguments)
+    foreach (KeyValuePair<string, object?> keyValuePair in arguments)
     {
-      copy[pair.Key] = pair.Value;
+      copy[keyValuePair.Key] = keyValuePair.Value;
     }
 
-    return JsonSerializer.Serialize(copy, Indented);
+    return JsonSerializer.Serialize(copy, IndentedJsonSerializerOptions);
   }
 }

@@ -31,13 +31,13 @@ internal class Selection_Given_
   public static Task PostgresOnly_Should_RegisterTheRowStores()
   {
     IConfiguration configuration = Configuration(PostgresConnection, azure: null);
-    ServiceCollection services = new();
-    FeedbackModule.ConfigureServices(services, configuration);
-    PostgresDbModule.ConfigureServices(services, configuration);
+    ServiceCollection serviceCollection = new();
+    FeedbackModule.ConfigureServices(serviceCollection, configuration);
+    PostgresDbModule.ConfigureServices(serviceCollection, configuration);
 
-    services.Count(descriptor => descriptor.ServiceType == typeof(IFeedbackStore)).ShouldBe(1);
-    services.Count(descriptor => descriptor.ServiceType == typeof(IFeedbackAttachmentStore)).ShouldBe(1);
-    services.Count(descriptor => descriptor.ServiceType == typeof(IFeedbackAttachmentBlobStore)).ShouldBe(1);
+    serviceCollection.Count(descriptor => descriptor.ServiceType == typeof(IFeedbackStore)).ShouldBe(1);
+    serviceCollection.Count(descriptor => descriptor.ServiceType == typeof(IFeedbackAttachmentStore)).ShouldBe(1);
+    serviceCollection.Count(descriptor => descriptor.ServiceType == typeof(IFeedbackAttachmentBlobStore)).ShouldBe(1);
     return Task.CompletedTask;
   }
 
@@ -62,14 +62,14 @@ internal class Selection_Given_
   private static IFeedbackAttachmentBlobStore Resolve(string? postgres, string? azure)
   {
     IConfiguration configuration = Configuration(postgres, azure);
-    ServiceCollection services = new();
-    services.AddLogging();
-    FeedbackModule.ConfigureServices(services, configuration);
-    PostgresDbModule.ConfigureServices(services, configuration);
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddLogging();
+    FeedbackModule.ConfigureServices(serviceCollection, configuration);
+    PostgresDbModule.ConfigureServices(serviceCollection, configuration);
 
-    using ServiceProvider provider = services.BuildServiceProvider();
-    using IServiceScope scope = provider.CreateScope();
-    return scope.ServiceProvider.GetRequiredService<IFeedbackAttachmentBlobStore>();
+    using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    return serviceScope.ServiceProvider.GetRequiredService<IFeedbackAttachmentBlobStore>();
   }
 
   private static IConfiguration Configuration(string? postgres, string? azure) =>

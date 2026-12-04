@@ -52,78 +52,78 @@ namespace TimeWarp.Architecture.Features.Identity
 
     public static async Task Revoke_Lands_First_Should_Drop_The_Stamp_And_Keep_The_Row_Revoked()
     {
-      (InMemoryPrincipalStore store, PrincipalId owner, Credential target) = await SeedAsync();
-      var recorder = new CredentialUsageRecorder(new ManualClock(T0));
-      Credential preRevokeSnapshot = (await store.GetCredentialAsync(target.Id))!;
+      (InMemoryPrincipalStore inMemoryPrincipalStore, PrincipalId ownerPrincipalId, Credential targetCredential) = await SeedAsync();
+      var credentialUsageRecorder = new CredentialUsageRecorder(new ManualClock(T0));
+      Credential preRevokeSnapshotCredential = (await inMemoryPrincipalStore.GetCredentialAsync(targetCredential.Id))!;
 
-      RevokeHandler revoke = new(store, new StubCurrentPrincipalAccessor(owner));
+      RevokeHandler revokeHandler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
       OneOf.OneOf<RevokeCredential.Response, SharedProblemDetails> revoked =
-        await revoke.Handle(new RevokeCredential.Command { CredentialId = target.Id.Value }, CancellationToken.None);
+        await revokeHandler.Handle(new RevokeCredential.Command { CredentialId = targetCredential.Id.Value }, CancellationToken.None);
       revoked.IsT0.ShouldBeTrue();
 
-      bool written = await recorder.RecordAsync(store, preRevokeSnapshot);
+      bool written = await credentialUsageRecorder.RecordAsync(inMemoryPrincipalStore, preRevokeSnapshotCredential);
 
       written.ShouldBeFalse("the stale stamp lost the Version race and is dropped, not retried");
-      Credential stored = (await store.GetCredentialAsync(target.Id))!;
-      stored.IsRevoked.ShouldBeTrue();
-      stored.LastUsedAt.ShouldBeNull();
-      stored.Version.ShouldBe(1, "only the revoke wrote");
+      Credential storedCredential = (await inMemoryPrincipalStore.GetCredentialAsync(targetCredential.Id))!;
+      storedCredential.IsRevoked.ShouldBeTrue();
+      storedCredential.LastUsedAt.ShouldBeNull();
+      storedCredential.Version.ShouldBe(1, "only the revoke wrote");
     }
 
     public static async Task Stamp_Lands_First_Should_Make_Revoke_Retry_And_Still_Win()
     {
-      (InMemoryPrincipalStore store, PrincipalId owner, Credential target) = await SeedAsync();
-      var recorder = new CredentialUsageRecorder(new ManualClock(T0));
-      var interleaving = new StampBeforeFirstUpdateStore(store, recorder, target.Id);
+      (InMemoryPrincipalStore inMemoryPrincipalStore, PrincipalId ownerPrincipalId, Credential targetCredential) = await SeedAsync();
+      var credentialUsageRecorder = new CredentialUsageRecorder(new ManualClock(T0));
+      var interleavingStampBeforeFirstUpdateStore = new StampBeforeFirstUpdateStore(inMemoryPrincipalStore, credentialUsageRecorder, targetCredential.Id);
 
-      RevokeHandler revoke = new(interleaving, new StubCurrentPrincipalAccessor(owner));
+      RevokeHandler revokeHandler = new(interleavingStampBeforeFirstUpdateStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
       OneOf.OneOf<RevokeCredential.Response, SharedProblemDetails> result =
-        await revoke.Handle(new RevokeCredential.Command { CredentialId = target.Id.Value }, CancellationToken.None);
+        await revokeHandler.Handle(new RevokeCredential.Command { CredentialId = targetCredential.Id.Value }, CancellationToken.None);
 
       result.IsT0.ShouldBeTrue("one stale conflict caused by the stamp is absorbed by the revoke retry loop");
-      interleaving.StampWritten.ShouldBeTrue();
-      interleaving.UpdateAttempts.ShouldBe(2, "first attempt conflicted on the stamp, second succeeded");
+      interleavingStampBeforeFirstUpdateStore.StampWritten.ShouldBeTrue();
+      interleavingStampBeforeFirstUpdateStore.UpdateAttempts.ShouldBe(2, "first attempt conflicted on the stamp, second succeeded");
 
-      Credential stored = (await store.GetCredentialAsync(target.Id))!;
-      stored.IsRevoked.ShouldBeTrue("revoke wins");
-      stored.LastUsedAt.ShouldBe(T0, "the earlier stamp is retained on the revoked row");
-      stored.Version.ShouldBe(2);
+      Credential storedCredential = (await inMemoryPrincipalStore.GetCredentialAsync(targetCredential.Id))!;
+      storedCredential.IsRevoked.ShouldBeTrue("revoke wins");
+      storedCredential.LastUsedAt.ShouldBe(T0, "the earlier stamp is retained on the revoked row");
+      storedCredential.Version.ShouldBe(2);
     }
 
     public static async Task Request_Path_After_Revoke_Should_Not_Write()
     {
-      (InMemoryPrincipalStore store, PrincipalId owner, Credential target) = await SeedAsync();
-      var recorder = new CredentialUsageRecorder(new ManualClock(T0));
-      RevokeHandler revoke = new(store, new StubCurrentPrincipalAccessor(owner));
-      (await revoke.Handle(new RevokeCredential.Command { CredentialId = target.Id.Value }, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (InMemoryPrincipalStore inMemoryPrincipalStore, PrincipalId ownerPrincipalId, Credential targetCredential) = await SeedAsync();
+      var credentialUsageRecorder = new CredentialUsageRecorder(new ManualClock(T0));
+      RevokeHandler revokeHandler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
+      (await revokeHandler.Handle(new RevokeCredential.Command { CredentialId = targetCredential.Id.Value }, CancellationToken.None)).IsT0.ShouldBeTrue();
 
-      (await recorder.RecordCoalescedAsync(store, target.Id)).ShouldBeFalse();
-      (await store.GetCredentialAsync(target.Id))!.Version.ShouldBe(1);
+      (await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, targetCredential.Id)).ShouldBeFalse();
+      (await inMemoryPrincipalStore.GetCredentialAsync(targetCredential.Id))!.Version.ShouldBe(1);
     }
 
     private static async Task<(InMemoryPrincipalStore Store, PrincipalId Owner, Credential Target)> SeedAsync()
     {
-      InMemoryPrincipalStore store = new();
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
       Principal principal = Principal.Create(PrincipalKind.Human);
-      await store.AddPrincipalAsync(principal);
-      Credential target = Credential.Create(principal.Id, CredentialType.Passkey, [1], [1], "Proton Pass");
-      Credential sibling = Credential.Create(principal.Id, CredentialType.Passkey, [2], [2]);
-      await store.AddCredentialAsync(target);
-      await store.AddCredentialAsync(sibling);
-      return (store, principal.Id, target);
+      await inMemoryPrincipalStore.AddPrincipalAsync(principal);
+      Credential targetCredential = Credential.Create(principal.Id, CredentialType.Passkey, [1], [1], "Proton Pass");
+      Credential siblingCredential = Credential.Create(principal.Id, CredentialType.Passkey, [2], [2]);
+      await inMemoryPrincipalStore.AddCredentialAsync(targetCredential);
+      await inMemoryPrincipalStore.AddCredentialAsync(siblingCredential);
+      return (inMemoryPrincipalStore, principal.Id, targetCredential);
     }
 
     private sealed class StampBeforeFirstUpdateStore : IPrincipalStore
     {
-      private readonly IPrincipalStore Inner;
-      private readonly CredentialUsageRecorder Recorder;
-      private readonly CredentialId TargetId;
+      private readonly IPrincipalStore InnerPrincipalStore;
+      private readonly CredentialUsageRecorder CredentialUsageRecorder;
+      private readonly CredentialId TargetCredentialId;
 
-      public StampBeforeFirstUpdateStore(IPrincipalStore inner, CredentialUsageRecorder recorder, CredentialId targetId)
+      public StampBeforeFirstUpdateStore(IPrincipalStore innerPrincipalStore, CredentialUsageRecorder credentialUsageRecorder, CredentialId targetCredentialId)
       {
-        Inner = inner;
-        Recorder = recorder;
-        TargetId = targetId;
+        InnerPrincipalStore = innerPrincipalStore;
+        CredentialUsageRecorder = credentialUsageRecorder;
+        TargetCredentialId = targetCredentialId;
       }
 
       public int UpdateAttempts { get; private set; }
@@ -134,22 +134,22 @@ namespace TimeWarp.Architecture.Features.Identity
         UpdateAttempts++;
         if (UpdateAttempts == 1)
         {
-          Credential fresh = (await Inner.GetCredentialAsync(TargetId, cancellationToken))!;
-          StampWritten = await Recorder.RecordAsync(Inner, fresh, cancellationToken);
+          Credential freshCredential = (await InnerPrincipalStore.GetCredentialAsync(TargetCredentialId, cancellationToken))!;
+          StampWritten = await CredentialUsageRecorder.RecordAsync(InnerPrincipalStore, freshCredential, cancellationToken);
         }
 
-        await Inner.UpdateCredentialAsync(credential, cancellationToken);
+        await InnerPrincipalStore.UpdateCredentialAsync(credential, cancellationToken);
       }
 
-      public Task AddPrincipalAsync(Principal principal, CancellationToken cancellationToken = default) => Inner.AddPrincipalAsync(principal, cancellationToken);
-      public Task<Principal?> GetPrincipalAsync(PrincipalId id, CancellationToken cancellationToken = default) => Inner.GetPrincipalAsync(id, cancellationToken);
-      public Task UpdatePrincipalAsync(Principal principal, CancellationToken cancellationToken = default) => Inner.UpdatePrincipalAsync(principal, cancellationToken);
-      public Task<IReadOnlyList<Principal>> ListPrincipalsAsync(CancellationToken cancellationToken = default) => Inner.ListPrincipalsAsync(cancellationToken);
-      public Task AddCredentialAsync(Credential credential, CancellationToken cancellationToken = default) => Inner.AddCredentialAsync(credential, cancellationToken);
-      public Task<Credential?> GetCredentialAsync(CredentialId credentialId, CancellationToken cancellationToken = default) => Inner.GetCredentialAsync(credentialId, cancellationToken);
-      public Task<Credential?> FindCredentialByHandleAsync(CredentialType type, byte[] handle, CancellationToken cancellationToken = default) => Inner.FindCredentialByHandleAsync(type, handle, cancellationToken);
-      public Task<IReadOnlyList<Credential>> ListCredentialsAsync(PrincipalId principalId, bool includeRevoked = false, CancellationToken cancellationToken = default) => Inner.ListCredentialsAsync(principalId, includeRevoked, cancellationToken);
-      public Task MergePrincipalAsync(PrincipalId sourceId, PrincipalId targetId, CancellationToken cancellationToken = default) => Inner.MergePrincipalAsync(sourceId, targetId, cancellationToken);
+      public Task AddPrincipalAsync(Principal principal, CancellationToken cancellationToken = default) => InnerPrincipalStore.AddPrincipalAsync(principal, cancellationToken);
+      public Task<Principal?> GetPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken = default) => InnerPrincipalStore.GetPrincipalAsync(principalId, cancellationToken);
+      public Task UpdatePrincipalAsync(Principal principal, CancellationToken cancellationToken = default) => InnerPrincipalStore.UpdatePrincipalAsync(principal, cancellationToken);
+      public Task<IReadOnlyList<Principal>> ListPrincipalsAsync(CancellationToken cancellationToken = default) => InnerPrincipalStore.ListPrincipalsAsync(cancellationToken);
+      public Task AddCredentialAsync(Credential credential, CancellationToken cancellationToken = default) => InnerPrincipalStore.AddCredentialAsync(credential, cancellationToken);
+      public Task<Credential?> GetCredentialAsync(CredentialId credentialId, CancellationToken cancellationToken = default) => InnerPrincipalStore.GetCredentialAsync(credentialId, cancellationToken);
+      public Task<Credential?> FindCredentialByHandleAsync(CredentialType credentialType, byte[] handle, CancellationToken cancellationToken = default) => InnerPrincipalStore.FindCredentialByHandleAsync(credentialType, handle, cancellationToken);
+      public Task<IReadOnlyList<Credential>> ListCredentialsAsync(PrincipalId principalId, bool includeRevoked = false, CancellationToken cancellationToken = default) => InnerPrincipalStore.ListCredentialsAsync(principalId, includeRevoked, cancellationToken);
+      public Task MergePrincipalAsync(PrincipalId sourcePrincipalId, PrincipalId targetPrincipalId, CancellationToken cancellationToken = default) => InnerPrincipalStore.MergePrincipalAsync(sourcePrincipalId, targetPrincipalId, cancellationToken);
     }
   }
 
@@ -161,21 +161,21 @@ namespace TimeWarp.Architecture.Features.Identity
 
     public static async Task Used_And_Never_Used_Rows_Should_Round_Trip_LastUsedAt()
     {
-      InMemoryPrincipalStore store = new();
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
       Principal principal = Principal.Create(PrincipalKind.Human);
-      await store.AddPrincipalAsync(principal);
-      Credential used = Credential.Create(principal.Id, CredentialType.Passkey, [1], [1]);
-      Credential neverUsed = Credential.Create(principal.Id, CredentialType.AgentKey, [2], [2]);
-      await store.AddCredentialAsync(used);
-      await store.AddCredentialAsync(neverUsed);
+      await inMemoryPrincipalStore.AddPrincipalAsync(principal);
+      Credential usedCredential = Credential.Create(principal.Id, CredentialType.Passkey, [1], [1]);
+      Credential neverUsedCredential = Credential.Create(principal.Id, CredentialType.AgentKey, [2], [2]);
+      await inMemoryPrincipalStore.AddCredentialAsync(usedCredential);
+      await inMemoryPrincipalStore.AddCredentialAsync(neverUsedCredential);
 
       DateTimeOffset stamp = new(2026, 9, 23, 12, 0, 0, TimeSpan.Zero);
-      var recorder = new CredentialUsageRecorder(new ManualClock(stamp));
-      (await recorder.RecordAsync(store, (await store.GetCredentialAsync(used.Id))!)).ShouldBeTrue();
+      var credentialUsageRecorder = new CredentialUsageRecorder(new ManualClock(stamp));
+      (await credentialUsageRecorder.RecordAsync(inMemoryPrincipalStore, (await inMemoryPrincipalStore.GetCredentialAsync(usedCredential.Id))!)).ShouldBeTrue();
 
       GetCredentialsHandler handler = new
       (
-        store,
+        inMemoryPrincipalStore,
         new StubCurrentPrincipalAccessor(principal.Id),
         Microsoft.Extensions.Options.Options.Create(new Application.SignInOptions
         {
@@ -187,10 +187,10 @@ namespace TimeWarp.Architecture.Features.Identity
         await handler.Handle(new GetCredentials.Query(), CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
-      GetCredentials.CredentialSummary usedRow = result.AsT0.Credentials.Single(row => row.Id == used.Id);
-      GetCredentials.CredentialSummary neverUsedRow = result.AsT0.Credentials.Single(row => row.Id == neverUsed.Id);
-      usedRow.LastUsedAt.ShouldBe(stamp);
-      neverUsedRow.LastUsedAt.ShouldBeNull();
+      GetCredentials.CredentialSummary usedRowCredentialSummary = result.AsT0.Credentials.Single(row => row.CredentialId == usedCredential.Id);
+      GetCredentials.CredentialSummary neverUsedRowCredentialSummary = result.AsT0.Credentials.Single(row => row.CredentialId == neverUsedCredential.Id);
+      usedRowCredentialSummary.LastUsedAt.ShouldBe(stamp);
+      neverUsedRowCredentialSummary.LastUsedAt.ShouldBeNull();
     }
   }
 

@@ -47,10 +47,10 @@ internal static class PageNavCollector
 
     if (hasParameterizedPrimaryRoute)
     {
-      foreach (AttributeSyntax navAttr in navAttributes)
+      foreach (AttributeSyntax navAttrAttributeSyntax in navAttributes)
       {
         diagnostics.Add(PageDiagnostic.From(
-          DiagnosticDescriptors.PageNavParameterizedRoute, navAttr, className, primaryRoute));
+          DiagnosticDescriptors.PageNavParameterizedRouteDiagnosticDescriptor, navAttrAttributeSyntax, className, primaryRoute));
       }
 
       return ([], [.. diagnostics]);
@@ -58,10 +58,10 @@ internal static class PageNavCollector
 
     if (!navigable)
     {
-      foreach (AttributeSyntax navAttr in navAttributes)
+      foreach (AttributeSyntax attributeSyntax in navAttributes)
       {
         diagnostics.Add(PageDiagnostic.From(
-          DiagnosticDescriptors.PageNavRequiresNavigable, navAttr, className));
+          DiagnosticDescriptors.PageNavRequiresNavigableDiagnosticDescriptor, attributeSyntax, className));
       }
 
       return ([], [.. diagnostics]);
@@ -70,124 +70,124 @@ internal static class PageNavCollector
     List<PageNavModel> placements = [];
     HashSet<(string GroupType, string GroupName)> seenGroups = [];
 
-    foreach (AttributeSyntax navAttr in navAttributes)
+    foreach (AttributeSyntax otherNavAttrAttributeSyntax in navAttributes)
     {
-      if (navAttr.ArgumentList?.Arguments.Any() != true)
+      if (otherNavAttrAttributeSyntax.ArgumentList?.Arguments.Any() != true)
       {
         diagnostics.Add(PageDiagnostic.From(
-          DiagnosticDescriptors.PageNavInvalidDeclaration, navAttr, className, "is missing its group argument"));
+          DiagnosticDescriptors.PageNavInvalidDeclarationDiagnosticDescriptor, otherNavAttrAttributeSyntax, className, "is missing its group argument"));
         continue;
       }
 
-      AttributeArgumentSyntax? groupArg = null;
-      AttributeArgumentSyntax? orderArg = null;
+      AttributeArgumentSyntax? groupArgAttributeArgumentSyntax = null;
+      AttributeArgumentSyntax? orderArgAttributeArgumentSyntax = null;
 
-      foreach (AttributeArgumentSyntax arg in navAttr.ArgumentList.Arguments)
+      foreach (AttributeArgumentSyntax attributeArgumentSyntax in otherNavAttrAttributeSyntax.ArgumentList.Arguments)
       {
-        string? argName = arg.NameEquals?.Name.Identifier.Text;
+        string? argName = attributeArgumentSyntax.NameEquals?.Name.Identifier.Text;
         if (argName == "Order")
         {
-          orderArg = arg;
+          orderArgAttributeArgumentSyntax = attributeArgumentSyntax;
         }
-        else if (argName is null && groupArg is null)
+        else if (argName is null && groupArgAttributeArgumentSyntax is null)
         {
-          groupArg = arg;
+          groupArgAttributeArgumentSyntax = attributeArgumentSyntax;
         }
       }
 
-      if (groupArg is null)
+      if (groupArgAttributeArgumentSyntax is null)
       {
         diagnostics.Add(PageDiagnostic.From(
-          DiagnosticDescriptors.PageNavInvalidDeclaration, navAttr, className, "is missing its group argument"));
+          DiagnosticDescriptors.PageNavInvalidDeclarationDiagnosticDescriptor, otherNavAttrAttributeSyntax, className, "is missing its group argument"));
         continue;
       }
 
-      ISymbol? groupSymbol = semanticModel.GetSymbolInfo(groupArg.Expression).Symbol;
-      if (groupSymbol is not IFieldSymbol { HasConstantValue: true, ContainingType.TypeKind: TypeKind.Enum } groupField)
+      ISymbol? groupSymbol = semanticModel.GetSymbolInfo(groupArgAttributeArgumentSyntax.Expression).Symbol;
+      if (groupSymbol is not IFieldSymbol { HasConstantValue: true, ContainingType.TypeKind: TypeKind.Enum } groupFieldSymbol)
       {
         diagnostics.Add(PageDiagnostic.From(
-          DiagnosticDescriptors.PageNavInvalidDeclaration, groupArg.Expression, className,
-          $"has invalid group '{groupArg.Expression}' (must be an enum member)"));
+          DiagnosticDescriptors.PageNavInvalidDeclarationDiagnosticDescriptor, groupArgAttributeArgumentSyntax.Expression, className,
+          $"has invalid group '{groupArgAttributeArgumentSyntax.Expression}' (must be an enum member)"));
         continue;
       }
 
-      AttributeData? groupInAttr = groupField.GetAttributes().FirstOrDefault(static a =>
+      AttributeData? groupInAttrAttributeData = groupFieldSymbol.GetAttributes().FirstOrDefault(static a =>
         a.AttributeClass?.ToDisplayString() == NavGroupInMetadataName);
-      if (groupInAttr is null || groupInAttr.ConstructorArguments.Length == 0)
+      if (groupInAttrAttributeData is null || groupInAttrAttributeData.ConstructorArguments.Length == 0)
       {
         diagnostics.Add(PageDiagnostic.From(
-          DiagnosticDescriptors.PageNavInvalidDeclaration, groupArg.Expression, className,
-          $"references '{groupField.ContainingType.Name}.{groupField.Name}', which is missing [NavGroupIn(NavPlacement.…)]"));
+          DiagnosticDescriptors.PageNavInvalidDeclarationDiagnosticDescriptor, groupArgAttributeArgumentSyntax.Expression, className,
+          $"references '{groupFieldSymbol.ContainingType.Name}.{groupFieldSymbol.Name}', which is missing [NavGroupIn(NavPlacement.…)]"));
         continue;
       }
 
-      TypedConstant placementArg = groupInAttr.ConstructorArguments[0];
-      if (placementArg.Type is not INamedTypeSymbol { TypeKind: TypeKind.Enum } placementEnumType
-        || placementArg.Value is not int placementValue)
+      TypedConstant placementArgTypedConstant = groupInAttrAttributeData.ConstructorArguments[0];
+      if (placementArgTypedConstant.Type is not INamedTypeSymbol { TypeKind: TypeKind.Enum } placementEnumNamedTypeSymbol
+        || placementArgTypedConstant.Value is not int placementValue)
       {
         diagnostics.Add(PageDiagnostic.From(
-          DiagnosticDescriptors.PageNavInvalidDeclaration, groupArg.Expression, className,
-          $"references '{groupField.ContainingType.Name}.{groupField.Name}', which is missing [NavGroupIn(NavPlacement.…)]"));
+          DiagnosticDescriptors.PageNavInvalidDeclarationDiagnosticDescriptor, groupArgAttributeArgumentSyntax.Expression, className,
+          $"references '{groupFieldSymbol.ContainingType.Name}.{groupFieldSymbol.Name}', which is missing [NavGroupIn(NavPlacement.…)]"));
         continue;
       }
 
-      IFieldSymbol? placementMember = placementEnumType.GetMembers()
+      IFieldSymbol? placementMemberFieldSymbol = placementEnumNamedTypeSymbol.GetMembers()
         .OfType<IFieldSymbol>()
         .FirstOrDefault(field => field.HasConstantValue && field.ConstantValue is int value && value == placementValue);
-      if (placementMember is null)
+      if (placementMemberFieldSymbol is null)
       {
         diagnostics.Add(PageDiagnostic.From(
-          DiagnosticDescriptors.PageNavInvalidDeclaration, groupArg.Expression, className,
-          $"references '{groupField.ContainingType.Name}.{groupField.Name}' with undefined {placementEnumType.Name} value {placementValue.ToString(CultureInfo.InvariantCulture)}"));
+          DiagnosticDescriptors.PageNavInvalidDeclarationDiagnosticDescriptor, groupArgAttributeArgumentSyntax.Expression, className,
+          $"references '{groupFieldSymbol.ContainingType.Name}.{groupFieldSymbol.Name}' with undefined {placementEnumNamedTypeSymbol.Name} value {placementValue.ToString(CultureInfo.InvariantCulture)}"));
         continue;
       }
 
-      string groupTitle = groupField.Name;
-      foreach (KeyValuePair<string, TypedConstant> named in groupInAttr.NamedArguments)
+      string groupTitle = groupFieldSymbol.Name;
+      foreach (KeyValuePair<string, TypedConstant> namedKeyValuePair in groupInAttrAttributeData.NamedArguments)
       {
-        if (named.Key == "Title" && named.Value.Value is string explicitTitle)
+        if (namedKeyValuePair.Key == "Title" && namedKeyValuePair.Value.Value is string explicitTitle)
         {
           groupTitle = explicitTitle;
         }
       }
 
       int order = 0;
-      if (orderArg is not null)
+      if (orderArgAttributeArgumentSyntax is not null)
       {
-        Optional<object?> constant = semanticModel.GetConstantValue(orderArg.Expression);
-        if (constant is { HasValue: true, Value: int parsedOrder })
+        Optional<object?> constantOptional = semanticModel.GetConstantValue(orderArgAttributeArgumentSyntax.Expression);
+        if (constantOptional is { HasValue: true, Value: int parsedOrder })
         {
           order = parsedOrder;
         }
         else
         {
           diagnostics.Add(PageDiagnostic.From(
-            DiagnosticDescriptors.PageNavInvalidDeclaration, orderArg.Expression, className,
-            $"has non-constant Order '{orderArg.Expression}'"));
+            DiagnosticDescriptors.PageNavInvalidDeclarationDiagnosticDescriptor, orderArgAttributeArgumentSyntax.Expression, className,
+            $"has non-constant Order '{orderArgAttributeArgumentSyntax.Expression}'"));
           continue;
         }
       }
 
-      string groupTypeFullName = groupField.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-      if (!seenGroups.Add((groupTypeFullName, groupField.Name)))
+      string groupTypeFullName = groupFieldSymbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+      if (!seenGroups.Add((groupTypeFullName, groupFieldSymbol.Name)))
       {
         diagnostics.Add(PageDiagnostic.From(
-          DiagnosticDescriptors.PageNavDuplicateGroup, navAttr, className, groupField.Name));
+          DiagnosticDescriptors.PageNavDuplicateGroupDiagnosticDescriptor, otherNavAttrAttributeSyntax, className, groupFieldSymbol.Name));
         continue;
       }
 
-      int groupOrder = GetEnumDeclarationOrder(groupField);
-      FileLinePositionSpan line = navAttr.GetLocation().GetLineSpan();
+      int groupOrder = GetEnumDeclarationOrder(groupFieldSymbol);
+      FileLinePositionSpan fileLinePositionSpan = otherNavAttrAttributeSyntax.GetLocation().GetLineSpan();
       placements.Add(new PageNavModel(
         groupTypeFullName,
-        groupField.Name,
+        groupFieldSymbol.Name,
         groupTitle,
         groupOrder,
-        placementMember.Name,
+        placementMemberFieldSymbol.Name,
         order,
-        line.Path,
-        navAttr.Span,
-        line.Span));
+        fileLinePositionSpan.Path,
+        otherNavAttrAttributeSyntax.Span,
+        fileLinePositionSpan.Span));
     }
 
     return ([.. placements], [.. diagnostics]);
@@ -196,23 +196,23 @@ internal static class PageNavCollector
   internal static ImmutableArray<PageDiagnostic> FindDuplicateNavOrders(ImmutableArray<PageModel> pages)
   {
     Dictionary<(string GroupType, string GroupName, int Order), List<(PageModel Page, PageNavModel Nav)>> buckets = [];
-    foreach (PageModel page in pages)
+    foreach (PageModel pageModel in pages)
     {
-      if (!page.Errors.IsEmpty || !page.Navigable)
+      if (!pageModel.Errors.IsEmpty || !pageModel.Navigable)
       {
         continue;
       }
 
-      foreach (PageNavModel nav in page.NavPlacements)
+      foreach (PageNavModel pageNavModel in pageModel.NavPlacements)
       {
-        (string, string, int) key = (nav.GroupTypeFullName, nav.GroupName, nav.Order);
+        (string, string, int) key = (pageNavModel.GroupTypeFullName, pageNavModel.GroupName, pageNavModel.Order);
         if (!buckets.TryGetValue(key, out List<(PageModel Page, PageNavModel Nav)>? list))
         {
           list = [];
           buckets[key] = list;
         }
 
-        list.Add((page, nav));
+        list.Add((pageModel, pageNavModel));
       }
     }
 
@@ -229,12 +229,12 @@ internal static class PageNavCollector
         .. bucket
           .OrderBy(static item => item.Page.HintName, StringComparer.Ordinal)
           .ThenBy(static item => item.Nav.FilePath, StringComparer.Ordinal)
-          .ThenBy(static item => item.Nav.Span.Start),
+          .ThenBy(static item => item.Nav.TextSpan.Start),
       ];
 
       for (int index = 0; index < ordered.Count; index++)
       {
-        (PageModel page, PageNavModel nav) = ordered[index];
+        (PageModel pagePageModel, PageNavModel navPageNavModel) = ordered[index];
         string others = string.Join
         (
           ", ",
@@ -246,13 +246,13 @@ internal static class PageNavCollector
         (
           new PageDiagnostic
           (
-            DiagnosticDescriptors.PageNavDuplicateOrder,
-            nav.FilePath,
-            nav.Span,
-            nav.LineSpan,
-            page.ClassName,
-            nav.Order.ToString(CultureInfo.InvariantCulture),
-            nav.GroupName,
+            DiagnosticDescriptors.PageNavDuplicateOrderDiagnosticDescriptor,
+            navPageNavModel.FilePath,
+            navPageNavModel.TextSpan,
+            navPageNavModel.LinePositionSpan,
+            pagePageModel.ClassName,
+            navPageNavModel.Order.ToString(CultureInfo.InvariantCulture),
+            navPageNavModel.GroupName,
             others
           )
         );
@@ -262,33 +262,33 @@ internal static class PageNavCollector
     return [.. diagnostics];
   }
 
-  private static bool IsNavAttribute(AttributeSyntax attribute, SemanticModel semanticModel)
+  private static bool IsNavAttribute(AttributeSyntax attributeSyntax, SemanticModel semanticModel)
   {
-    if (PageCollector.StripAttribute(attribute.Name.ToString()) != NavAttributeName)
+    if (PageCollector.StripAttribute(attributeSyntax.Name.ToString()) != NavAttributeName)
     {
       return false;
     }
 
-    SymbolInfo info = semanticModel.GetSymbolInfo(attribute);
-    if (info.Symbol is IMethodSymbol ctor)
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(attributeSyntax);
+    if (symbolInfo.Symbol is IMethodSymbol ctorMethodSymbol)
     {
-      return ctor.ContainingType.ToDisplayString() == NavAttributeMetadataName;
+      return ctorMethodSymbol.ContainingType.ToDisplayString() == NavAttributeMetadataName;
     }
 
-    if (info.CandidateSymbols.Length > 0)
+    if (symbolInfo.CandidateSymbols.Length > 0)
     {
-      return info.CandidateSymbols.OfType<IMethodSymbol>()
+      return symbolInfo.CandidateSymbols.OfType<IMethodSymbol>()
         .Any(static candidate => candidate.ContainingType.ToDisplayString() == NavAttributeMetadataName);
     }
 
     return true;
   }
 
-  private static int GetEnumDeclarationOrder(IFieldSymbol target)
+  private static int GetEnumDeclarationOrder(IFieldSymbol targetFieldSymbol)
   {
     List<IFieldSymbol> fields =
     [
-      .. target.ContainingType.GetMembers()
+      .. targetFieldSymbol.ContainingType.GetMembers()
         .OfType<IFieldSymbol>()
         .Where(static field => field.HasConstantValue),
     ];
@@ -297,16 +297,16 @@ internal static class PageNavCollector
     {
       fields.Sort(static (left, right) =>
       {
-        SyntaxReference leftRef = left.DeclaringSyntaxReferences[0];
-        SyntaxReference rightRef = right.DeclaringSyntaxReferences[0];
-        int treeCompare = StringComparer.Ordinal.Compare(leftRef.SyntaxTree.FilePath, rightRef.SyntaxTree.FilePath);
-        return treeCompare != 0 ? treeCompare : leftRef.Span.Start.CompareTo(rightRef.Span.Start);
+        SyntaxReference leftRefSyntaxReference = left.DeclaringSyntaxReferences[0];
+        SyntaxReference rightRefSyntaxReference = right.DeclaringSyntaxReferences[0];
+        int treeCompare = StringComparer.Ordinal.Compare(leftRefSyntaxReference.SyntaxTree.FilePath, rightRefSyntaxReference.SyntaxTree.FilePath);
+        return treeCompare != 0 ? treeCompare : leftRefSyntaxReference.Span.Start.CompareTo(rightRefSyntaxReference.Span.Start);
       });
     }
 
     for (int index = 0; index < fields.Count; index++)
     {
-      if (SymbolEqualityComparer.Default.Equals(fields[index], target))
+      if (SymbolEqualityComparer.Default.Equals(fields[index], targetFieldSymbol))
       {
         return index;
       }

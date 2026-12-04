@@ -16,13 +16,13 @@ namespace TimeWarp.Architecture.Components;
 
 internal sealed class SearchDebouncer : IDisposable
 {
-  private readonly TimeProvider Clock;
-  private CancellationTokenSource? Pending;
+  private readonly TimeProvider ClockTimeProvider;
+  private CancellationTokenSource? PendingCancellationTokenSource;
   private int Disposed;
 
-  public SearchDebouncer(TimeProvider clock)
+  public SearchDebouncer(TimeProvider clockTimeProvider)
   {
-    Clock = clock;
+    ClockTimeProvider = clockTimeProvider;
   }
 
   public async Task ScheduleAsync(string text, TimeSpan delay, bool immediate, Func<string, Task> publish)
@@ -39,20 +39,20 @@ internal sealed class SearchDebouncer : IDisposable
       return;
     }
 
-    CancellationTokenSource source = new();
-    CancellationToken token = source.Token;
-    Pending = source;
+    CancellationTokenSource cancellationTokenSource = new();
+    CancellationToken cancellationToken = cancellationTokenSource.Token;
+    PendingCancellationTokenSource = cancellationTokenSource;
     try
     {
-      await Task.Delay(delay, Clock, token);
-      if (Volatile.Read(ref Disposed) != 0 || token.IsCancellationRequested)
+      await Task.Delay(delay, ClockTimeProvider, cancellationToken);
+      if (Volatile.Read(ref Disposed) != 0 || cancellationToken.IsCancellationRequested)
       {
         return;
       }
 
-      if (ReferenceEquals(Pending, source))
+      if (ReferenceEquals(PendingCancellationTokenSource, cancellationTokenSource))
       {
-        Pending = null;
+        PendingCancellationTokenSource = null;
       }
 
       await publish(text);
@@ -62,12 +62,12 @@ internal sealed class SearchDebouncer : IDisposable
     }
     finally
     {
-      if (ReferenceEquals(Pending, source))
+      if (ReferenceEquals(PendingCancellationTokenSource, cancellationTokenSource))
       {
-        Pending = null;
+        PendingCancellationTokenSource = null;
       }
 
-      source.Dispose();
+      cancellationTokenSource.Dispose();
     }
   }
 
@@ -80,20 +80,20 @@ internal sealed class SearchDebouncer : IDisposable
       return;
     }
 
-    Pending?.Cancel();
-    Pending?.Dispose();
-    Pending = null;
+    PendingCancellationTokenSource?.Cancel();
+    PendingCancellationTokenSource?.Dispose();
+    PendingCancellationTokenSource = null;
   }
 
   private void CancelPending()
   {
-    if (Pending is null)
+    if (PendingCancellationTokenSource is null)
     {
       return;
     }
 
-    CancellationTokenSource source = Pending;
-    Pending = null;
-    source.Cancel();
+    CancellationTokenSource cancellationTokenSource = PendingCancellationTokenSource;
+    PendingCancellationTokenSource = null;
+    cancellationTokenSource.Cancel();
   }
 }

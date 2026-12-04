@@ -15,200 +15,200 @@ namespace TimeWarp.Foundation.Contracts.Generators;
 
 internal static class DetailsCopyReader
 {
-  internal static DetailsPlan? TryPlan(INamedTypeSymbol type, CancellationToken cancellationToken)
+  internal static DetailsPlan? TryPlan(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
-    if (type.TypeKind != TypeKind.Class || type.IsStatic || type.IsAbstract || type.IsGenericType)
+    if (namedTypeSymbol.TypeKind != TypeKind.Class || namedTypeSymbol.IsStatic || namedTypeSymbol.IsAbstract || namedTypeSymbol.IsGenericType)
     {
       return null;
     }
 
-    if (type.Name is not ("Command" or "Response"))
+    if (namedTypeSymbol.Name is not ("Command" or "Response"))
     {
       return null;
     }
 
-    if (DetailsCopySymbols.HasGenericContainer(type) || !DetailsCopyClassification.IsPartialChain(type, cancellationToken))
+    if (DetailsCopySymbols.HasGenericContainer(namedTypeSymbol) || !DetailsCopyClassification.IsPartialChain(namedTypeSymbol, cancellationToken))
     {
       return null;
     }
 
-    List<INamedTypeSymbol> details = DetailsCopyClassification.DetailsInterfaces(type);
+    List<INamedTypeSymbol> details = DetailsCopyClassification.DetailsInterfaces(namedTypeSymbol);
     if (details.Count == 0)
     {
       return null;
     }
 
-    DetailsPlan plan = new()
+    DetailsPlan detailsPlan = new()
     {
-      Namespace = type.ContainingNamespace is { IsGlobalNamespace: false } containing
-        ? containing.ToDisplayString()
+      Namespace = namedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } containingNamespaceSymbol
+        ? containingNamespaceSymbol.ToDisplayString()
         : "",
-      ClassName = type.Name
+      ClassName = namedTypeSymbol.Name
     };
 
-    for (INamedTypeSymbol? container = type.ContainingType; container is not null; container = container.ContainingType)
+    for (INamedTypeSymbol? containerNamedTypeSymbol = namedTypeSymbol.ContainingType; containerNamedTypeSymbol is not null; containerNamedTypeSymbol = containerNamedTypeSymbol.ContainingType)
     {
-      plan.Containers.Add(container.Name);
+      detailsPlan.Containers.Add(containerNamedTypeSymbol.Name);
     }
 
-    plan.Containers.Reverse();
+    detailsPlan.Containers.Reverse();
 
-    if (type.Name == "Command" && DetailsCopyClassification.HasParameterlessConstructor(type))
+    if (namedTypeSymbol.Name == "Command" && DetailsCopyClassification.HasParameterlessConstructor(namedTypeSymbol))
     {
-      foreach (INamedTypeSymbol iface in details)
+      foreach (INamedTypeSymbol ifaceNamedTypeSymbol in details)
       {
-        if (DetailsCopyClassification.HasFrom(type, iface))
+        if (DetailsCopyClassification.HasFrom(namedTypeSymbol, ifaceNamedTypeSymbol))
         {
           continue;
         }
 
-        DetailsFromPart part = new() { InterfaceDisplay = DetailsCopySymbols.Display(iface) };
+        DetailsFromPart detailsFromPart = new() { InterfaceDisplay = DetailsCopySymbols.Display(ifaceNamedTypeSymbol) };
         HashSet<string> names = [];
-        foreach (IPropertySymbol property in DetailsCopyClassification.InterfaceProperties(iface))
+        foreach (IPropertySymbol propertySymbol in DetailsCopyClassification.InterfaceProperties(ifaceNamedTypeSymbol))
         {
-          if (!names.Add(property.Name))
+          if (!names.Add(propertySymbol.Name))
           {
             continue;
           }
 
-          DetailsMember? member = CreateFromMember(property, iface, type);
-          if (member is not null)
+          DetailsMember? detailsMember = CreateFromMember(propertySymbol, ifaceNamedTypeSymbol, namedTypeSymbol);
+          if (detailsMember is not null)
           {
-            part.Members.Add(member);
+            detailsFromPart.Members.Add(detailsMember);
           }
         }
 
-        plan.Froms.Add(part);
+        detailsPlan.Froms.Add(detailsFromPart);
       }
     }
 
-    if (type.Name == "Response" && details.Exists(DetailsCopyClassification.IsMutable) && !DetailsCopyClassification.HasClone(type))
+    if (namedTypeSymbol.Name == "Response" && details.Exists(DetailsCopyClassification.IsMutable) && !DetailsCopyClassification.HasClone(namedTypeSymbol))
     {
-      plan.EmitClone = true;
-      plan.AddCloneable = !DetailsCopySymbols.ImplementsCloneable(type);
-      AddCloneMembers(type, plan.CloneMembers);
+      detailsPlan.EmitClone = true;
+      detailsPlan.AddCloneable = !DetailsCopySymbols.ImplementsCloneable(namedTypeSymbol);
+      AddCloneMembers(namedTypeSymbol, detailsPlan.CloneMembers);
     }
 
-    if (plan.Froms.Count == 0 && !plan.EmitClone)
+    if (detailsPlan.Froms.Count == 0 && !detailsPlan.EmitClone)
     {
       return null;
     }
 
-    return plan;
+    return detailsPlan;
   }
 
   private static DetailsMember? CreateFromMember(
-    IPropertySymbol interfaceProperty,
-    INamedTypeSymbol iface,
-    INamedTypeSymbol type)
+    IPropertySymbol interfacePropertySymbol,
+    INamedTypeSymbol ifaceNamedTypeSymbol,
+    INamedTypeSymbol namedTypeSymbol)
   {
-    if (interfaceProperty.GetMethod is null || interfaceProperty.Type.TypeKind == TypeKind.Error)
+    if (interfacePropertySymbol.GetMethod is null || interfacePropertySymbol.Type.TypeKind == TypeKind.Error)
     {
       return null;
     }
 
-    if (type.FindImplementationForInterfaceMember(interfaceProperty) is not IPropertySymbol implementation)
+    if (namedTypeSymbol.FindImplementationForInterfaceMember(interfacePropertySymbol) is not IPropertySymbol implementationPropertySymbol)
     {
       return null;
     }
 
-    if (!DetailsCopySymbols.DeclaredOn(type, implementation.ContainingType) || implementation.SetMethod is null)
+    if (!DetailsCopySymbols.DeclaredOn(namedTypeSymbol, implementationPropertySymbol.ContainingType) || implementationPropertySymbol.SetMethod is null)
     {
       return null;
     }
 
-    bool explicitOnly = implementation.ExplicitInterfaceImplementations.Length > 0;
-    if (explicitOnly && implementation.SetMethod.IsInitOnly)
+    bool explicitOnly = implementationPropertySymbol.ExplicitInterfaceImplementations.Length > 0;
+    if (explicitOnly && implementationPropertySymbol.SetMethod.IsInitOnly)
     {
       return null;
     }
 
-    DetailsMember member = DetailsCopySymbols.Describe(interfaceProperty.Type);
-    member.ReadName = interfaceProperty.Name;
-    member.WriteName = explicitOnly ? interfaceProperty.Name : implementation.Name;
-    member.WriteKind = explicitOnly ? DetailsWriteKind.Interface : DetailsWriteKind.Initializer;
-    member.InterfaceDisplay = DetailsCopySymbols.Display(iface);
-    return member;
+    DetailsMember detailsMember = DetailsCopySymbols.Describe(interfacePropertySymbol.Type);
+    detailsMember.ReadName = interfacePropertySymbol.Name;
+    detailsMember.WriteName = explicitOnly ? interfacePropertySymbol.Name : implementationPropertySymbol.Name;
+    detailsMember.DetailsWriteKind = explicitOnly ? DetailsWriteKind.Interface : DetailsWriteKind.Initializer;
+    detailsMember.InterfaceDisplay = DetailsCopySymbols.Display(ifaceNamedTypeSymbol);
+    return detailsMember;
   }
 
-  private static void AddCloneMembers(INamedTypeSymbol type, List<DetailsMember> members)
+  private static void AddCloneMembers(INamedTypeSymbol namedTypeSymbol, List<DetailsMember> members)
   {
     HashSet<ISymbol> covered = new(SymbolEqualityComparer.Default);
-    for (INamedTypeSymbol? current = type;
-      current is not null && current.SpecialType != SpecialType.System_Object;
-      current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol;
+      currentNamedTypeSymbol is not null && currentNamedTypeSymbol.SpecialType != SpecialType.System_Object;
+      currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      foreach (ISymbol symbol in current.GetMembers())
+      foreach (ISymbol symbol in currentNamedTypeSymbol.GetMembers())
       {
         if (symbol.IsStatic || symbol.IsImplicitlyDeclared)
         {
           continue;
         }
 
-        if (symbol is IPropertySymbol property)
+        if (symbol is IPropertySymbol propertySymbol)
         {
-          if (!covered.Add(property.OriginalDefinition))
+          if (!covered.Add(propertySymbol.OriginalDefinition))
           {
             continue;
           }
 
-          if (property.OverriddenProperty is not null)
+          if (propertySymbol.OverriddenProperty is not null)
           {
-            covered.Add(property.OverriddenProperty.OriginalDefinition);
+            covered.Add(propertySymbol.OverriddenProperty.OriginalDefinition);
           }
 
-          DetailsMember? member = CreateCloneProperty(property, type);
-          if (member is not null)
+          DetailsMember? detailsMember = CreateCloneProperty(propertySymbol, namedTypeSymbol);
+          if (detailsMember is not null)
           {
-            members.Add(member);
+            members.Add(detailsMember);
           }
         }
-        else if (symbol is IFieldSymbol { IsConst: false } field)
+        else if (symbol is IFieldSymbol { IsConst: false } fieldSymbol)
         {
-          DetailsMember? member = CreateCloneField(field, type);
-          if (member is not null)
+          DetailsMember? memberDetailsMember = CreateCloneField(fieldSymbol, namedTypeSymbol);
+          if (memberDetailsMember is not null)
           {
-            members.Add(member);
+            members.Add(memberDetailsMember);
           }
         }
       }
     }
   }
 
-  private static DetailsMember? CreateCloneProperty(IPropertySymbol property, INamedTypeSymbol type)
+  private static DetailsMember? CreateCloneProperty(IPropertySymbol propertySymbol, INamedTypeSymbol namedTypeSymbol)
   {
-    if (property.IsIndexer || property.Type.TypeKind == TypeKind.Error || !DetailsCopySymbols.NeedsDeepCopy(property.Type))
+    if (propertySymbol.IsIndexer || propertySymbol.Type.TypeKind == TypeKind.Error || !DetailsCopySymbols.NeedsDeepCopy(propertySymbol.Type))
     {
       return null;
     }
 
-    IFieldSymbol? backing = DetailsCopySymbols.BackingField(property);
-    bool explicitOnly = property.ExplicitInterfaceImplementations.Length > 0;
-    bool readable = DetailsCopySymbols.CanUse(property.GetMethod, property.ContainingType, type);
-    bool assignable = DetailsCopySymbols.CanUse(property.SetMethod, property.ContainingType, type)
-      && property.SetMethod is { IsInitOnly: false };
+    IFieldSymbol? backingFieldSymbol = DetailsCopySymbols.BackingField(propertySymbol);
+    bool explicitOnly = propertySymbol.ExplicitInterfaceImplementations.Length > 0;
+    bool readable = DetailsCopySymbols.CanUse(propertySymbol.GetMethod, propertySymbol.ContainingType, namedTypeSymbol);
+    bool assignable = DetailsCopySymbols.CanUse(propertySymbol.SetMethod, propertySymbol.ContainingType, namedTypeSymbol)
+      && propertySymbol.SetMethod is { IsInitOnly: false };
 
-    DetailsMember member = DetailsCopySymbols.Describe(property.Type);
-    member.ReadName = property.Name;
-    member.WriteName = property.Name;
+    DetailsMember detailsMember = DetailsCopySymbols.Describe(propertySymbol.Type);
+    detailsMember.ReadName = propertySymbol.Name;
+    detailsMember.WriteName = propertySymbol.Name;
     if (explicitOnly && readable)
     {
-      member.InterfaceDisplay = DetailsCopySymbols.Display(property.ExplicitInterfaceImplementations[0].ContainingType);
+      detailsMember.InterfaceDisplay = DetailsCopySymbols.Display(propertySymbol.ExplicitInterfaceImplementations[0].ContainingType);
     }
 
     if (explicitOnly && assignable)
     {
-      member.WriteKind = DetailsWriteKind.Interface;
+      detailsMember.DetailsWriteKind = DetailsWriteKind.Interface;
     }
     else if (!explicitOnly && assignable)
     {
-      member.WriteKind = DetailsWriteKind.Property;
+      detailsMember.DetailsWriteKind = DetailsWriteKind.Property;
     }
-    else if (backing is not null)
+    else if (backingFieldSymbol is not null)
     {
-      member.WriteKind = DetailsWriteKind.UnsafeField;
-      member.FieldOwnerDisplay = DetailsCopySymbols.Display(backing.ContainingType);
-      member.FieldName = backing.Name;
+      detailsMember.DetailsWriteKind = DetailsWriteKind.UnsafeField;
+      detailsMember.FieldOwnerDisplay = DetailsCopySymbols.Display(backingFieldSymbol.ContainingType);
+      detailsMember.FieldName = backingFieldSymbol.Name;
     }
     else
     {
@@ -217,44 +217,44 @@ internal static class DetailsCopyReader
 
     if (!readable)
     {
-      if (backing is null)
+      if (backingFieldSymbol is null)
       {
         return null;
       }
 
-      member.ReadViaField = true;
-      member.FieldOwnerDisplay = DetailsCopySymbols.Display(backing.ContainingType);
-      member.FieldName = backing.Name;
+      detailsMember.ReadViaField = true;
+      detailsMember.FieldOwnerDisplay = DetailsCopySymbols.Display(backingFieldSymbol.ContainingType);
+      detailsMember.FieldName = backingFieldSymbol.Name;
     }
 
-    return member;
+    return detailsMember;
   }
 
-  private static DetailsMember? CreateCloneField(IFieldSymbol field, INamedTypeSymbol type)
+  private static DetailsMember? CreateCloneField(IFieldSymbol fieldSymbol, INamedTypeSymbol namedTypeSymbol)
   {
-    if (field.Type.TypeKind == TypeKind.Error || !DetailsCopySymbols.NeedsDeepCopy(field.Type))
+    if (fieldSymbol.Type.TypeKind == TypeKind.Error || !DetailsCopySymbols.NeedsDeepCopy(fieldSymbol.Type))
     {
       return null;
     }
 
-    bool direct = SymbolEqualityComparer.Default.Equals(field.ContainingType, type) && !field.IsReadOnly;
-    DetailsMember member = DetailsCopySymbols.Describe(field.Type);
-    member.ReadName = field.Name;
-    member.WriteName = field.Name;
+    bool direct = SymbolEqualityComparer.Default.Equals(fieldSymbol.ContainingType, namedTypeSymbol) && !fieldSymbol.IsReadOnly;
+    DetailsMember detailsMember = DetailsCopySymbols.Describe(fieldSymbol.Type);
+    detailsMember.ReadName = fieldSymbol.Name;
+    detailsMember.WriteName = fieldSymbol.Name;
     if (direct)
     {
-      member.WriteKind = DetailsWriteKind.Property;
-      return member;
+      detailsMember.DetailsWriteKind = DetailsWriteKind.Property;
+      return detailsMember;
     }
 
-    member.WriteKind = DetailsWriteKind.UnsafeField;
-    member.FieldOwnerDisplay = DetailsCopySymbols.Display(field.ContainingType);
-    member.FieldName = field.Name;
-    if (!SymbolEqualityComparer.Default.Equals(field.ContainingType, type))
+    detailsMember.DetailsWriteKind = DetailsWriteKind.UnsafeField;
+    detailsMember.FieldOwnerDisplay = DetailsCopySymbols.Display(fieldSymbol.ContainingType);
+    detailsMember.FieldName = fieldSymbol.Name;
+    if (!SymbolEqualityComparer.Default.Equals(fieldSymbol.ContainingType, namedTypeSymbol))
     {
-      member.ReadViaField = true;
+      detailsMember.ReadViaField = true;
     }
 
-    return member;
+    return detailsMember;
   }
 }

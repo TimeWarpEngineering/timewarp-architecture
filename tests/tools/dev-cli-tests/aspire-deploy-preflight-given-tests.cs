@@ -52,9 +52,9 @@ internal class Preflight_Given_
 
   public static Task AzureAccount_Should_ParseIdAndName()
   {
-    AzureAccount account = AspireDeployAzure.ParseAzureAccount(true, "00000000-1111-2222-3333-444444444444\nContoso Dev\n").ShouldNotBeNull();
-    account.Id.ShouldBe("00000000-1111-2222-3333-444444444444");
-    account.Name.ShouldBe("Contoso Dev");
+    AzureAccount azureAccount = AspireDeployAzure.ParseAzureAccount(true, "00000000-1111-2222-3333-444444444444\nContoso Dev\n").ShouldNotBeNull();
+    azureAccount.Id.ShouldBe("00000000-1111-2222-3333-444444444444");
+    azureAccount.Name.ShouldBe("Contoso Dev");
     return Task.CompletedTask;
   }
 
@@ -66,36 +66,36 @@ internal class Preflight_Given_
     return Task.CompletedTask;
   }
 
-  private static readonly AzureAccount CliAccount = new("00000000-1111-2222-3333-444444444444", "Contoso Dev");
+  private static readonly AzureAccount CliAzureAccount = new("00000000-1111-2222-3333-444444444444", "Contoso Dev");
 
   public static Task NoConfiguredSubscription_Should_FallBackToTheAzCliAndPassItToAspire()
   {
-    AzureSubscriptionChoice choice = AspireDeployAzure.ChooseAzureSubscription(null, " ", CliAccount);
-    choice.SubscriptionId.ShouldBe(CliAccount.Id);
-    choice.PassToAspire.ShouldBeTrue();
-    choice.Detail.ShouldContain("az account show");
-    choice.Detail.ShouldContain("Contoso Dev");
+    AzureSubscriptionChoice azureSubscriptionChoice = AspireDeployAzure.ChooseAzureSubscription(null, " ", CliAzureAccount);
+    azureSubscriptionChoice.SubscriptionId.ShouldBe(CliAzureAccount.Id);
+    azureSubscriptionChoice.PassToAspire.ShouldBeTrue();
+    azureSubscriptionChoice.Detail.ShouldContain("az account show");
+    azureSubscriptionChoice.Detail.ShouldContain("Contoso Dev");
     return Task.CompletedTask;
   }
 
   public static Task EnvironmentSubscription_Should_WinAndNotBeOverridden()
   {
-    AzureSubscriptionChoice choice = AspireDeployAzure.ChooseAzureSubscription(
-      " 99999999-1111-2222-3333-444444444444 ", "88888888-1111-2222-3333-444444444444", CliAccount);
-    choice.SubscriptionId.ShouldBe("99999999-1111-2222-3333-444444444444");
-    choice.PassToAspire.ShouldBeFalse();
-    choice.Detail.ShouldContain("Azure__SubscriptionId environment variable");
+    AzureSubscriptionChoice azureSubscriptionChoice = AspireDeployAzure.ChooseAzureSubscription(
+      " 99999999-1111-2222-3333-444444444444 ", "88888888-1111-2222-3333-444444444444", CliAzureAccount);
+    azureSubscriptionChoice.SubscriptionId.ShouldBe("99999999-1111-2222-3333-444444444444");
+    azureSubscriptionChoice.PassToAspire.ShouldBeFalse();
+    azureSubscriptionChoice.Detail.ShouldContain("Azure__SubscriptionId environment variable");
     return Task.CompletedTask;
   }
 
   public static Task UserSecretSubscription_Should_BeatTheAzCliAndBePassedToAspire()
   {
-    AzureSubscriptionChoice choice = AspireDeployAzure.ChooseAzureSubscription(null, "88888888-1111-2222-3333-444444444444", CliAccount);
-    choice.SubscriptionId.ShouldBe("88888888-1111-2222-3333-444444444444");
-    choice.PassToAspire.ShouldBeTrue();
-    choice.Detail.ShouldContain("user secret Azure:SubscriptionId");
-    choice.Detail.ShouldNotContain("az account show");
-    choice.Detail.ShouldContain("does not load user secrets");
+    AzureSubscriptionChoice azureSubscriptionChoice = AspireDeployAzure.ChooseAzureSubscription(null, "88888888-1111-2222-3333-444444444444", CliAzureAccount);
+    azureSubscriptionChoice.SubscriptionId.ShouldBe("88888888-1111-2222-3333-444444444444");
+    azureSubscriptionChoice.PassToAspire.ShouldBeTrue();
+    azureSubscriptionChoice.Detail.ShouldContain("user secret Azure:SubscriptionId");
+    azureSubscriptionChoice.Detail.ShouldNotContain("az account show");
+    azureSubscriptionChoice.Detail.ShouldContain("does not load user secrets");
     return Task.CompletedTask;
   }
 

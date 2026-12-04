@@ -56,8 +56,8 @@ internal class CredentialRules_
 
 internal class GetCredentialsAvailability_Returns_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetCredentialsAvailability_Returns_>();
@@ -65,26 +65,26 @@ internal class GetCredentialsAvailability_Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task CanRevoke_And_CanRename_On_Each_Credential_Given_Two_Active()
   {
-    using HttpClient client = await PrincipalWithCredentialsAsync(2);
+    using HttpClient httpClient = await PrincipalWithCredentialsAsync(2);
 
-    GetCredentials.Response response = await ListAsync(client);
+    GetCredentials.Response response = await ListAsync(httpClient);
 
     response.Credentials.Count.ShouldBe(2);
     response.Credentials.ShouldAllBe(static credential => credential.CanRevoke && credential.CanRename);
@@ -92,84 +92,84 @@ internal class GetCredentialsAvailability_Returns_
 
   public static async Task No_CanRevoke_Given_Exactly_One_Active_Credential()
   {
-    using HttpClient client = await PrincipalWithCredentialsAsync(1);
+    using HttpClient httpClient = await PrincipalWithCredentialsAsync(1);
 
-    GetCredentials.Response response = await ListAsync(client);
+    GetCredentials.Response response = await ListAsync(httpClient);
 
-    GetCredentials.CredentialSummary only = response.Credentials.ShouldHaveSingleItem();
-    only.CanRevoke.ShouldBeFalse();
-    only.CanRename.ShouldBeTrue();
+    GetCredentials.CredentialSummary onlyCredentialSummary = response.Credentials.ShouldHaveSingleItem();
+    onlyCredentialSummary.CanRevoke.ShouldBeFalse();
+    onlyCredentialSummary.CanRename.ShouldBeTrue();
   }
 
   public static async Task No_Flags_On_Revoked_Rows_And_CanRevoke_Drops_After_Revoke()
   {
-    using HttpClient client = await PrincipalWithCredentialsAsync(2);
-    GetCredentials.Response before = await ListAsync(client);
-    GetCredentials.CredentialSummary target = before.Credentials[0];
+    using HttpClient httpClient = await PrincipalWithCredentialsAsync(2);
+    GetCredentials.Response beforeResponse = await ListAsync(httpClient);
+    GetCredentials.CredentialSummary targetCredentialSummary = beforeResponse.Credentials[0];
 
-    (await RevokeAsync(client, target.Id.Value)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await RevokeAsync(httpClient, targetCredentialSummary.CredentialId.Value)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    GetCredentials.Response after = await ListAsync(client, includeRevoked: true);
-    after.Credentials.Count.ShouldBe(2);
-    GetCredentials.CredentialSummary revoked = after.Credentials.Single(credential => credential.Id == target.Id);
-    revoked.IsActive.ShouldBeFalse();
-    revoked.CanRevoke.ShouldBeFalse();
-    revoked.CanRename.ShouldBeFalse();
-    GetCredentials.CredentialSummary remaining = after.Credentials.Single(credential => credential.Id != target.Id);
-    remaining.CanRevoke.ShouldBeFalse("the last active credential");
-    remaining.CanRename.ShouldBeTrue();
+    GetCredentials.Response afterResponse = await ListAsync(httpClient, includeRevoked: true);
+    afterResponse.Credentials.Count.ShouldBe(2);
+    GetCredentials.CredentialSummary revokedCredentialSummary = afterResponse.Credentials.Single(credential => credential.CredentialId == targetCredentialSummary.CredentialId);
+    revokedCredentialSummary.IsActive.ShouldBeFalse();
+    revokedCredentialSummary.CanRevoke.ShouldBeFalse();
+    revokedCredentialSummary.CanRename.ShouldBeFalse();
+    GetCredentials.CredentialSummary remainingCredentialSummary = afterResponse.Credentials.Single(credential => credential.CredentialId != targetCredentialSummary.CredentialId);
+    remainingCredentialSummary.CanRevoke.ShouldBeFalse("the last active credential");
+    remainingCredentialSummary.CanRename.ShouldBeTrue();
   }
 
   public static async Task Refuse_A_Stale_Revoke_With_409()
   {
-    using HttpClient client = await PrincipalWithCredentialsAsync(2);
-    GetCredentials.Response snapshot = await ListAsync(client);
-    snapshot.Credentials.ShouldAllBe(static credential => credential.CanRevoke);
+    using HttpClient httpClient = await PrincipalWithCredentialsAsync(2);
+    GetCredentials.Response snapshotResponse = await ListAsync(httpClient);
+    snapshotResponse.Credentials.ShouldAllBe(static credential => credential.CanRevoke);
 
-    (await RevokeAsync(client, snapshot.Credentials[0].Id.Value)).StatusCode.ShouldBe(HttpStatusCode.OK);
-    HttpResponseMessage stale = await RevokeAsync(client, snapshot.Credentials[1].Id.Value);
+    (await RevokeAsync(httpClient, snapshotResponse.Credentials[0].CredentialId.Value)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage staleHttpResponseMessage = await RevokeAsync(httpClient, snapshotResponse.Credentials[1].CredentialId.Value);
 
-    stale.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-    (await ListAsync(client)).Credentials.ShouldHaveSingleItem().Id.ShouldBe(snapshot.Credentials[1].Id);
+    staleHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    (await ListAsync(httpClient)).Credentials.ShouldHaveSingleItem().CredentialId.ShouldBe(snapshotResponse.Credentials[1].CredentialId);
   }
 
   public static async Task No_CanLinkMicrosoft365_Given_Entra_Not_Offered()
   {
-    using HttpClient client = await PrincipalWithCredentialsAsync(1);
+    using HttpClient httpClient = await PrincipalWithCredentialsAsync(1);
 
-    GetCredentials.Response response = await ListAsync(client);
+    GetCredentials.Response response = await ListAsync(httpClient);
 
     response.CanLinkMicrosoft365.ShouldBeFalse();
   }
 
   public static async Task CanLinkMicrosoft365_Given_Entra_Offered_And_Not_Linked()
   {
-    using HttpClient client = await PrincipalWithCredentialsAsync(1);
-    await using IAsyncDisposable offered = await EnableMicrosoft365OfferedAsync();
+    using HttpClient httpClient = await PrincipalWithCredentialsAsync(1);
+    await using IAsyncDisposable offeredAsyncDisposable = await EnableMicrosoft365OfferedAsync();
 
-    GetCredentials.Response response = await ListAsync(client);
+    GetCredentials.Response response = await ListAsync(httpClient);
 
     response.CanLinkMicrosoft365.ShouldBeTrue();
   }
 
   public static async Task No_CanLinkMicrosoft365_Given_Entra_Offered_And_An_Active_Account_Linked()
   {
-    (PrincipalId principalId, HttpClient client) = await PrincipalAsync(1);
-    using HttpClient _ = client;
+    (PrincipalId principalId, HttpClient httpClient) = await PrincipalAsync(1);
+    using HttpClient _ = httpClient;
     await AddEntraAccountAsync(principalId);
-    await using IAsyncDisposable offered = await EnableMicrosoft365OfferedAsync();
+    await using IAsyncDisposable offeredAsyncDisposable = await EnableMicrosoft365OfferedAsync();
 
-    GetCredentials.Response response = await ListAsync(client);
+    GetCredentials.Response response = await ListAsync(httpClient);
 
-    response.Credentials.ShouldContain(static credential => credential.Type == CredentialType.EntraAccount && credential.IsActive);
+    response.Credentials.ShouldContain(static credential => credential.CredentialType == CredentialType.EntraAccount && credential.IsActive);
     response.CanLinkMicrosoft365.ShouldBeFalse();
   }
 
-  private static Task<HttpResponseMessage> RevokeAsync(HttpClient client, Guid credentialId)
+  private static Task<HttpResponseMessage> RevokeAsync(HttpClient httpClient, Guid credentialId)
   {
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
-    var revoke = new RevokeCredential.Command { CredentialId = credentialId };
-    return testApiService.GetHttpResponseMessage(revoke, CancellationToken.None);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
+    var revokeCommand = new RevokeCredential.Command { CredentialId = credentialId };
+    return testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
   }
 
   private static async Task<HttpClient> PrincipalWithCredentialsAsync(int credentialCount) =>
@@ -177,31 +177,31 @@ internal class GetCredentialsAvailability_Returns_
 
   private static async Task<(PrincipalId PrincipalId, HttpClient Client)> PrincipalAsync(int credentialCount)
   {
-    (PrincipalId principalId, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    (PrincipalId principalId, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
     for (int added = 1; added < credentialCount; added++)
     {
       (string credentialId, string clientDataJson, string attestationObject) =
-        await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, sessionCookie: sessionCookie);
+        await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(WebTestServerApplication, sessionCookie: sessionCookie);
       var addCommand = new AddPasskey.Command
       {
         CredentialId = credentialId,
         ClientDataJson = clientDataJson,
         AttestationObject = attestationObject
       };
-      HttpResponseMessage addResponse = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-      addResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+      HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+      addHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    return (principalId, client);
+    return (principalId, httpClient);
   }
 
   private static async Task AddEntraAccountAsync(PrincipalId principalId)
   {
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalStore principalStore = scope.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
     Guid tenantId = Guid.NewGuid();
     await principalStore.AddCredentialAsync(
       Credential.Create(
@@ -215,27 +215,27 @@ internal class GetCredentialsAvailability_Returns_
 
   private static async Task<IAsyncDisposable> EnableMicrosoft365OfferedAsync()
   {
-    AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    SignInOptions signIn =
-      scope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
-    ISiteSettingsStore store = scope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
-    SiteSettings settings = (await store.GetAsync()).ShouldNotBeNull();
-    List<SignInMethod> previousMethods = [.. signIn.Methods];
-    bool previousSignIn = settings.EntraSignInEnabled;
-    bool previousBootstrap = settings.EntraAllowBootstrap;
-    PasskeyPromptMode previousMode = settings.PasskeyPromptMode;
-    signIn.Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
-    settings.ReplacePolicy(true, previousBootstrap, previousMode);
-    await store.UpdateAsync(settings);
+    AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    SignInOptions signInOptions =
+      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
+    ISiteSettingsStore siteSettingsStore = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
+    SiteSettings siteSettings = (await siteSettingsStore.GetAsync()).ShouldNotBeNull();
+    List<SignInMethod> previousMethods = [.. signInOptions.Methods];
+    bool previousSignIn = siteSettings.EntraSignInEnabled;
+    bool previousBootstrap = siteSettings.EntraAllowBootstrap;
+    PasskeyPromptMode previousPasskeyPromptMode = siteSettings.PasskeyPromptMode;
+    signInOptions.Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
+    siteSettings.ReplacePolicy(true, previousBootstrap, previousPasskeyPromptMode);
+    await siteSettingsStore.UpdateAsync(siteSettings);
     return new Restore
     (
       async () =>
       {
-        signIn.Methods = previousMethods;
-        SiteSettings restore = (await store.GetAsync()).ShouldNotBeNull();
-        restore.ReplacePolicy(previousSignIn, previousBootstrap, previousMode);
-        await store.UpdateAsync(restore);
-        await scope.DisposeAsync();
+        signInOptions.Methods = previousMethods;
+        SiteSettings restoreSiteSettings = (await siteSettingsStore.GetAsync()).ShouldNotBeNull();
+        restoreSiteSettings.ReplacePolicy(previousSignIn, previousBootstrap, previousPasskeyPromptMode);
+        await siteSettingsStore.UpdateAsync(restoreSiteSettings);
+        await asyncServiceScope.DisposeAsync();
       }
     );
   }
@@ -245,14 +245,14 @@ internal class GetCredentialsAvailability_Returns_
     public async ValueTask DisposeAsync() => await restore();
   }
 
-  private static async Task<GetCredentials.Response> ListAsync(HttpClient client, bool includeRevoked = false)
+  private static async Task<GetCredentials.Response> ListAsync(HttpClient httpClient, bool includeRevoked = false)
   {
     var query = new GetCredentials.Query { IncludeRevoked = includeRevoked };
-    HttpResponseMessage response = await client.GetAsync(query.GetRouteWithQueryString());
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    GetCredentials.Response? parsed =
-      JsonSerializer.Deserialize<GetCredentials.Response>(await response.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    parsed.ShouldNotBeNull();
-    return parsed;
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(query.GetRouteWithQueryString());
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    GetCredentials.Response? parsedResponse =
+      JsonSerializer.Deserialize<GetCredentials.Response>(await httpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    parsedResponse.ShouldNotBeNull();
+    return parsedResponse;
   }
 }

@@ -31,38 +31,38 @@ internal class AiPage_Should_
 
   public static async Task Replace_A_Stale_Snapshot_With_The_Server_Version()
   {
-    ScriptedWebServer server = new();
-    server.Settings = Settings("Akili", version: 1);
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.SettingsResponse = Settings("Akili", version: 1);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    await scope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
-    scope.Store.GetState<SiteSettingsState>().SiteSettings.ShouldNotBeNull().Version.ShouldBe(1);
+    await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
+    spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().Version.ShouldBe(1);
 
-    server.Settings = Settings("Zawadi", version: 7, mode: XaiByokMode.Required);
-    string html = await RenderAsync(scope);
+    scriptedWebServer.SettingsResponse = Settings("Zawadi", version: 7, xaiByokMode: XaiByokMode.Required);
+    string html = await RenderAsync(spaTestScope);
 
-    scope.Store.GetState<SiteSettingsState>().SiteSettings.ShouldNotBeNull().Version.ShouldBe(7);
+    spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().Version.ShouldBe(7);
     html.ShouldContain("data-assistant-version=\"7\"");
     html.ShouldContain("data-assistant-name=\"Zawadi\"");
     html.ShouldNotContain("data-assistant-version=\"1\"");
     html.ShouldContain("data-xai-byok-version=\"7\"");
     html.ShouldContain("data-xai-byok-mode=\"Required\"");
-    server.SettingsReads.ShouldBe(2);
+    scriptedWebServer.SettingsReads.ShouldBe(2);
   }
 
   public static async Task Copy_An_Agent_Rename_Into_An_Unedited_Draft()
   {
-    ScriptedWebServer server = new();
-    server.Settings = Settings("Akili", version: 3);
-    server.Renamed = new UpdateAssistantName.Response("Nia", 9);
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
+    scriptedWebServer.RenamedResponse = new UpdateAssistantName.Response("Nia", 9);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(scope, async _ =>
+    string html = await RenderAsync(spaTestScope, async _ =>
     {
-      await scope.Send
+      await spaTestScope.Send
       (
         new SiteSettingsState.UpdateAssistantNameActionSet.Action
         (
@@ -79,16 +79,16 @@ internal class AiPage_Should_
 
   public static async Task Copy_An_Agent_Byok_Update_Into_An_Unedited_Draft()
   {
-    ScriptedWebServer server = new();
-    server.Settings = Settings("Akili", version: 3);
-    server.ByokUpdated = new UpdateXaiByokMode.Response(XaiByokMode.Off, 11);
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
+    scriptedWebServer.ByokUpdatedResponse = new UpdateXaiByokMode.Response(XaiByokMode.Off, 11);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(scope, async _ =>
+    string html = await RenderAsync(spaTestScope, async _ =>
     {
-      await scope.Send
+      await spaTestScope.Send
       (
         new SiteSettingsState.UpdateXaiByokModeActionSet.Action
         (
@@ -105,17 +105,17 @@ internal class AiPage_Should_
 
   public static async Task Keep_A_Byok_Edit_When_The_Name_Save_Advances_The_Version()
   {
-    ScriptedWebServer server = new();
-    server.Settings = Settings("Akili", version: 3);
-    server.Renamed = new UpdateAssistantName.Response("Nia", 9);
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
+    scriptedWebServer.RenamedResponse = new UpdateAssistantName.Response("Nia", 9);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(scope, async page =>
+    string html = await RenderAsync(spaTestScope, async page =>
     {
       SetByokMode(page, XaiByokMode.Off);
-      await scope.Send
+      await spaTestScope.Send
       (
         new SiteSettingsState.UpdateAssistantNameActionSet.Action
         (
@@ -132,17 +132,17 @@ internal class AiPage_Should_
 
   public static async Task Keep_A_Name_Edit_When_The_Byok_Save_Advances_The_Version()
   {
-    ScriptedWebServer server = new();
-    server.Settings = Settings("Akili", version: 3);
-    server.ByokUpdated = new UpdateXaiByokMode.Response(XaiByokMode.Off, 11);
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
+    scriptedWebServer.ByokUpdatedResponse = new UpdateXaiByokMode.Response(XaiByokMode.Off, 11);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(scope, async page =>
+    string html = await RenderAsync(spaTestScope, async page =>
     {
       SetAssistantName(page, "Local");
-      await scope.Send
+      await spaTestScope.Send
       (
         new SiteSettingsState.UpdateXaiByokModeActionSet.Action
         (
@@ -159,17 +159,17 @@ internal class AiPage_Should_
 
   public static async Task Keep_The_Old_Byok_Version_When_The_Server_Mode_Changes()
   {
-    ScriptedWebServer server = new();
-    server.Settings = Settings("Akili", version: 3);
-    server.ByokUpdated = new UpdateXaiByokMode.Response(XaiByokMode.Required, 11);
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
+    scriptedWebServer.ByokUpdatedResponse = new UpdateXaiByokMode.Response(XaiByokMode.Required, 11);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(scope, async page =>
+    string html = await RenderAsync(spaTestScope, async page =>
     {
       SetByokMode(page, XaiByokMode.Off);
-      await scope.Send
+      await spaTestScope.Send
       (
         new SiteSettingsState.UpdateXaiByokModeActionSet.Action
         (
@@ -188,17 +188,17 @@ internal class AiPage_Should_
 
   public static async Task Keep_The_Old_Name_Version_When_The_Server_Name_Changes()
   {
-    ScriptedWebServer server = new();
-    server.Settings = Settings("Akili", version: 3);
-    server.Renamed = new UpdateAssistantName.Response("Zawadi", 9);
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
+    scriptedWebServer.RenamedResponse = new UpdateAssistantName.Response("Zawadi", 9);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(scope, async page =>
+    string html = await RenderAsync(spaTestScope, async page =>
     {
       SetAssistantName(page, "Local");
-      await scope.Send
+      await spaTestScope.Send
       (
         new SiteSettingsState.UpdateAssistantNameActionSet.Action
         (
@@ -217,14 +217,14 @@ internal class AiPage_Should_
 
   public static async Task Move_The_Assistant_Form_To_The_Saved_Response_And_Keep_A_Byok_Edit()
   {
-    ScriptedWebServer server = new();
-    server.Settings = Settings("Akili", version: 3);
-    server.Renamed = new UpdateAssistantName.Response("Nia", 9);
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
+    scriptedWebServer.RenamedResponse = new UpdateAssistantName.Response("Nia", 9);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(scope, async page =>
+    string html = await RenderAsync(spaTestScope, async page =>
     {
       SetByokMode(page, XaiByokMode.Off);
       SetAssistantName(page, "Nia");
@@ -240,14 +240,14 @@ internal class AiPage_Should_
 
   public static async Task Move_The_Byok_Form_To_The_Saved_Response_And_Keep_A_Name_Edit()
   {
-    ScriptedWebServer server = new();
-    server.Settings = Settings("Akili", version: 3);
-    server.ByokUpdated = new UpdateXaiByokMode.Response(XaiByokMode.Off, 11);
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
+    ScriptedWebServer scriptedWebServer = new();
+    scriptedWebServer.SettingsResponse = Settings("Akili", version: 3);
+    scriptedWebServer.ByokUpdatedResponse = new UpdateXaiByokMode.Response(XaiByokMode.Off, 11);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
+    await spaTestScope.Send(new SiteSettingsState.FetchSiteSettingsActionSet.Action());
 
-    string html = await RenderAsync(scope, async page =>
+    string html = await RenderAsync(spaTestScope, async page =>
     {
       SetAssistantName(page, "Local");
       SetByokMode(page, XaiByokMode.Off);
@@ -261,80 +261,80 @@ internal class AiPage_Should_
     html.ShouldContain("data-assistant-version=\"11\"");
   }
 
-  private static GetSiteSettings.Response Settings(string name, long version, XaiByokMode mode = XaiByokMode.Allow) =>
+  private static GetSiteSettings.Response Settings(string name, long version, XaiByokMode xaiByokMode = XaiByokMode.Allow) =>
     new(
       entraSignInEnabled: true,
       entraAllowBootstrap: false,
       passkeyPromptMode: PasskeyPromptMode.Soft,
       assistantName: name,
       version: version,
-      xaiByokMode: mode);
+      xaiByokMode: xaiByokMode);
 
-  private static async Task<string> RenderAsync(SpaTestScope scope, Func<AiPage, Task>? afterOpen = null)
+  private static async Task<string> RenderAsync(SpaTestScope spaTestScope, Func<AiPage, Task>? afterOpen = null)
   {
-    IServiceProvider services = scope.ServiceProvider;
-    PageCapture capture = new();
-    await using InteractiveHtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    PageCapture pageCapture = new();
+    await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      HtmlRootComponent root = renderer.BeginRenderingComponent(typeof(PageHost), ParameterView.FromDictionary(new Dictionary<string, object?>
+      HtmlRootComponent htmlRootComponent = interactiveHtmlRenderer.BeginRenderingComponent(typeof(PageHost), ParameterView.FromDictionary(new Dictionary<string, object?>
       {
-        [nameof(PageHost.Capture)] = capture,
+        [nameof(PageHost.PageCapture)] = pageCapture,
       }));
-      await root.QuiescenceTask;
-      AiPage page = capture.Page ?? throw new InvalidOperationException("AiPage did not render.");
+      await htmlRootComponent.QuiescenceTask;
+      AiPage aiPage = pageCapture.AiPage ?? throw new InvalidOperationException("AiPage did not render.");
       if (afterOpen is not null)
       {
-        await afterOpen(page);
-        await renderer.Dispatcher.InvokeAsync(() => { });
+        await afterOpen(aiPage);
+        await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() => { });
       }
 
-      return WebUtility.HtmlDecode(root.ToHtmlString());
+      return WebUtility.HtmlDecode(htmlRootComponent.ToHtmlString());
     });
     return html;
   }
 
-  private static void SetByokMode(AiPage page, XaiByokMode mode)
+  private static void SetByokMode(AiPage aiPage, XaiByokMode xaiByokMode)
   {
-    UpdateXaiByokMode.Command command = (UpdateXaiByokMode.Command)Command(page, "ByokCommand");
-    command.XaiByokMode = mode;
+    UpdateXaiByokMode.Command command = (UpdateXaiByokMode.Command)Command(aiPage, "ByokCommand");
+    command.XaiByokMode = xaiByokMode;
   }
 
-  private static void SetAssistantName(AiPage page, string name)
+  private static void SetAssistantName(AiPage aiPage, string name)
   {
-    UpdateAssistantName.Command command = (UpdateAssistantName.Command)Command(page, "AssistantCommand");
+    UpdateAssistantName.Command command = (UpdateAssistantName.Command)Command(aiPage, "AssistantCommand");
     command.AssistantName = name;
   }
 
-  private static object Command(AiPage page, string name)
+  private static object Command(AiPage aiPage, string name)
   {
-    PropertyInfo property = typeof(AiPage).GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic)
+    PropertyInfo propertyInfo = typeof(AiPage).GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic)
       ?? throw new InvalidOperationException(name);
-    return property.GetValue(page) ?? throw new InvalidOperationException(name);
+    return propertyInfo.GetValue(aiPage) ?? throw new InvalidOperationException(name);
   }
 
-  private static async Task InvokePageAsync(AiPage page, string methodName)
+  private static async Task InvokePageAsync(AiPage aiPage, string methodName)
   {
-    MethodInfo method = typeof(AiPage).GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
+    MethodInfo methodInfo = typeof(AiPage).GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
       ?? throw new InvalidOperationException(methodName);
-    Task task = (Task?)method.Invoke(page, null) ?? throw new InvalidOperationException(methodName);
+    Task task = (Task?)methodInfo.Invoke(aiPage, null) ?? throw new InvalidOperationException(methodName);
     await task;
-    MethodInfo render = typeof(ComponentBase).GetMethod
+    MethodInfo renderMethodInfo = typeof(ComponentBase).GetMethod
     (
       "StateHasChanged",
       BindingFlags.Instance | BindingFlags.NonPublic
     ) ?? throw new InvalidOperationException("StateHasChanged");
-    render.Invoke(page, null);
+    renderMethodInfo.Invoke(aiPage, null);
   }
 
   private sealed class PageCapture
   {
-    public AiPage? Page { get; set; }
+    public AiPage? AiPage { get; set; }
   }
 
   private sealed class PageHost : ComponentBase
   {
-    [Parameter] public PageCapture? Capture { get; set; }
+    [Parameter] public PageCapture? PageCapture { get; set; }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
@@ -344,9 +344,9 @@ internal class AiPage_Should_
         child.OpenComponent<AiPage>(0);
         child.AddComponentReferenceCapture(1, instance =>
         {
-          if (Capture is not null)
+          if (PageCapture is not null)
           {
-            Capture.Page = (AiPage)instance;
+            PageCapture.AiPage = (AiPage)instance;
           }
         });
         child.CloseComponent();
@@ -355,9 +355,9 @@ internal class AiPage_Should_
     }
   }
 
-  private sealed class DraftSpa(IWebServerApiService server) : ISpaTestApplication, IDisposable
+  private sealed class DraftSpa(IWebServerApiService webServerApiService) : ISpaTestApplication, IDisposable
   {
-    public IServiceProvider ServiceProvider { get; } = Build(server);
+    public IServiceProvider ServiceProvider { get; } = Build(webServerApiService);
 
     public void Dispose()
     {
@@ -367,46 +367,46 @@ internal class AiPage_Should_
       }
     }
 
-    private static ServiceProvider Build(IWebServerApiService server)
+    private static ServiceProvider Build(IWebServerApiService webServerApiService)
     {
-      ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
-      ServiceCollection services = StaticRenderHost.CreateServices(user: new ClaimsPrincipal(identity));
-      services.AddScoped<IWebServerApiService>(_ => server);
-      return services.BuildServiceProvider();
+      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
+      serviceCollection.AddScoped<IWebServerApiService>(_ => webServerApiService);
+      return serviceCollection.BuildServiceProvider();
     }
   }
 
   private sealed class ScriptedWebServer : IWebServerApiService
   {
-    public GetSiteSettings.Response? Settings { get; set; }
+    public GetSiteSettings.Response? SettingsResponse { get; set; }
 
-    public UpdateAssistantName.Response? Renamed { get; set; }
+    public UpdateAssistantName.Response? RenamedResponse { get; set; }
 
-    public UpdateXaiByokMode.Response? ByokUpdated { get; set; }
+    public UpdateXaiByokMode.Response? ByokUpdatedResponse { get; set; }
 
     public int SettingsReads { get; private set; }
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
-      _ = request;
+      _ = apiRequest;
       _ = cancellationToken;
       object? outcome = null;
       if (typeof(TResponse) == typeof(GetSiteSettings.Response))
       {
         SettingsReads++;
-        outcome = Settings;
+        outcome = SettingsResponse;
       }
       else if (typeof(TResponse) == typeof(UpdateAssistantName.Response))
       {
-        outcome = Renamed;
+        outcome = RenamedResponse;
       }
       else if (typeof(TResponse) == typeof(UpdateXaiByokMode.Response))
       {
-        outcome = ByokUpdated;
+        outcome = ByokUpdatedResponse;
       }
       else if (typeof(TResponse) == typeof(GetXaiApiKeyStatus.Response))
       {
@@ -424,7 +424,7 @@ internal class AiPage_Should_
       else if (typeof(TResponse) == typeof(GetAssistantIdentity.Response))
       {
         outcome = new GetAssistantIdentity.Response(
-          Renamed?.AssistantName ?? Settings?.AssistantName ?? AssistantNameRules.Default,
+          RenamedResponse?.AssistantName ?? SettingsResponse?.AssistantName ?? AssistantNameRules.Default,
           GetAssistantIdentity.MockAvatar);
       }
 

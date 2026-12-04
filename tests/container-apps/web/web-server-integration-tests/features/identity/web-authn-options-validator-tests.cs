@@ -14,11 +14,11 @@ internal class Validate_Should
   public static Task Be_Valid_Given_Dns_Entries()
 
   {
-    var options = new WebAuthnOptions { AllowedRpIds = ["localhost", "arch.timewarp.work"] };
+    var webAuthnOptions = new WebAuthnOptions { AllowedRpIds = ["localhost", "arch.timewarp.work"] };
 
-    ValidationResult result = new WebAuthnOptionsValidator().Validate(options);
+    ValidationResult validationResult = new WebAuthnOptionsValidator().Validate(webAuthnOptions);
 
-    result.IsValid.ShouldBeTrue();
+    validationResult.IsValid.ShouldBeTrue();
 
     return Task.CompletedTask;
 
@@ -27,9 +27,9 @@ internal class Validate_Should
   public static Task Have_Error_Given_Empty_List()
 
   {
-    var options = new WebAuthnOptions { AllowedRpIds = [] };
+    var webAuthnOptions = new WebAuthnOptions { AllowedRpIds = [] };
 
-    new WebAuthnOptionsValidator().Validate(options).IsValid.ShouldBeFalse();
+    new WebAuthnOptionsValidator().Validate(webAuthnOptions).IsValid.ShouldBeFalse();
 
     return Task.CompletedTask;
 
@@ -38,9 +38,9 @@ internal class Validate_Should
   public static Task Have_Error_Given_Scheme_Prefixed_Entry()
 
   {
-    var options = new WebAuthnOptions { AllowedRpIds = ["https://arch.timewarp.work"] };
+    var webAuthnOptions = new WebAuthnOptions { AllowedRpIds = ["https://arch.timewarp.work"] };
 
-    new WebAuthnOptionsValidator().Validate(options).IsValid.ShouldBeFalse();
+    new WebAuthnOptionsValidator().Validate(webAuthnOptions).IsValid.ShouldBeFalse();
 
     return Task.CompletedTask;
 
@@ -49,9 +49,9 @@ internal class Validate_Should
   public static Task Have_Error_Given_Port_Suffixed_Entry()
 
   {
-    var options = new WebAuthnOptions { AllowedRpIds = ["arch.timewarp.work:443"] };
+    var webAuthnOptions = new WebAuthnOptions { AllowedRpIds = ["arch.timewarp.work:443"] };
 
-    new WebAuthnOptionsValidator().Validate(options).IsValid.ShouldBeFalse();
+    new WebAuthnOptionsValidator().Validate(webAuthnOptions).IsValid.ShouldBeFalse();
 
     return Task.CompletedTask;
 
@@ -60,9 +60,9 @@ internal class Validate_Should
   public static Task Have_Error_Given_Path_In_Entry()
 
   {
-    var options = new WebAuthnOptions { AllowedRpIds = ["arch.timewarp.work/passkeys"] };
+    var webAuthnOptions = new WebAuthnOptions { AllowedRpIds = ["arch.timewarp.work/passkeys"] };
 
-    new WebAuthnOptionsValidator().Validate(options).IsValid.ShouldBeFalse();
+    new WebAuthnOptionsValidator().Validate(webAuthnOptions).IsValid.ShouldBeFalse();
 
     return Task.CompletedTask;
 
@@ -71,9 +71,9 @@ internal class Validate_Should
   public static Task Have_Error_Given_Empty_Entry()
 
   {
-    var options = new WebAuthnOptions { AllowedRpIds = ["localhost", ""] };
+    var webAuthnOptions = new WebAuthnOptions { AllowedRpIds = ["localhost", ""] };
 
-    new WebAuthnOptionsValidator().Validate(options).IsValid.ShouldBeFalse();
+    new WebAuthnOptionsValidator().Validate(webAuthnOptions).IsValid.ShouldBeFalse();
 
     return Task.CompletedTask;
 
@@ -82,9 +82,9 @@ internal class Validate_Should
   public static Task Have_Error_Given_Ip_Literal_Entry()
 
   {
-    var options = new WebAuthnOptions { AllowedRpIds = ["127.0.0.1"] };
+    var webAuthnOptions = new WebAuthnOptions { AllowedRpIds = ["127.0.0.1"] };
 
-    new WebAuthnOptionsValidator().Validate(options).IsValid.ShouldBeFalse();
+    new WebAuthnOptionsValidator().Validate(webAuthnOptions).IsValid.ShouldBeFalse();
 
     return Task.CompletedTask;
 

@@ -27,41 +27,41 @@ internal class AgentAskReadiness_Should_
 
   public static Task Map_Configured_Response_To_Configured_With_Model()
   {
-    ChatProbeResult result = ChatReadinessProbe.FromResponse(new GetAgentChatConfiguration.Response
+    ChatProbeResult chatProbeResult = ChatReadinessProbe.FromResponse(new GetAgentChatConfiguration.Response
     {
       Configured = true,
       SetupCommand = XaiChatDefaults.SetupCommand,
       Model = "grok-4.7",
     });
 
-    result.Readiness.ShouldBe(CatalogAgentReadiness.Configured);
-    result.Model.ShouldBe("grok-4.7");
-    result.Problem.ShouldBeNull();
+    chatProbeResult.CatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Configured);
+    chatProbeResult.Model.ShouldBe("grok-4.7");
+    chatProbeResult.Problem.ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Map_NoKey_Response_To_NotConfigured_With_Command()
   {
-    ChatProbeResult result = ChatReadinessProbe.FromResponse(new GetAgentChatConfiguration.Response
+    ChatProbeResult chatProbeResult = ChatReadinessProbe.FromResponse(new GetAgentChatConfiguration.Response
     {
       Configured = false,
       SetupCommand = "",
       Model = "ignored",
     });
 
-    result.Readiness.ShouldBe(CatalogAgentReadiness.NotConfigured);
-    result.SetupCommand.ShouldBe(XaiChatDefaults.DeployedSetupHint);
-    result.Model.ShouldBeNull();
-    result.Problem.ShouldBeNull();
+    chatProbeResult.CatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.NotConfigured);
+    chatProbeResult.SetupCommand.ShouldBe(XaiChatDefaults.DeployedSetupHint);
+    chatProbeResult.Model.ShouldBeNull();
+    chatProbeResult.Problem.ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Map_401_To_Unauthenticated_Not_NotConfigured()
   {
-    ChatProbeResult result = ChatReadinessProbe.FromProblem(new SharedProblemDetails { Status = 401, Title = "Unauthorized" });
+    ChatProbeResult chatProbeResult = ChatReadinessProbe.FromProblem(new SharedProblemDetails { Status = 401, Title = "Unauthorized" });
 
-    result.Readiness.ShouldBe(CatalogAgentReadiness.Unauthenticated);
-    result.Problem.ShouldBeNull();
+    chatProbeResult.CatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Unauthenticated);
+    chatProbeResult.Problem.ShouldBeNull();
     return Task.CompletedTask;
   }
 
@@ -74,14 +74,14 @@ internal class AgentAskReadiness_Should_
       .Problem.ShouldBe("500 Internal Server Error: boom");
 
     ChatReadinessProbe.FromProblem(new SharedProblemDetails { Status = 499, Title = "Operation Cancelled", Detail = "The request was cancelled." })
-      .Readiness.ShouldBe(CatalogAgentReadiness.Error);
+      .CatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Error);
 
     ChatReadinessProbe.FromProblem(new SharedProblemDetails())
       .Problem.ShouldBe("No status Request failed");
 
-    ChatProbeResult file = ChatReadinessProbe.FromFileResponse();
-    file.Readiness.ShouldBe(CatalogAgentReadiness.Error);
-    file.Problem.ShouldNotBeNullOrWhiteSpace();
+    ChatProbeResult fileChatProbeResult = ChatReadinessProbe.FromFileResponse();
+    fileChatProbeResult.CatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Error);
+    fileChatProbeResult.Problem.ShouldNotBeNullOrWhiteSpace();
     return Task.CompletedTask;
   }
 
@@ -138,35 +138,35 @@ internal class AgentAskReadiness_Should_
 
   public static async Task Reload_Ask_After_The_Admin_Key_Is_Saved()
   {
-    ScriptedWebServer server = new(new SharedProblemDetails { Status = 500, Title = "missing" });
-    server.Outcomes[typeof(SetXaiApiKey.Response)] = SavedStatus();
-    server.Outcomes[typeof(GetAgentChatConfiguration.Response)] = new GetAgentChatConfiguration.Response
+    ScriptedWebServer scriptedWebServer = new(new SharedProblemDetails { Status = 500, Title = "missing" });
+    scriptedWebServer.Outcomes[typeof(SetXaiApiKey.Response)] = SavedStatus();
+    scriptedWebServer.Outcomes[typeof(GetAgentChatConfiguration.Response)] = new GetAgentChatConfiguration.Response
     {
       Configured = true,
       SetupCommand = XaiChatDefaults.SetupCommand,
       Model = "grok-4.7",
     };
-    using AskSpa spa = new(server, signedIn: true);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using AskSpa askSpa = new(scriptedWebServer, signedIn: true);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    await scope.Send(new XaiApiKeyState.SetXaiApiKeyActionSet.Action("xai-test-key-398"));
+    await spaTestScope.Send(new XaiApiKeyState.SetXaiApiKeyActionSet.Action("xai-test-key-398"));
 
-    scope.Store.GetState<XaiApiKeyState>().SaveFailed.ShouldBeFalse();
-    scope.Store.GetState<AgentSurfaceState>().ChatReadiness.ShouldBe(CatalogAgentReadiness.Configured);
-    server.Calls.ShouldBe(2);
+    spaTestScope.Store.GetState<XaiApiKeyState>().SaveFailed.ShouldBeFalse();
+    spaTestScope.Store.GetState<AgentSurfaceState>().ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Configured);
+    scriptedWebServer.Calls.ShouldBe(2);
   }
 
   public static async Task Skip_The_Ask_Reload_When_The_Key_Save_Fails()
   {
-    ScriptedWebServer server = new(new SharedProblemDetails { Status = 503, Title = "xAI key storage unavailable" });
-    using AskSpa spa = new(server, signedIn: true);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    ScriptedWebServer scriptedWebServer = new(new SharedProblemDetails { Status = 503, Title = "xAI key storage unavailable" });
+    using AskSpa askSpa = new(scriptedWebServer, signedIn: true);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    await scope.Send(new XaiApiKeyState.SetXaiApiKeyActionSet.Action("xai-test-key-398"));
+    await spaTestScope.Send(new XaiApiKeyState.SetXaiApiKeyActionSet.Action("xai-test-key-398"));
 
-    scope.Store.GetState<XaiApiKeyState>().SaveFailed.ShouldBeTrue();
-    scope.Store.GetState<AgentSurfaceState>().ChatReadiness.ShouldBe(CatalogAgentReadiness.Unknown);
-    server.Calls.ShouldBe(1);
+    spaTestScope.Store.GetState<XaiApiKeyState>().SaveFailed.ShouldBeTrue();
+    spaTestScope.Store.GetState<AgentSurfaceState>().ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Unknown);
+    scriptedWebServer.Calls.ShouldBe(1);
   }
 
   private static SetXaiApiKey.Response SavedStatus() =>
@@ -223,57 +223,57 @@ internal class AgentAskReadiness_Should_
 
   public static async Task Reprobe_Replaces_A_Signed_Out_Answer()
   {
-    ScriptedWebServer server = new(new SharedProblemDetails { Status = 401, Title = "Unauthorized" });
-    using AskSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    ScriptedWebServer scriptedWebServer = new(new SharedProblemDetails { Status = 401, Title = "Unauthorized" });
+    using AskSpa askSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
-    scope.Store.GetState<AgentSurfaceState>().ChatReadiness.ShouldBe(CatalogAgentReadiness.Unauthenticated);
+    await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+    spaTestScope.Store.GetState<AgentSurfaceState>().ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Unauthenticated);
 
-    server.Outcome = new GetAgentChatConfiguration.Response { Configured = true, SetupCommand = XaiChatDefaults.SetupCommand, Model = "grok-4.7" };
-    await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+    scriptedWebServer.Outcome = new GetAgentChatConfiguration.Response { Configured = true, SetupCommand = XaiChatDefaults.SetupCommand, Model = "grok-4.7" };
+    await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
 
-    AgentSurfaceState state = scope.Store.GetState<AgentSurfaceState>();
-    state.ChatReadiness.ShouldBe(CatalogAgentReadiness.Configured);
-    state.ChatModel.ShouldBe("grok-4.7");
-    state.ChatProblem.ShouldBeNull();
-    server.Calls.ShouldBe(2);
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Configured);
+    agentSurfaceState.ChatModel.ShouldBe("grok-4.7");
+    agentSurfaceState.ChatProblem.ShouldBeNull();
+    scriptedWebServer.Calls.ShouldBe(2);
   }
 
   public static async Task Probe_Applies_Panel_Settings_And_Resets_Them_On_Failure()
   {
-    ScriptedWebServer server = new(PanelResponse(recordChats: true, supportUrl: "javascript:alert(1)", lifetimeMinutes: 15));
-    using AskSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    ScriptedWebServer scriptedWebServer = new(PanelResponse(recordChats: true, supportUrl: "javascript:alert(1)", lifetimeMinutes: 15));
+    using AskSpa askSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
-    AgentSurfaceState applied = scope.Store.GetState<AgentSurfaceState>();
-    applied.ChatReadiness.ShouldBe(CatalogAgentReadiness.Configured);
-    applied.RecordChats.ShouldBeTrue();
-    applied.PrivacyNotice.ShouldBe("Kept for this deployment.");
-    applied.PrivacyUrl.ShouldBe("/Privacy");
-    applied.SupportUrl.ShouldBe(XaiChatDefaults.SupportUrl);
-    applied.CredentialLifetimeMinutes.ShouldBe(15);
+    await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+    AgentSurfaceState appliedAgentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    appliedAgentSurfaceState.ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Configured);
+    appliedAgentSurfaceState.RecordChats.ShouldBeTrue();
+    appliedAgentSurfaceState.PrivacyNotice.ShouldBe("Kept for this deployment.");
+    appliedAgentSurfaceState.PrivacyUrl.ShouldBe("/Privacy");
+    appliedAgentSurfaceState.SupportUrl.ShouldBe(XaiChatDefaults.SupportUrl);
+    appliedAgentSurfaceState.CredentialLifetimeMinutes.ShouldBe(15);
 
-    server.Outcome = new SharedProblemDetails { Status = 401, Title = "Unauthorized" };
-    await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
-    AgentSurfaceState reset = scope.Store.GetState<AgentSurfaceState>();
-    reset.ChatReadiness.ShouldBe(CatalogAgentReadiness.Unauthenticated);
-    reset.RecordChats.ShouldBe(XaiChatDefaults.RecordChats);
-    reset.PrivacyNotice.ShouldBe(XaiChatDefaults.PrivacyNotice);
-    reset.PrivacyUrl.ShouldBeNull();
-    reset.SupportUrl.ShouldBe(XaiChatDefaults.SupportUrl);
-    reset.CredentialLifetimeMinutes.ShouldBe(XaiChatDefaults.CredentialLifetimeMinutes);
+    scriptedWebServer.Outcome = new SharedProblemDetails { Status = 401, Title = "Unauthorized" };
+    await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+    AgentSurfaceState resetAgentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    resetAgentSurfaceState.ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Unauthenticated);
+    resetAgentSurfaceState.RecordChats.ShouldBe(XaiChatDefaults.RecordChats);
+    resetAgentSurfaceState.PrivacyNotice.ShouldBe(XaiChatDefaults.PrivacyNotice);
+    resetAgentSurfaceState.PrivacyUrl.ShouldBeNull();
+    resetAgentSurfaceState.SupportUrl.ShouldBe(XaiChatDefaults.SupportUrl);
+    resetAgentSurfaceState.CredentialLifetimeMinutes.ShouldBe(XaiChatDefaults.CredentialLifetimeMinutes);
 
-    server.Outcome = PanelResponse(recordChats: true, supportUrl: "https://support.example/ask", lifetimeMinutes: 0);
-    await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
-    AgentSurfaceState restored = scope.Store.GetState<AgentSurfaceState>();
-    restored.ChatReadiness.ShouldBe(CatalogAgentReadiness.Configured);
-    restored.RecordChats.ShouldBeTrue();
-    restored.PrivacyNotice.ShouldBe("Kept for this deployment.");
-    restored.SupportUrl.ShouldBe("https://support.example/ask");
-    restored.CredentialLifetimeMinutes.ShouldBe(XaiChatDefaults.CredentialLifetimeMinutes);
-    server.Calls.ShouldBe(3);
+    scriptedWebServer.Outcome = PanelResponse(recordChats: true, supportUrl: "https://support.example/ask", lifetimeMinutes: 0);
+    await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+    AgentSurfaceState restoredAgentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    restoredAgentSurfaceState.ChatCatalogAgentReadiness.ShouldBe(CatalogAgentReadiness.Configured);
+    restoredAgentSurfaceState.RecordChats.ShouldBeTrue();
+    restoredAgentSurfaceState.PrivacyNotice.ShouldBe("Kept for this deployment.");
+    restoredAgentSurfaceState.SupportUrl.ShouldBe("https://support.example/ask");
+    restoredAgentSurfaceState.CredentialLifetimeMinutes.ShouldBe(XaiChatDefaults.CredentialLifetimeMinutes);
+    scriptedWebServer.Calls.ShouldBe(3);
   }
 
   private static GetAgentChatConfiguration.Response PanelResponse
@@ -296,17 +296,17 @@ internal class AgentAskReadiness_Should_
     };
   }
 
-  private static async Task<string> ProbeAndRenderAsync(object outcome, CatalogAgentReadiness expected)
+  private static async Task<string> ProbeAndRenderAsync(object outcome, CatalogAgentReadiness expectedCatalogAgentReadiness)
   {
-    using AskSpa spa = new(new ScriptedWebServer(outcome));
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
-    scope.Store.GetState<AgentSurfaceState>().ChatReadiness.ShouldBe(expected);
-    await scope.Send(new AgentSurfaceState.OpenAskPanelActionSet.Action());
+    using AskSpa askSpa = new(new ScriptedWebServer(outcome));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
+    await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+    spaTestScope.Store.GetState<AgentSurfaceState>().ChatCatalogAgentReadiness.ShouldBe(expectedCatalogAgentReadiness);
+    await spaTestScope.Send(new AgentSurfaceState.OpenAskPanelActionSet.Action());
 
-    IServiceProvider services = scope.ServiceProvider;
-    await using HtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<AgentAsk>()).ToHtmlString());
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () => (await htmlRenderer.RenderComponentAsync<AgentAsk>()).ToHtmlString());
   }
 
   private sealed class ScriptedWebServer(object outcome) : IWebServerApiService
@@ -319,7 +319,7 @@ internal class AgentAskReadiness_Should_
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
@@ -328,8 +328,8 @@ internal class AgentAskReadiness_Should_
       OneOf<TResponse, FileResponse, SharedProblemDetails> result = outcome switch
       {
         TResponse response => response,
-        FileResponse file => file,
-        SharedProblemDetails problem => problem,
+        FileResponse fileResponse => fileResponse,
+        SharedProblemDetails sharedProblemDetails => sharedProblemDetails,
         _ => throw new InvalidOperationException($"No scripted outcome for {typeof(TResponse).Name}."),
       };
       return Task.FromResult(result);
@@ -340,13 +340,13 @@ internal class AgentAskReadiness_Should_
   {
     public IServiceProvider ServiceProvider { get; }
 
-    public AskSpa(IWebServerApiService webServer, bool signedIn = false)
+    public AskSpa(IWebServerApiService webServerApiService, bool signedIn = false)
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -357,20 +357,20 @@ internal class AgentAskReadiness_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ =>
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ =>
         signedIn ? new SignedInAuthenticationStateProvider() : new AnonymousAuthenticationStateProvider());
-      services.AddScoped(_ => A.Fake<IJSRuntime>());
-      services.AddScoped<NavigationManager, TestNavigationManager>();
-      services.AddScoped<PageAgentRoute>();
-      services.AddScoped(_ => webServer);
-      services.AddScoped<AskConversationThreads>();
-      services.AddScoped<AskAgentSession>();
+      serviceCollection.AddScoped(_ => A.Fake<IJSRuntime>());
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<PageAgentRoute>();
+      serviceCollection.AddScoped(_ => webServerApiService);
+      serviceCollection.AddScoped<AskConversationThreads>();
+      serviceCollection.AddScoped<AskAgentSession>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()
@@ -392,8 +392,8 @@ internal class AgentAskReadiness_Should_
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-      ClaimsIdentity identity = new([new Claim("sub", Guid.NewGuid().ToString())], authenticationType: "test");
-      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+      ClaimsIdentity claimsIdentity = new([new Claim("sub", Guid.NewGuid().ToString())], authenticationType: "test");
+      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(claimsIdentity)));
     }
   }
 }

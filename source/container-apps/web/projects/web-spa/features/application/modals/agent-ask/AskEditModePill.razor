@@ -33,7 +33,7 @@
   private const string AskBeforeTitle = "Ask before editing";
   private const string AutoEditTitle = "Automatically edit";
 
-  private bool AskFirst => AgentSurfaceState.EditMode == AgentEditMode.AskBeforeEditing;
+  private bool AskFirst => AgentSurfaceState.AgentEditMode == AgentEditMode.AskBeforeEditing;
 
   private string PillLabel => AskFirst ? "Ask first" : "Auto-edit";
 
@@ -62,7 +62,7 @@
 
   private async Task ChooseAsync(bool? isChecked, AgentEditMode mode)
   {
-    if (isChecked != true || AgentSurfaceState.EditMode == mode)
+    if (isChecked != true || AgentSurfaceState.AgentEditMode == mode)
     {
       return;
     }
@@ -82,7 +82,7 @@
                   Title="@PillName"
                   aria-label="@PillName"
                   data-qa="AskEditMode"
-                  data-mode="@AgentSurfaceState.EditMode.ToString()">@PillLabel</FluentButton>
+                  data-mode="@AgentSurfaceState.AgentEditMode.ToString()">@PillLabel</FluentButton>
     <FluentMenuList>
       <FluentMenuItem Role="MenuItemRole.Radio"
                       Checked="AskFirst"

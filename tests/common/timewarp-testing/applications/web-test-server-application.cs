@@ -68,5 +68,5 @@ public class WebTestServerApplication : TestServerApplication<Web.Server.Program
   }
 
   protected override IWebApiTestService CreateWebApiTestService(WebApplicationHost<Web.Server.Program> webApplicationHost) =>
-    new WebApiTestService(new TestApiService(HttpClient, ContractSerializationDefaults.Options));
+    new WebApiTestService(new TestApiService(HttpClient, ContractSerializationDefaults.JsonSerializerOptions));
 }

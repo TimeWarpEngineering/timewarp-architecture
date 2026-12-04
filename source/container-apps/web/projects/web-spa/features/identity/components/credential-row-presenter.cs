@@ -42,15 +42,15 @@ public static class CredentialRowPresenter
   public const string PlatformAttachmentWord = "Built-in";
   public const string CrossPlatformAttachmentWord = "Roaming";
 
-  public static string Title(CredentialSummary credential, string fallbackLabel) =>
-    !string.IsNullOrWhiteSpace(credential.Nickname) ? credential.Nickname!
-    : Provider(credential, fallbackLabel);
+  public static string Title(CredentialSummary credentialSummary, string fallbackLabel) =>
+    !string.IsNullOrWhiteSpace(credentialSummary.Nickname) ? credentialSummary.Nickname!
+    : Provider(credentialSummary, fallbackLabel);
 
-  public static string Provider(CredentialSummary credential, string fallbackLabel) =>
-    string.IsNullOrWhiteSpace(credential.Label) ? fallbackLabel : credential.Label!;
+  public static string Provider(CredentialSummary credentialSummary, string fallbackLabel) =>
+    string.IsNullOrWhiteSpace(credentialSummary.Label) ? fallbackLabel : credentialSummary.Label!;
 
   public static string? AttachmentWord(RegisteredWith registeredWith) =>
-    registeredWith.Attachment switch
+    registeredWith.AuthenticatorAttachment switch
     {
       AuthenticatorAttachment.Platform => PlatformAttachmentWord,
       AuthenticatorAttachment.CrossPlatform => CrossPlatformAttachmentWord,
@@ -67,19 +67,19 @@ public static class CredentialRowPresenter
       (var browser, var os) => $"{browser} on {os}"
     };
 
-  public static string ContextLine(CredentialSummary credential, string fallbackLabel) =>
-    string.Join(" \u00b7 ", DistinctFromTitle(credential, fallbackLabel,
+  public static string ContextLine(CredentialSummary credentialSummary, string fallbackLabel) =>
+    string.Join(" \u00b7 ", DistinctFromTitle(credentialSummary, fallbackLabel,
     [
-      credential.AccountHint,
-      Provider(credential, fallbackLabel),
-      AttachmentWord(credential.RegisteredWith),
-      ClientText(credential.RegisteredWith)
+      credentialSummary.AccountHint,
+      Provider(credentialSummary, fallbackLabel),
+      AttachmentWord(credentialSummary.RegisteredWith),
+      ClientText(credentialSummary.RegisteredWith)
     ]));
 
-  private static List<string> DistinctFromTitle(CredentialSummary credential, string fallbackLabel, string?[] parts)
+  private static List<string> DistinctFromTitle(CredentialSummary credentialSummary, string fallbackLabel, string?[] parts)
   {
     List<string> kept = [];
-    string title = Title(credential, fallbackLabel);
+    string title = Title(credentialSummary, fallbackLabel);
     foreach (string? part in parts)
     {
       if (string.IsNullOrWhiteSpace(part)
@@ -95,18 +95,18 @@ public static class CredentialRowPresenter
     return kept;
   }
 
-  public static string CreatedText(CredentialSummary credential) =>
-    credential.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
+  public static string CreatedText(CredentialSummary credentialSummary) =>
+    credentialSummary.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
 
   public const string NeverUsedText = "Never used";
 
-  public static string LastUsedText(CredentialSummary credential, DateTimeOffset now) =>
-    credential.LastUsedAt is DateTimeOffset lastUsedAt
+  public static string LastUsedText(CredentialSummary credentialSummary, DateTimeOffset now) =>
+    credentialSummary.LastUsedAt is DateTimeOffset lastUsedAt
       ? $"Last used {RelativeTime(lastUsedAt, now)}"
       : NeverUsedText;
 
-  private static string LastUsedClause(CredentialSummary credential, DateTimeOffset now) =>
-    credential.LastUsedAt is DateTimeOffset lastUsedAt
+  private static string LastUsedClause(CredentialSummary credentialSummary, DateTimeOffset now) =>
+    credentialSummary.LastUsedAt is DateTimeOffset lastUsedAt
       ? $"last used {RelativeTime(lastUsedAt, now)}"
       : "never used";
 
@@ -139,17 +139,17 @@ public static class CredentialRowPresenter
     return "on " + at.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
   }
 
-  public static string NicknameDefault(CredentialSummary credential, string fallbackLabel) =>
-    !string.IsNullOrWhiteSpace(credential.Nickname) ? credential.Nickname! : Provider(credential, fallbackLabel);
+  public static string NicknameDefault(CredentialSummary credentialSummary, string fallbackLabel) =>
+    !string.IsNullOrWhiteSpace(credentialSummary.Nickname) ? credentialSummary.Nickname! : Provider(credentialSummary, fallbackLabel);
 
-  public static string RevokeConfirmation(CredentialSummary credential, string fallbackLabel, string actionLabel, DateTimeOffset? now = null)
+  public static string RevokeConfirmation(CredentialSummary credentialSummary, string fallbackLabel, string actionLabel, DateTimeOffset? now = null)
   {
     List<string> clauses =
-      DistinctFromTitle(credential, fallbackLabel, [credential.AccountHint, Provider(credential, fallbackLabel)]);
-    clauses.Add((clauses.Count == 0 ? "Created " : "created ") + CreatedText(credential));
-    clauses.Add(LastUsedClause(credential, now ?? DateTimeOffset.UtcNow));
-    clauses.Add($"fingerprint {credential.Fingerprint}");
-    return $"{actionLabel} \u201c{Title(credential, fallbackLabel)}\u201d? "
+      DistinctFromTitle(credentialSummary, fallbackLabel, [credentialSummary.AccountHint, Provider(credentialSummary, fallbackLabel)]);
+    clauses.Add((clauses.Count == 0 ? "Created " : "created ") + CreatedText(credentialSummary));
+    clauses.Add(LastUsedClause(credentialSummary, now ?? DateTimeOffset.UtcNow));
+    clauses.Add($"fingerprint {credentialSummary.Fingerprint}");
+    return $"{actionLabel} \u201c{Title(credentialSummary, fallbackLabel)}\u201d? "
       + string.Join(", ", clauses) + ". This cannot be undone.";
   }
 }

@@ -89,16 +89,16 @@ public static class AdminLockoutGuards
   public static IReadOnlyList<Guid> SimulateEffectiveRoles(
     PrincipalId principalId,
     IReadOnlyList<Guid> storedRoleIds,
-    IReadOnlySet<PrincipalId> bootstrapPrincipalIds,
-    PrincipalKind kind = PrincipalKind.Human)
+    IReadOnlySet<PrincipalId> bootstrapPrincipalIdsReadOnlySet,
+    PrincipalKind principalKind = PrincipalKind.Human)
   {
     ArgumentNullException.ThrowIfNull(storedRoleIds);
-    ArgumentNullException.ThrowIfNull(bootstrapPrincipalIds);
+    ArgumentNullException.ThrowIfNull(bootstrapPrincipalIdsReadOnlySet);
 
     HashSet<Guid> effective;
     if (storedRoleIds.Count == 0)
     {
-      effective = kind == PrincipalKind.Human
+      effective = principalKind == PrincipalKind.Human
         ? [RoleIds.Member]
         : [];
     }
@@ -107,7 +107,7 @@ public static class AdminLockoutGuards
       effective = [.. storedRoleIds];
     }
 
-    if (bootstrapPrincipalIds.Contains(principalId))
+    if (bootstrapPrincipalIdsReadOnlySet.Contains(principalId))
     {
       effective.Add(RoleIds.Administrator);
       effective.Add(RoleIds.Member);

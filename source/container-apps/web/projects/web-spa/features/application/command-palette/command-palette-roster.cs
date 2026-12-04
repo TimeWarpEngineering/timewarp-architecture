@@ -57,7 +57,7 @@ public static class CommandPaletteRoster
 {
   public static Task<IReadOnlyList<CommandPaletteRow>> BuildAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<PageRegistryEntry> pages,
     IEnumerable<ActionRosterEntry> actions,
@@ -67,9 +67,9 @@ public static class CommandPaletteRoster
   )
   {
     Dictionary<Type, ActionCatalogEntry> metadataByAction = [];
-    foreach (ActionCatalogEntry entry in catalog)
+    foreach (ActionCatalogEntry actionCatalogEntry in catalog)
     {
-      metadataByAction[entry.ActionType] = entry;
+      metadataByAction[actionCatalogEntry.ActionType] = actionCatalogEntry;
     }
 
     IActionDisplayOverride[] overrides = [.. displayOverrides];
@@ -78,24 +78,24 @@ public static class CommandPaletteRoster
       .Where(static pair => IsPaletteCommand(pair.Action, pair.Metadata))
       .Select(pair =>
       {
-        ActionDisplay? display = overrides
+        ActionDisplay? actionDisplay = overrides
           .Select(displayOverride => displayOverride.Find(pair.Action))
           .FirstOrDefault(static found => found is not null);
         return new Command
         (
           pair.Action.Name,
-          display?.Name ?? Label(pair.Action, pair.Metadata),
-          display?.Description ?? pair.Metadata?.Description ?? "",
+          actionDisplay?.Name ?? Label(pair.Action, pair.Metadata),
+          actionDisplay?.Description ?? pair.Metadata?.Description ?? "",
           pair.Metadata?.Permissions ?? []
         );
       });
 
-    return BuildRowsAsync(user, authorizationService, pages, commands, currentPath);
+    return BuildRowsAsync(userClaimsPrincipal, authorizationService, pages, commands, currentPath);
   }
 
   public static Task<IReadOnlyList<CommandPaletteRow>> BuildAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<PageRegistryEntry> pages,
     IEnumerable<ActionCatalogEntry> catalog,
@@ -103,7 +103,7 @@ public static class CommandPaletteRoster
   ) =>
     BuildRowsAsync
     (
-      user,
+      userClaimsPrincipal,
       authorizationService,
       pages,
       catalog
@@ -114,7 +114,7 @@ public static class CommandPaletteRoster
 
   private static async Task<IReadOnlyList<CommandPaletteRow>> BuildRowsAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<PageRegistryEntry> pages,
     IEnumerable<Command> commands,
@@ -122,7 +122,7 @@ public static class CommandPaletteRoster
   )
   {
     List<CommandPaletteRow> rows = [];
-    bool isAuthenticated = user.Identity?.IsAuthenticated ?? false;
+    bool isAuthenticated = userClaimsPrincipal.Identity?.IsAuthenticated ?? false;
 
     if (!isAuthenticated)
     {
@@ -130,15 +130,15 @@ public static class CommandPaletteRoster
     }
 
     List<PageDeepLink> deepLinks = [];
-    foreach (PageRegistryEntry page in await NavigationDestinations.ForAsync(user, authorizationService, pages))
+    foreach (PageRegistryEntry pageRegistryEntry in await NavigationDestinations.ForAsync(userClaimsPrincipal, authorizationService, pages))
     {
-      rows.Add(new CommandPaletteRow(page.Title, $"Go to {page.Url}", CommandPaletteRowKind.Page, page.Url));
-      deepLinks.AddRange(DeepLinks(page));
+      rows.Add(new CommandPaletteRow(pageRegistryEntry.Title, $"Go to {pageRegistryEntry.Url}", CommandPaletteRowKind.Page, pageRegistryEntry.Url));
+      deepLinks.AddRange(DeepLinks(pageRegistryEntry));
     }
 
-    foreach (PageDeepLink link in deepLinks)
+    foreach (PageDeepLink pageDeepLink in deepLinks)
     {
-      rows.Add(new CommandPaletteRow(link.Title, $"Go to {link.Route}", CommandPaletteRowKind.Page, link.Route));
+      rows.Add(new CommandPaletteRow(pageDeepLink.Title, $"Go to {pageDeepLink.Route}", CommandPaletteRowKind.Page, pageDeepLink.Route));
     }
 
     if (!isAuthenticated)
@@ -148,7 +148,7 @@ public static class CommandPaletteRoster
 
     foreach (Command command in commands)
     {
-      if (await IsPermittedAsync(user, authorizationService, command.Permissions))
+      if (await IsPermittedAsync(userClaimsPrincipal, authorizationService, command.Permissions))
       {
         rows.Add(new CommandPaletteRow(command.Label, command.Description, CommandPaletteRowKind.Command, command.Name));
       }
@@ -161,10 +161,10 @@ public static class CommandPaletteRoster
 
   public sealed record PageDeepLink(string Title, string Route, string Description);
 
-  public static IReadOnlyList<PageDeepLink> DeepLinks(PageRegistryEntry page)
+  public static IReadOnlyList<PageDeepLink> DeepLinks(PageRegistryEntry pageRegistryEntry)
   {
-    ArgumentNullException.ThrowIfNull(page);
-    if (page.PageType != typeof(DesignSystemPage))
+    ArgumentNullException.ThrowIfNull(pageRegistryEntry);
+    if (pageRegistryEntry.PageType != typeof(DesignSystemPage))
     {
       return [];
     }
@@ -189,26 +189,26 @@ public static class CommandPaletteRoster
     return new CommandPaletteRow(LoginPage.Title, $"Log in: go to {loginUrl}", CommandPaletteRowKind.Page, target);
   }
 
-  public static bool IsOptedOut(ActionRosterEntry action) => !string.IsNullOrWhiteSpace(action.OptOutReason);
+  public static bool IsOptedOut(ActionRosterEntry actionRosterEntry) => !string.IsNullOrWhiteSpace(actionRosterEntry.OptOutReason);
 
-  public static bool IsPaletteCommand(ActionRosterEntry action, ActionCatalogEntry? metadata) =>
-    !IsOptedOut(action)
-    && action.Execute is not null
-    && (metadata?.Visibility ?? ActionVisibility.Human).HasFlag(ActionVisibility.Human);
+  public static bool IsPaletteCommand(ActionRosterEntry actionRosterEntry, ActionCatalogEntry? metadataActionCatalogEntry) =>
+    !IsOptedOut(actionRosterEntry)
+    && actionRosterEntry.Execute is not null
+    && (metadataActionCatalogEntry?.Visibility ?? ActionVisibility.Human).HasFlag(ActionVisibility.Human);
 
-  public static bool IsPaletteCommand(ActionCatalogEntry action) =>
-    action.Visibility.HasFlag(ActionVisibility.Human)
-    && action.Parameters.All(static parameter => !parameter.IsRequired);
+  public static bool IsPaletteCommand(ActionCatalogEntry actionCatalogEntry) =>
+    actionCatalogEntry.Visibility.HasFlag(ActionVisibility.Human)
+    && actionCatalogEntry.Parameters.All(static parameter => !parameter.IsRequired);
 
-  public static string Label(ActionRosterEntry action, ActionCatalogEntry? metadata) =>
-    metadata?.DisplayName is { } displayName
-      ? WithOwner(action.Name, displayName)
-      : DisplayName(action.Name);
+  public static string Label(ActionRosterEntry actionRosterEntry, ActionCatalogEntry? metadataActionCatalogEntry) =>
+    metadataActionCatalogEntry?.DisplayName is { } displayName
+      ? WithOwner(actionRosterEntry.Name, displayName)
+      : DisplayName(actionRosterEntry.Name);
 
-  public static string Label(ActionCatalogEntry entry) =>
-    entry.DisplayName is { } displayName
-      ? WithOwner(entry.Name, displayName)
-      : DisplayName(entry.Name);
+  public static string Label(ActionCatalogEntry actionCatalogEntry) =>
+    actionCatalogEntry.DisplayName is { } displayName
+      ? WithOwner(actionCatalogEntry.Name, displayName)
+      : DisplayName(actionCatalogEntry.Name);
 
   public static string DisplayName(string catalogName)
   {
@@ -224,35 +224,35 @@ public static class CommandPaletteRoster
 
   private static string Words(string pascal)
   {
-    StringBuilder words = new();
+    StringBuilder wordsStringBuilder = new();
     for (int index = 0; index < pascal.Length; index++)
     {
       char character = pascal[index];
       if (index > 0 && char.IsUpper(character))
       {
-        words.Append(' ').Append(char.ToLowerInvariant(character));
+        wordsStringBuilder.Append(' ').Append(char.ToLowerInvariant(character));
       }
       else if (index > 0 && char.IsDigit(character) && !char.IsDigit(pascal[index - 1]))
       {
-        words.Append(' ').Append(character);
+        wordsStringBuilder.Append(' ').Append(character);
       }
       else
       {
-        words.Append(character);
+        wordsStringBuilder.Append(character);
       }
     }
 
-    return words.ToString();
+    return wordsStringBuilder.ToString();
   }
 
-  public static Task<bool> IsPermittedAsync(ClaimsPrincipal user, IAuthorizationService authorizationService, ActionCatalogEntry entry) =>
-    IsPermittedAsync(user, authorizationService, entry.Permissions);
+  public static Task<bool> IsPermittedAsync(ClaimsPrincipal userClaimsPrincipal, IAuthorizationService authorizationService, ActionCatalogEntry actionCatalogEntry) =>
+    IsPermittedAsync(userClaimsPrincipal, authorizationService, actionCatalogEntry.Permissions);
 
-  public static async Task<bool> IsPermittedAsync(ClaimsPrincipal user, IAuthorizationService authorizationService, IEnumerable<string> permissions)
+  public static async Task<bool> IsPermittedAsync(ClaimsPrincipal userClaimsPrincipal, IAuthorizationService authorizationService, IEnumerable<string> permissions)
   {
     foreach (string permission in permissions)
     {
-      if (!await NavigationDestinations.IsAuthorizedAsync(user, authorizationService, permission))
+      if (!await NavigationDestinations.IsAuthorizedAsync(userClaimsPrincipal, authorizationService, permission))
       {
         return false;
       }

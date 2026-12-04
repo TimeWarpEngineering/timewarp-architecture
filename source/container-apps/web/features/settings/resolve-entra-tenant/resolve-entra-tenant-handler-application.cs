@@ -18,29 +18,29 @@ public sealed class ResolveEntraTenant
 {
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly EntraTenantResolver Resolver;
+    private readonly EntraTenantResolver EntraTenantResolver;
 
-    public Handler(EntraTenantResolver resolver)
+    public Handler(EntraTenantResolver entraTenantResolver)
     {
-      Resolver = resolver;
+      EntraTenantResolver = entraTenantResolver;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Query query,
       CancellationToken cancellationToken)
     {
-      EntraTenantLookupResult result = await Resolver.ResolveAsync(query.Domain, cancellationToken)
+      EntraTenantLookupResult entraTenantLookupResult = await EntraTenantResolver.ResolveAsync(query.Domain, cancellationToken)
         .ConfigureAwait(false);
-      return result.Outcome switch
+      return entraTenantLookupResult.EntraTenantLookupOutcome switch
       {
-        EntraTenantLookupOutcome.Found => new Response(result.TenantId, result.Domain ?? query.Domain),
-        EntraTenantLookupOutcome.NotFound => NotFound(result.Domain),
-        EntraTenantLookupOutcome.InvalidDomain => InvalidDomain(result.Domain),
-        EntraTenantLookupOutcome.NetworkFailure => NetworkFailure(result.Domain),
-        EntraTenantLookupOutcome.Timeout => TimedOut(result.Domain),
-        EntraTenantLookupOutcome.UnexpectedStatus => UnexpectedStatus(result.Domain, result.StatusCode),
-        EntraTenantLookupOutcome.UnexpectedIssuer => UnexpectedIssuer(result.Domain),
-        _ => UnexpectedIssuer(result.Domain),
+        EntraTenantLookupOutcome.Found => new Response(entraTenantLookupResult.TenantId, entraTenantLookupResult.Domain ?? query.Domain),
+        EntraTenantLookupOutcome.NotFound => NotFound(entraTenantLookupResult.Domain),
+        EntraTenantLookupOutcome.InvalidDomain => InvalidDomain(entraTenantLookupResult.Domain),
+        EntraTenantLookupOutcome.NetworkFailure => NetworkFailure(entraTenantLookupResult.Domain),
+        EntraTenantLookupOutcome.Timeout => TimedOut(entraTenantLookupResult.Domain),
+        EntraTenantLookupOutcome.UnexpectedStatus => UnexpectedStatus(entraTenantLookupResult.Domain, entraTenantLookupResult.StatusCode),
+        EntraTenantLookupOutcome.UnexpectedIssuer => UnexpectedIssuer(entraTenantLookupResult.Domain),
+        _ => UnexpectedIssuer(entraTenantLookupResult.Domain),
       };
     }
   }

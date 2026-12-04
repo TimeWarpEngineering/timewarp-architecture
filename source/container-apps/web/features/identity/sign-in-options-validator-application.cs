@@ -35,17 +35,17 @@ public sealed class SignInOptionsValidator : AbstractValidator<SignInOptions>
 
   internal static IReadOnlyList<string> UnknownMethodNames(IConfiguration configuration)
   {
-    IConfigurationSection section = configuration.GetSection($"{SignInOptions.SectionName}:Methods");
-    if (!section.Exists())
+    IConfigurationSection configurationSection = configuration.GetSection($"{SignInOptions.SectionName}:Methods");
+    if (!configurationSection.Exists())
     {
       return [];
     }
 
     List<string> unknown = [];
-    foreach (IConfigurationSection child in section.GetChildren())
+    foreach (IConfigurationSection childConfigurationSection in configurationSection.GetChildren())
     {
-      string value = child.Value ?? "";
-      if (!Enum.TryParse(value, ignoreCase: false, out SignInMethod parsed) || !Enum.IsDefined(parsed))
+      string value = childConfigurationSection.Value ?? "";
+      if (!Enum.TryParse(value, ignoreCase: false, out SignInMethod parsedSignInMethod) || !Enum.IsDefined(parsedSignInMethod))
       {
         unknown.Add(value);
       }

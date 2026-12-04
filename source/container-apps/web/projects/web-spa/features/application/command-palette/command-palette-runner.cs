@@ -19,32 +19,32 @@ public static class CommandPaletteRunner
 {
   public static async Task RunAsync
   (
-    CommandPaletteRow row,
+    CommandPaletteRow commandPaletteRow,
     IStore store,
     IEnumerable<ActionRosterEntry> actions,
     CancellationToken cancellationToken
   )
   {
-    switch (row.Kind)
+    switch (commandPaletteRow.CommandPaletteRowKind)
     {
       case CommandPaletteRowKind.Page:
-        await store.GetState<RouteState>().ChangeRoute(row.Target, externalCancellationToken: cancellationToken);
+        await store.GetState<RouteState>().ChangeRoute(commandPaletteRow.Target, externalCancellationToken: cancellationToken);
         break;
 
       case CommandPaletteRowKind.Command:
-        ActionRosterEntry? entry = actions.FirstOrDefault(action => action.Name == row.Target);
-        if (entry?.Execute is null)
+        ActionRosterEntry? actionRosterEntry = actions.FirstOrDefault(action => action.Name == commandPaletteRow.Target);
+        if (actionRosterEntry?.Execute is null)
         {
           await store.GetState<NotificationState>().AddNotification
           (
             MessageBarIntent.Warning,
-            $"{row.Name} is no longer available.",
+            $"{commandPaletteRow.Name} is no longer available.",
             externalCancellationToken: cancellationToken
           );
           return;
         }
 
-        await entry.Execute(store, cancellationToken);
+        await actionRosterEntry.Execute(store, cancellationToken);
         break;
       default:
         break;

@@ -77,14 +77,14 @@ internal class ClusterChecks_Given_
 
   private const string AppHost = "/repo/app-host.csproj";
 
-  private static readonly DeployParameterResolution RegistrySet =
+  private static readonly DeployParameterResolution RegistrySetDeployParameterResolution =
     new([new ResolvedDeployParameter("registry-endpoint", "localhost:5001", "AppHost user secret")], []);
 
   public static Task Registry_Should_OnlyBeProbedWhenDeployingToKind()
   {
-    AspireDeployCluster.RegistryToProbe("kind-simple", RegistrySet, deploying: true).ShouldBe("localhost:5001");
-    AspireDeployCluster.RegistryToProbe("kind-simple", RegistrySet, deploying: false).ShouldBeNull();
-    AspireDeployCluster.RegistryToProbe("aks-prod", RegistrySet, deploying: true).ShouldBeNull();
+    AspireDeployCluster.RegistryToProbe("kind-simple", RegistrySetDeployParameterResolution, deploying: true).ShouldBe("localhost:5001");
+    AspireDeployCluster.RegistryToProbe("kind-simple", RegistrySetDeployParameterResolution, deploying: false).ShouldBeNull();
+    AspireDeployCluster.RegistryToProbe("aks-prod", RegistrySetDeployParameterResolution, deploying: true).ShouldBeNull();
     AspireDeployCluster.RegistryToProbe("kind-simple", new([], ["registry-endpoint"]), deploying: true).ShouldBeNull();
     return Task.CompletedTask;
   }

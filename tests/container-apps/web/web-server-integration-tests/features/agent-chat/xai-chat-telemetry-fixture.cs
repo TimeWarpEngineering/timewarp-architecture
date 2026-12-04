@@ -38,15 +38,15 @@ internal sealed class ScriptedChatClient : IChatClient
     _ = messages;
     _ = options;
     _ = cancellationToken;
-    ChatResponse response = new(new ChatMessage(ChatRole.Assistant, Reply));
-    response.ModelId = "grok-4.7";
-    response.Usage = new UsageDetails
+    ChatResponse chatResponse = new(new ChatMessage(ChatRole.Assistant, Reply));
+    chatResponse.ModelId = "grok-4.7";
+    chatResponse.Usage = new UsageDetails
     {
       InputTokenCount = 3,
       OutputTokenCount = 5,
       TotalTokenCount = 8
     };
-    return Task.FromResult(response);
+    return Task.FromResult(chatResponse);
   }
 
   public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
@@ -64,9 +64,9 @@ internal sealed class ScriptedChatClient : IChatClient
 
 internal sealed class ThrowingChatClient : IChatClient
 {
-  private readonly ClientResultException Exception;
+  private readonly ClientResultException ClientResultException;
 
-  public ThrowingChatClient(ClientResultException exception) => Exception = exception;
+  public ThrowingChatClient(ClientResultException clientResultException) => ClientResultException = clientResultException;
 
   public Task<ChatResponse> GetResponseAsync(
     IEnumerable<ChatMessage> messages,
@@ -76,7 +76,7 @@ internal sealed class ThrowingChatClient : IChatClient
     _ = messages;
     _ = options;
     _ = cancellationToken;
-    return Task.FromException<ChatResponse>(Exception);
+    return Task.FromException<ChatResponse>(ClientResultException);
   }
 
   public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(

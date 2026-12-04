@@ -17,17 +17,17 @@ public sealed class RemoveFeedbackAttachment
   public sealed class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IFeedbackAttachmentStore AttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore BlobStore;
+    private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
+    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IFeedbackAttachmentStore attachmentStore,
-      IFeedbackAttachmentBlobStore blobStore)
+      IFeedbackAttachmentStore feedbackAttachmentStore,
+      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      AttachmentStore = attachmentStore;
-      BlobStore = blobStore;
+      FeedbackAttachmentStore = feedbackAttachmentStore;
+      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -42,23 +42,23 @@ public sealed class RemoveFeedbackAttachment
         return FeedbackProblems.Unauthenticated();
       }
 
-      FeedbackAttachment? attachment = await AttachmentStore
+      FeedbackAttachment? feedbackAttachment = await FeedbackAttachmentStore
         .FindAsync(FeedbackAttachmentId.From(request.AttachmentId), cancellationToken)
         .ConfigureAwait(false);
-      if (attachment is null || attachment.OwnerPrincipalId != principalId.Value.Value)
+      if (feedbackAttachment is null || feedbackAttachment.OwnerPrincipalId != principalId.Value.Value)
       {
         return FeedbackProblems.NotFound();
       }
 
-      if (attachment.FeedbackItemId is not null)
+      if (feedbackAttachment.FeedbackItemId is not null)
       {
         return FeedbackProblems.AlreadyFiled();
       }
 
-      string storageKey = attachment.StorageKey;
-      await AttachmentStore.RemoveAsync(attachment.Id, cancellationToken).ConfigureAwait(false);
-      await BlobStore.DeleteAsync(storageKey, cancellationToken).ConfigureAwait(false);
-      return new Response(attachmentId: attachment.Id.Value);
+      string storageKey = feedbackAttachment.StorageKey;
+      await FeedbackAttachmentStore.RemoveAsync(feedbackAttachment.Id, cancellationToken).ConfigureAwait(false);
+      await FeedbackAttachmentBlobStore.DeleteAsync(storageKey, cancellationToken).ConfigureAwait(false);
+      return new Response(attachmentId: feedbackAttachment.Id.Value);
     }
   }
 }

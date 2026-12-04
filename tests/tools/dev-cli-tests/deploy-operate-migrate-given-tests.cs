@@ -11,7 +11,7 @@ internal class Migrate_Given_
 
   public static Task MissingPublishedOutput_Should_RefuseWithTheExactPublishCommand()
   {
-    string message = DeployOperate.MissingPublishedOutputMessage(AspireDeploy.Kubernetes, "/repo/artifacts/aspire-output/kubernetes/efmigrations/web-migrations.sql");
+    string message = DeployOperate.MissingPublishedOutputMessage(AspireDeploy.KubernetesDeployTarget, "/repo/artifacts/aspire-output/kubernetes/efmigrations/web-migrations.sql");
     message.ShouldContain("/repo/artifacts/aspire-output/kubernetes/efmigrations/web-migrations.sql does not exist");
     message.ShouldContain("Publishing them now");
     message.ShouldEndWith("dev publish kubernetes");
@@ -28,9 +28,9 @@ internal class Migrate_Given_
 
   public static Task Summary_Should_SayWhatRanAgainstWhichTarget()
   {
-    DeployOperate.BuildMigrateSummary(AspireDeploy.Kubernetes, "web-migrations.sql with psql", "context kind-app, namespace my-app", 0)
+    DeployOperate.BuildMigrateSummary(AspireDeploy.KubernetesDeployTarget, "web-migrations.sql with psql", "context kind-app, namespace my-app", 0)
       .ShouldBe("dev deploy migrate: applied web-migrations.sql with psql to kubernetes (context kind-app, namespace my-app).");
-    DeployOperate.BuildMigrateSummary(AspireDeploy.Compose, "web-migrations.sql with psql", "Compose project p", 3)
+    DeployOperate.BuildMigrateSummary(AspireDeploy.ComposeDeployTarget, "web-migrations.sql with psql", "Compose project p", 3)
       .ShouldBe("dev deploy migrate: web-migrations.sql with psql against compose (Compose project p) failed (exit 3).");
     return Task.CompletedTask;
   }

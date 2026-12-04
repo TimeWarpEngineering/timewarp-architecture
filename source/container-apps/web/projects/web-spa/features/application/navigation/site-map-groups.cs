@@ -35,11 +35,11 @@ public static class SiteMapGroups
 
   public static async Task<IReadOnlyList<SiteMapGroup>> ForAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService
   )
   {
-    IReadOnlyList<PageRegistryEntry> destinations = await NavigationDestinations.ForAsync(user, authorizationService);
+    IReadOnlyList<PageRegistryEntry> destinations = await NavigationDestinations.ForAsync(userClaimsPrincipal, authorizationService);
     return Group(destinations);
   }
 
@@ -51,45 +51,45 @@ public static class SiteMapGroups
     List<PageRegistryEntry> unplaced = [];
     HashSet<string> seenRoutes = new(StringComparer.Ordinal);
 
-    foreach (PageRegistryEntry entry in destinations)
+    foreach (PageRegistryEntry pageRegistryEntry in destinations)
     {
-      if (!seenRoutes.Add(entry.RouteTemplate))
+      if (!seenRoutes.Add(pageRegistryEntry.RouteTemplate))
       {
         continue;
       }
 
-      if (entry.NavPlacements.Count == 0)
+      if (pageRegistryEntry.NavPlacements.Count == 0)
       {
-        unplaced.Add(entry);
+        unplaced.Add(pageRegistryEntry);
         continue;
       }
 
-      PageNavPlacement first = entry.NavPlacements[0];
-      (int GroupOrder, string GroupName) key = (first.GroupOrder, first.GroupName);
-      if (!placed.TryGetValue(key, out GroupBucket? bucket))
+      PageNavPlacement firstPageNavPlacement = pageRegistryEntry.NavPlacements[0];
+      (int GroupOrder, string GroupName) key = (firstPageNavPlacement.GroupOrder, firstPageNavPlacement.GroupName);
+      if (!placed.TryGetValue(key, out GroupBucket? groupBucket))
       {
-        string heading = string.IsNullOrWhiteSpace(first.GroupTitle) ? UntitledGroupHeading : first.GroupTitle;
-        bucket = new GroupBucket(first.GroupName, heading, first.GroupOrder);
-        placed[key] = bucket;
+        string heading = string.IsNullOrWhiteSpace(firstPageNavPlacement.GroupTitle) ? UntitledGroupHeading : firstPageNavPlacement.GroupTitle;
+        groupBucket = new GroupBucket(firstPageNavPlacement.GroupName, heading, firstPageNavPlacement.GroupOrder);
+        placed[key] = groupBucket;
       }
 
-      bucket.Items.Add((first.Order, entry));
+      groupBucket.Items.Add((firstPageNavPlacement.Order, pageRegistryEntry));
     }
 
     List<SiteMapGroup> groups = [];
-    foreach (GroupBucket bucket in placed.Values
+    foreach (GroupBucket bucketGroupBucket in placed.Values
       .OrderBy(static item => item.Order)
       .ThenBy(static item => item.Name, StringComparer.Ordinal))
     {
       List<PageRegistryEntry> orderedPages =
       [
-        .. bucket.Items
+        .. bucketGroupBucket.Items
           .OrderBy(static item => item.Order)
           .ThenBy(static item => item.Entry.RouteTemplate, StringComparer.Ordinal)
           .ThenBy(static item => item.Entry.Title, StringComparer.Ordinal)
           .Select(static item => item.Entry),
       ];
-      groups.Add(new SiteMapGroup(bucket.Name, bucket.Heading, bucket.Order, orderedPages));
+      groups.Add(new SiteMapGroup(bucketGroupBucket.Name, bucketGroupBucket.Heading, bucketGroupBucket.Order, orderedPages));
     }
 
     if (unplaced.Count > 0)

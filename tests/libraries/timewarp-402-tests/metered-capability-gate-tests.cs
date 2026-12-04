@@ -20,48 +20,48 @@ internal class EvaluateAsync
 
   public static async Task Prepaid_credit_debits_without_facilitator()
   {
-    InMemoryCreditLedger ledger = new();
-    await ledger.CreditAsync(PrepaidPrincipalId, 1.00m, "seed-1");
-    MockFacilitator facilitator = new();
-    MeteredCapabilityGate gate = CreateGate(facilitator, ledger);
+    InMemoryCreditLedger inMemoryCreditLedger = new();
+    await inMemoryCreditLedger.CreditAsync(PrepaidPrincipalId, 1.00m, "seed-1");
+    MockFacilitator mockFacilitator = new();
+    MeteredCapabilityGate meteredCapabilityGate = CreateGate(mockFacilitator, inMemoryCreditLedger);
 
-    MeteredCapabilityOutcome outcome = await gate.EvaluateAsync(
+    MeteredCapabilityOutcome meteredCapabilityOutcome = await meteredCapabilityGate.EvaluateAsync(
       PrepaidPrincipalId,
       ReadyOptions(),
       paymentSignatureHeader: null);
 
-    MeteredCapabilityGranted granted = outcome.ShouldBeOfType<MeteredCapabilityGranted>();
-    granted.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingCredit);
-    granted.BalanceAfterDebit.ShouldBe(0.90m);
-    granted.PaymentResponseHeader.ShouldBeNull();
-    facilitator.VerifyCalls.ShouldBe(0);
-    facilitator.SettleCalls.ShouldBe(0);
-    (await ledger.GetBalanceAsync(PrepaidPrincipalId)).ShouldBe(0.90m);
+    MeteredCapabilityGranted meteredCapabilityGranted = meteredCapabilityOutcome.ShouldBeOfType<MeteredCapabilityGranted>();
+    meteredCapabilityGranted.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingCredit);
+    meteredCapabilityGranted.BalanceAfterDebit.ShouldBe(0.90m);
+    meteredCapabilityGranted.PaymentResponseHeader.ShouldBeNull();
+    mockFacilitator.VerifyCalls.ShouldBe(0);
+    mockFacilitator.SettleCalls.ShouldBe(0);
+    (await inMemoryCreditLedger.GetBalanceAsync(PrepaidPrincipalId)).ShouldBe(0.90m);
   }
 
   public static async Task Unpaid_without_credit_returns_challenge()
   {
-    InMemoryCreditLedger ledger = new();
-    MeteredCapabilityGate gate = CreateGate(new MockFacilitator(), ledger);
+    InMemoryCreditLedger inMemoryCreditLedger = new();
+    MeteredCapabilityGate meteredCapabilityGate = CreateGate(new MockFacilitator(), inMemoryCreditLedger);
 
-    MeteredCapabilityOutcome outcome = await gate.EvaluateAsync(
+    MeteredCapabilityOutcome meteredCapabilityOutcome = await meteredCapabilityGate.EvaluateAsync(
       PrincipalId.New(),
       ReadyOptions(),
       paymentSignatureHeader: null);
 
-    MeteredCapabilityChallenge challenge = outcome.ShouldBeOfType<MeteredCapabilityChallenge>();
-    challenge.PaymentRequiredHeader.ShouldNotBeNullOrWhiteSpace();
-    challenge.Payload.Accepts[0].Price.ShouldBe("$0.10");
+    MeteredCapabilityChallenge meteredCapabilityChallenge = meteredCapabilityOutcome.ShouldBeOfType<MeteredCapabilityChallenge>();
+    meteredCapabilityChallenge.PaymentRequiredHeader.ShouldNotBeNullOrWhiteSpace();
+    meteredCapabilityChallenge.PaymentRequiredPayload.Accepts[0].Price.ShouldBe("$0.10");
   }
 
   public static async Task Valid_payment_settles_credits_then_debits()
   {
-    PrincipalId principal = PrincipalId.New();
-    InMemoryCreditLedger ledger = new();
-    MockFacilitator facilitator = new()
+    PrincipalId principalId = PrincipalId.New();
+    InMemoryCreditLedger inMemoryCreditLedger = new();
+    MockFacilitator mockFacilitator = new()
     {
-      VerifyResult = new FacilitatorVerifyResult { IsValid = true },
-      SettleResult = new FacilitatorSettleResult
+      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true },
+      FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = true,
         Transaction = "0xmetered-settle-1",
@@ -69,41 +69,41 @@ internal class EvaluateAsync
         Payer = ValidPayTo,
       },
     };
-    MeteredCapabilityGate gate = CreateGate(facilitator, ledger);
+    MeteredCapabilityGate meteredCapabilityGate = CreateGate(mockFacilitator, inMemoryCreditLedger);
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
 
-    MeteredCapabilityOutcome outcome = await gate.EvaluateAsync(
-      principal,
+    MeteredCapabilityOutcome meteredCapabilityOutcome = await meteredCapabilityGate.EvaluateAsync(
+      principalId,
       ReadyOptions(),
       signature);
 
-    MeteredCapabilityGranted granted = outcome.ShouldBeOfType<MeteredCapabilityGranted>();
-    granted.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingPayment);
-    granted.BalanceAfterDebit.ShouldBe(0m);
-    granted.PaymentResponseHeader.ShouldNotBeNullOrWhiteSpace();
-    facilitator.VerifyCalls.ShouldBe(1);
-    facilitator.SettleCalls.ShouldBe(1);
-    (await ledger.GetBalanceAsync(principal)).ShouldBe(0m);
+    MeteredCapabilityGranted meteredCapabilityGranted = meteredCapabilityOutcome.ShouldBeOfType<MeteredCapabilityGranted>();
+    meteredCapabilityGranted.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingPayment);
+    meteredCapabilityGranted.BalanceAfterDebit.ShouldBe(0m);
+    meteredCapabilityGranted.PaymentResponseHeader.ShouldNotBeNullOrWhiteSpace();
+    mockFacilitator.VerifyCalls.ShouldBe(1);
+    mockFacilitator.SettleCalls.ShouldBe(1);
+    (await inMemoryCreditLedger.GetBalanceAsync(principalId)).ShouldBe(0m);
   }
 
   public static async Task Valid_payment_promotes_principal_to_funded_and_debit_keeps_tier()
   {
-    InMemoryPrincipalStore store = new();
-    Principal agent = Principal.Create(PrincipalKind.Agent);
-    await store.AddPrincipalAsync(agent);
+    InMemoryPrincipalStore inMemoryPrincipalStore = new();
+    Principal agentPrincipal = Principal.Create(PrincipalKind.Agent);
+    await inMemoryPrincipalStore.AddPrincipalAsync(agentPrincipal);
     Credential credential = Credential.Create(
-      agent.Id,
+      agentPrincipal.Id,
       CredentialType.AgentKey,
       handle: Guid.NewGuid().ToByteArray(),
       publicMaterial: Guid.NewGuid().ToByteArray());
-    await store.AddCredentialAsync(credential);
-    (await store.GetPrincipalAsync(agent.Id))!.TrustTier.ShouldBe(TrustTier.Keyed);
+    await inMemoryPrincipalStore.AddCredentialAsync(credential);
+    (await inMemoryPrincipalStore.GetPrincipalAsync(agentPrincipal.Id))!.TrustTier.ShouldBe(TrustTier.Keyed);
 
-    InMemoryCreditLedger ledger = new();
-    MockFacilitator facilitator = new()
+    InMemoryCreditLedger inMemoryCreditLedger = new();
+    MockFacilitator mockFacilitator = new()
     {
-      VerifyResult = new FacilitatorVerifyResult { IsValid = true },
-      SettleResult = new FacilitatorSettleResult
+      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true },
+      FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = true,
         Transaction = "0xmetered-fund-tier",
@@ -111,93 +111,93 @@ internal class EvaluateAsync
         Payer = ValidPayTo,
       },
     };
-    MeteredCapabilityGate gate = CreateGate(facilitator, ledger, store);
+    MeteredCapabilityGate meteredCapabilityGate = CreateGate(mockFacilitator, inMemoryCreditLedger, inMemoryPrincipalStore);
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
 
-    MeteredCapabilityOutcome outcome = await gate.EvaluateAsync(agent.Id, ReadyOptions(), signature);
+    MeteredCapabilityOutcome meteredCapabilityOutcome = await meteredCapabilityGate.EvaluateAsync(agentPrincipal.Id, ReadyOptions(), signature);
 
-    outcome.ShouldBeOfType<MeteredCapabilityGranted>();
-    (await ledger.GetBalanceAsync(agent.Id)).ShouldBe(0m);
-    Principal? after = await store.GetPrincipalAsync(agent.Id);
-    after.ShouldNotBeNull();
-    after.TrustTier.ShouldBe(TrustTier.Funded);
-    after.IsFundedAndActive.ShouldBeTrue();
+    meteredCapabilityOutcome.ShouldBeOfType<MeteredCapabilityGranted>();
+    (await inMemoryCreditLedger.GetBalanceAsync(agentPrincipal.Id)).ShouldBe(0m);
+    Principal? afterPrincipal = await inMemoryPrincipalStore.GetPrincipalAsync(agentPrincipal.Id);
+    afterPrincipal.ShouldNotBeNull();
+    afterPrincipal.TrustTier.ShouldBe(TrustTier.Funded);
+    afterPrincipal.IsFundedAndActive.ShouldBeTrue();
   }
 
   public static async Task Invalid_payment_returns_rejected_without_ledger_change()
   {
-    PrincipalId principal = PrincipalId.New();
-    InMemoryCreditLedger ledger = new();
-    MockFacilitator facilitator = new()
+    PrincipalId principalId = PrincipalId.New();
+    InMemoryCreditLedger inMemoryCreditLedger = new();
+    MockFacilitator mockFacilitator = new()
     {
-      VerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "bad_sig" },
+      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "bad_sig" },
     };
-    MeteredCapabilityGate gate = CreateGate(facilitator, ledger);
+    MeteredCapabilityGate meteredCapabilityGate = CreateGate(mockFacilitator, inMemoryCreditLedger);
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2 });
 
-    MeteredCapabilityOutcome outcome = await gate.EvaluateAsync(principal, ReadyOptions(), signature);
+    MeteredCapabilityOutcome meteredCapabilityOutcome = await meteredCapabilityGate.EvaluateAsync(principalId, ReadyOptions(), signature);
 
-    MeteredCapabilityRejected rejected = outcome.ShouldBeOfType<MeteredCapabilityRejected>();
-    rejected.Reason.ShouldBe("bad_sig");
-    rejected.PaymentRequiredHeader.ShouldNotBeNullOrWhiteSpace();
-    facilitator.SettleCalls.ShouldBe(0);
-    (await ledger.GetBalanceAsync(principal)).ShouldBe(0m);
+    MeteredCapabilityRejected meteredCapabilityRejected = meteredCapabilityOutcome.ShouldBeOfType<MeteredCapabilityRejected>();
+    meteredCapabilityRejected.Reason.ShouldBe("bad_sig");
+    meteredCapabilityRejected.PaymentRequiredHeader.ShouldNotBeNullOrWhiteSpace();
+    mockFacilitator.SettleCalls.ShouldBe(0);
+    (await inMemoryCreditLedger.GetBalanceAsync(principalId)).ShouldBe(0m);
   }
 
   public static async Task Disabled_payment_without_credit_returns_unavailable_not_challenge()
   {
-    MeteredCapabilityGate gate = CreateGate(new MockFacilitator(), new InMemoryCreditLedger());
+    MeteredCapabilityGate meteredCapabilityGate = CreateGate(new MockFacilitator(), new InMemoryCreditLedger());
 
-    MeteredCapabilityOutcome outcome = await gate.EvaluateAsync(
+    MeteredCapabilityOutcome meteredCapabilityOutcome = await meteredCapabilityGate.EvaluateAsync(
       PrincipalId.New(),
       ReadyOptions() with { Enabled = false },
       paymentSignatureHeader: null);
 
-    MeteredCapabilityUnavailable unavailable = outcome.ShouldBeOfType<MeteredCapabilityUnavailable>();
-    unavailable.Status.ShouldBe(PaymentConfigStatus.Disabled);
-    unavailable.ErrorCode.ShouldBe(PaymentConfigEvaluator.ErrorDisabled);
+    MeteredCapabilityUnavailable meteredCapabilityUnavailable = meteredCapabilityOutcome.ShouldBeOfType<MeteredCapabilityUnavailable>();
+    meteredCapabilityUnavailable.PaymentConfigStatus.ShouldBe(PaymentConfigStatus.Disabled);
+    meteredCapabilityUnavailable.ErrorCode.ShouldBe(PaymentConfigEvaluator.ErrorDisabled);
   }
 
   public static async Task Prepaid_credit_works_when_payment_disabled()
   {
-    PrincipalId principal = PrincipalId.New();
-    InMemoryCreditLedger ledger = new();
-    await ledger.CreditAsync(principal, 0.25m, "seed-disabled");
-    MeteredCapabilityGate gate = CreateGate(new MockFacilitator(), ledger);
+    PrincipalId principalId = PrincipalId.New();
+    InMemoryCreditLedger inMemoryCreditLedger = new();
+    await inMemoryCreditLedger.CreditAsync(principalId, 0.25m, "seed-disabled");
+    MeteredCapabilityGate meteredCapabilityGate = CreateGate(new MockFacilitator(), inMemoryCreditLedger);
 
-    MeteredCapabilityOutcome outcome = await gate.EvaluateAsync(
-      principal,
+    MeteredCapabilityOutcome meteredCapabilityOutcome = await meteredCapabilityGate.EvaluateAsync(
+      principalId,
       ReadyOptions() with { Enabled = false },
       paymentSignatureHeader: null);
 
-    MeteredCapabilityGranted granted = outcome.ShouldBeOfType<MeteredCapabilityGranted>();
-    granted.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingCredit);
-    granted.BalanceAfterDebit.ShouldBe(0.15m);
+    MeteredCapabilityGranted meteredCapabilityGranted = meteredCapabilityOutcome.ShouldBeOfType<MeteredCapabilityGranted>();
+    meteredCapabilityGranted.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingCredit);
+    meteredCapabilityGranted.BalanceAfterDebit.ShouldBe(0.15m);
   }
 
   public static async Task Invalid_price_returns_unavailable_not_challenge()
   {
-    MeteredCapabilityGate gate = CreateGate(new MockFacilitator(), new InMemoryCreditLedger());
+    MeteredCapabilityGate meteredCapabilityGate = CreateGate(new MockFacilitator(), new InMemoryCreditLedger());
 
-    MeteredCapabilityOutcome outcome = await gate.EvaluateAsync(
+    MeteredCapabilityOutcome meteredCapabilityOutcome = await meteredCapabilityGate.EvaluateAsync(
       PrincipalId.New(),
       ReadyOptions() with { Price = "not-a-price" },
       paymentSignatureHeader: null);
 
-    MeteredCapabilityUnavailable unavailable = outcome.ShouldBeOfType<MeteredCapabilityUnavailable>();
-    unavailable.Status.ShouldBe(PaymentConfigStatus.Misconfigured);
-    unavailable.ErrorCode.ShouldBe(PaymentConfigEvaluator.ErrorMisconfigured);
+    MeteredCapabilityUnavailable meteredCapabilityUnavailable = meteredCapabilityOutcome.ShouldBeOfType<MeteredCapabilityUnavailable>();
+    meteredCapabilityUnavailable.PaymentConfigStatus.ShouldBe(PaymentConfigStatus.Misconfigured);
+    meteredCapabilityUnavailable.ErrorCode.ShouldBe(PaymentConfigEvaluator.ErrorMisconfigured);
   }
 
   public static async Task Settle_receipt_is_idempotent_on_retry()
   {
-    PrincipalId principal = PrincipalId.New();
-    InMemoryCreditLedger ledger = new();
+    PrincipalId principalId = PrincipalId.New();
+    InMemoryCreditLedger inMemoryCreditLedger = new();
     const string tx = "0xmetered-idempotent-tx";
-    MockFacilitator facilitator = new()
+    MockFacilitator mockFacilitator = new()
     {
-      VerifyResult = new FacilitatorVerifyResult { IsValid = true },
-      SettleResult = new FacilitatorSettleResult
+      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true },
+      FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = true,
         Transaction = tx,
@@ -205,23 +205,23 @@ internal class EvaluateAsync
         Payer = ValidPayTo,
       },
     };
-    MeteredCapabilityGate gate = CreateGate(facilitator, ledger);
+    MeteredCapabilityGate meteredCapabilityGate = CreateGate(mockFacilitator, inMemoryCreditLedger);
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
 
-    (await gate.EvaluateAsync(principal, ReadyOptions(), signature))
+    (await meteredCapabilityGate.EvaluateAsync(principalId, ReadyOptions(), signature))
       .ShouldBeOfType<MeteredCapabilityGranted>();
 
-    await ledger.CreditAsync(principal, 0.10m, tx);
-    (await ledger.GetBalanceAsync(principal)).ShouldBe(0m);
+    await inMemoryCreditLedger.CreditAsync(principalId, 0.10m, tx);
+    (await inMemoryCreditLedger.GetBalanceAsync(principalId)).ShouldBe(0m);
   }
 
   private static MeteredCapabilityGate CreateGate(
-    IFacilitatorClient facilitator,
-    ICreditLedger ledger,
-    IPrincipalStore? principals = null)
+    IFacilitatorClient facilitatorClient,
+    ICreditLedger creditLedger,
+    IPrincipalStore? principalStore = null)
   {
-    SettlementFundingService funding = new(ledger, principals ?? new InMemoryPrincipalStore());
-    return new MeteredCapabilityGate(new PaymentGate(facilitator), ledger, funding);
+    SettlementFundingService settlementFundingService = new(creditLedger, principalStore ?? new InMemoryPrincipalStore());
+    return new MeteredCapabilityGate(new PaymentGate(facilitatorClient), creditLedger, settlementFundingService);
   }
 
   private static PaymentOptions ReadyOptions() =>

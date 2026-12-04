@@ -26,12 +26,12 @@ public sealed class ListFeedback
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly IFeedbackStore FeedbackStore;
-    private readonly FeedbackOwnerNames OwnerNames;
+    private readonly FeedbackOwnerNames FeedbackOwnerNames;
 
-    public Handler(IFeedbackStore feedbackStore, FeedbackOwnerNames ownerNames)
+    public Handler(IFeedbackStore feedbackStore, FeedbackOwnerNames feedbackOwnerNames)
     {
       FeedbackStore = feedbackStore;
-      OwnerNames = ownerNames;
+      FeedbackOwnerNames = feedbackOwnerNames;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -39,14 +39,14 @@ public sealed class ListFeedback
       CancellationToken cancellationToken)
     {
       List<DomainStatus>? statuses = null;
-      if (request.Status is { } status)
+      if (request.FeedbackStatus is { } feedbackStatus)
       {
-        if (FeedbackContractMap.ToDomain(status) is not { } mapped)
+        if (FeedbackContractMap.ToDomain(feedbackStatus) is not { } mappedFeedbackStatus)
         {
           return FeedbackProblems.InvalidStatus();
         }
 
-        statuses = [mapped];
+        statuses = [mappedFeedbackStatus];
       }
       else if (!request.IncludeClosed)
       {
@@ -59,11 +59,11 @@ public sealed class ListFeedback
         ];
       }
 
-      Domain.FeedbackKind? kind = null;
-      if (request.Kind is { } requestedKind)
+      Domain.FeedbackKind? feedbackKind = null;
+      if (request.FeedbackKind is { } requestedFeedbackKind)
       {
-        kind = FeedbackContractMap.ToDomain(requestedKind);
-        if (kind is null)
+        feedbackKind = FeedbackContractMap.ToDomain(requestedFeedbackKind);
+        if (feedbackKind is null)
         {
           return new SharedProblemDetails
           {
@@ -74,55 +74,55 @@ public sealed class ListFeedback
         }
       }
 
-      DomainSeverity? severity = null;
-      if (request.Severity is { } requestedSeverity)
+      DomainSeverity? feedbackSeverity = null;
+      if (request.FeedbackSeverity is { } requestedFeedbackSeverity)
       {
-        if (FeedbackContractMap.ToDomain(requestedSeverity) is not { } mappedSeverity)
+        if (FeedbackContractMap.ToDomain(requestedFeedbackSeverity) is not { } mappedFeedbackSeverity)
         {
           return FeedbackProblems.InvalidSeverity();
         }
 
-        severity = mappedSeverity;
+        feedbackSeverity = mappedFeedbackSeverity;
       }
 
       int pageSize = Math.Clamp(request.PageSize, 1, MaxPageSize);
       int page = Math.Clamp(request.Page, 1, MaxPage);
-      FeedbackPage result = await FeedbackStore
+      FeedbackPage resultFeedbackPage = await FeedbackStore
         .ListAllAsync(
           new FeedbackListFilter(
             statuses,
-            kind,
+            feedbackKind,
             request.FiledFrom,
             request.FiledTo,
             (page - 1) * pageSize,
             pageSize,
-            request.SortBy,
+            request.SortByFeedbackListSortColumn,
             request.SortDescending,
             request.Search,
-            severity,
+            feedbackSeverity,
             request.ActivityFrom),
           cancellationToken)
         .ConfigureAwait(false);
 
-      IReadOnlyDictionary<Guid, string> ownerNames = await OwnerNames
-        .FindManyAsync(result.Items.Select(static item => item.OwnerPrincipalId), cancellationToken)
+      IReadOnlyDictionary<Guid, string> ownerNames = await FeedbackOwnerNames
+        .FindManyAsync(resultFeedbackPage.Items.Select(static item => item.OwnerPrincipalId), cancellationToken)
         .ConfigureAwait(false);
       Item[] items =
       [
-        .. result.Items.Select(item => new Item(
+        .. resultFeedbackPage.Items.Select(item => new Item(
           feedbackItemId: item.Id.Value,
           ownerPrincipalId: item.OwnerPrincipalId,
-          kind: FeedbackContractMap.ToContract(item.Kind),
-          status: FeedbackContractMap.ToContract(item.Status),
+          feedbackKind: FeedbackContractMap.ToContract(item.FeedbackKind),
+          feedbackStatus: FeedbackContractMap.ToContract(item.FeedbackStatus),
           title: item.Title,
           filedAt: item.FiledAt,
           lastActivityAt: item.LastActivityAt,
           ownerDisplayName: ownerNames.GetValueOrDefault(item.OwnerPrincipalId),
-          severity: FeedbackContractMap.ToContract(item.Severity),
+          feedbackSeverity: FeedbackContractMap.ToContract(item.FeedbackSeverity),
           appVersion: item.AppVersion,
           pagePath: item.PagePath))
       ];
-      return new Response(totalCount: result.TotalCount, items: items, page: page, pageSize: pageSize);
+      return new Response(totalCount: resultFeedbackPage.TotalCount, items: items, page: page, pageSize: pageSize);
     }
   }
 }

@@ -38,14 +38,14 @@ internal static class ResourceBuilderExtensions
         {
           try
           {
-            EndpointReference endpoint = resourceBuilder.GetEndpoint("https");
-            string url = $"{endpoint.Url}/{openApiUiPath}";
+            EndpointReference endpointReference = resourceBuilder.GetEndpoint("https");
+            string url = $"{endpointReference.Url}/{openApiUiPath}";
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             return Task.FromResult(new ExecuteCommandResult { Success = true });
           }
-          catch (Exception e)
+          catch (Exception exception)
           {
-            return Task.FromResult(new ExecuteCommandResult { Success = false, Message = e.Message });
+            return Task.FromResult(new ExecuteCommandResult { Success = false, Message = exception.Message });
           }
         },
         new CommandOptions

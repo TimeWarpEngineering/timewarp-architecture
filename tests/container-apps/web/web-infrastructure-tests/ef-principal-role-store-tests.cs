@@ -11,15 +11,15 @@ namespace PrincipalRoleStore_.Ef;
 
 file sealed class EfPrincipalRoleStoreFactory
 {
-  private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
+  private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_role_store_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
   public static bool IsAvailable
   {
     get
     {
-      PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-      if (availability.AdminConnectionString is not null)
+      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+      if (postgresTestAvailability.AdminConnectionString is not null)
       {
         return true;
       }
@@ -28,69 +28,69 @@ file sealed class EfPrincipalRoleStoreFactory
       {
         throw new InvalidOperationException(
           "EfPrincipalRoleStore tests require a connection string or Docker under CI. " +
-          (availability.SkipReason ?? "no connection"));
+          (postgresTestAvailability.SkipReason ?? "no connection"));
       }
 
-      Console.WriteLine($"[SKIP] PrincipalRoleStore_.Ef: {availability.SkipReason ?? "no connection"}");
+      Console.WriteLine($"[SKIP] PrincipalRoleStore_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
       return false;
     }
   }
 
   public static IPrincipalRoleStore CreateStore()
   {
-    PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-    if (availability.AdminConnectionString is null)
+    PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+    if (postgresTestAvailability.AdminConnectionString is null)
     {
       throw new InvalidOperationException(
-        availability.SkipReason ?? "Postgres is not available for EfPrincipalRoleStore tests.");
+        postgresTestAvailability.SkipReason ?? "Postgres is not available for EfPrincipalRoleStore tests.");
     }
 
     string databaseName = "ef_principal_roles_" + Guid.NewGuid().ToString("N");
-    CreateDatabase(availability.AdminConnectionString, databaseName);
-    string connectionString = new NpgsqlConnectionStringBuilder(availability.AdminConnectionString)
+    CreateDatabase(postgresTestAvailability.AdminConnectionString, databaseName);
+    string connectionString = new NpgsqlConnectionStringBuilder(postgresTestAvailability.AdminConnectionString)
     {
       Database = databaseName
     }.ConnectionString;
 
-    DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
+    DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
       .Options;
-    PostgresDbContext db = new(options);
-    db.Database.Migrate();
-    return new EfPrincipalRoleStore(db);
+    PostgresDbContext postgresDbContext = new(dbContextOptions);
+    postgresDbContext.Database.Migrate();
+    return new EfPrincipalRoleStore(postgresDbContext);
   }
 
-  public static IPrincipalRoleStore CreateStoreOnSameDatabase(PostgresDbContext template)
+  public static IPrincipalRoleStore CreateStoreOnSameDatabase(PostgresDbContext templatePostgresDbContext)
   {
-    string connectionString = template.Database.GetConnectionString()
+    string connectionString = templatePostgresDbContext.Database.GetConnectionString()
       ?? throw new InvalidOperationException("Template context has no connection string.");
-    DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
+    DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
       .Options;
-    return new EfPrincipalRoleStore(new PostgresDbContext(options));
+    return new EfPrincipalRoleStore(new PostgresDbContext(dbContextOptions));
   }
 
   public static PostgresDbContext CreateDbContext()
   {
-    PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-    if (availability.AdminConnectionString is null)
+    PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+    if (postgresTestAvailability.AdminConnectionString is null)
     {
-      throw new InvalidOperationException(availability.SkipReason ?? "no connection");
+      throw new InvalidOperationException(postgresTestAvailability.SkipReason ?? "no connection");
     }
 
     string databaseName = "ef_principal_roles_" + Guid.NewGuid().ToString("N");
-    CreateDatabase(availability.AdminConnectionString, databaseName);
-    string connectionString = new NpgsqlConnectionStringBuilder(availability.AdminConnectionString)
+    CreateDatabase(postgresTestAvailability.AdminConnectionString, databaseName);
+    string connectionString = new NpgsqlConnectionStringBuilder(postgresTestAvailability.AdminConnectionString)
     {
       Database = databaseName
     }.ConnectionString;
 
-    DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
+    DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
       .Options;
-    PostgresDbContext db = new(options);
-    db.Database.Migrate();
-    return db;
+    PostgresDbContext postgresDbContext = new(dbContextOptions);
+    postgresDbContext.Database.Migrate();
+    return postgresDbContext;
   }
 
   private static void CreateDatabase(string adminConnectionString, string databaseName)
@@ -102,13 +102,13 @@ file sealed class EfPrincipalRoleStoreFactory
       throw new ArgumentException("Database name must be the CreateStore-minted form.", nameof(databaseName));
     }
 
-    using NpgsqlConnection connection = new(adminConnectionString);
-    connection.Open();
-    using NpgsqlCommand command = connection.CreateCommand();
+    using NpgsqlConnection npgsqlConnection = new(adminConnectionString);
+    npgsqlConnection.Open();
+    using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();
 #pragma warning disable CA2100
-    command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+    npgsqlCommand.CommandText = $"CREATE DATABASE \"{databaseName}\"";
 #pragma warning restore CA2100
-    command.ExecuteNonQuery();
+    npgsqlCommand.ExecuteNonQuery();
   }
 }
 
@@ -121,18 +121,18 @@ internal class Principal_role_store
   {
     if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
 
-    await using PostgresDbContext db = EfPrincipalRoleStoreFactory.CreateDbContext();
-    IPrincipalRoleStore write = new EfPrincipalRoleStore(db);
-    PrincipalId id = PrincipalId.New();
+    await using PostgresDbContext postgresDbContext = EfPrincipalRoleStoreFactory.CreateDbContext();
+    IPrincipalRoleStore writePrincipalRoleStore = new EfPrincipalRoleStore(postgresDbContext);
+    PrincipalId principalId = PrincipalId.New();
 
-    await write.SetRoleIdsAsync(id, [RoleIds.Administrator, RoleIds.Developer]);
+    await writePrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator, RoleIds.Developer]);
 
-    string cs = db.Database.GetConnectionString()!;
-    await using PostgresDbContext db2 = new(
+    string cs = postgresDbContext.Database.GetConnectionString()!;
+    await using PostgresDbContext db2PostgresDbContext = new(
       new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql(cs, PostgresRetryPolicy.Configure).Options);
-    IPrincipalRoleStore read = new EfPrincipalRoleStore(db2);
+    IPrincipalRoleStore readPrincipalRoleStore = new EfPrincipalRoleStore(db2PostgresDbContext);
 
-    IReadOnlyList<Guid> roles = await read.GetRoleIdsAsync(id);
+    IReadOnlyList<Guid> roles = await readPrincipalRoleStore.GetRoleIdsAsync(principalId);
     roles.Order().ShouldBe(
       new[] { RoleIds.Administrator, RoleIds.Developer }.Order());
   }
@@ -141,13 +141,13 @@ internal class Principal_role_store
   {
     if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
 
-    IPrincipalRoleStore store = EfPrincipalRoleStoreFactory.CreateStore();
-    PrincipalId id = PrincipalId.New();
+    IPrincipalRoleStore principalRoleStore = EfPrincipalRoleStoreFactory.CreateStore();
+    PrincipalId principalId = PrincipalId.New();
 
-    await store.SetRoleIdsAsync(id, [RoleIds.Member, RoleIds.Operator]);
-    await store.SetRoleIdsAsync(id, []);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Operator]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, []);
 
-    IReadOnlyList<Guid> roles = await store.GetRoleIdsAsync(id);
+    IReadOnlyList<Guid> roles = await principalRoleStore.GetRoleIdsAsync(principalId);
     roles.ShouldBeEmpty();
   }
 
@@ -155,21 +155,21 @@ internal class Principal_role_store
   {
     if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
 
-    await using PostgresDbContext db = EfPrincipalRoleStoreFactory.CreateDbContext();
-    IPrincipalRoleStore firstStore = new EfPrincipalRoleStore(db);
-    PrincipalId first = PrincipalId.New();
-    PrincipalId second = PrincipalId.New();
+    await using PostgresDbContext postgresDbContext = EfPrincipalRoleStoreFactory.CreateDbContext();
+    IPrincipalRoleStore firstPrincipalRoleStore = new EfPrincipalRoleStore(postgresDbContext);
+    PrincipalId firstPrincipalId = PrincipalId.New();
+    PrincipalId secondPrincipalId = PrincipalId.New();
 
-    (await firstStore.TryClaimFirstAdministratorAsync(first)).ShouldBeTrue();
+    (await firstPrincipalRoleStore.TryClaimFirstAdministratorAsync(firstPrincipalId)).ShouldBeTrue();
 
-    string cs = db.Database.GetConnectionString()!;
-    await using PostgresDbContext db2 = new(
+    string cs = postgresDbContext.Database.GetConnectionString()!;
+    await using PostgresDbContext db2PostgresDbContext = new(
       new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql(cs, PostgresRetryPolicy.Configure).Options);
-    IPrincipalRoleStore secondStore = new EfPrincipalRoleStore(db2);
+    IPrincipalRoleStore secondPrincipalRoleStore = new EfPrincipalRoleStore(db2PostgresDbContext);
 
-    (await secondStore.TryClaimFirstAdministratorAsync(second)).ShouldBeFalse();
-    (await secondStore.GetRoleIdsAsync(second)).ShouldBeEmpty();
-    IReadOnlyList<Guid> firstRoles = await secondStore.GetRoleIdsAsync(first);
+    (await secondPrincipalRoleStore.TryClaimFirstAdministratorAsync(secondPrincipalId)).ShouldBeFalse();
+    (await secondPrincipalRoleStore.GetRoleIdsAsync(secondPrincipalId)).ShouldBeEmpty();
+    IReadOnlyList<Guid> firstRoles = await secondPrincipalRoleStore.GetRoleIdsAsync(firstPrincipalId);
     firstRoles.Order().ShouldBe(
       new[] { RoleIds.Administrator, RoleIds.Member }.Order());
   }
@@ -178,8 +178,8 @@ internal class Principal_role_store
   {
     if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
 
-    IPrincipalRoleStore store = EfPrincipalRoleStoreFactory.CreateStore();
-    IReadOnlyList<Guid> roles = await store.GetRoleIdsAsync(PrincipalId.New());
+    IPrincipalRoleStore principalRoleStore = EfPrincipalRoleStoreFactory.CreateStore();
+    IReadOnlyList<Guid> roles = await principalRoleStore.GetRoleIdsAsync(PrincipalId.New());
     roles.ShouldBeEmpty();
   }
 
@@ -187,11 +187,11 @@ internal class Principal_role_store
   {
     if (!EfPrincipalRoleStoreFactory.IsAvailable) return;
 
-    IPrincipalRoleStore store = EfPrincipalRoleStoreFactory.CreateStore();
-    PrincipalId id = PrincipalId.New();
+    IPrincipalRoleStore principalRoleStore = EfPrincipalRoleStoreFactory.CreateStore();
+    PrincipalId principalId = PrincipalId.New();
 
-    await store.SetRoleIdsAsync(id, [RoleIds.Developer, RoleIds.Developer, RoleIds.Member]);
-    IReadOnlyList<Guid> roles = await store.GetRoleIdsAsync(id);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Developer, RoleIds.Developer, RoleIds.Member]);
+    IReadOnlyList<Guid> roles = await principalRoleStore.GetRoleIdsAsync(principalId);
     roles.Count.ShouldBe(2);
     roles.ShouldContain(RoleIds.Developer);
     roles.ShouldContain(RoleIds.Member);

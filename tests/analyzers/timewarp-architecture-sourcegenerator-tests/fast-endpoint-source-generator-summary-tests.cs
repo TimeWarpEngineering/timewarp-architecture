@@ -16,7 +16,7 @@ internal class FastEndpointSourceGenerator_Summary_Tests
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_Summary_Tests>();
 
-  private static readonly MetadataReference OperationAttributeReference =
+  private static readonly MetadataReference OperationAttributeMetadataReference =
     MetadataReference.CreateFromFile(typeof(TimeWarp.Contracts.OperationAttribute).Assembly.Location);
 
   private const string RequestDoc = "/// <summary>Request summary.</summary>\n/// <remarks>Request remarks.</remarks>";
@@ -58,20 +58,20 @@ internal class FastEndpointSourceGenerator_Summary_Tests
   public static Task Should_Ignore_Request_And_Outer_Class_Xml_Doc_Comments()
   {
     string source = Contract(OuterDoc, OperationWithDescription, RequestDoc);
-    (MetadataReference reference, string documentationXml) = GeneratorTestHarness.CompileContractAssembly(
+    (MetadataReference metadataReference, string documentationXml) = GeneratorTestHarness.CompileContractAssembly(
       source,
       "Test.Contracts",
       stampMarker: true,
       attachDocumentation: true);
     documentationXml.ShouldContain("Request remarks.");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(
-      [reference, OperationAttributeReference],
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(
+      [metadataReference, OperationAttributeMetadataReference],
       enabled: true,
       contractAssemblies: "Test.Contracts",
       additionalTexts: [new InMemoryAdditionalText("Test.Contracts.xml", documentationXml)]);
 
-    string generated = SingleEndpoint(runResult);
+    string generated = SingleEndpoint(generatorDriverRunResult);
     generated.ShouldContain("s.Summary = \"Operation description.\";");
     generated.ShouldNotContain("s.Description =");
     generated.ShouldNotContain("Request summary.");
@@ -119,12 +119,12 @@ internal class FastEndpointSourceGenerator_Summary_Tests
 
   private static string Generate(string contractSource)
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(contractSource);
-    return SingleEndpoint(GeneratorTestHarness.Run([contract, OperationAttributeReference], enabled: true, "Test.Contracts"));
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(contractSource);
+    return SingleEndpoint(GeneratorTestHarness.Run([contractMetadataReference, OperationAttributeMetadataReference], enabled: true, "Test.Contracts"));
   }
 
-  private static string SingleEndpoint(GeneratorDriverRunResult runResult)
-    => runResult.Results
+  private static string SingleEndpoint(GeneratorDriverRunResult generatorDriverRunResult)
+    => generatorDriverRunResult.Results
       .SelectMany(static result => result.GeneratedSources)
       .Single(static source => source.HintName.Contains("SetRolePermissions", StringComparison.Ordinal))
       .SourceText.ToString();

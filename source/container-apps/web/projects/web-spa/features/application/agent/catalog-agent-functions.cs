@@ -68,25 +68,25 @@ public sealed class CatalogAgentFunctions : IDisposable
     ArgumentNullException.ThrowIfNull(tools);
     List<AITool> functions = [];
     List<JsonDocument> documents = [];
-    foreach (CatalogAgentTool tool in tools)
+    foreach (CatalogAgentTool catalogAgentTool in tools)
     {
-      var document = JsonDocument.Parse(string.IsNullOrWhiteSpace(tool.InputSchema) ? "{}" : tool.InputSchema);
-      documents.Add(document);
-      CatalogAgentFunction function = new(tool, document, wrapped: tool.RequiresApproval);
-      functions.Add(tool.RequiresApproval ? new ApprovalRequiredAIFunction(function) : function);
+      var jsonDocument = JsonDocument.Parse(string.IsNullOrWhiteSpace(catalogAgentTool.InputSchema) ? "{}" : catalogAgentTool.InputSchema);
+      documents.Add(jsonDocument);
+      CatalogAgentFunction catalogAgentFunction = new(catalogAgentTool, jsonDocument, wrapped: catalogAgentTool.RequiresApproval);
+      functions.Add(catalogAgentTool.RequiresApproval ? new ApprovalRequiredAIFunction(catalogAgentFunction) : catalogAgentFunction);
     }
 
-    var pageContextSchema = JsonDocument.Parse(PageAgentContext.EmptyInputSchema);
-    documents.Add(pageContextSchema);
-    functions.Add(new PageContextFunction(pageContextSchema));
+    var pageContextSchemaJsonDocument = JsonDocument.Parse(PageAgentContext.EmptyInputSchema);
+    documents.Add(pageContextSchemaJsonDocument);
+    functions.Add(new PageContextFunction(pageContextSchemaJsonDocument));
     return new CatalogAgentFunctions(functions, documents);
   }
 
   public void Dispose()
   {
-    foreach (JsonDocument document in Documents)
+    foreach (JsonDocument jsonDocument in Documents)
     {
-      document.Dispose();
+      jsonDocument.Dispose();
     }
 
     Documents.Clear();
@@ -94,22 +94,22 @@ public sealed class CatalogAgentFunctions : IDisposable
 
   private sealed class CatalogAgentFunction : AIFunction
   {
-    private readonly CatalogAgentTool Tool;
-    private readonly JsonDocument Schema;
+    private readonly CatalogAgentTool CatalogAgentTool;
+    private readonly JsonDocument SchemaJsonDocument;
     private readonly bool Wrapped;
 
-    public CatalogAgentFunction(CatalogAgentTool tool, JsonDocument schema, bool wrapped)
+    public CatalogAgentFunction(CatalogAgentTool catalogAgentTool, JsonDocument schemaJsonDocument, bool wrapped)
     {
-      Tool = tool;
-      Schema = schema;
+      CatalogAgentTool = catalogAgentTool;
+      SchemaJsonDocument = schemaJsonDocument;
       Wrapped = wrapped;
     }
 
-    public override string Name => Tool.Name;
+    public override string Name => CatalogAgentTool.Name;
 
-    public override string Description => Tool.Description;
+    public override string Description => CatalogAgentTool.Description;
 
-    public override JsonElement JsonSchema => Schema.RootElement;
+    public override JsonElement JsonSchema => SchemaJsonDocument.RootElement;
 
     protected override async ValueTask<object?> InvokeCoreAsync
     (
@@ -117,176 +117,176 @@ public sealed class CatalogAgentFunctions : IDisposable
       CancellationToken cancellationToken
     )
     {
-      IServiceProvider services = arguments.Services
-        ?? throw new InvalidOperationException($"Tool '{Tool.Name}' needs a service provider on the function arguments.");
-      IStore store = services.GetRequiredService<IStore>();
+      IServiceProvider serviceProvider = arguments.Services
+        ?? throw new InvalidOperationException($"Tool '{CatalogAgentTool.Name}' needs a service provider on the function arguments.");
+      IStore store = serviceProvider.GetRequiredService<IStore>();
       AuthenticationStateProvider authenticationStateProvider =
-        services.GetRequiredService<AuthenticationStateProvider>();
-      IAuthorizationService authorizationService = services.GetRequiredService<IAuthorizationService>();
-      NavigationManager navigation = services.GetRequiredService<NavigationManager>();
-      IActionCatalog catalog = services.GetRequiredService<IActionCatalog>();
-      AgentCallOutcome outcome = services.GetRequiredService<AgentCallOutcome>();
-      string route = PageAgentRoute.Current(services, navigation);
-      AskDiagnostics diagnostics = services.GetService<AskDiagnostics>() ?? AskDiagnostics.Disabled;
-      diagnostics.ToolStart(Tool.Name, route, Wrapped);
-      CatalogAgentTool? current = null;
+        serviceProvider.GetRequiredService<AuthenticationStateProvider>();
+      IAuthorizationService authorizationService = serviceProvider.GetRequiredService<IAuthorizationService>();
+      NavigationManager navigationManager = serviceProvider.GetRequiredService<NavigationManager>();
+      IActionCatalog actionCatalog = serviceProvider.GetRequiredService<IActionCatalog>();
+      AgentCallOutcome agentCallOutcome = serviceProvider.GetRequiredService<AgentCallOutcome>();
+      string route = PageAgentRoute.Current(serviceProvider, navigationManager);
+      AskDiagnostics askDiagnostics = serviceProvider.GetService<AskDiagnostics>() ?? AskDiagnostics.DisabledAskDiagnostics;
+      askDiagnostics.ToolStart(CatalogAgentTool.Name, route, Wrapped);
+      CatalogAgentTool? currentCatalogAgentTool = null;
       try
       {
 
 #pragma warning disable BL0013
-        AuthenticationState authentication = await authenticationStateProvider.GetAuthenticationStateAsync();
+        AuthenticationState authenticationState = await authenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
-        current = await CatalogAgentToolSet.FindOfferedAsync
+        currentCatalogAgentTool = await CatalogAgentToolSet.FindOfferedAsync
         (
-          authentication.User,
+          authenticationState.User,
           authorizationService,
-          catalog.Entries,
-          PageAgentRoute.Current(services, navigation),
-          Tool.Name,
-          store.GetState<AgentSurfaceState>().EditMode,
+          actionCatalog.Entries,
+          PageAgentRoute.Current(serviceProvider, navigationManager),
+          CatalogAgentTool.Name,
+          store.GetState<AgentSurfaceState>().AgentEditMode,
           cancellationToken
         );
-        if (current is null)
+        if (currentCatalogAgentTool is null)
         {
-          return Trace(diagnostics, route, current: null, new CatalogAgentCallResult(Tool.Name, Completed: false, WebMcpDispatcher.UnavailableError));
+          return Trace(askDiagnostics, route, currentCatalogAgentTool: null, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: false, WebMcpDispatcher.UnavailableError));
         }
 
-        if (string.Equals(current.Name, AgentSiteMap.ToolName, StringComparison.Ordinal))
+        if (string.Equals(currentCatalogAgentTool.Name, AgentSiteMap.ToolName, StringComparison.Ordinal))
         {
           return Trace(
-            diagnostics,
+            askDiagnostics,
             route,
-            current,
+            currentCatalogAgentTool,
             await AgentSiteMap.InvokeAsync
             (
-              authentication.User,
+              authenticationState.User,
               authorizationService,
               store,
-              PageAgentRoute.Current(services, navigation),
+              PageAgentRoute.Current(serviceProvider, navigationManager),
               cancellationToken
             ));
         }
 
-        if (string.Equals(current.Name, AgentNavigate.ToolName, StringComparison.Ordinal))
+        if (string.Equals(currentCatalogAgentTool.Name, AgentNavigate.ToolName, StringComparison.Ordinal))
         {
-          CatalogAgentCallResult? navigateApproval = RefuseIfApprovalMissing(current);
-          if (navigateApproval is not null)
+          CatalogAgentCallResult? navigateApprovalCatalogAgentCallResult = RefuseIfApprovalMissing(currentCatalogAgentTool);
+          if (navigateApprovalCatalogAgentCallResult is not null)
           {
-            return Trace(diagnostics, route, current, navigateApproval);
+            return Trace(askDiagnostics, route, currentCatalogAgentTool, navigateApprovalCatalogAgentCallResult);
           }
 
           return Trace(
-            diagnostics,
+            askDiagnostics,
             route,
-            current,
+            currentCatalogAgentTool,
             await AgentNavigate.InvokeAsync
             (
-              authentication.User,
+              authenticationState.User,
               authorizationService,
               store,
-              PageAgentRoute.Current(services, navigation),
+              PageAgentRoute.Current(serviceProvider, navigationManager),
               arguments,
               cancellationToken
             ));
         }
 
-        if (current.OffPageRoute is not null)
+        if (currentCatalogAgentTool.OffPageRoute is not null)
         {
-          if (current.Entry is null)
+          if (currentCatalogAgentTool.ActionCatalogEntry is null)
           {
-            return Trace(diagnostics, route, current, new CatalogAgentCallResult(Tool.Name, Completed: false, WebMcpDispatcher.UnavailableError));
+            return Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: false, WebMcpDispatcher.UnavailableError));
           }
 
           string? offerDenial = AgentConversationAuthority.Denial(
-            store.GetState<AgentSurfaceState>().Conversation,
-            authentication.User,
-            current.Entry.Permissions);
+            store.GetState<AgentSurfaceState>().AgentConversationCredential,
+            authenticationState.User,
+            currentCatalogAgentTool.ActionCatalogEntry.Permissions);
           if (offerDenial is not null)
           {
-            return Trace(diagnostics, route, current, new CatalogAgentCallResult(Tool.Name, Completed: false, offerDenial));
+            return Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: false, offerDenial));
           }
 
-          return Trace(diagnostics, route, current, AgentNavigate.OfferFor(current.Entry, current.OffPageRoute));
+          return Trace(askDiagnostics, route, currentCatalogAgentTool, AgentNavigate.OfferFor(currentCatalogAgentTool.ActionCatalogEntry, currentCatalogAgentTool.OffPageRoute));
         }
 
-        if (current.Entry is null)
+        if (currentCatalogAgentTool.ActionCatalogEntry is null)
         {
-          return Trace(diagnostics, route, current, new CatalogAgentCallResult(Tool.Name, Completed: false, WebMcpDispatcher.UnavailableError));
+          return Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: false, WebMcpDispatcher.UnavailableError));
         }
 
-        if (current.Prefill)
+        if (currentCatalogAgentTool.Prefill)
         {
-          CatalogAgentCallResult? prefillApproval = RefuseIfApprovalMissing(current);
-          if (prefillApproval is not null)
+          CatalogAgentCallResult? prefillApprovalCatalogAgentCallResult = RefuseIfApprovalMissing(currentCatalogAgentTool);
+          if (prefillApprovalCatalogAgentCallResult is not null)
           {
-            return Trace(diagnostics, route, current, prefillApproval);
+            return Trace(askDiagnostics, route, currentCatalogAgentTool, prefillApprovalCatalogAgentCallResult);
           }
 
           string? prefillDenial = AgentConversationAuthority.Denial(
-            store.GetState<AgentSurfaceState>().Conversation,
-            authentication.User,
-            current.Entry.Permissions);
+            store.GetState<AgentSurfaceState>().AgentConversationCredential,
+            authenticationState.User,
+            currentCatalogAgentTool.ActionCatalogEntry.Permissions);
           if (prefillDenial is not null)
           {
-            return Trace(diagnostics, route, current, new CatalogAgentCallResult(Tool.Name, Completed: false, prefillDenial));
+            return Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: false, prefillDenial));
           }
 
-          Type? details = FormPrefill.DetailsType(current.Entry.ActionType);
-          if (details is null)
+          Type? detailsType = FormPrefill.DetailsType(currentCatalogAgentTool.ActionCatalogEntry.ActionType);
+          if (detailsType is null)
           {
-            return Trace(diagnostics, route, current, new CatalogAgentCallResult(Tool.Name, Completed: false, WebMcpDispatcher.UnavailableError));
+            return Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: false, WebMcpDispatcher.UnavailableError));
           }
 
-          if (!FormPrefill.TryNormalize(details, arguments, out string suggestionJson, out string? error, out IReadOnlyList<string> fields))
+          if (!FormPrefill.TryNormalize(detailsType, arguments, out string suggestionJson, out string? error, out IReadOnlyList<string> fields))
           {
-            return Trace(diagnostics, route, current, new FormPrefill.Result(Drafted: false, error, fields));
+            return Trace(askDiagnostics, route, currentCatalogAgentTool, new FormPrefill.Result(Drafted: false, error, fields));
           }
 
           return Trace(
-            diagnostics,
+            askDiagnostics,
             route,
-            current,
+            currentCatalogAgentTool,
             await FormPrefill.DispatchAsync(
-              catalog,
+              actionCatalog,
               store,
-              current.Entry,
+              currentCatalogAgentTool.ActionCatalogEntry,
               suggestionJson,
               fields,
               cancellationToken));
         }
 
-        CatalogAgentCallResult? approval = RefuseIfApprovalMissing(current);
-        if (approval is not null)
+        CatalogAgentCallResult? approvalCatalogAgentCallResult = RefuseIfApprovalMissing(currentCatalogAgentTool);
+        if (approvalCatalogAgentCallResult is not null)
         {
-          return Trace(diagnostics, route, current, approval);
+          return Trace(askDiagnostics, route, currentCatalogAgentTool, approvalCatalogAgentCallResult);
         }
 
-        object?[] bound = CatalogAgentArguments.Bind(current.Entry, arguments);
+        object?[] bound = CatalogAgentArguments.Bind(currentCatalogAgentTool.ActionCatalogEntry, arguments);
         string? denial = AgentConversationAuthority.Denial(
-          store.GetState<AgentSurfaceState>().Conversation,
-          authentication.User,
-          current.Entry.Permissions);
+          store.GetState<AgentSurfaceState>().AgentConversationCredential,
+          authenticationState.User,
+          currentCatalogAgentTool.ActionCatalogEntry.Permissions);
         if (denial is not null)
         {
-          return Trace(diagnostics, route, current, new CatalogAgentCallResult(Tool.Name, Completed: false, denial));
+          return Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: false, denial));
         }
 
-        outcome.Clear();
-        await current.Entry.Execute(store, bound, cancellationToken);
-        return outcome.Result is IAgentImageOutcome image
-          ? Trace(diagnostics, route, current, new CatalogAgentCallResult(Tool.Name, Completed: true, Error: null, image.WithoutImage(), image.ToImage()))
-          : Trace(diagnostics, route, current, new CatalogAgentCallResult(Tool.Name, Completed: true, Error: null, outcome.Result));
+        agentCallOutcome.Clear();
+        await currentCatalogAgentTool.ActionCatalogEntry.Execute(store, bound, cancellationToken);
+        return agentCallOutcome.Result is IAgentImageOutcome agentImageOutcome
+          ? Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: true, Error: null, agentImageOutcome.WithoutImage(), agentImageOutcome.ToImage()))
+          : Trace(askDiagnostics, route, currentCatalogAgentTool, new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: true, Error: null, agentCallOutcome.Result));
       }
       catch (Exception exception)
       {
-        diagnostics.ToolOutcome(
-          Tool.Name,
+        askDiagnostics.ToolOutcome(
+          CatalogAgentTool.Name,
           route,
           Wrapped,
-          currentFound: current is not null,
-          requiresApproval: current?.RequiresApproval ?? false,
-          offPageRoute: current?.OffPageRoute,
-          prefill: current?.Prefill ?? false,
+          currentFound: currentCatalogAgentTool is not null,
+          requiresApproval: currentCatalogAgentTool?.RequiresApproval ?? false,
+          offPageRoute: currentCatalogAgentTool?.OffPageRoute,
+          prefill: currentCatalogAgentTool?.Prefill ?? false,
           completed: false,
           error: exception.GetType().Name,
           fieldNames: null);
@@ -294,23 +294,23 @@ public sealed class CatalogAgentFunctions : IDisposable
       }
     }
 
-    private object? Trace(AskDiagnostics diagnostics, string route, CatalogAgentTool? current, object? result)
+    private object? Trace(AskDiagnostics askDiagnostics, string route, CatalogAgentTool? currentCatalogAgentTool, object? result)
     {
       bool completed;
       string? error;
       IReadOnlyList<string>? fields = null;
-      string? offPageRoute = current?.OffPageRoute;
-      bool prefill = current?.Prefill ?? false;
+      string? offPageRoute = currentCatalogAgentTool?.OffPageRoute;
+      bool prefill = currentCatalogAgentTool?.Prefill ?? false;
       switch (result)
       {
-        case CatalogAgentCallResult call:
-          completed = call.Completed;
-          error = call.Error;
+        case CatalogAgentCallResult catalogAgentCallResult:
+          completed = catalogAgentCallResult.Completed;
+          error = catalogAgentCallResult.Error;
           break;
-        case FormPrefill.Result draft:
-          completed = draft.Drafted;
-          error = draft.Error;
-          fields = draft.Fields;
+        case FormPrefill.Result draftResult:
+          completed = draftResult.Drafted;
+          error = draftResult.Error;
+          fields = draftResult.Fields;
           prefill = true;
           break;
         case AgentNavigate.Offer offer:
@@ -318,13 +318,13 @@ public sealed class CatalogAgentFunctions : IDisposable
           error = null;
           offPageRoute = offer.NavigateTo;
           break;
-        case AgentNavigate.Result navigated:
-          completed = navigated.Navigated;
-          error = navigated.Error;
+        case AgentNavigate.Result navigatedResult:
+          completed = navigatedResult.Navigated;
+          error = navigatedResult.Error;
           break;
-        case AgentSiteMap.Result map:
-          completed = map.Error is null;
-          error = map.Error;
+        case AgentSiteMap.Result mapResult:
+          completed = mapResult.Error is null;
+          error = mapResult.Error;
           break;
         default:
           completed = false;
@@ -332,12 +332,12 @@ public sealed class CatalogAgentFunctions : IDisposable
           break;
       }
 
-      diagnostics.ToolOutcome(
-        Tool.Name,
+      askDiagnostics.ToolOutcome(
+        CatalogAgentTool.Name,
         route,
         Wrapped,
-        currentFound: current is not null,
-        requiresApproval: current?.RequiresApproval ?? false,
+        currentFound: currentCatalogAgentTool is not null,
+        requiresApproval: currentCatalogAgentTool?.RequiresApproval ?? false,
         offPageRoute,
         prefill,
         completed,
@@ -346,34 +346,34 @@ public sealed class CatalogAgentFunctions : IDisposable
       return result;
     }
 
-    private CatalogAgentCallResult? RefuseIfApprovalMissing(CatalogAgentTool current)
+    private CatalogAgentCallResult? RefuseIfApprovalMissing(CatalogAgentTool currentCatalogAgentTool)
     {
-      if (!current.RequiresApproval || Wrapped)
+      if (!currentCatalogAgentTool.RequiresApproval || Wrapped)
       {
         return null;
       }
 
-      string error = Tool.OffPageRoute is not null && current.OffPageRoute is null
+      string error = CatalogAgentTool.OffPageRoute is not null && currentCatalogAgentTool.OffPageRoute is null
         ? ArrivalNeedsApprovalError
         : ApprovalRequiredError;
-      return new CatalogAgentCallResult(Tool.Name, Completed: false, error);
+      return new CatalogAgentCallResult(CatalogAgentTool.Name, Completed: false, error);
     }
   }
 
   private sealed class PageContextFunction : AIFunction
   {
-    private readonly JsonDocument Schema;
+    private readonly JsonDocument SchemaJsonDocument;
 
-    public PageContextFunction(JsonDocument schema)
+    public PageContextFunction(JsonDocument schemaJsonDocument)
     {
-      Schema = schema;
+      SchemaJsonDocument = schemaJsonDocument;
     }
 
     public override string Name => PageAgentContext.ToolName;
 
     public override string Description => PageAgentContext.ToolDescription;
 
-    public override JsonElement JsonSchema => Schema.RootElement;
+    public override JsonElement JsonSchema => SchemaJsonDocument.RootElement;
 
     protected override async ValueTask<object?> InvokeCoreAsync
     (
@@ -381,44 +381,44 @@ public sealed class CatalogAgentFunctions : IDisposable
       CancellationToken cancellationToken
     )
     {
-      IServiceProvider services = arguments.Services
+      IServiceProvider serviceProvider = arguments.Services
         ?? throw new InvalidOperationException("Tool 'page_context' needs a service provider on the function arguments.");
-      IStore store = services.GetRequiredService<IStore>();
+      IStore store = serviceProvider.GetRequiredService<IStore>();
       AuthenticationStateProvider authenticationStateProvider =
-        services.GetRequiredService<AuthenticationStateProvider>();
-      IAuthorizationService authorizationService = services.GetRequiredService<IAuthorizationService>();
-      NavigationManager navigation = services.GetRequiredService<NavigationManager>();
-      IActionCatalog catalog = services.GetRequiredService<IActionCatalog>();
+        serviceProvider.GetRequiredService<AuthenticationStateProvider>();
+      IAuthorizationService authorizationService = serviceProvider.GetRequiredService<IAuthorizationService>();
+      NavigationManager navigationManager = serviceProvider.GetRequiredService<NavigationManager>();
+      IActionCatalog actionCatalog = serviceProvider.GetRequiredService<IActionCatalog>();
 #pragma warning disable BL0013
-      AuthenticationState authentication = await authenticationStateProvider.GetAuthenticationStateAsync();
+      AuthenticationState authenticationState = await authenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
       string? denial = AgentConversationAuthority.Denial(
-        store.GetState<AgentSurfaceState>().Conversation,
-        authentication.User,
+        store.GetState<AgentSurfaceState>().AgentConversationCredential,
+        authenticationState.User,
         []);
       if (denial is not null)
       {
         return new CatalogAgentCallResult(PageAgentContext.ToolName, Completed: false, denial);
       }
 
-      string path = PageAgentRoute.Current(services, navigation);
+      string path = PageAgentRoute.Current(serviceProvider, navigationManager);
       IReadOnlyList<CatalogAgentTool> selected = await CatalogAgentToolSet.SelectAsync
       (
-        authentication.User,
+        authenticationState.User,
         authorizationService,
-        catalog.Entries,
+        actionCatalog.Entries,
         path,
-        store.GetState<AgentSurfaceState>().EditMode,
+        store.GetState<AgentSurfaceState>().AgentEditMode,
         cancellationToken
       );
       List<string> names = [];
-      foreach (CatalogAgentTool tool in selected)
+      foreach (CatalogAgentTool catalogAgentTool in selected)
       {
-        names.Add(tool.Name);
+        names.Add(catalogAgentTool.Name);
       }
 
       names.Add(PageAgentContext.ToolName);
-      string? surface = await PageSurfaceJsModule.TrySummarizeAsync(services.GetService<IJSRuntime>(), cancellationToken);
+      string? surface = await PageSurfaceJsModule.TrySummarizeAsync(serviceProvider.GetService<IJSRuntime>(), cancellationToken);
       return PageAgentContext.Describe(store, path, names, surface, PageAgentContext.DocumentCap);
     }
   }
@@ -428,5 +428,5 @@ public sealed class CatalogAgentFunctions : IDisposable
     bool Completed,
     string? Error,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] object? Result = null,
-    [property: JsonIgnore] DataContent? Image = null) : IToolResultImage;
+    [property: JsonIgnore] DataContent? ImageDataContent = null) : IToolResultImage;
 }

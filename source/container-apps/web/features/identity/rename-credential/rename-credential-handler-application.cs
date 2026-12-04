@@ -39,8 +39,8 @@ public sealed partial class RenameCredential
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      PrincipalId? callerId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
-      if (callerId is null)
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
+      if (callerPrincipalId is null)
       {
         return IdentityProblems.Unauthenticated();
       }
@@ -50,7 +50,7 @@ public sealed partial class RenameCredential
       for (int attempt = 0; attempt < MaxAttempts; attempt++)
       {
         Credential? credential = await PrincipalStore.GetCredentialAsync(credentialId, cancellationToken);
-        if (credential is null || credential.PrincipalId != callerId.Value)
+        if (credential is null || credential.PrincipalId != callerPrincipalId.Value)
         {
           return IdentityProblems.NotFound();
         }

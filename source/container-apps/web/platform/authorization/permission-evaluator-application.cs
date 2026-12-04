@@ -77,7 +77,7 @@ public sealed class PermissionEvaluator : IPermissionEvaluator
     }
 
     (Guid PrincipalId, string Scheme) key = (principalId.Value, authenticationScheme!);
-    Lazy<Task<IReadOnlyList<string>>> expansion = ExpansionCache.GetOrAdd(
+    Lazy<Task<IReadOnlyList<string>>> expansionLazy = ExpansionCache.GetOrAdd(
       key,
       _ => new Lazy<Task<IReadOnlyList<string>>>(
         () => ExpandHumanPermissionsAsync(principalId),
@@ -85,12 +85,12 @@ public sealed class PermissionEvaluator : IPermissionEvaluator
 
     try
     {
-      return await expansion.Value.ConfigureAwait(false);
+      return await expansionLazy.Value.ConfigureAwait(false);
     }
     finally
     {
       ExpansionCache.TryRemove(
-        new KeyValuePair<(Guid PrincipalId, string Scheme), Lazy<Task<IReadOnlyList<string>>>>(key, expansion));
+        new KeyValuePair<(Guid PrincipalId, string Scheme), Lazy<Task<IReadOnlyList<string>>>>(key, expansionLazy));
     }
   }
 

@@ -87,10 +87,10 @@ internal class PageSplit_Should_
 
   private static async Task<string> RenderRawAsync(Dictionary<string, object?> parameters)
   {
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    return await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<PageSplit>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<PageSplit>(ParameterView.FromDictionary(parameters))).ToHtmlString());
   }
 
   private static string RootTag(string html)
@@ -104,16 +104,16 @@ internal class PageSplit_Should_
 
   private static string SourceFile(params string[] relative)
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      string candidate = Path.Combine([dir.FullName, .. relative]);
+      string candidate = Path.Combine([directoryInfo.FullName, .. relative]);
       if (File.Exists(candidate))
       {
         return candidate;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate " + string.Join('/', relative));

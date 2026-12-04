@@ -15,9 +15,9 @@ internal class Sidecar_RoundTrip
 
     try
     {
-      var store = new LocalKeyStore(new CliJson());
-      store.UpdateRegistration(keyFile, principalId: "11111111-1111-1111-1111-111111111111", keyId: "abcKeyId");
-      store.UpdateToken(
+      var localKeyStore = new LocalKeyStore(new CliJson());
+      localKeyStore.UpdateRegistration(keyFile, principalId: "11111111-1111-1111-1111-111111111111", keyId: "abcKeyId");
+      localKeyStore.UpdateToken(
         keyFile,
         accessToken: "tok-value",
         tokenType: "Bearer",
@@ -25,15 +25,15 @@ internal class Sidecar_RoundTrip
         scopes: ["identity:read"],
         principalId: "11111111-1111-1111-1111-111111111111");
 
-      AgentStoreRecord? loaded = store.TryLoad(keyFile);
-      loaded.ShouldNotBeNull();
-      loaded.PrincipalId.ShouldBe("11111111-1111-1111-1111-111111111111");
-      loaded.KeyId.ShouldBe("abcKeyId");
-      loaded.AccessToken.ShouldBe("tok-value");
-      loaded.TokenType.ShouldBe("Bearer");
-      loaded.Scopes.ShouldBe(["identity:read"]);
-      loaded.ExpiresAtUtc.ShouldNotBeNull();
-      loaded.ExpiresAtUtc.Value.ShouldBeGreaterThan(DateTimeOffset.UtcNow.AddMinutes(30));
+      AgentStoreRecord? loadedAgentStoreRecord = localKeyStore.TryLoad(keyFile);
+      loadedAgentStoreRecord.ShouldNotBeNull();
+      loadedAgentStoreRecord.PrincipalId.ShouldBe("11111111-1111-1111-1111-111111111111");
+      loadedAgentStoreRecord.KeyId.ShouldBe("abcKeyId");
+      loadedAgentStoreRecord.AccessToken.ShouldBe("tok-value");
+      loadedAgentStoreRecord.TokenType.ShouldBe("Bearer");
+      loadedAgentStoreRecord.Scopes.ShouldBe(["identity:read"]);
+      loadedAgentStoreRecord.ExpiresAtUtc.ShouldNotBeNull();
+      loadedAgentStoreRecord.ExpiresAtUtc.Value.ShouldBeGreaterThan(DateTimeOffset.UtcNow.AddMinutes(30));
 
       PathDefaults.ResolveStorePath(keyFile).ShouldBe(Path.Combine(tempDir, "default.store.json"));
       File.Exists(PathDefaults.ResolveStorePath(keyFile)).ShouldBeTrue();
@@ -55,8 +55,8 @@ internal class Sidecar_RoundTrip
   public static Task TryLoad_returns_null_when_missing()
   {
     string keyFile = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}.pem");
-    var store = new LocalKeyStore(new CliJson());
-    store.TryLoad(keyFile).ShouldBeNull();
+    var localKeyStore = new LocalKeyStore(new CliJson());
+    localKeyStore.TryLoad(keyFile).ShouldBeNull();
     return Task.CompletedTask;
   }
 }

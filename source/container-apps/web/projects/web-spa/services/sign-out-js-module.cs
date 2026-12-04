@@ -24,13 +24,13 @@ internal static class SignOutJsModule
   {
     try
     {
-      IJSObjectReference module = await jsRuntime.InvokeAsync<IJSObjectReference>(
+      IJSObjectReference moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>(
         "import",
         cancellationToken,
         Specifier);
       try
       {
-        await module.InvokeVoidAsync(
+        await moduleJSObjectReference.InvokeVoidAsync(
           ExportName,
           cancellationToken,
           SignOutBrowserSession.AntiforgeryTokenPath,
@@ -40,7 +40,7 @@ internal static class SignOutJsModule
       {
         try
         {
-          await module.DisposeAsync();
+          await moduleJSObjectReference.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {

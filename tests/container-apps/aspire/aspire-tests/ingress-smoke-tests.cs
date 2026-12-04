@@ -44,9 +44,9 @@ namespace Aspire.Tests;
 [TestTag("Integration")]
 internal partial class IngressSmoke_Given_
 {
-  private static DistributedApplication? App;
-  private static readonly ConcurrentQueue<string> WebServerLogLines = new();
-  private static CancellationTokenSource? WebServerLogWatch;
+  private static DistributedApplication? DistributedApplication;
+  private static readonly ConcurrentQueue<string> WebServerLogLinesConcurrentQueue = new();
+  private static CancellationTokenSource? WebServerLogWatchCancellationTokenSource;
   private static Task? WebServerLogWatchTask;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -54,31 +54,31 @@ internal partial class IngressSmoke_Given_
 
   public static async Task SetupOnce()
   {
-    IDistributedApplicationTestingBuilder appHost =
+    IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await ClosedBoxAppHost.CreateAsync("--Authentication:UseMock=true");
 
-    App = await appHost.BuildAsync();
+    DistributedApplication = await appHostDistributedApplicationTestingBuilder.BuildAsync();
 
-    WebServerLogWatch = new CancellationTokenSource();
-    WebServerLogWatchTask = WatchWebServerLogsAsync(App, WebServerLogWatch.Token);
+    WebServerLogWatchCancellationTokenSource = new CancellationTokenSource();
+    WebServerLogWatchTask = WatchWebServerLogsAsync(DistributedApplication, WebServerLogWatchCancellationTokenSource.Token);
 
-    await App.StartAsync();
+    await DistributedApplication.StartAsync();
 
-    using CancellationTokenSource cts = new(TimeSpan.FromMinutes(4));
-    await App.ResourceNotifications.WaitForResourceHealthyAsync("web-server", cts.Token);
+    using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromMinutes(4));
+    await DistributedApplication.ResourceNotifications.WaitForResourceHealthyAsync("web-server", cancellationTokenSource.Token);
 #if api
-    await App.ResourceNotifications.WaitForResourceHealthyAsync("api-server", cts.Token);
+    await DistributedApplication.ResourceNotifications.WaitForResourceHealthyAsync("api-server", cancellationTokenSource.Token);
 #endif
 #if yarp
-    await App.ResourceNotifications.WaitForResourceHealthyAsync("ingress", cts.Token);
+    await DistributedApplication.ResourceNotifications.WaitForResourceHealthyAsync("ingress", cancellationTokenSource.Token);
 #endif
 #if postgres
 
-    string migrationState = await App.ResourceNotifications.WaitForResourceAsync
+    string migrationState = await DistributedApplication.ResourceNotifications.WaitForResourceAsync
     (
       "web-migrations",
       KnownResourceStates.TerminalStates,
-      cts.Token
+      cancellationTokenSource.Token
     );
     migrationState.ShouldBe
     (
@@ -88,15 +88,15 @@ internal partial class IngressSmoke_Given_
 #endif
 #if yarp
 
-    await WaitForIngressReachableAsync(cts.Token);
+    await WaitForIngressReachableAsync(cancellationTokenSource.Token);
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (WebServerLogWatch is not null)
+    if (WebServerLogWatchCancellationTokenSource is not null)
     {
-      await WebServerLogWatch.CancelAsync();
+      await WebServerLogWatchCancellationTokenSource.CancelAsync();
       try
       {
         await WebServerLogWatchTask!;
@@ -105,24 +105,24 @@ internal partial class IngressSmoke_Given_
       {
       }
 
-      WebServerLogWatch.Dispose();
-      WebServerLogWatch = null;
+      WebServerLogWatchCancellationTokenSource.Dispose();
+      WebServerLogWatchCancellationTokenSource = null;
     }
 
-    if (App is not null)
+    if (DistributedApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await DistributedApplication.DisposeAsync();
+      DistributedApplication = null;
     }
   }
 
   [GeneratedRegex(@"\x1B\[[0-9;]*m")]
   private static partial Regex AnsiEscape();
 
-  private static async Task WatchWebServerLogsAsync(DistributedApplication app, CancellationToken cancellationToken)
+  private static async Task WatchWebServerLogsAsync(DistributedApplication distributedApplication, CancellationToken cancellationToken)
   {
     string? webServerResourceId = null;
-    await foreach (ResourceEvent resourceEvent in app.ResourceNotifications.WatchAsync(cancellationToken))
+    await foreach (ResourceEvent resourceEvent in distributedApplication.ResourceNotifications.WatchAsync(cancellationToken))
     {
       if (resourceEvent.Resource.Name == "web-server" && resourceEvent.ResourceId != resourceEvent.Resource.Name)
       {
@@ -131,12 +131,12 @@ internal partial class IngressSmoke_Given_
       }
     }
 
-    ResourceLoggerService resourceLoggerService = app.Services.GetRequiredService<ResourceLoggerService>();
+    ResourceLoggerService resourceLoggerService = distributedApplication.Services.GetRequiredService<ResourceLoggerService>();
     await foreach (IReadOnlyList<LogLine> batch in resourceLoggerService.WatchAsync(webServerResourceId!).WithCancellation(cancellationToken))
     {
-      foreach (LogLine line in batch)
+      foreach (LogLine logLine in batch)
       {
-        WebServerLogLines.Enqueue(AnsiEscape().Replace(line.Content, string.Empty));
+        WebServerLogLinesConcurrentQueue.Enqueue(AnsiEscape().Replace(logLine.Content, string.Empty));
       }
     }
   }
@@ -144,8 +144,8 @@ internal partial class IngressSmoke_Given_
 
   private static async Task WaitForIngressReachableAsync(CancellationToken cancellationToken)
   {
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
-    HttpRequestException? lastException = null;
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
+    HttpRequestException? lastHttpRequestException = null;
     int attempts = 0;
 
     while (true)
@@ -153,17 +153,17 @@ internal partial class IngressSmoke_Given_
       if (cancellationToken.IsCancellationRequested)
       {
         throw new TimeoutException(
-          $"Ingress never returned an HTTP response after {attempts} attempts.", lastException);
+          $"Ingress never returned an HTTP response after {attempts} attempts.", lastHttpRequestException);
       }
 
       try
       {
-        using HttpResponseMessage response = await httpClient.GetAsync("/", cancellationToken);
+        using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/", cancellationToken);
         return;
       }
-      catch (HttpRequestException exception)
+      catch (HttpRequestException httpRequestException)
       {
-        lastException = exception;
+        lastHttpRequestException = httpRequestException;
         attempts++;
         await Task.Delay(TimeSpan.FromMilliseconds(500), CancellationToken.None);
       }
@@ -173,21 +173,21 @@ internal partial class IngressSmoke_Given_
 
   public static async Task FirstRunOnEmptyDatabase_Should_LogNoErrorFromWebServer()
   {
-    using CancellationTokenSource cts = new(TimeSpan.FromMinutes(3));
-    while (!WebServerLogLines.Any(line => line.Contains("Application started", StringComparison.Ordinal)))
+    using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromMinutes(3));
+    while (!WebServerLogLinesConcurrentQueue.Any(line => line.Contains("Application started", StringComparison.Ordinal)))
     {
       if (WebServerLogWatchTask!.IsCompleted)
       {
         await WebServerLogWatchTask;
         throw new InvalidOperationException(
-          $"web-server log watch ended after {WebServerLogLines.Count} lines without 'Application started'.");
+          $"web-server log watch ended after {WebServerLogLinesConcurrentQueue.Count} lines without 'Application started'.");
       }
 
-      if (cts.IsCancellationRequested)
+      if (cancellationTokenSource.IsCancellationRequested)
       {
         throw new TimeoutException(
-          $"web-server log watch saw {WebServerLogLines.Count} lines but no 'Application started':{Environment.NewLine}"
-          + string.Join(Environment.NewLine, WebServerLogLines.Take(40)));
+          $"web-server log watch saw {WebServerLogLinesConcurrentQueue.Count} lines but no 'Application started':{Environment.NewLine}"
+          + string.Join(Environment.NewLine, WebServerLogLinesConcurrentQueue.Take(40)));
       }
 
       await Task.Delay(TimeSpan.FromMilliseconds(200), CancellationToken.None);
@@ -195,7 +195,7 @@ internal partial class IngressSmoke_Given_
 
     string[] errorLines =
     [
-      .. WebServerLogLines.Where(line =>
+      .. WebServerLogLinesConcurrentQueue.Where(line =>
         line.Contains("fail:", StringComparison.Ordinal)
         || line.Contains("crit:", StringComparison.Ordinal)
         || line.Contains("42P01", StringComparison.Ordinal))
@@ -205,84 +205,84 @@ internal partial class IngressSmoke_Given_
 
   public static async Task StateDevTools_Should_RunAndServeItsUi()
   {
-    using CancellationTokenSource cts = new(TimeSpan.FromMinutes(1));
-    await App!.ResourceNotifications.WaitForResourceAsync("timewarp-devtools", KnownResourceStates.Running, cts.Token);
-    HttpClient httpClient = App.CreateHttpClient("timewarp-devtools", "http");
+    using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromMinutes(1));
+    await DistributedApplication!.ResourceNotifications.WaitForResourceAsync("timewarp-devtools", KnownResourceStates.Running, cancellationTokenSource.Token);
+    HttpClient httpClient = DistributedApplication.CreateHttpClient("timewarp-devtools", "http");
 
-    HttpResponseMessage response = await httpClient.GetAsync("/", cts.Token);
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/", cancellationTokenSource.Token);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
   }
 #if yarp
 
   public static async Task RootThroughIngress_Should_ReturnSpaShell()
   {
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
 
-    HttpResponseMessage response = await httpClient.GetAsync("/");
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     body.ShouldContain("_framework/blazor.web.js");
   }
 
   public static async Task WebServerAliveThroughIngress_Should_ReturnHealthy()
   {
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
 
-    HttpResponseMessage response = await httpClient.GetAsync(TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath);
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     body.ShouldBe("Healthy");
   }
 
   public static async Task WebRouteThroughIngressWithForeignHost_Should_ReturnOk()
   {
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
 
-    using HttpRequestMessage request = new(HttpMethod.Get, "/api/hello?Name=Smoke");
-    request.Headers.Host = "smoke.test";
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/api/hello?Name=Smoke");
+    httpRequestMessage.Headers.Host = "smoke.test";
 
-    HttpResponseMessage response = await httpClient.SendAsync(request);
+    HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     body.ShouldContain("Hello, Smoke!");
   }
 
   public static async Task TrustedForwardedHostThroughIngress_Should_SelectThatHost()
   {
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
 
-    HttpResponseMessage response = await PostStartPasskeyAuthentication(httpClient, host: null, forwardedHost: "not-allowed.example");
+    HttpResponseMessage httpResponseMessage = await PostStartPasskeyAuthentication(httpClient, host: null, forwardedHost: "not-allowed.example");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    (await response.Content.ReadAsStringAsync()).ShouldContain("Host not allowed");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    (await httpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("Host not allowed");
   }
 
   public static async Task TrustedForwardedHostNamingAllowedRpIdThroughIngress_Should_SelectThatRpId()
   {
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
 
-    HttpResponseMessage response = await PostStartPasskeyAuthentication(httpClient, host: "smoke.test", forwardedHost: "localhost");
+    HttpResponseMessage httpResponseMessage = await PostStartPasskeyAuthentication(httpClient, host: "smoke.test", forwardedHost: "localhost");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await ReadRpId(response)).ShouldBe("localhost");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await ReadRpId(httpResponseMessage)).ShouldBe("localhost");
   }
 
   public static async Task TrustedForwardedProtoAndHostThroughIngress_Should_RenderHttpsPublicOrigin()
   {
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
-    using HttpRequestMessage request = new(HttpMethod.Get, "/");
-    request.Headers.Accept.ParseAdd("text/html");
-    request.Headers.Add("X-Forwarded-Proto", "https");
-    request.Headers.Add("X-Forwarded-Host", "public.example.test");
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/");
+    httpRequestMessage.Headers.Accept.ParseAdd("text/html");
+    httpRequestMessage.Headers.Add("X-Forwarded-Proto", "https");
+    httpRequestMessage.Headers.Add("X-Forwarded-Host", "public.example.test");
 
-    HttpResponseMessage response = await httpClient.SendAsync(request);
+    HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     const string origin = "https://public.example.test/";
     const string image = "https://public.example.test/images/og-image.png";
     body.ShouldContain($"<meta property=\"og:url\" content=\"{origin}\" />");
@@ -293,69 +293,69 @@ internal partial class IngressSmoke_Given_
 
   private static async Task<HttpResponseMessage> PostStartPasskeyAuthentication(HttpClient httpClient, string? host, string forwardedHost)
   {
-    using HttpRequestMessage request = new(HttpMethod.Post, "/api/identity/passkey/authenticate/options")
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, "/api/identity/passkey/authenticate/options")
     {
       Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json")
     };
     if (host is not null)
     {
-      request.Headers.Host = host;
+      httpRequestMessage.Headers.Host = host;
     }
 
-    request.Headers.Add("X-Forwarded-Host", forwardedHost);
+    httpRequestMessage.Headers.Add("X-Forwarded-Host", forwardedHost);
 
-    return await httpClient.SendAsync(request);
+    return await httpClient.SendAsync(httpRequestMessage);
   }
 
-  private static async Task<string> ReadRpId(HttpResponseMessage response)
+  private static async Task<string> ReadRpId(HttpResponseMessage httpResponseMessage)
   {
-    using System.Text.Json.JsonDocument body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-    string optionsJson = body.RootElement.GetProperty("optionsJson").GetString()!;
-    using System.Text.Json.JsonDocument options = System.Text.Json.JsonDocument.Parse(optionsJson);
-    return options.RootElement.GetProperty("rpId").GetString()!;
+    using System.Text.Json.JsonDocument bodyJsonDocument = System.Text.Json.JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+    string optionsJson = bodyJsonDocument.RootElement.GetProperty("optionsJson").GetString()!;
+    using System.Text.Json.JsonDocument optionsJsonDocument = System.Text.Json.JsonDocument.Parse(optionsJson);
+    return optionsJsonDocument.RootElement.GetProperty("rpId").GetString()!;
   }
 #if api
 
   public static async Task ApiRouteThroughIngress_Should_ReturnOk()
   {
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
 
-    HttpResponseMessage response = await httpClient.GetAsync("/api/weather-forecasts?Days=10");
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/api/weather-forecasts?Days=10");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
   }
 #endif
 
   public static async Task IdentitySessionThroughIngress_Should_ReachWebServer()
   {
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
 
-    HttpResponseMessage response = await httpClient.GetAsync("/api/identity/session");
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/api/identity/session");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     body.ShouldContain("uthenticated");
   }
 
   public static async Task RolesThroughIngress_Should_ReachWebServerAndRequireAuth()
   {
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
 
-    HttpResponseMessage response = await httpClient.GetAsync("/api/admin/roles");
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/api/admin/roles");
 
-    response.StatusCode.ShouldNotBe(HttpStatusCode.NotFound);
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldNotBe(HttpStatusCode.NotFound);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
   public static async Task RolesThroughIngress_Should_Forbidden_Given_MockPrincipal_WithoutAdminRole()
   {
     Guid principalId = Guid.NewGuid();
-    HttpClient httpClient = App!.CreateHttpClient("ingress", "http");
+    HttpClient httpClient = DistributedApplication!.CreateHttpClient("ingress", "http");
     httpClient.DefaultRequestHeaders.Add("X-TimeWarp-Mock-Principal-Id", principalId.ToString());
 
-    HttpResponseMessage response = await httpClient.GetAsync("/api/admin/roles");
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/api/admin/roles");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 #endif
 }

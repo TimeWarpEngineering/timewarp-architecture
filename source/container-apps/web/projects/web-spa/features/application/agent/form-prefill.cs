@@ -47,11 +47,11 @@ public static partial class FormPrefill
   {
     ArgumentNullException.ThrowIfNull(entries);
     HashSet<Type> types = [];
-    foreach (ActionCatalogEntry entry in entries)
+    foreach (ActionCatalogEntry actionCatalogEntry in entries)
     {
-      if (entry.ActionType == typeof(FormSuggestionState.SetFormSuggestionActionSet.Action))
+      if (actionCatalogEntry.ActionType == typeof(FormSuggestionState.SetFormSuggestionActionSet.Action))
       {
-        types.Add(entry.ActionType);
+        types.Add(actionCatalogEntry.ActionType);
       }
     }
 
@@ -61,29 +61,29 @@ public static partial class FormPrefill
   public static Type? DetailsType(Type actionType)
   {
     ArgumentNullException.ThrowIfNull(actionType);
-    PropertyInfo? command = actionType.GetProperty("Command", BindingFlags.Instance | BindingFlags.Public);
-    if (command?.GetMethod is null)
+    PropertyInfo? commandPropertyInfo = actionType.GetProperty("Command", BindingFlags.Instance | BindingFlags.Public);
+    if (commandPropertyInfo?.GetMethod is null)
     {
       return null;
     }
 
-    Type? found = null;
-    foreach (Type candidate in command.PropertyType.GetInterfaces())
+    Type? foundType = null;
+    foreach (Type candidateType in commandPropertyInfo.PropertyType.GetInterfaces())
     {
-      if (!candidate.Name.StartsWith('I', StringComparison.Ordinal) || !candidate.Name.EndsWith("Details", StringComparison.Ordinal))
+      if (!candidateType.Name.StartsWith('I', StringComparison.Ordinal) || !candidateType.Name.EndsWith("Details", StringComparison.Ordinal))
       {
         continue;
       }
 
-      if (found is not null)
+      if (foundType is not null)
       {
         return null;
       }
 
-      found = candidate;
+      foundType = candidateType;
     }
 
-    return found;
+    return foundType;
   }
 
   public static bool IsEditFormSubmit(Type actionType)
@@ -94,20 +94,20 @@ public static partial class FormPrefill
 
   public static async Task<IReadOnlyList<CatalogAgentTool>> SelectAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<ActionCatalogEntry> entries,
     string? path,
-    AgentEditMode editMode,
+    AgentEditMode agentEditMode,
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
     ArgumentNullException.ThrowIfNull(entries);
     cancellationToken.ThrowIfCancellationRequested();
 
-    if (user.Identity?.IsAuthenticated != true)
+    if (userClaimsPrincipal.Identity?.IsAuthenticated != true)
     {
       return [];
     }
@@ -119,25 +119,25 @@ public static partial class FormPrefill
     }
 
     List<CatalogAgentTool> tools = [];
-    foreach (ActionCatalogEntry entry in entryList)
+    foreach (ActionCatalogEntry actionCatalogEntry in entryList)
     {
-      if (!entry.Visibility.HasFlag(ActionVisibility.Agent) || !IsEditFormSubmit(entry.ActionType))
+      if (!actionCatalogEntry.Visibility.HasFlag(ActionVisibility.Agent) || !IsEditFormSubmit(actionCatalogEntry.ActionType))
       {
         continue;
       }
 
-      Type details = DetailsType(entry.ActionType)!;
+      Type detailsType = DetailsType(actionCatalogEntry.ActionType)!;
 
-      if (!await CommandPaletteRoster.IsPermittedAsync(user, authorizationService, entry))
+      if (!await CommandPaletteRoster.IsPermittedAsync(userClaimsPrincipal, authorizationService, actionCatalogEntry))
       {
         continue;
       }
 
-      bool onPage = PageAgentScope.Serves(path, entry.ActionType);
+      bool onPage = PageAgentScope.Serves(path, actionCatalogEntry.ActionType);
       string? offPage = null;
       if (!onPage)
       {
-        offPage = PageAgentScope.PrimaryPage(entry.ActionType);
+        offPage = PageAgentScope.PrimaryPage(actionCatalogEntry.ActionType);
         if (offPage is null)
         {
           continue;
@@ -145,14 +145,14 @@ public static partial class FormPrefill
       }
 
       string description =
-        "Draft values for " + entry.Name
+        "Draft values for " + actionCatalogEntry.Name
         + ". Does not save. Every field is optional; only fields you pass are written onto the form for the person to review.";
       if (offPage is not null)
       {
         description += " It runs only on " + offPage
           + ". From any other page it does not run and returns a navigate offer.";
       }
-      else if (editMode == AgentEditMode.AskBeforeEditing)
+      else if (agentEditMode == AgentEditMode.AskBeforeEditing)
       {
         description += " The person approves the draft first.";
       }
@@ -163,11 +163,11 @@ public static partial class FormPrefill
 
       tools.Add(new CatalogAgentTool
       (
-        ToolName(entry.Name),
+        ToolName(actionCatalogEntry.Name),
         description,
-        CatalogAgentSchema.OptionalCommand(details),
-        RequiresApproval: onPage && editMode == AgentEditMode.AskBeforeEditing,
-        entry,
+        CatalogAgentSchema.OptionalCommand(detailsType),
+        RequiresApproval: onPage && agentEditMode == AgentEditMode.AskBeforeEditing,
+        actionCatalogEntry,
         offPage,
         Prefill: true
       ));
@@ -179,42 +179,42 @@ public static partial class FormPrefill
 
   public static async Task<Result> DispatchAsync
   (
-    IActionCatalog catalog,
+    IActionCatalog actionCatalog,
     IStore store,
-    ActionCatalogEntry submit,
+    ActionCatalogEntry submitActionCatalogEntry,
     string suggestionJson,
     IReadOnlyList<string> fields,
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(catalog);
+    ArgumentNullException.ThrowIfNull(actionCatalog);
     ArgumentNullException.ThrowIfNull(store);
-    ArgumentNullException.ThrowIfNull(submit);
+    ArgumentNullException.ThrowIfNull(submitActionCatalogEntry);
     ArgumentNullException.ThrowIfNull(suggestionJson);
     ArgumentNullException.ThrowIfNull(fields);
     cancellationToken.ThrowIfCancellationRequested();
 
-    if (!IsEditFormSubmit(submit.ActionType))
+    if (!IsEditFormSubmit(submitActionCatalogEntry.ActionType))
     {
-      throw new InvalidOperationException($"'{submit.Name}' is not an edit-form submit.");
+      throw new InvalidOperationException($"'{submitActionCatalogEntry.Name}' is not an edit-form submit.");
     }
 
-    ActionCatalogEntry? suggestion = null;
-    foreach (ActionCatalogEntry entry in catalog.Entries)
+    ActionCatalogEntry? suggestionActionCatalogEntry = null;
+    foreach (ActionCatalogEntry actionCatalogEntry in actionCatalog.Entries)
     {
-      if (entry.ActionType == typeof(FormSuggestionState.SetFormSuggestionActionSet.Action))
+      if (actionCatalogEntry.ActionType == typeof(FormSuggestionState.SetFormSuggestionActionSet.Action))
       {
-        suggestion = entry;
+        suggestionActionCatalogEntry = actionCatalogEntry;
         break;
       }
     }
 
-    if (suggestion is null)
+    if (suggestionActionCatalogEntry is null)
     {
       throw new InvalidOperationException("No catalog entry executes FormSuggestionState.SetFormSuggestion.");
     }
 
-    await suggestion.Execute(store, [FormSuggestionState.KeyFor(submit.ActionType), suggestionJson], cancellationToken);
+    await suggestionActionCatalogEntry.Execute(store, [FormSuggestionState.KeyFor(submitActionCatalogEntry.ActionType), suggestionJson], cancellationToken);
     return new Result(Drafted: true, Error: null, fields);
   }
 

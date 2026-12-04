@@ -14,7 +14,7 @@ public sealed class PaymentRequiredPayload
 
   [JsonPropertyName("resource")]
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-  public PaymentResource? Resource { get; init; }
+  public PaymentResource? PaymentResource { get; init; }
 }
 
 public sealed class PaymentResource

@@ -384,9 +384,9 @@ internal class PageSourceGenerator_Registry_Tests
       public partial class TodoItemsPage { }
       """);
 
-    Diagnostic twe009 = diagnostics.First(d => d.Id == "TWE009");
-    twe009.Severity.ShouldBe(DiagnosticSeverity.Error);
-    twe009.GetMessage(CultureInfo.InvariantCulture).ShouldContain("TodoItemPage");
+    Diagnostic twe009Diagnostic = diagnostics.First(d => d.Id == "TWE009");
+    twe009Diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+    twe009Diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("TodoItemPage");
     RegistryOf(generated).ShouldNotContain("TodoItemPage)");
     RegistryOf(generated).ShouldContain("typeof(global::Test.Pages.TodoItemsPage)");
     generated.ShouldContain("public static string GetPageUrl(Guid TodoItemId)");

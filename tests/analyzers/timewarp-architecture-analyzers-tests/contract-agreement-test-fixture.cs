@@ -321,37 +321,37 @@ internal static class ContractAgreementTestFixture
     string[] domain,
     params DiagnosticResult[] expected)
   {
-    CSharpAnalyzerTest<ContractAgreementAnalyzer, RoslynTestVerifier> test = new();
-    test.TestState.Sources.Add(("Application.cs", "namespace App.Application { public static class Marker { } }"));
+    CSharpAnalyzerTest<ContractAgreementAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
+    csharpAnalyzerTest.TestState.Sources.Add(("Application.cs", "namespace App.Application { public static class Marker { } }"));
 
-    ProjectState foundation = test.TestState.AdditionalProjects["Foundation"];
-    foundation.Sources.Add(("Foundation.cs", Foundation));
+    ProjectState foundationProjectState = csharpAnalyzerTest.TestState.AdditionalProjects["Foundation"];
+    foundationProjectState.Sources.Add(("Foundation.cs", Foundation));
 
-    ProjectState contractsProject = test.TestState.AdditionalProjects["Contracts"];
-    contractsProject.AdditionalProjectReferences.Add("Foundation");
+    ProjectState contractsProjectState = csharpAnalyzerTest.TestState.AdditionalProjects["Contracts"];
+    contractsProjectState.AdditionalProjectReferences.Add("Foundation");
     for (int i = 0; i < contracts.Length; i++)
     {
-      contractsProject.Sources.Add(($"Contracts{i}.cs", ContractsUsings + contracts[i]));
+      contractsProjectState.Sources.Add(($"Contracts{i}.cs", ContractsUsings + contracts[i]));
     }
 
-    ProjectState domainProject = test.TestState.AdditionalProjects["Domain"];
-    domainProject.AdditionalProjectReferences.Add("Foundation");
+    ProjectState domainProjectState = csharpAnalyzerTest.TestState.AdditionalProjects["Domain"];
+    domainProjectState.AdditionalProjectReferences.Add("Foundation");
     for (int i = 0; i < domain.Length; i++)
     {
-      domainProject.Sources.Add(($"Domain{i}.cs", DomainUsings + domain[i]));
+      domainProjectState.Sources.Add(($"Domain{i}.cs", DomainUsings + domain[i]));
     }
 
-    test.TestState.AdditionalProjectReferences.AddRange(["Foundation", "Contracts", "Domain"]);
-    test.ExpectedDiagnostics.AddRange(expected);
-    return test;
+    csharpAnalyzerTest.TestState.AdditionalProjectReferences.AddRange(["Foundation", "Contracts", "Domain"]);
+    csharpAnalyzerTest.ExpectedDiagnostics.AddRange(expected);
+    return csharpAnalyzerTest;
   }
 
   internal static DiagnosticResult Flag(string id, params object[] arguments)
   {
-    DiagnosticSeverity severity =
+    DiagnosticSeverity diagnosticSeverity =
       id is ContractAgreementAnalyzer.UncoveredCommandId or ContractAgreementAnalyzer.AmbiguousRootId
         ? DiagnosticSeverity.Warning
         : DiagnosticSeverity.Error;
-    return new DiagnosticResult(id, severity).WithArguments(arguments);
+    return new DiagnosticResult(id, diagnosticSeverity).WithArguments(arguments);
   }
 }

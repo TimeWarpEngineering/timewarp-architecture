@@ -12,7 +12,7 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 
 public interface IParkedEntraClaimsStore
 {
-  string Park(ParkedEntraClaims claims);
-  bool TryGet(string id, out ParkedEntraClaims? claims);
-  bool TryConsume(string id, out ParkedEntraClaims? claims);
+  string Park(ParkedEntraClaims parkedEntraClaims);
+  bool TryGet(string id, out ParkedEntraClaims? parkedEntraClaims);
+  bool TryConsume(string id, out ParkedEntraClaims? parkedEntraClaims);
 }

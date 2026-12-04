@@ -21,8 +21,8 @@ using CompletePasskeyAuthentication = TimeWarp.Architecture.Features.Identity.Co
 
 internal class Merge_Given_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
   private const string RpId = "localhost";
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -31,72 +31,72 @@ internal class Merge_Given_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
-  private static TestApiService TestApiService => new(Web.HttpClient, ContractSerializationDefaults.Options);
+  private static TestApiService TestApiService => new(WebTestServerApplication.HttpClient, ContractSerializationDefaults.JsonSerializerOptions);
 
   public static async Task Complete_Merges_Source_Into_Caller_And_Moves_Credentials()
   {
-    IntegrationSoftwareAuthenticator sourceAuthenticator = new();
-    (PrincipalId sourceId, string? sourceCookie) = await RegisterPasskeyWithCookie(sourceAuthenticator);
+    IntegrationSoftwareAuthenticator sourceIntegrationSoftwareAuthenticator = new();
+    (PrincipalId sourcePrincipalId, string? sourceCookie) = await RegisterPasskeyWithCookie(sourceIntegrationSoftwareAuthenticator);
 
-    IntegrationSoftwareAuthenticator targetAuthenticator = new();
-    PrincipalId targetId = await RegisterPasskey(targetAuthenticator);
-    sourceId.ShouldNotBe(targetId);
+    IntegrationSoftwareAuthenticator targetIntegrationSoftwareAuthenticator = new();
+    PrincipalId targetPrincipalId = await RegisterPasskey(targetIntegrationSoftwareAuthenticator);
+    sourcePrincipalId.ShouldNotBe(targetPrincipalId);
 
-    CompleteAddExistingPasskey.Command complete = await BuildMergeCommand(sourceAuthenticator);
+    CompleteAddExistingPasskey.Command completeCommand = await BuildMergeCommand(sourceIntegrationSoftwareAuthenticator);
     OneOf<CompleteAddExistingPasskey.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAddExistingPasskey.Response>(complete, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAddExistingPasskey.Response>(completeCommand, CancellationToken.None);
 
     result.IsT0.ShouldBeTrue($"Expected merge success, got {Format(result)}");
     result.AsT0.CredentialsMoved.ShouldBeGreaterThan(0);
-    result.AsT0.SourcePrincipalId.ShouldBe(sourceId);
+    result.AsT0.SourcePrincipalId.ShouldBe(sourcePrincipalId);
 
-    IPrincipalStore store = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    Principal? retired = await store.GetPrincipalAsync(sourceId);
-    retired.ShouldNotBeNull();
-    retired.IsActive.ShouldBeFalse();
-    retired.MergedIntoPrincipalId.ShouldBe(targetId);
+    IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    Principal? retiredPrincipal = await principalStore.GetPrincipalAsync(sourcePrincipalId);
+    retiredPrincipal.ShouldNotBeNull();
+    retiredPrincipal.IsActive.ShouldBeFalse();
+    retiredPrincipal.MergedIntoPrincipalId.ShouldBe(targetPrincipalId);
 
-    CompletePasskeyAuthentication.Command authenticate = await BuildAuthenticateCommand(sourceAuthenticator);
+    CompletePasskeyAuthentication.Command authenticateCommand = await BuildAuthenticateCommand(sourceIntegrationSoftwareAuthenticator);
     OneOf<CompletePasskeyAuthentication.Response, FileResponse, SharedProblemDetails> login =
-      await Web.GetResponse<CompletePasskeyAuthentication.Response>(authenticate, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompletePasskeyAuthentication.Response>(authenticateCommand, CancellationToken.None);
     login.IsT0.ShouldBeTrue();
-    login.AsT0.PrincipalId.ShouldBe(targetId);
+    login.AsT0.PrincipalId.ShouldBe(targetPrincipalId);
 
     if (sourceCookie is not null)
     {
-      using HttpClient isolated = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      isolated.DefaultRequestHeaders.Add("Cookie", sourceCookie);
-      HttpResponseMessage sessionResponse = await isolated.GetAsync(GetCurrentSession.Query.RouteTemplate);
-      string json = await sessionResponse.Content.ReadAsStringAsync();
-      GetCurrentSession.Response? session =
-        JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.Options);
-      session.ShouldNotBeNull();
-      session.IsAuthenticated.ShouldBeFalse();
+      using HttpClient isolatedHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      isolatedHttpClient.DefaultRequestHeaders.Add("Cookie", sourceCookie);
+      HttpResponseMessage sessionHttpResponseMessage = await isolatedHttpClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
+      string json = await sessionHttpResponseMessage.Content.ReadAsStringAsync();
+      GetCurrentSession.Response? response =
+        JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
+      response.ShouldNotBeNull();
+      response.IsAuthenticated.ShouldBeFalse();
     }
   }
 
   public static async Task Complete_Already_On_This_Account_Should_409()
   {
-    IntegrationSoftwareAuthenticator authenticator = new();
-    await RegisterPasskey(authenticator);
-    CompleteAddExistingPasskey.Command complete = await BuildMergeCommand(authenticator);
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
+    await RegisterPasskey(integrationSoftwareAuthenticator);
+    CompleteAddExistingPasskey.Command completeCommand = await BuildMergeCommand(integrationSoftwareAuthenticator);
     OneOf<CompleteAddExistingPasskey.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAddExistingPasskey.Response>(complete, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAddExistingPasskey.Response>(completeCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue();
     result.AsT2.Status.ShouldBe(409);
@@ -105,20 +105,20 @@ internal class Merge_Given_
 
   public static async Task Complete_Quarantined_Source_Should_403()
   {
-    IntegrationSoftwareAuthenticator sourceAuthenticator = new();
-    PrincipalId sourceId = await RegisterPasskey(sourceAuthenticator);
-    IntegrationSoftwareAuthenticator targetAuthenticator = new();
-    await RegisterPasskey(targetAuthenticator);
+    IntegrationSoftwareAuthenticator sourceIntegrationSoftwareAuthenticator = new();
+    PrincipalId sourcePrincipalId = await RegisterPasskey(sourceIntegrationSoftwareAuthenticator);
+    IntegrationSoftwareAuthenticator targetIntegrationSoftwareAuthenticator = new();
+    await RegisterPasskey(targetIntegrationSoftwareAuthenticator);
 
-    IPrincipalStore store = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    Principal? source = await store.GetPrincipalAsync(sourceId);
-    source.ShouldNotBeNull();
-    source.Quarantine();
-    await store.UpdatePrincipalAsync(source);
+    IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    Principal? sourcePrincipal = await principalStore.GetPrincipalAsync(sourcePrincipalId);
+    sourcePrincipal.ShouldNotBeNull();
+    sourcePrincipal.Quarantine();
+    await principalStore.UpdatePrincipalAsync(sourcePrincipal);
 
-    CompleteAddExistingPasskey.Command complete = await BuildMergeCommand(sourceAuthenticator);
+    CompleteAddExistingPasskey.Command completeCommand = await BuildMergeCommand(sourceIntegrationSoftwareAuthenticator);
     OneOf<CompleteAddExistingPasskey.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAddExistingPasskey.Response>(complete, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAddExistingPasskey.Response>(completeCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue();
     result.AsT2.Status.ShouldBe(403);
@@ -127,20 +127,20 @@ internal class Merge_Given_
 
   public static async Task Complete_Merged_Source_Should_403()
   {
-    IntegrationSoftwareAuthenticator sourceAuthenticator = new();
-    PrincipalId sourceId = await RegisterPasskey(sourceAuthenticator);
-    IntegrationSoftwareAuthenticator targetAuthenticator = new();
-    PrincipalId targetId = await RegisterPasskey(targetAuthenticator);
+    IntegrationSoftwareAuthenticator sourceIntegrationSoftwareAuthenticator = new();
+    PrincipalId sourcePrincipalId = await RegisterPasskey(sourceIntegrationSoftwareAuthenticator);
+    IntegrationSoftwareAuthenticator targetIntegrationSoftwareAuthenticator = new();
+    PrincipalId targetPrincipalId = await RegisterPasskey(targetIntegrationSoftwareAuthenticator);
 
-    IPrincipalStore store = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    Principal? source = await store.GetPrincipalAsync(sourceId);
-    source.ShouldNotBeNull();
-    source.MergeInto(targetId);
-    await store.UpdatePrincipalAsync(source);
+    IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    Principal? sourcePrincipal = await principalStore.GetPrincipalAsync(sourcePrincipalId);
+    sourcePrincipal.ShouldNotBeNull();
+    sourcePrincipal.MergeInto(targetPrincipalId);
+    await principalStore.UpdatePrincipalAsync(sourcePrincipal);
 
-    CompleteAddExistingPasskey.Command complete = await BuildMergeCommand(sourceAuthenticator);
+    CompleteAddExistingPasskey.Command completeCommand = await BuildMergeCommand(sourceIntegrationSoftwareAuthenticator);
     OneOf<CompleteAddExistingPasskey.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAddExistingPasskey.Response>(complete, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAddExistingPasskey.Response>(completeCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue();
     result.AsT2.Status.ShouldBe(403);
@@ -149,127 +149,127 @@ internal class Merge_Given_
 
   public static async Task Choose_Existing_Should_Attach_Entra_To_Passkey_Principal()
   {
-    IntegrationSoftwareAuthenticator authenticator = new();
-    PrincipalId principalId = await RegisterPasskey(authenticator);
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
+    PrincipalId principalId = await RegisterPasskey(integrationSoftwareAuthenticator);
 
     Guid tenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
     Guid objectId = Guid.NewGuid();
     string issuer = System.Text.Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(tenantId));
-    TimeWarp.Architecture.Features.Identity.Application.EntraIdTokenClaims claims =
+    TimeWarp.Architecture.Features.Identity.Application.EntraIdTokenClaims entraIdTokenClaims =
       new(tenantId, objectId, issuer, "Chooser");
-    TimeWarp.Architecture.Features.Identity.Application.IParkedEntraClaimsStore parkedStore =
-      Web.WebApplicationHost.ServiceProvider.GetRequiredService<TimeWarp.Architecture.Features.Identity.Application.IParkedEntraClaimsStore>();
-    string parkId = parkedStore.Park(
-      new TimeWarp.Architecture.Features.Identity.Application.ParkedEntraClaims(claims, "/Settings"));
+    TimeWarp.Architecture.Features.Identity.Application.IParkedEntraClaimsStore parkedEntraClaimsStore =
+      WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<TimeWarp.Architecture.Features.Identity.Application.IParkedEntraClaimsStore>();
+    string parkId = parkedEntraClaimsStore.Park(
+      new TimeWarp.Architecture.Features.Identity.Application.ParkedEntraClaims(entraIdTokenClaims, "/Settings"));
 
-    CompletePasskeyAuthentication.Command authenticate = await BuildAuthenticateCommand(authenticator);
-    CompleteEntraBootstrapExisting.Command complete = new()
+    CompletePasskeyAuthentication.Command authenticateCommand = await BuildAuthenticateCommand(integrationSoftwareAuthenticator);
+    CompleteEntraBootstrapExisting.Command completeCommand = new()
     {
-      CredentialId = authenticate.CredentialId,
-      ClientDataJson = authenticate.ClientDataJson,
-      AuthenticatorData = authenticate.AuthenticatorData,
-      Signature = authenticate.Signature
+      CredentialId = authenticateCommand.CredentialId,
+      ClientDataJson = authenticateCommand.ClientDataJson,
+      AuthenticatorData = authenticateCommand.AuthenticatorData,
+      Signature = authenticateCommand.Signature
     };
 
-    using HttpClient isolated = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    isolated.DefaultRequestHeaders.Add(
+    using HttpClient isolatedHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    isolatedHttpClient.DefaultRequestHeaders.Add(
       "Cookie",
       $"{TimeWarp.Architecture.Features.Identity.Application.EntraChoiceCookie.CookieName}={parkId}");
-    string body = JsonSerializer.Serialize(complete, ContractSerializationDefaults.Options);
-    HttpResponseMessage httpResponse = await isolated.PostAsync(
+    string body = JsonSerializer.Serialize(completeCommand, ContractSerializationDefaults.JsonSerializerOptions);
+    HttpResponseMessage httpResponseMessage = await isolatedHttpClient.PostAsync(
       "/api/identity/entra/choice/existing",
       new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
-    httpResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    IPrincipalStore store = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    Credential? entra = await store.FindCredentialByHandleAsync(
+    IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    Credential? entraCredential = await principalStore.FindCredentialByHandleAsync(
       CredentialType.EntraAccount,
       EntraAccountHandle.Encode(tenantId, objectId));
-    entra.ShouldNotBeNull();
-    entra!.PrincipalId.ShouldBe(principalId);
+    entraCredential.ShouldNotBeNull();
+    entraCredential!.PrincipalId.ShouldBe(principalId);
   }
 
   public static async Task Start_Anonymous_Should_401()
   {
-    using HttpClient anonymous = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    HttpResponseMessage response = await anonymous.PostAsync(
+    using HttpClient anonymousHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    HttpResponseMessage httpResponseMessage = await anonymousHttpClient.PostAsync(
       StartAddExistingPasskey.Command.RouteTemplate,
       new StringContent("{}", System.Text.Encoding.UTF8, "application/json"));
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
-  private static async Task<PrincipalId> RegisterPasskey(IntegrationSoftwareAuthenticator authenticator)
+  private static async Task<PrincipalId> RegisterPasskey(IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
-    (PrincipalId principalId, string? _) = await RegisterPasskeyWithCookie(authenticator);
+    (PrincipalId principalId, string? _) = await RegisterPasskeyWithCookie(integrationSoftwareAuthenticator);
     return principalId;
   }
 
   private static async Task<(PrincipalId PrincipalId, string? Cookie)> RegisterPasskeyWithCookie(
-    IntegrationSoftwareAuthenticator authenticator)
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
     start.IsT0.ShouldBeTrue();
 
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, origin);
 
     var registerCommand = new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject)
     };
 
-    HttpResponseMessage httpResponse = await TestApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
-    httpResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await httpResponse.Content.ReadAsStringAsync();
-    CompletePasskeyRegistration.Response? parsed =
-      JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(json, ContractSerializationDefaults.Options);
-    parsed.ShouldNotBeNull();
-    httpResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues);
-    return (parsed.PrincipalId, CookieFrom(setCookieValues));
+    HttpResponseMessage httpResponseMessage = await TestApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    CompletePasskeyRegistration.Response? parsedResponse =
+      JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
+    parsedResponse.ShouldNotBeNull();
+    httpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues);
+    return (parsedResponse.PrincipalId, CookieFrom(setCookieValues));
   }
 
-  private static async Task<CompleteAddExistingPasskey.Command> BuildMergeCommand(IntegrationSoftwareAuthenticator authenticator)
+  private static async Task<CompleteAddExistingPasskey.Command> BuildMergeCommand(IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
     OneOf<StartAddExistingPasskey.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartAddExistingPasskey.Response>(new StartAddExistingPasskey.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAddExistingPasskey.Response>(new StartAddExistingPasskey.Command(), CancellationToken.None);
     start.IsT0.ShouldBeTrue($"Start merge should succeed, got {Format(start)}");
 
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.get", challenge, origin);
-    byte[] signature = authenticator.Sign(authenticatorData, clientDataJson);
+    byte[] signature = integrationSoftwareAuthenticator.Sign(authenticatorData, clientDataJson);
 
     return new CompleteAddExistingPasskey.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AuthenticatorData = Base64Url.EncodeToString(authenticatorData),
       Signature = Base64Url.EncodeToString(signature)
     };
   }
 
-  private static async Task<CompletePasskeyAuthentication.Command> BuildAuthenticateCommand(IntegrationSoftwareAuthenticator authenticator)
+  private static async Task<CompletePasskeyAuthentication.Command> BuildAuthenticateCommand(IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
     OneOf<StartPasskeyAuthentication.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartPasskeyAuthentication.Response>(new StartPasskeyAuthentication.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartPasskeyAuthentication.Response>(new StartPasskeyAuthentication.Command(), CancellationToken.None);
     start.IsT0.ShouldBeTrue();
 
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.get", challenge, origin);
-    byte[] signature = authenticator.Sign(authenticatorData, clientDataJson);
+    byte[] signature = integrationSoftwareAuthenticator.Sign(authenticatorData, clientDataJson);
 
     return new CompletePasskeyAuthentication.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AuthenticatorData = Base64Url.EncodeToString(authenticatorData),
       Signature = Base64Url.EncodeToString(signature)
@@ -278,8 +278,8 @@ internal class Merge_Given_
 
   private static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 

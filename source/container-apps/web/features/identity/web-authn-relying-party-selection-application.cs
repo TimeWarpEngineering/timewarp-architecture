@@ -30,17 +30,17 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 
 public static class WebAuthnRelyingPartySelection
 {
-  public static OneOf<WebAuthnRelyingParty, SharedProblemDetails> Select(string? requestHost, WebAuthnOptions options)
+  public static OneOf<WebAuthnRelyingParty, SharedProblemDetails> Select(string? requestHost, WebAuthnOptions webAuthnOptions)
   {
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(webAuthnOptions);
 
     if (!string.IsNullOrEmpty(requestHost))
     {
-      foreach (string allowedRpId in options.AllowedRpIds)
+      foreach (string allowedRpId in webAuthnOptions.AllowedRpIds)
       {
         if (string.Equals(allowedRpId, requestHost, StringComparison.OrdinalIgnoreCase))
         {
-          return new WebAuthnRelyingParty(allowedRpId, options.RpName, options.AllowedOrigins);
+          return new WebAuthnRelyingParty(allowedRpId, webAuthnOptions.RpName, webAuthnOptions.AllowedOrigins);
         }
       }
     }

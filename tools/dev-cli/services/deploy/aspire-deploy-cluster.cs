@@ -80,8 +80,8 @@ internal static class AspireDeployCluster
   {
     string trimmed = endpoint.Trim().TrimEnd('/');
     string withScheme = trimmed.Contains("://", StringComparison.Ordinal) ? trimmed : $"http://{trimmed}";
-    return Uri.TryCreate(withScheme, UriKind.Absolute, out Uri? root) && root.Scheme is "http" or "https"
-      ? new Uri(root, "/v2/")
+    return Uri.TryCreate(withScheme, UriKind.Absolute, out Uri? rootUri) && rootUri.Scheme is "http" or "https"
+      ? new Uri(rootUri, "/v2/")
       : null;
   }
 
@@ -92,20 +92,20 @@ internal static class AspireDeployCluster
         + "For kind, start the local registry container (kind-registry in the tw-deploy skill's kind recipe), or point the parameter at a running registry: "
         + $"dotnet user-secrets set '{AspireDeployParameters.ParameterConfigurationKey(AspireDeployParameters.RegistryEndpointParameter)}' '<host:port>' --project '{appHostProject}'";
 
-  internal static string? RegistryToProbe(string context, DeployParameterResolution parameters, bool deploying) =>
+  internal static string? RegistryToProbe(string context, DeployParameterResolution deployParameterResolution, bool deploying) =>
     deploying && KindClusterName(context) is not null
-      ? parameters.Resolved.FirstOrDefault(parameter => parameter.Name == AspireDeployParameters.RegistryEndpointParameter)?.Value
+      ? deployParameterResolution.Resolved.FirstOrDefault(parameter => parameter.Name == AspireDeployParameters.RegistryEndpointParameter)?.Value
       : null;
 
-  internal static string[] CollectClusterProblems(ClusterProbeResults probes, string appHostProject)
+  internal static string[] CollectClusterProblems(ClusterProbeResults clusterProbeResults, string appHostProject)
   {
-    string? kindCluster = KindClusterName(probes.Context);
-    string? kindError = kindCluster is null ? null : probes.KindTimedOut
+    string? kindCluster = KindClusterName(clusterProbeResults.Context);
+    string? kindError = kindCluster is null ? null : clusterProbeResults.KindTimedOut
       ? ProbeTimedOutMessage("kind", BuildKindClustersArguments())
-      : ValidateKindCluster(probes.KindProbeSucceeded, probes.KindOutput, kindCluster);
-    string? clusterError = kindError ?? ValidateKubectlReachable(probes.Reachable, probes.Context, probes.ReachabilityError);
-    string? registryError = kindCluster is not null && probes.RegistryEndpoint is not null
-      ? ValidateRegistry(probes.RegistryAnswered, probes.RegistryEndpoint, appHostProject, probes.RegistryFailure)
+      : ValidateKindCluster(clusterProbeResults.KindProbeSucceeded, clusterProbeResults.KindOutput, kindCluster);
+    string? clusterError = kindError ?? ValidateKubectlReachable(clusterProbeResults.Reachable, clusterProbeResults.Context, clusterProbeResults.ReachabilityError);
+    string? registryError = kindCluster is not null && clusterProbeResults.RegistryEndpoint is not null
+      ? ValidateRegistry(clusterProbeResults.RegistryAnswered, clusterProbeResults.RegistryEndpoint, appHostProject, clusterProbeResults.RegistryFailure)
       : null;
     return [.. new[] { clusterError, registryError }.OfType<string>()];
   }

@@ -36,23 +36,23 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task AgentToken_WithoutAmbientCaller_Should_YieldEmptyEvenWithAdminRoles()
     {
-      InMemoryPrincipalRoleStore principalRoles = new();
-      PrincipalId id = PrincipalId.New();
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Administrator]);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
 
-      PermissionEvaluator evaluator = CreateEvaluator(
-        principalRoles,
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
+        inMemoryPrincipalRoleStore,
         RoleGrantFixture.SeededPermissions(),
         bootstrap: [],
-        agentScopes: FakeAgentPermissionScopeSource.Empty);
+        agentPermissionScopeSource: FakeAgentPermissionScopeSource.EmptyFakeAgentPermissionScopeSource);
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.AgentToken);
 
       permissions.ShouldBeEmpty();
-      (await evaluator.HasPermissionAsync(
-          id,
+      (await permissionEvaluator.HasPermissionAsync(
+          principalId,
           AuthenticationSchemeNames.AgentToken,
           PermissionIds.AdminAccess))
         .ShouldBeFalse();
@@ -60,18 +60,18 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task AgentToken_WithScopes_Should_GrantMappedOnly()
     {
-      PrincipalId id = PrincipalId.New();
-      InMemoryPrincipalRoleStore principalRoles = new();
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Administrator]);
+      PrincipalId principalId = PrincipalId.New();
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
 
-      PermissionEvaluator evaluator = CreateEvaluator(
-        principalRoles,
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
+        inMemoryPrincipalRoleStore,
         RoleGrantFixture.SeededPermissions(),
         bootstrap: [],
-        agentScopes: FakeAgentPermissionScopeSource.For(id, [AgentScopes.IdentityRead]));
+        agentPermissionScopeSource: FakeAgentPermissionScopeSource.For(principalId, [AgentScopes.IdentityRead]));
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.AgentToken);
 
       permissions.ShouldBe(
@@ -79,27 +79,27 @@ namespace TimeWarp.Architecture.Authorization
         PermissionIds.AgentLinkManageSelf,
         PermissionIds.IdentityRead,
       ]);
-      (await evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.AgentToken, PermissionIds.IdentityRead))
+      (await permissionEvaluator.HasPermissionAsync(principalId, AuthenticationSchemeNames.AgentToken, PermissionIds.IdentityRead))
         .ShouldBeTrue();
-      (await evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.AgentToken, PermissionIds.AdminAccess))
+      (await permissionEvaluator.HasPermissionAsync(principalId, AuthenticationSchemeNames.AgentToken, PermissionIds.AdminAccess))
         .ShouldBeFalse();
-      (await evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.AgentToken, PermissionIds.CredentialManageSelf))
+      (await permissionEvaluator.HasPermissionAsync(principalId, AuthenticationSchemeNames.AgentToken, PermissionIds.CredentialManageSelf))
         .ShouldBeFalse();
     }
 
     public static async Task AgentToken_MultipleScopes_Should_UnionPermissions()
     {
-      PrincipalId id = PrincipalId.New();
-      PermissionEvaluator evaluator = CreateEvaluator(
+      PrincipalId principalId = PrincipalId.New();
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
         new InMemoryPrincipalRoleStore(),
         RoleGrantFixture.SeededPermissions(),
         bootstrap: [],
-        agentScopes: FakeAgentPermissionScopeSource.For(
-          id,
+        agentPermissionScopeSource: FakeAgentPermissionScopeSource.For(
+          principalId,
           [AgentScopes.IdentityRead, AgentScopes.DemoInvoke, AgentScopes.CredentialManage]));
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.AgentToken);
 
       permissions.ShouldBe(
@@ -113,17 +113,17 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task AgentToken_UnknownScope_Should_BeIgnored()
     {
-      PrincipalId id = PrincipalId.New();
-      PermissionEvaluator evaluator = CreateEvaluator(
+      PrincipalId principalId = PrincipalId.New();
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
         new InMemoryPrincipalRoleStore(),
         RoleGrantFixture.SeededPermissions(),
         bootstrap: [],
-        agentScopes: FakeAgentPermissionScopeSource.For(
-          id,
+        agentPermissionScopeSource: FakeAgentPermissionScopeSource.For(
+          principalId,
           ["not-a-real-scope", AgentScopes.DemoInvoke]));
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.AgentToken);
 
       permissions.ShouldBe([PermissionIds.DemoInvoke]);
@@ -131,36 +131,36 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task AgentToken_PrincipalMismatch_Should_YieldEmpty()
     {
-      PrincipalId requested = PrincipalId.New();
-      PrincipalId ambient = PrincipalId.New();
-      PermissionEvaluator evaluator = CreateEvaluator(
+      PrincipalId requestedPrincipalId = PrincipalId.New();
+      PrincipalId ambientPrincipalId = PrincipalId.New();
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
         new InMemoryPrincipalRoleStore(),
         RoleGrantFixture.SeededPermissions(),
         bootstrap: [],
-        agentScopes: FakeAgentPermissionScopeSource.For(
-          ambient,
+        agentPermissionScopeSource: FakeAgentPermissionScopeSource.For(
+          ambientPrincipalId,
           [AgentScopes.IdentityRead]));
 
-      (await evaluator.GetPermissionsAsync(requested, AuthenticationSchemeNames.AgentToken))
+      (await permissionEvaluator.GetPermissionsAsync(requestedPrincipalId, AuthenticationSchemeNames.AgentToken))
         .ShouldBeEmpty();
     }
 
     public static async Task AgentToken_NeverGrantsAdmin_EvenWithAdminRolesInStore()
     {
-      PrincipalId id = PrincipalId.New();
-      InMemoryPrincipalRoleStore principalRoles = new();
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Administrator]);
+      PrincipalId principalId = PrincipalId.New();
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
 
-      PermissionEvaluator evaluator = CreateEvaluator(
-        principalRoles,
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
+        inMemoryPrincipalRoleStore,
         RoleGrantFixture.SeededPermissions(),
         bootstrap: [],
-        agentScopes: FakeAgentPermissionScopeSource.For(
-          id,
+        agentPermissionScopeSource: FakeAgentPermissionScopeSource.For(
+          principalId,
           [AgentScopes.IdentityRead, AgentScopes.CredentialManage, AgentScopes.DemoInvoke]));
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.AgentToken);
 
       foreach (string adminPermission in RolePermissionSeed.AdminPermissions)

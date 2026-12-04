@@ -21,8 +21,8 @@ internal class Accepts_
   private static readonly byte[] Png = Convert.FromBase64String(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
   private static string? SessionCookie;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -30,88 +30,88 @@ internal class Accepts_
 
   public static async Task SetupOnce()
   {
-    Graph = await PostgresWebHost.CreateWebAsync();
-    (_, SessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    HostGraph = await PostgresWebHost.CreateWebAsync();
+    (_, SessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task TextPlain_Given_Notes()
   {
-    (HttpStatusCode status, byte[] body) = await PostAsync(
+    (HttpStatusCode httpStatusCode, byte[] body) = await PostAsync(
       "notes.txt",
       new MediaTypeHeaderValue(FeedbackAttachmentRules.Text),
       "hello from the picker"u8.ToArray());
 
-    status.ShouldBe(HttpStatusCode.OK);
-    using JsonDocument document = JsonDocument.Parse(body);
-    document.RootElement.GetProperty("fileName").GetString().ShouldBe("notes.txt");
-    document.RootElement.GetProperty("contentType").GetString().ShouldBe(FeedbackAttachmentRules.Text);
-    document.RootElement.GetProperty("size").GetInt64().ShouldBe(21);
+    httpStatusCode.ShouldBe(HttpStatusCode.OK);
+    using JsonDocument jsonDocument = JsonDocument.Parse(body);
+    jsonDocument.RootElement.GetProperty("fileName").GetString().ShouldBe("notes.txt");
+    jsonDocument.RootElement.GetProperty("contentType").GetString().ShouldBe(FeedbackAttachmentRules.Text);
+    jsonDocument.RootElement.GetProperty("size").GetInt64().ShouldBe(21);
   }
 
   public static async Task TextPlain_Given_Charset()
   {
-    MediaTypeHeaderValue contentType = new(FeedbackAttachmentRules.Text) { CharSet = "utf-8" };
-    (HttpStatusCode status, byte[] body) = await PostAsync("notes.txt", contentType, "hello"u8.ToArray());
+    MediaTypeHeaderValue contentMediaTypeHeaderValue = new(FeedbackAttachmentRules.Text) { CharSet = "utf-8" };
+    (HttpStatusCode httpStatusCode, byte[] body) = await PostAsync("notes.txt", contentMediaTypeHeaderValue, "hello"u8.ToArray());
 
-    status.ShouldBe(HttpStatusCode.OK);
-    using JsonDocument document = JsonDocument.Parse(body);
-    document.RootElement.GetProperty("contentType").GetString().ShouldBe(FeedbackAttachmentRules.Text);
+    httpStatusCode.ShouldBe(HttpStatusCode.OK);
+    using JsonDocument jsonDocument = JsonDocument.Parse(body);
+    jsonDocument.RootElement.GetProperty("contentType").GetString().ShouldBe(FeedbackAttachmentRules.Text);
   }
 
   public static async Task Png_Given_Image()
   {
-    (HttpStatusCode status, byte[] body) = await PostAsync(
+    (HttpStatusCode httpStatusCode, byte[] body) = await PostAsync(
       "shot.png",
       new MediaTypeHeaderValue(FeedbackAttachmentRules.Png),
       Png);
 
-    status.ShouldBe(HttpStatusCode.OK);
-    using JsonDocument document = JsonDocument.Parse(body);
-    document.RootElement.GetProperty("contentType").GetString().ShouldBe(FeedbackAttachmentRules.Png);
+    httpStatusCode.ShouldBe(HttpStatusCode.OK);
+    using JsonDocument jsonDocument = JsonDocument.Parse(body);
+    jsonDocument.RootElement.GetProperty("contentType").GetString().ShouldBe(FeedbackAttachmentRules.Png);
   }
 
   public static async Task Svg_Given_DisallowedType_Should_BeEmpty415()
   {
-    (HttpStatusCode status, byte[] body) = await PostAsync(
+    (HttpStatusCode httpStatusCode, byte[] body) = await PostAsync(
       "picture.svg",
       new MediaTypeHeaderValue("image/svg+xml"),
       "<svg xmlns='http://www.w3.org/2000/svg'/>"u8.ToArray());
 
-    status.ShouldBe(HttpStatusCode.UnsupportedMediaType);
+    httpStatusCode.ShouldBe(HttpStatusCode.UnsupportedMediaType);
     body.Length.ShouldBe(0);
   }
 
   private static async Task<(HttpStatusCode Status, byte[] Body)> PostAsync(
     string fileName,
-    MediaTypeHeaderValue contentType,
+    MediaTypeHeaderValue contentMediaTypeHeaderValue,
     byte[] body)
   {
     SessionCookie.ShouldNotBeNull();
-    using HttpClient client = new(new HttpClientHandler
+    using HttpClient httpClient = new(new HttpClientHandler
     {
       ServerCertificateCustomValidationCallback = (message, _, _, errors) =>
         errors == System.Net.Security.SslPolicyErrors.None || message.RequestUri?.IsLoopback == true
     })
     {
-      BaseAddress = Web.HttpClient.BaseAddress
+      BaseAddress = WebTestServerApplication.HttpClient.BaseAddress
     };
-    using HttpRequestMessage request = new(HttpMethod.Post, UploadFeedbackAttachment.Command.RouteTemplate);
-    ByteArrayContent content = new(body);
-    content.Headers.ContentType = contentType;
-    request.Content = content;
-    request.Headers.TryAddWithoutValidation(FileUploadHeaders.FileName, Uri.EscapeDataString(fileName));
-    request.Headers.TryAddWithoutValidation("Cookie", SessionCookie);
-    using HttpResponseMessage response = await client.SendAsync(request);
-    byte[] responseBody = await response.Content.ReadAsByteArrayAsync();
-    return (response.StatusCode, responseBody);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, UploadFeedbackAttachment.Command.RouteTemplate);
+    ByteArrayContent byteArrayContent = new(body);
+    byteArrayContent.Headers.ContentType = contentMediaTypeHeaderValue;
+    httpRequestMessage.Content = byteArrayContent;
+    httpRequestMessage.Headers.TryAddWithoutValidation(FileUploadHeaders.FileName, Uri.EscapeDataString(fileName));
+    httpRequestMessage.Headers.TryAddWithoutValidation("Cookie", SessionCookie);
+    using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
+    byte[] responseBody = await httpResponseMessage.Content.ReadAsByteArrayAsync();
+    return (httpResponseMessage.StatusCode, responseBody);
   }
 }

@@ -41,15 +41,15 @@ public static partial class DownloadFeedbackAttachment
   public sealed class Response : BaseResponse
   {
     [Description("The attachment's bytes.")]
-    public Stream Content { get; }
+    public Stream ContentStream { get; }
     [Description("The attachment's media type.")]
     public string ContentType { get; }
     [Description("The attachment's file name.")]
     public string FileName { get; }
 
-    public Response(Stream content, string contentType, string fileName)
+    public Response(Stream contentStream, string contentType, string fileName)
     {
-      Content = content ?? throw new ArgumentNullException(nameof(content));
+      ContentStream = contentStream ?? throw new ArgumentNullException(nameof(contentStream));
       ContentType = Guard.Against.NullOrWhiteSpace(contentType);
       FileName = Guard.Against.NullOrWhiteSpace(fileName);
     }

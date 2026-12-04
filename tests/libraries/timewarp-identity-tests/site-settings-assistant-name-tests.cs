@@ -22,9 +22,9 @@ internal class SiteSettings_Given_
 
   public static Task Rename_Should_Trim()
   {
-    SiteSettings settings = SiteSettings.Create();
-    settings.RenameAssistant("  Zawadi  ");
-    settings.AssistantName.ShouldBe("Zawadi");
+    SiteSettings siteSettings = SiteSettings.Create();
+    siteSettings.RenameAssistant("  Zawadi  ");
+    siteSettings.AssistantName.ShouldBe("Zawadi");
     return Task.CompletedTask;
   }
 
@@ -39,18 +39,18 @@ internal class SiteSettings_Given_
   [Input("Ak\U000E0041ili")]
   public static Task Rename_Should_Reject_Invalid_Names(string name)
   {
-    SiteSettings settings = SiteSettings.Create();
-    Should.Throw<ArgumentException>(() => settings.RenameAssistant(name));
-    settings.AssistantName.ShouldBe("Akili");
+    SiteSettings siteSettings = SiteSettings.Create();
+    Should.Throw<ArgumentException>(() => siteSettings.RenameAssistant(name));
+    siteSettings.AssistantName.ShouldBe("Akili");
     return Task.CompletedTask;
   }
 
   public static Task Rename_Should_Reject_Lone_Surrogate()
   {
-    SiteSettings settings = SiteSettings.Create();
+    SiteSettings siteSettings = SiteSettings.Create();
     string name = "Ak" + (char)0xD800 + "ili";
-    Should.Throw<ArgumentException>(() => settings.RenameAssistant(name));
-    settings.AssistantName.ShouldBe("Akili");
+    Should.Throw<ArgumentException>(() => siteSettings.RenameAssistant(name));
+    siteSettings.AssistantName.ShouldBe("Akili");
     return Task.CompletedTask;
   }
 
@@ -58,23 +58,23 @@ internal class SiteSettings_Given_
   [Input("Q&A Helper")]
   public static Task Rename_Should_Accept_Valid_Names(string name)
   {
-    SiteSettings settings = SiteSettings.Create();
-    settings.RenameAssistant(name);
-    settings.AssistantName.ShouldBe(name);
+    SiteSettings siteSettings = SiteSettings.Create();
+    siteSettings.RenameAssistant(name);
+    siteSettings.AssistantName.ShouldBe(name);
     return Task.CompletedTask;
   }
 
   public static async Task Rename_Should_Survive_Update_And_Get()
   {
-    InMemorySiteSettingsStore store = new();
-    await store.AddAsync(SiteSettings.Create());
-    SiteSettings current = (await store.GetAsync())!;
-    current.RenameAssistant("Zawadi");
-    await store.UpdateAsync(current);
+    InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+    await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+    SiteSettings currentSiteSettings = (await inMemorySiteSettingsStore.GetAsync())!;
+    currentSiteSettings.RenameAssistant("Zawadi");
+    await inMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
 
-    SiteSettings? found = await store.GetAsync();
-    found.ShouldNotBeNull();
-    found.AssistantName.ShouldBe("Zawadi");
-    found.Version.ShouldBe(1);
+    SiteSettings? foundSiteSettings = await inMemorySiteSettingsStore.GetAsync();
+    foundSiteSettings.ShouldNotBeNull();
+    foundSiteSettings.AssistantName.ShouldBe("Zawadi");
+    foundSiteSettings.Version.ShouldBe(1);
   }
 }

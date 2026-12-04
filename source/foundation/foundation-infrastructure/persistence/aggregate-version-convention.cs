@@ -33,15 +33,15 @@ internal sealed class AggregateVersionConvention : IModelFinalizingConvention
     IConventionContext<IConventionModelBuilder> context
   )
   {
-    foreach (IConventionEntityType entityType in modelBuilder.Metadata.GetEntityTypes())
+    foreach (IConventionEntityType conventionEntityType in modelBuilder.Metadata.GetEntityTypes())
     {
-      if (!typeof(IAggregateRoot).IsAssignableFrom(entityType.ClrType)) continue;
+      if (!typeof(IAggregateRoot).IsAssignableFrom(conventionEntityType.ClrType)) continue;
 
-      IConventionProperty? version = entityType.FindProperty(AggregateDbContext.VersionPropertyName);
-      if (version is null) continue;
+      IConventionProperty? versionConventionProperty = conventionEntityType.FindProperty(AggregateDbContext.VersionPropertyName);
+      if (versionConventionProperty is null) continue;
 
-      version.Builder.IsConcurrencyToken(true);
-      version.Builder.UsePropertyAccessMode(PropertyAccessMode.Property);
+      versionConventionProperty.Builder.IsConcurrencyToken(true);
+      versionConventionProperty.Builder.UsePropertyAccessMode(PropertyAccessMode.Property);
     }
   }
 }

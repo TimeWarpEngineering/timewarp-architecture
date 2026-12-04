@@ -32,8 +32,8 @@ public static partial class ResolveEntraTenant
 
     public string GetRouteWithQueryString()
     {
-      NameValueCollection parameters = new() { { nameof(Domain), Domain } };
-      return $"{GetRoute()}?{this.GetQueryString(parameters)}";
+      NameValueCollection parametersNameValueCollection = new() { { nameof(Domain), Domain } };
+      return $"{GetRoute()}?{this.GetQueryString(parametersNameValueCollection)}";
     }
   }
 

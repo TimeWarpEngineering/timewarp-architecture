@@ -38,7 +38,7 @@ public sealed class Role : Entity<RoleId>, IAggregateRoot
   private readonly List<PermissionGrant> PermissionList = [];
   private readonly List<AgentScopeGrant> AgentScopeList = [];
 
-  private Role(RoleId id, string name, string description)
+  private Role([TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] RoleId id, string name, string description)
     : base(id)
   {
     Name = name;
@@ -60,15 +60,15 @@ public sealed class Role : Entity<RoleId>, IAggregateRoot
     return new Role(RoleId.New(), name, description);
   }
 
-  public static Role Create(RoleId id, string name, string description)
+  public static Role Create(RoleId roleId, string name, string description)
   {
-    if (id.IsEmpty)
+    if (roleId.IsEmpty)
     {
-      throw new ArgumentException("RoleId must be non-empty.", nameof(id));
+      throw new ArgumentException("RoleId must be non-empty.", nameof(roleId));
     }
 
     EnsureDetails(name, description);
-    return new Role(id, name, description);
+    return new Role(roleId, name, description);
   }
 
   public void UpdateDetails(string name, string description)

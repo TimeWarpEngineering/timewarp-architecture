@@ -164,9 +164,9 @@ internal class Should_Enforce_Policy_Agreement_Edge_Cases
 
   public static Task DiagnosticId_Is_TWA0024()
   {
-    EndpointAuthorizePolicyAgreementAnalyzer analyzer = new();
-    analyzer.SupportedDiagnostics.Length.ShouldBe(1);
-    analyzer.SupportedDiagnostics[0].Id.ShouldBe("TWA0024");
+    EndpointAuthorizePolicyAgreementAnalyzer endpointAuthorizePolicyAgreementAnalyzer = new();
+    endpointAuthorizePolicyAgreementAnalyzer.SupportedDiagnostics.Length.ShouldBe(1);
+    endpointAuthorizePolicyAgreementAnalyzer.SupportedDiagnostics[0].Id.ShouldBe("TWA0024");
     return Task.CompletedTask;
   }
 }

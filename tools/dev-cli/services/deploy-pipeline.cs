@@ -70,22 +70,22 @@ internal static class DeployPipeline
 
   internal static string SmokeUrl(string baseUrl, string path) => baseUrl.TrimEnd('/') + path;
 
-  internal static string SkipMigrateMessage(DeployTarget target) =>
-    $"dev deploy: {target.Name} has no database (no platform/postgres/migrations beside the AppHost), so migrate is skipped.";
+  internal static string SkipMigrateMessage(DeployTarget deployTarget) =>
+    $"dev deploy: {deployTarget.Name} has no database (no platform/postgres/migrations beside the AppHost), so migrate is skipped.";
 
-  internal static string WillPublishMissingMigrations(DeployTarget target, string path) =>
-    $"No published migrations for {target.Name}: {path} does not exist. Publishing them now, then continuing: dev publish {target.Name}";
+  internal static string WillPublishMissingMigrations(DeployTarget deployTarget, string path) =>
+    $"No published migrations for {deployTarget.Name}: {path} does not exist. Publishing them now, then continuing: dev publish {deployTarget.Name}";
 
-  internal static string FailureMessage(string step, DeployTarget target, int exitCode) => step switch
+  internal static string FailureMessage(string step, DeployTarget deployTarget, int exitCode) => step switch
   {
-    Publish => $"dev deploy: publish failed (exit {exitCode}). Nothing else ran. Re-run: dev publish {target.Name}",
-    Deploy => $"dev deploy: aspire deploy failed (exit {exitCode}). Publish already finished. Re-run: dev deploy --target {target.Name}",
-    Migrate => $"dev deploy: migrate failed (exit {exitCode}). Publish and deploy already finished. Re-run: dev deploy migrate --target {target.Name}",
-    Smoke => $"dev deploy: smoke failed (exit {exitCode}). The deployment is up. Re-check {string.Join(" and ", SmokePaths)}, or re-run: dev deploy --target {target.Name}",
-    _ => $"dev deploy: {step} failed (exit {exitCode}). Re-run: dev deploy --target {target.Name}",
+    Publish => $"dev deploy: publish failed (exit {exitCode}). Nothing else ran. Re-run: dev publish {deployTarget.Name}",
+    Deploy => $"dev deploy: aspire deploy failed (exit {exitCode}). Publish already finished. Re-run: dev deploy --target {deployTarget.Name}",
+    Migrate => $"dev deploy: migrate failed (exit {exitCode}). Publish and deploy already finished. Re-run: dev deploy migrate --target {deployTarget.Name}",
+    Smoke => $"dev deploy: smoke failed (exit {exitCode}). The deployment is up. Re-check {string.Join(" and ", SmokePaths)}, or re-run: dev deploy --target {deployTarget.Name}",
+    _ => $"dev deploy: {step} failed (exit {exitCode}). Re-run: dev deploy --target {deployTarget.Name}",
   };
 
-  internal static string StepBanner(string step, DeployTarget target) => $"dev deploy: {step} ({target.Name})";
+  internal static string StepBanner(string step, DeployTarget deployTarget) => $"dev deploy: {step} ({deployTarget.Name})";
 
   internal static string ConfirmPrompt(bool hasDatabase, bool noBrowser)
   {
@@ -95,19 +95,19 @@ internal static class DeployPipeline
       : $"Deploy (publish, deploy, smoke, {finish}; migrate skipped, no database)? [y/N] ";
   }
 
-  internal static string CompleteMessage(DeployTarget target, string url) =>
-    $"{target.Name} is up at {url}. Remove it with `dev deprovision --target {target.Name}`.";
+  internal static string CompleteMessage(DeployTarget deployTarget, string url) =>
+    $"{deployTarget.Name} is up at {url}. Remove it with `dev deprovision --target {deployTarget.Name}`.";
 
-  internal static SmokeFollowUp FollowUpAfterSmoke(DeployTarget target, string url, bool noBrowser) =>
-    new(!noBrowser, CompleteMessage(target, url));
+  internal static SmokeFollowUp FollowUpAfterSmoke(DeployTarget deployTarget, string url, bool noBrowser) =>
+    new(!noBrowser, CompleteMessage(deployTarget, url));
 
-  internal static string TemporaryForwardStopped(DeployTarget target) =>
-    $"dev deploy: the temporary port-forward for {target.Name} has stopped. `dev open --target {target.Name}` keeps one.";
+  internal static string TemporaryForwardStopped(DeployTarget deployTarget) =>
+    $"dev deploy: the temporary port-forward for {deployTarget.Name} has stopped. `dev open --target {deployTarget.Name}` keeps one.";
 
-  internal static string SmokeNeedsResourceGroup(DeployTarget target) =>
-    $"dev deploy: smoke needs the resource group to read the {target.Name} ingress host. "
+  internal static string SmokeNeedsResourceGroup(DeployTarget deployTarget) =>
+    $"dev deploy: smoke needs the resource group to read the {deployTarget.Name} ingress host. "
     + "Set Azure__ResourceGroup or the AppHost user secret Azure:ResourceGroup (the deployment is up). "
-    + $"Re-run: dev deploy --target {target.Name}";
+    + $"Re-run: dev deploy --target {deployTarget.Name}";
 
   internal static string? PasskeyHostProblem(string? value)
   {

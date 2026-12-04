@@ -22,35 +22,35 @@ internal static class FeedbackPasteJsModule
 
   internal static async Task<IJSObjectReference> RegisterAsync<THost>(
     IJSRuntime jsRuntime,
-    DotNetObjectReference<THost> host,
-    ElementReference detailsHost,
+    DotNetObjectReference<THost> hostDotNetObjectReference,
+    ElementReference detailsHostElementReference,
     int maxBytes,
     CancellationToken cancellationToken) where THost : class
   {
-    IJSObjectReference? module = null;
+    IJSObjectReference? moduleJSObjectReference = null;
     try
     {
-      module = await jsRuntime.InvokeAsync<IJSObjectReference>("import", cancellationToken, Specifier);
-      return await module.InvokeAsync<IJSObjectReference>(
+      moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>("import", cancellationToken, Specifier);
+      return await moduleJSObjectReference.InvokeAsync<IJSObjectReference>(
         RegisterExport,
         cancellationToken,
-        host,
-        detailsHost,
+        hostDotNetObjectReference,
+        detailsHostElementReference,
         maxBytes);
     }
-    catch (JSDisconnectedException exception)
+    catch (JSDisconnectedException jsDisconnectedException)
     {
       throw new InvalidOperationException(
         "The browser circuit disconnected before feedback paste could register.",
-        exception);
+        jsDisconnectedException);
     }
     finally
     {
-      if (module is not null)
+      if (moduleJSObjectReference is not null)
       {
         try
         {
-          await module.DisposeAsync();
+          await moduleJSObjectReference.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {
@@ -59,12 +59,12 @@ internal static class FeedbackPasteJsModule
     }
   }
 
-  internal static async Task DisposeAsync(IJSObjectReference handle)
+  internal static async Task DisposeAsync(IJSObjectReference handleJSObjectReference)
   {
     try
     {
-      await handle.InvokeVoidAsync(DisposeExport);
-      await handle.DisposeAsync();
+      await handleJSObjectReference.InvokeVoidAsync(DisposeExport);
+      await handleJSObjectReference.DisposeAsync();
     }
     catch (JSDisconnectedException)
     {

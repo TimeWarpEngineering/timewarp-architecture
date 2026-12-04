@@ -15,183 +15,183 @@ internal partial class CatalogAgent_Should
 {
   public static async Task Navigate_Matches_Menu_Destinations_And_Refuses_The_Rest()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    IAuthorizationService authorization = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
-    ClaimsPrincipal member = Principal(PermissionIds.ProfileRead, PermissionIds.SettingsRead);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    IAuthorizationService authorizationService = spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>();
+    ClaimsPrincipal memberClaimsPrincipal = Principal(PermissionIds.ProfileRead, PermissionIds.SettingsRead);
     IReadOnlyList<CatalogAgentTool> tools = await CatalogAgentToolSet.SelectAsync
     (
-      member, authorization, catalog.Entries, "/", CancellationToken.None
+      memberClaimsPrincipal, authorizationService, actionCatalog.Entries, "/", CancellationToken.None
     );
     tools.ShouldNotContain(tool => tool.Name == "Credentials.AddPasskey");
     tools.ShouldNotContain(tool => tool.Name == "Feedback.ListMyFeedback");
-    CatalogAgentTool navigate = tools.Single(tool => tool.Name == AgentNavigate.ToolName);
-    navigate.RequiresApproval.ShouldBeTrue();
-    navigate.InputSchema.ShouldContain("\"/Settings\"");
-    navigate.InputSchema.ShouldContain("\"/Profile\"");
-    navigate.InputSchema.ShouldContain("\"/\"");
-    navigate.InputSchema.ShouldNotContain("\"/Admin/Roles\"");
-    navigate.InputSchema.ShouldNotContain("\"/Counter\"");
-    navigate.InputSchema.ShouldNotContain("\"/Feedback\"");
+    CatalogAgentTool navigateCatalogAgentTool = tools.Single(tool => tool.Name == AgentNavigate.ToolName);
+    navigateCatalogAgentTool.RequiresApproval.ShouldBeTrue();
+    navigateCatalogAgentTool.InputSchema.ShouldContain("\"/Settings\"");
+    navigateCatalogAgentTool.InputSchema.ShouldContain("\"/Profile\"");
+    navigateCatalogAgentTool.InputSchema.ShouldContain("\"/\"");
+    navigateCatalogAgentTool.InputSchema.ShouldNotContain("\"/Admin/Roles\"");
+    navigateCatalogAgentTool.InputSchema.ShouldNotContain("\"/Counter\"");
+    navigateCatalogAgentTool.InputSchema.ShouldNotContain("\"/Feedback\"");
 
-    NavigationManager navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
-    string before = navigation.Uri;
-    AgentNavigate.Result refused = await AgentNavigate.InvokeAsync
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    string before = navigationManager.Uri;
+    AgentNavigate.Result refusedResult = await AgentNavigate.InvokeAsync
     (
-      member,
-      authorization,
-      scope.Store,
+      memberClaimsPrincipal,
+      authorizationService,
+      spaTestScope.Store,
       "/",
       new Dictionary<string, object?> { ["url"] = "/Admin/Roles" },
       CancellationToken.None
     );
-    refused.Navigated.ShouldBeFalse();
-    refused.Error.ShouldBe(AgentNavigate.Refusal);
-    navigation.Uri.ShouldBe(before);
+    refusedResult.Navigated.ShouldBeFalse();
+    refusedResult.Error.ShouldBe(AgentNavigate.Refusal);
+    navigationManager.Uri.ShouldBe(before);
 
-    AgentNavigate.Result allowed = await AgentNavigate.InvokeAsync
+    AgentNavigate.Result allowedResult = await AgentNavigate.InvokeAsync
     (
-      member,
-      authorization,
-      scope.Store,
+      memberClaimsPrincipal,
+      authorizationService,
+      spaTestScope.Store,
       "/",
       new Dictionary<string, object?> { ["url"] = "/Settings" },
       CancellationToken.None
     );
-    allowed.Navigated.ShouldBeTrue();
-    allowed.Destination.ShouldBe("/Settings");
-    allowed.Title.ShouldBe("Settings");
-    navigation.Uri.ShouldContain("/Settings");
+    allowedResult.Navigated.ShouldBeTrue();
+    allowedResult.Destination.ShouldBe("/Settings");
+    allowedResult.Title.ShouldBe("Settings");
+    navigationManager.Uri.ShouldContain("/Settings");
 
-    navigation.NavigateTo("/");
-    WebMcpDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
-    string missing = await dispatcher.InvokeTool("navigate", """{"url":"/not-a-page"}""").WaitAsync(Timeout);
+    navigationManager.NavigateTo("/");
+    WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
+    string missing = await webMcpDispatcher.InvokeTool("navigate", """{"url":"/not-a-page"}""").WaitAsync(Timeout);
     missing.ShouldContain(AgentNavigate.Refusal);
     missing.ShouldContain("\"navigated\":false");
-    scope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
+    spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
 
-    Task<string> pending = dispatcher.InvokeTool("navigate", """{"url":"/Settings"}""");
-    Guid callId = await WaitForPendingAsync(scope, pending);
-    await scope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
+    Task<string> pending = webMcpDispatcher.InvokeTool("navigate", """{"url":"/Settings"}""");
+    Guid callId = await WaitForPendingAsync(spaTestScope, pending);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
     (await pending.WaitAsync(Timeout)).ShouldContain("\"approved\":false");
-    navigation.Uri.ShouldNotContain("/Settings");
+    navigationManager.Uri.ShouldNotContain("/Settings");
 
-    pending = dispatcher.InvokeTool("navigate", """{"url":"/Settings"}""");
-    callId = await WaitForPendingAsync(scope, pending);
-    await scope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
+    pending = webMcpDispatcher.InvokeTool("navigate", """{"url":"/Settings"}""");
+    callId = await WaitForPendingAsync(spaTestScope, pending);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
     (await pending.WaitAsync(Timeout)).ShouldContain("\"navigated\":true");
-    navigation.Uri.ShouldContain("/Settings");
+    navigationManager.Uri.ShouldContain("/Settings");
 
-    navigation.NavigateTo("/");
-    await scope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit));
-    (await dispatcher.InvokeTool("navigate", """{"url":"/Settings"}""").WaitAsync(Timeout))
+    navigationManager.NavigateTo("/");
+    await spaTestScope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit));
+    (await webMcpDispatcher.InvokeTool("navigate", """{"url":"/Settings"}""").WaitAsync(Timeout))
       .ShouldContain("\"navigated\":true");
-    scope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
+    spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
   }
 
   public static async Task Site_Map_And_Navigate_Include_Design_System_Parts()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    IAuthorizationService authorization = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
-    ClaimsPrincipal developer = Principal(PermissionIds.DeveloperAccess);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    IAuthorizationService authorizationService = spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>();
+    ClaimsPrincipal developerClaimsPrincipal = Principal(PermissionIds.DeveloperAccess);
 
-    AgentSiteMap.Result map = await AgentSiteMap.InvokeAsync(developer, authorization, scope.Store, "/", CancellationToken.None);
-    map.Error.ShouldBeNull();
-    AgentSiteMap.Destination filterBar = map.Destinations.Single(destination => destination.Route == "/DesignSystem/filter-bar");
-    filterBar.Title.ShouldBe("Design System: Filter Bar");
-    filterBar.Parent.ShouldBe("/DesignSystem");
-    filterBar.Description.ShouldContain("Filter Bar");
-    map.Destinations.ShouldContain(destination => destination.Route == "/DesignSystem/buttons");
+    AgentSiteMap.Result mapResult = await AgentSiteMap.InvokeAsync(developerClaimsPrincipal, authorizationService, spaTestScope.Store, "/", CancellationToken.None);
+    mapResult.Error.ShouldBeNull();
+    AgentSiteMap.Destination filterBarDestination = mapResult.Destinations.Single(destination => destination.Route == "/DesignSystem/filter-bar");
+    filterBarDestination.Title.ShouldBe("Design System: Filter Bar");
+    filterBarDestination.Parent.ShouldBe("/DesignSystem");
+    filterBarDestination.Description.ShouldContain("Filter Bar");
+    mapResult.Destinations.ShouldContain(destination => destination.Route == "/DesignSystem/buttons");
 
     IReadOnlyList<CatalogAgentTool> tools = await CatalogAgentToolSet.SelectAsync
     (
-      developer, authorization, catalog.Entries, "/", CancellationToken.None
+      developerClaimsPrincipal, authorizationService, actionCatalog.Entries, "/", CancellationToken.None
     );
-    CatalogAgentTool navigate = tools.Single(tool => tool.Name == AgentNavigate.ToolName);
-    navigate.InputSchema.ShouldContain("\"/DesignSystem/filter-bar\"");
-    navigate.Description.ShouldContain("/DesignSystem/<part> for Design System parts:");
-    navigate.Description.ShouldContain("filter-bar");
+    CatalogAgentTool navigateCatalogAgentTool = tools.Single(tool => tool.Name == AgentNavigate.ToolName);
+    navigateCatalogAgentTool.InputSchema.ShouldContain("\"/DesignSystem/filter-bar\"");
+    navigateCatalogAgentTool.Description.ShouldContain("/DesignSystem/<part> for Design System parts:");
+    navigateCatalogAgentTool.Description.ShouldContain("filter-bar");
 
-    string summary = AgentSiteMap.Summary(map.Destinations, AgentAskInstructions.SiteMapCap);
+    string summary = AgentSiteMap.Summary(mapResult.Destinations, AgentAskInstructions.SiteMapCap);
     summary.ShouldContain("filter-bar");
     summary.ShouldContain("buttons");
 
-    NavigationManager navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
-    AgentNavigate.Result moved = await AgentNavigate.InvokeAsync
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    AgentNavigate.Result movedResult = await AgentNavigate.InvokeAsync
     (
-      developer,
-      authorization,
-      scope.Store,
+      developerClaimsPrincipal,
+      authorizationService,
+      spaTestScope.Store,
       "/",
       new Dictionary<string, object?> { ["url"] = "/DesignSystem/filter-bar" },
       CancellationToken.None
     );
-    moved.Navigated.ShouldBeTrue();
-    moved.Destination.ShouldBe("/DesignSystem/filter-bar");
-    moved.Title.ShouldBe("Design System: Filter Bar");
-    navigation.Uri.ShouldEndWith("/DesignSystem/filter-bar");
+    movedResult.Navigated.ShouldBeTrue();
+    movedResult.Destination.ShouldBe("/DesignSystem/filter-bar");
+    movedResult.Title.ShouldBe("Design System: Filter Bar");
+    navigationManager.Uri.ShouldEndWith("/DesignSystem/filter-bar");
 
-    ClaimsPrincipal member = Principal(PermissionIds.ProfileRead, PermissionIds.SettingsRead);
-    AgentSiteMap.Result memberMap = await AgentSiteMap.InvokeAsync(member, authorization, scope.Store, "/", CancellationToken.None);
-    memberMap.Destinations.ShouldNotContain(destination => destination.Parent != null);
-    AgentNavigate.Result refused = await AgentNavigate.InvokeAsync
+    ClaimsPrincipal memberClaimsPrincipal = Principal(PermissionIds.ProfileRead, PermissionIds.SettingsRead);
+    AgentSiteMap.Result memberMapResult = await AgentSiteMap.InvokeAsync(memberClaimsPrincipal, authorizationService, spaTestScope.Store, "/", CancellationToken.None);
+    memberMapResult.Destinations.ShouldNotContain(destination => destination.Parent != null);
+    AgentNavigate.Result refusedResult = await AgentNavigate.InvokeAsync
     (
-      member,
-      authorization,
-      scope.Store,
+      memberClaimsPrincipal,
+      authorizationService,
+      spaTestScope.Store,
       "/",
       new Dictionary<string, object?> { ["url"] = "/DesignSystem/filter-bar" },
       CancellationToken.None
     );
-    refused.Navigated.ShouldBeFalse();
-    refused.Error.ShouldBe(AgentNavigate.Refusal);
+    refusedResult.Navigated.ShouldBeFalse();
+    refusedResult.Error.ShouldBe(AgentNavigate.Refusal);
   }
 
   public static async Task AddPasskey_Off_Settings_Offers_Navigation_And_On_Settings_Runs()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    NavigationManager navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
-    navigation.NavigateTo("/");
-    int messages = scope.Store.GetState<NotificationState>().Messages.Count;
-    using CatalogAgentFunctions homeFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(scope));
-    AIFunction homeAdd = homeFunctions.Tools.Single(tool => tool.Name == "Credentials.AddPasskey")
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    navigationManager.NavigateTo("/");
+    int messages = spaTestScope.Store.GetState<NotificationState>().Messages.Count;
+    using CatalogAgentFunctions homeCatalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope));
+    AIFunction homeAddAIFunction = homeCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Credentials.AddPasskey")
       .ShouldBeAssignableTo<AIFunction>();
-    homeAdd.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
-    object? asked = await homeAdd.InvokeAsync
+    homeAddAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
+    object? asked = await homeAddAIFunction.InvokeAsync
     (
-      new AIFunctionArguments(new Dictionary<string, object?>()) { Services = scope.ServiceProvider }
+      new AIFunctionArguments(new Dictionary<string, object?>()) { Services = spaTestScope.ServiceProvider }
     );
     AgentNavigate.Offer offer = asked.ShouldBeOfType<AgentNavigate.Offer>();
     offer.Executed.ShouldBeFalse();
     offer.NavigateTo.ShouldBe("/Settings");
     offer.Message.ShouldBe("Add passkey is on Settings; I can take you to the Settings page.");
-    scope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
-    scope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(messages);
+    spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
+    spaTestScope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(messages);
 
-    WebMcpDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
-    string json = await dispatcher.InvokeTool("Credentials.AddPasskey", null).WaitAsync(Timeout);
-    using (JsonDocument document = JsonDocument.Parse(json))
+    WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
+    string json = await webMcpDispatcher.InvokeTool("Credentials.AddPasskey", null).WaitAsync(Timeout);
+    using (JsonDocument jsonDocument = JsonDocument.Parse(json))
     {
-      document.RootElement.GetProperty("executed").GetBoolean().ShouldBeFalse();
-      document.RootElement.GetProperty("navigateTo").GetString().ShouldBe("/Settings");
-      document.RootElement.GetProperty("message").GetString().ShouldBe(offer.Message);
+      jsonDocument.RootElement.GetProperty("executed").GetBoolean().ShouldBeFalse();
+      jsonDocument.RootElement.GetProperty("navigateTo").GetString().ShouldBe("/Settings");
+      jsonDocument.RootElement.GetProperty("message").GetString().ShouldBe(offer.Message);
     }
 
-    scope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
-    scope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(messages);
+    spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
+    spaTestScope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(messages);
 
-    navigation.NavigateTo("/Settings");
-    using CatalogAgentFunctions settingsFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(scope));
-    settingsFunctions.Tools.Single(tool => tool.Name == "Credentials.AddPasskey")
+    navigationManager.NavigateTo("/Settings");
+    using CatalogAgentFunctions settingsCatalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope));
+    settingsCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Credentials.AddPasskey")
       .ShouldBeOfType<ApprovalRequiredAIFunction>();
     bool askedApproval = false;
-    using ScriptedChatClient client = new("Credentials.AddPasskey", new Dictionary<string, object?>());
+    using ScriptedChatClient scriptedChatClient = new("Credentials.AddPasskey", new Dictionary<string, object?>());
     await RunAsync
     (
-      client,
-      scope.ServiceProvider,
-      new ChatOptions { Tools = [.. settingsFunctions.Tools] },
+      scriptedChatClient,
+      spaTestScope.ServiceProvider,
+      new ChatOptions { Tools = [.. settingsCatalogAgentFunctions.Tools] },
       _ =>
       {
         askedApproval = true;
@@ -199,27 +199,27 @@ internal partial class CatalogAgent_Should
       }
     ).WaitAsync(Timeout);
     askedApproval.ShouldBeTrue();
-    scope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(messages);
+    spaTestScope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(messages);
 
-    Task<string> pending = dispatcher.InvokeTool("Credentials.AddPasskey", null);
-    Guid callId = await WaitForPendingAsync(scope, pending);
-    await scope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
+    Task<string> pending = webMcpDispatcher.InvokeTool("Credentials.AddPasskey", null);
+    Guid callId = await WaitForPendingAsync(spaTestScope, pending);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
     (await pending.WaitAsync(Timeout)).ShouldContain("\"approved\":false");
 
-    await scope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit));
-    string executedJson = await dispatcher.InvokeTool("Credentials.AddPasskey", null).WaitAsync(Timeout);
-    using (JsonDocument executed = JsonDocument.Parse(executedJson))
+    await spaTestScope.Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit));
+    string executedJson = await webMcpDispatcher.InvokeTool("Credentials.AddPasskey", null).WaitAsync(Timeout);
+    using (JsonDocument executedJsonDocument = JsonDocument.Parse(executedJson))
     {
-      JsonElement root = executed.RootElement;
+      JsonElement root = executedJsonDocument.RootElement;
       root.GetProperty("completed").GetBoolean().ShouldBeTrue();
       root.TryGetProperty("navigateTo", out _).ShouldBeFalse();
     }
 
-    scope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
-    NotificationState notifications = scope.Store.GetState<NotificationState>();
-    notifications.Messages.Count.ShouldBe(messages + 1);
-    NotificationState.NotificationMessage activation = notifications.Messages[^1];
-    activation.Intent.ShouldBe(MessageBarIntent.Error);
-    activation.Title.ShouldContain("IWebServerApiService");
+    spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.Messages.Count.ShouldBe(messages + 1);
+    NotificationState.NotificationMessage activationNotificationMessage = notificationState.Messages[^1];
+    activationNotificationMessage.MessageBarIntent.ShouldBe(MessageBarIntent.Error);
+    activationNotificationMessage.Title.ShouldContain("IWebServerApiService");
   }
 }

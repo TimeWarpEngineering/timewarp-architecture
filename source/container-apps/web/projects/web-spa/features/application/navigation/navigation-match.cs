@@ -20,10 +20,10 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public static class NavigationMatch
 {
-  public static NavLinkMatch For(PageRegistryEntry entry)
+  public static NavLinkMatch For(PageRegistryEntry pageRegistryEntry)
   {
-    ArgumentNullException.ThrowIfNull(entry);
-    foreach (string template in entry.RouteTemplates)
+    ArgumentNullException.ThrowIfNull(pageRegistryEntry);
+    foreach (string template in pageRegistryEntry.RouteTemplates)
     {
       if (template.Contains('{', StringComparison.Ordinal))
       {
@@ -39,9 +39,9 @@ public static class NavigationMatch
     ArgumentNullException.ThrowIfNull(entries);
     ArgumentNullException.ThrowIfNull(relativePath);
     string path = Normalize(relativePath);
-    foreach (PageRegistryEntry entry in entries)
+    foreach (PageRegistryEntry pageRegistryEntry in entries)
     {
-      string url = Normalize(entry.Url);
+      string url = Normalize(pageRegistryEntry.Url);
       if (url.Length <= 1)
       {
         continue;

@@ -27,8 +27,8 @@ using StartAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.StartAge
 [TestTag("OpenApi")]
 internal class Document_Given_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Document_Given_>();
@@ -36,32 +36,32 @@ internal class Document_Given_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Scheme_Should_NameIssuanceStepsAndTheConfiguredLifetime()
   {
-    using JsonDocument document = await DocumentAsync();
-    string description = document.RootElement
+    using JsonDocument jsonDocument = await DocumentAsync();
+    string description = jsonDocument.RootElement
       .GetProperty("components")
       .GetProperty("securitySchemes")
       .GetProperty("JWTBearerAuth")
       .GetProperty("description")
       .GetString()!;
 
-    JsonElement paths = document.RootElement.GetProperty("paths");
+    JsonElement paths = jsonDocument.RootElement.GetProperty("paths");
     int at = -1;
     foreach ((string operationId, string method, string path) in new (string, string, string)[]
     {
@@ -80,7 +80,7 @@ internal class Document_Given_
       operation.GetProperty("operationId").GetString().ShouldBe(operationId);
     }
 
-    int lifetimeMinutes = Web.WebApplicationHost.ServiceProvider
+    int lifetimeMinutes = WebTestServerApplication.WebApplicationHost.ServiceProvider
       .GetRequiredService<IOptions<AgentTokenOptions>>()
       .Value
       .TokenLifetimeMinutes;
@@ -94,8 +94,8 @@ internal class Document_Given_
 
   public static async Task Issuance_Should_SayWhatTheClientSignsAndReturns()
   {
-    using JsonDocument document = await DocumentAsync();
-    JsonElement paths = document.RootElement.GetProperty("paths");
+    using JsonDocument jsonDocument = await DocumentAsync();
+    JsonElement paths = jsonDocument.RootElement.GetProperty("paths");
     string registration = AgentKeyProof.GetPrefix(AgentKeyCeremonyType.Registration);
     string issuance = AgentKeyProof.GetPrefix(AgentKeyCeremonyType.TokenIssuance);
 
@@ -129,8 +129,8 @@ internal class Document_Given_
 
   public static async Task ListFeedback_Should_NameNewAndTheProcessedMarker()
   {
-    using JsonDocument document = await DocumentAsync();
-    string description = Description(document.RootElement.GetProperty("paths"), "/api/admin/feedback", "get");
+    using JsonDocument jsonDocument = await DocumentAsync();
+    string description = Description(jsonDocument.RootElement.GetProperty("paths"), "/api/admin/feedback", "get");
     description.ShouldContain("Status = New");
     description.ShouldContain("processed marker");
     description.ShouldContain("off New");
@@ -138,14 +138,14 @@ internal class Document_Given_
 
   public static async Task ListFeedback_Should_DocumentLastActivity()
   {
-    using JsonDocument document = await DocumentAsync();
-    JsonElement operation = document.RootElement.GetProperty("paths").GetProperty("/api/admin/feedback").GetProperty("get");
+    using JsonDocument jsonDocument = await DocumentAsync();
+    JsonElement operation = jsonDocument.RootElement.GetProperty("paths").GetProperty("/api/admin/feedback").GetProperty("get");
     string description = operation.GetProperty("description").GetString()!;
     description.ShouldContain("ActivityFrom");
     description.ShouldContain("LastActivityAt");
     string[] parameters = [.. operation.GetProperty("parameters").EnumerateArray().Select(static p => p.GetProperty("name").GetString()!)];
     parameters.ShouldContain(name => string.Equals(name, nameof(TimeWarp.Architecture.Features.Feedback.ListFeedback.Query.ActivityFrom), StringComparison.OrdinalIgnoreCase));
-    string json = document.RootElement.GetRawText();
+    string json = jsonDocument.RootElement.GetRawText();
     json.ShouldContain($"\"{nameof(TimeWarp.Architecture.Features.Feedback.FeedbackListSortColumn.LastActivityAt)}\"");
     json.ShouldContain("\"lastActivityAt\"");
   }
@@ -166,10 +166,10 @@ internal class Document_Given_
 
   private static async Task<JsonDocument> DocumentAsync()
   {
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    using HttpResponseMessage response = await client.GetAsync("/openapi/v1.json");
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/openapi/v1.json");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
     return JsonDocument.Parse(json);
   }
 }

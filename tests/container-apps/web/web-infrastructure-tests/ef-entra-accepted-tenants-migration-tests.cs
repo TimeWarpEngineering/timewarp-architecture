@@ -12,15 +12,15 @@ namespace EntraAcceptedTenantsMigration_.Ef;
 
 file sealed class MigrationDatabase
 {
-  private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
+  private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_entra_tenant_migration_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
   public static bool IsAvailable
   {
     get
     {
-      PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-      if (availability.AdminConnectionString is not null)
+      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+      if (postgresTestAvailability.AdminConnectionString is not null)
       {
         return true;
       }
@@ -29,19 +29,19 @@ file sealed class MigrationDatabase
       {
         throw new InvalidOperationException(
           "Entra accepted-tenant migration tests require a connection string or Docker under CI. " +
-          (availability.SkipReason ?? "no connection"));
+          (postgresTestAvailability.SkipReason ?? "no connection"));
       }
 
-      Console.WriteLine($"[SKIP] EntraAcceptedTenantsMigration_.Ef: {availability.SkipReason ?? "no connection"}");
+      Console.WriteLine($"[SKIP] EntraAcceptedTenantsMigration_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
       return false;
     }
   }
 
   public static PostgresDbContext CreateEmpty()
   {
-    PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-    string adminConnectionString = availability.AdminConnectionString
-      ?? throw new InvalidOperationException(availability.SkipReason ?? "Postgres is not available.");
+    PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+    string adminConnectionString = postgresTestAvailability.AdminConnectionString
+      ?? throw new InvalidOperationException(postgresTestAvailability.SkipReason ?? "Postgres is not available.");
 
     string databaseName = "ef_entra_" + Guid.NewGuid().ToString("N");
     if (databaseName.Length != 41
@@ -51,24 +51,24 @@ file sealed class MigrationDatabase
       throw new ArgumentException("Database name must be the minted form.", nameof(databaseName));
     }
 
-    using (NpgsqlConnection connection = new(adminConnectionString))
+    using (NpgsqlConnection npgsqlConnection = new(adminConnectionString))
     {
-      connection.Open();
-      using NpgsqlCommand command = connection.CreateCommand();
+      npgsqlConnection.Open();
+      using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();
 #pragma warning disable CA2100 // databaseName is minted above from a Guid, never caller input.
-      command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+      npgsqlCommand.CommandText = $"CREATE DATABASE \"{databaseName}\"";
 #pragma warning restore CA2100
-      command.ExecuteNonQuery();
+      npgsqlCommand.ExecuteNonQuery();
     }
 
     string connectionString = new NpgsqlConnectionStringBuilder(adminConnectionString)
     {
       Database = databaseName
     }.ConnectionString;
-    DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
+    DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
       .Options;
-    return new PostgresDbContext(options);
+    return new PostgresDbContext(dbContextOptions);
   }
 }
 
@@ -87,14 +87,14 @@ internal class Convert_Given_
       return;
     }
 
-    await using PostgresDbContext db = MigrationDatabase.CreateEmpty();
-    string[] migrations = [.. db.Database.GetMigrations()];
+    await using PostgresDbContext postgresDbContext = MigrationDatabase.CreateEmpty();
+    string[] migrations = [.. postgresDbContext.Database.GetMigrations()];
     string target = migrations.Single(id => id.EndsWith("_ConvertEntraAcceptedTenants", StringComparison.Ordinal));
     int index = Array.IndexOf(migrations, target);
     string previous = migrations[index - 1];
-    await db.GetService<IMigrator>().MigrateAsync(previous);
+    await postgresDbContext.GetService<IMigrator>().MigrateAsync(previous);
 
-    await db.Database.ExecuteSqlRawAsync(
+    await postgresDbContext.Database.ExecuteSqlRawAsync(
       """
       INSERT INTO identity.site_settings (
         "Id",
@@ -118,14 +118,14 @@ internal class Convert_Given_
         0);
       """);
 
-    await db.GetService<IMigrator>().MigrateAsync();
+    await postgresDbContext.GetService<IMigrator>().MigrateAsync();
 
-    SiteSettings settings = await db.Set<SiteSettings>().SingleAsync();
-    settings.EntraAcceptedTenants.Count.ShouldBe(2);
-    settings.EntraAcceptedTenants.ShouldAllBe(tenant => tenant.Domain == null);
-    settings.EntraAcceptedTenants.Select(tenant => tenant.TenantId).ShouldBe([First, Second], ignoreOrder: true);
-    settings.AcceptsEntraTenant(First).ShouldBeTrue();
-    settings.AcceptsEntraTenant(Second).ShouldBeTrue();
-    settings.AcceptsEntraTenant(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc")).ShouldBeFalse();
+    SiteSettings siteSettings = await postgresDbContext.Set<SiteSettings>().SingleAsync();
+    siteSettings.EntraAcceptedTenants.Count.ShouldBe(2);
+    siteSettings.EntraAcceptedTenants.ShouldAllBe(tenant => tenant.Domain == null);
+    siteSettings.EntraAcceptedTenants.Select(tenant => tenant.TenantId).ShouldBe([First, Second], ignoreOrder: true);
+    siteSettings.AcceptsEntraTenant(First).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Second).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc")).ShouldBeFalse();
   }
 }

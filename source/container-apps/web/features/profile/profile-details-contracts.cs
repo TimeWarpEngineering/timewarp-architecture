@@ -75,8 +75,8 @@ public static class ProfileCatalog
 
     try
     {
-      var culture = CultureInfo.GetCultureInfo(value, predefinedOnly: true);
-      return !culture.IsNeutralCulture && !string.IsNullOrEmpty(culture.Name);
+      var cultureInfo = CultureInfo.GetCultureInfo(value, predefinedOnly: true);
+      return !cultureInfo.IsNeutralCulture && !string.IsNullOrEmpty(cultureInfo.Name);
     }
     catch (CultureNotFoundException)
     {
@@ -97,9 +97,9 @@ public static class ProfileCatalog
       return [];
     }
 
-    Entry? match = catalog.FirstOrDefault(entry =>
+    Entry? matchEntry = catalog.FirstOrDefault(entry =>
       string.Equals(entry.Code, code, StringComparison.OrdinalIgnoreCase));
-    return match is null ? [] : [match];
+    return matchEntry is null ? [] : [matchEntry];
   }
 
   public static string LabelFor(IReadOnlyList<Entry> catalog, string? code)
@@ -124,12 +124,12 @@ public static class ProfileCatalog
   private static IReadOnlyList<Entry> BuildRegions()
   {
     Dictionary<string, Entry> byCode = [with(StringComparer.OrdinalIgnoreCase)];
-    foreach (CultureInfo culture in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
+    foreach (CultureInfo cultureInfo in CultureInfo.GetCultures(CultureTypes.SpecificCultures))
     {
       RegionInfo regionInfo;
       try
       {
-        regionInfo = new RegionInfo(culture.Name);
+        regionInfo = new RegionInfo(cultureInfo.Name);
       }
       catch (ArgumentException)
       {

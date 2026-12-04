@@ -48,14 +48,14 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       Response response = new(TenantId, "contoso.com");
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      Response? parsed = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      Response? parsedResponse = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
       json.ShouldContain("\"tenantId\"");
       json.ShouldContain("\"domain\":\"contoso.com\"");
-      parsed.ShouldNotBeNull();
-      parsed.TenantId.ShouldBe(TenantId);
-      parsed.Domain.ShouldBe("contoso.com");
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.TenantId.ShouldBe(TenantId);
+      parsedResponse.Domain.ShouldBe("contoso.com");
       return Task.CompletedTask;
     }
 
@@ -63,20 +63,20 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       Query query = new() { Domain = "contoso.com" };
 
-      string json = JsonSerializer.Serialize(query, ContractSerializationDefaults.Options);
-      Query? parsed = JsonSerializer.Deserialize<Query>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(query, ContractSerializationDefaults.JsonSerializerOptions);
+      Query? parsedQuery = JsonSerializer.Deserialize<Query>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.Domain.ShouldBe("contoso.com");
+      parsedQuery.ShouldNotBeNull();
+      parsedQuery.Domain.ShouldBe("contoso.com");
       query.GetRouteWithQueryString().ShouldBe("api/settings/entra-tenant?Domain=contoso.com");
       return Task.CompletedTask;
     }
 
     public static Task Blank_Domain_Should_Fail_Validation()
     {
-      FluentValidation.Results.ValidationResult result = new Validator().Validate(new Query { Domain = "  " });
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => error.ErrorMessage == "Enter a domain name.");
+      FluentValidation.Results.ValidationResult validationResult = new Validator().Validate(new Query { Domain = "  " });
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => error.ErrorMessage == "Enter a domain name.");
       return Task.CompletedTask;
     }
 
@@ -125,16 +125,16 @@ namespace TimeWarp.Architecture.Features.Settings
     private static async Task<OneOf<Response, SharedProblemDetails>> HandleAsync(
       Func<HttpRequestMessage, HttpResponseMessage> respond)
     {
-      var handler = new ScriptedHandler(respond);
-      using var cache = new MemoryCache(new MemoryCacheOptions());
-      var resolver = new EntraTenantResolver(
-        new ScriptedFactory(handler),
-        cache,
+      var scriptedHandler = new ScriptedHandler(respond);
+      using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+      var entraTenantResolver = new EntraTenantResolver(
+        new ScriptedFactory(scriptedHandler),
+        memoryCache,
         NullLogger<EntraTenantResolver>.Instance,
         TimeSpan.FromSeconds(2),
         TimeSpan.FromMinutes(1));
-      var lookup = new LookupHandler(resolver);
-      return await lookup.Handle(new Query { Domain = "contoso.com" }, CancellationToken.None);
+      var lookupHandler = new LookupHandler(entraTenantResolver);
+      return await lookupHandler.Handle(new Query { Domain = "contoso.com" }, CancellationToken.None);
     }
 
     private sealed class ScriptedHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
@@ -143,10 +143,10 @@ namespace TimeWarp.Architecture.Features.Settings
         Task.FromResult(respond(request));
     }
 
-    private sealed class ScriptedFactory(HttpMessageHandler handler) : IHttpClientFactory
+    private sealed class ScriptedFactory(HttpMessageHandler httpMessageHandler) : IHttpClientFactory
     {
       public HttpClient CreateClient(string name) =>
-        new(handler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
+        new(httpMessageHandler, disposeHandler: false) { Timeout = Timeout.InfiniteTimeSpan };
     }
   }
 }

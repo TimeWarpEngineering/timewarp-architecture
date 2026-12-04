@@ -13,28 +13,28 @@ namespace TimeWarp.Architecture.Features.Identity;
 
 partial class CredentialsState : IAgentPageFacts
 {
-  public void AddAgentPageFacts(JsonObject document, string path)
+  public void AddAgentPageFacts(JsonObject documentJsonObject, string path)
   {
-    ArgumentNullException.ThrowIfNull(document);
-    JsonArray credentials = [];
-    foreach (GetCredentials.CredentialSummary credential in Credentials ?? [])
+    ArgumentNullException.ThrowIfNull(documentJsonObject);
+    JsonArray credentialsJsonArray = [];
+    foreach (GetCredentials.CredentialSummary credentialSummary in Credentials ?? [])
     {
-      credentials.Add
+      credentialsJsonArray.Add
       (
         new JsonObject
         {
-          ["id"] = credential.Id.Value.ToString("D"),
-          ["type"] = credential.Type.ToString(),
-          ["nickname"] = credential.Nickname,
-          ["label"] = credential.Label,
-          ["isActive"] = credential.IsActive,
-          ["canRevoke"] = credential.CanRevoke,
-          ["canRename"] = credential.CanRename,
+          ["id"] = credentialSummary.CredentialId.Value.ToString("D"),
+          ["type"] = credentialSummary.CredentialType.ToString(),
+          ["nickname"] = credentialSummary.Nickname,
+          ["label"] = credentialSummary.Label,
+          ["isActive"] = credentialSummary.IsActive,
+          ["canRevoke"] = credentialSummary.CanRevoke,
+          ["canRename"] = credentialSummary.CanRename,
         }
       );
     }
 
-    document["canLinkMicrosoft365"] = CanLinkMicrosoft365;
-    document["credentials"] = credentials;
+    documentJsonObject["canLinkMicrosoft365"] = CanLinkMicrosoft365;
+    documentJsonObject["credentials"] = credentialsJsonArray;
   }
 }

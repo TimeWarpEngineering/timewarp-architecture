@@ -26,8 +26,8 @@ using RevokeCredential = TimeWarp.Architecture.Features.Identity.RevokeCredentia
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -35,202 +35,202 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Unauthorized_Given_Anonymous_Revoke()
   {
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
     var command = new RevokeCredential.Command { CredentialId = Guid.NewGuid() };
 
-    HttpResponseMessage response = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
+    HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
   public static async Task Forbidden_Given_IdentityReadOnly_Bearer_Token()
   {
-    var key = new IntegrationSoftwareAgentKey();
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (PrincipalId _, string _, string accessToken) =
-      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(Web, key, [AgentScopes.IdentityRead]);
+      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
     var command = new RevokeCredential.Command { CredentialId = Guid.NewGuid() };
 
-    HttpResponseMessage response = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
+    HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
   public static async Task Ok_And_Reflected_Given_Own_Credential_Via_Cookie()
   {
     (PrincipalId _, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     (string credentialId, string clientDataJson, string attestationObject) =
-      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, sessionCookie: sessionCookie);
+      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(WebTestServerApplication, sessionCookie: sessionCookie);
     var addCommand = new AddPasskey.Command
     {
       CredentialId = credentialId,
       ClientDataJson = clientDataJson,
       AttestationObject = attestationObject
     };
-    HttpResponseMessage addResponse = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-    addResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    AddPasskey.Response? addResult =
-      JsonSerializer.Deserialize<AddPasskey.Response>(await addResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    addResult.ShouldNotBeNull();
+    HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+    addHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    AddPasskey.Response? addResultResponse =
+      JsonSerializer.Deserialize<AddPasskey.Response>(await addHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    addResultResponse.ShouldNotBeNull();
 
-    var revokeCommand = new RevokeCredential.Command { CredentialId = addResult.CredentialId.Value };
-    HttpResponseMessage revokeResponse = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
-    revokeResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    var revokeCommand = new RevokeCredential.Command { CredentialId = addResultResponse.CredentialId.Value };
+    HttpResponseMessage revokeHttpResponseMessage = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
+    revokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
     var listQuery = new GetCredentials.Query { IncludeRevoked = true };
-    HttpResponseMessage listResponse = await client.GetAsync(listQuery.GetRouteWithQueryString());
-    GetCredentials.Response? list =
-      JsonSerializer.Deserialize<GetCredentials.Response>(await listResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    list.ShouldNotBeNull();
-    GetCredentials.CredentialSummary revoked = list.Credentials.Single(c => c.Id == addResult.CredentialId);
-    revoked.IsActive.ShouldBeFalse();
-    revoked.RevokedAt.ShouldNotBeNull();
+    HttpResponseMessage listHttpResponseMessage = await httpClient.GetAsync(listQuery.GetRouteWithQueryString());
+    GetCredentials.Response? response =
+      JsonSerializer.Deserialize<GetCredentials.Response>(await listHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    response.ShouldNotBeNull();
+    GetCredentials.CredentialSummary revokedCredentialSummary = response.Credentials.Single(c => c.CredentialId == addResultResponse.CredentialId);
+    revokedCredentialSummary.IsActive.ShouldBeFalse();
+    revokedCredentialSummary.RevokedAt.ShouldNotBeNull();
   }
 
   public static async Task Ok_Given_Own_Credential_Via_Agent_Bearer_Token()
   {
-    var firstKey = new IntegrationSoftwareAgentKey();
+    var firstIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (PrincipalId _, string _, string accessToken) =
-      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(Web, firstKey, [AgentScopes.CredentialManage]);
+      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, firstIntegrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
-    var secondKey = new IntegrationSoftwareAgentKey();
+    var secondIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (string publicKey, string challenge, string signature) =
-      await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(Web, secondKey);
+      await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(WebTestServerApplication, secondIntegrationSoftwareAgentKey);
     var addCommand = new AddAgentKey.Command { PublicKey = publicKey, Challenge = challenge, Signature = signature };
-    HttpResponseMessage addResponse = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-    addResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    AddAgentKey.Response? addResult =
-      JsonSerializer.Deserialize<AddAgentKey.Response>(await addResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    addResult.ShouldNotBeNull();
+    HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+    addHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    AddAgentKey.Response? addResultResponse =
+      JsonSerializer.Deserialize<AddAgentKey.Response>(await addHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    addResultResponse.ShouldNotBeNull();
 
-    var revokeCommand = new RevokeCredential.Command { CredentialId = addResult.CredentialId.Value };
-    HttpResponseMessage revokeResponse = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
+    var revokeCommand = new RevokeCredential.Command { CredentialId = addResultResponse.CredentialId.Value };
+    HttpResponseMessage revokeHttpResponseMessage = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
 
-    revokeResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    revokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
   }
 
   public static async Task NotFound_Given_Another_Principals_Credential()
   {
     (PrincipalId _, string ownerCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    using HttpClient ownerClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    ownerClient.DefaultRequestHeaders.Add("Cookie", ownerCookie);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    using HttpClient ownerHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    ownerHttpClient.DefaultRequestHeaders.Add("Cookie", ownerCookie);
     var ownerListQuery = new GetCredentials.Query();
-    HttpResponseMessage ownerListResponse = await ownerClient.GetAsync(ownerListQuery.GetRouteWithQueryString());
-    GetCredentials.Response? ownerList =
-      JsonSerializer.Deserialize<GetCredentials.Response>(await ownerListResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    ownerList.ShouldNotBeNull();
-    CredentialId ownersCredentialId = ownerList.Credentials.Single().Id;
+    HttpResponseMessage ownerListHttpResponseMessage = await ownerHttpClient.GetAsync(ownerListQuery.GetRouteWithQueryString());
+    GetCredentials.Response? response =
+      JsonSerializer.Deserialize<GetCredentials.Response>(await ownerListHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    response.ShouldNotBeNull();
+    CredentialId ownersCredentialId = response.Credentials.Single().CredentialId;
 
     (PrincipalId _, string attackerCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    using HttpClient attackerClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    attackerClient.DefaultRequestHeaders.Add("Cookie", attackerCookie);
-    var attackerApiService = new TestApiService(attackerClient, ContractSerializationDefaults.Options, bearerToken: null);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    using HttpClient attackerHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    attackerHttpClient.DefaultRequestHeaders.Add("Cookie", attackerCookie);
+    var attackerTestApiService = new TestApiService(attackerHttpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     var revokeCommand = new RevokeCredential.Command { CredentialId = ownersCredentialId.Value };
-    HttpResponseMessage revokeResponse = await attackerApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
+    HttpResponseMessage revokeHttpResponseMessage = await attackerTestApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
 
-    revokeResponse.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    revokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
   }
 
   public static async Task NotFound_Given_Unknown_CredentialId()
   {
     (PrincipalId _, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
     var command = new RevokeCredential.Command { CredentialId = Guid.NewGuid() };
 
-    HttpResponseMessage response = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
+    HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
   }
 
   public static async Task Conflict_Given_Last_Active_Credential()
   {
     (PrincipalId _, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     var listQuery = new GetCredentials.Query();
-    HttpResponseMessage listResponse = await client.GetAsync(listQuery.GetRouteWithQueryString());
-    GetCredentials.Response? list =
-      JsonSerializer.Deserialize<GetCredentials.Response>(await listResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    list.ShouldNotBeNull();
-    CredentialId onlyCredentialId = list.Credentials.Single().Id;
+    HttpResponseMessage listHttpResponseMessage = await httpClient.GetAsync(listQuery.GetRouteWithQueryString());
+    GetCredentials.Response? otherListResponse =
+      JsonSerializer.Deserialize<GetCredentials.Response>(await listHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    otherListResponse.ShouldNotBeNull();
+    CredentialId onlyCredentialId = otherListResponse.Credentials.Single().CredentialId;
 
     var revokeCommand = new RevokeCredential.Command { CredentialId = onlyCredentialId.Value };
-    HttpResponseMessage response = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
+    HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
   }
 
   public static async Task Conflict_Given_Already_Revoked_Credential()
   {
     (PrincipalId _, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     (string credentialId, string clientDataJson, string attestationObject) =
-      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, sessionCookie: sessionCookie);
+      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(WebTestServerApplication, sessionCookie: sessionCookie);
     var addCommand = new AddPasskey.Command
     {
       CredentialId = credentialId,
       ClientDataJson = clientDataJson,
       AttestationObject = attestationObject
     };
-    HttpResponseMessage addResponse = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-    AddPasskey.Response? addResult =
-      JsonSerializer.Deserialize<AddPasskey.Response>(await addResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    addResult.ShouldNotBeNull();
+    HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+    AddPasskey.Response? addResultResponse =
+      JsonSerializer.Deserialize<AddPasskey.Response>(await addHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    addResultResponse.ShouldNotBeNull();
 
-    var revokeCommand = new RevokeCredential.Command { CredentialId = addResult.CredentialId.Value };
-    HttpResponseMessage firstRevokeResponse = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
-    firstRevokeResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    var revokeCommand = new RevokeCredential.Command { CredentialId = addResultResponse.CredentialId.Value };
+    HttpResponseMessage firstRevokeHttpResponseMessage = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
+    firstRevokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    HttpResponseMessage secondRevokeResponse = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
+    HttpResponseMessage secondRevokeHttpResponseMessage = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
 
-    secondRevokeResponse.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    secondRevokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
   }
 
 }

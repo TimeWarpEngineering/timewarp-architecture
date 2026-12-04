@@ -64,24 +64,24 @@ internal class MockResponseFactoryRegistryGenerator_Tests
 
   private static string RunGenerator(string contractSource, string consumerSource)
   {
-    Microsoft.CodeAnalysis.MetadataReference contractReference = CompileContracts(contractSource);
+    Microsoft.CodeAnalysis.MetadataReference contractMetadataReference = CompileContracts(contractSource);
 
-    var compilation = CSharpCompilation.Create(
+    var csharpCompilation = CSharpCompilation.Create(
       "Test.Spa",
       syntaxTrees: [CSharpSyntaxTree.ParseText(consumerSource)],
       references:
       [
         Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
-        contractReference,
+        contractMetadataReference,
       ],
       new CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
 
-    var generator = new Analyzers.MockResponseFactoryRegistryGenerator();
-    Microsoft.CodeAnalysis.GeneratorDriver driver =
-      CSharpGeneratorDriver.Create(generator.AsSourceGenerator());
+    var mockResponseFactoryRegistryGenerator = new Analyzers.MockResponseFactoryRegistryGenerator();
+    Microsoft.CodeAnalysis.GeneratorDriver generatorDriver =
+      CSharpGeneratorDriver.Create(mockResponseFactoryRegistryGenerator.AsSourceGenerator());
 
-    Microsoft.CodeAnalysis.GeneratorDriverRunResult result = driver.RunGenerators(compilation).GetRunResult();
-    return string.Join("\n", result.GeneratedTrees.Select(tree => tree.ToString()));
+    Microsoft.CodeAnalysis.GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
+    return string.Join("\n", generatorDriverRunResult.GeneratedTrees.Select(tree => tree.ToString()));
   }
 
   private const string MarkerStubs = """
@@ -97,7 +97,7 @@ internal class MockResponseFactoryRegistryGenerator_Tests
 
   private static Microsoft.CodeAnalysis.MetadataReference CompileContracts(string source)
   {
-    var compilation = CSharpCompilation.Create(
+    var csharpCompilation = CSharpCompilation.Create(
       "Test.Contracts",
       syntaxTrees:
       [
@@ -107,15 +107,15 @@ internal class MockResponseFactoryRegistryGenerator_Tests
       references: [Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
       new CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
 
-    using var peStream = new System.IO.MemoryStream();
-    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = compilation.Emit(peStream);
+    using var peMemoryStream = new System.IO.MemoryStream();
+    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = csharpCompilation.Emit(peMemoryStream);
     if (!emitResult.Success)
     {
       string errors = string.Join(Environment.NewLine, emitResult.Diagnostics);
       throw new InvalidOperationException($"Contract assembly failed to compile:{Environment.NewLine}{errors}");
     }
 
-    peStream.Position = 0;
-    return Microsoft.CodeAnalysis.MetadataReference.CreateFromStream(peStream);
+    peMemoryStream.Position = 0;
+    return Microsoft.CodeAnalysis.MetadataReference.CreateFromStream(peMemoryStream);
   }
 }

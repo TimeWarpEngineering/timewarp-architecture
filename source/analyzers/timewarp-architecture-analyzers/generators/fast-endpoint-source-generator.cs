@@ -70,11 +70,11 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
 
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValueProvider<bool> stampMarker =
+    IncrementalValueProvider<bool> stampMarkerIncrementalValueProvider =
       context.CompilationProvider.Select(
         static (compilation, _) => HostedRouteDiscovery.CompilationDeclaresApiEndpoint(compilation));
 
-    context.RegisterSourceOutput(stampMarker, static (spc, shouldStamp) =>
+    context.RegisterSourceOutput(stampMarkerIncrementalValueProvider, static (spc, shouldStamp) =>
     {
       if (!shouldStamp)
       {
@@ -85,79 +85,79 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
       spc.AddSource("ApiEndpointsEmbedded.g.cs", SourceText.From(FastEndpointEmitter.MarkerSource, Encoding.UTF8));
     });
 
-    IncrementalValueProvider<FastEndpointGenerationOptions> generationOptions =
+    IncrementalValueProvider<FastEndpointGenerationOptions> generationOptionsIncrementalValueProvider =
       context.AnalyzerConfigOptionsProvider.Select(
         static (options, _) => FastEndpointGenerationOptions.Read(options.GlobalOptions));
 
-    IncrementalValueProvider<ImmutableArray<string>> missingContractAssemblies =
+    IncrementalValueProvider<ImmutableArray<string>> missingContractAssembliesIncrementalValueProvider =
       context.CompilationProvider
-        .Combine(generationOptions)
+        .Combine(generationOptionsIncrementalValueProvider)
         .Select(static (tuple, _) => FastEndpointCollector.FindMissingContractAssemblies(tuple.Left, tuple.Right));
 
-    context.RegisterSourceOutput(missingContractAssemblies, static (spc, missing) =>
+    context.RegisterSourceOutput(missingContractAssembliesIncrementalValueProvider, static (spc, missing) =>
     {
       foreach (string detail in missing)
       {
         spc.ReportDiagnostic(Diagnostic.Create(
-          DiagnosticDescriptors.ApiEndpointContractAssembliesInvalid,
+          DiagnosticDescriptors.ApiEndpointContractAssembliesInvalidDiagnosticDescriptor,
           Location.None,
           detail));
       }
     });
 
-    IncrementalValuesProvider<EndpointEmitModel> candidates =
+    IncrementalValuesProvider<EndpointEmitModel> candidatesIncrementalValuesProvider =
       context.CompilationProvider
-        .Combine(generationOptions)
+        .Combine(generationOptionsIncrementalValueProvider)
         .SelectMany(
           static (tuple, _) =>
           {
-            (Compilation compilation, FastEndpointGenerationOptions genOptions) = tuple;
-            if (!genOptions.Enabled || genOptions.ContractAssemblies.IsDefaultOrEmpty)
+            (Compilation compilation, FastEndpointGenerationOptions genFastEndpointGenerationOptions) = tuple;
+            if (!genFastEndpointGenerationOptions.Enabled || genFastEndpointGenerationOptions.ContractAssemblies.IsDefaultOrEmpty)
             {
               return ImmutableArray<EndpointEmitModel>.Empty;
             }
 
-            return FastEndpointCollector.DiscoverCandidates(compilation, genOptions.ContractAssemblies);
+            return FastEndpointCollector.DiscoverCandidates(compilation, genFastEndpointGenerationOptions.ContractAssemblies);
           });
 
-    IncrementalValueProvider<ImmutableArray<EndpointEmitModel>> batch = candidates.Collect();
+    IncrementalValueProvider<ImmutableArray<EndpointEmitModel>> batchIncrementalValueProvider = candidatesIncrementalValuesProvider.Collect();
 
-    IncrementalValueProvider<bool> fastEndpointsAvailable =
+    IncrementalValueProvider<bool> fastEndpointsAvailableIncrementalValueProvider =
       context.CompilationProvider.Select(
         static (compilation, _) =>
         {
-          INamedTypeSymbol? fastEndpointsSymbol =
+          INamedTypeSymbol? fastEndpointsNamedTypeSymbol =
             compilation.GetTypeByMetadataName("FastEndpoints.IEndpoint");
-          INamedTypeSymbol? baseFastEndpointSymbol =
+          INamedTypeSymbol? baseFastEndpointNamedTypeSymbol =
             compilation.GetTypeByMetadataName("TimeWarp.Foundation.Features.BaseFastEndpoint`2");
-          return fastEndpointsSymbol is not null && baseFastEndpointSymbol is not null;
+          return fastEndpointsNamedTypeSymbol is not null && baseFastEndpointNamedTypeSymbol is not null;
         });
 
-    IncrementalValueProvider<(ImmutableArray<EndpointEmitModel> Models, bool FeAvailable, FastEndpointGenerationOptions Options)> input =
-      batch.Combine(fastEndpointsAvailable).Combine(generationOptions)
+    IncrementalValueProvider<(ImmutableArray<EndpointEmitModel> Models, bool FeAvailable, FastEndpointGenerationOptions Options)> inputIncrementalValueProvider =
+      batchIncrementalValueProvider.Combine(fastEndpointsAvailableIncrementalValueProvider).Combine(generationOptionsIncrementalValueProvider)
         .Select(static (tuple, _) =>
         {
-          ((ImmutableArray<EndpointEmitModel> models, bool feAvailable), FastEndpointGenerationOptions options) = tuple;
-          return (models, feAvailable, options);
+          ((ImmutableArray<EndpointEmitModel> models, bool feAvailable), FastEndpointGenerationOptions fastEndpointGenerationOptions) = tuple;
+          return (models, feAvailable, fastEndpointGenerationOptions);
         });
 
-    context.RegisterSourceOutput(input, static (spc, data) => ProcessBatch(spc, data.Models, data.FeAvailable, data.Options));
+    context.RegisterSourceOutput(inputIncrementalValueProvider, static (spc, data) => ProcessBatch(spc, data.Models, data.FeAvailable, data.Options));
   }
 
   private static void ProcessBatch(
-    SourceProductionContext spc,
+    SourceProductionContext sourceProductionContext,
     ImmutableArray<EndpointEmitModel> models,
     bool feAvailable,
-    FastEndpointGenerationOptions options)
+    FastEndpointGenerationOptions fastEndpointGenerationOptions)
   {
-    if (!options.Enabled)
+    if (!fastEndpointGenerationOptions.Enabled)
     {
       return;
     }
 
     if (!feAvailable)
     {
-      spc.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.MissingFastEndpoints, Location.None));
+      sourceProductionContext.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.MissingFastEndpointsDiagnosticDescriptor, Location.None));
       return;
     }
 
@@ -165,73 +165,73 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
     {
       var emitCandidates = new List<EndpointEmitModel>();
 
-      foreach (EndpointEmitModel model in models)
+      foreach (EndpointEmitModel endpointEmitModel in models)
       {
-        if (model.MissingQueryOrCommand)
+        if (endpointEmitModel.MissingQueryOrCommand)
         {
-          spc.ReportDiagnostic(Diagnostic.Create(
-            DiagnosticDescriptors.ApiEndpointMissingQuery,
+          sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
+            DiagnosticDescriptors.ApiEndpointMissingQueryDiagnosticDescriptor,
             Location.None,
-            model.ClassName));
+            endpointEmitModel.ClassName));
           continue;
         }
 
-        if (model.VerbUnresolved || string.IsNullOrEmpty(model.HttpVerb) || string.IsNullOrWhiteSpace(model.Route))
+        if (endpointEmitModel.VerbUnresolved || string.IsNullOrEmpty(endpointEmitModel.HttpVerb) || string.IsNullOrWhiteSpace(endpointEmitModel.Route))
         {
-          spc.ReportDiagnostic(Diagnostic.Create(
-            DiagnosticDescriptors.ApiEndpointUnknownHttpVerb,
+          sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
+            DiagnosticDescriptors.ApiEndpointUnknownHttpVerbDiagnosticDescriptor,
             Location.None,
-            model.ClassName,
-            string.IsNullOrEmpty(model.UnresolvedVerbDisplay)
-              ? (string.IsNullOrWhiteSpace(model.Route) ? "<empty route>" : "<missing>")
-              : model.UnresolvedVerbDisplay));
+            endpointEmitModel.ClassName,
+            string.IsNullOrEmpty(endpointEmitModel.UnresolvedVerbDisplay)
+              ? (string.IsNullOrWhiteSpace(endpointEmitModel.Route) ? "<empty route>" : "<missing>")
+              : endpointEmitModel.UnresolvedVerbDisplay));
           continue;
         }
 
-        emitCandidates.Add(model);
+        emitCandidates.Add(endpointEmitModel);
       }
 
       var groups = emitCandidates
-        .GroupBy(static m => (m.Route, m.HttpVerb), RouteVerbComparer.Instance)
+        .GroupBy(static m => (m.Route, m.HttpVerb), RouteVerbComparer.InstanceRouteVerbComparer)
         .ToList();
 
-      foreach (IGrouping<(string Route, string HttpVerb), EndpointEmitModel> group in groups)
+      foreach (IGrouping<(string Route, string HttpVerb), EndpointEmitModel> groupGrouping in groups)
       {
-        var parties = group.ToList();
+        var parties = groupGrouping.ToList();
         if (parties.Count > 1)
         {
           string allNames = string.Join(", ", parties.Select(static p => p.ClassName).OrderBy(static n => n, StringComparer.Ordinal));
-          foreach (EndpointEmitModel party in parties)
+          foreach (EndpointEmitModel partyEndpointEmitModel in parties)
           {
-            spc.ReportDiagnostic(Diagnostic.Create(
-              DiagnosticDescriptors.ApiEndpointRouteConflict,
+            sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
+              DiagnosticDescriptors.ApiEndpointRouteConflictDiagnosticDescriptor,
               Location.None,
-              party.Route,
-              party.HttpVerb,
+              partyEndpointEmitModel.Route,
+              partyEndpointEmitModel.HttpVerb,
               allNames));
           }
 
           continue;
         }
 
-        EndpointEmitModel model = parties[0];
-        string endpointClass = FastEndpointEmitter.GenerateEndpointClass(model);
-        string fileName = $"{model.ClassName}Endpoint.g.cs";
-        spc.AddSource(fileName, SourceText.From(endpointClass, Encoding.UTF8));
+        EndpointEmitModel modelEndpointEmitModel = parties[0];
+        string endpointClass = FastEndpointEmitter.GenerateEndpointClass(modelEndpointEmitModel);
+        string fileName = $"{modelEndpointEmitModel.ClassName}Endpoint.g.cs";
+        sourceProductionContext.AddSource(fileName, SourceText.From(endpointClass, Encoding.UTF8));
       }
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      spc.ReportDiagnostic(Diagnostic.Create(
-        DiagnosticDescriptors.SourceGeneratorLog,
+      sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
+        DiagnosticDescriptors.SourceGeneratorLogDiagnosticDescriptor,
         Location.None,
-        $"Error generating endpoints: {ex.Message}"));
+        $"Error generating endpoints: {exception.Message}"));
     }
   }
 
   private sealed class RouteVerbComparer : IEqualityComparer<(string Route, string HttpVerb)>
   {
-    public static readonly RouteVerbComparer Instance = new();
+    public static readonly RouteVerbComparer InstanceRouteVerbComparer = new();
 
     public bool Equals((string Route, string HttpVerb) x, (string Route, string HttpVerb) y)
       => string.Equals(x.Route, y.Route, StringComparison.Ordinal)

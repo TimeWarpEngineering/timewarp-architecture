@@ -98,42 +98,42 @@ internal static class OpenApiDiscoveryCoverage
 
   private static Task AddCoverageAsync
   (
-    OpenApiDocument document,
+    OpenApiDocument openApiDocument,
     OpenApiExcludedRoute[] routes,
-    OpenApiDocumentTransformerContext context,
+    OpenApiDocumentTransformerContext openApiDocumentTransformerContext,
     CancellationToken cancellationToken
   )
   {
-    _ = context;
+    _ = openApiDocumentTransformerContext;
     _ = cancellationToken;
-    if (document.Extensions?.ContainsKey(ExtensionName) == true)
+    if (openApiDocument.Extensions?.ContainsKey(ExtensionName) == true)
     {
       return Task.CompletedTask;
     }
 
-    document.Paths ??= new OpenApiPaths();
-    AddHealth(document);
-    AddTipAlias(document);
-    NoteCanonicalTip(document);
-    NoteExclusions(document, routes);
-    document.AddExtension(ExtensionName, new JsonNodeExtension(ExcludedArray(routes)));
+    openApiDocument.Paths ??= new OpenApiPaths();
+    AddHealth(openApiDocument);
+    AddTipAlias(openApiDocument);
+    NoteCanonicalTip(openApiDocument);
+    NoteExclusions(openApiDocument, routes);
+    openApiDocument.AddExtension(ExtensionName, new JsonNodeExtension(ExcludedArray(routes)));
     return Task.CompletedTask;
   }
 
-  private static void AddHealth(OpenApiDocument document)
+  private static void AddHealth(OpenApiDocument openApiDocument)
   {
-    if (document.Paths.ContainsKey(HealthPath))
+    if (openApiDocument.Paths.ContainsKey(HealthPath))
     {
       return;
     }
 
-    OpenApiPathItem pathItem = new();
-    pathItem.AddOperation
+    OpenApiPathItem openApiPathItem = new();
+    openApiPathItem.AddOperation
     (
       HttpMethod.Get,
       AnonymousOperation
       (
-        document,
+        openApiDocument,
         HealthOperationId,
         "Web server health",
         "Anonymous ASP.NET health check. The body is text/plain and is one status name: "
@@ -145,12 +145,12 @@ internal static class OpenApiDiscoveryCoverage
         ("503", PlainText("Unhealthy. The body is Unhealthy."))
       )
     );
-    document.Paths.Add(HealthPath, pathItem);
+    openApiDocument.Paths.Add(HealthPath, openApiPathItem);
   }
 
-  private static void AddTipAlias(OpenApiDocument document)
+  private static void AddTipAlias(OpenApiDocument openApiDocument)
   {
-    if (document.Paths.ContainsKey(TipAliasPath))
+    if (openApiDocument.Paths.ContainsKey(TipAliasPath))
     {
       return;
     }
@@ -160,97 +160,97 @@ internal static class OpenApiDiscoveryCoverage
       + "The responses, parameters, and request body are copied from the /api/tip operation, "
       + "including 402 PAYMENT-REQUIRED and 503 when payment is disabled or misconfigured. Anonymous.";
 
-    document.Paths.TryGetValue(TipPath, out IOpenApiPathItem? tipPathItem);
-    OpenApiPathItem pathItem = new();
-    pathItem.AddOperation
+    openApiDocument.Paths.TryGetValue(TipPath, out IOpenApiPathItem? tipOpenApiPathItem);
+    OpenApiPathItem openApiPathItem = new();
+    openApiPathItem.AddOperation
     (
       HttpMethod.Get,
-      AliasOperation(document, tipPathItem, HttpMethod.Get, description)
+      AliasOperation(openApiDocument, tipOpenApiPathItem, HttpMethod.Get, description)
     );
-    pathItem.AddOperation
+    openApiPathItem.AddOperation
     (
       HttpMethod.Post,
-      AliasOperation(document, tipPathItem, HttpMethod.Post, description)
+      AliasOperation(openApiDocument, tipOpenApiPathItem, HttpMethod.Post, description)
     );
-    document.Paths.Add(TipAliasPath, pathItem);
+    openApiDocument.Paths.Add(TipAliasPath, openApiPathItem);
   }
 
   private static OpenApiOperation AliasOperation
   (
-    OpenApiDocument document,
-    IOpenApiPathItem? tipPathItem,
-    HttpMethod method,
+    OpenApiDocument openApiDocument,
+    IOpenApiPathItem? tipOpenApiPathItem,
+    HttpMethod httpMethod,
     string description
   )
   {
-    string verb = method.Method.ToUpperInvariant();
-    OpenApiOperation? tip = null;
-    _ = tipPathItem?.Operations?.TryGetValue(method, out tip);
-    OpenApiOperation operation = AnonymousOperation
+    string verb = httpMethod.Method.ToUpperInvariant();
+    OpenApiOperation? tipOpenApiOperation = null;
+    _ = tipOpenApiPathItem?.Operations?.TryGetValue(httpMethod, out tipOpenApiOperation);
+    OpenApiOperation openApiOperation = AnonymousOperation
     (
-      document,
-      AliasOperationId(tip, method),
+      openApiDocument,
+      AliasOperationId(tipOpenApiOperation, httpMethod),
       "Discovery alias of " + verb + " " + TipPath,
       description,
       "Tip"
     );
 
-    if (tip?.Responses is null || tip.Responses.Count == 0)
+    if (tipOpenApiOperation?.Responses is null || tipOpenApiOperation.Responses.Count == 0)
     {
-      operation.Responses!.Add("200", new OpenApiResponse { Description = "Same responses as " + verb + " " + TipPath + "." });
-      return operation;
+      openApiOperation.Responses!.Add("200", new OpenApiResponse { Description = "Same responses as " + verb + " " + TipPath + "." });
+      return openApiOperation;
     }
 
-    foreach (KeyValuePair<string, IOpenApiResponse> entry in tip.Responses)
+    foreach (KeyValuePair<string, IOpenApiResponse> entryKeyValuePair in tipOpenApiOperation.Responses)
     {
-      operation.Responses!.Add(entry.Key, entry.Value.CreateShallowCopy());
+      openApiOperation.Responses!.Add(entryKeyValuePair.Key, entryKeyValuePair.Value.CreateShallowCopy());
     }
 
-    if (tip.Parameters is not null)
+    if (tipOpenApiOperation.Parameters is not null)
     {
-      operation.Parameters = [.. tip.Parameters.Select(static parameter => parameter.CreateShallowCopy())];
+      openApiOperation.Parameters = [.. tipOpenApiOperation.Parameters.Select(static parameter => parameter.CreateShallowCopy())];
     }
 
-    operation.RequestBody = tip.RequestBody?.CreateShallowCopy();
-    return operation;
+    openApiOperation.RequestBody = tipOpenApiOperation.RequestBody?.CreateShallowCopy();
+    return openApiOperation;
   }
 
-  private static string AliasOperationId(OpenApiOperation? tip, HttpMethod method) =>
-    OpenApiOperationNames.IsOperationId(tip?.OperationId)
-      ? tip!.OperationId + "-alias"
-      : "tip." + method.Method.ToLowerInvariant() + "-alias";
+  private static string AliasOperationId(OpenApiOperation? tipOpenApiOperation, HttpMethod httpMethod) =>
+    OpenApiOperationNames.IsOperationId(tipOpenApiOperation?.OperationId)
+      ? tipOpenApiOperation!.OperationId + "-alias"
+      : "tip." + httpMethod.Method.ToLowerInvariant() + "-alias";
 
-  private static void NoteCanonicalTip(OpenApiDocument document)
+  private static void NoteCanonicalTip(OpenApiDocument openApiDocument)
   {
-    if (!document.Paths.TryGetValue(TipPath, out IOpenApiPathItem? pathItem) || pathItem.Operations is null)
+    if (!openApiDocument.Paths.TryGetValue(TipPath, out IOpenApiPathItem? openApiPathItem) || openApiPathItem.Operations is null)
     {
       return;
     }
 
-    foreach (OpenApiOperation operation in pathItem.Operations.Values)
+    foreach (OpenApiOperation openApiOperation in openApiPathItem.Operations.Values)
     {
-      if (operation.Description?.Contains(AliasSentence, StringComparison.Ordinal) == true)
+      if (openApiOperation.Description?.Contains(AliasSentence, StringComparison.Ordinal) == true)
       {
         continue;
       }
 
-      operation.Description = string.IsNullOrWhiteSpace(operation.Description)
+      openApiOperation.Description = string.IsNullOrWhiteSpace(openApiOperation.Description)
         ? AliasSentence
-        : operation.Description.TrimEnd() + " " + AliasSentence;
+        : openApiOperation.Description.TrimEnd() + " " + AliasSentence;
     }
   }
 
-  private static void NoteExclusions(OpenApiDocument document, OpenApiExcludedRoute[] routes)
+  private static void NoteExclusions(OpenApiDocument openApiDocument, OpenApiExcludedRoute[] routes)
   {
-    if (document.Info.Description?.Contains(OutsideHeading, StringComparison.Ordinal) == true)
+    if (openApiDocument.Info.Description?.Contains(OutsideHeading, StringComparison.Ordinal) == true)
     {
       return;
     }
 
     string note = Description(routes);
-    document.Info.Description = string.IsNullOrWhiteSpace(document.Info.Description)
+    openApiDocument.Info.Description = string.IsNullOrWhiteSpace(openApiDocument.Info.Description)
       ? note
-      : document.Info.Description.TrimEnd() + "\n\n" + note;
+      : openApiDocument.Info.Description.TrimEnd() + "\n\n" + note;
   }
 
   private static string Description(OpenApiExcludedRoute[] routes)
@@ -264,12 +264,12 @@ internal static class OpenApiDiscoveryCoverage
       + "Scalar ([/scalar/v1](/scalar/v1)) shows this note. "
       + "Index: [" + LlmsPath + "](" + LlmsPath + "). The same list is `" + ExtensionName + "`.\n";
 
-    foreach (OpenApiExcludedRoute route in routes)
+    foreach (OpenApiExcludedRoute openApiExcludedRoute in routes)
     {
-      lines += "\n- `" + route.Method + " " + route.Path + "` — " + route.Reason;
-      if (route.See is not null)
+      lines += "\n- `" + openApiExcludedRoute.Method + " " + openApiExcludedRoute.Path + "` — " + openApiExcludedRoute.Reason;
+      if (openApiExcludedRoute.See is not null)
       {
-        lines += " See [" + route.See + "](" + route.See + ").";
+        lines += " See [" + openApiExcludedRoute.See + "](" + openApiExcludedRoute.See + ").";
       }
     }
 
@@ -278,29 +278,29 @@ internal static class OpenApiDiscoveryCoverage
 
   private static JsonArray ExcludedArray(OpenApiExcludedRoute[] routes)
   {
-    JsonArray array = [];
-    foreach (OpenApiExcludedRoute route in routes)
+    JsonArray jsonArray = [];
+    foreach (OpenApiExcludedRoute openApiExcludedRoute in routes)
     {
-      JsonObject entry = new()
+      JsonObject entryJsonObject = new()
       {
-        ["path"] = route.Path,
-        ["method"] = route.Method,
-        ["reason"] = route.Reason,
+        ["path"] = openApiExcludedRoute.Path,
+        ["method"] = openApiExcludedRoute.Method,
+        ["reason"] = openApiExcludedRoute.Reason,
       };
-      if (route.See is not null)
+      if (openApiExcludedRoute.See is not null)
       {
-        entry["see"] = route.See;
+        entryJsonObject["see"] = openApiExcludedRoute.See;
       }
 
-      array.Add(entry);
+      jsonArray.Add(entryJsonObject);
     }
 
-    return array;
+    return jsonArray;
   }
 
   private static OpenApiOperation AnonymousOperation
   (
-    OpenApiDocument document,
+    OpenApiDocument openApiDocument,
     string operationId,
     string summary,
     string description,
@@ -309,9 +309,9 @@ internal static class OpenApiDiscoveryCoverage
   )
   {
     OpenApiResponses openApiResponses = new();
-    foreach ((string status, OpenApiResponse response) in responses)
+    foreach ((string status, OpenApiResponse openApiResponse) in responses)
     {
-      openApiResponses.Add(status, response);
+      openApiResponses.Add(status, openApiResponse);
     }
 
     return new OpenApiOperation
@@ -322,7 +322,7 @@ internal static class OpenApiDiscoveryCoverage
       Security = [],
       Tags = new HashSet<OpenApiTagReference>
       {
-        new(tag, document, null),
+        new(tag, openApiDocument, null),
       },
       Responses = openApiResponses,
     };

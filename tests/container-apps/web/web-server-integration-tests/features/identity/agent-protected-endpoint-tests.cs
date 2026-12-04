@@ -25,8 +25,8 @@ using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPa
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -34,132 +34,132 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Ok_Given_Valid_IdentityRead_Token()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    string accessToken = await RegisterAndIssueToken(key, [AgentScopes.IdentityRead]);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string accessToken = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
 
-    HttpResponseMessage response = await GetAgentMeWithBearer(accessToken);
+    HttpResponseMessage httpResponseMessage = await GetAgentMeWithBearer(accessToken);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
     json.ShouldContain("\"kind\":\"Agent\"");
     json.ShouldContain("\"trustTier\":\"Keyed\"");
     json.ShouldNotContain("\"kind\":2");
     json.ShouldNotContain("\"trustTier\":2");
-    GetAgentIdentity.Response? parsed = JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerializationDefaults.Options);
-    parsed.ShouldNotBeNull();
-    parsed.Kind.ShouldBe(PrincipalKind.Agent);
-    parsed.TrustTier.ShouldBe(TrustTier.Keyed);
-    parsed.Scopes.ShouldContain(AgentScopes.IdentityRead);
+    GetAgentIdentity.Response? parsedResponse = JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
+    parsedResponse.ShouldNotBeNull();
+    parsedResponse.PrincipalKind.ShouldBe(PrincipalKind.Agent);
+    parsedResponse.TrustTier.ShouldBe(TrustTier.Keyed);
+    parsedResponse.Scopes.ShouldContain(AgentScopes.IdentityRead);
   }
 
   public static async Task Unauthorized_Given_No_Header()
   {
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
 
-    HttpResponseMessage response = await client.GetAsync(GetAgentIdentity.Query.RouteTemplate);
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(GetAgentIdentity.Query.RouteTemplate);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    response.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer");
-    response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer");
+    httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
   }
 
   public static async Task Unauthorized_InvalidToken_Given_Garbage_Bearer()
   {
-    HttpResponseMessage response = await GetAgentMeWithBearer("not-a-real-token");
+    HttpResponseMessage httpResponseMessage = await GetAgentMeWithBearer("not-a-real-token");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    response.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer error=\"invalid_token\"");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer error=\"invalid_token\"");
   }
 
   public static async Task Forbidden_InsufficientScope_Given_DemoInvoke_Only_Token()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    string accessToken = await RegisterAndIssueToken(key, [AgentScopes.DemoInvoke]);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string accessToken = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.DemoInvoke]);
 
-    HttpResponseMessage response = await GetAgentMeWithBearer(accessToken);
+    HttpResponseMessage httpResponseMessage = await GetAgentMeWithBearer(accessToken);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    response.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer error=\"insufficient_scope\"");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer error=\"insufficient_scope\"");
   }
 
   public static async Task Unauthorized_Given_CookieSession_Only_No_Bearer()
   {
-    var authenticator = new IntegrationSoftwareAuthenticator();
+    var integrationSoftwareAuthenticator = new IntegrationSoftwareAuthenticator();
 
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
     byte[] challenge = ReadWebAuthnChallenge(start.AsT0.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData("localhost", includeAttestedCredentialData: true);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData("localhost", includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, origin);
 
     var registerCommand = new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject)
     };
 
-    var testApiService = new TestApiService(Web.HttpClient, ContractSerializationDefaults.Options);
-    HttpResponseMessage registerResponse = await testApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
-    registerResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    var testApiService = new TestApiService(WebTestServerApplication.HttpClient, ContractSerializationDefaults.JsonSerializerOptions);
+    HttpResponseMessage registerHttpResponseMessage = await testApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
+    registerHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     string? sessionCookie = setCookieValues!.FirstOrDefault(value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     sessionCookie.ShouldNotBeNull("Expected the passkey registration to issue an identity-session cookie.");
 
-    using HttpClient isolatedClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    isolatedClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
+    using HttpClient isolatedHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    isolatedHttpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
 
-    HttpResponseMessage response = await isolatedClient.GetAsync(GetAgentIdentity.Query.RouteTemplate);
+    HttpResponseMessage httpResponseMessage = await isolatedHttpClient.GetAsync(GetAgentIdentity.Query.RouteTemplate);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
-  private static async Task<string> RegisterAndIssueToken(IntegrationSoftwareAgentKey key, List<string> scopes)
+  private static async Task<string> RegisterAndIssueToken(IntegrationSoftwareAgentKey integrationSoftwareAgentKey, List<string> scopes)
   {
     OneOf<StartAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registerStart =
-      await Web.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
     byte[] registerChallenge = Base64Url.DecodeFromChars(registerStart.AsT0.Challenge);
-    byte[] registerSignature = key.Sign(AgentKeyCeremonyType.Registration, registerChallenge);
+    byte[] registerSignature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.Registration, registerChallenge);
 
     var registerCommand = new CompleteAgentKeyRegistration.Command
     {
-      PublicKey = Base64Url.EncodeToString(key.SpkiPublicKey),
+      PublicKey = Base64Url.EncodeToString(integrationSoftwareAgentKey.SpkiPublicKey),
       Challenge = Base64Url.EncodeToString(registerChallenge),
       Signature = Base64Url.EncodeToString(registerSignature)
     };
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registerResult =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
     registerResult.IsT0.ShouldBeTrue("Registration setup should succeed.");
 
     await AgentScopeApprovals.ApproveAsync(
-      Web.WebApplicationHost.ServiceProvider,
+      WebTestServerApplication.WebApplicationHost.ServiceProvider,
       registerResult.AsT0.PrincipalId,
       scopes);
 
     OneOf<StartAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenStart =
-      await Web.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
     byte[] tokenChallenge = Base64Url.DecodeFromChars(tokenStart.AsT0.Challenge);
-    byte[] tokenSignature = key.Sign(AgentKeyCeremonyType.TokenIssuance, tokenChallenge);
+    byte[] tokenSignature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, tokenChallenge);
 
     var tokenCommand = new CompleteAgentTokenIssuance.Command
     {
@@ -170,7 +170,7 @@ internal class Returns_
     };
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenResult =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
     tokenResult.IsT0.ShouldBeTrue("Token issuance setup should succeed.");
 
     return tokenResult.AsT0.AccessToken;
@@ -178,15 +178,15 @@ internal class Returns_
 
   private static async Task<HttpResponseMessage> GetAgentMeWithBearer(string accessToken)
   {
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    return await client.GetAsync(GetAgentIdentity.Query.RouteTemplate);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    return await httpClient.GetAsync(GetAgentIdentity.Query.RouteTemplate);
   }
 
   private static byte[] ReadWebAuthnChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 

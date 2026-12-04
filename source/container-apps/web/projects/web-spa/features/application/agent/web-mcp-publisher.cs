@@ -18,47 +18,47 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public sealed class WebMcpPublisher
 {
-  private readonly JsWebMcpModelContext Context;
-  private readonly IActionCatalog Catalog;
+  private readonly JsWebMcpModelContext JsWebMcpModelContext;
+  private readonly IActionCatalog CatalogActionCatalog;
   private readonly IAuthorizationService AuthorizationService;
   private readonly AuthenticationStateProvider AuthenticationStateProvider;
-  private readonly NavigationManager Navigation;
-  private readonly PageAgentRoute Route;
+  private readonly NavigationManager NavigationManager;
+  private readonly PageAgentRoute PageAgentRoute;
   private readonly IStore Store;
 
   public WebMcpPublisher
   (
-    JsWebMcpModelContext context,
-    IActionCatalog catalog,
+    JsWebMcpModelContext jsWebMcpModelContext,
+    IActionCatalog actionCatalog,
     IAuthorizationService authorizationService,
     AuthenticationStateProvider authenticationStateProvider,
-    NavigationManager navigation,
-    PageAgentRoute route,
+    NavigationManager navigationManager,
+    PageAgentRoute pageAgentRoute,
     IStore store
   )
   {
-    Context = context;
-    Catalog = catalog;
+    JsWebMcpModelContext = jsWebMcpModelContext;
+    CatalogActionCatalog = actionCatalog;
     AuthorizationService = authorizationService;
     AuthenticationStateProvider = authenticationStateProvider;
-    Navigation = navigation;
-    Route = route;
+    NavigationManager = navigationManager;
+    PageAgentRoute = pageAgentRoute;
     Store = store;
   }
 
   public static async Task<IReadOnlyList<WebMcpToolDescriptor>> DescribeAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
-    IActionCatalog catalog,
+    IActionCatalog actionCatalog,
     string? path,
     CancellationToken cancellationToken
   )
   {
     return await DescribeAsync(
-      user,
+      userClaimsPrincipal,
       authorizationService,
-      catalog,
+      actionCatalog,
       path,
       AgentEditMode.AskBeforeEditing,
       cancellationToken);
@@ -66,29 +66,29 @@ public sealed class WebMcpPublisher
 
   public static async Task<IReadOnlyList<WebMcpToolDescriptor>> DescribeAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
-    IActionCatalog catalog,
+    IActionCatalog actionCatalog,
     string? path,
-    AgentEditMode editMode,
+    AgentEditMode agentEditMode,
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(catalog);
+    ArgumentNullException.ThrowIfNull(actionCatalog);
     IReadOnlyList<CatalogAgentTool> selected = await CatalogAgentToolSet.SelectAsync
     (
-      user,
+      userClaimsPrincipal,
       authorizationService,
-      catalog.Entries,
+      actionCatalog.Entries,
       path,
-      editMode,
+      agentEditMode,
       cancellationToken
     );
 
     List<WebMcpToolDescriptor> tools = [];
-    foreach (CatalogAgentTool tool in selected)
+    foreach (CatalogAgentTool catalogAgentTool in selected)
     {
-      tools.Add(new WebMcpToolDescriptor(tool.Name, tool.Description, tool.InputSchema, tool.RequiresApproval));
+      tools.Add(new WebMcpToolDescriptor(catalogAgentTool.Name, catalogAgentTool.Description, catalogAgentTool.InputSchema, catalogAgentTool.RequiresApproval));
     }
 
     tools.Add
@@ -104,23 +104,23 @@ public sealed class WebMcpPublisher
     return tools;
   }
 
-  public Task PublishAsync(CancellationToken cancellationToken) => PublishAsync(Context, cancellationToken);
+  public Task PublishAsync(CancellationToken cancellationToken) => PublishAsync(JsWebMcpModelContext, cancellationToken);
 
-  public async Task PublishAsync(IWebMcpModelContext? context, CancellationToken cancellationToken)
+  public async Task PublishAsync(IWebMcpModelContext? webMcpModelContext, CancellationToken cancellationToken)
   {
 #pragma warning disable BL0013
-    AuthenticationState authentication = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+    AuthenticationState authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
-    string path = Route.PathOr(Navigation);
+    string path = PageAgentRoute.PathOr(NavigationManager);
     IReadOnlyList<WebMcpToolDescriptor> tools = await DescribeAsync
     (
-      authentication.User,
+      authenticationState.User,
       AuthorizationService,
-      Catalog,
+      CatalogActionCatalog,
       path,
-      Store.GetState<AgentSurfaceState>().EditMode,
+      Store.GetState<AgentSurfaceState>().AgentEditMode,
       cancellationToken
     );
-    await WebMcpRegistration.ApplyAsync(context, tools, cancellationToken);
+    await WebMcpRegistration.ApplyAsync(webMcpModelContext, tools, cancellationToken);
   }
 }

@@ -128,7 +128,7 @@
   private void CopyCommandFromProfile()
   {
     WorkingCopyReady = false;
-    if (ProfileState.Profile is not GetProfile.Response profile)
+    if (ProfileState.ProfileResponse is not GetProfile.Response profile)
     {
       return;
     }
@@ -167,8 +167,8 @@
           <FormGrid>
             <FormField>
               <FluentAvatar
-                Image=@(ProfileState.Profile?.Avatar ?? ProfileState.FallbackAvatar)
-                Name=@ProfileState.Profile?.DisplayName
+                Image=@(ProfileState.ProfileResponse?.Avatar ?? ProfileState.FallbackAvatar)
+                Name=@ProfileState.ProfileResponse?.DisplayName
                 Size="AvatarSize.Size56" />
             </FormField>
             <FormField Label="Display name" Field="@nameof(IProfileDetails.DisplayName)">

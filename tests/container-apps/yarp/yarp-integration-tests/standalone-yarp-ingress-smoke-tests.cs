@@ -29,14 +29,14 @@ namespace StandaloneYarpIngress_;
 [TestTag("Integration")]
 internal class Smoke_Given_
 {
-  private static HostGraph? Graph;
+  private static HostGraph? HostGraph;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Smoke_Given_>();
 
   public static async Task SetupOnce()
   {
-    Graph = await HostGraphFactory.CreateWebYarpAsync
+    HostGraph = await HostGraphFactory.CreateWebYarpAsync
     (
       configureYarp: services => services.AddSingleton<IStartupFilter, UntrustedRemoteIpStartupFilter>()
     );
@@ -44,93 +44,93 @@ internal class Smoke_Given_
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
-  private static HttpClient YarpClient
+  private static HttpClient YarpHttpClient
   {
     get
     {
-      Graph.ShouldNotBeNull();
-      Graph.Yarp.ShouldNotBeNull();
-      return Graph.Yarp.HttpClient;
+      HostGraph.ShouldNotBeNull();
+      HostGraph.YarpTestServerApplication.ShouldNotBeNull();
+      return HostGraph.YarpTestServerApplication.HttpClient;
     }
   }
 
   public static async Task HelloThroughStandaloneYarp_Should_ReachWebServer()
   {
-    HttpResponseMessage response = await YarpClient.GetAsync("/api/hello?Name=Smoke");
+    HttpResponseMessage httpResponseMessage = await YarpHttpClient.GetAsync("/api/hello?Name=Smoke");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     body.ShouldContain("Hello, Smoke!");
   }
 
   public static async Task HelloThroughStandaloneYarpWithForeignHost_Should_ReturnOk()
   {
-    using HttpRequestMessage request = new(HttpMethod.Get, "/api/hello?Name=Smoke");
-    request.Headers.Host = "smoke.test";
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/api/hello?Name=Smoke");
+    httpRequestMessage.Headers.Host = "smoke.test";
 
-    HttpResponseMessage response = await YarpClient.SendAsync(request);
+    HttpResponseMessage httpResponseMessage = await YarpHttpClient.SendAsync(httpRequestMessage);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     body.ShouldContain("Hello, Smoke!");
   }
 
   public static async Task TrustedForwardedHostThroughStandaloneYarp_Should_SelectThatHost()
   {
-    HttpResponseMessage response = await PostStartPasskeyAuthentication(host: null, forwardedHost: "not-allowed.example");
+    HttpResponseMessage httpResponseMessage = await PostStartPasskeyAuthentication(host: null, forwardedHost: "not-allowed.example");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    (await response.Content.ReadAsStringAsync()).ShouldContain("Host not allowed");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    (await httpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("Host not allowed");
   }
 
   public static async Task UntrustedForwardedHostThroughStandaloneYarp_Should_BeOverwritten()
   {
-    HttpResponseMessage response = await PostStartPasskeyAuthentication(
+    HttpResponseMessage httpResponseMessage = await PostStartPasskeyAuthentication(
       host: null,
       forwardedHost: "not-allowed.example",
       remoteIp: "203.0.113.5");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await ReadRpId(response)).ShouldBe("localhost");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await ReadRpId(httpResponseMessage)).ShouldBe("localhost");
   }
 
   public static async Task TrustedForwardedHostNamingAllowedRpId_Should_SelectThatRpId()
   {
-    HttpResponseMessage response = await PostStartPasskeyAuthentication(host: "smoke.test", forwardedHost: "localhost");
+    HttpResponseMessage httpResponseMessage = await PostStartPasskeyAuthentication(host: "smoke.test", forwardedHost: "localhost");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await ReadRpId(response)).ShouldBe("localhost");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await ReadRpId(httpResponseMessage)).ShouldBe("localhost");
   }
 
   public static async Task UntrustedForeignHostWithForgedAllowedForwardedHost_Should_BeHostNotAllowed()
   {
-    HttpResponseMessage response = await PostStartPasskeyAuthentication(
+    HttpResponseMessage httpResponseMessage = await PostStartPasskeyAuthentication(
       host: "smoke.test",
       forwardedHost: "localhost",
       remoteIp: "203.0.113.5");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    (await response.Content.ReadAsStringAsync()).ShouldContain("Host not allowed");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    (await httpResponseMessage.Content.ReadAsStringAsync()).ShouldContain("Host not allowed");
   }
 
   public static async Task TrustedForwardedProtoAndHost_Should_RenderHttpsPublicOrigin()
   {
     using HttpClient httpClient = new() { BaseAddress = new Uri(InProcTestPorts.YarpHttpUrl) };
-    using HttpRequestMessage request = HtmlRequest();
-    request.Headers.Add("X-Forwarded-Proto", "https");
-    request.Headers.Add("X-Forwarded-Host", "public.example.test");
+    using HttpRequestMessage httpRequestMessage = HtmlRequest();
+    httpRequestMessage.Headers.Add("X-Forwarded-Proto", "https");
+    httpRequestMessage.Headers.Add("X-Forwarded-Host", "public.example.test");
 
-    HttpResponseMessage response = await httpClient.SendAsync(request);
+    HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     const string origin = "https://public.example.test/";
     const string image = "https://public.example.test/images/og-image.png";
     body.ShouldContain($"<meta property=\"og:url\" content=\"{origin}\" />");
@@ -142,15 +142,15 @@ internal class Smoke_Given_
   public static async Task UntrustedForwardedProtoAndHost_Should_KeepTheSchemeAndHostYarpSaw()
   {
     using HttpClient httpClient = new() { BaseAddress = new Uri(InProcTestPorts.YarpHttpUrl) };
-    using HttpRequestMessage request = HtmlRequest();
-    request.Headers.Add("X-Forwarded-Proto", "https");
-    request.Headers.Add("X-Forwarded-Host", "public.example.test");
-    request.Headers.Add(UntrustedRemoteIpStartupFilter.HeaderName, "203.0.113.5");
+    using HttpRequestMessage httpRequestMessage = HtmlRequest();
+    httpRequestMessage.Headers.Add("X-Forwarded-Proto", "https");
+    httpRequestMessage.Headers.Add("X-Forwarded-Host", "public.example.test");
+    httpRequestMessage.Headers.Add(UntrustedRemoteIpStartupFilter.HeaderName, "203.0.113.5");
 
-    HttpResponseMessage response = await httpClient.SendAsync(request);
+    HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     string origin = $"http://localhost:{InProcTestPorts.YarpHttpPort}/";
     body.ShouldNotContain("public.example.test");
     body.ShouldContain($"<meta property=\"og:url\" content=\"{origin}\" />");
@@ -164,77 +164,77 @@ internal class Smoke_Given_
     string? remoteIp = null
   )
   {
-    using HttpRequestMessage request = new(HttpMethod.Post, "/api/identity/passkey/authenticate/options")
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, "/api/identity/passkey/authenticate/options")
     {
       Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json")
     };
     if (host is not null)
     {
-      request.Headers.Host = host;
+      httpRequestMessage.Headers.Host = host;
     }
 
-    request.Headers.Add("X-Forwarded-Host", forwardedHost);
+    httpRequestMessage.Headers.Add("X-Forwarded-Host", forwardedHost);
     if (remoteIp is not null)
     {
-      request.Headers.Add(UntrustedRemoteIpStartupFilter.HeaderName, remoteIp);
+      httpRequestMessage.Headers.Add(UntrustedRemoteIpStartupFilter.HeaderName, remoteIp);
     }
 
-    return await YarpClient.SendAsync(request);
+    return await YarpHttpClient.SendAsync(httpRequestMessage);
   }
 
   private static HttpRequestMessage HtmlRequest()
   {
-    HttpRequestMessage request = new(HttpMethod.Get, "/");
-    request.Headers.Accept.ParseAdd("text/html");
-    return request;
+    HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/");
+    httpRequestMessage.Headers.Accept.ParseAdd("text/html");
+    return httpRequestMessage;
   }
 
-  private static async Task<string> ReadRpId(HttpResponseMessage response)
+  private static async Task<string> ReadRpId(HttpResponseMessage httpResponseMessage)
   {
-    using System.Text.Json.JsonDocument body = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-    string optionsJson = body.RootElement.GetProperty("optionsJson").GetString()!;
-    using System.Text.Json.JsonDocument options = System.Text.Json.JsonDocument.Parse(optionsJson);
-    return options.RootElement.GetProperty("rpId").GetString()!;
+    using System.Text.Json.JsonDocument bodyJsonDocument = System.Text.Json.JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+    string optionsJson = bodyJsonDocument.RootElement.GetProperty("optionsJson").GetString()!;
+    using System.Text.Json.JsonDocument optionsJsonDocument = System.Text.Json.JsonDocument.Parse(optionsJson);
+    return optionsJsonDocument.RootElement.GetProperty("rpId").GetString()!;
   }
 
   public static async Task IdentitySessionThroughStandaloneYarp_Should_ReachWebServer()
   {
-    HttpResponseMessage response = await YarpClient.GetAsync("/api/identity/session");
+    HttpResponseMessage httpResponseMessage = await YarpHttpClient.GetAsync("/api/identity/session");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string body = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     body.ShouldContain("uthenticated");
   }
 
   public static async Task ApiHealthThroughStandaloneYarp_Should_ReachWebServer()
   {
-    HttpResponseMessage response = await YarpClient.GetAsync(TimeWarp.Foundation.Configuration.IngressPaths.WebServerHealthPath);
+    HttpResponseMessage httpResponseMessage = await YarpHttpClient.GetAsync(TimeWarp.Foundation.Configuration.IngressPaths.WebServerHealthPath);
 
-    response.Content.Headers.ContentType.ShouldNotBeNull();
-    response.Content.Headers.ContentType!.MediaType.ShouldBe("text/plain");
-    string body = (await response.Content.ReadAsStringAsync()).Trim();
+    httpResponseMessage.Content.Headers.ContentType.ShouldNotBeNull();
+    httpResponseMessage.Content.Headers.ContentType!.MediaType.ShouldBe("text/plain");
+    string body = (await httpResponseMessage.Content.ReadAsStringAsync()).Trim();
     (body is "Healthy" or "Degraded" or "Unhealthy").ShouldBeTrue(body);
   }
 
   public static async Task TipAliasThroughStandaloneYarp_Should_MatchWebServerTip()
   {
-    Graph.ShouldNotBeNull();
-    Graph.Web.ShouldNotBeNull();
-    using HttpResponseMessage direct = await Graph.Web.HttpClient.GetAsync("/api/tip");
+    HostGraph.ShouldNotBeNull();
+    HostGraph.WebTestServerApplication.ShouldNotBeNull();
+    using HttpResponseMessage directHttpResponseMessage = await HostGraph.WebTestServerApplication.HttpClient.GetAsync("/api/tip");
 
     foreach (string path in new[] { "/api", "/api/" })
     {
-      using HttpResponseMessage response = await YarpClient.GetAsync(path);
-      response.StatusCode.ShouldBe(direct.StatusCode, customMessage: $"{path} through ingress");
+      using HttpResponseMessage httpResponseMessage = await YarpHttpClient.GetAsync(path);
+      httpResponseMessage.StatusCode.ShouldBe(directHttpResponseMessage.StatusCode, customMessage: $"{path} through ingress");
     }
   }
 
   public static async Task RolesThroughStandaloneYarp_Should_ReachWebServerAndRequireAuth()
   {
-    HttpResponseMessage response = await YarpClient.GetAsync("/api/admin/roles");
+    HttpResponseMessage httpResponseMessage = await YarpHttpClient.GetAsync("/api/admin/roles");
 
-    response.StatusCode.ShouldNotBe(HttpStatusCode.NotFound);
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldNotBe(HttpStatusCode.NotFound);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 }
 
@@ -250,9 +250,9 @@ internal sealed class UntrustedRemoteIpStartupFilter : IStartupFilter
       (
         async (context, nextMiddleware) =>
         {
-          if (IPAddress.TryParse(context.Request.Headers[HeaderName].ToString(), out IPAddress? remoteIp))
+          if (IPAddress.TryParse(context.Request.Headers[HeaderName].ToString(), out IPAddress? remoteIPAddress))
           {
-            context.Connection.RemoteIpAddress = remoteIp;
+            context.Connection.RemoteIpAddress = remoteIPAddress;
           }
 
           await nextMiddleware(context);

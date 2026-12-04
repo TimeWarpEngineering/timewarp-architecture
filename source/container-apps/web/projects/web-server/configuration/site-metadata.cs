@@ -28,7 +28,8 @@ public sealed class SiteMetadata
   public const string OpenGraphType = "website";
   public const string TwitterCard = "summary_large_image";
 
-  public Uri? BaseUrl { get; set; }
+  [ConfigurationKeyName("BaseUrl")]
+  public Uri? BaseUrlUri { get; set; }
 
   public string SiteName { get; set; } = "";
 

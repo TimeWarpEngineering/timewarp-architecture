@@ -6,7 +6,7 @@ namespace NarrowShellPlaywright_;
 
 internal static class NarrowShellLayoutMetrics
 {
-  private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+  private static readonly JsonSerializerOptions JsonSerializerOptions = new() { PropertyNameCaseInsensitive = true };
 
   internal static async Task<HeaderLayout> MeasurePhoneHeaderAsync(IPage page)
   {
@@ -79,9 +79,9 @@ internal static class NarrowShellLayoutMetrics
         };
       }
       """);
-    HeaderLayout? layout = raw.Deserialize<HeaderLayout>(JsonOptions);
-    layout.ShouldNotBeNull();
-    return layout;
+    HeaderLayout? headerLayout = raw.Deserialize<HeaderLayout>(JsonSerializerOptions);
+    headerLayout.ShouldNotBeNull();
+    return headerLayout;
   }
 
   internal static async Task<DrawerHeaderMetrics> MeasureDrawerHeaderAsync(IPage page)
@@ -104,9 +104,9 @@ internal static class NarrowShellLayoutMetrics
         };
       }
       """);
-    DrawerHeaderMetrics? metrics = raw.Deserialize<DrawerHeaderMetrics>(JsonOptions);
-    metrics.ShouldNotBeNull();
-    return metrics;
+    DrawerHeaderMetrics? drawerHeaderMetrics = raw.Deserialize<DrawerHeaderMetrics>(JsonSerializerOptions);
+    drawerHeaderMetrics.ShouldNotBeNull();
+    return drawerHeaderMetrics;
   }
 
   internal static async Task<FooterLayout> MeasureFooterAsync(IPage page)
@@ -150,13 +150,13 @@ internal static class NarrowShellLayoutMetrics
         };
       }
       """);
-    FooterLayout? layout = raw.Deserialize<FooterLayout>(JsonOptions);
-    layout.ShouldNotBeNull();
-    return layout;
+    FooterLayout? footerLayout = raw.Deserialize<FooterLayout>(JsonSerializerOptions);
+    footerLayout.ShouldNotBeNull();
+    return footerLayout;
   }
 
-  internal static Task<string[]> VisibleMenuItemLabelsAsync(ILocator menuList) =>
-    menuList.EvaluateAsync<string[]>(
+  internal static Task<string[]> VisibleMenuItemLabelsAsync(ILocator menuListLocator) =>
+    menuListLocator.EvaluateAsync<string[]>(
       "el => Array.from(el.querySelectorAll('fluent-menu-item')).filter(i => getComputedStyle(i).display !== 'none').map(i => i.textContent.trim())");
 
   internal static Task WaitInteractiveAsync(IPage page) =>

@@ -18,16 +18,16 @@ namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
 internal sealed class AnalyticsSpaTestApplication : ISpaTestApplication, IDisposable
 {
   public IServiceProvider ServiceProvider { get; }
-  public RecordingWebServerApiService Recording { get; }
+  public RecordingWebServerApiService RecordingWebServerApiService { get; }
 
   public AnalyticsSpaTestApplication()
   {
-    Recording = new RecordingWebServerApiService();
-    ServiceCollection services = new();
+    RecordingWebServerApiService = new RecordingWebServerApiService();
+    ServiceCollection serviceCollection = new();
 
-    services.AddLogging();
-    services.AddWebSpaGeneratedMediator();
-    services.AddTimeWarpState
+    serviceCollection.AddLogging();
+    serviceCollection.AddWebSpaGeneratedMediator();
+    serviceCollection.AddTimeWarpState
     (
       options =>
       {
@@ -37,15 +37,15 @@ internal sealed class AnalyticsSpaTestApplication : ISpaTestApplication, IDispos
         ];
       }
     );
-    services.AddTimeWarpStateBlazor();
-    services.AddJavaScriptDispatch(TimeWarp.Architecture.Web.Spa.Program.AllowJavaScriptDispatch);
+    serviceCollection.AddTimeWarpStateBlazor();
+    serviceCollection.AddJavaScriptDispatch(TimeWarp.Architecture.Web.Spa.Program.AllowJavaScriptDispatch);
 
-    services.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(Recording);
+    serviceCollection.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(RecordingWebServerApiService);
 
     IJSRuntime fakeJsRuntime = FakeItEasy.A.Fake<IJSRuntime>();
-    services.AddScoped(_ => fakeJsRuntime);
+    serviceCollection.AddScoped(_ => fakeJsRuntime);
 
-    ServiceProvider = services.BuildServiceProvider();
+    ServiceProvider = serviceCollection.BuildServiceProvider();
   }
 
   public void Dispose()

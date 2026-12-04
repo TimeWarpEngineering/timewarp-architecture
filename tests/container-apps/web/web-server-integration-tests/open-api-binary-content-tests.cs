@@ -26,47 +26,47 @@ internal partial class Document_Given_
   private const string ProblemSchema = "#/components/schemas/TimeWarpFoundationTypesSharedProblemDetails";
   private const string StreamComponent = "SystemIOStream";
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Document_Given_>();
 
   public static async Task SetupOnce()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Development,
       }
     );
-    builder.WebHost.UseTestServer();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(Program).Assembly];
     });
-    CommonServerModule.AddOpenApi(builder.Services, "v1", "Test API", agentBearer: null);
-    App = builder.Build();
-    App.UseFastEndpoints(config =>
+    CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API", openApiAgentBearer: null);
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    CommonServerModule.UseScalarApiReference(App, "v1", "Test API");
-    await App.StartAsync();
-    Client = App.GetTestClient();
+    CommonServerModule.UseScalarApiReference(WebApplication, "v1", "Test API");
+    await WebApplication.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
@@ -77,9 +77,9 @@ internal partial class Document_Given_
 
     JsonElement content = requestBody.GetProperty("content");
     MediaTypes(content).ShouldBe(FeedbackAttachmentRules.AllowedContentTypes, ignoreOrder: true);
-    foreach (JsonProperty mediaType in content.EnumerateObject())
+    foreach (JsonProperty mediaTypeJsonProperty in content.EnumerateObject())
     {
-      IsBinary(mediaType.Value.GetProperty("schema")).ShouldBeTrue($"{mediaType.Name} is not string binary.");
+      IsBinary(mediaTypeJsonProperty.Value.GetProperty("schema")).ShouldBeTrue($"{mediaTypeJsonProperty.Name} is not string binary.");
     }
   }
 
@@ -111,9 +111,9 @@ internal partial class Document_Given_
 
     JsonElement content = success.GetProperty("content");
     MediaTypes(content).ShouldBe(FeedbackAttachmentRules.AllowedContentTypes, ignoreOrder: true);
-    foreach (JsonProperty mediaType in content.EnumerateObject())
+    foreach (JsonProperty mediaTypeJsonProperty in content.EnumerateObject())
     {
-      IsBinary(mediaType.Value.GetProperty("schema")).ShouldBeTrue($"{mediaType.Name} is not string binary.");
+      IsBinary(mediaTypeJsonProperty.Value.GetProperty("schema")).ShouldBeTrue($"{mediaTypeJsonProperty.Name} is not string binary.");
     }
 
     JsonElement disposition = success.GetProperty("headers").GetProperty("Content-Disposition");
@@ -126,20 +126,20 @@ internal partial class Document_Given_
     JsonElement paths = (await DocumentRootAsync()).GetProperty("paths");
     List<string> checkedOperations = [];
     List<string> json = [];
-    foreach (RouteEndpoint endpoint in ((IEndpointRouteBuilder)App!).DataSources
+    foreach (RouteEndpoint routeEndpoint in ((IEndpointRouteBuilder)WebApplication!).DataSources
       .SelectMany(static source => source.Endpoints)
       .OfType<RouteEndpoint>())
     {
-      EndpointDefinition? definition = endpoint.Metadata.GetMetadata<EndpointDefinition>();
-      bool streamRequest = definition is not null && HasStream(definition.ReqDtoType);
-      bool streamResponse = definition is not null && SuccessArms(definition.ResDtoType).Any(HasStream);
+      EndpointDefinition? endpointDefinition = routeEndpoint.Metadata.GetMetadata<EndpointDefinition>();
+      bool streamRequest = endpointDefinition is not null && HasStream(endpointDefinition.ReqDtoType);
+      bool streamResponse = endpointDefinition is not null && SuccessArms(endpointDefinition.ResDtoType).Any(HasStream);
       if (!streamRequest && !streamResponse)
       {
         continue;
       }
 
-      string path = RouteConstraint().Replace("/" + endpoint.RoutePattern.RawText!.TrimStart('/'), "{$1}");
-      foreach (string method in endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [])
+      string path = RouteConstraint().Replace("/" + routeEndpoint.RoutePattern.RawText!.TrimStart('/'), "{$1}");
+      foreach (string method in routeEndpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [])
       {
         string label = $"{method} {path}";
         checkedOperations.Add(label);
@@ -158,11 +158,11 @@ internal partial class Document_Given_
 
         if (streamResponse)
         {
-          foreach (JsonProperty response in operation.GetProperty("responses").EnumerateObject())
+          foreach (JsonProperty responseJsonProperty in operation.GetProperty("responses").EnumerateObject())
           {
-            if (response.Name.StartsWith('2', StringComparison.Ordinal) && HasJson(response.Value))
+            if (responseJsonProperty.Name.StartsWith('2', StringComparison.Ordinal) && HasJson(responseJsonProperty.Value))
             {
-              json.Add($"{label} {response.Name}");
+              json.Add($"{label} {responseJsonProperty.Name}");
             }
           }
         }
@@ -177,11 +177,11 @@ internal partial class Document_Given_
   {
     JsonElement schemas = (await DocumentRootAsync()).GetProperty("components").GetProperty("schemas");
     List<string> carriers = [];
-    foreach (JsonProperty schema in schemas.EnumerateObject())
+    foreach (JsonProperty schemaJsonProperty in schemas.EnumerateObject())
     {
-      if (schema.Name == StreamComponent || schema.Value.GetRawText().Contains($"/{StreamComponent}\"", StringComparison.Ordinal))
+      if (schemaJsonProperty.Name == StreamComponent || schemaJsonProperty.Value.GetRawText().Contains($"/{StreamComponent}\"", StringComparison.Ordinal))
       {
-        carriers.Add(schema.Name);
+        carriers.Add(schemaJsonProperty.Name);
       }
     }
 
@@ -212,12 +212,12 @@ internal partial class Document_Given_
 
   private static IEnumerable<Type> SuccessArms(Type? type)
   {
-    for (Type? current = type; current is not null; current = current.BaseType)
+    for (Type? currentType = type; currentType is not null; currentType = currentType.BaseType)
     {
-      if (current.IsGenericType
-        && string.Equals(current.Namespace, typeof(IOneOf).Namespace, StringComparison.Ordinal))
+      if (currentType.IsGenericType
+        && string.Equals(currentType.Namespace, typeof(IOneOf).Namespace, StringComparison.Ordinal))
       {
-        return current.GetGenericArguments().Where(static arm => arm != typeof(SharedProblemDetails));
+        return currentType.GetGenericArguments().Where(static arm => arm != typeof(SharedProblemDetails));
       }
     }
 
@@ -241,10 +241,10 @@ internal partial class Document_Given_
 
   private static bool TryGetOperation(JsonElement paths, string path, string method, out JsonElement operation)
   {
-    foreach (JsonProperty item in paths.EnumerateObject())
+    foreach (JsonProperty itemJsonProperty in paths.EnumerateObject())
     {
-      if (string.Equals(item.Name, path, StringComparison.OrdinalIgnoreCase)
-        && item.Value.TryGetProperty(method, out operation))
+      if (string.Equals(itemJsonProperty.Name, path, StringComparison.OrdinalIgnoreCase)
+        && itemJsonProperty.Value.TryGetProperty(method, out operation))
       {
         operation = operation.Clone();
         return true;
@@ -257,10 +257,10 @@ internal partial class Document_Given_
 
   private static async Task<JsonElement> DocumentRootAsync()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
-    string json = await response.Content.ReadAsStringAsync();
-    response.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.Clone();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/openapi/v1.json");
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.Clone();
   }
 }

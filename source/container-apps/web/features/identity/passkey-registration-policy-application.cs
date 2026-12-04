@@ -23,8 +23,8 @@ public static class PasskeyRegistrationPolicy
     CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(siteSettingsStore);
-    SiteSettings? settings = await siteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-    if (settings?.AllowNewPasskeyAccounts != false)
+    SiteSettings? siteSettings = await siteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+    if (siteSettings?.AllowNewPasskeyAccounts != false)
     {
       return null;
     }

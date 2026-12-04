@@ -14,60 +14,60 @@ internal class SiteSettings_Given_
 
   public static Task Create_Should_Start_Restricted_Empty_And_Initialized()
   {
-    SiteSettings settings = SiteSettings.Create();
-    settings.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Restricted);
-    settings.EntraAcceptedTenants.ShouldBeEmpty();
-    settings.EntraTenantAcceptanceInitialized.ShouldBeTrue();
-    settings.AcceptsEntraTenant(Home).ShouldBeFalse();
+    SiteSettings siteSettings = SiteSettings.Create();
+    siteSettings.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Restricted);
+    siteSettings.EntraAcceptedTenants.ShouldBeEmpty();
+    siteSettings.EntraTenantAcceptanceInitialized.ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Home).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Restricted_Should_Accept_Only_Listed_Tenants()
   {
-    SiteSettings settings = SiteSettings.Create(entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(Home)]);
-    settings.AcceptsEntraTenant(Home).ShouldBeTrue();
-    settings.AcceptsEntraTenant(Other).ShouldBeFalse();
-    settings.AcceptsEntraTenant(Guid.Empty).ShouldBeFalse();
-    settings.AcceptsEntraTenant(EntraTenantIds.Consumers).ShouldBeFalse();
+    SiteSettings siteSettings = SiteSettings.Create(entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(Home)]);
+    siteSettings.AcceptsEntraTenant(Home).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Other).ShouldBeFalse();
+    siteSettings.AcceptsEntraTenant(Guid.Empty).ShouldBeFalse();
+    siteSettings.AcceptsEntraTenant(EntraTenantIds.Consumers).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Any_Should_Accept_A_Different_Non_Empty_Tid()
   {
-    SiteSettings settings = SiteSettings.Create(
+    SiteSettings siteSettings = SiteSettings.Create(
       entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
       entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(Home)]);
-    settings.AcceptsEntraTenant(Other).ShouldBeTrue();
-    settings.AcceptsEntraTenant(EntraTenantIds.Consumers).ShouldBeTrue();
-    settings.AcceptsEntraTenant(Guid.Empty).ShouldBeFalse();
-    settings.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(Home)]);
+    siteSettings.AcceptsEntraTenant(Other).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(EntraTenantIds.Consumers).ShouldBeTrue();
+    siteSettings.AcceptsEntraTenant(Guid.Empty).ShouldBeFalse();
+    siteSettings.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(Home)]);
     return Task.CompletedTask;
   }
 
   public static Task Replace_Should_Collapse_Duplicates_Sort_And_Mark_Initialized()
   {
-    SiteSettings settings = SiteSettings.Create(entraTenantAcceptanceInitialized: false);
-    settings.ReplaceEntraTenantAcceptance(
+    SiteSettings siteSettings = SiteSettings.Create(entraTenantAcceptanceInitialized: false);
+    siteSettings.ReplaceEntraTenantAcceptance(
       EntraTenantAcceptanceMode.Restricted,
       [EntraAcceptedTenant.IdOnly(Other), EntraAcceptedTenant.IdOnly(Home), EntraAcceptedTenant.IdOnly(Home)]);
-    settings.EntraTenantAcceptanceInitialized.ShouldBeTrue();
+    siteSettings.EntraTenantAcceptanceInitialized.ShouldBeTrue();
     EntraTenantIds.TryNormalize(
       [EntraAcceptedTenant.IdOnly(Other), EntraAcceptedTenant.IdOnly(Home), EntraAcceptedTenant.IdOnly(Home)],
       out IReadOnlyList<EntraAcceptedTenant> expected,
       out string? error)
       .ShouldBeTrue(error);
-    settings.EntraAcceptedTenants.ShouldBe(expected);
+    siteSettings.EntraAcceptedTenants.ShouldBe(expected);
     return Task.CompletedTask;
   }
 
   public static Task ReplacePolicy_Should_Keep_Tenant_Acceptance()
   {
-    SiteSettings settings = SiteSettings.Create(
+    SiteSettings siteSettings = SiteSettings.Create(
       entraTenantAcceptanceMode: EntraTenantAcceptanceMode.Any,
       entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(Home)]);
-    settings.ReplacePolicy(true, true, PasskeyPromptMode.Required);
-    settings.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Any);
-    settings.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(Home)]);
+    siteSettings.ReplacePolicy(true, true, PasskeyPromptMode.Required);
+    siteSettings.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Any);
+    siteSettings.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(Home)]);
     return Task.CompletedTask;
   }
 
@@ -109,9 +109,9 @@ internal class SiteSettings_Given_
 
   public static Task Normalize_Should_Keep_One_Domain_And_Refuse_A_Conflict()
   {
-    EntraAcceptedTenant bare = EntraAcceptedTenant.IdOnly(Home);
-    EntraAcceptedTenant named = new(Home, " Contoso.COM ");
-    EntraTenantIds.TryNormalize([bare, named], out IReadOnlyList<EntraAcceptedTenant> kept, out string? error)
+    EntraAcceptedTenant bareEntraAcceptedTenant = EntraAcceptedTenant.IdOnly(Home);
+    EntraAcceptedTenant namedEntraAcceptedTenant = new(Home, " Contoso.COM ");
+    EntraTenantIds.TryNormalize([bareEntraAcceptedTenant, namedEntraAcceptedTenant], out IReadOnlyList<EntraAcceptedTenant> kept, out string? error)
       .ShouldBeTrue(error);
     kept.ShouldBe([new EntraAcceptedTenant(Home, "contoso.com")]);
 

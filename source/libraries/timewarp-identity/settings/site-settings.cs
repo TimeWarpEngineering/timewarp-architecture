@@ -44,11 +44,11 @@ namespace TimeWarp.Identity;
 
 public sealed class SiteSettings : Entity<SiteSettingsId>
 {
-  public static SiteSettingsId SingletonId { get; } =
+  public static SiteSettingsId SingletonSiteSettingsId { get; } =
     SiteSettingsId.From(Guid.Parse("6f1c2e90-2190-4006-8000-51ee77000001"));
 
   private SiteSettings(
-    SiteSettingsId id,
+    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] SiteSettingsId id,
     bool entraSignInEnabled,
     bool entraAllowBootstrap,
     PasskeyPromptMode passkeyPromptMode,
@@ -110,7 +110,7 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     EnsureTenantAcceptanceMode(entraTenantAcceptanceMode);
     EnsureXaiByokMode(xaiByokMode);
     return new SiteSettings(
-      SingletonId,
+      SingletonSiteSettingsId,
       entraSignInEnabled,
       entraAllowBootstrap,
       passkeyPromptMode,
@@ -151,11 +151,11 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
   }
 
   public void ReplaceEntraTenantAcceptance(
-    EntraTenantAcceptanceMode mode,
+    EntraTenantAcceptanceMode entraTenantAcceptanceMode,
     IEnumerable<EntraAcceptedTenant>? acceptedTenants)
   {
-    EnsureTenantAcceptanceMode(mode);
-    EntraTenantAcceptanceMode = mode;
+    EnsureTenantAcceptanceMode(entraTenantAcceptanceMode);
+    EntraTenantAcceptanceMode = entraTenantAcceptanceMode;
     EntraAcceptedTenants = NormalizeAcceptedTenants(acceptedTenants);
     EntraTenantAcceptanceInitialized = true;
   }
@@ -177,9 +177,9 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
       return false;
     }
 
-    foreach (EntraAcceptedTenant tenant in EntraAcceptedTenants)
+    foreach (EntraAcceptedTenant entraAcceptedTenant in EntraAcceptedTenants)
     {
-      if (tenant.TenantId == tenantId)
+      if (entraAcceptedTenant.TenantId == tenantId)
       {
         return true;
       }
@@ -238,13 +238,13 @@ public sealed class SiteSettings : Entity<SiteSettingsId>
     }
   }
 
-  private static void EnsureTenantAcceptanceMode(EntraTenantAcceptanceMode mode)
+  private static void EnsureTenantAcceptanceMode(EntraTenantAcceptanceMode entraTenantAcceptanceMode)
   {
-    if (!Enum.IsDefined(mode))
+    if (!Enum.IsDefined(entraTenantAcceptanceMode))
     {
       throw new ArgumentOutOfRangeException(
-        nameof(mode),
-        mode,
+        nameof(entraTenantAcceptanceMode),
+        entraTenantAcceptanceMode,
         "EntraTenantAcceptanceMode must be Restricted or Any.");
     }
   }

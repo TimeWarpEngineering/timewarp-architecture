@@ -13,11 +13,11 @@ namespace TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
 
 public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfRoleAgentScopeStore(PostgresDbContext db)
+  public EfRoleAgentScopeStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
   public async Task<IReadOnlyList<string>> GetScopesForRoleAsync(
@@ -25,11 +25,11 @@ public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    var id = RoleId.From(roleId);
+    var idRoleId = RoleId.From(roleId);
 
-    return await Db.Roles
+    return await PostgresDbContext.RolesDbSet
       .AsNoTracking()
-      .Where(role => role.Id == id)
+      .Where(role => role.Id == idRoleId)
       .SelectMany(role => role.AgentScopes)
       .Select(scope => scope.Scope)
       .ToListAsync(cancellationToken)
@@ -49,7 +49,7 @@ public sealed class EfRoleAgentScopeStore : IRoleAgentScopeStore
       return new Dictionary<Guid, IReadOnlyList<string>>();
     }
 
-    var rows = await Db.Roles
+    var rows = await PostgresDbContext.RolesDbSet
       .AsNoTracking()
       .Where(role => wanted.Contains(role.Id))
       .SelectMany(role => role.AgentScopes, (role, scope) => new { role.Id, scope.Scope })

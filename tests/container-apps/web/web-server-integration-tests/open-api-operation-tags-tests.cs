@@ -16,47 +16,47 @@ internal class Document_Given_
 {
   private static readonly string[] Methods = ["get", "put", "post", "delete", "patch", "head", "options", "trace"];
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Document_Given_>();
 
   public static async Task SetupOnce()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Development,
       }
     );
-    builder.WebHost.UseTestServer();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(Program).Assembly];
     });
-    CommonServerModule.AddOpenApi(builder.Services, "v1", "Test API");
-    App = builder.Build();
-    App.UseFastEndpoints(config =>
+    CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API");
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    CommonServerModule.UseScalarApiReference(App, "v1", "Test API");
-    await App.StartAsync();
-    Client = App.GetTestClient();
+    CommonServerModule.UseScalarApiReference(WebApplication, "v1", "Test API");
+    await WebApplication.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
@@ -65,11 +65,11 @@ internal class Document_Given_
     JsonElement document = await DocumentRootAsync();
     List<string> untagged = [];
     int operationCount = 0;
-    foreach (JsonProperty path in document.GetProperty("paths").EnumerateObject())
+    foreach (JsonProperty pathJsonProperty in document.GetProperty("paths").EnumerateObject())
     {
       foreach (string method in Methods)
       {
-        if (!path.Value.TryGetProperty(method, out JsonElement operation))
+        if (!pathJsonProperty.Value.TryGetProperty(method, out JsonElement operation))
         {
           continue;
         }
@@ -77,7 +77,7 @@ internal class Document_Given_
         operationCount++;
         if (Tags(operation).Count == 0)
         {
-          untagged.Add($"{method.ToUpperInvariant()} {path.Name}");
+          untagged.Add($"{method.ToUpperInvariant()} {pathJsonProperty.Name}");
         }
       }
     }
@@ -114,10 +114,10 @@ internal class Document_Given_
   private static JsonElement Operation(JsonElement document, string path, string method)
   {
     JsonElement paths = document.GetProperty("paths");
-    foreach (JsonProperty item in paths.EnumerateObject())
+    foreach (JsonProperty itemJsonProperty in paths.EnumerateObject())
     {
-      if (string.Equals(item.Name, path, StringComparison.OrdinalIgnoreCase)
-        && item.Value.TryGetProperty(method, out JsonElement operation))
+      if (string.Equals(itemJsonProperty.Name, path, StringComparison.OrdinalIgnoreCase)
+        && itemJsonProperty.Value.TryGetProperty(method, out JsonElement operation))
       {
         return operation;
       }
@@ -129,10 +129,10 @@ internal class Document_Given_
 
   private static async Task<JsonElement> DocumentRootAsync()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.Clone();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/openapi/v1.json");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.Clone();
   }
 }

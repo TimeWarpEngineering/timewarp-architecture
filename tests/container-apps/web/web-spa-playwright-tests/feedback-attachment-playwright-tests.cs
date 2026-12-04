@@ -40,19 +40,19 @@ internal class FeedbackAttachment_Given_Wasm
 
   public static async Task PasteAndUpload_Should_ShowAttachmentsOnTheItem()
   {
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync();
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
     int sawWasm = 0;
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
     page.Response += (_, response) =>
     {
       if (response.Status == 200 && response.Url.Contains(".wasm", StringComparison.OrdinalIgnoreCase))
@@ -61,8 +61,8 @@ internal class FeedbackAttachment_Given_Wasm
       }
     };
 
-    await SignInWithNewPasskeyAsync(page, context);
-    await OpenFeedbackAsync(page, console);
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await OpenFeedbackAsync(page, consoleConcurrentQueue);
 
     Volatile.Read(ref sawWasm).ShouldBe(1, "InteractiveWebAssembly did not download a .wasm");
 
@@ -129,21 +129,21 @@ internal class FeedbackAttachment_Given_Wasm
 
   public static async Task VisibleDetailsBox_Should_MatchTitle_And_Resize()
   {
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync();
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
 
-    await SignInWithNewPasskeyAsync(page, context);
-    await OpenFeedbackAsync(page, console);
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await OpenFeedbackAsync(page, consoleConcurrentQueue);
 
     await AssertDetailsMatchesTitleAsync(page, "default-1280");
     await page.ScreenshotAsync(new PageScreenshotOptions
@@ -161,27 +161,27 @@ internal class FeedbackAttachment_Given_Wasm
 
   public static async Task ReplyAndNoteBoxes_Should_FillTheirField_And_Resize()
   {
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync();
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
 
-    await SignInWithNewPasskeyAsync(page, context);
-    await OpenFeedbackAsync(page, console);
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await OpenFeedbackAsync(page, consoleConcurrentQueue);
 
     await page.Locator("[data-qa=FeedbackTitle]").Locator("input").FillAsync("Reply box sizing");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").FillAsync("Measure the reply and note boxes.");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").PressAsync("Tab");
-    ILocator receipt = await SubmitFeedbackAsync<FeedbackAttachment_Given_Wasm>(page);
-    string receiptText = await receipt.InnerTextAsync();
+    ILocator receiptLocator = await SubmitFeedbackAsync<FeedbackAttachment_Given_Wasm>(page);
+    string receiptText = await receiptLocator.InnerTextAsync();
     string feedbackItemId = receiptText.Replace("Filed as", string.Empty, StringComparison.Ordinal).Trim();
     Guid.TryParse(feedbackItemId, out _).ShouldBeTrue(receiptText);
 
@@ -200,10 +200,10 @@ internal class FeedbackAttachment_Given_Wasm
     {
       await page.Locator("[data-qa=AdminFeedbackNote]").WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
-      string log = string.Join('\n', console);
-      throw new TimeoutException($"Admin feedback item did not render at {page.Url}. Console:\n{log}", exception);
+      string log = string.Join('\n', consoleConcurrentQueue);
+      throw new TimeoutException($"Admin feedback item did not render at {page.Url}. Console:\n{log}", timeoutException);
     }
 
     await AssertBoxesFillTheirFieldAsync<FeedbackAttachment_Given_Wasm>(page, "admin", ["AdminFeedbackReply", "AdminFeedbackNote"]);

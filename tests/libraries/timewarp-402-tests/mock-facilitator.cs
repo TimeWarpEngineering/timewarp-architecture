@@ -12,26 +12,26 @@ namespace TimeWarp.X402.TestSupport;
 
 internal sealed class MockFacilitator : IFacilitatorClient
 {
-  public FacilitatorVerifyResult VerifyResult { get; set; } =
+  public FacilitatorVerifyResult FacilitatorVerifyResult { get; set; } =
     new() { IsValid = false, InvalidReason = "invalid_payload" };
 
-  public FacilitatorSettleResult SettleResult { get; set; } =
+  public FacilitatorSettleResult FacilitatorSettleResult { get; set; } =
     new() { Success = false, ErrorReason = "not_implemented", Network = "eip155:84532" };
 
   public int VerifyCalls { get; private set; }
   public int SettleCalls { get; private set; }
   public int SupportedCalls { get; private set; }
 
-  public FacilitatorPaymentRequest? LastVerifyRequest { get; private set; }
-  public FacilitatorPaymentRequest? LastSettleRequest { get; private set; }
+  public FacilitatorPaymentRequest? LastVerifyFacilitatorPaymentRequest { get; private set; }
+  public FacilitatorPaymentRequest? LastSettleFacilitatorPaymentRequest { get; private set; }
 
   public void Reset()
   {
     VerifyCalls = 0;
     SettleCalls = 0;
     SupportedCalls = 0;
-    LastVerifyRequest = null;
-    LastSettleRequest = null;
+    LastVerifyFacilitatorPaymentRequest = null;
+    LastSettleFacilitatorPaymentRequest = null;
   }
 
   public Task<FacilitatorSupported> GetSupportedAsync(CancellationToken cancellationToken = default)
@@ -47,20 +47,20 @@ internal sealed class MockFacilitator : IFacilitatorClient
   }
 
   public Task<FacilitatorVerifyResult> VerifyAsync(
-    FacilitatorPaymentRequest request,
+    FacilitatorPaymentRequest facilitatorPaymentRequest,
     CancellationToken cancellationToken = default)
   {
     VerifyCalls++;
-    LastVerifyRequest = request;
-    return Task.FromResult(VerifyResult);
+    LastVerifyFacilitatorPaymentRequest = facilitatorPaymentRequest;
+    return Task.FromResult(FacilitatorVerifyResult);
   }
 
   public Task<FacilitatorSettleResult> SettleAsync(
-    FacilitatorPaymentRequest request,
+    FacilitatorPaymentRequest facilitatorPaymentRequest,
     CancellationToken cancellationToken = default)
   {
     SettleCalls++;
-    LastSettleRequest = request;
-    return Task.FromResult(SettleResult);
+    LastSettleFacilitatorPaymentRequest = facilitatorPaymentRequest;
+    return Task.FromResult(FacilitatorSettleResult);
   }
 }

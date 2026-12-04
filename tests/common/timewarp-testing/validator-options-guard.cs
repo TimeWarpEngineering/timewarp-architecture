@@ -20,7 +20,7 @@ namespace TimeWarp.Architecture.Testing;
 
 public static class ValidatorOptionsGuard
 {
-  private static readonly Lock Gate = new();
+  private static readonly Lock GateLock = new();
   private static int ActiveCount;
   private static Func<Type, MemberInfo, LambdaExpression, string>? SavedPropertyNameResolver;
   private static Func<Type, MemberInfo, LambdaExpression, string>? SavedDisplayNameResolver;
@@ -29,13 +29,13 @@ public static class ValidatorOptionsGuard
   {
     get
     {
-      lock (Gate) return ActiveCount;
+      lock (GateLock) return ActiveCount;
     }
   }
 
   public static void Enter()
   {
-    lock (Gate)
+    lock (GateLock)
     {
       if (ActiveCount == 0)
       {
@@ -49,7 +49,7 @@ public static class ValidatorOptionsGuard
 
   public static void Exit()
   {
-    lock (Gate)
+    lock (GateLock)
     {
       if (ActiveCount == 0)
         throw new InvalidOperationException($"{nameof(ValidatorOptionsGuard)}.{nameof(Exit)} called without a matching {nameof(Enter)}.");

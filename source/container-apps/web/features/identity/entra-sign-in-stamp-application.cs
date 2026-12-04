@@ -38,27 +38,27 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 internal sealed class EntraSignInStamp
 {
   private readonly IPrincipalStore PrincipalStore;
-  private readonly CredentialUsageRecorder UsageRecorder;
+  private readonly CredentialUsageRecorder CredentialUsageRecorder;
 
-  public EntraSignInStamp(IPrincipalStore principalStore, CredentialUsageRecorder usageRecorder)
+  public EntraSignInStamp(IPrincipalStore principalStore, CredentialUsageRecorder credentialUsageRecorder)
   {
     PrincipalStore = principalStore;
-    UsageRecorder = usageRecorder;
+    CredentialUsageRecorder = credentialUsageRecorder;
   }
 
   public async Task RecordSignInAsync(
-    Credential existing,
-    EntraIdTokenClaims claims,
+    Credential existingCredential,
+    EntraIdTokenClaims entraIdTokenClaims,
     CancellationToken cancellationToken)
   {
-    if (claims.AccountHint is not null)
+    if (entraIdTokenClaims.AccountHint is not null)
     {
-      existing.SetAccountHint(claims.AccountHint);
+      existingCredential.SetAccountHint(entraIdTokenClaims.AccountHint);
     }
 
-    await UsageRecorder.RecordAsync(PrincipalStore, existing, cancellationToken);
+    await CredentialUsageRecorder.RecordAsync(PrincipalStore, existingCredential, cancellationToken);
   }
 
-  public Task RecordNewAsync(Credential created, CancellationToken cancellationToken) =>
-    UsageRecorder.RecordAsync(PrincipalStore, created, cancellationToken);
+  public Task RecordNewAsync(Credential createdCredential, CancellationToken cancellationToken) =>
+    CredentialUsageRecorder.RecordAsync(PrincipalStore, createdCredential, cancellationToken);
 }

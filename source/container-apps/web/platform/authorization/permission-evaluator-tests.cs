@@ -43,14 +43,14 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task EmptyPrincipalStore_Should_ExpandMemberSelfService()
     {
-      PermissionEvaluator evaluator = CreateEvaluator(
-        principalRoles: new InMemoryPrincipalRoleStore(),
-        rolePermissions: RoleGrantFixture.SeededPermissions(),
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
+        principalRoleStore: new InMemoryPrincipalRoleStore(),
+        rolePermissionStore: RoleGrantFixture.SeededPermissions(),
         bootstrap: []);
-      PrincipalId id = PrincipalId.New();
+      PrincipalId principalId = PrincipalId.New();
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.IdentitySession);
 
       permissions.ShouldBe(
@@ -62,25 +62,25 @@ namespace TimeWarp.Architecture.Authorization
         PermissionIds.CredentialManageSelf,
         PermissionIds.FeedbackFileSelf,
       ]);
-      (await evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.IdentitySession, PermissionIds.ProfileRead))
+      (await permissionEvaluator.HasPermissionAsync(principalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.ProfileRead))
         .ShouldBeTrue();
-      (await evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.IdentitySession, PermissionIds.AdminAccess))
+      (await permissionEvaluator.HasPermissionAsync(principalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.AdminAccess))
         .ShouldBeFalse();
     }
 
     public static async Task Administrator_Should_ExpandAdminAndSelfService()
     {
-      InMemoryPrincipalRoleStore principalRoles = new();
-      PrincipalId id = PrincipalId.New();
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Administrator]);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
 
-      PermissionEvaluator evaluator = CreateEvaluator(
-        principalRoles,
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
+        inMemoryPrincipalRoleStore,
         RoleGrantFixture.SeededPermissions(),
         bootstrap: []);
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.IdentitySession);
 
       permissions.ShouldContain(PermissionIds.AdminAccess);
@@ -98,17 +98,17 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task Member_Should_NotHaveAdminPermissions()
     {
-      InMemoryPrincipalRoleStore principalRoles = new();
-      PrincipalId id = PrincipalId.New();
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Member]);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
 
-      PermissionEvaluator evaluator = CreateEvaluator(
-        principalRoles,
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
+        inMemoryPrincipalRoleStore,
         RoleGrantFixture.SeededPermissions(),
         bootstrap: []);
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.MockIdentitySession);
 
       permissions.ShouldBe(
@@ -123,7 +123,7 @@ namespace TimeWarp.Architecture.Authorization
       foreach (string adminPermission in RolePermissionSeed.AdminPermissions)
       {
         permissions.ShouldNotContain(adminPermission);
-        (await evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.MockIdentitySession, adminPermission))
+        (await permissionEvaluator.HasPermissionAsync(principalId, AuthenticationSchemeNames.MockIdentitySession, adminPermission))
           .ShouldBeFalse();
       }
     }
@@ -137,9 +137,9 @@ namespace TimeWarp.Architecture.Authorization
       RolePermissionSeed.DefaultGrants[RoleIds.Administrator]
         .ShouldContain(PermissionIds.AdminRolesManage);
 
-      InMemoryRoleStore roles = new();
-      InMemoryRolePermissionStore rolePermissions = new(roles);
-      await roles.SetPermissionsAsync(
+      InMemoryRoleStore inMemoryRoleStore = new();
+      InMemoryRolePermissionStore inMemoryRolePermissionStore = new(inMemoryRoleStore);
+      await inMemoryRoleStore.SetPermissionsAsync(
         RoleIds.Administrator,
         [
           PermissionIds.AdminAccess,
@@ -150,17 +150,17 @@ namespace TimeWarp.Architecture.Authorization
           PermissionIds.CredentialManageSelf,
         ]);
 
-      InMemoryPrincipalRoleStore principalRoles = new();
-      PrincipalId id = PrincipalId.New();
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Administrator]);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
 
-      PermissionEvaluator evaluator = CreateEvaluator(
-        principalRoles,
-        rolePermissions,
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
+        inMemoryPrincipalRoleStore,
+        inMemoryRolePermissionStore,
         bootstrap: []);
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.IdentitySession);
 
       permissions.ShouldContain(PermissionIds.AdminRolesRead);
@@ -171,29 +171,29 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task NullOrUnknownScheme_Should_YieldEmptyPermissions()
     {
-      InMemoryPrincipalRoleStore principalRoles = new();
-      PrincipalId id = PrincipalId.New();
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Administrator]);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
 
-      PermissionEvaluator evaluator = CreateEvaluator(
-        principalRoles,
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
+        inMemoryPrincipalRoleStore,
         RoleGrantFixture.SeededPermissions(),
         bootstrap: []);
 
-      (await evaluator.GetPermissionsAsync(id, authenticationScheme: null)).ShouldBeEmpty();
-      (await evaluator.GetPermissionsAsync(id, "some-other-scheme")).ShouldBeEmpty();
+      (await permissionEvaluator.GetPermissionsAsync(principalId, authenticationScheme: null)).ShouldBeEmpty();
+      (await permissionEvaluator.GetPermissionsAsync(principalId, "some-other-scheme")).ShouldBeEmpty();
     }
 
     public static async Task BootstrapAdministrator_Should_UnionAdminPermissions()
     {
-      PrincipalId id = PrincipalId.New();
-      PermissionEvaluator evaluator = CreateEvaluator(
+      PrincipalId principalId = PrincipalId.New();
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
         new InMemoryPrincipalRoleStore(),
         RoleGrantFixture.SeededPermissions(),
-        bootstrap: [id.Value.ToString()]);
+        bootstrap: [principalId.Value.ToString()]);
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.IdentitySession);
 
       permissions.ShouldContain(PermissionIds.AdminAccess);
@@ -204,17 +204,17 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task Developer_Should_ExpandDeveloperSet()
     {
-      InMemoryPrincipalRoleStore principalRoles = new();
-      PrincipalId id = PrincipalId.New();
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Developer]);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Developer]);
 
-      PermissionEvaluator evaluator = CreateEvaluator(
-        principalRoles,
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
+        inMemoryPrincipalRoleStore,
         RoleGrantFixture.SeededPermissions(),
         bootstrap: []);
 
-      IReadOnlyList<string> permissions = await evaluator.GetPermissionsAsync(
-        id,
+      IReadOnlyList<string> permissions = await permissionEvaluator.GetPermissionsAsync(
+        principalId,
         AuthenticationSchemeNames.IdentitySession);
 
       permissions.ShouldBe(
@@ -253,65 +253,65 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task ConcurrentChecks_Should_SingleFlightStoreExpansion()
     {
-      InMemoryPrincipalRoleStore principalRoles = new();
-      PrincipalId id = PrincipalId.New();
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Administrator]);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
 
-      CountingRolePermissionStore countingStore = new(RoleGrantFixture.SeededPermissions());
-      PermissionEvaluator evaluator = CreateEvaluator(principalRoles, countingStore, bootstrap: []);
+      CountingRolePermissionStore countingRolePermissionStore = new(RoleGrantFixture.SeededPermissions());
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(inMemoryPrincipalRoleStore, countingRolePermissionStore, bootstrap: []);
 
       Task<bool>[] checks =
       [
-        evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.IdentitySession, PermissionIds.AdminRolesRead),
-        evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.IdentitySession, PermissionIds.AdminAccess),
-        evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.IdentitySession, PermissionIds.SettingsRead),
-        evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.IdentitySession, PermissionIds.ProfileRead),
+        permissionEvaluator.HasPermissionAsync(principalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.AdminRolesRead),
+        permissionEvaluator.HasPermissionAsync(principalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.AdminAccess),
+        permissionEvaluator.HasPermissionAsync(principalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.SettingsRead),
+        permissionEvaluator.HasPermissionAsync(principalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.ProfileRead),
       ];
-      countingStore.ReleaseGets();
+      countingRolePermissionStore.ReleaseGets();
       bool[] results = await Task.WhenAll(checks);
 
       results.ShouldAllBe(static granted => granted);
-      countingStore.MaxConcurrentGets.ShouldBe(1,
+      countingRolePermissionStore.MaxConcurrentGets.ShouldBe(1,
         "Concurrent permission checks must not overlap store queries (scoped DbContext is single-flight only).");
-      countingStore.TotalGets.ShouldBe(1,
+      countingRolePermissionStore.TotalGets.ShouldBe(1,
         "All concurrent checks for one principal must share a single expansion.");
     }
 
     public static async Task AfterRoleGrantChange_Should_ReExpand()
     {
-      InMemoryPrincipalRoleStore principalRoles = new();
-      PrincipalId id = PrincipalId.New();
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Member]);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
 
-      PermissionEvaluator evaluator = CreateEvaluator(
-        principalRoles,
+      PermissionEvaluator permissionEvaluator = CreateEvaluator(
+        inMemoryPrincipalRoleStore,
         RoleGrantFixture.SeededPermissions(),
         bootstrap: []);
 
-      (await evaluator.HasPermissionAsync(
-          id, AuthenticationSchemeNames.IdentitySession, PermissionIds.DeveloperAccess))
+      (await permissionEvaluator.HasPermissionAsync(
+          principalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.DeveloperAccess))
         .ShouldBeFalse();
 
-      await principalRoles.SetRoleIdsAsync(id, [RoleIds.Member, RoleIds.Developer]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Developer]);
 
-      (await evaluator.HasPermissionAsync(
-          id, AuthenticationSchemeNames.IdentitySession, PermissionIds.DeveloperAccess))
+      (await permissionEvaluator.HasPermissionAsync(
+          principalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.DeveloperAccess))
         .ShouldBeTrue(
           "Completed expansions must not stick on the scoped evaluator (circuit-lifetime cache hides nav after SetPrincipalRoles).");
     }
 
     private sealed class CountingRolePermissionStore : IRolePermissionStore
     {
-      private readonly InMemoryRolePermissionStore Inner;
-      private readonly TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+      private readonly InMemoryRolePermissionStore InnerInMemoryRolePermissionStore;
+      private readonly TaskCompletionSource GateTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
       private int InFlight;
 
-      public CountingRolePermissionStore(InMemoryRolePermissionStore inner) => Inner = inner;
+      public CountingRolePermissionStore(InMemoryRolePermissionStore innerInMemoryRolePermissionStore) => InnerInMemoryRolePermissionStore = innerInMemoryRolePermissionStore;
 
       public int TotalGets;
       public int MaxConcurrentGets;
 
-      public void ReleaseGets() => Gate.TrySetResult();
+      public void ReleaseGets() => GateTaskCompletionSource.TrySetResult();
 
       public async Task<IReadOnlyList<string>> GetPermissionIdsForRoleAsync(
         Guid roleId,
@@ -322,8 +322,8 @@ namespace TimeWarp.Architecture.Authorization
         InterlockedExtensions.Max(ref MaxConcurrentGets, concurrent);
         try
         {
-          await Gate.Task.WaitAsync(cancellationToken);
-          return await Inner.GetPermissionIdsForRoleAsync(roleId, cancellationToken);
+          await GateTaskCompletionSource.Task.WaitAsync(cancellationToken);
+          return await InnerInMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(roleId, cancellationToken);
         }
         finally
         {
@@ -353,27 +353,27 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task NewRoleStore_Should_ReadDefaultGrants()
     {
-      InMemoryRolePermissionStore store = RoleGrantFixture.SeededPermissions();
+      InMemoryRolePermissionStore inMemoryRolePermissionStore = RoleGrantFixture.SeededPermissions();
 
       foreach ((Guid roleId, IReadOnlyList<string> expected) in RolePermissionSeed.DefaultGrants)
       {
-        IReadOnlyList<string> actual = await store.GetPermissionIdsForRoleAsync(roleId);
+        IReadOnlyList<string> actual = await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(roleId);
         actual.ShouldBe(expected, ignoreOrder: true);
       }
     }
 
     public static async Task RoleWrite_Should_ReplaceAndClearWhatTheReadPortSees()
     {
-      InMemoryRoleStore roles = new();
-      InMemoryRolePermissionStore store = new(roles);
+      InMemoryRoleStore inMemoryRoleStore = new();
+      InMemoryRolePermissionStore inMemoryRolePermissionStore = new(inMemoryRoleStore);
       Guid roleId = RoleIds.Operator;
 
-      await roles.SetPermissionsAsync(roleId, [PermissionIds.AdminAccess]);
-      (await store.GetPermissionIdsForRoleAsync(roleId)).ShouldBe([PermissionIds.AdminAccess]);
+      await inMemoryRoleStore.SetPermissionsAsync(roleId, [PermissionIds.AdminAccess]);
+      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(roleId)).ShouldBe([PermissionIds.AdminAccess]);
 
-      await roles.SetPermissionsAsync(roleId, []);
-      (await store.GetPermissionIdsForRoleAsync(roleId)).ShouldBeEmpty();
-      (await store.GetPermissionIdsForRoleAsync(Guid.NewGuid())).ShouldBeEmpty();
+      await inMemoryRoleStore.SetPermissionsAsync(roleId, []);
+      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(roleId)).ShouldBeEmpty();
+      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(Guid.NewGuid())).ShouldBeEmpty();
     }
   }
 }

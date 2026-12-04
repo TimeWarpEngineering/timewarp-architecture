@@ -23,7 +23,7 @@ public sealed class NavigationHistory : IDisposable
   public const int MaxVisits = 64;
 
   private readonly NavigationManager NavigationManager;
-  private readonly LinkedList<string> Entries = new();
+  private readonly LinkedList<string> EntriesLinkedList = new();
 
   public NavigationHistory(NavigationManager navigationManager)
   {
@@ -33,30 +33,30 @@ public sealed class NavigationHistory : IDisposable
     NavigationManager.LocationChanged += HandleLocationChanged;
   }
 
-  public IEnumerable<string> Visits => Entries;
+  public IEnumerable<string> Visits => EntriesLinkedList;
 
   public void Dispose()
   {
     NavigationManager.LocationChanged -= HandleLocationChanged;
   }
 
-  private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
+  private void HandleLocationChanged(object? sender, LocationChangedEventArgs locationChangedEventArgs)
   {
     _ = sender;
-    Record(args.Location);
+    Record(locationChangedEventArgs.Location);
   }
 
   private void Record(string address)
   {
-    if (string.Equals(Entries.First?.Value, address, StringComparison.Ordinal))
+    if (string.Equals(EntriesLinkedList.First?.Value, address, StringComparison.Ordinal))
     {
       return;
     }
 
-    Entries.AddFirst(address);
-    if (Entries.Count > MaxVisits)
+    EntriesLinkedList.AddFirst(address);
+    if (EntriesLinkedList.Count > MaxVisits)
     {
-      Entries.RemoveLast();
+      EntriesLinkedList.RemoveLast();
     }
   }
 }

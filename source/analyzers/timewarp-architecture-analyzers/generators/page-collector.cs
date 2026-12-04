@@ -30,11 +30,11 @@ internal static partial class PageCollector
   [GeneratedRegex(@"\{(\w+)\s*(?::\s*(\w+))?\}")]
   private static partial Regex RouteParam();
 
-  internal static PageModel? GetPage(ClassDeclarationSyntax cls, SemanticModel semanticModel)
+  internal static PageModel? GetPage(ClassDeclarationSyntax clsClassDeclarationSyntax, SemanticModel semanticModel)
   {
     AttributeSyntax[] allAttributes =
     [
-      .. cls.AttributeLists.SelectMany(static l => l.Attributes),
+      .. clsClassDeclarationSyntax.AttributeLists.SelectMany(static l => l.Attributes),
     ];
 
     AttributeSyntax[] pageAttributes =
@@ -42,63 +42,63 @@ internal static partial class PageCollector
       .. allAttributes.Where(static a => StripAttribute(a.Name.ToString()) == AttributeName),
     ];
 
-    AttributeSyntax? attr = pageAttributes.FirstOrDefault();
-    if (attr?.ArgumentList is null) return null;
+    AttributeSyntax? attributeSyntax = pageAttributes.FirstOrDefault();
+    if (attributeSyntax?.ArgumentList is null) return null;
 
-    string className = cls.Identifier.Text;
+    string className = clsClassDeclarationSyntax.Identifier.Text;
     string? route = null;
     List<(string Route, SyntaxNode Node)> additionalRoutes = [];
     List<PageDiagnostic> errors = [];
     string? policyExpression = null;
     bool policyArgumentPresent = false;
     bool navigableRequested = false;
-    ExpressionSyntax? invalidNavigable = null;
+    ExpressionSyntax? invalidNavigableExpressionSyntax = null;
     string description = "";
     List<string> agentActions = [];
 
-    foreach (AttributeArgumentSyntax arg in attr.ArgumentList.Arguments)
+    foreach (AttributeArgumentSyntax attributeArgumentSyntax in attributeSyntax.ArgumentList.Arguments)
     {
-      string? argName = arg.NameEquals?.Name.Identifier.Text;
+      string? argName = attributeArgumentSyntax.NameEquals?.Name.Identifier.Text;
 
       if (argName == "Policy")
       {
         policyArgumentPresent = true;
-        if (TryGetConstPolicyExpression(arg.Expression, out string expression))
+        if (TryGetConstPolicyExpression(attributeArgumentSyntax.Expression, out string expression))
           policyExpression = expression;
         else
-          errors.Add(PageDiagnostic.From(DiagnosticDescriptors.PageInvalidPolicy, arg.Expression));
+          errors.Add(PageDiagnostic.From(DiagnosticDescriptors.PageInvalidPolicyDiagnosticDescriptor, attributeArgumentSyntax.Expression));
 
         continue;
       }
 
       if (argName == "Navigable")
       {
-        if (arg.Expression.IsKind(SyntaxKind.TrueLiteralExpression)) navigableRequested = true;
-        else if (!arg.Expression.IsKind(SyntaxKind.FalseLiteralExpression)) invalidNavigable = arg.Expression;
+        if (attributeArgumentSyntax.Expression.IsKind(SyntaxKind.TrueLiteralExpression)) navigableRequested = true;
+        else if (!attributeArgumentSyntax.Expression.IsKind(SyntaxKind.FalseLiteralExpression)) invalidNavigableExpressionSyntax = attributeArgumentSyntax.Expression;
         continue;
       }
 
       if (argName == "Description")
       {
-        if (semanticModel.GetConstantValue(arg.Expression) is { HasValue: true, Value: string text })
+        if (semanticModel.GetConstantValue(attributeArgumentSyntax.Expression) is { HasValue: true, Value: string text })
           description = text;
         continue;
       }
 
       if (argName == "AgentActions")
       {
-        foreach (TypeOfExpressionSyntax typeOf in arg.Expression.DescendantNodesAndSelf().OfType<TypeOfExpressionSyntax>())
+        foreach (TypeOfExpressionSyntax typeOfExpressionSyntax in attributeArgumentSyntax.Expression.DescendantNodesAndSelf().OfType<TypeOfExpressionSyntax>())
         {
-          ITypeSymbol? type = semanticModel.GetTypeInfo(typeOf.Type).Type;
-          agentActions.Add(type is null or IErrorTypeSymbol
-            ? typeOf.Type.WithoutTrivia().ToString()
-            : type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
+          ITypeSymbol? typeSymbol = semanticModel.GetTypeInfo(typeOfExpressionSyntax.Type).Type;
+          agentActions.Add(typeSymbol is null or IErrorTypeSymbol
+            ? typeOfExpressionSyntax.Type.WithoutTrivia().ToString()
+            : typeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
         }
 
         continue;
       }
 
-      string? literal = arg.Expression is LiteralExpressionSyntax lit && lit.Token.Value is string value ? value : null;
+      string? literal = attributeArgumentSyntax.Expression is LiteralExpressionSyntax literalExpressionSyntax && literalExpressionSyntax.Token.Value is string value ? value : null;
 
       if (route is null && (argName is null || argName == "RouteTemplate"))
       {
@@ -112,100 +112,100 @@ internal static partial class PageCollector
         if (literal is null)
         {
           errors.Add(PageDiagnostic.From(
-            DiagnosticDescriptors.PageConflictingRouteDeclaration, arg.Expression, className,
-            $"has a non-literal additional route '{arg.Expression}' (additional routes must be string literals)"));
+            DiagnosticDescriptors.PageConflictingRouteDeclarationDiagnosticDescriptor, attributeArgumentSyntax.Expression, className,
+            $"has a non-literal additional route '{attributeArgumentSyntax.Expression}' (additional routes must be string literals)"));
         }
         else
         {
-          additionalRoutes.Add((literal, arg.Expression));
+          additionalRoutes.Add((literal, attributeArgumentSyntax.Expression));
         }
       }
     }
 
     if (route is null) return null;
 
-    foreach (AttributeSyntax extra in pageAttributes.Skip(1))
+    foreach (AttributeSyntax extraAttributeSyntax in pageAttributes.Skip(1))
     {
       errors.Add(PageDiagnostic.From(
-        DiagnosticDescriptors.PageConflictingRouteDeclaration, extra, className,
+        DiagnosticDescriptors.PageConflictingRouteDeclarationDiagnosticDescriptor, extraAttributeSyntax, className,
         "is declared more than once (pass additional routes as further arguments of the one [Page]: [Page(\"/primary\", \"/alias\")])"));
     }
 
     string? ns = null;
-    for (SyntaxNode? p = cls.Parent; p is not null; p = p.Parent)
+    for (SyntaxNode? syntaxNode = clsClassDeclarationSyntax.Parent; syntaxNode is not null; syntaxNode = syntaxNode.Parent)
     {
-      if (p is BaseNamespaceDeclarationSyntax n) { ns = n.Name.ToString(); break; }
+      if (syntaxNode is BaseNamespaceDeclarationSyntax baseNamespaceDeclarationSyntax) { ns = baseNamespaceDeclarationSyntax.Name.ToString(); break; }
     }
 
     if (ns is null && errors.Count == 0) return null;
 
-    PageParsedRoute primary = ParseRoute(route, knownParameters: null, out _);
-    Dictionary<string, string> seen = new(StringComparer.Ordinal) { [primary.ShapeKey] = route };
+    PageParsedRoute primaryPageParsedRoute = ParseRoute(route, knownParameters: null, out _);
+    Dictionary<string, string> seen = new(StringComparer.Ordinal) { [primaryPageParsedRoute.ShapeKey] = route };
     List<string> additionalAttributes = [];
-    List<(string Type, string Name)> parameters = [.. primary.Parameters];
+    List<(string Type, string Name)> parameters = [.. primaryPageParsedRoute.Parameters];
 
-    foreach ((string additional, SyntaxNode node) in additionalRoutes)
+    foreach ((string additional, SyntaxNode nodeSyntaxNode) in additionalRoutes)
     {
-      PageParsedRoute parsed = ParseRoute(additional, parameters, out string? conflict);
+      PageParsedRoute pageParsedRoute = ParseRoute(additional, parameters, out string? conflict);
       if (conflict is not null)
       {
-        errors.Add(PageDiagnostic.From(DiagnosticDescriptors.PageConflictingRouteDeclaration, node, className, conflict));
+        errors.Add(PageDiagnostic.From(DiagnosticDescriptors.PageConflictingRouteDeclarationDiagnosticDescriptor, nodeSyntaxNode, className, conflict));
         continue;
       }
 
-      if (seen.ContainsKey(parsed.ShapeKey))
+      if (seen.ContainsKey(pageParsedRoute.ShapeKey))
       {
-        errors.Add(PageDiagnostic.From(DiagnosticDescriptors.PageDuplicateRoute, node, className, additional));
+        errors.Add(PageDiagnostic.From(DiagnosticDescriptors.PageDuplicateRouteDiagnosticDescriptor, nodeSyntaxNode, className, additional));
         continue;
       }
 
-      seen[parsed.ShapeKey] = additional;
-      additionalAttributes.Add(parsed.RouteAttribute);
+      seen[pageParsedRoute.ShapeKey] = additional;
+      additionalAttributes.Add(pageParsedRoute.RouteAttribute);
 
-      foreach ((string Type, string Name) p in parsed.Parameters)
+      foreach ((string Type, string Name) p in pageParsedRoute.Parameters)
       {
         if (!parameters.Any(existing => string.Equals(existing.Name, p.Name, StringComparison.OrdinalIgnoreCase)))
           parameters.Add(p);
       }
     }
 
-    foreach (AttributeSyntax routeAttr in allAttributes.Where(static a => StripAttribute(a.Name.ToString()) == "Route"))
+    foreach (AttributeSyntax routeAttrAttributeSyntax in allAttributes.Where(static a => StripAttribute(a.Name.ToString()) == "Route"))
     {
-      if (routeAttr.ArgumentList?.Arguments.FirstOrDefault()?.Expression is LiteralExpressionSyntax { Token.Value: string handWritten }
-        && seen.ContainsKey(ParseRoute(handWritten, primary.Parameters, out _).ShapeKey))
+      if (routeAttrAttributeSyntax.ArgumentList?.Arguments.FirstOrDefault()?.Expression is LiteralExpressionSyntax { Token.Value: string handWritten }
+        && seen.ContainsKey(ParseRoute(handWritten, primaryPageParsedRoute.Parameters, out _).ShapeKey))
       {
-        errors.Add(PageDiagnostic.From(DiagnosticDescriptors.PageDuplicateRoute, routeAttr, className, handWritten));
+        errors.Add(PageDiagnostic.From(DiagnosticDescriptors.PageDuplicateRouteDiagnosticDescriptor, routeAttrAttributeSyntax, className, handWritten));
       }
     }
 
-    if (errors.Count > 0 || ns is null) return PageModel.Failed(cls, route, errors);
+    if (errors.Count > 0 || ns is null) return PageModel.Failed(clsClassDeclarationSyntax, route, errors);
 
-    string signature = string.Join(", ", primary.Parameters.Select(static p => p.Type + " " + p.Name));
+    string signature = string.Join(", ", primaryPageParsedRoute.Parameters.Select(static p => p.Type + " " + p.Name));
     string hint = ns + "." + className;
     string policy = policyArgumentPresent
       ? policyExpression!
       : "Policies.Anonymous";
 
-    PageDiagnostic? navigableDiagnostic = null;
-    if (invalidNavigable is not null)
+    PageDiagnostic? navigablePageDiagnostic = null;
+    if (invalidNavigableExpressionSyntax is not null)
     {
-      navigableDiagnostic = PageDiagnostic.From(
-        DiagnosticDescriptors.PageInvalidNavigable, invalidNavigable, className, "must be the literal true or false");
+      navigablePageDiagnostic = PageDiagnostic.From(
+        DiagnosticDescriptors.PageInvalidNavigableDiagnosticDescriptor, invalidNavigableExpressionSyntax, className, "must be the literal true or false");
     }
-    else if (navigableRequested && primary.Parameters.Count > 0)
+    else if (navigableRequested && primaryPageParsedRoute.Parameters.Count > 0)
     {
-      navigableDiagnostic = PageDiagnostic.From(
-        DiagnosticDescriptors.PageInvalidNavigable, attr, className, $"requires a static route, but '{route}' has parameters");
+      navigablePageDiagnostic = PageDiagnostic.From(
+        DiagnosticDescriptors.PageInvalidNavigableDiagnosticDescriptor, attributeSyntax, className, $"requires a static route, but '{route}' has parameters");
     }
 
-    bool navigable = navigableRequested && navigableDiagnostic is null;
+    bool navigable = navigableRequested && navigablePageDiagnostic is null;
 
     (ImmutableArray<PageNavModel> navPlacements, ImmutableArray<PageDiagnostic> navDiagnostics) =
-      PageNavCollector.ReadNavAttributes(allAttributes, semanticModel, className, route, primary.Parameters.Count > 0, navigable);
+      PageNavCollector.ReadNavAttributes(allAttributes, semanticModel, className, route, primaryPageParsedRoute.Parameters.Count > 0, navigable);
 
     return new PageModel(
-      ns, className, hint, primary.RouteAttribute, [.. additionalAttributes], signature, primary.Format, [.. parameters], policy,
-      Errors: [], RouteTemplate: route, Navigable: navigable, NavigableDiagnostic: navigableDiagnostic,
+      ns, className, hint, primaryPageParsedRoute.RouteAttribute, [.. additionalAttributes], signature, primaryPageParsedRoute.Format, [.. parameters], policy,
+      Errors: [], RouteTemplate: route, Navigable: navigable, NavigablePageDiagnostic: navigablePageDiagnostic,
       Description: description, RouteTemplates: [route, .. additionalRoutes.Select(static r => r.Route)],
       NavPlacements: navPlacements, NavDiagnostics: navDiagnostics, AgentActions: [.. agentActions]);
   }
@@ -213,15 +213,15 @@ internal static partial class PageCollector
   private static PageParsedRoute ParseRoute(string route, List<(string Type, string Name)>? knownParameters, out string? conflict)
   {
     conflict = null;
-    PageParsedRoute result = new();
+    PageParsedRoute resultPageParsedRoute = new();
     List<string> urlSegments = [];
     List<string> formatParts = [];
     List<string> keyParts = [];
 
     foreach (string segment in route.Split('/'))
     {
-      Match m = RouteParam().Match(segment);
-      if (!m.Success)
+      Match mMatch = RouteParam().Match(segment);
+      if (!mMatch.Success)
       {
         urlSegments.Add(segment);
         formatParts.Add(segment);
@@ -229,8 +229,8 @@ internal static partial class PageCollector
         continue;
       }
 
-      string name = m.Groups[1].Value;
-      string? declared = m.Groups[2].Success ? m.Groups[2].Value : null;
+      string name = mMatch.Groups[1].Value;
+      string? declared = mMatch.Groups[2].Success ? mMatch.Groups[2].Value : null;
       string type = declared ?? "string";
 
       if (knownParameters is not null)
@@ -250,45 +250,45 @@ internal static partial class PageCollector
       string fmt = lower == "datetime" ? ":yyyy-MM-dd" : string.Empty;
 
       formatParts.Add("{" + name + fmt + "}");
-      result.Parameters.Add((type, name));
+      resultPageParsedRoute.Parameters.Add((type, name));
       urlSegments.Add(lower != "string" ? "{" + name + ":" + lower + "}" : "{" + name + "}");
       keyParts.Add("{" + (lower != "string" ? lower : "") + "}");
     }
 
-    result.RouteAttribute = string.Join("/", urlSegments);
-    result.Format = string.Join("/", formatParts);
-    result.ShapeKey = string.Join("/", keyParts).TrimEnd('/');
-    return result;
+    resultPageParsedRoute.RouteAttribute = string.Join("/", urlSegments);
+    resultPageParsedRoute.Format = string.Join("/", formatParts);
+    resultPageParsedRoute.ShapeKey = string.Join("/", keyParts).TrimEnd('/');
+    return resultPageParsedRoute;
   }
 
-  private static bool TryGetConstPolicyExpression(ExpressionSyntax expression, out string expressionText)
+  private static bool TryGetConstPolicyExpression(ExpressionSyntax expressionSyntax, out string expressionText)
   {
     expressionText = "";
 
-    if (IsNameOfExpression(expression))
+    if (IsNameOfExpression(expressionSyntax))
       return false;
 
-    if (expression is LiteralExpressionSyntax)
+    if (expressionSyntax is LiteralExpressionSyntax)
       return false;
 
-    if (expression is MemberAccessExpressionSyntax or IdentifierNameSyntax)
+    if (expressionSyntax is MemberAccessExpressionSyntax or IdentifierNameSyntax)
     {
-      expressionText = expression.WithoutTrivia().ToString();
+      expressionText = expressionSyntax.WithoutTrivia().ToString();
       return expressionText.Length > 0;
     }
 
     return false;
   }
 
-  private static bool IsNameOfExpression(ExpressionSyntax expression)
+  private static bool IsNameOfExpression(ExpressionSyntax expressionSyntax)
   {
-    if (expression is not InvocationExpressionSyntax invocation)
+    if (expressionSyntax is not InvocationExpressionSyntax invocationExpressionSyntax)
       return false;
 
-    return invocation.Expression switch
+    return invocationExpressionSyntax.Expression switch
     {
-      IdentifierNameSyntax id => id.Identifier.Text == "nameof",
-      MemberAccessExpressionSyntax member => member.Name.Identifier.Text == "nameof",
+      IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.Text == "nameof",
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name.Identifier.Text == "nameof",
       _ => false
     };
   }

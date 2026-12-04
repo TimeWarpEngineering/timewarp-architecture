@@ -16,13 +16,13 @@ internal static class ComponentStateDisposal
   public static void ShouldHaveReleasedStoreSubscription(object component)
   {
     ArgumentNullException.ThrowIfNull(component);
-    PropertyInfo property = typeof(TimeWarpStateComponent).GetProperty
+    PropertyInfo propertyInfo = typeof(TimeWarpStateComponent).GetProperty
     (
       "CancellationTokenSource",
       BindingFlags.Instance | BindingFlags.NonPublic
     ) ?? throw new InvalidOperationException("TimeWarpStateComponent.CancellationTokenSource is missing.");
-    CancellationTokenSource source = (CancellationTokenSource)(property.GetValue(component)
+    CancellationTokenSource cancellationTokenSource = (CancellationTokenSource)(propertyInfo.GetValue(component)
       ?? throw new InvalidOperationException("CancellationTokenSource was null."));
-    source.IsCancellationRequested.ShouldBeTrue();
+    cancellationTokenSource.IsCancellationRequested.ShouldBeTrue();
   }
 }

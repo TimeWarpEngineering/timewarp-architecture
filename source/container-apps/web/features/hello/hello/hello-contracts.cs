@@ -25,9 +25,9 @@ public static partial class Hello
 
     public string GetRouteWithQueryString()
     {
-      var parameters = new NameValueCollection { { nameof(Name), Name } };
+      var parametersNameValueCollection = new NameValueCollection { { nameof(Name), Name } };
 
-      return $"{GetRoute()}?{this.GetQueryString(parameters)}";
+      return $"{GetRoute()}?{this.GetQueryString(parametersNameValueCollection)}";
     }
   }
 

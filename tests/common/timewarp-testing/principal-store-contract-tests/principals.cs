@@ -11,91 +11,91 @@ namespace PrincipalStoreContract_;
 
 public abstract class Principals
 {
-  protected abstract IPrincipalStoreFactory Factory { get; }
+  protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
   protected virtual bool ShouldSkip() => false;
 
   public async Task Add_and_get_round_trips()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
 
-    await store.AddPrincipalAsync(principal);
-    Principal? loaded = await store.GetPrincipalAsync(principal.Id);
+    await principalStore.AddPrincipalAsync(principal);
+    Principal? loadedPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
 
-    loaded.ShouldNotBeNull();
-    loaded.Id.ShouldBe(principal.Id);
-    loaded.Kind.ShouldBe(PrincipalKind.Human);
-    loaded.TrustTier.ShouldBe(TrustTier.Provisional);
+    loadedPrincipal.ShouldNotBeNull();
+    loadedPrincipal.Id.ShouldBe(principal.Id);
+    loadedPrincipal.PrincipalKind.ShouldBe(PrincipalKind.Human);
+    loadedPrincipal.TrustTier.ShouldBe(TrustTier.Provisional);
   }
 
   public async Task Duplicate_principal_id_fails()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
-    await Should.ThrowAsync<InvalidOperationException>(() => store.AddPrincipalAsync(principal));
+    await Should.ThrowAsync<InvalidOperationException>(() => principalStore.AddPrincipalAsync(principal));
   }
 
   public async Task Update_persists_display_name_and_tier()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Agent);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
     principal.SetDisplayName("bot");
     principal.Promote(TrustTier.Funded);
-    await store.UpdatePrincipalAsync(principal);
+    await principalStore.UpdatePrincipalAsync(principal);
 
-    Principal? loaded = await store.GetPrincipalAsync(principal.Id);
-    loaded.ShouldNotBeNull();
-    loaded.DisplayName.ShouldBe("bot");
-    loaded.TrustTier.ShouldBe(TrustTier.Funded);
-    loaded.Version.ShouldBe(1);
+    Principal? loadedPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    loadedPrincipal.ShouldNotBeNull();
+    loadedPrincipal.DisplayName.ShouldBe("bot");
+    loadedPrincipal.TrustTier.ShouldBe(TrustTier.Funded);
+    loadedPrincipal.Version.ShouldBe(1);
     principal.Version.ShouldBe(0);
   }
 
   public async Task Update_missing_principal_fails()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Service);
-    await Should.ThrowAsync<InvalidOperationException>(() => store.UpdatePrincipalAsync(principal));
+    await Should.ThrowAsync<InvalidOperationException>(() => principalStore.UpdatePrincipalAsync(principal));
   }
 
   public async Task List_principals_returns_snapshots_ordered_by_created_at()
   {
     if (ShouldSkip()) return;
-    IPrincipalStore store = Factory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
 
-    Principal first = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(first);
+    Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(firstPrincipal);
     await Task.Delay(TimeSpan.FromMilliseconds(5));
-    Principal second = Principal.Create(PrincipalKind.Agent);
-    await store.AddPrincipalAsync(second);
+    Principal secondPrincipal = Principal.Create(PrincipalKind.Agent);
+    await principalStore.AddPrincipalAsync(secondPrincipal);
     await Task.Delay(TimeSpan.FromMilliseconds(5));
-    Principal third = Principal.Create(PrincipalKind.Service);
-    await store.AddPrincipalAsync(third);
+    Principal thirdPrincipal = Principal.Create(PrincipalKind.Service);
+    await principalStore.AddPrincipalAsync(thirdPrincipal);
 
-    IReadOnlyList<Principal> list = await store.ListPrincipalsAsync();
+    IReadOnlyList<Principal> list = await principalStore.ListPrincipalsAsync();
 
     list.Count.ShouldBe(3);
-    list[0].Id.ShouldBe(first.Id);
-    list[1].Id.ShouldBe(second.Id);
-    list[2].Id.ShouldBe(third.Id);
-    ReferenceEquals(list[0], first).ShouldBeFalse();
+    list[0].Id.ShouldBe(firstPrincipal.Id);
+    list[1].Id.ShouldBe(secondPrincipal.Id);
+    list[2].Id.ShouldBe(thirdPrincipal.Id);
+    ReferenceEquals(list[0], firstPrincipal).ShouldBeFalse();
   }
 
   public async Task List_principals_empty_store_returns_empty()
   {
     if (ShouldSkip()) return;
-    IPrincipalStore store = Factory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
 
-    IReadOnlyList<Principal> list = await store.ListPrincipalsAsync();
+    IReadOnlyList<Principal> list = await principalStore.ListPrincipalsAsync();
 
     list.Count.ShouldBe(0);
   }

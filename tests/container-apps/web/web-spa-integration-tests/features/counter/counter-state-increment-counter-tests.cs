@@ -15,46 +15,46 @@ using static TimeWarp.Architecture.Features.Counters.CounterState;
 [TestTag("Integration")]
 internal class IncrementCounter_Action_Should
 {
-  private static SpaSessionFixture? Session;
-  private static AspireSpaTestApplication? Spa;
+  private static SpaSessionFixture? SpaSessionFixture;
+  private static AspireSpaTestApplication? AspireSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<IncrementCounter_Action_Should>();
 
   public static async Task SetupOnce()
   {
-    Session = await SessionFixture.GetAsync<SpaSessionFixture>();
-    Spa = new AspireSpaTestApplication(Session.Inner);
+    SpaSessionFixture = await SessionFixture.GetAsync<SpaSessionFixture>();
+    AspireSpaTestApplication = new AspireSpaTestApplication(SpaSessionFixture.Inner);
   }
 
   public static Task CleanUpOnce()
   {
-    Session = null;
-    Spa = null;
+    SpaSessionFixture = null;
+    AspireSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
   public static async Task Decrement_Count_Given_NegativeAmount()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
-    scope.Store.GetState<CounterState>().Initialize(count: 15);
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 15);
     IncrementCounterActionSet.Action action = new(amount: -2);
 
-    await scope.Send(action);
+    await spaTestScope.Send(action);
 
-    scope.Store.GetState<CounterState>().Count.ShouldBe(13);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(13);
   }
 
   public static async Task Increment_Count()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
-    scope.Store.GetState<CounterState>().Initialize(count: 22);
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 22);
     IncrementCounterActionSet.Action action = new(amount: 5);
 
-    await scope.Send(action);
+    await spaTestScope.Send(action);
 
-    scope.Store.GetState<CounterState>().Count.ShouldBe(27);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(27);
   }
 }

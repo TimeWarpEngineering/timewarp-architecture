@@ -56,45 +56,45 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
       "User xAI API key storage failed ({ExceptionType})"
     );
 
-  private readonly IProtectedSecretStore Store;
-  private readonly IXaiApiKeyProbe Probe;
-  private readonly IOptionsMonitor<XaiChatOptions> Options;
-  private readonly ISiteSettingsStore? Settings;
-  private readonly IHostEnvironment Environment;
+  private readonly IProtectedSecretStore ProtectedSecretStore;
+  private readonly IXaiApiKeyProbe XaiApiKeyProbe;
+  private readonly IOptionsMonitor<XaiChatOptions> OptionsOptionsMonitor;
+  private readonly ISiteSettingsStore? SiteSettingsStore;
+  private readonly IHostEnvironment HostEnvironment;
   private readonly ILogger<UserXaiApiKey> Logger;
 
   public UserXaiApiKey(
-    IProtectedSecretStore store,
-    IXaiApiKeyProbe probe,
-    IOptionsMonitor<XaiChatOptions> options,
-    IHostEnvironment environment,
+    IProtectedSecretStore protectedSecretStore,
+    IXaiApiKeyProbe xaiApiKeyProbe,
+    IOptionsMonitor<XaiChatOptions> optionsMonitor,
+    IHostEnvironment hostEnvironment,
     ILogger<UserXaiApiKey> logger,
-    ISiteSettingsStore? settings = null)
+    ISiteSettingsStore? siteSettingsStore = null)
   {
-    Store = store ?? throw new ArgumentNullException(nameof(store));
-    Probe = probe ?? throw new ArgumentNullException(nameof(probe));
-    Options = options ?? throw new ArgumentNullException(nameof(options));
-    Environment = environment ?? throw new ArgumentNullException(nameof(environment));
+    ProtectedSecretStore = protectedSecretStore ?? throw new ArgumentNullException(nameof(protectedSecretStore));
+    XaiApiKeyProbe = xaiApiKeyProbe ?? throw new ArgumentNullException(nameof(xaiApiKeyProbe));
+    OptionsOptionsMonitor = optionsMonitor ?? throw new ArgumentNullException(nameof(optionsMonitor));
+    HostEnvironment = hostEnvironment ?? throw new ArgumentNullException(nameof(hostEnvironment));
     Logger = logger ?? throw new ArgumentNullException(nameof(logger));
-    Settings = settings;
+    SiteSettingsStore = siteSettingsStore;
   }
 
   public async Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> GetStatusAsync(
     Guid userId,
     CancellationToken cancellationToken)
   {
-    XaiByokMode mode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
+    XaiByokMode xaiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
     bool host = HostKeyIsSet();
-    if (mode == XaiByokMode.Off)
+    if (xaiByokMode == XaiByokMode.Off)
     {
-      return Hidden(mode, host);
+      return Hidden(xaiByokMode, host);
     }
 
-    if (!Store.StorageAvailable)
+    if (!ProtectedSecretStore.StorageAvailable)
     {
       return new UserXaiApiKeyStatus(
         visible: true,
-        mode: mode,
+        xaiByokMode: xaiByokMode,
         configured: false,
         needsReplacement: false,
         canChange: false,
@@ -105,21 +105,21 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
 
     try
     {
-      ProtectedSecretRecord? row = await Store.FindAsync(UserXaiApiKeyNames.NameFor(userId), cancellationToken)
+      ProtectedSecretRecord? rowProtectedSecretRecord = await ProtectedSecretStore.FindAsync(UserXaiApiKeyNames.NameFor(userId), cancellationToken)
         .ConfigureAwait(false);
-      string? plain = row is null
+      string? plain = rowProtectedSecretRecord is null
         ? null
         : await ReadAsync(userId, cancellationToken).ConfigureAwait(false);
-      bool readable = row is not null && !string.IsNullOrWhiteSpace(plain);
+      bool readable = rowProtectedSecretRecord is not null && !string.IsNullOrWhiteSpace(plain);
       return new UserXaiApiKeyStatus(
         visible: true,
-        mode: mode,
+        xaiByokMode: xaiByokMode,
         configured: readable,
-        needsReplacement: row is not null && !readable,
+        needsReplacement: rowProtectedSecretRecord is not null && !readable,
         canChange: true,
         storageAvailable: true,
         supersededByHost: host,
-        suffix: row?.Suffix);
+        suffix: rowProtectedSecretRecord?.Suffix);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -134,15 +134,15 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(apiKey);
-    XaiByokMode mode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
-    if (mode == XaiByokMode.Off)
+    XaiByokMode xaiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
+    if (xaiByokMode == XaiByokMode.Off)
     {
       return UserXaiApiKeyProblems.ByokOff();
     }
 
-    if (!Store.StorageAvailable)
+    if (!ProtectedSecretStore.StorageAvailable)
     {
-      return XaiApiKeyProblems.StorageUnavailable(Environment.IsDevelopment());
+      return XaiApiKeyProblems.StorageUnavailable(HostEnvironment.IsDevelopment());
     }
 
     if (!SiteXaiApiKeyNames.IsAcceptable(apiKey))
@@ -151,7 +151,7 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     }
 
     string trimmed = apiKey.Trim();
-    OneOf<bool, SharedProblemDetails> probed = await Probe.ValidateAsync(trimmed, cancellationToken)
+    OneOf<bool, SharedProblemDetails> probed = await XaiApiKeyProbe.ValidateAsync(trimmed, cancellationToken)
       .ConfigureAwait(false);
     if (probed.IsT1)
     {
@@ -165,14 +165,14 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
 
     try
     {
-      ProtectedSecretWrite write = await Store.SetAsync(
+      ProtectedSecretWrite protectedSecretWrite = await ProtectedSecretStore.SetAsync(
         UserXaiApiKeyNames.NameFor(userId),
         UserXaiApiKeyNames.PurposeFor(userId),
         trimmed,
         userId,
         DateTimeOffset.UtcNow,
         cancellationToken).ConfigureAwait(false);
-      LogChanged(Logger, write == ProtectedSecretWrite.Inserted ? "set" : "replace", userId, null);
+      LogChanged(Logger, protectedSecretWrite == ProtectedSecretWrite.Inserted ? "set" : "replace", userId, null);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -187,20 +187,20 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     Guid userId,
     CancellationToken cancellationToken)
   {
-    XaiByokMode mode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
-    if (mode == XaiByokMode.Off)
+    XaiByokMode xaiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
+    if (xaiByokMode == XaiByokMode.Off)
     {
       return UserXaiApiKeyProblems.ByokOff();
     }
 
-    if (!Store.StorageAvailable)
+    if (!ProtectedSecretStore.StorageAvailable)
     {
-      return XaiApiKeyProblems.StorageUnavailable(Environment.IsDevelopment());
+      return XaiApiKeyProblems.StorageUnavailable(HostEnvironment.IsDevelopment());
     }
 
     try
     {
-      _ = await Store.ClearAsync(UserXaiApiKeyNames.NameFor(userId), cancellationToken).ConfigureAwait(false);
+      _ = await ProtectedSecretStore.ClearAsync(UserXaiApiKeyNames.NameFor(userId), cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -214,14 +214,14 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
 
   public async Task DeleteForPrincipalAsync(Guid userId, CancellationToken cancellationToken)
   {
-    if (!Store.StorageAvailable)
+    if (!ProtectedSecretStore.StorageAvailable)
     {
       return;
     }
 
     try
     {
-      _ = await Store.ClearAsync(UserXaiApiKeyNames.NameFor(userId), cancellationToken).ConfigureAwait(false);
+      _ = await ProtectedSecretStore.ClearAsync(UserXaiApiKeyNames.NameFor(userId), cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -234,14 +234,14 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
 
   public async Task<string?> ReadAsync(Guid userId, CancellationToken cancellationToken)
   {
-    if (!Store.StorageAvailable)
+    if (!ProtectedSecretStore.StorageAvailable)
     {
       return null;
     }
 
     try
     {
-      return await Store.UnprotectAsync(
+      return await ProtectedSecretStore.UnprotectAsync(
         UserXaiApiKeyNames.NameFor(userId),
         UserXaiApiKeyNames.PurposeFor(userId),
         cancellationToken).ConfigureAwait(false);
@@ -255,15 +255,15 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
 
   private async Task<XaiByokMode> ReadModeAsync(CancellationToken cancellationToken)
   {
-    if (Settings is null)
+    if (SiteSettingsStore is null)
     {
       return XaiByokMode.Allow;
     }
 
     try
     {
-      SiteSettings? settings = await Settings.GetAsync(cancellationToken).ConfigureAwait(false);
-      return settings?.XaiByokMode ?? XaiByokMode.Allow;
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      return siteSettings?.XaiByokMode ?? XaiByokMode.Allow;
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -272,34 +272,34 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     }
   }
 
-  private UserXaiApiKeyStatus Hidden(XaiByokMode mode, bool host) =>
+  private UserXaiApiKeyStatus Hidden(XaiByokMode xaiByokMode, bool host) =>
     new(
       visible: false,
-      mode: mode,
+      xaiByokMode: xaiByokMode,
       configured: false,
       needsReplacement: false,
       canChange: false,
-      storageAvailable: Store.StorageAvailable,
+      storageAvailable: ProtectedSecretStore.StorageAvailable,
       supersededByHost: host,
       suffix: null);
 
-  private bool HostKeyIsSet() => !string.IsNullOrWhiteSpace(Options.CurrentValue.ApiKey);
+  private bool HostKeyIsSet() => !string.IsNullOrWhiteSpace(OptionsOptionsMonitor.CurrentValue.ApiKey);
 
   private static bool IsStorageFailure(Exception exception)
   {
-    for (Exception? current = exception; current is not null; current = current.InnerException)
+    for (Exception? currentException = exception; currentException is not null; currentException = currentException.InnerException)
     {
-      if (current is OperationCanceledException)
+      if (currentException is OperationCanceledException)
       {
         return false;
       }
 
-      if (current is TimeoutException or IOException)
+      if (currentException is TimeoutException or IOException)
       {
         return true;
       }
 
-      string text = current.GetType().FullName + " " + current.Message;
+      string text = currentException.GetType().FullName + " " + currentException.Message;
       if (text.Contains("42P01", StringComparison.Ordinal)
         || text.Contains("Npgsql", StringComparison.Ordinal)
         || text.Contains("DbUpdateException", StringComparison.Ordinal)

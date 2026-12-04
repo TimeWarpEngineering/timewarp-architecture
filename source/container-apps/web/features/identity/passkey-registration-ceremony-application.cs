@@ -66,8 +66,8 @@ internal static class PasskeyRegistrationCeremony
     string? credentialId,
     string? clientDataJson,
     string? attestationObject,
-    WebAuthnRelyingParty relyingParty,
-    IWebAuthnChallengeStore challengeStore,
+    WebAuthnRelyingParty webAuthnRelyingParty,
+    IWebAuthnChallengeStore webAuthnChallengeStore,
     IPrincipalStore principalStore,
     CancellationToken cancellationToken
   )
@@ -80,31 +80,31 @@ internal static class PasskeyRegistrationCeremony
     }
 
     if (!WebAuthnChallengeReader.TryReadChallenge(clientDataJsonBytes, out byte[] challenge)
-      || !challengeStore.TryConsume(WebAuthnCeremonyType.Registration, challenge, out PrincipalId? pendingPrincipalId))
+      || !webAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, challenge, out PrincipalId? pendingPrincipalId))
     {
       return IdentityProblems.ChallengeInvalid("registration");
     }
 
-    WebAuthnRegistrationResult verifyResult =
-      WebAuthnRegistration.Verify(relyingParty, challenge, clientDataJsonBytes, attestationObjectBytes, credentialIdBytes);
+    WebAuthnRegistrationResult verifyWebAuthnRegistrationResult =
+      WebAuthnRegistration.Verify(webAuthnRelyingParty, challenge, clientDataJsonBytes, attestationObjectBytes, credentialIdBytes);
 
-    if (!verifyResult.IsValid)
+    if (!verifyWebAuthnRegistrationResult.IsValid)
     {
-      return IdentityProblems.PasskeyRegistrationVerificationFailed(verifyResult.FailureReason);
+      return IdentityProblems.PasskeyRegistrationVerificationFailed(verifyWebAuthnRegistrationResult.WebAuthnFailureReason);
     }
 
-    Credential? existing =
-      await principalStore.FindCredentialByHandleAsync(CredentialType.Passkey, verifyResult.CredentialId, cancellationToken);
-    if (existing is not null)
+    Credential? existingCredential =
+      await principalStore.FindCredentialByHandleAsync(CredentialType.Passkey, verifyWebAuthnRegistrationResult.CredentialId, cancellationToken);
+    if (existingCredential is not null)
     {
       return IdentityProblems.CredentialAlreadyRegistered("passkey");
     }
 
-    byte[] aaguid = verifyResult.Aaguid;
+    byte[] aaguid = verifyWebAuthnRegistrationResult.Aaguid;
     string? providerLabel = PasskeyProviderNames.TryResolve(aaguid);
     return new Materials(
-      verifyResult.CredentialId,
-      verifyResult.CosePublicKey,
+      verifyWebAuthnRegistrationResult.CredentialId,
+      verifyWebAuthnRegistrationResult.CosePublicKey,
       aaguid.Length == 0 ? null : aaguid,
       providerLabel,
       pendingPrincipalId);

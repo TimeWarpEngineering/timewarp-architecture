@@ -38,8 +38,8 @@ public sealed class CookieBrowserSessionService : IBrowserSessionService
       claims.Add(new Claim(ClaimTypes.Name, displayName));
     }
 
-    var identity = new ClaimsIdentity(claims, IdentitySessionDefaults.Scheme);
-    var claimsPrincipal = new ClaimsPrincipal(identity);
+    var claimsIdentity = new ClaimsIdentity(claims, IdentitySessionDefaults.Scheme);
+    var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
 
     await httpContext.SignInAsync(IdentitySessionDefaults.Scheme, claimsPrincipal);
   }
@@ -49,10 +49,10 @@ public sealed class CookieBrowserSessionService : IBrowserSessionService
     HttpContext? httpContext = HttpContextAccessor.HttpContext;
     if (httpContext is null) return null;
 
-    AuthenticateResult result = await httpContext.AuthenticateAsync(IdentitySessionDefaults.Scheme);
-    if (!result.Succeeded || result.Principal is null) return null;
+    AuthenticateResult authenticateResult = await httpContext.AuthenticateAsync(IdentitySessionDefaults.Scheme);
+    if (!authenticateResult.Succeeded || authenticateResult.Principal is null) return null;
 
-    string? claimValue = result.Principal.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
+    string? claimValue = authenticateResult.Principal.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
     if (!Guid.TryParse(claimValue, out Guid guid) || guid == Guid.Empty) return null;
 
     return PrincipalId.From(guid);

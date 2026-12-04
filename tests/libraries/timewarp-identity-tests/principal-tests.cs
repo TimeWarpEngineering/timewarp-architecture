@@ -23,7 +23,7 @@ internal class Create
     DateTimeOffset after = DateTimeOffset.UtcNow.AddSeconds(1);
 
     principal.Id.Value.ShouldNotBe(Guid.Empty);
-    principal.Kind.ShouldBe(PrincipalKind.Service);
+    principal.PrincipalKind.ShouldBe(PrincipalKind.Service);
     principal.CreatedAt.ShouldBeInRange(before, after);
     principal.DisplayName.ShouldBeNull();
     return Task.CompletedTask;
@@ -31,9 +31,9 @@ internal class Create
 
   public static Task Allows_agent_without_human()
   {
-    Principal agent = Principal.Create(PrincipalKind.Agent);
-    agent.Kind.ShouldBe(PrincipalKind.Agent);
-    agent.DisplayName.ShouldBeNull();
+    Principal agentPrincipal = Principal.Create(PrincipalKind.Agent);
+    agentPrincipal.PrincipalKind.ShouldBe(PrincipalKind.Agent);
+    agentPrincipal.DisplayName.ShouldBeNull();
     return Task.CompletedTask;
   }
 
@@ -58,9 +58,9 @@ internal class Create
 
   public static Task Different_ids_are_not_equal()
   {
-    Principal a = Principal.Create(PrincipalKind.Human);
-    Principal b = Principal.Create(PrincipalKind.Human);
-    a.ShouldNotBe(b);
+    Principal principal = Principal.Create(PrincipalKind.Human);
+    Principal bPrincipal = Principal.Create(PrincipalKind.Human);
+    principal.ShouldNotBe(bPrincipal);
     return Task.CompletedTask;
   }
 }
@@ -246,56 +246,56 @@ internal class MergeInto
 
   public static Task Sets_merged_into_and_is_not_active()
   {
-    Principal source = Principal.Create(PrincipalKind.Human);
-    Principal target = Principal.Create(PrincipalKind.Human);
-    source.MergeInto(target.Id);
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+    sourcePrincipal.MergeInto(targetPrincipal.Id);
 
-    source.MergedIntoPrincipalId.ShouldBe(target.Id);
-    source.IsActive.ShouldBeFalse();
-    source.IsQuarantined.ShouldBeFalse();
-    source.IsFundedAndActive.ShouldBeFalse();
+    sourcePrincipal.MergedIntoPrincipalId.ShouldBe(targetPrincipal.Id);
+    sourcePrincipal.IsActive.ShouldBeFalse();
+    sourcePrincipal.IsQuarantined.ShouldBeFalse();
+    sourcePrincipal.IsFundedAndActive.ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Rejects_empty_target()
   {
-    Principal source = Principal.Create(PrincipalKind.Human);
-    Should.Throw<ArgumentException>(() => source.MergeInto(default));
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    Should.Throw<ArgumentException>(() => sourcePrincipal.MergeInto(default));
     return Task.CompletedTask;
   }
 
   public static Task Rejects_self()
   {
-    Principal source = Principal.Create(PrincipalKind.Human);
-    Should.Throw<ArgumentException>(() => source.MergeInto(source.Id));
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    Should.Throw<ArgumentException>(() => sourcePrincipal.MergeInto(sourcePrincipal.Id));
     return Task.CompletedTask;
   }
 
   public static Task Rejects_second_merge()
   {
-    Principal source = Principal.Create(PrincipalKind.Human);
-    Principal first = Principal.Create(PrincipalKind.Human);
-    Principal second = Principal.Create(PrincipalKind.Human);
-    source.MergeInto(first.Id);
-    Should.Throw<InvalidOperationException>(() => source.MergeInto(second.Id));
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal secondPrincipal = Principal.Create(PrincipalKind.Human);
+    sourcePrincipal.MergeInto(firstPrincipal.Id);
+    Should.Throw<InvalidOperationException>(() => sourcePrincipal.MergeInto(secondPrincipal.Id));
     return Task.CompletedTask;
   }
 
   public static Task ApplyTrustAtLeast_promotes_when_higher()
   {
-    Principal target = Principal.Create(PrincipalKind.Human);
-    target.RecordCredentialAttached();
-    target.ApplyTrustAtLeast(TrustTier.Established);
-    target.TrustTier.ShouldBe(TrustTier.Established);
+    Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+    targetPrincipal.RecordCredentialAttached();
+    targetPrincipal.ApplyTrustAtLeast(TrustTier.Established);
+    targetPrincipal.TrustTier.ShouldBe(TrustTier.Established);
     return Task.CompletedTask;
   }
 
   public static Task ApplyTrustAtLeast_is_no_op_when_not_higher()
   {
-    Principal target = Principal.Create(PrincipalKind.Human);
-    target.Promote(TrustTier.Funded);
-    target.ApplyTrustAtLeast(TrustTier.Keyed);
-    target.TrustTier.ShouldBe(TrustTier.Funded);
+    Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+    targetPrincipal.Promote(TrustTier.Funded);
+    targetPrincipal.ApplyTrustAtLeast(TrustTier.Keyed);
+    targetPrincipal.TrustTier.ShouldBe(TrustTier.Funded);
     return Task.CompletedTask;
   }
 }

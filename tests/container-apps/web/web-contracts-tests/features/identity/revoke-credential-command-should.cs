@@ -13,9 +13,9 @@ internal class RevokeCredential_Command_Should
   {
     RevokeCredential.Command command = new() { CredentialId = Guid.NewGuid() };
 
-    RevokeCredential.Command parsed = ContractSerialization.RoundTrip(command);
+    RevokeCredential.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.CredentialId.ShouldBe(command.CredentialId);
+    parsedCommand.CredentialId.ShouldBe(command.CredentialId);
     return Task.CompletedTask;
   }
 }

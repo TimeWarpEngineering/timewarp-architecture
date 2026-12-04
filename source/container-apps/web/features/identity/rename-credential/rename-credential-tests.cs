@@ -40,8 +40,8 @@ namespace TimeWarp.Architecture.Features.Identity
 
     public static Task Trimmed_Nickname_Within_Limit_Should_Pass()
     {
-      ValidationResult result = new Validator().Validate(Command("  Work laptop  "));
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new Validator().Validate(Command("  Work laptop  "));
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -79,83 +79,83 @@ namespace TimeWarp.Architecture.Features.Identity
 
     public static async Task Own_Credential_Should_Rename_And_Persist()
     {
-      (InMemoryPrincipalStore store, PrincipalId owner, Credential credential) = await SeedAsync();
-      RenameHandler handler = new(store, new StubCurrentPrincipalAccessor(owner));
+      (InMemoryPrincipalStore inMemoryPrincipalStore, PrincipalId ownerPrincipalId, Credential credential) = await SeedAsync();
+      RenameHandler handler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
 
       OneOf.OneOf<Response, SharedProblemDetails> result =
         await handler.Handle(new Command { CredentialId = credential.Id.Value, Nickname = "  Work laptop " }, CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
-      Credential? stored = await store.GetCredentialAsync(credential.Id);
-      stored.ShouldNotBeNull();
-      stored.Nickname.ShouldBe("Work laptop");
-      stored.Label.ShouldBe("Proton Pass");
-      stored.Version.ShouldBe(credential.Version + 1);
+      Credential? storedCredential = await inMemoryPrincipalStore.GetCredentialAsync(credential.Id);
+      storedCredential.ShouldNotBeNull();
+      storedCredential.Nickname.ShouldBe("Work laptop");
+      storedCredential.Label.ShouldBe("Proton Pass");
+      storedCredential.Version.ShouldBe(credential.Version + 1);
     }
 
     public static async Task Another_Principals_Credential_Should_Return_404()
     {
-      (InMemoryPrincipalStore store, PrincipalId _, Credential credential) = await SeedAsync();
-      RenameHandler handler = new(store, new StubCurrentPrincipalAccessor(PrincipalId.New()));
+      (InMemoryPrincipalStore inMemoryPrincipalStore, PrincipalId _, Credential credential) = await SeedAsync();
+      RenameHandler handler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(PrincipalId.New()));
 
-      SharedProblemDetails problem = (await handler.Handle(
+      SharedProblemDetails sharedProblemDetails = (await handler.Handle(
           new Command { CredentialId = credential.Id.Value, Nickname = "hijack" }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected not-found problem"), p => p);
 
-      problem.Status.ShouldBe(404);
-      (await store.GetCredentialAsync(credential.Id))!.Nickname.ShouldBeNull();
+      sharedProblemDetails.Status.ShouldBe(404);
+      (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!.Nickname.ShouldBeNull();
     }
 
     public static async Task Unknown_CredentialId_Should_Return_The_Same_404()
     {
-      (InMemoryPrincipalStore store, PrincipalId owner, Credential _) = await SeedAsync();
-      RenameHandler handler = new(store, new StubCurrentPrincipalAccessor(owner));
+      (InMemoryPrincipalStore inMemoryPrincipalStore, PrincipalId ownerPrincipalId, Credential _) = await SeedAsync();
+      RenameHandler handler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
 
-      SharedProblemDetails problem = (await handler.Handle(
+      SharedProblemDetails sharedProblemDetails = (await handler.Handle(
           new Command { CredentialId = Guid.NewGuid(), Nickname = "ghost" }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected not-found problem"), p => p);
 
-      problem.Status.ShouldBe(404);
-      problem.Title.ShouldBe(IdentityProblems.NotFound().Title);
+      sharedProblemDetails.Status.ShouldBe(404);
+      sharedProblemDetails.Title.ShouldBe(IdentityProblems.NotFound().Title);
     }
 
     public static async Task Unauthenticated_Should_Return_401()
     {
-      (InMemoryPrincipalStore store, PrincipalId _, Credential credential) = await SeedAsync();
-      RenameHandler handler = new(store, new StubCurrentPrincipalAccessor(null));
+      (InMemoryPrincipalStore inMemoryPrincipalStore, PrincipalId _, Credential credential) = await SeedAsync();
+      RenameHandler handler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(null));
 
-      SharedProblemDetails problem = (await handler.Handle(
+      SharedProblemDetails sharedProblemDetails = (await handler.Handle(
           new Command { CredentialId = credential.Id.Value, Nickname = "x" }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), p => p);
 
-      problem.Status.ShouldBe(401);
+      sharedProblemDetails.Status.ShouldBe(401);
     }
 
     public static async Task Revoked_Credential_Should_Still_Rename()
     {
-      (InMemoryPrincipalStore store, PrincipalId owner, Credential credential) = await SeedAsync();
-      Credential toRevoke = (await store.GetCredentialAsync(credential.Id))!;
-      toRevoke.Revoke();
-      await store.UpdateCredentialAsync(toRevoke);
-      RenameHandler handler = new(store, new StubCurrentPrincipalAccessor(owner));
+      (InMemoryPrincipalStore inMemoryPrincipalStore, PrincipalId ownerPrincipalId, Credential credential) = await SeedAsync();
+      Credential toRevokeCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
+      toRevokeCredential.Revoke();
+      await inMemoryPrincipalStore.UpdateCredentialAsync(toRevokeCredential);
+      RenameHandler handler = new(inMemoryPrincipalStore, new StubCurrentPrincipalAccessor(ownerPrincipalId));
 
       OneOf.OneOf<Response, SharedProblemDetails> result =
         await handler.Handle(new Command { CredentialId = credential.Id.Value, Nickname = "Old phone" }, CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
-      Credential stored = (await store.GetCredentialAsync(credential.Id))!;
-      stored.Nickname.ShouldBe("Old phone");
-      stored.IsRevoked.ShouldBeTrue();
+      Credential storedCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
+      storedCredential.Nickname.ShouldBe("Old phone");
+      storedCredential.IsRevoked.ShouldBeTrue();
     }
 
     private static async Task<(InMemoryPrincipalStore Store, PrincipalId Owner, Credential Credential)> SeedAsync()
     {
-      InMemoryPrincipalStore store = new();
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
       Principal principal = Principal.Create(PrincipalKind.Human);
-      await store.AddPrincipalAsync(principal);
+      await inMemoryPrincipalStore.AddPrincipalAsync(principal);
       Credential credential = Credential.Create(principal.Id, CredentialType.Passkey, [1, 2, 3], [4, 5, 6], "Proton Pass");
-      await store.AddCredentialAsync(credential);
-      return (store, principal.Id, credential);
+      await inMemoryPrincipalStore.AddCredentialAsync(credential);
+      return (inMemoryPrincipalStore, principal.Id, credential);
     }
 
     private sealed class StubCurrentPrincipalAccessor : ICurrentPrincipalAccessor

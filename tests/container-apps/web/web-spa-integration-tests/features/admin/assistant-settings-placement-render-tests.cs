@@ -39,10 +39,10 @@ internal class AssistantSettingsPlacement_Should_
 
   private static async Task<string> RenderAsync<TPage>() where TPage : IComponent
   {
-    await using ServiceProvider provider = StaticRenderHost.CreateServices().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<PageHost<TPage>>(ParameterView.Empty)).ToHtmlString());
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<PageHost<TPage>>(ParameterView.Empty)).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 

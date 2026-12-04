@@ -29,69 +29,69 @@ internal class PrincipalDetailPage_Dirty_Should_
 
   public static async Task Edit_Undo_Save_And_Dispose_Should_FlipEachKey()
   {
-    ScriptedWebServer server = new();
-    await using PageSession session = await PageSession.Open(server);
+    ScriptedWebServer scriptedWebServer = new();
+    await using PageSession pageSession = await PageSession.Open(scriptedWebServer);
 
-    await session.AfterRender();
-    session.Unsaved.IsDirty(Roles).ShouldBeFalse();
-    session.Unsaved.IsDirty(Scopes).ShouldBeFalse();
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await session.Call("OnRoleSelected", RoleIds.Member, true);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(Roles).ShouldBeTrue();
-    session.Unsaved.IsDirty(Scopes).ShouldBeFalse();
+    await pageSession.Call("OnRoleSelected", RoleIds.Member, true);
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await session.Call("OnRoleSelected", RoleIds.Member, false);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(Roles).ShouldBeFalse();
+    await pageSession.Call("OnRoleSelected", RoleIds.Member, false);
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
 
-    await session.Call("OnAgentScopeSelected", AgentScopes.IdentityRead, true);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(Scopes).ShouldBeTrue();
-    session.Unsaved.IsDirty(Roles).ShouldBeFalse();
+    await pageSession.Call("OnAgentScopeSelected", AgentScopes.IdentityRead, true);
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeTrue();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
 
-    await session.Call("OnAgentScopeSelected", AgentScopes.IdentityRead, false);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(Scopes).ShouldBeFalse();
+    await pageSession.Call("OnAgentScopeSelected", AgentScopes.IdentityRead, false);
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await session.Call("OnRoleSelected", RoleIds.Member, true);
-    await session.Call("OnAgentScopeSelected", AgentScopes.DemoInvoke, true);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(Roles).ShouldBeTrue();
-    session.Unsaved.IsDirty(Scopes).ShouldBeTrue();
+    await pageSession.Call("OnRoleSelected", RoleIds.Member, true);
+    await pageSession.Call("OnAgentScopeSelected", AgentScopes.DemoInvoke, true);
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeTrue();
 
-    await session.Call("OnSave", Principal);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(Roles).ShouldBeFalse();
-    session.Unsaved.IsDirty(Scopes).ShouldBeTrue();
+    await pageSession.Call("OnSave", Principal);
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeTrue();
 
-    await session.Call("OnSaveAgentScopes", Principal);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(Roles).ShouldBeFalse();
-    session.Unsaved.IsDirty(Scopes).ShouldBeFalse();
+    await pageSession.Call("OnSaveAgentScopes", Principal);
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
 
-    await session.Call("OnRoleSelected", RoleIds.Administrator, true);
-    await session.Call("OnAgentScopeSelected", AgentScopes.FeedbackRead, true);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(Roles).ShouldBeTrue();
-    session.Unsaved.IsDirty(Scopes).ShouldBeTrue();
-    await session.ReleaseComponents();
-    session.Unsaved.IsDirty(Roles).ShouldBeFalse();
-    session.Unsaved.IsDirty(Scopes).ShouldBeFalse();
-    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(session.Page);
+    await pageSession.Call("OnRoleSelected", RoleIds.Administrator, true);
+    await pageSession.Call("OnAgentScopeSelected", AgentScopes.FeedbackRead, true);
+    await pageSession.AfterRender();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeTrue();
+    await pageSession.ReleaseComponents();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeFalse();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
+    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(pageSession.PrincipalDetailPage);
   }
 
   public static async Task RestoredRoleDraft_Should_RenderCheckedAndStayDirty()
   {
-    await using PageSession session = await PageSession.Open(new ScriptedWebServer(), restoreDraft: true);
-    string before = await session.Markup();
+    await using PageSession pageSession = await PageSession.Open(new ScriptedWebServer(), restoreDraft: true);
+    string before = await pageSession.Markup();
     Checkbox(before, "Administrator").ShouldNotContain("checked");
 
-    await session.AfterRender();
-    string after = await session.Markup();
+    await pageSession.AfterRender();
+    string after = await pageSession.Markup();
     Checkbox(after, "Administrator").ShouldContain("checked=\"true\"");
-    session.Unsaved.IsDirty(Roles).ShouldBeTrue();
-    session.Unsaved.IsDirty(Scopes).ShouldBeFalse();
+    pageSession.UnsavedChangesState.IsDirty(Roles).ShouldBeTrue();
+    pageSession.UnsavedChangesState.IsDirty(Scopes).ShouldBeFalse();
   }
 
   private static string Checkbox(string html, string label)
@@ -106,101 +106,101 @@ internal class PrincipalDetailPage_Dirty_Should_
 
   private sealed class PageSession : IAsyncDisposable
   {
-    private readonly ServiceProvider Provider;
-    private readonly IServiceScope Scope;
-    private readonly InteractiveHtmlRenderer Renderer;
-    private readonly HtmlRootComponent Root;
+    private readonly ServiceProvider ServiceProvider;
+    private readonly IServiceScope ServiceScope;
+    private readonly InteractiveHtmlRenderer InteractiveHtmlRenderer;
+    private readonly HtmlRootComponent HtmlRootComponent;
 
     private PageSession
     (
-      ServiceProvider provider,
-      IServiceScope scope,
-      InteractiveHtmlRenderer renderer,
-      HtmlRootComponent root,
-      PrincipalDetailPage page
+      ServiceProvider serviceProvider,
+      IServiceScope serviceScope,
+      InteractiveHtmlRenderer interactiveHtmlRenderer,
+      HtmlRootComponent htmlRootComponent,
+      PrincipalDetailPage principalDetailPage
     )
     {
-      Provider = provider;
-      Scope = scope;
-      Renderer = renderer;
-      Root = root;
-      Page = page;
-      Store = scope.ServiceProvider.GetRequiredService<IStore>();
+      ServiceProvider = serviceProvider;
+      ServiceScope = serviceScope;
+      InteractiveHtmlRenderer = interactiveHtmlRenderer;
+      HtmlRootComponent = htmlRootComponent;
+      PrincipalDetailPage = principalDetailPage;
+      Store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
     }
 
-    public PrincipalDetailPage Page { get; }
+    public PrincipalDetailPage PrincipalDetailPage { get; }
 
     private IStore Store { get; }
 
-    public UnsavedChangesState Unsaved => Store.GetState<UnsavedChangesState>();
+    public UnsavedChangesState UnsavedChangesState => Store.GetState<UnsavedChangesState>();
 
-    public static async Task<PageSession> Open(ScriptedWebServer server, bool restoreDraft = false)
+    public static async Task<PageSession> Open(ScriptedWebServer scriptedWebServer, bool restoreDraft = false)
     {
-      ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
+      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
       if (restoreDraft)
       {
-        identity.AddClaim(new Claim(PermissionIds.ClaimType, PermissionIds.AdminPrincipalsManage));
+        claimsIdentity.AddClaim(new Claim(PermissionIds.ClaimType, PermissionIds.AdminPrincipalsManage));
       }
 
-      ClaimsPrincipal user = new(identity);
-      ServiceCollection services = StaticRenderHost.CreateServices(user: user);
-      services.AddScoped<IWebServerApiService>(_ => server);
+      ClaimsPrincipal userClaimsPrincipal = new(claimsIdentity);
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: userClaimsPrincipal);
+      serviceCollection.AddScoped<IWebServerApiService>(_ => scriptedWebServer);
       if (restoreDraft)
       {
-        services.AddScoped<FormDraftSession>();
+        serviceCollection.AddScoped<FormDraftSession>();
       }
 
-      ServiceProvider provider = services.BuildServiceProvider();
-      IServiceScope scope = provider.CreateScope();
+      ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+      IServiceScope serviceScope = serviceProvider.CreateScope();
       if (restoreDraft)
       {
-        await SeedRoleDraft(scope.ServiceProvider, user);
+        await SeedRoleDraft(serviceScope.ServiceProvider, userClaimsPrincipal);
       }
 
-      InteractiveHtmlRenderer renderer = new(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+      InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceScope.ServiceProvider, serviceScope.ServiceProvider.GetRequiredService<ILoggerFactory>());
       Capture capture = new();
-      HtmlRootComponent root = default;
-      await renderer.Dispatcher.InvokeAsync(async () =>
+      HtmlRootComponent htmlRootComponent = default;
+      await interactiveHtmlRenderer.Dispatcher.InvokeAsync(async () =>
       {
-        root = renderer.BeginRenderingComponent(
+        htmlRootComponent = interactiveHtmlRenderer.BeginRenderingComponent(
           typeof(PageHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
             [nameof(PageHost.PrincipalId)] = Principal,
             [nameof(PageHost.Capture)] = capture,
           }));
-        await root.QuiescenceTask;
+        await htmlRootComponent.QuiescenceTask;
       });
-      PrincipalDetailPage page = capture.Page ?? throw new InvalidOperationException("PrincipalDetailPage did not render.");
-      return new PageSession(provider, scope, renderer, root, page);
+      PrincipalDetailPage principalDetailPage = capture.PrincipalDetailPage ?? throw new InvalidOperationException("PrincipalDetailPage did not render.");
+      return new PageSession(serviceProvider, serviceScope, interactiveHtmlRenderer, htmlRootComponent, principalDetailPage);
     }
 
     public Task<string> Markup() =>
-      Renderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(Root.ToHtmlString()));
+      InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(HtmlRootComponent.ToHtmlString()));
 
-    private static async Task SeedRoleDraft(IServiceProvider services, ClaimsPrincipal user)
+    private static async Task SeedRoleDraft(IServiceProvider serviceProvider, ClaimsPrincipal userClaimsPrincipal)
     {
-      IStore store = services.GetRequiredService<IStore>();
+      IStore store = serviceProvider.GetRequiredService<IStore>();
       await store.WaitForInitializationAsync<FormDraftState>();
-      string principalId = AskReferenceState.PrincipalIdOf(user);
-      FormDraftState state = store.GetState<FormDraftState>();
-      await state.SessionChanged(principalId);
+      string principalId = AskReferenceState.PrincipalIdOf(userClaimsPrincipal);
+      FormDraftState formDraftState = store.GetState<FormDraftState>();
+      await formDraftState.SessionChanged(principalId);
       string baseline = FormDraftJson.OfGuids([]);
       string draft = FormDraftJson.OfGuids([RoleIds.Administrator]);
-      await state.SaveDraft(Roles + ":" + Principal.ToString("D"), principalId, draft, baseline);
+      await formDraftState.SaveDraft(Roles + ":" + Principal.ToString("D"), principalId, draft, baseline);
     }
 
-    public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();
+    public Task ReleaseComponents() => ((IAsyncDisposable)InteractiveHtmlRenderer).DisposeAsync().AsTask();
 
     public Task AfterRender() =>
-      Renderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(Page));
+      InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(PrincipalDetailPage));
 
     public Task Call(string name, params object?[] args) =>
-      Renderer.Dispatcher.InvokeAsync(async () =>
+      InteractiveHtmlRenderer.Dispatcher.InvokeAsync(async () =>
       {
-        MethodInfo method = typeof(PrincipalDetailPage).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)
+        MethodInfo methodInfo = typeof(PrincipalDetailPage).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)
           ?? throw new InvalidOperationException(name);
-        object? result = method.Invoke(Page, args);
+        object? result = methodInfo.Invoke(PrincipalDetailPage, args);
         if (result is Task task)
         {
           await task;
@@ -209,15 +209,15 @@ internal class PrincipalDetailPage_Dirty_Should_
 
     public async ValueTask DisposeAsync()
     {
-      await ((IAsyncDisposable)Renderer).DisposeAsync();
-      Scope.Dispose();
-      await Provider.DisposeAsync();
+      await ((IAsyncDisposable)InteractiveHtmlRenderer).DisposeAsync();
+      ServiceScope.Dispose();
+      await ServiceProvider.DisposeAsync();
     }
   }
 
   private sealed class Capture
   {
-    public PrincipalDetailPage? Page { get; set; }
+    public PrincipalDetailPage? PrincipalDetailPage { get; set; }
   }
 
   private sealed class PageHost : ComponentBase
@@ -237,7 +237,7 @@ internal class PrincipalDetailPage_Dirty_Should_
         {
           if (Capture is not null)
           {
-            Capture.Page = (PrincipalDetailPage)instance;
+            Capture.PrincipalDetailPage = (PrincipalDetailPage)instance;
           }
         });
         child.CloseComponent();
@@ -254,29 +254,29 @@ internal class PrincipalDetailPage_Dirty_Should_
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       cancellationToken.ThrowIfCancellationRequested();
-      if (request is SetPrincipalRoles.Command roles)
+      if (apiRequest is SetPrincipalRoles.Command rolesCommand)
       {
         RoleIds.Clear();
-        RoleIds.AddRange(roles.RoleIds);
+        RoleIds.AddRange(rolesCommand.RoleIds);
       }
 
-      if (request is SetPrincipalAgentScopes.Command scopes)
+      if (apiRequest is SetPrincipalAgentScopes.Command scopesCommand)
       {
         Scopes.Clear();
-        Scopes.AddRange(scopes.Scopes);
+        Scopes.AddRange(scopesCommand.Scopes);
       }
 
-      object response = request switch
+      object response = apiRequest switch
       {
         GetPrincipal.Query => new GetPrincipal.Response(Detail()),
         SetPrincipalRoles.Command => new SetPrincipalRoles.Response([.. RoleIds]),
         SetPrincipalAgentScopes.Command => new SetPrincipalAgentScopes.Response([.. Scopes]),
-        _ => throw new InvalidOperationException("No scripted response for " + request.GetType().Name + "."),
+        _ => throw new InvalidOperationException("No scripted response for " + apiRequest.GetType().Name + "."),
       };
       return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>((TResponse)response);
     }

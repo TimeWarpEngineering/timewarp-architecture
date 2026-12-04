@@ -15,44 +15,44 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public static class CatalogAgentSchema
 {
-  public static string For(ActionCatalogEntry entry)
+  public static string For(ActionCatalogEntry actionCatalogEntry)
   {
-    ArgumentNullException.ThrowIfNull(entry);
-    JsonObject properties = [];
-    JsonArray required = [];
+    ArgumentNullException.ThrowIfNull(actionCatalogEntry);
+    JsonObject propertiesJsonObject = [];
+    JsonArray requiredJsonArray = [];
 
-    foreach (ActionCatalogParameter parameter in entry.Parameters)
+    foreach (ActionCatalogParameter actionCatalogParameter in actionCatalogEntry.Parameters)
     {
-      properties[parameter.Name] = PropertySchema(parameter);
-      if (parameter.IsRequired)
+      propertiesJsonObject[actionCatalogParameter.Name] = PropertySchema(actionCatalogParameter);
+      if (actionCatalogParameter.IsRequired)
       {
-        required.Add(parameter.Name);
+        requiredJsonArray.Add(actionCatalogParameter.Name);
       }
     }
 
-    JsonObject schema = new()
+    JsonObject schemaJsonObject = new()
     {
       ["type"] = "object",
-      ["properties"] = properties,
+      ["properties"] = propertiesJsonObject,
       ["additionalProperties"] = false,
     };
 
-    if (required.Count > 0)
+    if (requiredJsonArray.Count > 0)
     {
-      schema["required"] = required;
+      schemaJsonObject["required"] = requiredJsonArray;
     }
 
-    return schema.ToJsonString();
+    return schemaJsonObject.ToJsonString();
   }
 
-  private static JsonNode PropertySchema(ActionCatalogParameter parameter)
+  private static JsonNode PropertySchema(ActionCatalogParameter actionCatalogParameter)
   {
-    if (!string.IsNullOrWhiteSpace(parameter.JsonSchema))
+    if (!string.IsNullOrWhiteSpace(actionCatalogParameter.JsonSchema))
     {
-      return JsonNode.Parse(parameter.JsonSchema) ?? new JsonObject { ["type"] = "string" };
+      return JsonNode.Parse(actionCatalogParameter.JsonSchema) ?? new JsonObject { ["type"] = "string" };
     }
 
-    Type type = Nullable.GetUnderlyingType(parameter.ClrType) ?? parameter.ClrType;
+    Type type = Nullable.GetUnderlyingType(actionCatalogParameter.ClrType) ?? actionCatalogParameter.ClrType;
     if (TryPrimitiveType(type, out string? jsonType))
     {
       return new JsonObject { ["type"] = jsonType };
@@ -74,58 +74,58 @@ public static class CatalogAgentSchema
 
   private static JsonObject EnumSchema(Type type)
   {
-    JsonArray names = [];
+    JsonArray namesJsonArray = [];
     foreach (string name in Enum.GetNames(type))
     {
-      names.Add(name);
+      namesJsonArray.Add(name);
     }
 
-    return new JsonObject { ["type"] = "string", ["enum"] = names };
+    return new JsonObject { ["type"] = "string", ["enum"] = namesJsonArray };
   }
 
   private static JsonObject ComplexSchema(Type type, bool includeRequired)
   {
-    JsonObject properties = [];
-    JsonArray required = [];
-    NullabilityInfoContext nullability = new();
+    JsonObject propertiesJsonObject = [];
+    JsonArray requiredJsonArray = [];
+    NullabilityInfoContext nullabilityInfoContext = new();
 
-    foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
+    foreach (PropertyInfo propertyInfo in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
     {
-      if (property.GetMethod is null || property.GetMethod.GetParameters().Length > 0)
+      if (propertyInfo.GetMethod is null || propertyInfo.GetMethod.GetParameters().Length > 0)
       {
         continue;
       }
 
-      Type propertyType = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-      JsonObject node = TryPrimitiveType(propertyType, out string? jsonType)
+      Type propertyType = Nullable.GetUnderlyingType(propertyInfo.PropertyType) ?? propertyInfo.PropertyType;
+      JsonObject nodeJsonObject = TryPrimitiveType(propertyType, out string? jsonType)
         ? new JsonObject { ["type"] = jsonType }
         : propertyType.IsEnum
           ? EnumSchema(propertyType)
           : new JsonObject { ["type"] = "string", ["description"] = propertyType.Name };
 
-      properties[JsonNamingPolicy.CamelCase.ConvertName(property.Name)] = node;
+      propertiesJsonObject[JsonNamingPolicy.CamelCase.ConvertName(propertyInfo.Name)] = nodeJsonObject;
 
       bool nullableReference = !propertyType.IsValueType
-        && nullability.Create(property).WriteState == NullabilityState.Nullable;
-      if (includeRequired && !nullableReference && Nullable.GetUnderlyingType(property.PropertyType) is null)
+        && nullabilityInfoContext.Create(propertyInfo).WriteState == NullabilityState.Nullable;
+      if (includeRequired && !nullableReference && Nullable.GetUnderlyingType(propertyInfo.PropertyType) is null)
       {
-        required.Add(JsonNamingPolicy.CamelCase.ConvertName(property.Name));
+        requiredJsonArray.Add(JsonNamingPolicy.CamelCase.ConvertName(propertyInfo.Name));
       }
     }
 
-    JsonObject schema = new()
+    JsonObject schemaJsonObject = new()
     {
       ["type"] = "object",
-      ["properties"] = properties,
+      ["properties"] = propertiesJsonObject,
       ["additionalProperties"] = false,
     };
 
-    if (required.Count > 0)
+    if (requiredJsonArray.Count > 0)
     {
-      schema["required"] = required;
+      schemaJsonObject["required"] = requiredJsonArray;
     }
 
-    return schema;
+    return schemaJsonObject;
   }
 
   private static bool TryPrimitiveType(Type type, out string jsonType)

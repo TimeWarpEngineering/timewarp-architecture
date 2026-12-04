@@ -11,80 +11,80 @@ namespace PrincipalStoreContract_;
 
 public abstract class SnapshotSemantics
 {
-  protected abstract IPrincipalStoreFactory Factory { get; }
+  protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
   protected virtual bool ShouldSkip() => false;
 
   public async Task Get_twice_returns_distinct_but_equal_instances()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
-    Principal? a = await store.GetPrincipalAsync(principal.Id);
-    Principal? b = await store.GetPrincipalAsync(principal.Id);
+    Principal? aPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    Principal? bPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
 
-    a.ShouldNotBeNull();
-    b.ShouldNotBeNull();
-    ReferenceEquals(a, b).ShouldBeFalse();
-    a.ShouldBe(b);
+    aPrincipal.ShouldNotBeNull();
+    bPrincipal.ShouldNotBeNull();
+    ReferenceEquals(aPrincipal, bPrincipal).ShouldBeFalse();
+    aPrincipal.ShouldBe(bPrincipal);
   }
 
   public async Task Mutating_a_snapshot_is_invisible_until_update()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
-    Principal? snapshot = await store.GetPrincipalAsync(principal.Id);
-    snapshot.ShouldNotBeNull();
-    snapshot.SetDisplayName("mutated");
+    Principal? snapshotPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    snapshotPrincipal.ShouldNotBeNull();
+    snapshotPrincipal.SetDisplayName("mutated");
 
-    Principal? reloaded = await store.GetPrincipalAsync(principal.Id);
-    reloaded.ShouldNotBeNull();
-    reloaded.DisplayName.ShouldBeNull();
+    Principal? reloadedPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    reloadedPrincipal.ShouldNotBeNull();
+    reloadedPrincipal.DisplayName.ShouldBeNull();
   }
 
   public async Task Credential_byte_arrays_are_independent_across_snapshots()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
     Credential credential = Credential.Create(principal.Id, CredentialType.Passkey, [1, 2, 3], [4, 5, 6]);
-    await store.AddCredentialAsync(credential);
+    await principalStore.AddCredentialAsync(credential);
 
-    Credential? a = await store.GetCredentialAsync(credential.Id);
-    Credential? b = await store.GetCredentialAsync(credential.Id);
-    a.ShouldNotBeNull();
-    b.ShouldNotBeNull();
+    Credential? aCredential = await principalStore.GetCredentialAsync(credential.Id);
+    Credential? bCredential = await principalStore.GetCredentialAsync(credential.Id);
+    aCredential.ShouldNotBeNull();
+    bCredential.ShouldNotBeNull();
 
-    byte[] handleFromA = a.Handle;
+    byte[] handleFromA = aCredential.Handle;
     handleFromA[0] = 99;
 
-    b.Handle[0].ShouldBe((byte)1);
+    bCredential.Handle[0].ShouldBe((byte)1);
   }
 
   public async Task Version_is_zero_after_create_and_one_after_update()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
     principal.Version.ShouldBe(0);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
-    Principal? loaded = await store.GetPrincipalAsync(principal.Id);
-    loaded.ShouldNotBeNull();
-    loaded.Version.ShouldBe(0);
+    Principal? loadedPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    loadedPrincipal.ShouldNotBeNull();
+    loadedPrincipal.Version.ShouldBe(0);
 
-    loaded.SetDisplayName("x");
-    await store.UpdatePrincipalAsync(loaded);
+    loadedPrincipal.SetDisplayName("x");
+    await principalStore.UpdatePrincipalAsync(loadedPrincipal);
 
-    Principal? reloaded = await store.GetPrincipalAsync(principal.Id);
-    reloaded.ShouldNotBeNull();
-    reloaded.Version.ShouldBe(1);
+    Principal? reloadedPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    reloadedPrincipal.ShouldNotBeNull();
+    reloadedPrincipal.Version.ShouldBe(1);
   }
 }

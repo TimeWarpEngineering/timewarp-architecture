@@ -15,6 +15,6 @@ public static class BrowserLogForwarding
 {
   public const string CategoryName = "Web.Spa.Browser";
 
-  public static bool IsEnabled(IHostEnvironment environment) =>
-    environment.IsDevelopment() || environment.IsEnvironment("Testing");
+  public static bool IsEnabled(IHostEnvironment hostEnvironment) =>
+    hostEnvironment.IsDevelopment() || hostEnvironment.IsEnvironment("Testing");
 }

@@ -24,27 +24,27 @@ public static class NavigationDestinations
 {
   public static Task<IReadOnlyList<PageRegistryEntry>> ForAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService
   ) =>
-    ForAsync(user, authorizationService, PageRegistry.All);
+    ForAsync(userClaimsPrincipal, authorizationService, PageRegistry.All);
 
   public static async Task<IReadOnlyList<PageRegistryEntry>> ForAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<PageRegistryEntry> pages
   )
   {
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
     ArgumentNullException.ThrowIfNull(pages);
     List<PageRegistryEntry> permitted = [];
-    foreach (PageRegistryEntry page in pages)
+    foreach (PageRegistryEntry pageRegistryEntry in pages)
     {
-      if (await IsAuthorizedAsync(user, authorizationService, page.Policy))
+      if (await IsAuthorizedAsync(userClaimsPrincipal, authorizationService, pageRegistryEntry.Policy))
       {
-        permitted.Add(page);
+        permitted.Add(pageRegistryEntry);
       }
     }
 
@@ -53,29 +53,29 @@ public static class NavigationDestinations
 
   public static Task<IReadOnlyList<PageNavGroup>> GroupsForAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
-    NavPlacement placement
+    NavPlacement navPlacement
   ) =>
-    GroupsForAsync(user, authorizationService, PageRegistry.ForPlacement(placement));
+    GroupsForAsync(userClaimsPrincipal, authorizationService, PageRegistry.ForPlacement(navPlacement));
 
   public static async Task<IReadOnlyList<PageNavGroup>> GroupsForAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<PageNavGroup> groups
   )
   {
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
     ArgumentNullException.ThrowIfNull(groups);
     List<PageNavGroup> permittedGroups = [];
-    foreach (PageNavGroup group in groups)
+    foreach (PageNavGroup pageNavGroup in groups)
     {
-      IReadOnlyList<PageRegistryEntry> permittedPages = await ForAsync(user, authorizationService, group.Pages);
+      IReadOnlyList<PageRegistryEntry> permittedPages = await ForAsync(userClaimsPrincipal, authorizationService, pageNavGroup.Pages);
       if (permittedPages.Count > 0)
       {
-        permittedGroups.Add(group with { Pages = permittedPages });
+        permittedGroups.Add(pageNavGroup with { Pages = permittedPages });
       }
     }
 
@@ -84,29 +84,29 @@ public static class NavigationDestinations
 
   public static async Task<IReadOnlyList<PageRegistryEntry>> ForPlacementAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
-    NavPlacement placement
+    NavPlacement navPlacement
   )
   {
-    IReadOnlyList<PageNavGroup> groups = await GroupsForAsync(user, authorizationService, placement);
+    IReadOnlyList<PageNavGroup> groups = await GroupsForAsync(userClaimsPrincipal, authorizationService, navPlacement);
     List<PageRegistryEntry> pages = [];
-    foreach (PageNavGroup group in groups)
+    foreach (PageNavGroup pageNavGroup in groups)
     {
-      pages.AddRange(group.Pages);
+      pages.AddRange(pageNavGroup.Pages);
     }
 
     return pages;
   }
 
-  public static async Task<bool> IsAuthorizedAsync(ClaimsPrincipal user, IAuthorizationService authorizationService, string policy)
+  public static async Task<bool> IsAuthorizedAsync(ClaimsPrincipal userClaimsPrincipal, IAuthorizationService authorizationService, string policy)
   {
     if (string.IsNullOrEmpty(policy))
     {
       return true;
     }
 
-    AuthorizationResult result = await authorizationService.AuthorizeAsync(user, policy);
-    return result.Succeeded;
+    AuthorizationResult authorizationResult = await authorizationService.AuthorizeAsync(userClaimsPrincipal, policy);
+    return authorizationResult.Succeeded;
   }
 }

@@ -12,6 +12,6 @@ namespace TimeWarp.Architecture.Mail;
 
 internal sealed class UnconfiguredEmailSender : IEmailSender
 {
-  public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default) =>
+  public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
     throw new InvalidOperationException("No mail provider is configured");
 }

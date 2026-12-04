@@ -24,73 +24,73 @@ namespace TimeWarp.Architecture.Configuration;
 
 internal static class LinkPreview
 {
-  internal static LinkPreviewValues? Resolve(SiteMetadata metadata, BrandOptions brand, HttpRequest? request)
+  internal static LinkPreviewValues? Resolve(SiteMetadata siteMetadata, BrandOptions brandOptions, HttpRequest? httpRequest)
   {
-    ArgumentNullException.ThrowIfNull(metadata);
-    ArgumentNullException.ThrowIfNull(brand);
+    ArgumentNullException.ThrowIfNull(siteMetadata);
+    ArgumentNullException.ThrowIfNull(brandOptions);
 
-    Uri? origin = ResolveOrigin(metadata, request);
-    if (origin is null)
+    Uri? originUri = ResolveOrigin(siteMetadata, httpRequest);
+    if (originUri is null)
     {
       return null;
     }
 
-    Uri pageUrl = Combine(origin, request?.Path.Value);
-    Uri? absoluteImage = AbsoluteHttpOrNull(brand.OgImageSrc);
-    Uri imageUrl = absoluteImage ?? Combine(origin, brand.OgImageSrc);
+    Uri pageUrlUri = Combine(originUri, httpRequest?.Path.Value);
+    Uri? absoluteImageUri = AbsoluteHttpOrNull(brandOptions.OgImageSrc);
+    Uri imageUrlUri = absoluteImageUri ?? Combine(originUri, brandOptions.OgImageSrc);
 
     return new LinkPreviewValues
     {
-      Description = metadata.Description,
-      SiteName = OrFallback(metadata.SiteName, brand.ProductName),
-      Title = OrFallback(metadata.Title, brand.ProductName),
-      PageUrl = pageUrl,
-      ImageUrl = imageUrl,
-      ImageAlt = OrFallback(metadata.ImageAlt, brand.EffectiveLogoAlt),
-      ImageType = metadata.ImageType,
-      ImageWidth = metadata.ImageWidth,
-      ImageHeight = metadata.ImageHeight,
+      Description = siteMetadata.Description,
+      SiteName = OrFallback(siteMetadata.SiteName, brandOptions.ProductName),
+      Title = OrFallback(siteMetadata.Title, brandOptions.ProductName),
+      PageUrlUri = pageUrlUri,
+      ImageUrlUri = imageUrlUri,
+      ImageAlt = OrFallback(siteMetadata.ImageAlt, brandOptions.EffectiveLogoAlt),
+      ImageType = siteMetadata.ImageType,
+      ImageWidth = siteMetadata.ImageWidth,
+      ImageHeight = siteMetadata.ImageHeight,
     };
   }
 
   private static string OrFallback(string? value, string fallback) =>
     string.IsNullOrWhiteSpace(value) ? fallback : value;
 
-  private static Uri? ResolveOrigin(SiteMetadata metadata, HttpRequest? request)
+  private static Uri? ResolveOrigin(SiteMetadata siteMetadata, HttpRequest? httpRequest)
   {
-    if (metadata.BaseUrl is { IsAbsoluteUri: true } configured && IsHttpScheme(configured.Scheme))
+    if (siteMetadata.BaseUrlUri is { IsAbsoluteUri: true } configuredUri && IsHttpScheme(configuredUri.Scheme))
     {
-      return NormalizeOrigin(configured);
+      return NormalizeOrigin(configuredUri);
     }
 
-    Uri? fromRequest = request is null ? null : HttpAppBaseUrlAccessor.GetRequestOrigin(request);
-    return fromRequest is not null && IsHttpScheme(fromRequest.Scheme) ? NormalizeOrigin(fromRequest) : null;
+    Uri? fromRequestUri = httpRequest is null ? null : HttpAppBaseUrlAccessor.GetRequestOrigin(httpRequest);
+    return fromRequestUri is not null && IsHttpScheme(fromRequestUri.Scheme) ? NormalizeOrigin(fromRequestUri) : null;
   }
 
-  private static Uri NormalizeOrigin(Uri absolute)
+  private static Uri NormalizeOrigin(Uri absoluteUri)
   {
-    string prefix = absolute.AbsolutePath.Trim('/');
+    string prefix = absoluteUri.AbsolutePath.Trim('/');
     string text = string.IsNullOrEmpty(prefix)
-      ? $"{absolute.Scheme}://{absolute.Authority}/"
-      : $"{absolute.Scheme}://{absolute.Authority}/{prefix}/";
+      ? $"{absoluteUri.Scheme}://{absoluteUri.Authority}/"
+      : $"{absoluteUri.Scheme}://{absoluteUri.Authority}/{prefix}/";
     return new Uri(text, UriKind.Absolute);
   }
 
-  private static Uri Combine(Uri origin, string? path)
+  private static Uri Combine(Uri originUri, string? path)
   {
     if (string.IsNullOrEmpty(path) || path == "/")
     {
-      return origin;
+      return originUri;
     }
 
-    return new Uri(origin, path.TrimStart('/'));
+    return new Uri(originUri, path.TrimStart('/'));
   }
 
   private static Uri? AbsoluteHttpOrNull(string value)
   {
-    if (Uri.TryCreate(value, UriKind.Absolute, out Uri? created) && IsHttpScheme(created.Scheme))
+    if (Uri.TryCreate(value, UriKind.Absolute, out Uri? createdUri) && IsHttpScheme(createdUri.Scheme))
     {
-      return created;
+      return createdUri;
     }
 
     return null;

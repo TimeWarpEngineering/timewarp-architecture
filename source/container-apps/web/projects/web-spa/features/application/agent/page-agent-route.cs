@@ -22,8 +22,8 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public sealed class PageAgentRoute
 {
-  private IJSInProcessRuntime? Browser;
-  private NavigationManager? Source;
+  private IJSInProcessRuntime? BrowserJSInProcessRuntime;
+  private NavigationManager? SourceNavigationManager;
 
   public bool Observed { get; private set; }
 
@@ -33,59 +33,59 @@ public sealed class PageAgentRoute
   {
     Path = PageAgentScope.Normalize(path);
     Observed = true;
-    Browser = null;
-    Source = null;
+    BrowserJSInProcessRuntime = null;
+    SourceNavigationManager = null;
   }
 
-  public void Observe(NavigationManager navigation, IJSRuntime? jsRuntime)
+  public void Observe(NavigationManager navigationManager, IJSRuntime? jsRuntime)
   {
-    ArgumentNullException.ThrowIfNull(navigation);
-    if (jsRuntime is IJSInProcessRuntime inProcess && TryReadBrowser(inProcess, out string browserPath))
+    ArgumentNullException.ThrowIfNull(navigationManager);
+    if (jsRuntime is IJSInProcessRuntime jsInProcessRuntime && TryReadBrowser(jsInProcessRuntime, out string browserPath))
     {
       Observe(browserPath);
-      Browser = inProcess;
+      BrowserJSInProcessRuntime = jsInProcessRuntime;
       return;
     }
 
-    Observe(PageAgentScope.FromNavigation(navigation));
-    Source = navigation;
+    Observe(PageAgentScope.FromNavigation(navigationManager));
+    SourceNavigationManager = navigationManager;
   }
 
-  public string PathOr(NavigationManager navigation)
+  public string PathOr(NavigationManager navigationManager)
   {
-    ArgumentNullException.ThrowIfNull(navigation);
+    ArgumentNullException.ThrowIfNull(navigationManager);
     if (!Observed)
     {
-      return PageAgentScope.FromNavigation(navigation);
+      return PageAgentScope.FromNavigation(navigationManager);
     }
 
-    if (Browser is not null && TryReadBrowser(Browser, out string browserPath))
+    if (BrowserJSInProcessRuntime is not null && TryReadBrowser(BrowserJSInProcessRuntime, out string browserPath))
     {
       Path = PageAgentScope.Normalize(browserPath);
       return Path;
     }
 
-    if (ReferenceEquals(Source, navigation))
+    if (ReferenceEquals(SourceNavigationManager, navigationManager))
     {
-      Path = PageAgentScope.FromNavigation(navigation);
+      Path = PageAgentScope.FromNavigation(navigationManager);
     }
 
     return Path;
   }
 
-  public static string Current(IServiceProvider services, NavigationManager navigation)
+  public static string Current(IServiceProvider serviceProvider, NavigationManager navigationManager)
   {
-    ArgumentNullException.ThrowIfNull(services);
-    ArgumentNullException.ThrowIfNull(navigation);
-    PageAgentRoute? route = services.GetService<PageAgentRoute>();
-    return route is null ? PageAgentScope.FromNavigation(navigation) : route.PathOr(navigation);
+    ArgumentNullException.ThrowIfNull(serviceProvider);
+    ArgumentNullException.ThrowIfNull(navigationManager);
+    PageAgentRoute? pageAgentRoute = serviceProvider.GetService<PageAgentRoute>();
+    return pageAgentRoute is null ? PageAgentScope.FromNavigation(navigationManager) : pageAgentRoute.PathOr(navigationManager);
   }
 
-  private static bool TryReadBrowser(IJSInProcessRuntime browser, out string path)
+  private static bool TryReadBrowser(IJSInProcessRuntime browserJSInProcessRuntime, out string path)
   {
     try
     {
-      string? browserPath = browser.Invoke<string>("timeWarpPagePath");
+      string? browserPath = browserJSInProcessRuntime.Invoke<string>("timeWarpPagePath");
       if (!string.IsNullOrWhiteSpace(browserPath))
       {
         path = browserPath;

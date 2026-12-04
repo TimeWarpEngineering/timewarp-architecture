@@ -20,22 +20,22 @@ public sealed class CompleteAgentChat
   public sealed class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IAgentChatUpstream Upstream;
-    private readonly AgentChatAdmission Admission;
-    private readonly IHostEnvironment Environment;
+    private readonly IAgentChatUpstream AgentChatUpstream;
+    private readonly AgentChatAdmission AgentChatAdmission;
+    private readonly IHostEnvironment HostEnvironment;
 
     public Handler
     (
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IAgentChatUpstream upstream,
-      AgentChatAdmission admission,
-      IHostEnvironment environment
+      IAgentChatUpstream agentChatUpstream,
+      AgentChatAdmission agentChatAdmission,
+      IHostEnvironment hostEnvironment
     )
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      Upstream = upstream;
-      Admission = admission;
-      Environment = environment;
+      AgentChatUpstream = agentChatUpstream;
+      AgentChatAdmission = agentChatAdmission;
+      HostEnvironment = hostEnvironment;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle
@@ -52,21 +52,21 @@ public sealed class CompleteAgentChat
         return AgentChatProblems.Unauthenticated();
       }
 
-      Upstream.BeginKeyResolution();
-      if (!await Upstream.IsConfiguredAsync(cancellationToken).ConfigureAwait(false))
+      AgentChatUpstream.BeginKeyResolution();
+      if (!await AgentChatUpstream.IsConfiguredAsync(cancellationToken).ConfigureAwait(false))
       {
-        return AgentChatProblems.NotConfigured(Upstream.MissingKeyDetail(Environment.IsDevelopment()));
+        return AgentChatProblems.NotConfigured(AgentChatUpstream.MissingKeyDetail(HostEnvironment.IsDevelopment()));
       }
 
-      using AgentChatAdmission.AdmissionLease lease = await Admission
+      using AgentChatAdmission.AdmissionLease admissionLease = await AgentChatAdmission
         .TryAdmitAsync(principalId.Value.Value.ToString("D"), cancellationToken)
         .ConfigureAwait(false);
-      if (!lease.Admitted)
+      if (!admissionLease.Admitted)
       {
         return AgentChatProblems.TooManyRequests();
       }
 
-      return await Upstream.CompleteAsync(request, cancellationToken).ConfigureAwait(false);
+      return await AgentChatUpstream.CompleteAsync(request, cancellationToken).ConfigureAwait(false);
     }
   }
 }

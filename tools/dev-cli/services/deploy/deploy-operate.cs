@@ -42,13 +42,13 @@ internal static class DeployOperate
   internal const string MigrationScript = "efmigrations/web-migrations.sql";
   internal const string MigrationBundle = "efmigrations/web-migrations";
 
-  internal static string PublishedOutputDirectory(DeployTarget target) => $"artifacts/aspire-output/{target.Name}";
+  internal static string PublishedOutputDirectory(DeployTarget deployTarget) => $"artifacts/aspire-output/{deployTarget.Name}";
 
-  internal static string MigrationArtifact(DeployTarget target) =>
-    AspireDeploy.UsesMigrationBundle(target) ? MigrationBundle : MigrationScript;
+  internal static string MigrationArtifact(DeployTarget deployTarget) =>
+    AspireDeploy.UsesMigrationBundle(deployTarget) ? MigrationBundle : MigrationScript;
 
-  internal static string MissingPublishedOutputMessage(DeployTarget target, string path) =>
-    DeployPipeline.WillPublishMissingMigrations(target, path);
+  internal static string MissingPublishedOutputMessage(DeployTarget deployTarget, string path) =>
+    DeployPipeline.WillPublishMissingMigrations(deployTarget, path);
 
   internal static string BuildPipedCommandDisplay(string script, string executable, IReadOnlyList<string> arguments) =>
     $"Get-Content -Raw {PwshQuote(script)} | {executable} {string.Join(' ', arguments.Select(PwshQuote))}";
@@ -63,8 +63,8 @@ internal static class DeployOperate
 
   internal const string MigrateDeclined = "Not migrating: declined at the prompt. Nothing was run.";
 
-  internal static string BuildMigrateSummary(DeployTarget target, string ran, string against, int exitCode) =>
+  internal static string BuildMigrateSummary(DeployTarget deployTarget, string ran, string against, int exitCode) =>
     exitCode == 0
-      ? $"dev deploy migrate: applied {ran} to {target.Name} ({against})."
-      : $"dev deploy migrate: {ran} against {target.Name} ({against}) failed (exit {exitCode}).";
+      ? $"dev deploy migrate: applied {ran} to {deployTarget.Name} ({against})."
+      : $"dev deploy migrate: {ran} against {deployTarget.Name} ({against}) failed (exit {exitCode}).";
 }

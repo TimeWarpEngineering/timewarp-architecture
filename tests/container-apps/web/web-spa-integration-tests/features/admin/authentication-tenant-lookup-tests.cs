@@ -23,46 +23,46 @@ internal class ResolveEntraTenant_Action_Should_
 
   public static async Task Store_The_Server_Tenant_Without_A_Draft_List()
   {
-    ScriptedWebServer server = new(new ResolveEntraTenant.Response(TenantId, "contoso.com"));
-    await using ServiceProvider provider = Host(server);
-    using SpaTestScope scope = SpaTestScope.Create(new ScopeHost(provider));
+    ScriptedWebServer scriptedWebServer = new(new ResolveEntraTenant.Response(TenantId, "contoso.com"));
+    await using ServiceProvider serviceProvider = Host(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(new ScopeHost(serviceProvider));
 
-    await scope.Send(new SiteSettingsState.ResolveEntraTenantActionSet.Action("contoso.com"));
+    await spaTestScope.Send(new SiteSettingsState.ResolveEntraTenantActionSet.Action("contoso.com"));
 
-    SiteSettingsState state = scope.Store.GetState<SiteSettingsState>();
-    state.ResolvedTenant.ShouldBe(new EntraAcceptedTenant(TenantId, "contoso.com"));
-    state.AcceptedTenantsMessage.ShouldBeNull();
-    state.TenantLookupCount.ShouldBe(1);
-    state.SiteSettings.ShouldBeNull();
-    server.Calls.ShouldBe(1);
+    SiteSettingsState siteSettingsState = spaTestScope.Store.GetState<SiteSettingsState>();
+    siteSettingsState.ResolvedEntraAcceptedTenant.ShouldBe(new EntraAcceptedTenant(TenantId, "contoso.com"));
+    siteSettingsState.AcceptedTenantsMessage.ShouldBeNull();
+    siteSettingsState.TenantLookupCount.ShouldBe(1);
+    siteSettingsState.SiteSettingsResponse.ShouldBeNull();
+    scriptedWebServer.Calls.ShouldBe(1);
   }
 
   public static async Task Skip_The_Server_When_The_Domain_Is_Invalid()
   {
-    ScriptedWebServer server = new(new ResolveEntraTenant.Response(TenantId, "contoso.com"));
-    await using ServiceProvider provider = Host(server);
-    using SpaTestScope scope = SpaTestScope.Create(new ScopeHost(provider));
+    ScriptedWebServer scriptedWebServer = new(new ResolveEntraTenant.Response(TenantId, "contoso.com"));
+    await using ServiceProvider serviceProvider = Host(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(new ScopeHost(serviceProvider));
 
-    await scope.Send(new SiteSettingsState.ResolveEntraTenantActionSet.Action("not a domain"));
+    await spaTestScope.Send(new SiteSettingsState.ResolveEntraTenantActionSet.Action("not a domain"));
 
-    SiteSettingsState state = scope.Store.GetState<SiteSettingsState>();
-    state.ResolvedTenant.ShouldBeNull();
-    state.AcceptedTenantsMessage.ShouldBe("'not a domain' is not a domain name.");
-    state.TenantLookupCount.ShouldBe(1);
-    server.Calls.ShouldBe(0);
+    SiteSettingsState siteSettingsState = spaTestScope.Store.GetState<SiteSettingsState>();
+    siteSettingsState.ResolvedEntraAcceptedTenant.ShouldBeNull();
+    siteSettingsState.AcceptedTenantsMessage.ShouldBe("'not a domain' is not a domain name.");
+    siteSettingsState.TenantLookupCount.ShouldBe(1);
+    scriptedWebServer.Calls.ShouldBe(0);
   }
 
   public static Task Leave_The_List_When_The_Tenant_Is_Already_Listed()
   {
-    EntraAcceptedTenant listed = new(TenantId, "contoso.com");
+    EntraAcceptedTenant listedEntraAcceptedTenant = new(TenantId, "contoso.com");
     bool applied = AuthenticationPage.TryApplyLookedUpTenant(
-      [listed],
+      [listedEntraAcceptedTenant],
       new EntraAcceptedTenant(TenantId, "fabrikam.com"),
       out List<EntraAcceptedTenant> next,
       out string? message);
 
     applied.ShouldBeFalse();
-    next.ShouldBe([listed]);
+    next.ShouldBe([listedEntraAcceptedTenant]);
     message.ShouldBe($"Tenant {TenantId:D} is already listed under contoso.com.");
     return Task.CompletedTask;
   }
@@ -89,11 +89,11 @@ internal class ResolveEntraTenant_Action_Should_
     return Task.CompletedTask;
   }
 
-  private static ServiceProvider Host(ScriptedWebServer server)
+  private static ServiceProvider Host(ScriptedWebServer scriptedWebServer)
   {
-    ServiceCollection services = StaticRenderHost.CreateServices();
-    services.AddScoped<IWebServerApiService>(_ => server);
-    return services.BuildServiceProvider();
+    ServiceCollection serviceCollection = StaticRenderHost.CreateServices();
+    serviceCollection.AddScoped<IWebServerApiService>(_ => scriptedWebServer);
+    return serviceCollection.BuildServiceProvider();
   }
 
   private sealed class ScopeHost(IServiceProvider serviceProvider) : ISpaTestApplication
@@ -106,17 +106,17 @@ internal class ResolveEntraTenant_Action_Should_
     public int Calls { get; private set; }
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>(
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken) where TResponse : class
     {
-      ArgumentNullException.ThrowIfNull(request);
+      ArgumentNullException.ThrowIfNull(apiRequest);
       cancellationToken.ThrowIfCancellationRequested();
       Calls++;
       object outcome = outcomes[Calls - 1];
       OneOf<TResponse, FileResponse, SharedProblemDetails> result = outcome switch
       {
         TResponse response => response,
-        SharedProblemDetails problem => problem,
+        SharedProblemDetails sharedProblemDetails => sharedProblemDetails,
         _ => new SharedProblemDetails { Status = 500, Title = "No scripted outcome." }
       };
       return Task.FromResult(result);

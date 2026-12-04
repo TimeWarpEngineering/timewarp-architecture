@@ -67,16 +67,16 @@ public sealed class AbuseRateLimitingModule : IModule
   internal static bool IsEntraTenantLookupRoute(string normalizedRoute) =>
     normalizedRoute == ResolveEntraTenant.Route;
 
-  private static string NormalizePath(PathString path) =>
-    path.Value?.Trim().TrimStart('/').TrimEnd('/') ?? string.Empty;
+  private static string NormalizePath(PathString pathString) =>
+    pathString.Value?.Trim().TrimStart('/').TrimEnd('/') ?? string.Empty;
 
   private static RateLimitPartition<string> CreatePartition(HttpContext httpContext)
   {
-    AbuseRateLimitOptions abuse = httpContext.RequestServices
+    AbuseRateLimitOptions abuseRateLimitOptions = httpContext.RequestServices
       .GetRequiredService<IOptions<AbuseRateLimitOptions>>()
       .Value;
 
-    if (!abuse.Enabled)
+    if (!abuseRateLimitOptions.Enabled)
     {
       return RateLimitPartition.GetNoLimiter("disabled");
     }
@@ -88,21 +88,21 @@ public sealed class AbuseRateLimitingModule : IModule
     {
       return SlidingPartition(
         partitionKey: $"{PrincipalRegistrationPolicy}:{clientKey}",
-        window: abuse.PrincipalRegistration);
+        slidingWindowLimitOptions: abuseRateLimitOptions.PrincipalRegistrationSlidingWindowLimitOptions);
     }
 
     if (IsPaymentChallengeRoute(normalizedPath))
     {
       return SlidingPartition(
         partitionKey: $"{PaymentChallengePolicy}:{clientKey}",
-        window: abuse.PaymentChallenge);
+        slidingWindowLimitOptions: abuseRateLimitOptions.PaymentChallengeSlidingWindowLimitOptions);
     }
 
     if (IsEntraTenantLookupRoute(normalizedPath))
     {
       return SlidingPartition(
         partitionKey: $"{EntraTenantLookupPolicy}:{clientKey}",
-        window: abuse.EntraTenantLookup);
+        slidingWindowLimitOptions: abuseRateLimitOptions.EntraTenantLookupSlidingWindowLimitOptions);
     }
 
     return RateLimitPartition.GetNoLimiter("exempt");
@@ -110,27 +110,27 @@ public sealed class AbuseRateLimitingModule : IModule
 
   private static RateLimitPartition<string> SlidingPartition(
     string partitionKey,
-    SlidingWindowLimitOptions window) =>
+    SlidingWindowLimitOptions slidingWindowLimitOptions) =>
     RateLimitPartition.GetSlidingWindowLimiter(
       partitionKey,
       _ => new SlidingWindowRateLimiterOptions
       {
-        PermitLimit = window.PermitLimit,
-        Window = TimeSpan.FromSeconds(window.WindowSeconds),
-        SegmentsPerWindow = window.SegmentsPerWindow,
+        PermitLimit = slidingWindowLimitOptions.PermitLimit,
+        Window = TimeSpan.FromSeconds(slidingWindowLimitOptions.WindowSeconds),
+        SegmentsPerWindow = slidingWindowLimitOptions.SegmentsPerWindow,
         QueueLimit = 0,
         QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
       });
 
   private static async ValueTask WriteStructured429Async(
-    OnRejectedContext context,
+    OnRejectedContext onRejectedContext,
     CancellationToken cancellationToken)
   {
-    HttpContext httpContext = context.HttpContext;
+    HttpContext httpContext = onRejectedContext.HttpContext;
     httpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
 
     double? retryAfterSeconds = null;
-    if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
+    if (onRejectedContext.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter))
     {
       int retryAfterWholeSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
       retryAfterSeconds = retryAfterWholeSeconds;
@@ -155,7 +155,7 @@ public sealed class AbuseRateLimitingModule : IModule
       _ => "Rate limit exceeded. Retry later.",
     };
 
-    SharedProblemDetails problem = new()
+    SharedProblemDetails sharedProblemDetails = new()
     {
       Type = "https://httpstatuses.io/429",
       Title = "Too Many Requests",
@@ -166,18 +166,18 @@ public sealed class AbuseRateLimitingModule : IModule
 
     if (!string.IsNullOrEmpty(policyName))
     {
-      problem.Extensions["policy"] = policyName;
+      sharedProblemDetails.Extensions["policy"] = policyName;
     }
 
     if (retryAfterSeconds is not null)
     {
-      problem.Extensions["retryAfterSeconds"] = retryAfterSeconds.Value;
+      sharedProblemDetails.Extensions["retryAfterSeconds"] = retryAfterSeconds.Value;
     }
 
     await httpContext.Response
       .WriteAsJsonAsync(
-        problem,
-        ContractSerializationDefaults.Options,
+        sharedProblemDetails,
+        ContractSerializationDefaults.JsonSerializerOptions,
         contentType: "application/problem+json; charset=utf-8",
         cancellationToken)
       .ConfigureAwait(false);

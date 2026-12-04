@@ -44,11 +44,11 @@ internal class AspireSpaTestApplication : ISpaTestApplication
 
   public IServiceProvider ServiceProvider { get; }
 
-  public AspireSpaTestApplication(DistributedApplication distributedApp)
+  public AspireSpaTestApplication(DistributedApplication distributedAppDistributedApplication)
   {
-    ServiceCollection services = new();
+    ServiceCollection serviceCollection = new();
 
-    using HttpClient baseUrlHttpClient = distributedApp.CreateHttpClient(BaseUrlResourceName, "http");
+    using HttpClient baseUrlHttpClient = distributedAppDistributedApplication.CreateHttpClient(BaseUrlResourceName, "http");
     string? rawBaseUrl = baseUrlHttpClient.BaseAddress?.ToString();
     if (string.IsNullOrWhiteSpace(rawBaseUrl))
     {
@@ -57,12 +57,12 @@ internal class AspireSpaTestApplication : ISpaTestApplication
 
     string baseUrl = rawBaseUrl.EndsWith('/', StringComparison.Ordinal) ? rawBaseUrl : rawBaseUrl + "/";
 
-    ConfigureServices(services, baseUrl);
+    ConfigureServices(serviceCollection, baseUrl);
 
-    ServiceProvider = services.BuildServiceProvider();
+    ServiceProvider = serviceCollection.BuildServiceProvider();
   }
 
-  private static void ConfigureServices(IServiceCollection services, string baseUrl)
+  private static void ConfigureServices(IServiceCollection serviceCollection, string baseUrl)
   {
     IConfiguration configuration = new ConfigurationBuilder()
       .AddInMemoryCollection(new Dictionary<string, string?>
@@ -71,16 +71,16 @@ internal class AspireSpaTestApplication : ISpaTestApplication
       })
       .Build();
 
-    if (!MockAuthenticationRegistration.TryAddSpaMockAuthentication(services, configuration, "Testing"))
+    if (!MockAuthenticationRegistration.TryAddSpaMockAuthentication(serviceCollection, configuration, "Testing"))
     {
       throw new InvalidOperationException(
         "SPA integration host requires MockAccessTokenProvider (Testing + Authentication:UseMock).");
     }
 
-    services.AddLogging();
+    serviceCollection.AddLogging();
 
-    services.AddWebSpaGeneratedMediator();
-    services.AddTimeWarpState
+    serviceCollection.AddWebSpaGeneratedMediator();
+    serviceCollection.AddTimeWarpState
     (
       options =>
       {
@@ -91,29 +91,29 @@ internal class AspireSpaTestApplication : ISpaTestApplication
         ];
       }
     );
-    services.AddTimeWarpStateBlazor();
+    serviceCollection.AddTimeWarpStateBlazor();
 
-    services.AddActionCatalog(typeof(Web.Spa.IAssemblyMarker).Assembly);
-    services.AddJavaScriptDispatch(Web.Spa.Program.AllowJavaScriptDispatch);
-    services.AddAuthorizationCore(TimeWarp.Architecture.PolicyRegistration.AddPolicies);
-    services.AddScoped<PageAgentRoute>();
-    services.AddScoped<AgentCallOutcome>();
-    services.AddScoped<WebMcpApprovalGate>();
-    services.AddScoped<WebMcpDispatcher>();
-    services.AddScoped<JsWebMcpModelContext>();
-    services.AddScoped<WebMcpPublisher>();
+    serviceCollection.AddActionCatalog(typeof(Web.Spa.IAssemblyMarker).Assembly);
+    serviceCollection.AddJavaScriptDispatch(Web.Spa.Program.AllowJavaScriptDispatch);
+    serviceCollection.AddAuthorizationCore(TimeWarp.Architecture.PolicyRegistration.AddPolicies);
+    serviceCollection.AddScoped<PageAgentRoute>();
+    serviceCollection.AddScoped<AgentCallOutcome>();
+    serviceCollection.AddScoped<WebMcpApprovalGate>();
+    serviceCollection.AddScoped<WebMcpDispatcher>();
+    serviceCollection.AddScoped<JsWebMcpModelContext>();
+    serviceCollection.AddScoped<WebMcpPublisher>();
 
-    services.AddTimeWarpStatePersistence();
-    services.AddBlazoredLocalStorage();
+    serviceCollection.AddTimeWarpStatePersistence();
+    serviceCollection.AddBlazoredLocalStorage();
 
-    services.AddHttpClient(
+    serviceCollection.AddHttpClient(
       TimeWarp.Foundation.Configuration.ServiceNames.ApiServiceName,
       client => client.BaseAddress = new Uri(baseUrl));
 
-    services.Configure<JsonSerializerOptions>(ContractSerializationDefaults.Apply);
+    serviceCollection.Configure<JsonSerializerOptions>(ContractSerializationDefaults.Apply);
 
 #if(api)
-    services.AddScoped<IApiServerApiService>(serviceProvider =>
+    serviceCollection.AddScoped<IApiServerApiService>(serviceProvider =>
     {
       IHttpClientFactory httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
       IAccessTokenProvider accessTokenProvider = serviceProvider.GetRequiredService<IAccessTokenProvider>();
@@ -123,10 +123,10 @@ internal class AspireSpaTestApplication : ISpaTestApplication
     });
 #endif
     IJSRuntime fakeJsRuntime = A.Fake<IJSRuntime>();
-    services.AddScoped(_ => fakeJsRuntime);
+    serviceCollection.AddScoped(_ => fakeJsRuntime);
 
-    services.AddScoped<NavigationManager, TestNavigationManager>();
-    services.AddScoped<TimeWarp.Architecture.Features.NotificationState.NavigationListener>();
-    services.AddScoped<TimeWarp.Architecture.Features.Applications.NavigationHistory>();
+    serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+    serviceCollection.AddScoped<TimeWarp.Architecture.Features.NotificationState.NavigationListener>();
+    serviceCollection.AddScoped<TimeWarp.Architecture.Features.Applications.NavigationHistory>();
   }
 }

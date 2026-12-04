@@ -13,21 +13,21 @@ internal class Should
 
   public static Task SerializeAndDeserialize()
   {
-    JsonSerializerOptions jsonSerializerOptions = ContractSerializationDefaults.Options;
-    var weatherForecast = new TWeatherForecast
+    JsonSerializerOptions jsonSerializerOptions = ContractSerializationDefaults.JsonSerializerOptions;
+    var tWeatherForecast = new TWeatherForecast
     (
       date: new DateTime(2024, 1, 15, 0, 0, 0, DateTimeKind.Utc),
       summary: "Summary 1",
       temperatureC: 24
     );
 
-    string json = JsonSerializer.Serialize(weatherForecast, jsonSerializerOptions);
+    string json = JsonSerializer.Serialize(tWeatherForecast, jsonSerializerOptions);
 
-    TWeatherForecast parsed = JsonSerializer.Deserialize<TWeatherForecast>(json, jsonSerializerOptions)!;
+    TWeatherForecast parsedTWeatherForecast = JsonSerializer.Deserialize<TWeatherForecast>(json, jsonSerializerOptions)!;
 
-    weatherForecast.TemperatureC.ShouldBe(parsed.TemperatureC);
-    weatherForecast.Summary.ShouldBe(parsed.Summary);
-    weatherForecast.Date.ShouldBe(parsed.Date);
+    tWeatherForecast.TemperatureC.ShouldBe(parsedTWeatherForecast.TemperatureC);
+    tWeatherForecast.Summary.ShouldBe(parsedTWeatherForecast.Summary);
+    tWeatherForecast.Date.ShouldBe(parsedTWeatherForecast.Date);
     return Task.CompletedTask;
   }
 }

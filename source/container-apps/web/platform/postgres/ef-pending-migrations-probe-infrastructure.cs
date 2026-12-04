@@ -25,21 +25,21 @@ namespace TimeWarp.Architecture.Persistence;
 
 public sealed class EfPendingMigrationsProbe : IPendingMigrationsProbe
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfPendingMigrationsProbe(PostgresDbContext db)
+  public EfPendingMigrationsProbe(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
   public async Task<IReadOnlyList<string>> GetPendingMigrationsAsync(CancellationToken cancellationToken = default)
   {
     if (!await HistoryTableExistsAsync(cancellationToken).ConfigureAwait(false))
     {
-      return [.. Db.Database.GetMigrations()];
+      return [.. PostgresDbContext.Database.GetMigrations()];
     }
 
-    IEnumerable<string> pending = await Db.Database
+    IEnumerable<string> pending = await PostgresDbContext.Database
       .GetPendingMigrationsAsync(cancellationToken)
       .ConfigureAwait(false);
     return [.. pending];
@@ -47,12 +47,12 @@ public sealed class EfPendingMigrationsProbe : IPendingMigrationsProbe
 
   private async Task<bool> HistoryTableExistsAsync(CancellationToken cancellationToken)
   {
-    var relationalOptions = RelationalOptionsExtension.Extract(Db.GetService<IDbContextOptions>());
-    string tableName = relationalOptions.MigrationsHistoryTableName ?? HistoryRepository.DefaultTableName;
-    string? schema = relationalOptions.MigrationsHistoryTableSchema;
+    var relationalOptionsExtension = RelationalOptionsExtension.Extract(PostgresDbContext.GetService<IDbContextOptions>());
+    string tableName = relationalOptionsExtension.MigrationsHistoryTableName ?? HistoryRepository.DefaultTableName;
+    string? schema = relationalOptionsExtension.MigrationsHistoryTableSchema;
     string qualifiedName = schema is null ? Quote(tableName) : $"{Quote(schema)}.{Quote(tableName)}";
 
-    List<bool> exists = await Db.Database
+    List<bool> exists = await PostgresDbContext.Database
       .SqlQuery<bool>($"SELECT to_regclass({qualifiedName}) IS NOT NULL AS \"Value\"")
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);

@@ -32,14 +32,14 @@ partial class FeedbackAdminState
       protected override Task<Query?> GetRequest(Action action, CancellationToken cancellationToken) =>
         Task.FromResult<Query?>(new Query
         {
-          Status = FeedbackAdminState.Status,
-          Kind = FeedbackAdminState.Kind,
-          Severity = FeedbackAdminState.Severity,
+          FeedbackStatus = FeedbackAdminState.FeedbackStatus,
+          FeedbackKind = FeedbackAdminState.FeedbackKind,
+          FeedbackSeverity = FeedbackAdminState.FeedbackSeverity,
           IncludeClosed = FeedbackAdminState.IncludeClosed,
           Search = FeedbackAdminState.Search,
           Page = FeedbackAdminState.Page,
           PageSize = FeedbackAdminState.PageSize,
-          SortBy = FeedbackAdminState.SortBy,
+          SortByFeedbackListSortColumn = FeedbackAdminState.SortByFeedbackListSortColumn,
           SortDescending = FeedbackAdminState.SortDescending,
         });
 
@@ -53,12 +53,12 @@ partial class FeedbackAdminState
         return Task.CompletedTask;
       }
 
-      protected override async Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken)
+      protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
         FeedbackAdminState.ItemList = null;
         FeedbackAdminState.TotalCount = 0;
         FeedbackAdminState.ListLoadError = "The feedback list could not be loaded.";
-        await base.HandleError(problemDetails, cancellationToken);
+        await base.HandleError(sharedProblemDetails, cancellationToken);
       }
     }
   }

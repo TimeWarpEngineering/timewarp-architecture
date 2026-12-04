@@ -56,31 +56,31 @@ internal static class OpenApiValidatorRequired
     openApiOptions.AddDocumentTransformer(CheckDocumentAsync);
   }
 
-  internal static IReadOnlyList<string> RequiredMembers(IServiceProvider services, JsonTypeInfo typeInfo)
+  internal static IReadOnlyList<string> RequiredMembers(IServiceProvider serviceProvider, JsonTypeInfo jsonTypeInfo)
   {
-    ArgumentNullException.ThrowIfNull(services);
-    ArgumentNullException.ThrowIfNull(typeInfo);
-    Type type = typeInfo.Type;
+    ArgumentNullException.ThrowIfNull(serviceProvider);
+    ArgumentNullException.ThrowIfNull(jsonTypeInfo);
+    Type type = jsonTypeInfo.Type;
     if (!IsMediatorRequest(type) || type.IsAbstract || type.ContainsGenericParameters)
     {
       return [];
     }
 
     Type validatorType = typeof(IValidator<>).MakeGenericType(type);
-    if (services.GetService<IServiceProviderIsService>()?.IsService(validatorType) != true)
+    if (serviceProvider.GetService<IServiceProviderIsService>()?.IsService(validatorType) != true)
     {
       return [];
     }
 
     Dictionary<string, bool> rules = new(StringComparer.Ordinal);
-    using (IServiceScope scope = services.CreateScope())
+    using (IServiceScope serviceScope = serviceProvider.CreateScope())
     {
       HashSet<Type> visited = [];
-      foreach (object? validator in scope.ServiceProvider.GetServices(validatorType))
+      foreach (object? validator in serviceScope.ServiceProvider.GetServices(validatorType))
       {
         if (validator is IEnumerable<IValidationRule> validationRules)
         {
-          Collect(validationRules, scope.ServiceProvider, rules, visited);
+          Collect(validationRules, serviceScope.ServiceProvider, rules, visited);
         }
       }
     }
@@ -90,15 +90,15 @@ internal static class OpenApiValidatorRequired
       return [];
     }
 
-    object? defaults = typeInfo.CreateObject?.Invoke();
+    object? defaults = jsonTypeInfo.CreateObject?.Invoke();
     List<string> required = [];
-    foreach (JsonPropertyInfo property in typeInfo.Properties)
+    foreach (JsonPropertyInfo jsonPropertyInfo in jsonTypeInfo.Properties)
     {
-      if (property.AttributeProvider is MemberInfo member
-        && rules.TryGetValue(member.Name, out bool rejectsEmpty)
-        && RejectsOmission(property, defaults, rejectsEmpty))
+      if (jsonPropertyInfo.AttributeProvider is MemberInfo memberInfo
+        && rules.TryGetValue(memberInfo.Name, out bool rejectsEmpty)
+        && RejectsOmission(jsonPropertyInfo, defaults, rejectsEmpty))
       {
-        required.Add(property.Name);
+        required.Add(jsonPropertyInfo.Name);
       }
     }
 
@@ -108,34 +108,34 @@ internal static class OpenApiValidatorRequired
   private static void Collect
   (
     IEnumerable<IValidationRule> validationRules,
-    IServiceProvider services,
+    IServiceProvider serviceProvider,
     Dictionary<string, bool> rules,
     HashSet<Type> visited
   )
   {
-    foreach (IValidationRule rule in validationRules)
+    foreach (IValidationRule validationRule in validationRules)
     {
-      if (rule.HasCondition || rule.HasAsyncCondition || !InDefaultRuleSet(rule) || IsCollectionRule(rule))
+      if (validationRule.HasCondition || validationRule.HasAsyncCondition || !InDefaultRuleSet(validationRule) || IsCollectionRule(validationRule))
       {
         continue;
       }
 
-      Expression? body = Unwrap(rule.Expression?.Body);
-      bool self = body is null or ParameterExpression;
-      string? memberName = body is MemberExpression { Expression: ParameterExpression } access ? access.Member.Name : null;
+      Expression? bodyExpression = Unwrap(validationRule.Expression?.Body);
+      bool self = bodyExpression is null or ParameterExpression;
+      string? memberName = bodyExpression is MemberExpression { Expression: ParameterExpression } accessMemberExpression ? accessMemberExpression.Member.Name : null;
       if (!self && memberName is null)
       {
         continue;
       }
 
-      foreach (IRuleComponent component in rule.Components)
+      foreach (IRuleComponent ruleComponent in validationRule.Components)
       {
-        if (component.HasCondition || component.HasAsyncCondition)
+        if (ruleComponent.HasCondition || ruleComponent.HasAsyncCondition)
         {
           continue;
         }
 
-        switch (component.Validator)
+        switch (ruleComponent.Validator)
         {
           case INotEmptyValidator when memberName is not null:
             rules[memberName] = true;
@@ -143,10 +143,10 @@ internal static class OpenApiValidatorRequired
           case INotNullValidator when memberName is not null:
             rules.TryAdd(memberName, false);
             break;
-          case IChildValidatorAdaptor child when self && visited.Add(child.ValidatorType):
-            if (ChildValidator(services, child.ValidatorType) is IEnumerable<IValidationRule> childRules)
+          case IChildValidatorAdaptor childValidatorAdaptor when self && visited.Add(childValidatorAdaptor.ValidatorType):
+            if (ChildValidator(serviceProvider, childValidatorAdaptor.ValidatorType) is IEnumerable<IValidationRule> childRules)
             {
-              Collect(childRules, services, rules, visited);
+              Collect(childRules, serviceProvider, rules, visited);
             }
 
             break;
@@ -157,22 +157,22 @@ internal static class OpenApiValidatorRequired
 
   private static Expression? Unwrap(Expression? expression)
   {
-    while (expression is UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked } conversion)
+    while (expression is UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked } conversionUnaryExpression)
     {
-      expression = conversion.Operand;
+      expression = conversionUnaryExpression.Operand;
     }
 
     return expression;
   }
 
-  private static object? ChildValidator(IServiceProvider services, Type validatorType)
+  private static object? ChildValidator(IServiceProvider serviceProvider, Type validatorType)
   {
     if (validatorType.IsAbstract || validatorType.IsInterface || validatorType.ContainsGenericParameters)
     {
       return null;
     }
 
-    return services.GetService(validatorType)
+    return serviceProvider.GetService(validatorType)
       ?? (validatorType.GetConstructor(Type.EmptyTypes) is null ? null : Activator.CreateInstance(validatorType));
   }
 
@@ -181,23 +181,23 @@ internal static class OpenApiValidatorRequired
       || type.GetInterfaces()
         .Any(static contract => contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(TimeWarp.Mediator.IRequest<>));
 
-  private static bool InDefaultRuleSet(IValidationRule rule) =>
-    rule.RuleSets is null
-      || rule.RuleSets.Length == 0
-      || rule.RuleSets.Contains(DefaultRuleSet, StringComparer.OrdinalIgnoreCase);
+  private static bool InDefaultRuleSet(IValidationRule validationRule) =>
+    validationRule.RuleSets is null
+      || validationRule.RuleSets.Length == 0
+      || validationRule.RuleSets.Contains(DefaultRuleSet, StringComparer.OrdinalIgnoreCase);
 
-  private static bool IsCollectionRule(IValidationRule rule) =>
-    rule.GetType().GetInterfaces()
+  private static bool IsCollectionRule(IValidationRule validationRule) =>
+    validationRule.GetType().GetInterfaces()
       .Any(static contract => contract.IsGenericType && contract.GetGenericTypeDefinition() == typeof(ICollectionRule<,>));
 
-  private static bool RejectsOmission(JsonPropertyInfo property, object? defaults, bool rejectsEmpty)
+  private static bool RejectsOmission(JsonPropertyInfo jsonPropertyInfo, object? defaults, bool rejectsEmpty)
   {
-    if (defaults is null || property.Get is null)
+    if (defaults is null || jsonPropertyInfo.Get is null)
     {
-      return rejectsEmpty || !property.PropertyType.IsValueType || Nullable.GetUnderlyingType(property.PropertyType) is not null;
+      return rejectsEmpty || !jsonPropertyInfo.PropertyType.IsValueType || Nullable.GetUnderlyingType(jsonPropertyInfo.PropertyType) is not null;
     }
 
-    object? value = property.Get(defaults);
+    object? value = jsonPropertyInfo.Get(defaults);
     return value is null || (rejectsEmpty && IsEmpty(value));
   }
 
@@ -212,19 +212,19 @@ internal static class OpenApiValidatorRequired
 
   private static Task TransformSchemaAsync
   (
-    OpenApiSchema schema,
-    OpenApiSchemaTransformerContext context,
+    OpenApiSchema openApiSchema,
+    OpenApiSchemaTransformerContext openApiSchemaTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    IReadOnlyList<string> required = RequiredMembers(context.ApplicationServices, context.JsonTypeInfo);
+    IReadOnlyList<string> required = RequiredMembers(openApiSchemaTransformerContext.ApplicationServices, openApiSchemaTransformerContext.JsonTypeInfo);
     foreach (string name in required)
     {
-      if (schema.Properties?.ContainsKey(name) == true)
+      if (openApiSchema.Properties?.ContainsKey(name) == true)
       {
-        schema.Required ??= new HashSet<string>(StringComparer.Ordinal);
-        schema.Required.Add(name);
+        openApiSchema.Required ??= new HashSet<string>(StringComparer.Ordinal);
+        openApiSchema.Required.Add(name);
       }
     }
 
@@ -233,13 +233,13 @@ internal static class OpenApiValidatorRequired
 
   private static Task TransformOperationAsync
   (
-    OpenApiOperation operation,
-    OpenApiOperationTransformerContext context,
+    OpenApiOperation openApiOperation,
+    OpenApiOperationTransformerContext openApiOperationTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    Type? requestType = context.Description.ActionDescriptor.EndpointMetadata
+    Type? requestType = openApiOperationTransformerContext.Description.ActionDescriptor.EndpointMetadata
       .OfType<EndpointDefinition>()
       .FirstOrDefault()?
       .ReqDtoType;
@@ -248,28 +248,28 @@ internal static class OpenApiValidatorRequired
       return Task.CompletedTask;
     }
 
-    JsonSerializerOptions serializerOptions =
-      context.ApplicationServices.GetService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()?.Value.SerializerOptions
+    JsonSerializerOptions jsonSerializerOptions =
+      openApiOperationTransformerContext.ApplicationServices.GetService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()?.Value.SerializerOptions
       ?? JsonSerializerOptions.Web;
-    if (!serializerOptions.TryGetTypeInfo(requestType, out JsonTypeInfo? typeInfo))
+    if (!jsonSerializerOptions.TryGetTypeInfo(requestType, out JsonTypeInfo? jsonTypeInfo))
     {
       return Task.CompletedTask;
     }
 
-    IReadOnlyList<string> required = RequiredMembers(context.ApplicationServices, typeInfo);
+    IReadOnlyList<string> required = RequiredMembers(openApiOperationTransformerContext.ApplicationServices, jsonTypeInfo);
     if (required.Count == 0)
     {
       return Task.CompletedTask;
     }
 
-    operation.Metadata ??= new Dictionary<string, object>(StringComparer.Ordinal);
-    operation.Metadata[MetadataKey] = required;
-    foreach (IOpenApiParameter parameter in operation.Parameters ?? [])
+    openApiOperation.Metadata ??= new Dictionary<string, object>(StringComparer.Ordinal);
+    openApiOperation.Metadata[MetadataKey] = required;
+    foreach (IOpenApiParameter openApiParameter in openApiOperation.Parameters ?? [])
     {
-      if (parameter is OpenApiParameter { In: ParameterLocation.Query or ParameterLocation.Header } concrete
-        && required.Contains(concrete.Name, StringComparer.OrdinalIgnoreCase))
+      if (openApiParameter is OpenApiParameter { In: ParameterLocation.Query or ParameterLocation.Header } concreteOpenApiParameter
+        && required.Contains(concreteOpenApiParameter.Name, StringComparer.OrdinalIgnoreCase))
       {
-        concrete.Required = true;
+        concreteOpenApiParameter.Required = true;
       }
     }
 
@@ -278,30 +278,30 @@ internal static class OpenApiValidatorRequired
 
   private static Task CheckDocumentAsync
   (
-    OpenApiDocument document,
-    OpenApiDocumentTransformerContext context,
+    OpenApiDocument openApiDocument,
+    OpenApiDocumentTransformerContext openApiDocumentTransformerContext,
     CancellationToken cancellationToken
   )
   {
-    _ = context;
+    _ = openApiDocumentTransformerContext;
     _ = cancellationToken;
     List<string> wrong = [];
-    foreach (KeyValuePair<string, IOpenApiPathItem> path in document.Paths ?? [])
+    foreach (KeyValuePair<string, IOpenApiPathItem> pathKeyValuePair in openApiDocument.Paths ?? [])
     {
-      foreach (KeyValuePair<HttpMethod, OpenApiOperation> operation in path.Value.Operations ?? [])
+      foreach (KeyValuePair<HttpMethod, OpenApiOperation> operationKeyValuePair in pathKeyValuePair.Value.Operations ?? [])
       {
-        if (operation.Value.Metadata?.TryGetValue(MetadataKey, out object? value) != true
+        if (operationKeyValuePair.Value.Metadata?.TryGetValue(MetadataKey, out object? value) != true
           || value is not IReadOnlyList<string> required)
         {
           continue;
         }
 
-        List<IOpenApiSchema> bodies = [.. BodySchemas(document, operation.Value)];
+        List<IOpenApiSchema> bodies = [.. BodySchemas(openApiDocument, operationKeyValuePair.Value)];
         foreach (string name in required)
         {
-          if (!IsPublishedRequired(operation.Value, bodies, name))
+          if (!IsPublishedRequired(operationKeyValuePair.Value, bodies, name))
           {
-            wrong.Add($"{operation.Key} {path.Key} {name}");
+            wrong.Add($"{operationKeyValuePair.Key} {pathKeyValuePair.Key} {name}");
           }
         }
       }
@@ -321,41 +321,41 @@ internal static class OpenApiValidatorRequired
     return Task.CompletedTask;
   }
 
-  private static bool IsPublishedRequired(OpenApiOperation operation, List<IOpenApiSchema> bodies, string name)
+  private static bool IsPublishedRequired(OpenApiOperation openApiOperation, List<IOpenApiSchema> bodies, string name)
   {
     bool inBody = false;
-    foreach (IOpenApiSchema body in bodies)
+    foreach (IOpenApiSchema bodyOpenApiSchema in bodies)
     {
-      if (body.Properties?.ContainsKey(name) == true)
+      if (bodyOpenApiSchema.Properties?.ContainsKey(name) == true)
       {
         inBody = true;
-        if (body.Required?.Contains(name) != true)
+        if (bodyOpenApiSchema.Required?.Contains(name) != true)
         {
           return false;
         }
       }
     }
 
-    IOpenApiParameter? parameter = (operation.Parameters ?? [])
+    IOpenApiParameter? openApiParameter = (openApiOperation.Parameters ?? [])
       .FirstOrDefault(candidate => string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase));
-    return parameter?.Required != false || inBody;
+    return openApiParameter?.Required != false || inBody;
   }
 
-  private static IEnumerable<IOpenApiSchema> BodySchemas(OpenApiDocument document, OpenApiOperation operation)
+  private static IEnumerable<IOpenApiSchema> BodySchemas(OpenApiDocument openApiDocument, OpenApiOperation openApiOperation)
   {
-    foreach (IOpenApiMediaType mediaType in operation.RequestBody?.Content?.Values ?? [])
+    foreach (IOpenApiMediaType openApiMediaType in openApiOperation.RequestBody?.Content?.Values ?? [])
     {
-      IOpenApiSchema? schema = mediaType.Schema;
-      if (schema is OpenApiSchemaReference reference
-        && reference.Reference.Id is string id
-        && document.Components?.Schemas?.TryGetValue(id, out IOpenApiSchema? component) == true)
+      IOpenApiSchema? openApiSchema = openApiMediaType.Schema;
+      if (openApiSchema is OpenApiSchemaReference openApiSchemaReference
+        && openApiSchemaReference.Reference.Id is string id
+        && openApiDocument.Components?.Schemas?.TryGetValue(id, out IOpenApiSchema? componentOpenApiSchema) == true)
       {
-        schema = component;
+        openApiSchema = componentOpenApiSchema;
       }
 
-      if (schema is not null)
+      if (openApiSchema is not null)
       {
-        yield return schema;
+        yield return openApiSchema;
       }
     }
   }

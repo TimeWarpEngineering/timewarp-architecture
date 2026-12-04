@@ -25,19 +25,19 @@ internal static class EntraTenantJson
       return false;
     }
 
-    JsonDocument document;
+    JsonDocument jsonDocument;
     try
     {
-      document = JsonDocument.Parse(json);
+      jsonDocument = JsonDocument.Parse(json);
     }
     catch (JsonException)
     {
       return false;
     }
 
-    using (document)
+    using (jsonDocument)
     {
-      JsonElement root = document.RootElement;
+      JsonElement root = jsonDocument.RootElement;
       if (root.ValueKind != JsonValueKind.Object
         || !root.TryGetProperty("value", out JsonElement value)
         || value.ValueKind != JsonValueKind.Array)
@@ -89,24 +89,24 @@ internal static class EntraTenantJson
       return false;
     }
 
-    JsonDocument document;
+    JsonDocument jsonDocument;
     try
     {
-      document = JsonDocument.Parse(json);
+      jsonDocument = JsonDocument.Parse(json);
     }
     catch (JsonException)
     {
       return false;
     }
 
-    using (document)
+    using (jsonDocument)
     {
-      if (document.RootElement.ValueKind != JsonValueKind.Object)
+      if (jsonDocument.RootElement.ValueKind != JsonValueKind.Object)
       {
         return false;
       }
 
-      if (!EntraAzJson.TryReadStringProperty(document.RootElement, "accessToken", out string token)
+      if (!EntraAzJson.TryReadStringProperty(jsonDocument.RootElement, "accessToken", out string token)
         || token.Length == 0)
       {
         return false;
@@ -161,19 +161,19 @@ internal static class EntraTenantJson
       return false;
     }
 
-    JsonDocument document;
+    JsonDocument jsonDocument;
     try
     {
-      document = JsonDocument.Parse(json);
+      jsonDocument = JsonDocument.Parse(json);
     }
     catch (JsonException)
     {
       return false;
     }
 
-    using (document)
+    using (jsonDocument)
     {
-      JsonElement root = document.RootElement;
+      JsonElement root = jsonDocument.RootElement;
       if (root.ValueKind != JsonValueKind.Array)
       {
         return false;

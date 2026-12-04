@@ -46,8 +46,8 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Description = "Delivers things faster."
       };
 
-      ValidationResult result = new UpdateRole.Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new UpdateRole.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -60,9 +60,9 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Description = "Delivers things faster."
       };
 
-      ValidationResult result = new UpdateRole.Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => error.PropertyName == nameof(UpdateRole.Command.RoleId));
+      ValidationResult validationResult = new UpdateRole.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => error.PropertyName == nameof(UpdateRole.Command.RoleId));
       return Task.CompletedTask;
     }
 
@@ -75,9 +75,9 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Description = "Delivers things faster."
       };
 
-      ValidationResult result = new UpdateRole.Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => error.PropertyName == nameof(UpdateRole.Command.Name));
+      ValidationResult validationResult = new UpdateRole.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => error.PropertyName == nameof(UpdateRole.Command.Name));
       return Task.CompletedTask;
     }
 
@@ -90,27 +90,27 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Description = ""
       };
 
-      ValidationResult result = new UpdateRole.Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => error.PropertyName == nameof(UpdateRole.Command.Description));
+      ValidationResult validationResult = new UpdateRole.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => error.PropertyName == nameof(UpdateRole.Command.Description));
       return Task.CompletedTask;
     }
 
     public static Task From_GetRole_Should_Copy_Name_Description_And_RoleId()
     {
-      GetRole.Response role = new(
+      GetRole.Response roleResponse = new(
         roleId: RoleIds.Administrator,
         name: "Administrator",
         description: "Built-in administrator.",
         permissions: [PermissionIds.AdminRolesRead],
         agentScopes: ["scope.read"]);
       UpdateRole.Command command;
-      command = UpdateRole.Command.From(role);
+      command = UpdateRole.Command.From(roleResponse);
       command.RoleId.ShouldBe(RoleIds.Administrator);
       command.Name.ShouldBe("Administrator");
       command.Description.ShouldBe("Built-in administrator.");
       command.Name = "draft";
-      role.Name.ShouldBe("Administrator");
+      roleResponse.Name.ShouldBe("Administrator");
       return Task.CompletedTask;
     }
   }

@@ -42,67 +42,67 @@ internal class SunnyPaths_
   private const string RpId = "localhost";
   private const string DeadPayTo = "0x000000000000000000000000000000000000dEaD";
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
-  private static MockFacilitatorClient Facilitator = null!;
-  private static TestApiService TestApiService => new(Web.HttpClient, ContractSerializationDefaults.Options);
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
+  private static MockFacilitatorClient FacilitatorMockFacilitatorClient = null!;
+  private static TestApiService TestApiService => new(WebTestServerApplication.HttpClient, ContractSerializationDefaults.JsonSerializerOptions);
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SunnyPaths_>();
 
   public static async Task SetupOnce()
   {
-    Facilitator = new MockFacilitatorClient();
+    FacilitatorMockFacilitatorClient = new MockFacilitatorClient();
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync(
-      configureWeb: services => ConfigurePaidSurfaces(services, Facilitator));
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync(
+      configureWeb: services => ConfigurePaidSurfaces(services, FacilitatorMockFacilitatorClient));
 #else
-    Graph = await HostGraphFactory.CreateWebAsync(
-      configureWeb: services => ConfigurePaidSurfaces(services, Facilitator));
+    HostGraph = await HostGraphFactory.CreateWebAsync(
+      configureWeb: services => ConfigurePaidSurfaces(services, FacilitatorMockFacilitatorClient));
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Human_Passkey_Onboard_Creates_Principal_And_Session()
   {
-    IntegrationSoftwareAuthenticator authenticator = new();
-    CompletePasskeyRegistration.Command completeCommand = await BuildValidPasskeyRegistration(authenticator);
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
+    CompletePasskeyRegistration.Command completeCommand = await BuildValidPasskeyRegistration(integrationSoftwareAuthenticator);
 
-    HttpResponseMessage httpResponse =
+    HttpResponseMessage httpResponseMessage =
       await TestApiService.GetHttpResponseMessage(completeCommand, CancellationToken.None);
 
-    httpResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    httpResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     setCookieValues.ShouldNotBeNull();
     setCookieValues.ShouldContain(
       value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
 
-    string json = await httpResponse.Content.ReadAsStringAsync();
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
     CompletePasskeyRegistration.Response? completeResponse =
       JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(
         json,
-        ContractSerializationDefaults.Options);
+        ContractSerializationDefaults.JsonSerializerOptions);
     completeResponse.ShouldNotBeNull();
     completeResponse.PrincipalId.IsEmpty.ShouldBeFalse();
 
-    GetCurrentSession.Response session = await GetCurrentSessionWithCookie(setCookieValues);
-    session.IsAuthenticated.ShouldBeTrue();
-    session.PrincipalId.ShouldBe(completeResponse.PrincipalId);
+    GetCurrentSession.Response sessionResponse = await GetCurrentSessionWithCookie(setCookieValues);
+    sessionResponse.IsAuthenticated.ShouldBeTrue();
+    sessionResponse.PrincipalId.ShouldBe(completeResponse.PrincipalId);
   }
 
   public static async Task Agent_Register_Pay_Then_Call_Metered_Capability()
   {
-    Facilitator.Reset();
-    Facilitator.VerifyResult = new FacilitatorVerifyResult { IsValid = true };
-    Facilitator.SettleResult = new FacilitatorSettleResult
+    FacilitatorMockFacilitatorClient.Reset();
+    FacilitatorMockFacilitatorClient.FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true };
+    FacilitatorMockFacilitatorClient.FacilitatorSettleResult = new FacilitatorSettleResult
     {
       Success = true,
       Transaction = $"0xsunny-agent-{Guid.NewGuid():N}",
@@ -110,46 +110,46 @@ internal class SunnyPaths_
       Payer = DeadPayTo,
     };
 
-    var key = new IntegrationSoftwareAgentKey();
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (PrincipalId principalId, string accessToken) =
-      await RegisterAgentAndIssueToken(key, [AgentScopes.DemoInvoke]);
+      await RegisterAgentAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.DemoInvoke]);
 
-    IPrincipalStore principals = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    (await principals.GetPrincipalAsync(principalId))!.TrustTier.ShouldBe(TrustTier.Keyed);
+    IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    (await principalStore.GetPrincipalAsync(principalId))!.TrustTier.ShouldBe(TrustTier.Keyed);
 
-    using HttpResponseMessage unpaid = await GetMeteredWithBearer(accessToken);
-    unpaid.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
-    unpaid.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
-    string challenge = unpaid.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
+    using HttpResponseMessage unpaidHttpResponseMessage = await GetMeteredWithBearer(accessToken);
+    unpaidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
+    unpaidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
+    string challenge = unpaidHttpResponseMessage.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
     challenge.ShouldNotBeNullOrWhiteSpace();
     PaymentChallengeBuilder.TryDecodeHeaderPayload(challenge).ShouldNotBeNull();
 
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
-    using HttpResponseMessage paid = await GetMeteredWithBearer(accessToken, signature);
+    using HttpResponseMessage paidHttpResponseMessage = await GetMeteredWithBearer(accessToken, signature);
 
-    paid.StatusCode.ShouldBe(HttpStatusCode.OK);
-    paid.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
-    string body = await paid.Content.ReadAsStringAsync();
-    Metered.Response? parsed = JsonSerializer.Deserialize<Metered.Response>(
+    paidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    paidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
+    string body = await paidHttpResponseMessage.Content.ReadAsStringAsync();
+    Metered.Response? parsedResponse = JsonSerializer.Deserialize<Metered.Response>(
       body,
-      ContractSerializationDefaults.Options);
-    parsed.ShouldNotBeNull();
-    parsed.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingPayment);
-    parsed.Message.ShouldNotBeNullOrWhiteSpace();
+      ContractSerializationDefaults.JsonSerializerOptions);
+    parsedResponse.ShouldNotBeNull();
+    parsedResponse.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingPayment);
+    parsedResponse.Message.ShouldNotBeNullOrWhiteSpace();
 
-    Principal? funded = await principals.GetPrincipalAsync(principalId);
-    funded.ShouldNotBeNull();
-    funded.TrustTier.ShouldBe(TrustTier.Funded);
-    funded.IsFundedAndActive.ShouldBeTrue();
-    Facilitator.VerifyCalls.ShouldBe(1);
-    Facilitator.SettleCalls.ShouldBe(1);
+    Principal? fundedPrincipal = await principalStore.GetPrincipalAsync(principalId);
+    fundedPrincipal.ShouldNotBeNull();
+    fundedPrincipal.TrustTier.ShouldBe(TrustTier.Funded);
+    fundedPrincipal.IsFundedAndActive.ShouldBeTrue();
+    FacilitatorMockFacilitatorClient.VerifyCalls.ShouldBe(1);
+    FacilitatorMockFacilitatorClient.SettleCalls.ShouldBe(1);
   }
 
   public static async Task Voluntary_Tip_Settles_With_Mock_Facilitator()
   {
-    Facilitator.Reset();
-    Facilitator.VerifyResult = new FacilitatorVerifyResult { IsValid = true };
-    Facilitator.SettleResult = new FacilitatorSettleResult
+    FacilitatorMockFacilitatorClient.Reset();
+    FacilitatorMockFacilitatorClient.FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true };
+    FacilitatorMockFacilitatorClient.FacilitatorSettleResult = new FacilitatorSettleResult
     {
       Success = true,
       Transaction = $"0xsunny-tip-{Guid.NewGuid():N}",
@@ -157,31 +157,31 @@ internal class SunnyPaths_
       Payer = DeadPayTo,
     };
 
-    using HttpResponseMessage unpaid = await GetTip();
-    unpaid.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
-    unpaid.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
+    using HttpResponseMessage unpaidHttpResponseMessage = await GetTip();
+    unpaidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
+    unpaidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
 
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
-    using HttpResponseMessage paid = await GetTip(signature);
+    using HttpResponseMessage paidHttpResponseMessage = await GetTip(signature);
 
-    paid.StatusCode.ShouldBe(HttpStatusCode.OK);
-    paid.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
-    string body = await paid.Content.ReadAsStringAsync();
-    TipContract.Response? parsed =
-      JsonSerializer.Deserialize<TipContract.Response>(body, ContractSerializationDefaults.Options);
-    parsed.ShouldNotBeNull();
-    parsed.Tip.ShouldBeTrue();
-    parsed.Message.ShouldContain("Thank you");
-    Facilitator.VerifyCalls.ShouldBe(1);
-    Facilitator.SettleCalls.ShouldBe(1);
+    paidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    paidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
+    string body = await paidHttpResponseMessage.Content.ReadAsStringAsync();
+    TipContract.Response? parsedResponse =
+      JsonSerializer.Deserialize<TipContract.Response>(body, ContractSerializationDefaults.JsonSerializerOptions);
+    parsedResponse.ShouldNotBeNull();
+    parsedResponse.Tip.ShouldBeTrue();
+    parsedResponse.Message.ShouldContain("Thank you");
+    FacilitatorMockFacilitatorClient.VerifyCalls.ShouldBe(1);
+    FacilitatorMockFacilitatorClient.SettleCalls.ShouldBe(1);
   }
 
-  private static void ConfigurePaidSurfaces(IServiceCollection services, MockFacilitatorClient mock)
+  private static void ConfigurePaidSurfaces(IServiceCollection serviceCollection, MockFacilitatorClient mockFacilitatorClient)
   {
-    services.RemoveAll<IFacilitatorClient>();
-    services.AddSingleton<IFacilitatorClient>(mock);
+    serviceCollection.RemoveAll<IFacilitatorClient>();
+    serviceCollection.AddSingleton<IFacilitatorClient>(mockFacilitatorClient);
 
-    services.PostConfigure<MeteredCapabilityOptions>(options =>
+    serviceCollection.PostConfigure<MeteredCapabilityOptions>(options =>
     {
       options.Enabled = true;
       options.PayTo = DeadPayTo;
@@ -191,7 +191,7 @@ internal class SunnyPaths_
       options.FacilitatorBase = FacilitatorUrls.X402Org;
     });
 
-    services.PostConfigure<TipOptions>(options =>
+    serviceCollection.PostConfigure<TipOptions>(options =>
     {
       options.Enabled = true;
       options.PayTo = DeadPayTo;
@@ -205,62 +205,62 @@ internal class SunnyPaths_
   }
 
   private static async Task<CompletePasskeyRegistration.Command> BuildValidPasskeyRegistration(
-    IntegrationSoftwareAuthenticator authenticator)
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartPasskeyRegistration.Response>(
+      await WebTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(
         new StartPasskeyRegistration.Command(),
         CancellationToken.None);
     start.IsT0.ShouldBeTrue("StartPasskeyRegistration should succeed for sunny-path setup.");
 
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson =
       IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, origin);
 
     return new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject),
     };
   }
 
   private static async Task<(PrincipalId PrincipalId, string AccessToken)> RegisterAgentAndIssueToken(
-    IntegrationSoftwareAgentKey key,
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
     List<string> scopes)
   {
     OneOf<StartAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registerStart =
-      await Web.GetResponse<StartAgentKeyRegistration.Response>(
+      await WebTestServerApplication.GetResponse<StartAgentKeyRegistration.Response>(
         new StartAgentKeyRegistration.Command(),
         CancellationToken.None);
     registerStart.IsT0.ShouldBeTrue();
     byte[] registerChallenge = Base64Url.DecodeFromChars(registerStart.AsT0.Challenge);
-    byte[] registerSignature = key.Sign(AgentKeyCeremonyType.Registration, registerChallenge);
+    byte[] registerSignature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.Registration, registerChallenge);
 
     var registerCommand = new CompleteAgentKeyRegistration.Command
     {
-      PublicKey = Base64Url.EncodeToString(key.SpkiPublicKey),
+      PublicKey = Base64Url.EncodeToString(integrationSoftwareAgentKey.SpkiPublicKey),
       Challenge = Base64Url.EncodeToString(registerChallenge),
       Signature = Base64Url.EncodeToString(registerSignature),
     };
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registerResult =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
     registerResult.IsT0.ShouldBeTrue("Agent registration should succeed.");
     PrincipalId principalId = registerResult.AsT0.PrincipalId;
-    await AgentScopeApprovals.ApproveAsync(Web.WebApplicationHost.ServiceProvider, principalId, scopes);
+    await AgentScopeApprovals.ApproveAsync(WebTestServerApplication.WebApplicationHost.ServiceProvider, principalId, scopes);
 
     OneOf<StartAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenStart =
-      await Web.GetResponse<StartAgentTokenIssuance.Response>(
+      await WebTestServerApplication.GetResponse<StartAgentTokenIssuance.Response>(
         new StartAgentTokenIssuance.Command(),
         CancellationToken.None);
     tokenStart.IsT0.ShouldBeTrue();
     byte[] tokenChallenge = Base64Url.DecodeFromChars(tokenStart.AsT0.Challenge);
-    byte[] tokenSignature = key.Sign(AgentKeyCeremonyType.TokenIssuance, tokenChallenge);
+    byte[] tokenSignature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, tokenChallenge);
 
     var tokenCommand = new CompleteAgentTokenIssuance.Command
     {
@@ -271,7 +271,7 @@ internal class SunnyPaths_
     };
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenResult =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
     tokenResult.IsT0.ShouldBeTrue("Token issuance should succeed.");
 
     return (principalId, tokenResult.AsT0.AccessToken);
@@ -281,35 +281,35 @@ internal class SunnyPaths_
     string accessToken,
     string? paymentSignature = null)
   {
-    HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
     if (!string.IsNullOrWhiteSpace(paymentSignature))
     {
-      client.DefaultRequestHeaders.TryAddWithoutValidation(
+      httpClient.DefaultRequestHeaders.TryAddWithoutValidation(
         PaymentHeaders.PaymentSignature,
         paymentSignature);
     }
 
-    return await client.GetAsync(Metered.Query.RouteTemplate);
+    return await httpClient.GetAsync(Metered.Query.RouteTemplate);
   }
 
   private static async Task<HttpResponseMessage> GetTip(string? paymentSignature = null)
   {
-    HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+    HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     if (!string.IsNullOrWhiteSpace(paymentSignature))
     {
-      client.DefaultRequestHeaders.TryAddWithoutValidation(
+      httpClient.DefaultRequestHeaders.TryAddWithoutValidation(
         PaymentHeaders.PaymentSignature,
         paymentSignature);
     }
 
-    return await client.GetAsync(TipContract.Query.RouteTemplate);
+    return await httpClient.GetAsync(TipContract.Query.RouteTemplate);
   }
 
   private static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 
@@ -320,22 +320,22 @@ internal class SunnyPaths_
       value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     sessionCookie.ShouldNotBeNull("Expected a Set-Cookie header carrying the identity-session cookie.");
 
-    using HttpClient isolatedClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    isolatedClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
+    using HttpClient isolatedHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    isolatedHttpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
 
-    HttpResponseMessage response = await isolatedClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
-    string json = await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await isolatedHttpClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
 
-    return JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.Options)
+    return JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetCurrentSession response deserialized to null.");
   }
 
   internal sealed class MockFacilitatorClient : IFacilitatorClient
   {
-    public FacilitatorVerifyResult VerifyResult { get; set; } =
+    public FacilitatorVerifyResult FacilitatorVerifyResult { get; set; } =
       new() { IsValid = false, InvalidReason = "invalid_payload" };
 
-    public FacilitatorSettleResult SettleResult { get; set; } =
+    public FacilitatorSettleResult FacilitatorSettleResult { get; set; } =
       new() { Success = false, ErrorReason = "not_implemented", Network = "eip155:84532" };
 
     public int VerifyCalls { get; private set; }
@@ -345,8 +345,8 @@ internal class SunnyPaths_
     {
       VerifyCalls = 0;
       SettleCalls = 0;
-      VerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "invalid_payload" };
-      SettleResult = new FacilitatorSettleResult
+      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "invalid_payload" };
+      FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = false,
         ErrorReason = "not_implemented",
@@ -364,19 +364,19 @@ internal class SunnyPaths_
       });
 
     public Task<FacilitatorVerifyResult> VerifyAsync(
-      FacilitatorPaymentRequest request,
+      FacilitatorPaymentRequest facilitatorPaymentRequest,
       CancellationToken cancellationToken = default)
     {
       VerifyCalls++;
-      return Task.FromResult(VerifyResult);
+      return Task.FromResult(FacilitatorVerifyResult);
     }
 
     public Task<FacilitatorSettleResult> SettleAsync(
-      FacilitatorPaymentRequest request,
+      FacilitatorPaymentRequest facilitatorPaymentRequest,
       CancellationToken cancellationToken = default)
     {
       SettleCalls++;
-      return Task.FromResult(SettleResult);
+      return Task.FromResult(FacilitatorSettleResult);
     }
   }
 }

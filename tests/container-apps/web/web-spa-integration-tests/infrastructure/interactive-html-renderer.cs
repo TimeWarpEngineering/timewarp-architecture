@@ -23,21 +23,21 @@ namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
 internal sealed class InteractiveHtmlRenderer : StaticHtmlRenderer
 {
-  private static readonly MethodInfo OnAfterRenderMethod = AfterRenderMethod("OnAfterRender");
-  private static readonly MethodInfo OnAfterRenderAsyncMethod = AfterRenderMethod("OnAfterRenderAsync");
+  private static readonly MethodInfo OnAfterRenderMethodInfo = AfterRenderMethod("OnAfterRender");
+  private static readonly MethodInfo OnAfterRenderAsyncMethodInfo = AfterRenderMethod("OnAfterRenderAsync");
 
-  public InteractiveHtmlRenderer(IServiceProvider services, ILoggerFactory loggerFactory)
-    : base(services, loggerFactory)
+  public InteractiveHtmlRenderer(IServiceProvider serviceProvider, ILoggerFactory loggerFactory)
+    : base(serviceProvider, loggerFactory)
   {
   }
 
   protected override RendererInfo RendererInfo { get; } = new("Test", isInteractive: true);
 
-  public static async Task InvokeAfterRenderAsync(ComponentBase component, bool firstRender = false)
+  public static async Task InvokeAfterRenderAsync(ComponentBase componentBase, bool firstRender = false)
   {
-    ArgumentNullException.ThrowIfNull(component);
-    OnAfterRenderMethod.Invoke(component, [firstRender]);
-    Task task = (Task?)OnAfterRenderAsyncMethod.Invoke(component, [firstRender])
+    ArgumentNullException.ThrowIfNull(componentBase);
+    OnAfterRenderMethodInfo.Invoke(componentBase, [firstRender]);
+    Task task = (Task?)OnAfterRenderAsyncMethodInfo.Invoke(componentBase, [firstRender])
       ?? throw new InvalidOperationException("OnAfterRenderAsync returned no task.");
     await task.ConfigureAwait(false);
   }

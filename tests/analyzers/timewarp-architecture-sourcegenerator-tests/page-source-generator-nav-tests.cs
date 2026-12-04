@@ -125,10 +125,10 @@ internal class PageSourceGenerator_Nav_Tests
       public partial class RolesPage { }
       """);
 
-    Diagnostic twe019 = diagnostics.First(static d => d.Id == "TWE019");
-    twe019.Severity.ShouldBe(DiagnosticSeverity.Error);
-    twe019.GetMessage(CultureInfo.InvariantCulture).ShouldContain("RolesPage");
-    twe019.GetMessage(CultureInfo.InvariantCulture).ShouldContain("Admin");
+    Diagnostic twe019Diagnostic = diagnostics.First(static d => d.Id == "TWE019");
+    twe019Diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+    twe019Diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("RolesPage");
+    twe019Diagnostic.GetMessage(CultureInfo.InvariantCulture).ShouldContain("Admin");
     return Task.CompletedTask;
   }
 
@@ -176,9 +176,9 @@ internal class PageSourceGenerator_Nav_Tests
       public partial class BadPlacementPage { }
       """);
 
-    Diagnostic twe020 = diagnostics.First(static d => d.Id == "TWE020");
-    twe020.Severity.ShouldBe(DiagnosticSeverity.Error);
-    string message = twe020.GetMessage(CultureInfo.InvariantCulture);
+    Diagnostic twe020Diagnostic = diagnostics.First(static d => d.Id == "TWE020");
+    twe020Diagnostic.Severity.ShouldBe(DiagnosticSeverity.Error);
+    string message = twe020Diagnostic.GetMessage(CultureInfo.InvariantCulture);
     message.ShouldContain("BadPlacementPage");
     message.ShouldContain("undefined NavPlacement value 99");
     message.ShouldNotContain("missing [NavGroupIn");

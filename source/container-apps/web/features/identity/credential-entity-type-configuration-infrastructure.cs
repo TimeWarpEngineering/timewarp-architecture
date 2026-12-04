@@ -15,7 +15,7 @@
 // (not IAggregateRoot; store owns EntityVersion.Next).
 // Task 248-001: Nickname is a plain nullable text column. RegisteredWith (a record on the entity) is
 // NOT mapped as an owned/complex type — it is Ignored and its three scalars are the entity's
-// PRIVATE properties (RegisteredAttachment / RegisteredBrowser / RegisteredOs) mapped by name; they
+// PRIVATE properties (RegisteredAuthenticatorAttachment / RegisteredBrowser / RegisteredOs) mapped by name; they
 // bind through the private constructor exactly like Handle/PublicMaterial. This keeps the
 // detach-and-attach replacement path (PersistReplacementAsync) a single-row write with no
 // owned-entity state to reconcile. Fingerprint is computed, never stored.
@@ -52,7 +52,7 @@ public sealed class CredentialEntityTypeConfiguration : IEntityTypeConfiguration
       )
       .IsRequired();
 
-    builder.Property(credential => credential.Type).IsRequired();
+    builder.Property(credential => credential.CredentialType).IsRequired();
 
     builder.Property(credential => credential.Handle)
       .HasField("HandleField")
@@ -75,7 +75,7 @@ public sealed class CredentialEntityTypeConfiguration : IEntityTypeConfiguration
 
     builder.Ignore(credential => credential.RegisteredWith);
     builder.Ignore(credential => credential.Fingerprint);
-    builder.Property<AuthenticatorAttachment>("RegisteredAttachment").IsRequired();
+    builder.Property<AuthenticatorAttachment>("RegisteredAuthenticatorAttachment").IsRequired();
     builder.Property<string?>("RegisteredBrowser").HasMaxLength(RegisteredWith.MaxFamilyLength);
     builder.Property<string?>("RegisteredOs").HasMaxLength(RegisteredWith.MaxFamilyLength);
 
@@ -83,7 +83,7 @@ public sealed class CredentialEntityTypeConfiguration : IEntityTypeConfiguration
       .IsConcurrencyToken()
       .UsePropertyAccessMode(PropertyAccessMode.Property);
 
-    builder.HasIndex(credential => new { credential.Type, credential.Handle }).IsUnique();
+    builder.HasIndex(credential => new { credential.CredentialType, credential.Handle }).IsUnique();
     builder.HasIndex(credential => credential.PrincipalId);
   }
 }

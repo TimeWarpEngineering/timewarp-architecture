@@ -26,9 +26,9 @@ internal class Callback_Given_
   private const string TokenEndpoint = "https://stub.example.test/oauth2/v2.0/token";
 
   private static RSA? Rsa;
-  private static RsaSecurityKey? SigningKey;
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static RsaSecurityKey? SigningRsaSecurityKey;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
   private static string? Issuer;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -38,14 +38,14 @@ internal class Callback_Given_
   {
     Issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TrustedTenantId));
     Rsa = RSA.Create(2048);
-    SigningKey = new RsaSecurityKey(Rsa) { KeyId = "stub-key" };
-    StubOidcTokenHandler stubHandler = new(SigningKey, ClientId, Issuer, TrustedTenantId, ObjectId);
+    SigningRsaSecurityKey = new RsaSecurityKey(Rsa) { KeyId = "stub-key" };
+    StubOidcTokenHandler stubOidcTokenHandler = new(SigningRsaSecurityKey, ClientId, Issuer, TrustedTenantId, ObjectId);
 
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(
       new WebApplicationOptions { EnvironmentName = Environments.Development });
-    builder.WebHost.UseTestServer();
-    builder.Logging.ClearProviders();
-    builder.Configuration.AddInMemoryCollection
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Logging.ClearProviders();
+    webApplicationBuilder.Configuration.AddInMemoryCollection
     (
       new Dictionary<string, string?>
       {
@@ -60,74 +60,74 @@ internal class Callback_Given_
       }
     );
 
-    builder.Services.AddHttpContextAccessor();
-    builder.Services.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
-    builder.Services.AddSingleton<IPrincipalRoleStore, InMemoryPrincipalRoleStore>();
-    builder.Services.AddSingleton<ISiteSettingsStore, InMemorySiteSettingsStore>();
-    builder.Services.AddScoped<IEntraSignInPolicy, SiteSettingsEntraSignInPolicy>();
-    builder.Services.AddScoped<IBrowserSessionService, CookieBrowserSessionService>();
-    builder.Services.AddSingleton<CredentialUsageRecorder>();
-    builder.Services.AddScoped<EntraTicketProcessor>();
-    builder.Services.AddSingleton<IParkedEntraClaimsStore, InMemoryParkedEntraClaimsStore>();
-    builder.Services.AddScoped<IEntraChoiceTicketAccessor, HttpEntraChoiceTicketAccessor>();
-    builder.Services.AddOptions<EntraAuthenticationOptions>()
-      .Bind(builder.Configuration.GetSection(EntraAuthenticationOptions.SectionKey));
+    webApplicationBuilder.Services.AddHttpContextAccessor();
+    webApplicationBuilder.Services.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
+    webApplicationBuilder.Services.AddSingleton<IPrincipalRoleStore, InMemoryPrincipalRoleStore>();
+    webApplicationBuilder.Services.AddSingleton<ISiteSettingsStore, InMemorySiteSettingsStore>();
+    webApplicationBuilder.Services.AddScoped<IEntraSignInPolicy, SiteSettingsEntraSignInPolicy>();
+    webApplicationBuilder.Services.AddScoped<IBrowserSessionService, CookieBrowserSessionService>();
+    webApplicationBuilder.Services.AddSingleton<CredentialUsageRecorder>();
+    webApplicationBuilder.Services.AddScoped<EntraTicketProcessor>();
+    webApplicationBuilder.Services.AddSingleton<IParkedEntraClaimsStore, InMemoryParkedEntraClaimsStore>();
+    webApplicationBuilder.Services.AddScoped<IEntraChoiceTicketAccessor, HttpEntraChoiceTicketAccessor>();
+    webApplicationBuilder.Services.AddOptions<EntraAuthenticationOptions>()
+      .Bind(webApplicationBuilder.Configuration.GetSection(EntraAuthenticationOptions.SectionKey));
 
-    AuthenticationBuilder authenticationBuilder = builder.Services
+    AuthenticationBuilder authenticationBuilder = webApplicationBuilder.Services
       .AddAuthentication(IdentitySessionDefaults.Scheme)
       .AddCookie
       (
         IdentitySessionDefaults.Scheme,
         options => options.Cookie.Name = IdentitySessionDefaults.CookieName
       );
-    EntraAuthenticationRegistration.AddNamedEntraScheme(authenticationBuilder, builder.Configuration);
-    builder.Services.Configure<OpenIdConnectOptions>
+    EntraAuthenticationRegistration.AddNamedEntraScheme(authenticationBuilder, webApplicationBuilder.Configuration);
+    webApplicationBuilder.Services.Configure<OpenIdConnectOptions>
     (
       EntraLinkDefaults.Scheme,
       options =>
       {
         options.RequireHttpsMetadata = false;
-        options.BackchannelHttpHandler = stubHandler;
+        options.BackchannelHttpHandler = stubOidcTokenHandler;
         options.Configuration = new OpenIdConnectConfiguration
         {
           AuthorizationEndpoint = AuthorizationEndpoint,
           TokenEndpoint = TokenEndpoint,
           Issuer = Issuer
         };
-        options.Configuration.SigningKeys.Add(SigningKey);
-        options.TokenValidationParameters.IssuerSigningKey = SigningKey;
+        options.Configuration.SigningKeys.Add(SigningRsaSecurityKey);
+        options.TokenValidationParameters.IssuerSigningKey = SigningRsaSecurityKey;
         options.TokenValidationParameters.ValidateIssuerSigningKey = true;
         options.TokenValidationParameters.ValidAudience = ClientId;
       }
     );
 
-    builder.Services.AddAuthorization();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddAuthorization();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(ChallengeEntraEndpoint).Assembly];
       options.Filter = type => type == typeof(ChallengeEntraEndpoint);
     });
 
-    App = builder.Build();
-    App.UseAuthentication();
-    App.UseAuthorization();
-    App.UseFastEndpoints(config =>
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseAuthentication();
+    WebApplication.UseAuthorization();
+    WebApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
 
-    await App.StartAsync();
-    ISiteSettingsStore siteSettingsStore = App.Services.GetRequiredService<ISiteSettingsStore>();
+    await WebApplication.StartAsync();
+    ISiteSettingsStore siteSettingsStore = WebApplication.Services.GetRequiredService<ISiteSettingsStore>();
     await siteSettingsStore.AddAsync(
       SiteSettings.Create(
         entraSignInEnabled: true,
         entraAllowBootstrap: true,
         passkeyPromptMode: PasskeyPromptMode.Soft,
         entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(TrustedTenantId)]));
-    TestServer testServer = App.GetTestServer();
-    Client = new HttpClient(testServer.CreateHandler())
+    TestServer testServer = WebApplication.GetTestServer();
+    HttpClient = new HttpClient(testServer.CreateHandler())
     {
       BaseAddress = testServer.BaseAddress
     };
@@ -135,65 +135,65 @@ internal class Callback_Given_
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
 
     Rsa?.Dispose();
     Rsa = null;
-    SigningKey = null;
+    SigningRsaSecurityKey = null;
   }
 
   public static async Task Signed_Id_Token_Through_Real_Handler_Should_Issue_Identity_Session()
   {
-    Client.ShouldNotBeNull();
-    using HttpRequestMessage challengeRequest = new(
+    HttpClient.ShouldNotBeNull();
+    using HttpRequestMessage challengeHttpRequestMessage = new(
       HttpMethod.Get,
       "/api/identity/entra/challenge?mode=bootstrap&returnUrl=%2FProfile");
-    HttpResponseMessage challenge = await Client.SendAsync(challengeRequest);
-    challenge.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-    challenge.Headers.Location.ShouldNotBeNull();
-    Uri location = challenge.Headers.Location!;
-    location.GetLeftPart(UriPartial.Path).ShouldBe(AuthorizationEndpoint);
+    HttpResponseMessage challengeHttpResponseMessage = await HttpClient.SendAsync(challengeHttpRequestMessage);
+    challengeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    challengeHttpResponseMessage.Headers.Location.ShouldNotBeNull();
+    Uri locationUri = challengeHttpResponseMessage.Headers.Location!;
+    locationUri.GetLeftPart(UriPartial.Path).ShouldBe(AuthorizationEndpoint);
 
-    Dictionary<string, StringValues> query = QueryHelpers.ParseQuery(location.Query);
-    query.TryGetValue("state", out StringValues stateValues).ShouldBeTrue();
-    query.TryGetValue("nonce", out StringValues nonceValues).ShouldBeTrue();
-    query.TryGetValue("code_challenge", out StringValues codeChallengeValues).ShouldBeTrue();
-    codeChallengeValues.ToString().ShouldNotBeNullOrWhiteSpace();
-    string state = stateValues.ToString();
-    string nonce = nonceValues.ToString();
+    Dictionary<string, StringValues> query = QueryHelpers.ParseQuery(locationUri.Query);
+    query.TryGetValue("state", out StringValues stateStringValues).ShouldBeTrue();
+    query.TryGetValue("nonce", out StringValues nonceStringValues).ShouldBeTrue();
+    query.TryGetValue("code_challenge", out StringValues codeChallengeStringValues).ShouldBeTrue();
+    codeChallengeStringValues.ToString().ShouldNotBeNullOrWhiteSpace();
+    string state = stateStringValues.ToString();
+    string nonce = nonceStringValues.ToString();
     state.ShouldNotBeNullOrWhiteSpace();
     nonce.ShouldNotBeNullOrWhiteSpace();
 
-    string cookieHeader = CookieHeaderFrom(challenge);
+    string cookieHeader = CookieHeaderFrom(challengeHttpResponseMessage);
     cookieHeader.ShouldContain(".AspNetCore.Correlation", Case.Sensitive);
     cookieHeader.ShouldContain(".AspNetCore.OpenIdConnect.Nonce", Case.Sensitive);
 
-    using HttpRequestMessage callbackRequest = new(
+    using HttpRequestMessage callbackHttpRequestMessage = new(
       HttpMethod.Get,
       $"/signin-oidc?code={Uri.EscapeDataString(nonce)}&state={Uri.EscapeDataString(state)}");
-    callbackRequest.Headers.TryAddWithoutValidation("Cookie", cookieHeader);
-    HttpResponseMessage callback = await Client.SendAsync(callbackRequest);
-    string body = await callback.Content.ReadAsStringAsync();
-    callback.StatusCode.ShouldBe(
+    callbackHttpRequestMessage.Headers.TryAddWithoutValidation("Cookie", cookieHeader);
+    HttpResponseMessage callbackHttpResponseMessage = await HttpClient.SendAsync(callbackHttpRequestMessage);
+    string body = await callbackHttpResponseMessage.Content.ReadAsStringAsync();
+    callbackHttpResponseMessage.StatusCode.ShouldBe(
       HttpStatusCode.Redirect,
       $"Expected choose-page redirect after real OIDC ticket. Body: {body}");
-    callback.Headers.Location.ShouldNotBeNull();
-    callback.Headers.Location!.ToString().ShouldStartWith(EntraChoiceCookie.ChoosePath);
-    callback.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    callbackHttpResponseMessage.Headers.Location.ShouldNotBeNull();
+    callbackHttpResponseMessage.Headers.Location!.ToString().ShouldStartWith(EntraChoiceCookie.ChoosePath);
+    callbackHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     setCookieValues.ShouldNotBeNull();
     setCookieValues.ShouldContain(
       value => value.Contains(EntraChoiceCookie.CookieName, StringComparison.Ordinal));
   }
 
-  private static string CookieHeaderFrom(HttpResponseMessage response)
+  private static string CookieHeaderFrom(HttpResponseMessage httpResponseMessage)
   {
-    response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    httpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     setCookieValues.ShouldNotBeNull();
     return string.Join(
       "; ",
@@ -202,7 +202,7 @@ internal class Callback_Given_
 
   private sealed class StubOidcTokenHandler : HttpMessageHandler
   {
-    private readonly RsaSecurityKey SigningKeyValue;
+    private readonly RsaSecurityKey SigningKeyValueRsaSecurityKey;
     private readonly string Audience;
     private readonly string TokenIssuer;
     private readonly Guid TenantId;
@@ -210,14 +210,14 @@ internal class Callback_Given_
 
     public StubOidcTokenHandler
     (
-      RsaSecurityKey signingKey,
+      RsaSecurityKey signingRsaSecurityKey,
       string audience,
       string tokenIssuer,
       Guid tenantId,
       Guid tokenObjectId
     )
     {
-      SigningKeyValue = signingKey;
+      SigningKeyValueRsaSecurityKey = signingRsaSecurityKey;
       Audience = audience;
       TokenIssuer = tokenIssuer;
       TenantId = tenantId;
@@ -240,8 +240,8 @@ internal class Callback_Given_
 
       string form = await request.Content.ReadAsStringAsync(cancellationToken);
       Dictionary<string, StringValues> fields = QueryHelpers.ParseQuery(form);
-      string nonce = fields.TryGetValue("code", out StringValues codeValues)
-        ? codeValues.ToString()
+      string nonce = fields.TryGetValue("code", out StringValues codeStringValues)
+        ? codeStringValues.ToString()
         : "";
       if (string.IsNullOrWhiteSpace(nonce))
       {
@@ -264,11 +264,11 @@ internal class Callback_Given_
     {
       DateTime utcNow = DateTime.UtcNow;
       JsonWebTokenHandler jsonWebTokenHandler = new() { MapInboundClaims = false };
-      SecurityTokenDescriptor descriptor = new()
+      SecurityTokenDescriptor securityTokenDescriptor = new()
       {
         Issuer = TokenIssuer,
         Audience = Audience,
-        SigningCredentials = new SigningCredentials(SigningKeyValue, SecurityAlgorithms.RsaSha256),
+        SigningCredentials = new SigningCredentials(SigningKeyValueRsaSecurityKey, SecurityAlgorithms.RsaSha256),
         Claims = new Dictionary<string, object>
         {
           ["tid"] = TenantId.ToString("D"),
@@ -283,7 +283,7 @@ internal class Callback_Given_
         IssuedAt = utcNow,
         Expires = utcNow.AddMinutes(10)
       };
-      return jsonWebTokenHandler.CreateToken(descriptor);
+      return jsonWebTokenHandler.CreateToken(securityTokenDescriptor);
     }
   }
 }

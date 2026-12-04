@@ -45,19 +45,19 @@ public static partial class ReplyAsFiler
     [Description("The feedback item's unique identifier.")]
     public Guid FeedbackItemId { get; }
     [Description("The item's status after the reply.")]
-    public FeedbackStatus Status { get; }
+    public FeedbackStatus FeedbackStatus { get; }
     [Description("The thread entries the filer may see, oldest first.")]
     public IReadOnlyList<FeedbackActivityEntry> Activity { get; }
 
-    public Response(Guid feedbackItemId, FeedbackStatus status, IReadOnlyList<FeedbackActivityEntry>? activity = null)
+    public Response(Guid feedbackItemId, FeedbackStatus feedbackStatus, IReadOnlyList<FeedbackActivityEntry>? activity = null)
     {
       FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
-      if (!Enum.IsDefined(status))
+      if (!Enum.IsDefined(feedbackStatus))
       {
-        throw new ArgumentException("Status must be a defined feedback status.", nameof(status));
+        throw new ArgumentException("Status must be a defined feedback status.", nameof(feedbackStatus));
       }
 
-      Status = status;
+      FeedbackStatus = feedbackStatus;
       Activity = activity ?? [];
     }
   }

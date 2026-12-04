@@ -29,24 +29,24 @@ internal static class AcaNeonCompute
 
   internal const string RetryDelaySeconds = "8";
 
-  internal static void Apply(ContainerApp app)
+  internal static void Apply(ContainerApp containerApp)
   {
-    app.Template.Scale.MinReplicas = MinReplicas;
-    app.Template.Scale.MaxReplicas = MaxReplicas;
+    containerApp.Template.Scale.MinReplicas = MinReplicas;
+    containerApp.Template.Scale.MaxReplicas = MaxReplicas;
 
-    foreach (Azure.Provisioning.BicepValue<ContainerAppContainer> containerValue in app.Template.Containers)
+    foreach (Azure.Provisioning.BicepValue<ContainerAppContainer> containerBicepValue in containerApp.Template.Containers)
     {
-      if (containerValue.Value is not ContainerAppContainer container)
+      if (containerBicepValue.Value is not ContainerAppContainer containerAppContainer)
       {
         continue;
       }
 
-      container.Resources.Cpu = CpuCores;
-      container.Resources.Memory = Memory;
+      containerAppContainer.Resources.Cpu = CpuCores;
+      containerAppContainer.Resources.Memory = Memory;
     }
   }
 
-  internal static void ApplyTo(PublishTarget publishTarget, AppHostProjects projects)
+  internal static void ApplyTo(PublishTarget publishTarget, AppHostProjects appHostProjects)
   {
     if (!publishTarget.IsContainerAppsNeon)
     {
@@ -54,13 +54,13 @@ internal static class AcaNeonCompute
     }
 
 #if api
-    projects.ApiServer.PublishAsAzureContainerApp((_, app) => Apply(app));
+    appHostProjects.ApiServerResourceBuilder.PublishAsAzureContainerApp((_, app) => Apply(app));
 #endif
 #if grpc
-    projects.GrpcServer.PublishAsAzureContainerApp((_, app) => Apply(app));
+    appHostProjects.GrpcServerResourceBuilder.PublishAsAzureContainerApp((_, app) => Apply(app));
 #endif
 #if web
-    projects.WebServer.PublishAsAzureContainerApp((_, app) => Apply(app));
+    appHostProjects.WebServerResourceBuilder.PublishAsAzureContainerApp((_, app) => Apply(app));
 #endif
   }
 }

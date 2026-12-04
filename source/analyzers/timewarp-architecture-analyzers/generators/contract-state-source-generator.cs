@@ -42,24 +42,24 @@ public sealed class ContractStateSourceGenerator : IIncrementalGenerator
 {
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValuesProvider<ContractStateModel> states = context.SyntaxProvider.CreateSyntaxProvider(
+    IncrementalValuesProvider<ContractStateModel> statesIncrementalValuesProvider = context.SyntaxProvider.CreateSyntaxProvider(
       predicate: static (node, _) => ContractStateReader.IsCandidate(node),
       transform: static (ctx, ct) => ContractStateReader.Read(ctx, ct))
       .Where(static model => model is not null)
       .Select(static (model, _) => model!);
 
-    context.RegisterSourceOutput(states, static (spc, model) =>
+    context.RegisterSourceOutput(statesIncrementalValuesProvider, static (spc, model) =>
     {
-      foreach (ContractStateDiagnostic diagnostic in model.Diagnostics)
+      foreach (ContractStateDiagnostic contractStateDiagnostic in model.DiagnosticsEquatableArray)
       {
         spc.ReportDiagnostic(Diagnostic.Create(
-          DiagnosticDescriptors.ContractStateInvalid,
-          diagnostic.ToLocation(),
+          DiagnosticDescriptors.ContractStateInvalidDiagnosticDescriptor,
+          contractStateDiagnostic.ToLocation(),
           model.StateName,
-          diagnostic.Message));
+          contractStateDiagnostic.Message));
       }
 
-      if (model.Actions.Count == 0) return;
+      if (model.ActionsEquatableArray.Count == 0) return;
       spc.AddSource(model.HintName, SourceText.From(ContractStateEmitter.Emit(model), Encoding.UTF8));
     });
   }

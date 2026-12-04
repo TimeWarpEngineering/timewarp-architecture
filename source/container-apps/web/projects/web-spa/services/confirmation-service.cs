@@ -51,7 +51,7 @@ internal sealed class DialogConfirmationService(IDialogService DialogService) : 
     ArgumentNullException.ThrowIfNull(cancelLabel);
     cancellationToken.ThrowIfCancellationRequested();
 
-    DialogResult result = await DialogService.ShowMessageBoxAsync(new MessageBoxOptions
+    DialogResult dialogResult = await DialogService.ShowMessageBoxAsync(new MessageBoxOptions
     {
       Title = title,
       Message = message,
@@ -63,6 +63,6 @@ internal sealed class DialogConfirmationService(IDialogService DialogService) : 
       IconColor = Color.Default,
     });
 
-    return result is { Cancelled: false };
+    return dialogResult is { Cancelled: false };
   }
 }

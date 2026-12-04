@@ -59,11 +59,11 @@ internal static class AspireRun
 
   internal static string[] ReadLaunchProfileNames(string launchSettingsJson)
   {
-    using var document = System.Text.Json.JsonDocument.Parse(
+    using var jsonDocument = System.Text.Json.JsonDocument.Parse(
       launchSettingsJson,
       new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true });
 
-    if (!document.RootElement.TryGetProperty("profiles", out System.Text.Json.JsonElement profiles)
+    if (!jsonDocument.RootElement.TryGetProperty("profiles", out System.Text.Json.JsonElement profiles)
       || profiles.ValueKind != System.Text.Json.JsonValueKind.Object)
     {
       return [];
@@ -85,18 +85,18 @@ internal static class AspireRun
 
   internal static Version? ParseCliVersion(string versionOutput) => ParseVersionCore(versionOutput);
 
-  internal static string? ValidateCliVersion(string versionOutput, Version minimum, string requirement)
+  internal static string? ValidateCliVersion(string versionOutput, Version minimumVersion, string requirement)
   {
     Version? version = ParseCliVersion(versionOutput);
     if (version is null)
     {
       return $"Could not determine the Aspire CLI version from `aspire --version` output '{versionOutput.Trim()}'. "
-        + $"{requirement} requires Aspire CLI {minimum} or later. {UpdateHint}";
+        + $"{requirement} requires Aspire CLI {minimumVersion} or later. {UpdateHint}";
     }
 
-    if (version < minimum)
+    if (version < minimumVersion)
     {
-      return $"{requirement} requires Aspire CLI {minimum} or later (installed: {version}). "
+      return $"{requirement} requires Aspire CLI {minimumVersion} or later (installed: {version}). "
         + UpdateHint;
     }
 
@@ -104,22 +104,22 @@ internal static class AspireRun
   }
 
   internal static CliVersionAssessment AssessCliVersion(
-    string versionOutput, Version minimum, string requirement, Version repoVersion)
+    string versionOutput, Version minimumVersion, string requirement, Version repoVersion)
   {
-    string? error = ValidateCliVersion(versionOutput, minimum, requirement);
-    Version? installed = ParseCliVersion(versionOutput);
-    string? warning = installed is null ? null : LagWarning(installed, repoVersion);
+    string? error = ValidateCliVersion(versionOutput, minimumVersion, requirement);
+    Version? installedVersion = ParseCliVersion(versionOutput);
+    string? warning = installedVersion is null ? null : LagWarning(installedVersion, repoVersion);
     return new(error, warning);
   }
 
-  internal static string? LagWarning(Version installed, Version repoVersion)
+  internal static string? LagWarning(Version installedVersion, Version repoVersion)
   {
-    if (installed >= repoVersion)
+    if (installedVersion >= repoVersion)
     {
       return null;
     }
 
-    return $"Warning: Aspire CLI {installed} is older than this repo's Aspire {repoVersion}. "
+    return $"Warning: Aspire CLI {installedVersion} is older than this repo's Aspire {repoVersion}. "
       + $"Update with `{ToolUpdateCommand}`.";
   }
 

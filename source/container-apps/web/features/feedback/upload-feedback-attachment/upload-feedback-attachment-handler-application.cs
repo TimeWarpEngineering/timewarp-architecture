@@ -39,19 +39,19 @@ public sealed class UploadFeedbackAttachment
       );
 
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IFeedbackAttachmentStore AttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore BlobStore;
+    private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
+    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
     private readonly ILogger<Handler> Logger;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IFeedbackAttachmentStore attachmentStore,
-      IFeedbackAttachmentBlobStore blobStore,
+      IFeedbackAttachmentStore feedbackAttachmentStore,
+      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
       ILogger<Handler> logger)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      AttachmentStore = attachmentStore;
-      BlobStore = blobStore;
+      FeedbackAttachmentStore = feedbackAttachmentStore;
+      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
       Logger = logger;
     }
 
@@ -80,7 +80,7 @@ public sealed class UploadFeedbackAttachment
       }
 
       OneOf<byte[], SharedProblemDetails> body = await FeedbackAttachmentContent
-        .ReadAsync(request.Content, contentType, cancellationToken)
+        .ReadAsync(request.ContentStream, contentType, cancellationToken)
         .ConfigureAwait(false);
       if (body.IsT1)
       {
@@ -90,22 +90,22 @@ public sealed class UploadFeedbackAttachment
       byte[] bytes = body.AsT0;
       Guid ownerId = principalId.Value.Value;
       DateTimeOffset now = DateTimeOffset.UtcNow;
-      IReadOnlyList<FeedbackAttachment> expired = await AttachmentStore
+      IReadOnlyList<FeedbackAttachment> expired = await FeedbackAttachmentStore
         .RemoveExpiredUnlinkedAsync(ownerId, now - FeedbackAttachmentRules.PendingLifetime, CancellationToken.None)
         .ConfigureAwait(false);
-      foreach (FeedbackAttachment stale in expired)
+      foreach (FeedbackAttachment staleFeedbackAttachment in expired)
       {
         try
         {
-          await BlobStore.DeleteAsync(stale.StorageKey, CancellationToken.None).ConfigureAwait(false);
+          await FeedbackAttachmentBlobStore.DeleteAsync(staleFeedbackAttachment.StorageKey, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
-          LogExpiredBlobDeleteFailed(Logger, stale.StorageKey, exception);
+          LogExpiredBlobDeleteFailed(Logger, staleFeedbackAttachment.StorageKey, exception);
         }
       }
 
-      int pending = await AttachmentStore
+      int pending = await FeedbackAttachmentStore
         .CountUnlinkedByOwnerAsync(ownerId, cancellationToken)
         .ConfigureAwait(false);
       if (pending >= FeedbackAttachment.MaxPerItem)
@@ -113,33 +113,33 @@ public sealed class UploadFeedbackAttachment
         return FeedbackProblems.TooManyAttachments();
       }
 
-      var attachment = FeedbackAttachment.Create(
+      var feedbackAttachment = FeedbackAttachment.Create(
         ownerId,
         fileName,
         contentType,
         bytes.LongLength,
         now);
 
-      await BlobStore
-        .PutAsync(attachment.StorageKey, bytes, contentType, cancellationToken)
+      await FeedbackAttachmentBlobStore
+        .PutAsync(feedbackAttachment.StorageKey, bytes, contentType, cancellationToken)
         .ConfigureAwait(false);
       try
       {
-        await AttachmentStore.AddAsync(attachment, cancellationToken).ConfigureAwait(false);
+        await FeedbackAttachmentStore.AddAsync(feedbackAttachment, cancellationToken).ConfigureAwait(false);
       }
       catch
       {
-        await BlobStore.DeleteAsync(attachment.StorageKey, CancellationToken.None).ConfigureAwait(false);
+        await FeedbackAttachmentBlobStore.DeleteAsync(feedbackAttachment.StorageKey, CancellationToken.None).ConfigureAwait(false);
         throw;
       }
 
-      FeedbackContractMap.AttachmentProjection projection = FeedbackContractMap.Project(attachment);
+      FeedbackContractMap.AttachmentProjection attachmentProjection = FeedbackContractMap.Project(feedbackAttachment);
       return new Response(
-        attachmentId: projection.AttachmentId,
-        fileName: projection.FileName,
-        contentType: projection.ContentType,
-        size: projection.Size,
-        downloadPath: projection.DownloadPath);
+        attachmentId: attachmentProjection.AttachmentId,
+        fileName: attachmentProjection.FileName,
+        contentType: attachmentProjection.ContentType,
+        size: attachmentProjection.Size,
+        downloadPath: attachmentProjection.DownloadPath);
     }
   }
 }

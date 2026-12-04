@@ -83,50 +83,50 @@ public static class Program
 {
   public static async Task Main(string[] args)
   {
-    var builder = WebAssemblyHostBuilder.CreateDefault(args);
+    var webAssemblyHostBuilder = WebAssemblyHostBuilder.CreateDefault(args);
     SetIsoCulture();
-    builder.Logging.AddConfiguration(builder.Configuration.GetSection("Logging"));
-    await BrandDocument.LoadAsync(builder.Configuration, new Uri(builder.HostEnvironment.BaseAddress), CancellationToken.None);
+    webAssemblyHostBuilder.Logging.AddConfiguration(webAssemblyHostBuilder.Configuration.GetSection("Logging"));
+    await BrandDocument.LoadAsync(webAssemblyHostBuilder.Configuration, new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress), CancellationToken.None);
 
-    ConfigureServices(builder.Services, builder.Configuration, builder.HostEnvironment.Environment);
+    ConfigureServices(webAssemblyHostBuilder.Services, webAssemblyHostBuilder.Configuration, webAssemblyHostBuilder.HostEnvironment.Environment);
 //-:cnd:noEmit
 #if DEBUG
-    await AddStateDevToolsExportAsync(builder);
+    await AddStateDevToolsExportAsync(webAssemblyHostBuilder);
 #endif
 //+:cnd:noEmit
-    builder.Services.AddTransient<BrowserRequestCredentialsHandler>();
-    builder.Services.AddHttpClient(ServiceNames.WebServiceName, client => client.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress))
+    webAssemblyHostBuilder.Services.AddTransient<BrowserRequestCredentialsHandler>();
+    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.WebServiceName, client => client.BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress))
       .AddHttpMessageHandler<BrowserRequestCredentialsHandler>();
 #if api
-    builder.Services.AddHttpClient(ServiceNames.ApiServiceName, client => client.BaseAddress = new Uri(builder.HostEnvironment.BaseAddress))
+    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.ApiServiceName, client => client.BaseAddress = new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress))
       .AddHttpMessageHandler<BrowserRequestCredentialsHandler>();
 #endif
 #if grpc
-    builder.Services.AddHttpClient(ServiceNames.GrpcServiceName, client => client.BaseAddress = new Uri(new Uri(builder.HostEnvironment.BaseAddress), $"{IngressPaths.GrpcPathPrefix.TrimStart('/')}/"));
+    webAssemblyHostBuilder.Services.AddHttpClient(ServiceNames.GrpcServiceName, client => client.BaseAddress = new Uri(new Uri(webAssemblyHostBuilder.HostEnvironment.BaseAddress), $"{IngressPaths.GrpcPathPrefix.TrimStart('/')}/"));
 #endif
 
-    await using WebAssemblyHost host = builder.Build();
-    await host.RunAsync();
+    await using WebAssemblyHost webAssemblyHost = webAssemblyHostBuilder.Build();
+    await webAssemblyHost.RunAsync();
   }
 
 //-:cnd:noEmit
 #if DEBUG
   [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Debug-only DevTools snapshots; Debug WebAssembly is not trimmed.")]
   [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Debug-only DevTools snapshots; Debug WebAssembly is not AOT-compiled.")]
-  private static async Task AddStateDevToolsExportAsync(WebAssemblyHostBuilder builder)
+  private static async Task AddStateDevToolsExportAsync(WebAssemblyHostBuilder webAssemblyHostBuilder)
   {
     string? endpoint = await TimeWarpStateDevToolsWasm.ResolveEndpointAsync
     (
-      builder.HostEnvironment.IsDevelopment(),
-      builder.Configuration[TimeWarpStateDevToolsWasm.EndpointConfigurationKey],
-      builder.HostEnvironment.BaseAddress
+      webAssemblyHostBuilder.HostEnvironment.IsDevelopment(),
+      webAssemblyHostBuilder.Configuration[TimeWarpStateDevToolsWasm.EndpointConfigurationKey],
+      webAssemblyHostBuilder.HostEnvironment.BaseAddress
     );
     if (endpoint is null)
     {
       return;
     }
 
-    builder.Services.AddTimeWarpStateTelemetry
+    webAssemblyHostBuilder.Services.AddTimeWarpStateTelemetry
     (
       options =>
       {
@@ -138,14 +138,14 @@ public static class Program
           };
       }
     );
-    builder.Services.AddTimeWarpStateDevToolsWasmExporter(endpoint);
+    webAssemblyHostBuilder.Services.AddTimeWarpStateDevToolsWasmExporter(endpoint);
   }
 #endif
 //+:cnd:noEmit
 
   private static void SetIsoCulture()
   {
-    var isoCulture =
+    var isoCultureInfo =
       new CultureInfo("en-US")
       {
         DateTimeFormat =
@@ -154,8 +154,8 @@ public static class Program
         }
       };
 
-    CultureInfo.DefaultThreadCurrentCulture = isoCulture;
-    CultureInfo.DefaultThreadCurrentUICulture = isoCulture;
+    CultureInfo.DefaultThreadCurrentCulture = isoCultureInfo;
+    CultureInfo.DefaultThreadCurrentUICulture = isoCultureInfo;
   }
 
   public static void AllowJavaScriptDispatch(JavaScriptDispatchBuilder javaScriptDispatchBuilder) =>
@@ -230,12 +230,12 @@ public static class Program
         IAccessTokenProvider accessTokenProvider = serviceProvider.GetRequiredService<IAccessTokenProvider>();
         IHttpClientFactory httpClientFactory = serviceProvider.GetRequiredService<IHttpClientFactory>();
         IOptions<JsonSerializerOptions> options = serviceProvider.GetRequiredService<IOptions<JsonSerializerOptions>>();
-        var realService = new WebServerApiService(accessTokenProvider, httpClientFactory, options);
+        var realWebServerApiService = new WebServerApiService(accessTokenProvider, httpClientFactory, options);
 #if MOCK_WEB_API
         ILogger<MockWebApiService> logger = serviceProvider.GetRequiredService<ILogger<MockWebApiService>>();
-        return new MockWebApiService(realService, logger, serviceProvider);
+        return new MockWebApiService(realWebServerApiService, logger, serviceProvider);
 #else
-        return realService;
+        return realWebServerApiService;
 #endif
       }
     );

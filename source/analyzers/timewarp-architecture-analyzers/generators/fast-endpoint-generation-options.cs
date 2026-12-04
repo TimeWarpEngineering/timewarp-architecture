@@ -20,17 +20,17 @@ internal sealed class FastEndpointGenerationOptions : IEquatable<FastEndpointGen
     ContractAssemblies = contractAssemblies;
   }
 
-  public static FastEndpointGenerationOptions Read(AnalyzerConfigOptions globalOptions)
+  public static FastEndpointGenerationOptions Read(AnalyzerConfigOptions globalAnalyzerConfigOptions)
   {
     bool enabled = false;
-    if (globalOptions.TryGetValue("build_property.EnableApiEndpointGeneration", out string? enableValue) &&
+    if (globalAnalyzerConfigOptions.TryGetValue("build_property.EnableApiEndpointGeneration", out string? enableValue) &&
         bool.TryParse(enableValue, out bool parsed))
     {
       enabled = parsed;
     }
 
     ImmutableArray<string> contractAssemblies = ImmutableArray<string>.Empty;
-    if (globalOptions.TryGetValue("build_property.ApiEndpointContractAssemblies", out string? assembliesValue) &&
+    if (globalAnalyzerConfigOptions.TryGetValue("build_property.ApiEndpointContractAssemblies", out string? assembliesValue) &&
         !string.IsNullOrWhiteSpace(assembliesValue))
     {
       contractAssemblies = assembliesValue

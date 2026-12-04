@@ -9,4 +9,4 @@
 
 namespace TimeWarp.Architecture.Components;
 
-public sealed record LineChartSeries(string Label, ChartSeriesTone Tone, IReadOnlyList<double> Points);
+public sealed record LineChartSeries(string Label, ChartSeriesTone ChartSeriesTone, IReadOnlyList<double> Points);

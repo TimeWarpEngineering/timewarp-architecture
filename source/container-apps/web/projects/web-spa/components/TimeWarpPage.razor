@@ -128,7 +128,7 @@
 
   private bool BlockForPasskey =>
     SignInState.PasskeyOffered is true
-    && SiteSettingsState.SiteSettings?.PasskeyPromptMode == PasskeyPromptMode.Required
+    && SiteSettingsState.SiteSettingsResponse?.PasskeyPromptMode == PasskeyPromptMode.Required
     && PasskeySoftPrompt.ShouldShow(CredentialsState.Credentials, dismissed: false);
 
   [Parameter] public string? Title { get; set; }

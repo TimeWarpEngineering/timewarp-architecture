@@ -16,13 +16,13 @@ partial class FeedbackAdminState
   {
     public sealed class Action : IBaseAction
     {
-      public Action(FeedbackListSortColumn sortBy, bool sortDescending)
+      public Action(FeedbackListSortColumn sortByFeedbackListSortColumn, bool sortDescending)
       {
-        SortBy = sortBy;
+        SortByFeedbackListSortColumn = sortByFeedbackListSortColumn;
         SortDescending = sortDescending;
       }
 
-      public FeedbackListSortColumn SortBy { get; }
+      public FeedbackListSortColumn SortByFeedbackListSortColumn { get; }
       public bool SortDescending { get; }
     }
 
@@ -30,7 +30,7 @@ partial class FeedbackAdminState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        FeedbackAdminState.SortBy = action.SortBy;
+        FeedbackAdminState.SortByFeedbackListSortColumn = action.SortByFeedbackListSortColumn;
         FeedbackAdminState.SortDescending = action.SortDescending;
         FeedbackAdminState.Page = 1;
         return default;

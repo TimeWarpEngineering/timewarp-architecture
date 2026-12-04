@@ -20,7 +20,7 @@ public sealed class ReferenceableResourceAnalyzer : DiagnosticAnalyzer
 
   private const string Category = "Design";
 
-  private static readonly DiagnosticDescriptor Shape =
+  private static readonly DiagnosticDescriptor ShapeDiagnosticDescriptor =
     new
     (
       ShapeId,
@@ -32,7 +32,7 @@ public sealed class ReferenceableResourceAnalyzer : DiagnosticAnalyzer
       description: "A referenceable resource is a list query the Ask composer calls as the user: [ApiEndpoint] + [EndpointAuthorize(Policy = ...)], a public nested IApiRequest Query with a public parameterless constructor, a settable string Search and no other required member, a public nested Response class with an enumerable items property of a public item type, and items carrying a [TypedId] or Guid IdProperty and a string LabelProperty."
     );
 
-  private static readonly DiagnosticDescriptor DuplicatePrefix =
+  private static readonly DiagnosticDescriptor DuplicatePrefixDiagnosticDescriptor =
     new
     (
       DuplicatePrefixId,
@@ -46,7 +46,7 @@ public sealed class ReferenceableResourceAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(Shape, DuplicatePrefix);
+    ImmutableArray.Create(ShapeDiagnosticDescriptor, DuplicatePrefixDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -62,43 +62,43 @@ public sealed class ReferenceableResourceAnalyzer : DiagnosticAnalyzer
 
   private static void Analyze
   (
-    SymbolAnalysisContext context,
+    SymbolAnalysisContext symbolAnalysisContext,
     ConcurrentBag<(string Prefix, string Contract, Location Location)> prefixes
   )
   {
-    var type = (INamedTypeSymbol)context.Symbol;
-    AttributeData? attribute = ReferenceableResourceShape.FindAttribute(type);
-    if (attribute is null) return;
+    var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+    AttributeData? attributeData = ReferenceableResourceShape.FindAttribute(namedTypeSymbol);
+    if (attributeData is null) return;
 
-    Location location = attribute.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation()
-      ?? type.Locations.FirstOrDefault() ?? Location.None;
+    Location location = attributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation()
+      ?? namedTypeSymbol.Locations.FirstOrDefault() ?? Location.None;
 
-    var shape = ReferenceableResourceShape.Read(type, attribute, out string? problem);
-    if (shape is null)
+    var referenceableResourceShape = ReferenceableResourceShape.Read(namedTypeSymbol, attributeData, out string? problem);
+    if (referenceableResourceShape is null)
     {
-      context.ReportDiagnostic(Diagnostic.Create(Shape, location, type.ToDisplayString(), problem));
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(ShapeDiagnosticDescriptor, location, namedTypeSymbol.ToDisplayString(), problem));
       return;
     }
 
-    prefixes.Add((shape.Prefix, type.ToDisplayString(), location));
+    prefixes.Add((referenceableResourceShape.Prefix, namedTypeSymbol.ToDisplayString(), location));
   }
 
   private static void ReportDuplicates
   (
-    CompilationAnalysisContext context,
+    CompilationAnalysisContext compilationAnalysisContext,
     ConcurrentBag<(string Prefix, string Contract, Location Location)> prefixes
   )
   {
-    foreach (IGrouping<string, (string Prefix, string Contract, Location Location)> group in prefixes
+    foreach (IGrouping<string, (string Prefix, string Contract, Location Location)> groupGrouping in prefixes
       .GroupBy(static entry => entry.Prefix, System.StringComparer.Ordinal))
     {
-      List<(string Prefix, string Contract, Location Location)> entries = [.. group.OrderBy(static e => e.Contract, System.StringComparer.Ordinal)];
+      List<(string Prefix, string Contract, Location Location)> entries = [.. groupGrouping.OrderBy(static e => e.Contract, System.StringComparer.Ordinal)];
       if (entries.Count < 2) continue;
 
       foreach ((string prefix, string contract, Location location) in entries)
       {
         string others = string.Join(", ", entries.Where(e => e.Contract != contract).Select(static e => "'" + e.Contract + "'"));
-        context.ReportDiagnostic(Diagnostic.Create(DuplicatePrefix, location, prefix, contract, others));
+        compilationAnalysisContext.ReportDiagnostic(Diagnostic.Create(DuplicatePrefixDiagnosticDescriptor, location, prefix, contract, others));
       }
     }
   }

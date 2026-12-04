@@ -41,7 +41,7 @@ public sealed partial class AddPasskey
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly IPrincipalStore PrincipalStore;
-    private readonly IWebAuthnChallengeStore ChallengeStore;
+    private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IRequestUserAgentAccessor RequestUserAgentAccessor;
@@ -50,7 +50,7 @@ public sealed partial class AddPasskey
     public Handler
     (
       IPrincipalStore principalStore,
-      IWebAuthnChallengeStore challengeStore,
+      IWebAuthnChallengeStore webAuthnChallengeStore,
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IRequestHostAccessor requestHostAccessor,
       IRequestUserAgentAccessor requestUserAgentAccessor,
@@ -58,7 +58,7 @@ public sealed partial class AddPasskey
     )
     {
       PrincipalStore = principalStore;
-      ChallengeStore = challengeStore;
+      WebAuthnChallengeStore = webAuthnChallengeStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       RequestHostAccessor = requestHostAccessor;
       RequestUserAgentAccessor = requestUserAgentAccessor;
@@ -67,8 +67,8 @@ public sealed partial class AddPasskey
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      PrincipalId? callerId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
-      if (callerId is null)
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
+      if (callerPrincipalId is null)
       {
         return IdentityProblems.Unauthenticated();
       }
@@ -80,15 +80,15 @@ public sealed partial class AddPasskey
         return relyingPartyResult.AsT1;
       }
 
-      WebAuthnRelyingParty relyingParty = relyingPartyResult.AsT0;
+      WebAuthnRelyingParty webAuthnRelyingParty = relyingPartyResult.AsT0;
 
       OneOf<PasskeyRegistrationCeremony.Materials, SharedProblemDetails> ceremonyResult =
         await PasskeyRegistrationCeremony.TryCompleteAsync(
           command.CredentialId,
           command.ClientDataJson,
           command.AttestationObject,
-          relyingParty,
-          ChallengeStore,
+          webAuthnRelyingParty,
+          WebAuthnChallengeStore,
           PrincipalStore,
           cancellationToken);
       if (ceremonyResult.IsT1)
@@ -106,7 +106,7 @@ public sealed partial class AddPasskey
       RegisteredWith registeredWith =
         RegistrationContext.Resolve(command.AuthenticatorAttachment, command.Transports, RequestUserAgentAccessor.GetUserAgent());
       var credential = Credential.Create(
-        callerId.Value,
+        callerPrincipalId.Value,
         CredentialType.Passkey,
         materials.CredentialId,
         materials.CosePublicKey,

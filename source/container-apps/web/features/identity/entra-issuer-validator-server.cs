@@ -18,10 +18,10 @@ public static class EntraIssuerValidator
 {
   private const string TenantIdClaim = "tid";
 
-  public static string Validate(string issuer, SecurityToken securityToken, TokenValidationParameters parameters)
+  public static string Validate(string issuer, SecurityToken securityToken, TokenValidationParameters tokenValidationParameters)
   {
     ArgumentNullException.ThrowIfNull(securityToken);
-    ArgumentNullException.ThrowIfNull(parameters);
+    ArgumentNullException.ThrowIfNull(tokenValidationParameters);
 
     if (string.IsNullOrWhiteSpace(issuer))
     {

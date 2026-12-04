@@ -13,11 +13,11 @@ namespace TimeWarp.Architecture.Testing;
 
 public class WebApiTestService : IWebApiTestService
 {
-  private readonly TestApiService ApiService;
+  private readonly TestApiService TestApiService;
 
-  public WebApiTestService(TestApiService apiService)
+  public WebApiTestService(TestApiService testApiService)
   {
-    ApiService = apiService;
+    TestApiService = testApiService;
   }
 
   public async Task ConfirmEndpointValidationError<TResponse>
@@ -27,7 +27,7 @@ public class WebApiTestService : IWebApiTestService
   )
   {
     HttpResponseMessage httpResponseMessage =
-      await ApiService.GetHttpResponseMessage(apiRequest, CancellationToken.None).ConfigureAwait(false);
+      await TestApiService.GetHttpResponseMessage(apiRequest, CancellationToken.None).ConfigureAwait(false);
 
     string json = await httpResponseMessage.Content.ReadAsStringAsync().ConfigureAwait(false);
 
@@ -41,5 +41,5 @@ public class WebApiTestService : IWebApiTestService
       IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class =>
-      await ApiService.GetResponse<TResponse>(apiRequest, cancellationToken);
+      await TestApiService.GetResponse<TResponse>(apiRequest, cancellationToken);
 }

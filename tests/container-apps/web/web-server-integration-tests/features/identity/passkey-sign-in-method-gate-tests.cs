@@ -28,8 +28,8 @@ internal class Returns_
 {
   private const string Dummy = "YQ";
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -37,28 +37,28 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Refuse_Passkey_Routes_When_Passkey_Is_Not_Listed()
   {
-    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
     SetMethods(SignInMethod.Passkey, SignInMethod.Microsoft365);
-    HttpResponseMessage bothListed = await PostAsync(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command());
-    bothListed.StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage bothListedHttpResponseMessage = await PostAsync(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command());
+    bothListedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
     SetMethods(SignInMethod.Microsoft365);
     await ShouldRefuseAsync(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command());
@@ -101,49 +101,49 @@ internal class Returns_
         Signature = Dummy
       });
 
-    using HttpClient listed = Client(sessionCookie);
-    HttpResponseMessage credentials = await listed.GetAsync(new GetCredentials.Query().GetRouteWithQueryString());
-    credentials.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string credentialsJson = await credentials.Content.ReadAsStringAsync();
+    using HttpClient listedHttpClient = Client(sessionCookie);
+    HttpResponseMessage credentialsHttpResponseMessage = await listedHttpClient.GetAsync(new GetCredentials.Query().GetRouteWithQueryString());
+    credentialsHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string credentialsJson = await credentialsHttpResponseMessage.Content.ReadAsStringAsync();
     credentialsJson.ShouldContain("\"type\":\"Passkey\"");
     credentialsJson.ShouldContain("\"isActive\":true");
 
     SetMethods(SignInMethod.Passkey, SignInMethod.Microsoft365);
-    HttpResponseMessage resumed = await PostAsync(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command());
-    resumed.StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage resumedHttpResponseMessage = await PostAsync(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command());
+    resumedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
   }
 
   private static void SetMethods(params SignInMethod[] methods)
   {
-    using IServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateScope();
-    SignInOptions signIn = scope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
-    signIn.Methods = [.. methods];
+    using IServiceScope serviceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateScope();
+    SignInOptions signInOptions = serviceScope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
+    signInOptions.Methods = [.. methods];
   }
 
   private static async Task ShouldRefuseAsync<TCommand>(string route, TCommand command, string? sessionCookie = null)
   {
-    HttpResponseMessage response = await PostAsync(route, command, sessionCookie);
-    response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    string body = await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await PostAsync(route, command, sessionCookie);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     body.ShouldContain(IdentityProblems.SignInMethodDisabledType);
     body.ShouldNotContain("\"optionsJson\"");
   }
 
   private static async Task<HttpResponseMessage> PostAsync<TCommand>(string route, TCommand command, string? sessionCookie = null)
   {
-    using HttpClient client = Client(sessionCookie);
-    string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.Options);
-    return await client.PostAsync(route, new StringContent(json, Encoding.UTF8, "application/json"));
+    using HttpClient httpClient = Client(sessionCookie);
+    string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
+    return await httpClient.PostAsync(route, new StringContent(json, Encoding.UTF8, "application/json"));
   }
 
   private static HttpClient Client(string? sessionCookie)
   {
-    HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+    HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     if (sessionCookie is not null)
     {
-      client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+      httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
     }
 
-    return client;
+    return httpClient;
   }
 }

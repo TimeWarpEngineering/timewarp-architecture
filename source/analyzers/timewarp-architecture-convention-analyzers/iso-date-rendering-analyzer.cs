@@ -89,7 +89,7 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
   [GeneratedRegex(@"^yyyyMMdd(THHmm(ss(\.(f{1,7}|F{1,7}))?)?(Z|zzz|K)?)?$", RegexOptions.CultureInvariant)]
   private static partial Regex BasicShape();
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -101,7 +101,7 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
       description: "Every user-visible date or time is ISO 8601. Culture shortcuts (ToShortDateString and friends), format-less ToString, string concatenation, and non-ISO format strings render in whatever shape the current culture or the author chose. A custom format also follows the culture's separators and calendar unless the provider is CultureInfo.InvariantCulture."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -124,162 +124,162 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
     });
   }
 
-  private static void AnalyzeInvocation(OperationAnalysisContext context, ImmutableArray<INamedTypeSymbol> dateTypes)
+  private static void AnalyzeInvocation(OperationAnalysisContext operationAnalysisContext, ImmutableArray<INamedTypeSymbol> dateTypes)
   {
-    var invocation = (IInvocationOperation)context.Operation;
-    IMethodSymbol method = invocation.TargetMethod;
+    var invocationOperation = (IInvocationOperation)operationAnalysisContext.Operation;
+    IMethodSymbol methodSymbol = invocationOperation.TargetMethod;
 
-    string? description = method.Name switch
+    string? description = methodSymbol.Name switch
     {
-      "ToString" => DescribeToString(invocation, dateTypes),
-      "AppendFormatted" => DescribeAppendFormatted(invocation, dateTypes),
-      "AddContent" => DescribeAddContent(invocation, dateTypes),
-      _ when CultureShortcutMethods.Contains(method.Name)
-        && IsDateType(invocation.Instance?.Type ?? method.ContainingType, dateTypes) => method.Name + "()",
+      "ToString" => DescribeToString(invocationOperation, dateTypes),
+      "AppendFormatted" => DescribeAppendFormatted(invocationOperation, dateTypes),
+      "AddContent" => DescribeAddContent(invocationOperation, dateTypes),
+      _ when CultureShortcutMethods.Contains(methodSymbol.Name)
+        && IsDateType(invocationOperation.Instance?.Type ?? methodSymbol.ContainingType, dateTypes) => methodSymbol.Name + "()",
       _ => null
     };
 
-    if (description is null || IsExemptGeneratedCode(context)) return;
+    if (description is null || IsExemptGeneratedCode(operationAnalysisContext)) return;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.Syntax.GetLocation(), description));
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, invocationOperation.Syntax.GetLocation(), description));
   }
 
-  private static string? DescribeToString(IInvocationOperation invocation, ImmutableArray<INamedTypeSymbol> dateTypes)
+  private static string? DescribeToString(IInvocationOperation invocationOperation, ImmutableArray<INamedTypeSymbol> dateTypes)
   {
-    ITypeSymbol? receiverType = invocation.Instance?.Type;
-    if (!IsDateType(receiverType, dateTypes)) return null;
+    ITypeSymbol? receiverTypeSymbol = invocationOperation.Instance?.Type;
+    if (!IsDateType(receiverTypeSymbol, dateTypes)) return null;
 
-    IArgumentOperation? format = FormatArgument(invocation);
-    if (format is null) return "ToString() without a format";
+    IArgumentOperation? formatArgumentOperation = FormatArgument(invocationOperation);
+    if (formatArgumentOperation is null) return "ToString() without a format";
 
-    if (NonIsoConstantFormat(format.Value) is string text) return $"ToString(\"{text}\")";
+    if (NonIsoConstantFormat(formatArgumentOperation.Value) is string text) return $"ToString(\"{text}\")";
 
-    return NeedsInvariantProvider(format.Value) && !HasInvariantProviderArgument(invocation)
-      ? $"ToString(\"{format.Value.ConstantValue.Value}\"){WithoutInvariant}"
+    return NeedsInvariantProvider(formatArgumentOperation.Value) && !HasInvariantProviderArgument(invocationOperation)
+      ? $"ToString(\"{formatArgumentOperation.Value.ConstantValue.Value}\"){WithoutInvariant}"
       : null;
   }
 
-  private static string? DescribeAppendFormatted(IInvocationOperation invocation, ImmutableArray<INamedTypeSymbol> dateTypes)
+  private static string? DescribeAppendFormatted(IInvocationOperation invocationOperation, ImmutableArray<INamedTypeSymbol> dateTypes)
   {
-    if (!IsInterpolatedStringHandler(invocation.TargetMethod.ContainingType)) return null;
-    if (invocation.Arguments.Length == 0) return null;
+    if (!IsInterpolatedStringHandler(invocationOperation.TargetMethod.ContainingType)) return null;
+    if (invocationOperation.Arguments.Length == 0) return null;
 
-    IOperation value = Unwrap(invocation.Arguments[0].Value);
-    if (!IsDateType(value.Type, dateTypes)) return null;
+    IOperation valueOperation = Unwrap(invocationOperation.Arguments[0].Value);
+    if (!IsDateType(valueOperation.Type, dateTypes)) return null;
 
-    IArgumentOperation? format = FormatArgument(invocation);
-    if (format is null || format.ArgumentKind == ArgumentKind.DefaultValue) return "An interpolation hole without a format";
+    IArgumentOperation? formatArgumentOperation = FormatArgument(invocationOperation);
+    if (formatArgumentOperation is null || formatArgumentOperation.ArgumentKind == ArgumentKind.DefaultValue) return "An interpolation hole without a format";
 
-    return DescribeHoleFormat(format.Value, invocation);
+    return DescribeHoleFormat(formatArgumentOperation.Value, invocationOperation);
   }
 
-  private static string? DescribeAddContent(IInvocationOperation invocation, ImmutableArray<INamedTypeSymbol> dateTypes)
+  private static string? DescribeAddContent(IInvocationOperation invocationOperation, ImmutableArray<INamedTypeSymbol> dateTypes)
   {
-    if (invocation.TargetMethod.ContainingType?.ToDisplayString() != RenderTreeBuilderFullName) return null;
+    if (invocationOperation.TargetMethod.ContainingType?.ToDisplayString() != RenderTreeBuilderFullName) return null;
 
-    IArgumentOperation? content =
-      invocation.Arguments.FirstOrDefault(argument => argument.Parameter?.Type.SpecialType == SpecialType.System_Object);
-    if (content is null) return null;
+    IArgumentOperation? contentArgumentOperation =
+      invocationOperation.Arguments.FirstOrDefault(argument => argument.Parameter?.Type.SpecialType == SpecialType.System_Object);
+    if (contentArgumentOperation is null) return null;
 
-    return IsDateType(Unwrap(content.Value).Type, dateTypes) ? "Razor content of a date value" : null;
+    return IsDateType(Unwrap(contentArgumentOperation.Value).Type, dateTypes) ? "Razor content of a date value" : null;
   }
 
-  private static void AnalyzeInterpolation(OperationAnalysisContext context, ImmutableArray<INamedTypeSymbol> dateTypes)
+  private static void AnalyzeInterpolation(OperationAnalysisContext operationAnalysisContext, ImmutableArray<INamedTypeSymbol> dateTypes)
   {
-    var interpolation = (IInterpolationOperation)context.Operation;
-    if (!IsDateType(Unwrap(interpolation.Expression).Type, dateTypes)) return;
+    var interpolationOperation = (IInterpolationOperation)operationAnalysisContext.Operation;
+    if (!IsDateType(Unwrap(interpolationOperation.Expression).Type, dateTypes)) return;
 
     string? description =
-      interpolation.FormatString is null
+      interpolationOperation.FormatString is null
         ? "An interpolation hole without a format"
-        : DescribeHoleFormat(interpolation.FormatString, interpolation);
+        : DescribeHoleFormat(interpolationOperation.FormatString, interpolationOperation);
 
-    if (description is null || IsExemptGeneratedCode(context)) return;
+    if (description is null || IsExemptGeneratedCode(operationAnalysisContext)) return;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, interpolation.Syntax.GetLocation(), description));
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, interpolationOperation.Syntax.GetLocation(), description));
   }
 
-  private static void AnalyzeBinary(OperationAnalysisContext context, ImmutableArray<INamedTypeSymbol> dateTypes)
+  private static void AnalyzeBinary(OperationAnalysisContext operationAnalysisContext, ImmutableArray<INamedTypeSymbol> dateTypes)
   {
-    var binary = (IBinaryOperation)context.Operation;
-    if (binary.OperatorKind != BinaryOperatorKind.Add) return;
-    if (binary.Type?.SpecialType != SpecialType.System_String) return;
+    var binaryOperation = (IBinaryOperation)operationAnalysisContext.Operation;
+    if (binaryOperation.OperatorKind != BinaryOperatorKind.Add) return;
+    if (binaryOperation.Type?.SpecialType != SpecialType.System_String) return;
 
-    IOperation? dateOperand =
-      new[] { binary.LeftOperand, binary.RightOperand }
+    IOperation? dateOperandOperation =
+      new[] { binaryOperation.LeftOperand, binaryOperation.RightOperand }
         .FirstOrDefault(operand => IsDateType(Unwrap(operand).Type, dateTypes));
-    if (dateOperand is null || IsExemptGeneratedCode(context)) return;
+    if (dateOperandOperation is null || IsExemptGeneratedCode(operationAnalysisContext)) return;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, dateOperand.Syntax.GetLocation(), "String concatenation of a date"));
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, dateOperandOperation.Syntax.GetLocation(), "String concatenation of a date"));
   }
 
-  private static void AnalyzeCompoundAssignment(OperationAnalysisContext context, ImmutableArray<INamedTypeSymbol> dateTypes)
+  private static void AnalyzeCompoundAssignment(OperationAnalysisContext operationAnalysisContext, ImmutableArray<INamedTypeSymbol> dateTypes)
   {
-    var assignment = (ICompoundAssignmentOperation)context.Operation;
-    if (assignment.OperatorKind != BinaryOperatorKind.Add) return;
-    if (assignment.Target.Type?.SpecialType != SpecialType.System_String) return;
-    if (!IsDateType(Unwrap(assignment.Value).Type, dateTypes) || IsExemptGeneratedCode(context)) return;
+    var compoundAssignmentOperation = (ICompoundAssignmentOperation)operationAnalysisContext.Operation;
+    if (compoundAssignmentOperation.OperatorKind != BinaryOperatorKind.Add) return;
+    if (compoundAssignmentOperation.Target.Type?.SpecialType != SpecialType.System_String) return;
+    if (!IsDateType(Unwrap(compoundAssignmentOperation.Value).Type, dateTypes) || IsExemptGeneratedCode(operationAnalysisContext)) return;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, assignment.Value.Syntax.GetLocation(), "String concatenation of a date"));
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, compoundAssignmentOperation.Value.Syntax.GetLocation(), "String concatenation of a date"));
   }
 
-  private static string? DescribeHoleFormat(IOperation format, IOperation hole)
+  private static string? DescribeHoleFormat(IOperation formatOperation, IOperation holeOperation)
   {
-    if (NonIsoConstantFormat(format) is string text) return $"Interpolation format \":{text}\"";
+    if (NonIsoConstantFormat(formatOperation) is string text) return $"Interpolation format \":{text}\"";
 
-    return NeedsInvariantProvider(format) && !IsInInvariantInterpolation(hole)
-      ? $"Interpolation format \":{format.ConstantValue.Value}\"{WithoutInvariant}"
+    return NeedsInvariantProvider(formatOperation) && !IsInInvariantInterpolation(holeOperation)
+      ? $"Interpolation format \":{formatOperation.ConstantValue.Value}\"{WithoutInvariant}"
       : null;
   }
 
-  private static bool NeedsInvariantProvider(IOperation format) =>
-    format.ConstantValue is { HasValue: true, Value: string text } && !ApprovedStandardFormats.Contains(text);
+  private static bool NeedsInvariantProvider(IOperation formatOperation) =>
+    formatOperation.ConstantValue is { HasValue: true, Value: string text } && !ApprovedStandardFormats.Contains(text);
 
-  private static bool HasInvariantProviderArgument(IInvocationOperation invocation) =>
-    invocation.Arguments.Any
+  private static bool HasInvariantProviderArgument(IInvocationOperation invocationOperation) =>
+    invocationOperation.Arguments.Any
     (
       argument =>
         IsFormatProviderType(argument.Parameter?.Type) && IsInvariantProvider(argument.Value)
     );
 
-  private static bool IsFormatProviderType(ITypeSymbol? type) =>
-    type is INamedTypeSymbol { Name: "IFormatProvider" } providerType
-    && providerType.ContainingNamespace?.ToDisplayString() == "System";
+  private static bool IsFormatProviderType(ITypeSymbol? typeSymbol) =>
+    typeSymbol is INamedTypeSymbol { Name: "IFormatProvider" } providerNamedTypeSymbol
+    && providerNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == "System";
 
-  private static bool IsInvariantProvider(IOperation provider) =>
-    Unwrap(provider) is IPropertyReferenceOperation { Property: { IsStatic: true } property }
-    && (property.Name, property.ContainingType?.ToDisplayString()) is
+  private static bool IsInvariantProvider(IOperation providerOperation) =>
+    Unwrap(providerOperation) is IPropertyReferenceOperation { Property: { IsStatic: true } propertySymbol }
+    && (propertySymbol.Name, propertySymbol.ContainingType?.ToDisplayString()) is
       ("InvariantCulture", "System.Globalization.CultureInfo")
       or ("InvariantInfo", "System.Globalization.DateTimeFormatInfo");
 
-  private static bool IsInInvariantInterpolation(IOperation hole)
+  private static bool IsInInvariantInterpolation(IOperation holeOperation)
   {
-    IOperation? current = hole.Parent;
-    while (current is not null and not IInterpolatedStringOperation)
+    IOperation? currentOperation = holeOperation.Parent;
+    while (currentOperation is not null and not IInterpolatedStringOperation)
     {
-      current = current.Parent;
+      currentOperation = currentOperation.Parent;
     }
 
-    current = current?.Parent;
-    IInterpolatedStringHandlerCreationOperation? handler = null;
-    while (current is IConversionOperation or IInterpolatedStringHandlerCreationOperation)
+    currentOperation = currentOperation?.Parent;
+    IInterpolatedStringHandlerCreationOperation? interpolatedStringHandlerCreationOperation = null;
+    while (currentOperation is IConversionOperation or IInterpolatedStringHandlerCreationOperation)
     {
-      handler ??= current as IInterpolatedStringHandlerCreationOperation;
-      current = current.Parent;
+      interpolatedStringHandlerCreationOperation ??= currentOperation as IInterpolatedStringHandlerCreationOperation;
+      currentOperation = currentOperation.Parent;
     }
 
-    if (current is not IArgumentOperation { Parent: IInvocationOperation call }) return false;
+    if (currentOperation is not IArgumentOperation { Parent: IInvocationOperation callInvocationOperation }) return false;
 
-    IMethodSymbol method = call.TargetMethod;
+    IMethodSymbol methodSymbol = callInvocationOperation.TargetMethod;
     bool formattableInvariant =
-      method.Name == "Invariant" && method.ContainingType?.ToDisplayString() == "System.FormattableString";
+      methodSymbol.Name == "Invariant" && methodSymbol.ContainingType?.ToDisplayString() == "System.FormattableString";
     return formattableInvariant
-      || (handler is not null && HandlerTakesCallProvider(handler) && HasInvariantProviderArgument(call));
+      || (interpolatedStringHandlerCreationOperation is not null && HandlerTakesCallProvider(interpolatedStringHandlerCreationOperation) && HasInvariantProviderArgument(callInvocationOperation));
   }
 
-  private static bool HandlerTakesCallProvider(IInterpolatedStringHandlerCreationOperation handler) =>
-    handler.HandlerCreation is IObjectCreationOperation creation
-    && creation.Arguments.Any
+  private static bool HandlerTakesCallProvider(IInterpolatedStringHandlerCreationOperation interpolatedStringHandlerCreationOperation) =>
+    interpolatedStringHandlerCreationOperation.HandlerCreation is IObjectCreationOperation objectCreationOperation
+    && objectCreationOperation.Arguments.Any
     (
       argument =>
         IsFormatProviderType(argument.Parameter?.Type)
@@ -289,20 +289,20 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
         }
     );
 
-  private static IArgumentOperation? FormatArgument(IInvocationOperation invocation) =>
-    invocation.Arguments.FirstOrDefault
+  private static IArgumentOperation? FormatArgument(IInvocationOperation invocationOperation) =>
+    invocationOperation.Arguments.FirstOrDefault
     (
       argument =>
         argument.Parameter?.Type.SpecialType == SpecialType.System_String
         && string.Equals(argument.Parameter.Name, "format", StringComparison.Ordinal)
     );
 
-  private static string? NonIsoConstantFormat(IOperation format)
+  private static string? NonIsoConstantFormat(IOperation formatOperation)
   {
-    Optional<object?> constant = format.ConstantValue;
-    if (!constant.HasValue) return null;
+    Optional<object?> constantOptional = formatOperation.ConstantValue;
+    if (!constantOptional.HasValue) return null;
 
-    string text = constant.Value as string ?? string.Empty;
+    string text = constantOptional.Value as string ?? string.Empty;
     return IsApprovedFormat(text) ? null : text;
   }
 
@@ -321,39 +321,39 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
 
   private static IOperation Unwrap(IOperation operation)
   {
-    while (operation is IConversionOperation { IsImplicit: true } conversion)
+    while (operation is IConversionOperation { IsImplicit: true } conversionOperation)
     {
-      operation = conversion.Operand;
+      operation = conversionOperation.Operand;
     }
 
     return operation;
   }
 
-  private static bool IsDateType(ITypeSymbol? type, ImmutableArray<INamedTypeSymbol> dateTypes)
+  private static bool IsDateType(ITypeSymbol? typeSymbol, ImmutableArray<INamedTypeSymbol> dateTypes)
   {
-    if (type is null) return false;
+    if (typeSymbol is null) return false;
 
-    if (type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable)
+    if (typeSymbol is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullableNamedTypeSymbol)
     {
-      type = nullable.TypeArguments[0];
+      typeSymbol = nullableNamedTypeSymbol.TypeArguments[0];
     }
 
-    return dateTypes.Any(dateType => SymbolEqualityComparer.Default.Equals(type, dateType));
+    return dateTypes.Any(dateType => SymbolEqualityComparer.Default.Equals(typeSymbol, dateType));
   }
 
-  private static bool IsInterpolatedStringHandler(INamedTypeSymbol? type) =>
-    type?.GetAttributes().Any(attribute =>
+  private static bool IsInterpolatedStringHandler(INamedTypeSymbol? namedTypeSymbol) =>
+    namedTypeSymbol?.GetAttributes().Any(attribute =>
       attribute.AttributeClass?.ToDisplayString() == InterpolatedStringHandlerAttributeFullName) == true;
 
-  private static bool IsExemptGeneratedCode(OperationAnalysisContext context)
+  private static bool IsExemptGeneratedCode(OperationAnalysisContext operationAnalysisContext)
   {
-    string path = context.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
+    string path = operationAnalysisContext.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
 
     if (IsRazorGeneratedPath(path)) return false;
 
     if (IsGeneratedPath(path)) return true;
 
-    return HasGeneratedCodeAttribute(context.ContainingSymbol);
+    return HasGeneratedCodeAttribute(operationAnalysisContext.ContainingSymbol);
   }
 
   private static bool IsRazorGeneratedPath(string path) =>
@@ -369,11 +369,11 @@ public sealed partial class IsoDateRenderingAnalyzer : DiagnosticAnalyzer
 
   private static bool HasGeneratedCodeAttribute(ISymbol? symbol)
   {
-    for (ISymbol? current = symbol; current is not null; current = current.ContainingSymbol)
+    for (ISymbol? currentSymbol = symbol; currentSymbol is not null; currentSymbol = currentSymbol.ContainingSymbol)
     {
-      if (current is INamespaceSymbol) break;
+      if (currentSymbol is INamespaceSymbol) break;
 
-      if (current.GetAttributes().Any(attribute =>
+      if (currentSymbol.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == GeneratedCodeAttributeFullName))
       {
         return true;

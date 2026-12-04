@@ -21,10 +21,10 @@ public sealed partial class ProfileState : State<ProfileState>
   public static string FallbackAvatar { get; } =
     new Icons.Regular.Size48.Person().ToDataUri(size: "25px", color: "white");
 
-  public GetProfile.Response? Profile { get; private set; }
+  public GetProfile.Response? ProfileResponse { get; private set; }
 
   public override void Initialize()
   {
-    Profile = null;
+    ProfileResponse = null;
   }
 }

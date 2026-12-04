@@ -17,7 +17,7 @@ internal sealed class NavigationPromptGate
 {
   private readonly object Gate = new();
   private bool Confirming;
-  private TaskCompletionSource? Release;
+  private TaskCompletionSource? ReleaseTaskCompletionSource;
 
   public bool IsWaiting
   {
@@ -25,25 +25,25 @@ internal sealed class NavigationPromptGate
     {
       lock (Gate)
       {
-        return Release is { Task.IsCompleted: false };
+        return ReleaseTaskCompletionSource is { Task.IsCompleted: false };
       }
     }
   }
 
   public void NoteApplied(bool confirming)
   {
-    TaskCompletionSource? release = null;
+    TaskCompletionSource? releaseTaskCompletionSource = null;
     lock (Gate)
     {
       Confirming = confirming;
-      if (!confirming && Release is not null)
+      if (!confirming && ReleaseTaskCompletionSource is not null)
       {
-        release = Release;
-        Release = null;
+        releaseTaskCompletionSource = ReleaseTaskCompletionSource;
+        ReleaseTaskCompletionSource = null;
       }
     }
 
-    release?.TrySetResult();
+    releaseTaskCompletionSource?.TrySetResult();
   }
 
   public Task WaitUntilQuietAsync()
@@ -55,8 +55,8 @@ internal sealed class NavigationPromptGate
         return Task.CompletedTask;
       }
 
-      Release ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-      return Release.Task;
+      ReleaseTaskCompletionSource ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+      return ReleaseTaskCompletionSource.Task;
     }
   }
 }

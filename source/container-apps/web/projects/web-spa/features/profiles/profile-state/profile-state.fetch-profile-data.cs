@@ -41,7 +41,7 @@ partial class ProfileState
       }
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        ProfileState.Profile = response;
+        ProfileState.ProfileResponse = response;
         return Task.CompletedTask;
       }
     }

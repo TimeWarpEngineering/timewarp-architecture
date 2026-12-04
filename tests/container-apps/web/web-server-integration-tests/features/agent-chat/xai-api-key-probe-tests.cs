@@ -18,12 +18,12 @@ internal class XaiApiKeyProbe_Given_
 
   public static async Task Rejection_Scrubs_The_Key()
   {
-    await using ServiceProvider provider = Build(
+    await using ServiceProvider serviceProvider = Build(
       HttpStatusCode.Unauthorized,
       "invalid " + Secret + "\ntry again");
-    IXaiApiKeyProbe probe = provider.GetRequiredService<IXaiApiKeyProbe>();
+    IXaiApiKeyProbe xaiApiKeyProbe = serviceProvider.GetRequiredService<IXaiApiKeyProbe>();
 
-    OneOf<bool, SharedProblemDetails> result = await probe.ValidateAsync(Secret, CancellationToken.None);
+    OneOf<bool, SharedProblemDetails> result = await xaiApiKeyProbe.ValidateAsync(Secret, CancellationToken.None);
 
     result.IsT1.ShouldBeTrue();
     result.AsT1.Status.ShouldBe(400);
@@ -35,13 +35,13 @@ internal class XaiApiKeyProbe_Given_
 
   public static async Task Network_Failure_Does_Not_Accept_The_Key()
   {
-    await using ServiceProvider provider = Build(
+    await using ServiceProvider serviceProvider = Build(
       HttpStatusCode.OK,
       "",
       new HttpRequestException("connection refused"));
-    IXaiApiKeyProbe probe = provider.GetRequiredService<IXaiApiKeyProbe>();
+    IXaiApiKeyProbe xaiApiKeyProbe = serviceProvider.GetRequiredService<IXaiApiKeyProbe>();
 
-    OneOf<bool, SharedProblemDetails> result = await probe.ValidateAsync(Secret, CancellationToken.None);
+    OneOf<bool, SharedProblemDetails> result = await xaiApiKeyProbe.ValidateAsync(Secret, CancellationToken.None);
 
     result.IsT1.ShouldBeTrue();
     result.AsT1.Status.ShouldBe(503);
@@ -49,18 +49,18 @@ internal class XaiApiKeyProbe_Given_
     result.AsT1.Detail!.ShouldNotContain(Secret);
   }
 
-  private static ServiceProvider Build(HttpStatusCode status, string body, Exception? error = null)
+  private static ServiceProvider Build(HttpStatusCode httpStatusCode, string body, Exception? errorException = null)
   {
-    ServiceCollection services = new();
-    services.AddHttpClient(XaiApiKeyProbe.HttpClientName)
-      .ConfigurePrimaryHttpMessageHandler(() => new FixedHandler(status, body, error));
-    services.AddOptions<XaiChatOptions>()
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddHttpClient(XaiApiKeyProbe.HttpClientName)
+      .ConfigurePrimaryHttpMessageHandler(() => new FixedHandler(httpStatusCode, body, errorException));
+    serviceCollection.AddOptions<XaiChatOptions>()
       .Configure(options => options.Endpoint = XaiChatDefaults.DefaultEndpoint);
-    services.AddSingleton<IXaiApiKeyProbe, XaiApiKeyProbe>();
-    return services.BuildServiceProvider();
+    serviceCollection.AddSingleton<IXaiApiKeyProbe, XaiApiKeyProbe>();
+    return serviceCollection.BuildServiceProvider();
   }
 
-  private sealed class FixedHandler(HttpStatusCode status, string body, Exception? error) : HttpMessageHandler
+  private sealed class FixedHandler(HttpStatusCode httpStatusCode, string body, Exception? errorException) : HttpMessageHandler
   {
     protected override Task<HttpResponseMessage> SendAsync(
       HttpRequestMessage request,
@@ -68,12 +68,12 @@ internal class XaiApiKeyProbe_Given_
     {
       _ = request;
       cancellationToken.ThrowIfCancellationRequested();
-      if (error is not null)
+      if (errorException is not null)
       {
-        throw error;
+        throw errorException;
       }
 
-      return Task.FromResult(new HttpResponseMessage(status)
+      return Task.FromResult(new HttpResponseMessage(httpStatusCode)
       {
         Content = new StringContent(body)
       });

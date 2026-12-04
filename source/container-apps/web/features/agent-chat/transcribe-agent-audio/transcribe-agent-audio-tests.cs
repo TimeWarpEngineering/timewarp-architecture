@@ -45,67 +45,67 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task RefusesAnAnonymousCaller()
     {
-      await using ScriptedSpeech speech = new();
-      using AgentChatAdmission admission = new();
-      ScriptedChannel channel = new();
+      await using ScriptedSpeech scriptedSpeech = new();
+      using AgentChatAdmission agentChatAdmission = new();
+      ScriptedChannel scriptedChannel = new();
 
-      await new DictationRelay(new FixedPrincipal(null), speech, admission).RunAsync(channel, Rate, CancellationToken.None);
+      await new DictationRelay(new FixedPrincipal(null), scriptedSpeech, agentChatAdmission).RunAsync(scriptedChannel, Rate, CancellationToken.None);
 
-      channel.Sent.ShouldBe([DictationMessages.Error(ErrorCodes.Unauthenticated)]);
-      speech.Opens.ShouldBe(0);
+      scriptedChannel.Sent.ShouldBe([DictationMessages.Error(ErrorCodes.Unauthenticated)]);
+      scriptedSpeech.Opens.ShouldBe(0);
     }
 
     public static async Task RefusesAnUnsupportedSampleRate()
     {
-      await using ScriptedSpeech speech = new();
-      using AgentChatAdmission admission = new();
-      ScriptedChannel channel = new();
+      await using ScriptedSpeech scriptedSpeech = new();
+      using AgentChatAdmission agentChatAdmission = new();
+      ScriptedChannel scriptedChannel = new();
 
-      await new DictationRelay(new FixedPrincipal(), speech, admission).RunAsync(channel, 12345, CancellationToken.None);
+      await new DictationRelay(new FixedPrincipal(), scriptedSpeech, agentChatAdmission).RunAsync(scriptedChannel, 12345, CancellationToken.None);
 
-      channel.Sent.ShouldBe([DictationMessages.Error(ErrorCodes.BadRequest)]);
-      speech.Opens.ShouldBe(0);
+      scriptedChannel.Sent.ShouldBe([DictationMessages.Error(ErrorCodes.BadRequest)]);
+      scriptedSpeech.Opens.ShouldBe(0);
     }
 
     public static async Task RefusesAMissingKeyWithoutDialing()
     {
-      await using ScriptedSpeech speech = new() { Configured = false };
-      using AgentChatAdmission admission = new();
-      ScriptedChannel channel = new();
+      await using ScriptedSpeech scriptedSpeech = new() { Configured = false };
+      using AgentChatAdmission agentChatAdmission = new();
+      ScriptedChannel scriptedChannel = new();
 
-      await new DictationRelay(new FixedPrincipal(), speech, admission).RunAsync(channel, Rate, CancellationToken.None);
+      await new DictationRelay(new FixedPrincipal(), scriptedSpeech, agentChatAdmission).RunAsync(scriptedChannel, Rate, CancellationToken.None);
 
-      channel.Sent.ShouldBe([DictationMessages.Error(ErrorCodes.NeedsKey)]);
-      speech.Opens.ShouldBe(0);
+      scriptedChannel.Sent.ShouldBe([DictationMessages.Error(ErrorCodes.NeedsKey)]);
+      scriptedSpeech.Opens.ShouldBe(0);
     }
 
     public static async Task RefusesWhenTheCapIsFull()
     {
-      await using ScriptedSpeech speech = new();
-      using AgentChatAdmission admission = new();
-      using AgentChatAdmission.AdmissionLease first = await admission.TryAdmitAsync(FixedPrincipal.Key, CancellationToken.None);
-      using AgentChatAdmission.AdmissionLease second = await admission.TryAdmitAsync(FixedPrincipal.Key, CancellationToken.None);
-      ScriptedChannel channel = new();
+      await using ScriptedSpeech scriptedSpeech = new();
+      using AgentChatAdmission agentChatAdmission = new();
+      using AgentChatAdmission.AdmissionLease firstAdmissionLease = await agentChatAdmission.TryAdmitAsync(FixedPrincipal.Key, CancellationToken.None);
+      using AgentChatAdmission.AdmissionLease secondAdmissionLease = await agentChatAdmission.TryAdmitAsync(FixedPrincipal.Key, CancellationToken.None);
+      ScriptedChannel scriptedChannel = new();
 
-      await new DictationRelay(new FixedPrincipal(), speech, admission).RunAsync(channel, Rate, CancellationToken.None);
+      await new DictationRelay(new FixedPrincipal(), scriptedSpeech, agentChatAdmission).RunAsync(scriptedChannel, Rate, CancellationToken.None);
 
-      channel.Sent.ShouldBe([DictationMessages.Error(ErrorCodes.Busy)]);
-      speech.Opens.ShouldBe(0);
+      scriptedChannel.Sent.ShouldBe([DictationMessages.Error(ErrorCodes.Busy)]);
+      scriptedSpeech.Opens.ShouldBe(0);
     }
 
     public static async Task RelaysAudioAndStreamsTheTranscript()
     {
-      await using ScriptedSpeech speech = new()
+      await using ScriptedSpeech scriptedSpeech = new()
       {
         OnAudio = [new SpeechEvent(SpeechEventKind.Interim, "Hel"), new SpeechEvent(SpeechEventKind.ChunkFinal, "Hello")],
         OnComplete = [new SpeechEvent(SpeechEventKind.UtteranceFinal, "Hello there."), new SpeechEvent(SpeechEventKind.Done, "")]
       };
-      using AgentChatAdmission admission = new();
-      ScriptedChannel channel = new(Audio(4), Audio(6), Done());
+      using AgentChatAdmission agentChatAdmission = new();
+      ScriptedChannel scriptedChannel = new(Audio(4), Audio(6), Done());
 
-      await new DictationRelay(new FixedPrincipal(), speech, admission).RunAsync(channel, Rate, CancellationToken.None);
+      await new DictationRelay(new FixedPrincipal(), scriptedSpeech, agentChatAdmission).RunAsync(scriptedChannel, Rate, CancellationToken.None);
 
-      channel.Sent.ShouldBe(
+      scriptedChannel.Sent.ShouldBe(
       [
         DictationMessages.Ready,
         DictationMessages.Partial("Hel"),
@@ -113,69 +113,69 @@ namespace TimeWarp.Architecture.Features.AgentChats
         DictationMessages.Partial("Hello there."),
         DictationMessages.Done("Hello there.")
       ]);
-      speech.AudioBytes.ShouldBe(10);
-      speech.Completes.ShouldBe(1);
-      speech.Disposed.ShouldBeTrue();
+      scriptedSpeech.AudioBytes.ShouldBe(10);
+      scriptedSpeech.Completes.ShouldBe(1);
+      scriptedSpeech.Disposed.ShouldBeTrue();
     }
 
     public static async Task ReportsAStalledFinalizeAsTimedOut()
     {
-      await using ScriptedSpeech speech = new();
-      using AgentChatAdmission admission = new();
-      ScriptedChannel channel = new(Audio(4), Done());
-      DictationRelay relay = new(new FixedPrincipal(), speech, admission) { FinalizeTimeout = TimeSpan.FromMilliseconds(100) };
+      await using ScriptedSpeech scriptedSpeech = new();
+      using AgentChatAdmission agentChatAdmission = new();
+      ScriptedChannel scriptedChannel = new(Audio(4), Done());
+      DictationRelay dictationRelay = new(new FixedPrincipal(), scriptedSpeech, agentChatAdmission) { FinalizeTimeout = TimeSpan.FromMilliseconds(100) };
 
-      await relay.RunAsync(channel, Rate, CancellationToken.None);
+      await dictationRelay.RunAsync(scriptedChannel, Rate, CancellationToken.None);
 
-      channel.Sent[^1].ShouldBe(DictationMessages.Error(ErrorCodes.TimedOut));
-      speech.Completes.ShouldBe(1);
+      scriptedChannel.Sent[^1].ShouldBe(DictationMessages.Error(ErrorCodes.TimedOut));
+      scriptedSpeech.Completes.ShouldBe(1);
     }
 
     public static async Task ReportsAnEmptyTranscriptAsNoSpeech()
     {
-      await using ScriptedSpeech speech = new() { OnComplete = [new SpeechEvent(SpeechEventKind.Done, "")] };
-      using AgentChatAdmission admission = new();
-      ScriptedChannel channel = new(Audio(4), Done());
+      await using ScriptedSpeech scriptedSpeech = new() { OnComplete = [new SpeechEvent(SpeechEventKind.Done, "")] };
+      using AgentChatAdmission agentChatAdmission = new();
+      ScriptedChannel scriptedChannel = new(Audio(4), Done());
 
-      await new DictationRelay(new FixedPrincipal(), speech, admission).RunAsync(channel, Rate, CancellationToken.None);
+      await new DictationRelay(new FixedPrincipal(), scriptedSpeech, agentChatAdmission).RunAsync(scriptedChannel, Rate, CancellationToken.None);
 
-      channel.Sent.ShouldBe([DictationMessages.Ready, DictationMessages.Error(ErrorCodes.NoSpeech)]);
+      scriptedChannel.Sent.ShouldBe([DictationMessages.Ready, DictationMessages.Error(ErrorCodes.NoSpeech)]);
     }
 
     public static async Task ReportsAnUpstreamErrorAsFailed()
     {
-      await using ScriptedSpeech speech = new() { OnAudio = [new SpeechEvent(SpeechEventKind.Error, "")] };
-      using AgentChatAdmission admission = new();
-      ScriptedChannel channel = new(Audio(4));
+      await using ScriptedSpeech scriptedSpeech = new() { OnAudio = [new SpeechEvent(SpeechEventKind.Error, "")] };
+      using AgentChatAdmission agentChatAdmission = new();
+      ScriptedChannel scriptedChannel = new(Audio(4));
 
-      await new DictationRelay(new FixedPrincipal(), speech, admission).RunAsync(channel, Rate, CancellationToken.None);
+      await new DictationRelay(new FixedPrincipal(), scriptedSpeech, agentChatAdmission).RunAsync(scriptedChannel, Rate, CancellationToken.None);
 
-      channel.Sent.ShouldBe([DictationMessages.Ready, DictationMessages.Error(ErrorCodes.Failed)]);
+      scriptedChannel.Sent.ShouldBe([DictationMessages.Ready, DictationMessages.Error(ErrorCodes.Failed)]);
     }
 
     public static async Task ReportsAFailedOpenWithItsCode()
     {
-      await using ScriptedSpeech speech = new() { OpenProblem = AgentChatProblems.UpstreamFailed() };
-      using AgentChatAdmission admission = new();
-      ScriptedChannel channel = new(Audio(4));
+      await using ScriptedSpeech scriptedSpeech = new() { OpenSharedProblemDetails = AgentChatProblems.UpstreamFailed() };
+      using AgentChatAdmission agentChatAdmission = new();
+      ScriptedChannel scriptedChannel = new(Audio(4));
 
-      await new DictationRelay(new FixedPrincipal(), speech, admission).RunAsync(channel, Rate, CancellationToken.None);
+      await new DictationRelay(new FixedPrincipal(), scriptedSpeech, agentChatAdmission).RunAsync(scriptedChannel, Rate, CancellationToken.None);
 
-      channel.Sent.ShouldBe([DictationMessages.Error(ErrorCodes.Failed)]);
+      scriptedChannel.Sent.ShouldBe([DictationMessages.Error(ErrorCodes.Failed)]);
     }
 
     public static async Task EndsQuietlyWhenTheBrowserLeaves()
     {
-      await using ScriptedSpeech speech = new() { OnAudio = [new SpeechEvent(SpeechEventKind.Interim, "Hel")] };
-      using AgentChatAdmission admission = new();
-      ScriptedChannel channel = new(Audio(4), Closed());
+      await using ScriptedSpeech scriptedSpeech = new() { OnAudio = [new SpeechEvent(SpeechEventKind.Interim, "Hel")] };
+      using AgentChatAdmission agentChatAdmission = new();
+      ScriptedChannel scriptedChannel = new(Audio(4), Closed());
 
-      await new DictationRelay(new FixedPrincipal(), speech, admission).RunAsync(channel, Rate, CancellationToken.None);
+      await new DictationRelay(new FixedPrincipal(), scriptedSpeech, agentChatAdmission).RunAsync(scriptedChannel, Rate, CancellationToken.None);
 
-      channel.Sent.ShouldNotContain(message => message.Contains("\"done\"", StringComparison.Ordinal));
-      channel.Sent.ShouldNotContain(message => message.Contains("\"error\"", StringComparison.Ordinal));
-      speech.Completes.ShouldBe(0);
-      speech.Disposed.ShouldBeTrue();
+      scriptedChannel.Sent.ShouldNotContain(message => message.Contains("\"done\"", StringComparison.Ordinal));
+      scriptedChannel.Sent.ShouldNotContain(message => message.Contains("\"error\"", StringComparison.Ordinal));
+      scriptedSpeech.Completes.ShouldBe(0);
+      scriptedSpeech.Disposed.ShouldBeTrue();
     }
 
     public static async Task StopsRelayingPastTheLengthCap()
@@ -184,18 +184,18 @@ namespace TimeWarp.Architecture.Features.AgentChats
       const int frame = 64 * 1024;
       long limit = MaxAudioBytes(rate);
       int frames = (int)(limit / frame) + 3;
-      await using ScriptedSpeech speech = new()
+      await using ScriptedSpeech scriptedSpeech = new()
       {
         OnComplete = [new SpeechEvent(SpeechEventKind.UtteranceFinal, "Long note."), new SpeechEvent(SpeechEventKind.Done, "")]
       };
-      using AgentChatAdmission admission = new();
-      ScriptedChannel channel = new([.. Enumerable.Range(0, frames).Select(_ => Audio(frame))]);
+      using AgentChatAdmission agentChatAdmission = new();
+      ScriptedChannel scriptedChannel = new([.. Enumerable.Range(0, frames).Select(_ => Audio(frame))]);
 
-      await new DictationRelay(new FixedPrincipal(), speech, admission).RunAsync(channel, rate, CancellationToken.None);
+      await new DictationRelay(new FixedPrincipal(), scriptedSpeech, agentChatAdmission).RunAsync(scriptedChannel, rate, CancellationToken.None);
 
-      speech.AudioBytes.ShouldBeLessThanOrEqualTo(limit);
-      speech.Completes.ShouldBe(1);
-      channel.Sent[^1].ShouldBe(DictationMessages.Done("Long note."));
+      scriptedSpeech.AudioBytes.ShouldBeLessThanOrEqualTo(limit);
+      scriptedSpeech.Completes.ShouldBe(1);
+      scriptedChannel.Sent[^1].ShouldBe(DictationMessages.Done("Long note."));
     }
 
     private static DictationFrame Audio(int count) => new(DictationFrameKind.Audio, count);
@@ -208,11 +208,11 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       internal const string Key = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 
-      private readonly PrincipalId? Id;
+      private readonly PrincipalId? FixedPrincipalId;
 
-      public FixedPrincipal(PrincipalId? id)
+      public FixedPrincipal(PrincipalId? principalId)
       {
-        Id = id;
+        FixedPrincipalId = principalId;
       }
 
       public FixedPrincipal() : this(PrincipalId.From(Guid.Parse(Key)))
@@ -220,7 +220,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       }
 
       public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(Id);
+        Task.FromResult(FixedPrincipalId);
     }
 
     private sealed class ScriptedChannel(params DictationFrame[] frames) : IDictationChannel
@@ -231,9 +231,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       public async ValueTask<DictationFrame> ReceiveAsync(Memory<byte> buffer, CancellationToken cancellationToken)
       {
-        if (Frames.TryDequeue(out DictationFrame frame))
+        if (Frames.TryDequeue(out DictationFrame dictationFrame))
         {
-          return frame;
+          return dictationFrame;
         }
 
         await Task.Delay(Timeout.Infinite, cancellationToken);
@@ -253,11 +253,11 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     private sealed class ScriptedSpeech : IAgentSpeechToText, IAgentSpeechSession
     {
-      private readonly Channel<SpeechEvent> Events = Channel.CreateUnbounded<SpeechEvent>();
+      private readonly Channel<SpeechEvent> EventsChannel = Channel.CreateUnbounded<SpeechEvent>();
 
       public bool Configured { get; init; } = true;
 
-      public SharedProblemDetails? OpenProblem { get; init; }
+      public SharedProblemDetails? OpenSharedProblemDetails { get; init; }
 
       public SpeechEvent[] OnAudio { get; init; } = [];
 
@@ -276,9 +276,9 @@ namespace TimeWarp.Architecture.Features.AgentChats
       public Task<OneOf<IAgentSpeechSession, SharedProblemDetails>> OpenAsync(int sampleRate, CancellationToken cancellationToken)
       {
         Opens++;
-        return OpenProblem is null
+        return OpenSharedProblemDetails is null
           ? Task.FromResult<OneOf<IAgentSpeechSession, SharedProblemDetails>>(this)
-          : Task.FromResult<OneOf<IAgentSpeechSession, SharedProblemDetails>>(OpenProblem);
+          : Task.FromResult<OneOf<IAgentSpeechSession, SharedProblemDetails>>(OpenSharedProblemDetails);
       }
 
       public ValueTask SendAudioAsync(ReadOnlyMemory<byte> audio, CancellationToken cancellationToken)
@@ -287,7 +287,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         {
           foreach (SpeechEvent speechEvent in OnAudio)
           {
-            Events.Writer.TryWrite(speechEvent);
+            EventsChannel.Writer.TryWrite(speechEvent);
           }
         }
 
@@ -300,7 +300,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         Completes++;
         foreach (SpeechEvent speechEvent in OnComplete)
         {
-          Events.Writer.TryWrite(speechEvent);
+          EventsChannel.Writer.TryWrite(speechEvent);
         }
 
         return ValueTask.CompletedTask;
@@ -308,7 +308,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       public async ValueTask<SpeechEvent?> ReceiveAsync(CancellationToken cancellationToken)
       {
-        if (await Events.Reader.WaitToReadAsync(cancellationToken) && Events.Reader.TryRead(out SpeechEvent speechEvent))
+        if (await EventsChannel.Reader.WaitToReadAsync(cancellationToken) && EventsChannel.Reader.TryRead(out SpeechEvent speechEvent))
         {
           return speechEvent;
         }
@@ -319,7 +319,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       public ValueTask DisposeAsync()
       {
         Disposed = true;
-        Events.Writer.TryComplete();
+        EventsChannel.Writer.TryComplete();
         return ValueTask.CompletedTask;
       }
     }
@@ -369,7 +369,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         .ShouldBe(new SpeechEvent(SpeechEventKind.UtteranceFinal, "Hello there."));
       XaiSpeech.Parse("""{"type":"transcript.done","text":"","words":[],"duration":3.0}""")
         .ShouldBe(new SpeechEvent(SpeechEventKind.Done, ""));
-      XaiSpeech.Parse("""{"type":"transcript.created","id":"x"}""").Kind.ShouldBe(SpeechEventKind.Ignored);
+      XaiSpeech.Parse("""{"type":"transcript.created","id":"x"}""").SpeechEventKind.ShouldBe(SpeechEventKind.Ignored);
       await Task.CompletedTask;
     }
 
@@ -377,7 +377,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       XaiSpeech.Parse("""{"type":"error","message":"bad key xai-secret"}""")
         .ShouldBe(new SpeechEvent(SpeechEventKind.Error, ""));
-      XaiSpeech.Parse("not json").Kind.ShouldBe(SpeechEventKind.Error);
+      XaiSpeech.Parse("not json").SpeechEventKind.ShouldBe(SpeechEventKind.Error);
       await Task.CompletedTask;
     }
 
@@ -398,33 +398,33 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task BuildsTheTextInTheOrderXaiSends()
     {
-      DictationTranscript transcript = new();
-      transcript.Apply(new SpeechEvent(SpeechEventKind.Interim, "I want to unders-")).ShouldBeTrue();
-      transcript.Text.ShouldBe("I want to unders-");
-      transcript.Apply(new SpeechEvent(SpeechEventKind.Interim, "I want to understand why the voice input times out."));
-      transcript.Apply(new SpeechEvent(SpeechEventKind.ChunkFinal, "I want to understand why the voice"));
-      transcript.Apply(new SpeechEvent(SpeechEventKind.Interim, "input times out. Please"));
-      transcript.Text.ShouldBe("I want to understand why the voice input times out. Please");
-      transcript.Apply(new SpeechEvent(SpeechEventKind.ChunkFinal, "input times out. Please look."));
-      transcript.Apply(new SpeechEvent(SpeechEventKind.UtteranceFinal, "I want to understand why the voice input times out. Please look."));
-      transcript.Text.ShouldBe("I want to understand why the voice input times out. Please look.");
-      transcript.Apply(new SpeechEvent(SpeechEventKind.Interim, "Then list"));
-      transcript.Text.ShouldBe("I want to understand why the voice input times out. Please look. Then list");
-      transcript.Apply(new SpeechEvent(SpeechEventKind.Done, "")).ShouldBeTrue();
-      transcript.Text.ShouldBe("I want to understand why the voice input times out. Please look.");
+      DictationTranscript dictationTranscript = new();
+      dictationTranscript.Apply(new SpeechEvent(SpeechEventKind.Interim, "I want to unders-")).ShouldBeTrue();
+      dictationTranscript.Text.ShouldBe("I want to unders-");
+      dictationTranscript.Apply(new SpeechEvent(SpeechEventKind.Interim, "I want to understand why the voice input times out."));
+      dictationTranscript.Apply(new SpeechEvent(SpeechEventKind.ChunkFinal, "I want to understand why the voice"));
+      dictationTranscript.Apply(new SpeechEvent(SpeechEventKind.Interim, "input times out. Please"));
+      dictationTranscript.Text.ShouldBe("I want to understand why the voice input times out. Please");
+      dictationTranscript.Apply(new SpeechEvent(SpeechEventKind.ChunkFinal, "input times out. Please look."));
+      dictationTranscript.Apply(new SpeechEvent(SpeechEventKind.UtteranceFinal, "I want to understand why the voice input times out. Please look."));
+      dictationTranscript.Text.ShouldBe("I want to understand why the voice input times out. Please look.");
+      dictationTranscript.Apply(new SpeechEvent(SpeechEventKind.Interim, "Then list"));
+      dictationTranscript.Text.ShouldBe("I want to understand why the voice input times out. Please look. Then list");
+      dictationTranscript.Apply(new SpeechEvent(SpeechEventKind.Done, "")).ShouldBeTrue();
+      dictationTranscript.Text.ShouldBe("I want to understand why the voice input times out. Please look.");
       await Task.CompletedTask;
     }
 
     public static async Task UsesDoneTextOnlyWhenNothingElseArrived()
     {
-      DictationTranscript empty = new();
-      empty.Apply(new SpeechEvent(SpeechEventKind.Done, "Short."));
-      empty.Text.ShouldBe("Short.");
+      DictationTranscript emptyDictationTranscript = new();
+      emptyDictationTranscript.Apply(new SpeechEvent(SpeechEventKind.Done, "Short."));
+      emptyDictationTranscript.Text.ShouldBe("Short.");
 
-      DictationTranscript heard = new();
-      heard.Apply(new SpeechEvent(SpeechEventKind.UtteranceFinal, "Heard."));
-      heard.Apply(new SpeechEvent(SpeechEventKind.Done, "Other."));
-      heard.Text.ShouldBe("Heard.");
+      DictationTranscript heardDictationTranscript = new();
+      heardDictationTranscript.Apply(new SpeechEvent(SpeechEventKind.UtteranceFinal, "Heard."));
+      heardDictationTranscript.Apply(new SpeechEvent(SpeechEventKind.Done, "Other."));
+      heardDictationTranscript.Text.ShouldBe("Heard.");
       await Task.CompletedTask;
     }
   }
@@ -437,26 +437,26 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task WritesTheTypesTheBrowserReads()
     {
-      using var ready = JsonDocument.Parse(DictationMessages.Ready);
-      ready.RootElement.GetProperty("type").GetString().ShouldBe(MessageTypes.Ready);
+      using var readyJsonDocument = JsonDocument.Parse(DictationMessages.Ready);
+      readyJsonDocument.RootElement.GetProperty("type").GetString().ShouldBe(MessageTypes.Ready);
 
-      using var partial = JsonDocument.Parse(DictationMessages.Partial("Say \"hi\""));
-      partial.RootElement.GetProperty("type").GetString().ShouldBe(MessageTypes.Partial);
-      partial.RootElement.GetProperty("text").GetString().ShouldBe("Say \"hi\"");
+      using var partialJsonDocument = JsonDocument.Parse(DictationMessages.Partial("Say \"hi\""));
+      partialJsonDocument.RootElement.GetProperty("type").GetString().ShouldBe(MessageTypes.Partial);
+      partialJsonDocument.RootElement.GetProperty("text").GetString().ShouldBe("Say \"hi\"");
 
-      using var done = JsonDocument.Parse(DictationMessages.Done("End."));
-      done.RootElement.GetProperty("type").GetString().ShouldBe(MessageTypes.Done);
+      using var doneJsonDocument = JsonDocument.Parse(DictationMessages.Done("End."));
+      doneJsonDocument.RootElement.GetProperty("type").GetString().ShouldBe(MessageTypes.Done);
 
-      using var error = JsonDocument.Parse(DictationMessages.Error(ErrorCodes.TimedOut));
-      error.RootElement.GetProperty("type").GetString().ShouldBe(MessageTypes.Error);
-      error.RootElement.GetProperty("code").GetString().ShouldBe(ErrorCodes.TimedOut);
+      using var errorJsonDocument = JsonDocument.Parse(DictationMessages.Error(ErrorCodes.TimedOut));
+      errorJsonDocument.RootElement.GetProperty("type").GetString().ShouldBe(MessageTypes.Error);
+      errorJsonDocument.RootElement.GetProperty("code").GetString().ShouldBe(ErrorCodes.TimedOut);
       await Task.CompletedTask;
     }
 
     public static async Task ClientDoneIsTheTextTheRelayMatches()
     {
-      using var done = JsonDocument.Parse(ClientMessages.Done);
-      done.RootElement.GetProperty("type").GetString().ShouldBe("done");
+      using var doneJsonDocument = JsonDocument.Parse(ClientMessages.Done);
+      doneJsonDocument.RootElement.GetProperty("type").GetString().ShouldBe("done");
       await Task.CompletedTask;
     }
   }

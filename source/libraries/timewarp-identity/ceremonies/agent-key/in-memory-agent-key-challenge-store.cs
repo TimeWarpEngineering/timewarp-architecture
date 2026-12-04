@@ -12,14 +12,14 @@ namespace TimeWarp.Identity;
 
 public sealed class InMemoryAgentKeyChallengeStore : IAgentKeyChallengeStore
 {
-  private readonly InMemoryChallengeStoreCore<AgentKeyCeremonyType> Core;
+  private readonly InMemoryChallengeStoreCore<AgentKeyCeremonyType> InMemoryChallengeStoreCore;
 
   public InMemoryAgentKeyChallengeStore(TimeProvider? timeProvider = null, TimeSpan? timeToLive = null, int maxEntries = 10_000)
   {
-    Core = new InMemoryChallengeStoreCore<AgentKeyCeremonyType>(timeProvider, timeToLive, maxEntries);
+    InMemoryChallengeStoreCore = new InMemoryChallengeStoreCore<AgentKeyCeremonyType>(timeProvider, timeToLive, maxEntries);
   }
 
-  public byte[] Issue(AgentKeyCeremonyType ceremonyType) => Core.Issue(ceremonyType);
+  public byte[] Issue(AgentKeyCeremonyType agentKeyCeremonyType) => InMemoryChallengeStoreCore.Issue(agentKeyCeremonyType);
 
-  public bool TryConsume(AgentKeyCeremonyType ceremonyType, byte[] challenge) => Core.TryConsume(ceremonyType, challenge);
+  public bool TryConsume(AgentKeyCeremonyType agentKeyCeremonyType, byte[] challenge) => InMemoryChallengeStoreCore.TryConsume(agentKeyCeremonyType, challenge);
 }

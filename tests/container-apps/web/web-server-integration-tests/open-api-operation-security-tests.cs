@@ -25,55 +25,55 @@ internal class Document_Given_
     "get /api/identity/entra/challenge",
   };
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Document_Given_>();
 
   public static async Task SetupOnce()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Development,
       }
     );
-    builder.WebHost.UseTestServer();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(Program).Assembly];
     });
     CommonServerModule.AddOpenApi
     (
-      builder.Services,
+      webApplicationBuilder.Services,
       "v1",
       "Test API",
       OpenApiAgentBearerRegistration.Create(),
       documentPublicWebRoutes: true,
-      sessionCookie: OpenApiSessionCookieRegistration.Create()
+      openApiSessionCookie: OpenApiSessionCookieRegistration.Create()
     );
-    App = builder.Build();
-    App.UseFastEndpoints(config =>
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    CommonServerModule.UseScalarApiReference(App, "v1", "Test API");
-    await App.StartAsync();
-    Client = App.GetTestClient();
+    CommonServerModule.UseScalarApiReference(WebApplication, "v1", "Test API");
+    await WebApplication.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
@@ -180,11 +180,11 @@ internal class Document_Given_
 
   public static void Registration_Should_Match_The_Identity_Session_Scheme()
   {
-    OpenApiSessionCookie session = OpenApiSessionCookieRegistration.Create();
-    session.SchemeName.ShouldBe(AuthenticationSchemeNames.IdentitySession);
-    session.SchemeName.ShouldBe(IdentitySessionDefaults.Scheme);
-    session.CookieName.ShouldBe(IdentitySessionDefaults.CookieName);
-    session.IsDefaultScheme.ShouldBeTrue();
+    OpenApiSessionCookie openApiSessionCookie = OpenApiSessionCookieRegistration.Create();
+    openApiSessionCookie.SchemeName.ShouldBe(AuthenticationSchemeNames.IdentitySession);
+    openApiSessionCookie.SchemeName.ShouldBe(IdentitySessionDefaults.Scheme);
+    openApiSessionCookie.CookieName.ShouldBe(IdentitySessionDefaults.CookieName);
+    openApiSessionCookie.IsDefaultScheme.ShouldBeTrue();
   }
 
   private static List<string> SchemeNames(JsonElement requirement) =>
@@ -192,13 +192,13 @@ internal class Document_Given_
 
   private static IEnumerable<(string Key, JsonElement Operation)> Operations(JsonElement document)
   {
-    foreach (JsonProperty path in document.GetProperty("paths").EnumerateObject())
+    foreach (JsonProperty pathJsonProperty in document.GetProperty("paths").EnumerateObject())
     {
       foreach (string method in Methods)
       {
-        if (path.Value.TryGetProperty(method, out JsonElement operation))
+        if (pathJsonProperty.Value.TryGetProperty(method, out JsonElement operation))
         {
-          yield return ($"{method} {path.Name}", operation);
+          yield return ($"{method} {pathJsonProperty.Name}", operation);
         }
       }
     }
@@ -207,10 +207,10 @@ internal class Document_Given_
   private static JsonElement Operation(JsonElement document, string path, string method)
   {
     JsonElement paths = document.GetProperty("paths");
-    foreach (JsonProperty item in paths.EnumerateObject())
+    foreach (JsonProperty itemJsonProperty in paths.EnumerateObject())
     {
-      if (string.Equals(item.Name, path, StringComparison.OrdinalIgnoreCase)
-        && item.Value.TryGetProperty(method, out JsonElement operation))
+      if (string.Equals(itemJsonProperty.Name, path, StringComparison.OrdinalIgnoreCase)
+        && itemJsonProperty.Value.TryGetProperty(method, out JsonElement operation))
       {
         return operation;
       }
@@ -222,10 +222,10 @@ internal class Document_Given_
 
   private static async Task<JsonElement> DocumentRootAsync()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.Clone();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/openapi/v1.json");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.Clone();
   }
 }

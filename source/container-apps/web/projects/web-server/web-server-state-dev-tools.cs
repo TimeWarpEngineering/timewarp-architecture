@@ -19,15 +19,15 @@ namespace TimeWarp.Architecture.Web.Server;
 
 internal static class WebServerStateDevTools
 {
-  internal static void AddExport(IHostApplicationBuilder builder)
+  internal static void AddExport(IHostApplicationBuilder hostApplicationBuilder)
   {
-    if (!builder.Environment.IsDevelopment()
+    if (!hostApplicationBuilder.Environment.IsDevelopment()
       || string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(TimeWarpStateDevToolsExport.EndpointEnvironmentVariable)))
     {
       return;
     }
 
-    builder.Services.AddTimeWarpStateTelemetry
+    hostApplicationBuilder.Services.AddTimeWarpStateTelemetry
     (
       options =>
       {
@@ -39,7 +39,7 @@ internal static class WebServerStateDevTools
           };
       }
     );
-    builder.Services.AddOpenTelemetry()
+    hostApplicationBuilder.Services.AddOpenTelemetry()
       .WithTracing
       (
         tracing => tracing

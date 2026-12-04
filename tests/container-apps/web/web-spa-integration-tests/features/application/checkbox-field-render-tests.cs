@@ -42,12 +42,12 @@ internal partial class CheckboxField_Should_
     razor.ShouldNotContain("<style");
     razor.ShouldNotContain("style=");
 
-    await using ServiceProvider services = StaticRenderHost.CreateServices().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
 
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      ParameterView parameters = ParameterView.FromDictionary(
+      ParameterView parameterView = ParameterView.FromDictionary(
         new Dictionary<string, object?>
         {
           ["Value"] = true,
@@ -55,7 +55,7 @@ internal partial class CheckboxField_Should_
           ["Hint"] = "Make this event visible on your profile.",
           ["data-qa"] = "EventVisibility",
         });
-      return (await renderer.RenderComponentAsync<CheckboxField>(parameters)).ToHtmlString();
+      return (await htmlRenderer.RenderComponentAsync<CheckboxField>(parameterView)).ToHtmlString();
     });
 
     html.ShouldContain("twe-checkbox-field--span-12");
@@ -71,21 +71,21 @@ internal partial class CheckboxField_Should_
     html.ShouldNotContain("<style");
     html.ShouldNotContain("data-qa=\"AgentFilled\"");
 
-    Match labelFor = LabelForRegex().Match(html);
-    Match inputId = CheckboxIdRegex().Match(html);
-    labelFor.Success.ShouldBeTrue(html);
-    inputId.Success.ShouldBeTrue(html);
-    labelFor.Groups[1].Value.ShouldBe(inputId.Groups[1].Value);
+    Match labelForMatch = LabelForRegex().Match(html);
+    Match inputIdMatch = CheckboxIdRegex().Match(html);
+    labelForMatch.Success.ShouldBeTrue(html);
+    inputIdMatch.Success.ShouldBeTrue(html);
+    labelForMatch.Groups[1].Value.ShouldBe(inputIdMatch.Groups[1].Value);
   }
 
   public static async Task Render_Agent_Badge_Span_And_Disabled()
   {
-    await using ServiceProvider services = StaticRenderHost.CreateServices().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
 
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      ParameterView parameters = ParameterView.FromDictionary(
+      ParameterView parameterView = ParameterView.FromDictionary(
         new Dictionary<string, object?>
         {
           ["Value"] = true,
@@ -94,7 +94,7 @@ internal partial class CheckboxField_Should_
           ["Disabled"] = true,
           ["AgentFilled"] = true,
         });
-      return (await renderer.RenderComponentAsync<CheckboxField>(parameters)).ToHtmlString();
+      return (await htmlRenderer.RenderComponentAsync<CheckboxField>(parameterView)).ToHtmlString();
     });
 
     html.ShouldContain("twe-checkbox-field--span-6");
@@ -107,26 +107,26 @@ internal partial class CheckboxField_Should_
 
   public static async Task Show_Agent_Badge_From_Cascaded_Prefill_Scope()
   {
-    await using ServiceProvider services = StaticRenderHost.CreateServices().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
 
-    string filledHtml = await RenderWithScopeAsync(renderer, new StubAgentFilledFields("Notifications"), "Notifications");
+    string filledHtml = await RenderWithScopeAsync(htmlRenderer, new StubAgentFilledFields("Notifications"), "Notifications");
     filledHtml.ShouldContain("data-qa=\"AgentFilled\"");
 
-    string untouchedHtml = await RenderWithScopeAsync(renderer, new StubAgentFilledFields("OtherField"), "Notifications");
+    string untouchedHtml = await RenderWithScopeAsync(htmlRenderer, new StubAgentFilledFields("OtherField"), "Notifications");
     untouchedHtml.ShouldNotContain("data-qa=\"AgentFilled\"");
   }
 
-  private static Task<string> RenderWithScopeAsync(HtmlRenderer renderer, IAgentFilledFields scope, string field) =>
-    renderer.Dispatcher.InvokeAsync(async () =>
+  private static Task<string> RenderWithScopeAsync(HtmlRenderer htmlRenderer, IAgentFilledFields scopeAgentFilledFields, string field) =>
+    htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      ParameterView parameters = ParameterView.FromDictionary(
+      ParameterView parameterView = ParameterView.FromDictionary(
         new Dictionary<string, object?>
         {
-          [nameof(ScopeHost.Scope)] = scope,
+          [nameof(ScopeHost.ScopeAgentFilledFields)] = scopeAgentFilledFields,
           [nameof(ScopeHost.Field)] = field,
         });
-      return (await renderer.RenderComponentAsync<ScopeHost>(parameters)).ToHtmlString();
+      return (await htmlRenderer.RenderComponentAsync<ScopeHost>(parameterView)).ToHtmlString();
     });
 
   private static string ReadCheckboxFieldSource(string fileName)
@@ -148,15 +148,15 @@ internal partial class CheckboxField_Should_
 
   private static string FindRepoRoot()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(dir.FullName, "source", "Directory.Build.props")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source", "Directory.Build.props")))
       {
-        return dir.FullName;
+        return directoryInfo.FullName;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate repo root from " + AppContext.BaseDirectory);
@@ -169,13 +169,13 @@ internal partial class CheckboxField_Should_
 
   private sealed class ScopeHost : ComponentBase
   {
-    [Parameter] public IAgentFilledFields? Scope { get; set; }
+    [Parameter] public IAgentFilledFields? ScopeAgentFilledFields { get; set; }
     [Parameter] public string Field { get; set; } = "";
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<CascadingValue<IAgentFilledFields>>(0);
-      builder.AddComponentParameter(1, nameof(CascadingValue<>.Value), Scope);
+      builder.AddComponentParameter(1, nameof(CascadingValue<>.Value), ScopeAgentFilledFields);
       builder.AddComponentParameter(2, nameof(CascadingValue<>.ChildContent), (RenderFragment)(child =>
       {
         child.OpenComponent<CheckboxField>(0);

@@ -29,17 +29,17 @@ using IRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.IRoleS
 
 internal class Human_Returns_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
-  public static async Task SetupOnce() => Graph = await AdminFeedbackAuthorizationFixture.CreateHostAsync();
+  public static async Task SetupOnce() => HostGraph = await AdminFeedbackAuthorizationFixture.CreateHostAsync();
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -48,217 +48,217 @@ internal class Human_Returns_
 
   public static async Task Unauthorized_Given_Anonymous_List()
   {
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    HttpResponseMessage response = await client.GetAsync("api/admin/feedback");
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/admin/feedback");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
   public static async Task Forbidden_Given_Member_Only_Session()
   {
-    (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, principalId, RoleIds.Member);
-    using HttpClient client = Client(Web, cookie);
+    (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.Member);
+    using HttpClient httpClient = Client(WebTestServerApplication, cookie);
 
-    Guid itemId = await FileFeedbackAsync(client, "Member filing");
+    Guid itemId = await FileFeedbackAsync(httpClient, "Member filing");
 
-    HttpResponseMessage list = await client.GetAsync(new ListFeedback.Query().GetRouteWithQueryString());
-    list.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    HttpResponseMessage listHttpResponseMessage = await httpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString());
+    listHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
-    HttpResponseMessage change = await PutStatusAsync(client, itemId, FeedbackStatus.Planned);
-    change.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    HttpResponseMessage changeHttpResponseMessage = await PutStatusAsync(httpClient, itemId, FeedbackStatus.Planned);
+    changeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
   public static async Task Ok_Given_Administrator_And_Filer_Sees_The_Outcome()
   {
-    (string filerCookie, PrincipalId filerId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, filerId, RoleIds.Member);
-    using HttpClient filer = Client(Web, filerCookie);
-    Guid itemId = await FileFeedbackAsync(filer, "Please triage me");
+    (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    using HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie);
+    Guid itemId = await FileFeedbackAsync(filerHttpClient, "Please triage me");
 
-    (string adminCookie, PrincipalId adminId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, adminId, RoleIds.Member, RoleIds.Administrator);
-    using HttpClient admin = Client(Web, adminCookie);
+    (string adminCookie, PrincipalId adminPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, adminPrincipalId, RoleIds.Member, RoleIds.Administrator);
+    using HttpClient adminHttpClient = Client(WebTestServerApplication, adminCookie);
 
-    HttpResponseMessage list = await admin.GetAsync(new ListFeedback.Query().GetRouteWithQueryString());
-    list.StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await list.Content.ReadAsStringAsync()).ShouldContain(itemId.ToString());
+    HttpResponseMessage listHttpResponseMessage = await adminHttpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString());
+    listHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await listHttpResponseMessage.Content.ReadAsStringAsync()).ShouldContain(itemId.ToString());
 
-    (await PutStatusAsync(admin, itemId, FeedbackStatus.Planned)).StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await PostAsync(admin, $"api/admin/feedback/{itemId}/replies", new { body = "On the roadmap." }))
+    (await PutStatusAsync(adminHttpClient, itemId, FeedbackStatus.Planned)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await PostAsync(adminHttpClient, $"api/admin/feedback/{itemId}/replies", new { body = "On the roadmap." }))
       .StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await PostAsync(admin, $"api/admin/feedback/{itemId}/notes", new { body = "Secret triage note" }))
+    (await PostAsync(adminHttpClient, $"api/admin/feedback/{itemId}/notes", new { body = "Secret triage note" }))
       .StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    HttpResponseMessage own = await filer.GetAsync($"api/feedback/{itemId}");
-    own.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await own.Content.ReadAsStringAsync();
+    HttpResponseMessage ownHttpResponseMessage = await filerHttpClient.GetAsync($"api/feedback/{itemId}");
+    ownHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await ownHttpResponseMessage.Content.ReadAsStringAsync();
     json.ShouldContain("\"status\":\"Planned\"");
     json.ShouldContain("On the roadmap.");
     json.ShouldNotContain("Secret triage note");
     json.Contains("severity", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
 
-    (await PutSeverityAsync(admin, itemId, FeedbackSeverity.High)).StatusCode.ShouldBe(HttpStatusCode.OK);
-    HttpResponseMessage afterReview = await filer.GetAsync($"api/feedback/{itemId}");
-    (await afterReview.Content.ReadAsStringAsync()).Contains("severity", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
+    (await PutSeverityAsync(adminHttpClient, itemId, FeedbackSeverity.High)).StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage afterReviewHttpResponseMessage = await filerHttpClient.GetAsync($"api/feedback/{itemId}");
+    (await afterReviewHttpResponseMessage.Content.ReadAsStringAsync()).Contains("severity", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
 
-    (await PostAsync(filer, $"api/feedback/{itemId}/replies", new { body = "Thank you!" }))
+    (await PostAsync(filerHttpClient, $"api/feedback/{itemId}/replies", new { body = "Thank you!" }))
       .StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await PostAsync(filer, $"api/admin/feedback/{itemId}/replies", new { body = "Pretending to be admin" }))
+    (await PostAsync(filerHttpClient, $"api/admin/feedback/{itemId}/replies", new { body = "Pretending to be admin" }))
       .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
   public static async Task Forbidden_Manage_Given_Administrator_With_Feedback_Read_Only()
   {
-    (string filerCookie, PrincipalId filerId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, filerId, RoleIds.Member);
+    (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
     Guid itemId;
-    using (HttpClient filer = Client(Web, filerCookie))
+    using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      itemId = await FileFeedbackAsync(filer, "Read-only admin");
+      itemId = await FileFeedbackAsync(filerHttpClient, "Read-only admin");
     }
 
-    (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, principalId, RoleIds.Member, RoleIds.Administrator);
+    (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.Member, RoleIds.Administrator);
 
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IRolePermissionStore permissionStore = scope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
-    IRoleStore roleAggregates = scope.ServiceProvider.GetRequiredService<IRoleStore>();
-    IReadOnlyList<string> original = await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
+    IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
+    IReadOnlyList<string> original = await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
     try
     {
-      await roleAggregates.SetPermissionIdsForRoleAsync(
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(
         RoleIds.Administrator,
         [PermissionIds.AdminAccess, PermissionIds.AdminFeedbackRead, PermissionIds.FeedbackRead, PermissionIds.FeedbackFileSelf]);
 
-      using HttpClient client = Client(Web, cookie);
-      (await client.GetAsync(new ListFeedback.Query().GetRouteWithQueryString())).StatusCode.ShouldBe(HttpStatusCode.OK);
-      (await client.GetAsync($"api/admin/feedback/{itemId}")).StatusCode.ShouldBe(HttpStatusCode.OK);
-      (await PutStatusAsync(client, itemId, FeedbackStatus.Declined)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PutSeverityAsync(client, itemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      (await PostAsync(client, $"api/admin/feedback/{itemId}/notes", new { body = "nope" }))
+      using HttpClient httpClient = Client(WebTestServerApplication, cookie);
+      (await httpClient.GetAsync(new ListFeedback.Query().GetRouteWithQueryString())).StatusCode.ShouldBe(HttpStatusCode.OK);
+      (await httpClient.GetAsync($"api/admin/feedback/{itemId}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+      (await PutStatusAsync(httpClient, itemId, FeedbackStatus.Declined)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PutSeverityAsync(httpClient, itemId, FeedbackSeverity.Low)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      (await PostAsync(httpClient, $"api/admin/feedback/{itemId}/notes", new { body = "nope" }))
         .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
     finally
     {
-      await roleAggregates.SetPermissionIdsForRoleAsync(RoleIds.Administrator, original);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Administrator, original);
     }
   }
 
   public static async Task Ok_Download_Given_Administrator_With_Feedback_Read_And_No_File_Self()
   {
-    (string filerCookie, PrincipalId filerId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, filerId, RoleIds.Member);
+    (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
     Guid attachmentId;
-    using (HttpClient filer = Client(Web, filerCookie))
+    using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      attachmentId = await UploadAttachmentAsync(filer, "notes.txt", "attached by the filer"u8.ToArray());
-      await FileFeedbackAsync(filer, "With an attachment", attachmentId);
-      (await filer.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId))).StatusCode.ShouldBe(HttpStatusCode.OK);
+      attachmentId = await UploadAttachmentAsync(filerHttpClient, "notes.txt", "attached by the filer"u8.ToArray());
+      await FileFeedbackAsync(filerHttpClient, "With an attachment", attachmentId);
+      (await filerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId))).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
-    (string strangerCookie, PrincipalId strangerId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, strangerId, RoleIds.Member);
-    using (HttpClient stranger = Client(Web, strangerCookie))
+    (string strangerCookie, PrincipalId strangerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, strangerPrincipalId, RoleIds.Member);
+    using (HttpClient strangerHttpClient = Client(WebTestServerApplication, strangerCookie))
     {
-      (await stranger.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId))).StatusCode
+      (await strangerHttpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId))).StatusCode
         .ShouldBe(HttpStatusCode.NotFound);
     }
 
-    (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, principalId, RoleIds.Administrator);
+    (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.Administrator);
 
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IRolePermissionStore permissionStore = scope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
-    IRoleStore roleAggregates = scope.ServiceProvider.GetRequiredService<IRoleStore>();
-    IReadOnlyList<string> original = await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
+    IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
+    IReadOnlyList<string> original = await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
     try
     {
-      await roleAggregates.SetPermissionIdsForRoleAsync(
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(
         RoleIds.Administrator,
         [PermissionIds.AdminAccess, PermissionIds.AdminFeedbackRead]);
 
-      using HttpClient client = Client(Web, cookie);
-      HttpResponseMessage download = await client.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId));
-      download.StatusCode.ShouldBe(HttpStatusCode.OK);
-      (await download.Content.ReadAsStringAsync()).ShouldBe("attached by the filer");
+      using HttpClient httpClient = Client(WebTestServerApplication, cookie);
+      HttpResponseMessage downloadHttpResponseMessage = await httpClient.GetAsync(DownloadFeedbackAttachment.DownloadPath(attachmentId));
+      downloadHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      (await downloadHttpResponseMessage.Content.ReadAsStringAsync()).ShouldBe("attached by the filer");
     }
     finally
     {
-      await roleAggregates.SetPermissionIdsForRoleAsync(RoleIds.Administrator, original);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Administrator, original);
     }
   }
 
   public static async Task Ok_Owner_Display_Name_Given_Administrator()
   {
-    (string filerCookie, PrincipalId filerId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, filerId, RoleIds.Member);
-    string displayName = await EnsureProfileAsync(Web, filerId);
+    (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    string displayName = await EnsureProfileAsync(WebTestServerApplication, filerPrincipalId);
     Guid itemId;
-    using (HttpClient filer = Client(Web, filerCookie))
+    using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      itemId = await FileFeedbackAsync(filer, "Named owner");
+      itemId = await FileFeedbackAsync(filerHttpClient, "Named owner");
     }
 
-    (string adminCookie, PrincipalId adminId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, adminId, RoleIds.Member, RoleIds.Administrator);
-    using HttpClient admin = Client(Web, adminCookie);
+    (string adminCookie, PrincipalId adminPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, adminPrincipalId, RoleIds.Member, RoleIds.Administrator);
+    using HttpClient adminHttpClient = Client(WebTestServerApplication, adminCookie);
 
-    ListFeedback.Response list = await ReadAsync<ListFeedback.Response>(
-      await admin.GetAsync(new ListFeedback.Query { PageSize = ListFeedback.MaxPageSize }.GetRouteWithQueryString()));
-    list.Items.Single(item => item.FeedbackItemId == itemId).OwnerDisplayName.ShouldBe(displayName);
+    ListFeedback.Response listResponse = await ReadAsync<ListFeedback.Response>(
+      await adminHttpClient.GetAsync(new ListFeedback.Query { PageSize = ListFeedback.MaxPageSize }.GetRouteWithQueryString()));
+    listResponse.Items.Single(item => item.FeedbackItemId == itemId).OwnerDisplayName.ShouldBe(displayName);
 
-    GetFeedbackForAdmin.Response detail = await ReadAsync<GetFeedbackForAdmin.Response>(
-      await admin.GetAsync($"api/admin/feedback/{itemId}"));
-    detail.Item.OwnerDisplayName.ShouldBe(displayName);
+    GetFeedbackForAdmin.Response detailResponse = await ReadAsync<GetFeedbackForAdmin.Response>(
+      await adminHttpClient.GetAsync($"api/admin/feedback/{itemId}"));
+    detailResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBe(displayName);
   }
 
   public static async Task Ok_Feedback_Reader_Without_Profiles_Read_Sees_No_Owner_Name()
   {
-    (string filerCookie, PrincipalId filerId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, filerId, RoleIds.Member);
-    string displayName = await EnsureProfileAsync(Web, filerId);
+    (string filerCookie, PrincipalId filerPrincipalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, filerPrincipalId, RoleIds.Member);
+    string displayName = await EnsureProfileAsync(WebTestServerApplication, filerPrincipalId);
     Guid itemId;
-    using (HttpClient filer = Client(Web, filerCookie))
+    using (HttpClient filerHttpClient = Client(WebTestServerApplication, filerCookie))
     {
-      itemId = await FileFeedbackAsync(filer, "Unnamed owner");
+      itemId = await FileFeedbackAsync(filerHttpClient, "Unnamed owner");
     }
 
-    (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(Web);
-    await SetRolesAsync(Web, principalId, RoleIds.Member, RoleIds.Operator);
+    (string cookie, PrincipalId principalId) = await MintIdentitySessionCookie(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, RoleIds.Member, RoleIds.Operator);
 
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IRolePermissionStore permissionStore = scope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
-    IRoleStore roleAggregates = scope.ServiceProvider.GetRequiredService<IRoleStore>();
-    IReadOnlyList<string> original = await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Operator);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
+    IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
+    IReadOnlyList<string> original = await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Operator);
     try
     {
-      await roleAggregates.SetPermissionIdsForRoleAsync(
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(
         RoleIds.Operator,
         [.. original, PermissionIds.AdminAccess, PermissionIds.AdminFeedbackRead, PermissionIds.FeedbackRead]);
 
-      using HttpClient client = Client(Web, cookie);
-      HttpResponseMessage listResponse = await client.GetAsync(
+      using HttpClient httpClient = Client(WebTestServerApplication, cookie);
+      HttpResponseMessage listHttpResponseMessage = await httpClient.GetAsync(
         new ListFeedback.Query { PageSize = ListFeedback.MaxPageSize }.GetRouteWithQueryString());
-      listResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string listJson = await listResponse.Content.ReadAsStringAsync();
+      listHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string listJson = await listHttpResponseMessage.Content.ReadAsStringAsync();
       listJson.ShouldContain(itemId.ToString());
       listJson.ShouldNotContain(displayName);
-      ListFeedback.Response list = JsonSerializer
-        .Deserialize<ListFeedback.Response>(listJson, ContractSerializationDefaults.Options)
+      ListFeedback.Response response = JsonSerializer
+        .Deserialize<ListFeedback.Response>(listJson, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull();
-      list.Items.ShouldAllBe(item => item.OwnerDisplayName == null);
-      list.Items.Single(item => item.FeedbackItemId == itemId).OwnerPrincipalId.ShouldBe(filerId.Value);
+      response.Items.ShouldAllBe(item => item.OwnerDisplayName == null);
+      response.Items.Single(item => item.FeedbackItemId == itemId).OwnerPrincipalId.ShouldBe(filerPrincipalId.Value);
 
-      HttpResponseMessage getResponse = await client.GetAsync($"api/admin/feedback/{itemId}");
-      getResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string getJson = await getResponse.Content.ReadAsStringAsync();
+      HttpResponseMessage getHttpResponseMessage = await httpClient.GetAsync($"api/admin/feedback/{itemId}");
+      getHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string getJson = await getHttpResponseMessage.Content.ReadAsStringAsync();
       getJson.ShouldNotContain(displayName);
-      JsonSerializer.Deserialize<GetFeedbackForAdmin.Response>(getJson, ContractSerializationDefaults.Options)
-        .ShouldNotBeNull().Item.OwnerDisplayName.ShouldBeNull();
+      JsonSerializer.Deserialize<GetFeedbackForAdmin.Response>(getJson, ContractSerializationDefaults.JsonSerializerOptions)
+        .ShouldNotBeNull().ItemFeedbackAdminView.OwnerDisplayName.ShouldBeNull();
     }
     finally
     {
-      await roleAggregates.SetPermissionIdsForRoleAsync(RoleIds.Operator, original);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Operator, original);
     }
   }
 }

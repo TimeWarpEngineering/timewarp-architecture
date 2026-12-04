@@ -17,54 +17,54 @@ public sealed class DenyAgentHumanLink
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IPrincipalStore PrincipalStore;
-    private readonly IAgentHumanLinkStore LinkStore;
+    private readonly IAgentHumanLinkStore AgentHumanLinkStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IPrincipalStore principalStore,
-      IAgentHumanLinkStore linkStore)
+      IAgentHumanLinkStore agentHumanLinkStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       PrincipalStore = principalStore;
-      LinkStore = linkStore;
+      AgentHumanLinkStore = agentHumanLinkStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Command command,
       CancellationToken cancellationToken)
     {
-      PrincipalId? callerId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
-      if (callerId is null)
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
+      if (callerPrincipalId is null)
       {
         return AgentLinkProblems.Unauthenticated();
       }
 
-      Principal? caller = await PrincipalStore.GetPrincipalAsync(callerId.Value, cancellationToken).ConfigureAwait(false);
-      if (caller is null || caller.Kind != PrincipalKind.Human)
+      Principal? callerPrincipal = await PrincipalStore.GetPrincipalAsync(callerPrincipalId.Value, cancellationToken).ConfigureAwait(false);
+      if (callerPrincipal is null || callerPrincipal.PrincipalKind != PrincipalKind.Human)
       {
         return AgentLinkProblems.Forbidden("Only a human principal can deny a link.");
       }
 
-      var linkId = AgentHumanLinkId.From(command.LinkId);
-      AgentHumanLink? link = await LinkStore.FindAsync(linkId, cancellationToken).ConfigureAwait(false);
-      if (link is null)
+      var agentHumanLinkId = AgentHumanLinkId.From(command.LinkId);
+      AgentHumanLink? agentHumanLink = await AgentHumanLinkStore.FindAsync(agentHumanLinkId, cancellationToken).ConfigureAwait(false);
+      if (agentHumanLink is null)
       {
         return AgentLinkProblems.NotFound();
       }
 
-      if (link.HumanPrincipalId != callerId.Value.Value)
+      if (agentHumanLink.HumanPrincipalId != callerPrincipalId.Value.Value)
       {
         return AgentLinkProblems.Forbidden("This link belongs to a different human.");
       }
 
-      if (link.Status != AgentHumanLinkStatus.Pending)
+      if (agentHumanLink.AgentHumanLinkStatus != AgentHumanLinkStatus.Pending)
       {
         return AgentLinkProblems.NotPending();
       }
 
-      link.Deny();
-      await LinkStore.UpdateAsync(link, cancellationToken).ConfigureAwait(false);
-      return new Response(link.Id.Value, link.Status.ToString());
+      agentHumanLink.Deny();
+      await AgentHumanLinkStore.UpdateAsync(agentHumanLink, cancellationToken).ConfigureAwait(false);
+      return new Response(agentHumanLink.Id.Value, agentHumanLink.AgentHumanLinkStatus.ToString());
     }
   }
 }

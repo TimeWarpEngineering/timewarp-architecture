@@ -38,25 +38,25 @@ public static partial class GetHumanUx
     [Description("One-line description of the handoff.")]
     public string Summary { get; }
     [Description("The link the handoff is about.")]
-    public HumanUxLink Link { get; }
+    public HumanUxLink HumanUxLink { get; }
     [Description("The human, when known.")]
-    public HumanUxHuman? Human { get; }
+    public HumanUxHuman? HumanUxHuman { get; }
     [Description("Relative UI links the human can open.")]
     public IReadOnlyList<HumanUxAction> Actions { get; }
 
     public Response(
       string title,
       string summary,
-      HumanUxLink link,
-      HumanUxHuman? human,
+      HumanUxLink humanUxLink,
+      HumanUxHuman? humanUxHuman,
       IReadOnlyList<HumanUxAction> actions)
     {
       Spec = SpecId;
       Kind = KindId;
       Title = Guard.Against.NullOrEmpty(title);
       Summary = Guard.Against.NullOrEmpty(summary);
-      Link = Guard.Against.Null(link);
-      Human = human;
+      HumanUxLink = Guard.Against.Null(humanUxLink);
+      HumanUxHuman = humanUxHuman;
       Actions = Guard.Against.Null(actions);
     }
   }
@@ -66,12 +66,12 @@ public static partial class GetHumanUx
     return _ => new Response(
       title: "Linked human",
       summary: "Present this to your operator. Paid service does not require a linked human — this payload is optional chrome for agents that have one.",
-      link: new HumanUxLink(
+      humanUxLink: new HumanUxLink(
         Guid.Parse("11111111-2222-3333-4444-555555555555"),
         "Approved",
         Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
         Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff")),
-      human: new HumanUxHuman("Ada", "ada@example.com"),
+      humanUxHuman: new HumanUxHuman("Ada", "ada@example.com"),
       actions:
       [
         new HumanUxAction("open-profile", "Open profile", "/Profile"),

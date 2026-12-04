@@ -38,21 +38,21 @@ internal class Should_Require_Constants_For_Template_Flags
     string[]? definedSymbols = null,
     bool includeTemplateJson = true)
   {
-    CSharpAnalyzerTest<TemplateFlagConstantsAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<TemplateFlagConstantsAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       new() { TestState = { Sources = { ("Sample.cs", string.Join("\n", lines)) } } };
 
     if (includeTemplateJson)
     {
-      test.TestState.AdditionalFiles.Add(("template.json", FakeTemplateJson));
+      csharpAnalyzerTest.TestState.AdditionalFiles.Add(("template.json", FakeTemplateJson));
     }
 
     if (definedSymbols is { Length: > 0 })
     {
-      test.SolutionTransforms.Add((solution, projectId) =>
+      csharpAnalyzerTest.SolutionTransforms.Add((solution, projectId) =>
         solution.WithProjectParseOptions(projectId, new CSharpParseOptions(preprocessorSymbols: definedSymbols)));
     }
 
-    return test;
+    return csharpAnalyzerTest;
   }
 
   private static DiagnosticResult Hit(string[] lines, int lineNumber, string flag)
@@ -72,9 +72,9 @@ internal class Should_Require_Constants_For_Template_Flags
       Endif,
     ];
 
-    CSharpAnalyzerTest<TemplateFlagConstantsAnalyzer, RoslynTestVerifier> test = Test(lines);
-    test.ExpectedDiagnostics.Add(Hit(lines, 1, "alpha"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<TemplateFlagConstantsAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(lines);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Hit(lines, 1, "alpha"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Flag_Directive_With_Constant_IsClean()
@@ -98,9 +98,9 @@ internal class Should_Require_Constants_For_Template_Flags
       Endif,
     ];
 
-    CSharpAnalyzerTest<TemplateFlagConstantsAnalyzer, RoslynTestVerifier> test = Test(lines, definedSymbols: ["alpha"]);
-    test.ExpectedDiagnostics.Add(Hit(lines, 1, "beta"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<TemplateFlagConstantsAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(lines, definedSymbols: ["alpha"]);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Hit(lines, 1, "beta"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_NonTemplate_Symbol_IsClean()

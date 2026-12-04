@@ -11,15 +11,15 @@ internal class CredentialType_Should
 
   public static Task RoundTrip_Passkey_And_AgentKey_As_Strings()
   {
-    string passkeyJson = JsonSerializer.Serialize(CredentialType.Passkey, ContractSerialization.Options);
-    string agentKeyJson = JsonSerializer.Serialize(CredentialType.AgentKey, ContractSerialization.Options);
+    string passkeyJson = JsonSerializer.Serialize(CredentialType.Passkey, ContractSerialization.JsonSerializerOptions);
+    string agentKeyJson = JsonSerializer.Serialize(CredentialType.AgentKey, ContractSerialization.JsonSerializerOptions);
 
     passkeyJson.ShouldBe("\"Passkey\"");
     agentKeyJson.ShouldBe("\"AgentKey\"");
 
-    JsonSerializer.Deserialize<CredentialType>(passkeyJson, ContractSerialization.Options)
+    JsonSerializer.Deserialize<CredentialType>(passkeyJson, ContractSerialization.JsonSerializerOptions)
       .ShouldBe(CredentialType.Passkey);
-    JsonSerializer.Deserialize<CredentialType>(agentKeyJson, ContractSerialization.Options)
+    JsonSerializer.Deserialize<CredentialType>(agentKeyJson, ContractSerialization.JsonSerializerOptions)
       .ShouldBe(CredentialType.AgentKey);
     return Task.CompletedTask;
   }

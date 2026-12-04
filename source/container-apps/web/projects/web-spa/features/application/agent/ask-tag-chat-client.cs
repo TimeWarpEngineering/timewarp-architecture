@@ -29,11 +29,11 @@ public sealed class AskTagChatClient : DelegatingChatClient
 
   public AskTagChatClient
   (
-    IChatClient inner,
+    IChatClient innerChatClient,
     Func<IReadOnlyList<AskTag>> pending,
     Func<IReadOnlyList<int>, Task> markSent,
     Func<string>? instructions = null
-  ) : base(inner)
+  ) : base(innerChatClient)
   {
     Pending = pending ?? throw new ArgumentNullException(nameof(pending));
     MarkSent = markSent ?? throw new ArgumentNullException(nameof(markSent));
@@ -48,9 +48,9 @@ public sealed class AskTagChatClient : DelegatingChatClient
   )
   {
     (IEnumerable<ChatMessage> outgoing, IReadOnlyList<int> sentIds) = Attach(messages);
-    ChatResponse response = await base.GetResponseAsync(outgoing, Refresh(options), cancellationToken);
+    ChatResponse chatResponse = await base.GetResponseAsync(outgoing, Refresh(options), cancellationToken);
     await ReportAsync(sentIds);
-    return response;
+    return chatResponse;
   }
 
   public override async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync
@@ -62,7 +62,7 @@ public sealed class AskTagChatClient : DelegatingChatClient
   {
     (IEnumerable<ChatMessage> outgoing, IReadOnlyList<int> sentIds) = Attach(messages);
     bool reported = sentIds.Count == 0;
-    await foreach (ChatResponseUpdate update in base.GetStreamingResponseAsync(outgoing, Refresh(options), cancellationToken))
+    await foreach (ChatResponseUpdate chatResponseUpdate in base.GetStreamingResponseAsync(outgoing, Refresh(options), cancellationToken))
     {
       if (!reported)
       {
@@ -70,7 +70,7 @@ public sealed class AskTagChatClient : DelegatingChatClient
         await ReportAsync(sentIds);
       }
 
-      yield return update;
+      yield return chatResponseUpdate;
     }
 
     if (!reported)
@@ -89,15 +89,15 @@ public sealed class AskTagChatClient : DelegatingChatClient
       return null;
     }
 
-    ChatMessage last = list[^1];
-    if (last.Role != ChatRole.User || !last.Contents.Any(static content => content is TextContent))
+    ChatMessage lastChatMessage = list[^1];
+    if (lastChatMessage.Role != ChatRole.User || !lastChatMessage.Contents.Any(static content => content is TextContent))
     {
       return null;
     }
 
-    ChatMessage tagged = last.Clone();
-    tagged.Contents = [.. last.Contents, new TextContent(AskTagPayload.Message(tags))];
-    list[^1] = tagged;
+    ChatMessage taggedChatMessage = lastChatMessage.Clone();
+    taggedChatMessage.Contents = [.. lastChatMessage.Contents, new TextContent(AskTagPayload.Message(tags))];
+    list[^1] = taggedChatMessage;
     return list;
   }
 
@@ -115,15 +115,15 @@ public sealed class AskTagChatClient : DelegatingChatClient
 
   private Task ReportAsync(IReadOnlyList<int> sentIds) => sentIds.Count == 0 ? Task.CompletedTask : MarkSent(sentIds);
 
-  private ChatOptions? Refresh(ChatOptions? options)
+  private ChatOptions? Refresh(ChatOptions? chatOptions)
   {
-    if (Instructions is null || options is null)
+    if (Instructions is null || chatOptions is null)
     {
-      return options;
+      return chatOptions;
     }
 
-    ChatOptions refreshed = options.Clone();
-    refreshed.Instructions = Instructions();
-    return refreshed;
+    ChatOptions refreshedChatOptions = chatOptions.Clone();
+    refreshedChatOptions.Instructions = Instructions();
+    return refreshedChatOptions;
   }
 }

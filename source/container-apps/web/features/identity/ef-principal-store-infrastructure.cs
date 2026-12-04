@@ -36,11 +36,11 @@ namespace TimeWarp.Architecture.Features.Identity.Infrastructure;
 
 public sealed class EfPrincipalStore : IPrincipalStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfPrincipalStore(PostgresDbContext db)
+  public EfPrincipalStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
   public async Task AddPrincipalAsync(Principal principal, CancellationToken cancellationToken = default)
@@ -48,8 +48,8 @@ public sealed class EfPrincipalStore : IPrincipalStore
     ArgumentNullException.ThrowIfNull(principal);
     cancellationToken.ThrowIfCancellationRequested();
 
-    Principal stored = principal.Snapshot(principal.Version);
-    bool exists = await Db.Principals.AsNoTracking()
+    Principal storedPrincipal = principal.Snapshot(principal.Version);
+    bool exists = await PostgresDbContext.PrincipalsDbSet.AsNoTracking()
       .AnyAsync(p => p.Id == principal.Id, cancellationToken)
       .ConfigureAwait(false);
     if (exists)
@@ -57,32 +57,32 @@ public sealed class EfPrincipalStore : IPrincipalStore
       throw new InvalidOperationException($"Principal '{principal.Id}' already exists.");
     }
 
-    Db.Principals.Add(stored);
+    PostgresDbContext.PrincipalsDbSet.Add(storedPrincipal);
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+    catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
-      Db.Entry(stored).State = EntityState.Detached;
-      throw new InvalidOperationException($"Principal '{principal.Id}' already exists.", exception);
+      PostgresDbContext.Entry(storedPrincipal).State = EntityState.Detached;
+      throw new InvalidOperationException($"Principal '{principal.Id}' already exists.", dbUpdateException);
     }
   }
 
-  public async Task<Principal?> GetPrincipalAsync(PrincipalId id, CancellationToken cancellationToken = default)
+  public async Task<Principal?> GetPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    Principal? stored = await Db.Principals.AsNoTracking()
-      .FirstOrDefaultAsync(p => p.Id == id, cancellationToken)
+    Principal? storedPrincipal = await PostgresDbContext.PrincipalsDbSet.AsNoTracking()
+      .FirstOrDefaultAsync(p => p.Id == principalId, cancellationToken)
       .ConfigureAwait(false);
-    return stored?.Snapshot(stored.Version);
+    return storedPrincipal?.Snapshot(storedPrincipal.Version);
   }
 
   public async Task<IReadOnlyList<Principal>> ListPrincipalsAsync(CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    List<Principal> rows = await Db.Principals.AsNoTracking()
+    List<Principal> rows = await PostgresDbContext.PrincipalsDbSet.AsNoTracking()
       .OrderBy(p => p.CreatedAt)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
@@ -95,28 +95,28 @@ public sealed class EfPrincipalStore : IPrincipalStore
     ArgumentNullException.ThrowIfNull(principal);
     cancellationToken.ThrowIfCancellationRequested();
 
-    Principal? stored = await Db.Principals
+    Principal? storedPrincipal = await PostgresDbContext.PrincipalsDbSet
       .FirstOrDefaultAsync(p => p.Id == principal.Id, cancellationToken)
       .ConfigureAwait(false);
-    if (stored is null)
+    if (storedPrincipal is null)
     {
       throw new InvalidOperationException($"Principal '{principal.Id}' does not exist.");
     }
 
-    if (principal.Version != stored.Version)
+    if (principal.Version != storedPrincipal.Version)
     {
-      Db.Entry(stored).State = EntityState.Detached;
+      PostgresDbContext.Entry(storedPrincipal).State = EntityState.Detached;
       throw new ConcurrencyConflictException(
         typeof(Principal),
         principal.Id.ToString(),
         principal.Version,
-        stored.Version);
+        storedPrincipal.Version);
     }
 
-    long storedVersion = stored.Version;
-    Principal next = principal.Snapshot(EntityVersion.Next(storedVersion));
-    Db.Entry(stored).State = EntityState.Detached;
-    await PersistReplacementAsync(Db.Principals, next, storedVersion, cancellationToken).ConfigureAwait(false);
+    long storedVersion = storedPrincipal.Version;
+    Principal nextPrincipal = principal.Snapshot(EntityVersion.Next(storedVersion));
+    PostgresDbContext.Entry(storedPrincipal).State = EntityState.Detached;
+    await PersistReplacementAsync(PostgresDbContext.PrincipalsDbSet, nextPrincipal, storedVersion, cancellationToken).ConfigureAwait(false);
   }
 
   public async Task AddCredentialAsync(Credential credential, CancellationToken cancellationToken = default)
@@ -124,7 +124,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
     ArgumentNullException.ThrowIfNull(credential);
     cancellationToken.ThrowIfCancellationRequested();
 
-    Principal? storedPrincipal = await Db.Principals
+    Principal? storedPrincipal = await PostgresDbContext.PrincipalsDbSet
       .FirstOrDefaultAsync(p => p.Id == credential.PrincipalId, cancellationToken)
       .ConfigureAwait(false);
     if (storedPrincipal is null)
@@ -133,85 +133,85 @@ public sealed class EfPrincipalStore : IPrincipalStore
     }
 
     byte[] handle = credential.Handle;
-    bool handleTaken = await Db.Credentials.AsNoTracking()
+    bool handleTaken = await PostgresDbContext.CredentialsDbSet.AsNoTracking()
       .AnyAsync(
-        c => c.Type == credential.Type && c.Handle == handle,
+        c => c.CredentialType == credential.CredentialType && c.Handle == handle,
         cancellationToken)
       .ConfigureAwait(false);
     if (handleTaken)
     {
-      Db.Entry(storedPrincipal).State = EntityState.Detached;
+      PostgresDbContext.Entry(storedPrincipal).State = EntityState.Detached;
       throw new InvalidOperationException(
-        $"A credential with type '{credential.Type}' and the same handle already exists.");
+        $"A credential with type '{credential.CredentialType}' and the same handle already exists.");
     }
 
-    bool idExists = await Db.Credentials.AsNoTracking()
+    bool idExists = await PostgresDbContext.CredentialsDbSet.AsNoTracking()
       .AnyAsync(c => c.Id == credential.Id, cancellationToken)
       .ConfigureAwait(false);
     if (idExists)
     {
-      Db.Entry(storedPrincipal).State = EntityState.Detached;
+      PostgresDbContext.Entry(storedPrincipal).State = EntityState.Detached;
       throw new InvalidOperationException($"Credential '{credential.Id}' already exists.");
     }
 
     Credential storedCredential = credential.Snapshot(credential.Version);
-    Db.Credentials.Add(storedCredential);
+    PostgresDbContext.CredentialsDbSet.Add(storedCredential);
 
-    Principal candidate = storedPrincipal.Snapshot(EntityVersion.Next(storedPrincipal.Version));
-    candidate.RecordCredentialAttached();
-    bool tierChanged = candidate.TrustTier != storedPrincipal.TrustTier;
+    Principal candidatePrincipal = storedPrincipal.Snapshot(EntityVersion.Next(storedPrincipal.Version));
+    candidatePrincipal.RecordCredentialAttached();
+    bool tierChanged = candidatePrincipal.TrustTier != storedPrincipal.TrustTier;
     long principalStoredVersion = storedPrincipal.Version;
     if (tierChanged)
     {
-      Db.Entry(storedPrincipal).State = EntityState.Detached;
-      AttachAsModified(Db.Principals, candidate, principalStoredVersion);
+      PostgresDbContext.Entry(storedPrincipal).State = EntityState.Detached;
+      AttachAsModified(PostgresDbContext.PrincipalsDbSet, candidatePrincipal, principalStoredVersion);
     }
     else
     {
-      Db.Entry(storedPrincipal).State = EntityState.Detached;
+      PostgresDbContext.Entry(storedPrincipal).State = EntityState.Detached;
     }
 
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateConcurrencyException exception)
+    catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
     {
       DetachIfTracked(storedCredential);
-      DetachIfTracked(candidate);
-      throw TranslateConcurrency(exception, typeof(Principal), credential.PrincipalId.ToString(), principalStoredVersion);
+      DetachIfTracked(candidatePrincipal);
+      throw TranslateConcurrency(dbUpdateConcurrencyException, typeof(Principal), credential.PrincipalId.ToString(), principalStoredVersion);
     }
-    catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+    catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
       DetachIfTracked(storedCredential);
-      DetachIfTracked(candidate);
+      DetachIfTracked(candidatePrincipal);
       throw new InvalidOperationException(
-        $"A credential with type '{credential.Type}' and the same handle already exists.",
-        exception);
+        $"A credential with type '{credential.CredentialType}' and the same handle already exists.",
+        dbUpdateException);
     }
   }
 
   public async Task<Credential?> GetCredentialAsync(CredentialId credentialId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    Credential? stored = await Db.Credentials.AsNoTracking()
+    Credential? storedCredential = await PostgresDbContext.CredentialsDbSet.AsNoTracking()
       .FirstOrDefaultAsync(c => c.Id == credentialId, cancellationToken)
       .ConfigureAwait(false);
-    return stored?.Snapshot(stored.Version);
+    return storedCredential?.Snapshot(storedCredential.Version);
   }
 
   public async Task<Credential?> FindCredentialByHandleAsync(
-    CredentialType type,
+    CredentialType credentialType,
     byte[] handle,
     CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(handle);
     cancellationToken.ThrowIfCancellationRequested();
 
-    Credential? stored = await Db.Credentials.AsNoTracking()
-      .FirstOrDefaultAsync(c => c.Type == type && c.Handle == handle, cancellationToken)
+    Credential? storedCredential = await PostgresDbContext.CredentialsDbSet.AsNoTracking()
+      .FirstOrDefaultAsync(c => c.CredentialType == credentialType && c.Handle == handle, cancellationToken)
       .ConfigureAwait(false);
-    return stored?.Snapshot(stored.Version);
+    return storedCredential?.Snapshot(storedCredential.Version);
   }
 
   public async Task<IReadOnlyList<Credential>> ListCredentialsAsync(
@@ -221,7 +221,7 @@ public sealed class EfPrincipalStore : IPrincipalStore
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    IQueryable<Credential> query = Db.Credentials.AsNoTracking()
+    IQueryable<Credential> query = PostgresDbContext.CredentialsDbSet.AsNoTracking()
       .Where(c => c.PrincipalId == principalId);
     if (!includeRevoked)
     {
@@ -241,18 +241,18 @@ public sealed class EfPrincipalStore : IPrincipalStore
     ArgumentNullException.ThrowIfNull(credential);
     cancellationToken.ThrowIfCancellationRequested();
 
-    Credential? existing = await Db.Credentials
+    Credential? existingCredential = await PostgresDbContext.CredentialsDbSet
       .FirstOrDefaultAsync(c => c.Id == credential.Id, cancellationToken)
       .ConfigureAwait(false);
-    if (existing is null)
+    if (existingCredential is null)
     {
       throw new InvalidOperationException($"Credential '{credential.Id}' does not exist.");
     }
 
-    if (credential.Version != existing.Version)
+    if (credential.Version != existingCredential.Version)
     {
-      long actual = existing.Version;
-      Db.Entry(existing).State = EntityState.Detached;
+      long actual = existingCredential.Version;
+      PostgresDbContext.Entry(existingCredential).State = EntityState.Detached;
       throw new ConcurrencyConflictException(
         typeof(Credential),
         credential.Id.ToString(),
@@ -260,161 +260,161 @@ public sealed class EfPrincipalStore : IPrincipalStore
         actual);
     }
 
-    if (existing.Type != credential.Type
-        || !existing.Handle.AsSpan().SequenceEqual(credential.Handle)
-        || existing.PrincipalId != credential.PrincipalId)
+    if (existingCredential.CredentialType != credential.CredentialType
+        || !existingCredential.Handle.AsSpan().SequenceEqual(credential.Handle)
+        || existingCredential.PrincipalId != credential.PrincipalId)
     {
-      Db.Entry(existing).State = EntityState.Detached;
+      PostgresDbContext.Entry(existingCredential).State = EntityState.Detached;
       throw new InvalidOperationException(
-        existing.PrincipalId != credential.PrincipalId
+        existingCredential.PrincipalId != credential.PrincipalId
           ? "PrincipalId is immutable on Update; re-parent only via MergePrincipalAsync."
           : "Credential Type and Handle are immutable; UpdateCredentialAsync cannot change them.");
     }
 
-    long storedVersion = existing.Version;
-    Credential next = credential.Snapshot(EntityVersion.Next(storedVersion));
-    Db.Entry(existing).State = EntityState.Detached;
-    await PersistReplacementAsync(Db.Credentials, next, storedVersion, cancellationToken).ConfigureAwait(false);
+    long storedVersion = existingCredential.Version;
+    Credential nextCredential = credential.Snapshot(EntityVersion.Next(storedVersion));
+    PostgresDbContext.Entry(existingCredential).State = EntityState.Detached;
+    await PersistReplacementAsync(PostgresDbContext.CredentialsDbSet, nextCredential, storedVersion, cancellationToken).ConfigureAwait(false);
   }
 
   public async Task MergePrincipalAsync(
-    PrincipalId sourceId,
-    PrincipalId targetId,
+    PrincipalId sourcePrincipalId,
+    PrincipalId targetPrincipalId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    if (sourceId.IsEmpty)
+    if (sourcePrincipalId.IsEmpty)
     {
-      throw new ArgumentException("Source PrincipalId cannot be empty.", nameof(sourceId));
+      throw new ArgumentException("Source PrincipalId cannot be empty.", nameof(sourcePrincipalId));
     }
 
-    if (targetId.IsEmpty)
+    if (targetPrincipalId.IsEmpty)
     {
-      throw new ArgumentException("Target PrincipalId cannot be empty.", nameof(targetId));
+      throw new ArgumentException("Target PrincipalId cannot be empty.", nameof(targetPrincipalId));
     }
 
-    if (sourceId == targetId)
+    if (sourcePrincipalId == targetPrincipalId)
     {
-      throw new ArgumentException("Source and target principals must differ.", nameof(targetId));
+      throw new ArgumentException("Source and target principals must differ.", nameof(targetPrincipalId));
     }
 
-    Principal? storedSource = await Db.Principals
-      .FirstOrDefaultAsync(principal => principal.Id == sourceId, cancellationToken)
+    Principal? storedSourcePrincipal = await PostgresDbContext.PrincipalsDbSet
+      .FirstOrDefaultAsync(principal => principal.Id == sourcePrincipalId, cancellationToken)
       .ConfigureAwait(false);
-    if (storedSource is null)
+    if (storedSourcePrincipal is null)
     {
-      throw new InvalidOperationException($"Principal '{sourceId}' does not exist.");
+      throw new InvalidOperationException($"Principal '{sourcePrincipalId}' does not exist.");
     }
 
-    Principal? storedTarget = await Db.Principals
-      .FirstOrDefaultAsync(principal => principal.Id == targetId, cancellationToken)
+    Principal? storedTargetPrincipal = await PostgresDbContext.PrincipalsDbSet
+      .FirstOrDefaultAsync(principal => principal.Id == targetPrincipalId, cancellationToken)
       .ConfigureAwait(false);
-    if (storedTarget is null)
+    if (storedTargetPrincipal is null)
     {
-      Db.Entry(storedSource).State = EntityState.Detached;
-      throw new InvalidOperationException($"Principal '{targetId}' does not exist.");
+      PostgresDbContext.Entry(storedSourcePrincipal).State = EntityState.Detached;
+      throw new InvalidOperationException($"Principal '{targetPrincipalId}' does not exist.");
     }
 
-    Principal source = storedSource.Snapshot(storedSource.Version);
-    Principal target = storedTarget.Snapshot(storedTarget.Version);
-    if (source.MergedIntoPrincipalId is not null)
+    Principal sourcePrincipal = storedSourcePrincipal.Snapshot(storedSourcePrincipal.Version);
+    Principal targetPrincipal = storedTargetPrincipal.Snapshot(storedTargetPrincipal.Version);
+    if (sourcePrincipal.MergedIntoPrincipalId is not null)
     {
-      Db.Entry(storedSource).State = EntityState.Detached;
-      Db.Entry(storedTarget).State = EntityState.Detached;
-      throw new InvalidOperationException($"Principal '{sourceId}' is already merged.");
+      PostgresDbContext.Entry(storedSourcePrincipal).State = EntityState.Detached;
+      PostgresDbContext.Entry(storedTargetPrincipal).State = EntityState.Detached;
+      throw new InvalidOperationException($"Principal '{sourcePrincipalId}' is already merged.");
     }
 
-    if (!target.IsActive)
+    if (!targetPrincipal.IsActive)
     {
-      Db.Entry(storedSource).State = EntityState.Detached;
-      Db.Entry(storedTarget).State = EntityState.Detached;
-      throw new InvalidOperationException($"Target principal '{targetId}' is not active.");
+      PostgresDbContext.Entry(storedSourcePrincipal).State = EntityState.Detached;
+      PostgresDbContext.Entry(storedTargetPrincipal).State = EntityState.Detached;
+      throw new InvalidOperationException($"Target principal '{targetPrincipalId}' is not active.");
     }
 
-    List<Credential> storedCredentials = await Db.Credentials
-      .Where(credential => credential.PrincipalId == sourceId && credential.RevokedAt == null)
+    List<Credential> storedCredentials = await PostgresDbContext.CredentialsDbSet
+      .Where(credential => credential.PrincipalId == sourcePrincipalId && credential.RevokedAt == null)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 
     List<(Credential Next, long OriginalVersion)> credentialReplacements = [];
     foreach (Credential storedCredential in storedCredentials)
     {
-      Credential moving = storedCredential.Snapshot(storedCredential.Version);
-      moving.ReparentTo(targetId);
-      credentialReplacements.Add((moving.Snapshot(EntityVersion.Next(storedCredential.Version)), storedCredential.Version));
+      Credential movingCredential = storedCredential.Snapshot(storedCredential.Version);
+      movingCredential.ReparentTo(targetPrincipalId);
+      credentialReplacements.Add((movingCredential.Snapshot(EntityVersion.Next(storedCredential.Version)), storedCredential.Version));
     }
 
-    if (string.IsNullOrWhiteSpace(target.DisplayName) && !string.IsNullOrWhiteSpace(source.DisplayName))
+    if (string.IsNullOrWhiteSpace(targetPrincipal.DisplayName) && !string.IsNullOrWhiteSpace(sourcePrincipal.DisplayName))
     {
-      target.SetDisplayName(source.DisplayName);
+      targetPrincipal.SetDisplayName(sourcePrincipal.DisplayName);
     }
 
-    target.ApplyTrustAtLeast(source.TrustTier);
-    source.MergeInto(targetId);
+    targetPrincipal.ApplyTrustAtLeast(sourcePrincipal.TrustTier);
+    sourcePrincipal.MergeInto(targetPrincipalId);
 
-    long sourceStoredVersion = storedSource.Version;
-    long targetStoredVersion = storedTarget.Version;
-    Principal nextSource = source.Snapshot(EntityVersion.Next(sourceStoredVersion));
-    Principal nextTarget = target.Snapshot(EntityVersion.Next(targetStoredVersion));
+    long sourceStoredVersion = storedSourcePrincipal.Version;
+    long targetStoredVersion = storedTargetPrincipal.Version;
+    Principal nextSourcePrincipal = sourcePrincipal.Snapshot(EntityVersion.Next(sourceStoredVersion));
+    Principal nextTargetPrincipal = targetPrincipal.Snapshot(EntityVersion.Next(targetStoredVersion));
 
-    Db.Entry(storedSource).State = EntityState.Detached;
-    Db.Entry(storedTarget).State = EntityState.Detached;
+    PostgresDbContext.Entry(storedSourcePrincipal).State = EntityState.Detached;
+    PostgresDbContext.Entry(storedTargetPrincipal).State = EntityState.Detached;
     foreach (Credential storedCredential in storedCredentials)
     {
-      Db.Entry(storedCredential).State = EntityState.Detached;
+      PostgresDbContext.Entry(storedCredential).State = EntityState.Detached;
     }
 
-    AttachAsModified(Db.Principals, nextSource, sourceStoredVersion);
-    AttachAsModified(Db.Principals, nextTarget, targetStoredVersion);
-    foreach ((Credential next, long originalVersion) in credentialReplacements)
+    AttachAsModified(PostgresDbContext.PrincipalsDbSet, nextSourcePrincipal, sourceStoredVersion);
+    AttachAsModified(PostgresDbContext.PrincipalsDbSet, nextTargetPrincipal, targetStoredVersion);
+    foreach ((Credential nextCredential, long originalVersion) in credentialReplacements)
     {
-      AttachAsModified(Db.Credentials, next, originalVersion);
+      AttachAsModified(PostgresDbContext.CredentialsDbSet, nextCredential, originalVersion);
     }
 
-    string userKeyName = UserXaiApiKeyNames.NameFor(sourceId.Value);
-    ProtectedSecret? userKey = await Db.ProtectedSecrets
+    string userKeyName = UserXaiApiKeyNames.NameFor(sourcePrincipalId.Value);
+    ProtectedSecret? userKeyProtectedSecret = await PostgresDbContext.ProtectedSecretsDbSet
       .FirstOrDefaultAsync(secret => secret.Name == userKeyName, cancellationToken)
       .ConfigureAwait(false);
-    if (userKey is not null)
+    if (userKeyProtectedSecret is not null)
     {
-      Db.ProtectedSecrets.Remove(userKey);
+      PostgresDbContext.ProtectedSecretsDbSet.Remove(userKeyProtectedSecret);
     }
 
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateConcurrencyException exception)
+    catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
     {
-      DetachIfTracked(nextSource);
-      DetachIfTracked(nextTarget);
-      foreach ((Credential next, long _) in credentialReplacements)
+      DetachIfTracked(nextSourcePrincipal);
+      DetachIfTracked(nextTargetPrincipal);
+      foreach ((Credential credential, long _) in credentialReplacements)
       {
-        DetachIfTracked(next);
+        DetachIfTracked(credential);
       }
 
-      if (userKey is not null)
+      if (userKeyProtectedSecret is not null)
       {
-        DetachIfTracked(userKey);
+        DetachIfTracked(userKeyProtectedSecret);
       }
 
-      throw TranslateConcurrency(exception, typeof(Principal), sourceId.ToString(), sourceStoredVersion);
+      throw TranslateConcurrency(dbUpdateConcurrencyException, typeof(Principal), sourcePrincipalId.ToString(), sourceStoredVersion);
     }
   }
 
   private async Task PersistReplacementAsync<TEntity>(
-    DbSet<TEntity> set,
+    DbSet<TEntity> dbSet,
     TEntity next,
     long originalVersion,
     CancellationToken cancellationToken)
     where TEntity : class
   {
-    AttachAsModified(set, next, originalVersion);
+    AttachAsModified(dbSet, next, originalVersion);
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateConcurrencyException exception)
+    catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
     {
       DetachIfTracked(next);
       string id = next switch
@@ -424,35 +424,35 @@ public sealed class EfPrincipalStore : IPrincipalStore
         _ => "?"
       };
       Type entityType = next.GetType();
-      throw TranslateConcurrency(exception, entityType, id, originalVersion);
+      throw TranslateConcurrency(dbUpdateConcurrencyException, entityType, id, originalVersion);
     }
   }
 
-  private void AttachAsModified<TEntity>(DbSet<TEntity> set, TEntity entity, long originalVersion)
+  private void AttachAsModified<TEntity>(DbSet<TEntity> dbSet, TEntity entity, long originalVersion)
     where TEntity : class
   {
-    set.Attach(entity);
-    EntityEntry<TEntity> entry = Db.Entry(entity);
-    entry.State = EntityState.Modified;
-    entry.Property("Version").OriginalValue = originalVersion;
+    dbSet.Attach(entity);
+    EntityEntry<TEntity> entityEntry = PostgresDbContext.Entry(entity);
+    entityEntry.State = EntityState.Modified;
+    entityEntry.Property("Version").OriginalValue = originalVersion;
   }
 
   private void DetachIfTracked(object entity)
   {
-    EntityEntry entry = Db.Entry(entity);
-    if (entry.State != EntityState.Detached)
+    EntityEntry entityEntry = PostgresDbContext.Entry(entity);
+    if (entityEntry.State != EntityState.Detached)
     {
-      entry.State = EntityState.Detached;
+      entityEntry.State = EntityState.Detached;
     }
   }
 
   private static ConcurrencyConflictException TranslateConcurrency(
-    DbUpdateConcurrencyException exception,
+    DbUpdateConcurrencyException dbUpdateConcurrencyException,
     Type entityType,
     string entityId,
     long expectedVersion)
   {
-    _ = exception;
+    _ = dbUpdateConcurrencyException;
     return new ConcurrencyConflictException(
       entityType,
       entityId,
@@ -460,19 +460,19 @@ public sealed class EfPrincipalStore : IPrincipalStore
       expectedVersion + 1);
   }
 
-  private static bool IsUniqueViolation(DbUpdateException exception)
+  private static bool IsUniqueViolation(DbUpdateException dbUpdateException)
   {
-    Exception? current = exception;
-    while (current is not null)
+    Exception? currentException = dbUpdateException;
+    while (currentException is not null)
     {
-      string text = current.GetType().FullName + " " + current.Message;
+      string text = currentException.GetType().FullName + " " + currentException.Message;
       if (text.Contains("23505", StringComparison.Ordinal)
           || text.Contains("unique", StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }
 
-      current = current.InnerException;
+      currentException = currentException.InnerException;
     }
 
     return false;

@@ -26,21 +26,21 @@ public sealed class DownloadFeedbackAttachment
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IFeedbackAttachmentStore AttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore BlobStore;
+    private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
+    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
     private readonly IPermissionEvaluator PermissionEvaluator;
     private readonly IAgentPermissionScopeSource AgentPermissionScopeSource;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IFeedbackAttachmentStore attachmentStore,
-      IFeedbackAttachmentBlobStore blobStore,
+      IFeedbackAttachmentStore feedbackAttachmentStore,
+      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
       IPermissionEvaluator permissionEvaluator,
       IAgentPermissionScopeSource agentPermissionScopeSource)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      AttachmentStore = attachmentStore;
-      BlobStore = blobStore;
+      FeedbackAttachmentStore = feedbackAttachmentStore;
+      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
       PermissionEvaluator = permissionEvaluator;
       AgentPermissionScopeSource = agentPermissionScopeSource;
     }
@@ -57,16 +57,16 @@ public sealed class DownloadFeedbackAttachment
         return FeedbackProblems.Unauthenticated();
       }
 
-      FeedbackAttachment? attachment = await AttachmentStore
+      FeedbackAttachment? feedbackAttachment = await FeedbackAttachmentStore
         .FindAsync(FeedbackAttachmentId.From(request.AttachmentId), cancellationToken)
         .ConfigureAwait(false);
-      if (attachment is null)
+      if (feedbackAttachment is null)
       {
         return FeedbackProblems.NotFound();
       }
 
-      bool isOwner = attachment.OwnerPrincipalId == principalId.Value.Value;
-      if (attachment.FeedbackItemId is null)
+      bool isOwner = feedbackAttachment.OwnerPrincipalId == principalId.Value.Value;
+      if (feedbackAttachment.FeedbackItemId is null)
       {
         if (!isOwner)
         {
@@ -78,15 +78,15 @@ public sealed class DownloadFeedbackAttachment
         return FeedbackProblems.NotFound();
       }
 
-      Stream? content = await BlobStore
-        .OpenReadAsync(attachment.StorageKey, cancellationToken)
+      Stream? contentStream = await FeedbackAttachmentBlobStore
+        .OpenReadAsync(feedbackAttachment.StorageKey, cancellationToken)
         .ConfigureAwait(false);
-      if (content is null)
+      if (contentStream is null)
       {
         return FeedbackProblems.AttachmentGone();
       }
 
-      return new Response(content: content, contentType: attachment.ContentType, fileName: attachment.FileName);
+      return new Response(contentStream: contentStream, contentType: feedbackAttachment.ContentType, fileName: feedbackAttachment.FileName);
     }
 
     private async Task<bool> HasCrossOwnerReadAsync(PrincipalId principalId, CancellationToken cancellationToken)

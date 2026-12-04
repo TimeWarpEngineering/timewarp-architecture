@@ -75,9 +75,9 @@ public static class AgentChatStarterPrompts
   public static IReadOnlyList<AgentChatStarterPrompt> Normalize(IEnumerable<AgentChatStarterPrompt?>? configured)
   {
     List<AgentChatStarterPrompt> prompts = [];
-    foreach (AgentChatStarterPrompt? prompt in configured ?? [])
+    foreach (AgentChatStarterPrompt? agentChatStarterPrompt in configured ?? [])
     {
-      if (prompt is null || string.IsNullOrWhiteSpace(prompt.Title) || string.IsNullOrWhiteSpace(prompt.Prompt))
+      if (agentChatStarterPrompt is null || string.IsNullOrWhiteSpace(agentChatStarterPrompt.Title) || string.IsNullOrWhiteSpace(agentChatStarterPrompt.Prompt))
       {
         continue;
       }
@@ -86,10 +86,10 @@ public static class AgentChatStarterPrompts
       (
         new AgentChatStarterPrompt
         {
-          Icon = string.IsNullOrWhiteSpace(prompt.Icon) ? null : prompt.Icon.Trim(),
-          Title = prompt.Title.Trim(),
-          Subtitle = string.IsNullOrWhiteSpace(prompt.Subtitle) ? null : prompt.Subtitle.Trim(),
-          Prompt = prompt.Prompt.Trim()
+          Icon = string.IsNullOrWhiteSpace(agentChatStarterPrompt.Icon) ? null : agentChatStarterPrompt.Icon.Trim(),
+          Title = agentChatStarterPrompt.Title.Trim(),
+          Subtitle = string.IsNullOrWhiteSpace(agentChatStarterPrompt.Subtitle) ? null : agentChatStarterPrompt.Subtitle.Trim(),
+          Prompt = agentChatStarterPrompt.Prompt.Trim()
         }
       );
       if (prompts.Count == MaxCount)

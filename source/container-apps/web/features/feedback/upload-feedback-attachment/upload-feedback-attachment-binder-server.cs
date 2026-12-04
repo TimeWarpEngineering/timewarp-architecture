@@ -30,7 +30,7 @@ internal sealed class UploadFeedbackAttachmentBinder : IRequestBinder<UploadFeed
     {
       FileName = fileName,
       ContentType = contentType.Trim(),
-      Content = httpRequest.Body,
+      ContentStream = httpRequest.Body,
     };
     return ValueTask.FromResult(command);
   }

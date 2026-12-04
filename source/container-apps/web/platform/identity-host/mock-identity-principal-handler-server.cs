@@ -19,25 +19,25 @@ namespace TimeWarp.Architecture.Web.Server;
 
 internal sealed class MockIdentityPrincipalHandler
 (
-  IOptionsMonitor<AuthenticationSchemeOptions> options,
-  ILoggerFactory logger,
-  UrlEncoder encoder,
-  IHostEnvironment environment,
+  IOptionsMonitor<AuthenticationSchemeOptions> optionsMonitor,
+  ILoggerFactory loggerFactory,
+  UrlEncoder urlEncoder,
+  IHostEnvironment hostEnvironment,
   IConfiguration configuration
-) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+) : AuthenticationHandler<AuthenticationSchemeOptions>(optionsMonitor, loggerFactory, urlEncoder)
 {
   public const string SchemeName = "mock-identity-session";
 
   protected override Task<AuthenticateResult> HandleAuthenticateAsync()
   {
     if (!MockAuthenticationDefaults.IsMockAuthActive
-      (environment.EnvironmentName, configuration[MockAuthenticationDefaults.UseMockKey]))
+      (hostEnvironment.EnvironmentName, configuration[MockAuthenticationDefaults.UseMockKey]))
     {
       return Task.FromResult(AuthenticateResult.NoResult());
     }
 
-    if (!Request.Headers.TryGetValue(MockAuthenticationDefaults.MockPrincipalIdHeader, out Microsoft.Extensions.Primitives.StringValues values)
-      || !Guid.TryParse(values.ToString(), out Guid principalGuid))
+    if (!Request.Headers.TryGetValue(MockAuthenticationDefaults.MockPrincipalIdHeader, out Microsoft.Extensions.Primitives.StringValues stringValues)
+      || !Guid.TryParse(stringValues.ToString(), out Guid principalGuid))
     {
       return Task.FromResult(AuthenticateResult.NoResult());
     }
@@ -47,9 +47,9 @@ internal sealed class MockIdentityPrincipalHandler
       new(IdentitySessionDefaults.PrincipalIdClaimType, principalGuid.ToString()),
       new(ClaimTypes.Name, "mock-principal")
     };
-    var identity = new ClaimsIdentity(claims, IdentitySessionDefaults.Scheme);
-    var principal = new ClaimsPrincipal(identity);
-    var ticket = new AuthenticationTicket(principal, SchemeName);
-    return Task.FromResult(AuthenticateResult.Success(ticket));
+    var claimsIdentity = new ClaimsIdentity(claims, IdentitySessionDefaults.Scheme);
+    var claimsPrincipal = new ClaimsPrincipal(claimsIdentity);
+    var authenticationTicket = new AuthenticationTicket(claimsPrincipal, SchemeName);
+    return Task.FromResult(AuthenticateResult.Success(authenticationTicket));
   }
 }

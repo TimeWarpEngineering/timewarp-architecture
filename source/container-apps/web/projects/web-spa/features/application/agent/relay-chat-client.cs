@@ -39,11 +39,11 @@ using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
 internal sealed class RelayChatClient : IChatClient
 {
-  private readonly IWebServerApiService Api;
+  private readonly IWebServerApiService ApiWebServerApiService;
 
-  public RelayChatClient(IWebServerApiService api)
+  public RelayChatClient(IWebServerApiService webServerApiService)
   {
-    Api = api;
+    ApiWebServerApiService = webServerApiService;
   }
 
   public async Task<ChatResponse> GetResponseAsync
@@ -55,7 +55,7 @@ internal sealed class RelayChatClient : IChatClient
   {
     Command command = ToCommand(messages, options);
     OneOf<Response, FileResponse, SharedProblemDetails> result =
-      await Api.GetResponse<Response>(command, cancellationToken).ConfigureAwait(false);
+      await ApiWebServerApiService.GetResponse<Response>(command, cancellationToken).ConfigureAwait(false);
     return result.Match
     (
       ToChatResponse,
@@ -71,11 +71,11 @@ internal sealed class RelayChatClient : IChatClient
     [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default
   )
   {
-    ChatResponse response = await GetResponseAsync(messages, options, cancellationToken)
+    ChatResponse chatResponse = await GetResponseAsync(messages, options, cancellationToken)
       .ConfigureAwait(false);
-    foreach (ChatResponseUpdate update in response.ToChatResponseUpdates())
+    foreach (ChatResponseUpdate chatResponseUpdate in chatResponse.ToChatResponseUpdates())
     {
-      yield return update;
+      yield return chatResponseUpdate;
     }
   }
 
@@ -97,13 +97,13 @@ internal sealed class RelayChatClient : IChatClient
 
   public const string OmittedPictureText = "An earlier picture was omitted.";
 
-  private static Command ToCommand(IEnumerable<ChatMessage> messages, ChatOptions? options)
+  private static Command ToCommand(IEnumerable<ChatMessage> messages, ChatOptions? chatOptions)
   {
     Command command = new()
     {
-      Instructions = options?.Instructions,
+      Instructions = chatOptions?.Instructions,
       Messages = ToTurns([.. messages]),
-      Tools = options?.Tools?.OfType<AIFunction>().Select(ToTool).ToList() ?? []
+      Tools = chatOptions?.Tools?.OfType<AIFunction>().Select(ToTool).ToList() ?? []
     };
     return command;
   }
@@ -111,12 +111,12 @@ internal sealed class RelayChatClient : IChatClient
   private static List<Turn> ToTurns(List<ChatMessage> history)
   {
     List<(ChatMessage Message, Turn Turn)> sent = [];
-    foreach (ChatMessage message in history)
+    foreach (ChatMessage chatMessage in history)
     {
-      Turn turn = ToTurn(message);
+      Turn turn = ToTurn(chatMessage);
       if (!IsEmpty(turn))
       {
-        sent.Add((message, turn));
+        sent.Add((chatMessage, turn));
       }
     }
 
@@ -126,15 +126,15 @@ internal sealed class RelayChatClient : IChatClient
     List<TurnImage> pictures = [];
     for (int index = 0; index < sent.Count; index++)
     {
-      (ChatMessage message, Turn turn) = sent[index];
+      (ChatMessage messageChatMessage, Turn turn) = sent[index];
       turns.Add(turn);
       if (index > lastUser)
       {
-        foreach (FunctionResultContent result in message.Contents.OfType<FunctionResultContent>())
+        foreach (FunctionResultContent functionResultContent in messageChatMessage.Contents.OfType<FunctionResultContent>())
         {
-          if (result.Result is IToolResultImage { Image: { } image } && ToImage(image) is { } picture)
+          if (functionResultContent.Result is IToolResultImage { ImageDataContent: { } imageDataContent } && ToImage(imageDataContent) is { } pictureTurnImage)
           {
-            pictures.Add(picture);
+            pictures.Add(pictureTurnImage);
           }
         }
       }
@@ -186,50 +186,50 @@ internal sealed class RelayChatClient : IChatClient
     return room - keep;
   }
 
-  private static TurnImage? ToImage(DataContent content)
+  private static TurnImage? ToImage(DataContent dataContent)
   {
-    if (content.MediaType is null || !ImageMediaTypes.Contains(content.MediaType))
+    if (dataContent.MediaType is null || !ImageMediaTypes.Contains(dataContent.MediaType))
     {
       return null;
     }
 
-    return new TurnImage { MediaType = content.MediaType, Data = Convert.ToBase64String(content.Data.Span) };
+    return new TurnImage { MediaType = dataContent.MediaType, Data = Convert.ToBase64String(dataContent.Data.Span) };
   }
 
-  private static Turn ToTurn(ChatMessage message)
+  private static Turn ToTurn(ChatMessage chatMessage)
   {
     Turn turn = new()
     {
-      Role = message.Role.Value,
-      Text = string.IsNullOrEmpty(message.Text) ? null : message.Text
+      Role = chatMessage.Role.Value,
+      Text = string.IsNullOrEmpty(chatMessage.Text) ? null : chatMessage.Text
     };
 
-    foreach (AIContent content in message.Contents)
+    foreach (AIContent aiContent in chatMessage.Contents)
     {
-      if (content is FunctionCallContent call)
+      if (aiContent is FunctionCallContent functionCallContent)
       {
         turn.ToolCalls.Add
         (
           new ToolCall
           {
-            Name = call.Name,
-            CallId = call.CallId,
-            ArgumentsJson = call.Arguments is null ? "{}" : JsonSerializer.Serialize(call.Arguments)
+            Name = functionCallContent.Name,
+            CallId = functionCallContent.CallId,
+            ArgumentsJson = functionCallContent.Arguments is null ? "{}" : JsonSerializer.Serialize(functionCallContent.Arguments)
           }
         );
       }
-      else if (content is DataContent data && message.Role == ChatRole.User && ToImage(data) is { } image)
+      else if (aiContent is DataContent dataContent && chatMessage.Role == ChatRole.User && ToImage(dataContent) is { } turnImage)
       {
-        turn.Images.Add(image);
+        turn.Images.Add(turnImage);
       }
-      else if (content is FunctionResultContent result)
+      else if (aiContent is FunctionResultContent functionResultContent)
       {
-        turn.ToolCallId = result.CallId;
-        turn.ToolResult = result.Result switch
+        turn.ToolCallId = functionResultContent.CallId;
+        turn.ToolResult = functionResultContent.Result switch
         {
           string text => text,
           JsonElement { ValueKind: JsonValueKind.String } element => element.GetString(),
-          _ => JsonSerializer.Serialize(result.Result),
+          _ => JsonSerializer.Serialize(functionResultContent.Result),
         };
       }
     }
@@ -237,13 +237,13 @@ internal sealed class RelayChatClient : IChatClient
     return turn;
   }
 
-  private static ToolDefinition ToTool(AIFunction function)
+  private static ToolDefinition ToTool(AIFunction aiFunction)
   {
     return new ToolDefinition
     {
-      Name = function.Name,
-      Description = function.Description,
-      ParametersJson = function.JsonSchema.GetRawText()
+      Name = aiFunction.Name,
+      Description = aiFunction.Description,
+      ParametersJson = aiFunction.JsonSchema.GetRawText()
     };
   }
 
@@ -255,12 +255,12 @@ internal sealed class RelayChatClient : IChatClient
       contents.Add(new TextContent(response.Text));
     }
 
-    foreach (ToolCall call in response.ToolCalls)
+    foreach (ToolCall toolCall in response.ToolCalls)
     {
-      Dictionary<string, object?>? arguments = string.IsNullOrWhiteSpace(call.ArgumentsJson)
+      Dictionary<string, object?>? arguments = string.IsNullOrWhiteSpace(toolCall.ArgumentsJson)
         ? null
-        : JsonSerializer.Deserialize<Dictionary<string, object?>>(call.ArgumentsJson);
-      contents.Add(new FunctionCallContent(call.CallId, call.Name, arguments));
+        : JsonSerializer.Deserialize<Dictionary<string, object?>>(toolCall.ArgumentsJson);
+      contents.Add(new FunctionCallContent(toolCall.CallId, toolCall.Name, arguments));
     }
 
     if (contents.Count == 0)

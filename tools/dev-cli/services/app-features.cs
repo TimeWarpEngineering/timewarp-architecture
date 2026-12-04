@@ -24,47 +24,47 @@
 
 namespace DevCli.Services;
 
-internal sealed record AppFeature(string Flag, string MarkerPath, AppFeature? Requires = null);
+internal sealed record AppFeature(string Flag, string MarkerPath, AppFeature? RequiresAppFeature = null);
 
 internal static class AppFeatures
 {
-  internal static readonly AppFeature Web =
+  internal static readonly AppFeature WebAppFeature =
     new("web", "source/container-apps/web/projects/web-server/web-server.csproj");
 
-  internal static readonly AppFeature Yarp =
+  internal static readonly AppFeature YarpAppFeature =
     new("yarp", "source/container-apps/yarp/yarp.csproj");
 
-  internal static readonly AppFeature Postgres =
-    new("postgres", "source/container-apps/web/platform/postgres/migrations", Web);
+  internal static readonly AppFeature PostgresAppFeature =
+    new("postgres", "source/container-apps/web/platform/postgres/migrations", WebAppFeature);
 
-  internal static bool IsPresent(string repoRoot, AppFeature feature)
+  internal static bool IsPresent(string repoRoot, AppFeature appFeature)
   {
-    ArgumentNullException.ThrowIfNull(feature);
-    string path = Path.Combine(repoRoot, feature.MarkerPath);
+    ArgumentNullException.ThrowIfNull(appFeature);
+    string path = Path.Combine(repoRoot, appFeature.MarkerPath);
     return File.Exists(path) || Directory.Exists(path);
   }
 
-  internal static AppFeature? FirstMissing(string repoRoot, AppFeature feature)
+  internal static AppFeature? FirstMissing(string repoRoot, AppFeature appFeature)
   {
-    ArgumentNullException.ThrowIfNull(feature);
-    AppFeature? required = feature.Requires is null ? null : FirstMissing(repoRoot, feature.Requires);
-    return required ?? (IsPresent(repoRoot, feature) ? null : feature);
+    ArgumentNullException.ThrowIfNull(appFeature);
+    AppFeature? requiredAppFeature = appFeature.RequiresAppFeature is null ? null : FirstMissing(repoRoot, appFeature.RequiresAppFeature);
+    return requiredAppFeature ?? (IsPresent(repoRoot, appFeature) ? null : appFeature);
   }
 
-  internal static string MissingMessage(string verb, AppFeature feature)
+  internal static string MissingMessage(string verb, AppFeature appFeature)
   {
-    ArgumentNullException.ThrowIfNull(feature);
-    return $"{verb} needs the {feature.Flag} feature. This app has no {feature.MarkerPath}: it was generated with --{feature.Flag} false.";
+    ArgumentNullException.ThrowIfNull(appFeature);
+    return $"{verb} needs the {appFeature.Flag} feature. This app has no {appFeature.MarkerPath}: it was generated with --{appFeature.Flag} false.";
   }
 
-  internal static bool Require(ITerminal terminal, string verb, AppFeature feature)
+  internal static bool Require(ITerminal terminal, string verb, AppFeature appFeature)
   {
     ArgumentNullException.ThrowIfNull(terminal);
     string? root = Git.FindRoot();
-    AppFeature? missing = root is null ? null : FirstMissing(root, feature);
-    if (missing is null) return true;
+    AppFeature? missingAppFeature = root is null ? null : FirstMissing(root, appFeature);
+    if (missingAppFeature is null) return true;
 
-    terminal.WriteErrorLine(MissingMessage(verb, missing).Red());
+    terminal.WriteErrorLine(MissingMessage(verb, missingAppFeature).Red());
     Environment.ExitCode = 1;
     return false;
   }

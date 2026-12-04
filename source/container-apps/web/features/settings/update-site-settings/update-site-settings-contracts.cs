@@ -40,15 +40,15 @@ public static partial class UpdateSiteSettings
     [Description("Concurrency token; send back the value last read.")]
     public long Version { get; set; }
 
-    static partial void CopyBeyondDetails(Command command, ISiteSettingsDetails source)
+    static partial void CopyBeyondDetails(Command command, ISiteSettingsDetails sourceSiteSettingsDetails)
     {
-      switch (source)
+      switch (sourceSiteSettingsDetails)
       {
-        case GetSiteSettings.Response loaded:
-          command.Version = loaded.Version;
+        case GetSiteSettings.Response loadedResponse:
+          command.Version = loadedResponse.Version;
           break;
-        case Response saved:
-          command.Version = saved.Version;
+        case Response savedResponse:
+          command.Version = savedResponse.Version;
           break;
       }
     }

@@ -40,71 +40,71 @@ internal class BuildSignedData_And_Sign
 
   public static Task Cli_Sign_registration_verifies_with_AgentKeyProof()
   {
-    GeneratedKey generated = AgentSigning.GenerateKey();
+    GeneratedKey generatedKey = AgentSigning.GenerateKey();
     using ECDsa ecdsa = ECDsa.Create();
-    ecdsa.ImportFromPem(generated.Pem);
+    ecdsa.ImportFromPem(generatedKey.Pem);
 
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] signature = AgentSigning.Sign(ecdsa, AgentKeyCeremonyType.Registration, challenge);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(
       AgentKeyCeremonyType.Registration,
-      generated.SpkiPublicKey,
+      generatedKey.SpkiPublicKey,
       challenge,
       signature);
 
-    result.IsValid.ShouldBeTrue();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.None);
+    agentKeyProofResult.IsValid.ShouldBeTrue();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.None);
     return Task.CompletedTask;
   }
 
   public static Task Registration_signature_fails_Token_verify()
   {
-    GeneratedKey generated = AgentSigning.GenerateKey();
+    GeneratedKey generatedKey = AgentSigning.GenerateKey();
     using ECDsa ecdsa = ECDsa.Create();
-    ecdsa.ImportFromPem(generated.Pem);
+    ecdsa.ImportFromPem(generatedKey.Pem);
 
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
     byte[] registrationSignature = AgentSigning.Sign(ecdsa, AgentKeyCeremonyType.Registration, challenge);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(
       AgentKeyCeremonyType.TokenIssuance,
-      generated.SpkiPublicKey,
+      generatedKey.SpkiPublicKey,
       challenge,
       registrationSignature);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
     return Task.CompletedTask;
   }
 
   public static Task Keygen_SPKI_parses_and_KeyId_matches_SHA256()
   {
-    GeneratedKey generated = AgentSigning.GenerateKey();
+    GeneratedKey generatedKey = AgentSigning.GenerateKey();
 
-    AgentPublicKey.TryParse(generated.SpkiPublicKey, out byte[] keyId).ShouldBeTrue();
-    keyId.SequenceEqual(generated.KeyId).ShouldBeTrue();
-    keyId.SequenceEqual(SHA256.HashData(generated.SpkiPublicKey)).ShouldBeTrue();
+    AgentPublicKey.TryParse(generatedKey.SpkiPublicKey, out byte[] keyId).ShouldBeTrue();
+    keyId.SequenceEqual(generatedKey.KeyId).ShouldBeTrue();
+    keyId.SequenceEqual(SHA256.HashData(generatedKey.SpkiPublicKey)).ShouldBeTrue();
 
-    string b64url = AgentSigning.ToBase64Url(generated.KeyId);
+    string b64url = AgentSigning.ToBase64Url(generatedKey.KeyId);
     b64url.ShouldNotContain("+");
     b64url.ShouldNotContain("/");
-    AgentSigning.FromBase64Url(b64url).SequenceEqual(generated.KeyId).ShouldBeTrue();
+    AgentSigning.FromBase64Url(b64url).SequenceEqual(generatedKey.KeyId).ShouldBeTrue();
     return Task.CompletedTask;
   }
 
   public static Task LoadKey_round_trips_PEM_and_KeyId()
   {
-    GeneratedKey generated = AgentSigning.GenerateKey();
+    GeneratedKey generatedKey = AgentSigning.GenerateKey();
     string path = Path.Combine(Path.GetTempPath(), $"agent-key-{Guid.NewGuid():N}.pem");
 
     try
     {
-      AgentSigning.WriteKeyFile(path, generated.Pem, force: true);
-      using LoadedKey loaded = AgentSigning.LoadKey(path);
+      AgentSigning.WriteKeyFile(path, generatedKey.Pem, force: true);
+      using LoadedKey loadedKey = AgentSigning.LoadKey(path);
 
-      loaded.SpkiPublicKey.SequenceEqual(generated.SpkiPublicKey).ShouldBeTrue();
-      loaded.KeyId.SequenceEqual(generated.KeyId).ShouldBeTrue();
+      loadedKey.SpkiPublicKey.SequenceEqual(generatedKey.SpkiPublicKey).ShouldBeTrue();
+      loadedKey.KeyId.SequenceEqual(generatedKey.KeyId).ShouldBeTrue();
     }
     finally
     {

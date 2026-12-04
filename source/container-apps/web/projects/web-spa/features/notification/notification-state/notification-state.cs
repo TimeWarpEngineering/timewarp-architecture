@@ -72,7 +72,7 @@ public sealed partial class NotificationState : State<NotificationState>
   public sealed record NotificationMessage
   (
     string Id,
-    MessageBarIntent Intent,
+    MessageBarIntent MessageBarIntent,
     string Title,
     string? Body,
     DateTimeOffset? AutoDismissAt
@@ -89,16 +89,16 @@ public sealed partial class NotificationState : State<NotificationState>
     ClearCopied();
   }
 
-  public static (string Title, string? Body) FromProblem(SharedProblemDetails problem)
+  public static (string Title, string? Body) FromProblem(SharedProblemDetails sharedProblemDetails)
   {
-    string title = string.IsNullOrWhiteSpace(problem.Title)
-      ? problem.Detail ?? "Request failed"
-      : problem.Title;
-    string? body = string.IsNullOrWhiteSpace(problem.Title) ? null : problem.Detail;
+    string title = string.IsNullOrWhiteSpace(sharedProblemDetails.Title)
+      ? sharedProblemDetails.Detail ?? "Request failed"
+      : sharedProblemDetails.Title;
+    string? body = string.IsNullOrWhiteSpace(sharedProblemDetails.Title) ? null : sharedProblemDetails.Detail;
     return (title, body);
   }
 
-  internal void AddMessage(MessageBarIntent intent, string title, string? body, DateTimeOffset now)
+  internal void AddMessage(MessageBarIntent messageBarIntent, string title, string? body, DateTimeOffset now)
   {
     string normalizedTitle = title.Trim();
     string? normalizedBody = string.IsNullOrWhiteSpace(body) ? null : body.Trim();
@@ -109,10 +109,10 @@ public sealed partial class NotificationState : State<NotificationState>
     }
 
     DateTimeOffset? autoDismissAt =
-      intent == MessageBarIntent.Success ? now + SuccessAutoDismissInterval : null;
+      messageBarIntent == MessageBarIntent.Success ? now + SuccessAutoDismissInterval : null;
 
     int existingIndex = MessageBarList.FindIndex(message =>
-      message.Intent == intent
+      message.MessageBarIntent == messageBarIntent
       && string.Equals(message.Title, normalizedTitle, StringComparison.Ordinal)
       && string.Equals(message.Body, normalizedBody, StringComparison.Ordinal));
 
@@ -127,7 +127,7 @@ public sealed partial class NotificationState : State<NotificationState>
       new NotificationMessage
       (
         Guid.NewGuid().ToString("N"),
-        intent,
+        messageBarIntent,
         normalizedTitle,
         normalizedBody,
         autoDismissAt

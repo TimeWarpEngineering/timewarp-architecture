@@ -66,85 +66,85 @@ internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
 
   public static Task Should_Report_TWE008_When_Allow_List_Empty()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run([contract], enabled: true, contractAssemblies: null);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run([contractMetadataReference], enabled: true, contractAssemblies: null);
 
-    runResult.Diagnostics.ShouldContain(static d => d.Id == "TWE008" && d.Severity == DiagnosticSeverity.Error);
-    runResult.Results.Sum(static r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Diagnostics.ShouldContain(static d => d.Id == "TWE008" && d.Severity == DiagnosticSeverity.Error);
+    generatorDriverRunResult.Results.Sum(static r => r.GeneratedSources.Length).ShouldBe(0);
     return Task.CompletedTask;
   }
 
   public static Task Should_Report_TWE008_When_Configured_Assembly_Not_Found()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(
-      [contract],
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(
+      [contractMetadataReference],
       enabled: true,
       contractAssemblies: "web-contractz");
 
-    runResult.Diagnostics.ShouldContain(static d =>
+    generatorDriverRunResult.Diagnostics.ShouldContain(static d =>
       d.Id == "TWE008"
       && d.GetMessage(CultureInfo.InvariantCulture).Contains("web-contractz"));
-    runResult.Results.Sum(static r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Results.Sum(static r => r.GeneratedSources.Length).ShouldBe(0);
     return Task.CompletedTask;
   }
 
   public static Task Should_Report_TWE008_When_Configured_Assembly_Is_Unmarked()
   {
-    MetadataReference unmarked = GeneratorTestHarness.CompileContractAssembly(
+    MetadataReference unmarkedMetadataReference = GeneratorTestHarness.CompileContractAssembly(
       WeatherContract,
       "Test.Contracts",
       stampMarker: false);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(
-      [unmarked],
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(
+      [unmarkedMetadataReference],
       enabled: true,
       contractAssemblies: "Test.Contracts");
 
-    runResult.Diagnostics.ShouldContain(static d =>
+    generatorDriverRunResult.Diagnostics.ShouldContain(static d =>
       d.Id == "TWE008"
       && d.GetMessage(CultureInfo.InvariantCulture).Contains("ApiEndpointsEmbedded"));
-    runResult.Results.Sum(static r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Results.Sum(static r => r.GeneratedSources.Length).ShouldBe(0);
     return Task.CompletedTask;
   }
 
   public static Task Should_Generate_Only_From_Allow_Listed_Marked_Assembly()
   {
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(RolesContract, "web-contracts");
-    MetadataReference api = GeneratorTestHarness.CompileContractAssembly(WeatherContract, "api-contracts");
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(RolesContract, "web-contracts");
+    MetadataReference apiMetadataReference = GeneratorTestHarness.CompileContractAssembly(WeatherContract, "api-contracts");
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(
-      [web, api],
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(
+      [webMetadataReference, apiMetadataReference],
       enabled: true,
       contractAssemblies: "web-contracts");
 
     ImmutableArray<GeneratedSourceResult> generated =
-      runResult.Results.SelectMany(static r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(static r => r.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(1);
     string generatedCode = generated[0].SourceText.ToString();
     generatedCode.ShouldContain("CreateRoleEndpoint");
     generatedCode.ShouldNotContain("GetWeatherForecastsEndpoint");
-    runResult.Diagnostics.ShouldNotContain(static d => d.Id == "TWE008");
+    generatorDriverRunResult.Diagnostics.ShouldNotContain(static d => d.Id == "TWE008");
     return Task.CompletedTask;
   }
 
   public static Task Should_Skip_Unmarked_Foreign_Assembly_Even_When_It_Has_ApiEndpoint()
   {
-    MetadataReference web = GeneratorTestHarness.CompileContractAssembly(RolesContract, "web-contracts");
-    MetadataReference unmarkedApi = GeneratorTestHarness.CompileContractAssembly(
+    MetadataReference webMetadataReference = GeneratorTestHarness.CompileContractAssembly(RolesContract, "web-contracts");
+    MetadataReference unmarkedApiMetadataReference = GeneratorTestHarness.CompileContractAssembly(
       WeatherContract,
       "api-contracts",
       stampMarker: false);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(
-      [web, unmarkedApi],
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(
+      [webMetadataReference, unmarkedApiMetadataReference],
       enabled: true,
       contractAssemblies: "web-contracts");
 
     ImmutableArray<GeneratedSourceResult> generated =
-      runResult.Results.SelectMany(static r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(static r => r.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(1);
     generated[0].SourceText.ToString().ShouldContain("CreateRoleEndpoint");
     generated[0].SourceText.ToString().ShouldNotContain("GetWeatherForecastsEndpoint");
@@ -153,12 +153,12 @@ internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
 
   private static GeneratorDriverRunResult RunOnSource(string source)
   {
-    CSharpParseOptions parseOptions = CSharpParseOptions.Default.WithDocumentationMode(DocumentationMode.Parse);
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpParseOptions csharpParseOptions = CSharpParseOptions.Default.WithDocumentationMode(DocumentationMode.Parse);
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create(
       "web-contracts",
       [
-        CSharpSyntaxTree.ParseText(source, parseOptions),
-        CSharpSyntaxTree.ParseText(GeneratorTestHarness.SupportStubs, parseOptions),
+        CSharpSyntaxTree.ParseText(source, csharpParseOptions),
+        CSharpSyntaxTree.ParseText(GeneratorTestHarness.SupportStubs, csharpParseOptions),
       ],
       ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
         .Split(Path.PathSeparator)
@@ -167,11 +167,11 @@ internal class FastEndpointSourceGenerator_ContractAssemblies_Tests
         .Append(MetadataReference.CreateFromFile(typeof(ApiEndpointAttribute).Assembly.Location)),
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       ImmutableArray.Create(new FastEndpointSourceGenerator().AsSourceGenerator()));
-    return driver.RunGenerators(compilation).GetRunResult();
+    return generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
   }
 
-  private static string ConcatGenerated(GeneratorDriverRunResult runResult)
-    => string.Join("\n", runResult.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
+  private static string ConcatGenerated(GeneratorDriverRunResult generatorDriverRunResult)
+    => string.Join("\n", generatorDriverRunResult.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
 }

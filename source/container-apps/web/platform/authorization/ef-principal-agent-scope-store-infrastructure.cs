@@ -11,11 +11,11 @@ namespace TimeWarp.Architecture.Authorization;
 
 public sealed class EfPrincipalAgentScopeStore : IPrincipalAgentScopeStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfPrincipalAgentScopeStore(PostgresDbContext db)
+  public EfPrincipalAgentScopeStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
   public async Task<IReadOnlyList<string>> GetScopesAsync(
@@ -24,7 +24,7 @@ public sealed class EfPrincipalAgentScopeStore : IPrincipalAgentScopeStore
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    List<string> scopes = await Db.Set<PrincipalAgentScopeGrant>()
+    List<string> scopes = await PostgresDbContext.Set<PrincipalAgentScopeGrant>()
       .AsNoTracking()
       .Where(row => row.PrincipalId == principalId)
       .Select(row => row.Scope)
@@ -42,25 +42,25 @@ public sealed class EfPrincipalAgentScopeStore : IPrincipalAgentScopeStore
     ArgumentNullException.ThrowIfNull(scopes);
     cancellationToken.ThrowIfCancellationRequested();
 
-    List<PrincipalAgentScopeGrant> existing = await Db.Set<PrincipalAgentScopeGrant>()
+    List<PrincipalAgentScopeGrant> existing = await PostgresDbContext.Set<PrincipalAgentScopeGrant>()
       .Where(row => row.PrincipalId == principalId)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 
     if (existing.Count > 0)
     {
-      Db.Set<PrincipalAgentScopeGrant>().RemoveRange(existing);
+      PostgresDbContext.Set<PrincipalAgentScopeGrant>().RemoveRange(existing);
     }
 
     foreach (string scope in scopes.Distinct(StringComparer.Ordinal))
     {
-      Db.Set<PrincipalAgentScopeGrant>().Add(new PrincipalAgentScopeGrant
+      PostgresDbContext.Set<PrincipalAgentScopeGrant>().Add(new PrincipalAgentScopeGrant
       {
         PrincipalId = principalId,
         Scope = scope
       });
     }
 
-    await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
   }
 }

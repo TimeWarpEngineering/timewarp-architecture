@@ -28,46 +28,46 @@ public static class EntraTicketHttp
   public static async Task HandleTicketAsync
   (
     HttpContext httpContext,
-    ClaimsPrincipal? entraPrincipal,
-    AuthenticationProperties? properties,
+    ClaimsPrincipal? entraClaimsPrincipal,
+    AuthenticationProperties? authenticationProperties,
     CancellationToken cancellationToken
   )
   {
     ArgumentNullException.ThrowIfNull(httpContext);
 
-    EntraTicketProcessor processor = httpContext.RequestServices.GetRequiredService<EntraTicketProcessor>();
-    IBrowserSessionService sessions = httpContext.RequestServices.GetRequiredService<IBrowserSessionService>();
+    EntraTicketProcessor entraTicketProcessor = httpContext.RequestServices.GetRequiredService<EntraTicketProcessor>();
+    IBrowserSessionService browserSessionService = httpContext.RequestServices.GetRequiredService<IBrowserSessionService>();
 
-    AuthenticationProperties ticketProperties = properties ?? new AuthenticationProperties();
-    string mode = ticketProperties.Items.TryGetValue(EntraLinkDefaults.ModeItemKey, out string? storedMode)
+    AuthenticationProperties ticketAuthenticationProperties = authenticationProperties ?? new AuthenticationProperties();
+    string mode = ticketAuthenticationProperties.Items.TryGetValue(EntraLinkDefaults.ModeItemKey, out string? storedMode)
       ? storedMode ?? ""
       : EntraTicketProcessor.ModeBootstrap;
-    ticketProperties.Items.TryGetValue(EntraLinkDefaults.LinkCallerPrincipalIdItemKey, out string? callerText);
-    PrincipalId? caller = Guid.TryParse(callerText, out Guid callerGuid) && callerGuid != Guid.Empty
+    ticketAuthenticationProperties.Items.TryGetValue(EntraLinkDefaults.LinkCallerPrincipalIdItemKey, out string? callerText);
+    PrincipalId? callerPrincipalId = Guid.TryParse(callerText, out Guid callerGuid) && callerGuid != Guid.Empty
       ? PrincipalId.From(callerGuid)
       : null;
-    string returnUrl = ticketProperties.Items.TryGetValue(EntraLinkDefaults.ReturnUrlItemKey, out string? storedReturn)
+    string returnUrl = ticketAuthenticationProperties.Items.TryGetValue(EntraLinkDefaults.ReturnUrlItemKey, out string? storedReturn)
       ? LocalReturnUrl.Sanitize(storedReturn)
-      : LocalReturnUrl.Sanitize(ticketProperties.RedirectUri);
+      : LocalReturnUrl.Sanitize(ticketAuthenticationProperties.RedirectUri);
 
-    if (entraPrincipal is null)
+    if (entraClaimsPrincipal is null)
     {
-      LogClaimReadFailure(httpContext, entraPrincipal, "MissingPrincipal");
+      LogClaimReadFailure(httpContext, entraClaimsPrincipal, "MissingPrincipal");
       await WriteProblemAsync(httpContext, IdentityProblems.InvalidEntraTokenMissingPrincipal(), cancellationToken);
       return;
     }
 
-    if (!EntraIdTokenClaims.TryRead(entraPrincipal, out EntraIdTokenClaims claims, out EntraIdTokenClaimReadFailure failure))
+    if (!EntraIdTokenClaims.TryRead(entraClaimsPrincipal, out EntraIdTokenClaims entraIdTokenClaims, out EntraIdTokenClaimReadFailure entraIdTokenClaimReadFailure))
     {
-      LogClaimReadFailure(httpContext, entraPrincipal, failure.ToString());
-      await WriteProblemAsync(httpContext, IdentityProblems.InvalidEntraToken(failure), cancellationToken);
+      LogClaimReadFailure(httpContext, entraClaimsPrincipal, entraIdTokenClaimReadFailure.ToString());
+      await WriteProblemAsync(httpContext, IdentityProblems.InvalidEntraToken(entraIdTokenClaimReadFailure), cancellationToken);
       return;
     }
 
-    OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails> result = await processor.ProcessAsync(
-      claims,
+    OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails> result = await entraTicketProcessor.ProcessAsync(
+      entraIdTokenClaims,
       mode,
-      caller,
+      callerPrincipalId,
       cancellationToken);
     if (result.IsT2)
     {
@@ -77,8 +77,8 @@ public static class EntraTicketHttp
 
     if (result.IsT1)
     {
-      IParkedEntraClaimsStore parkedStore = httpContext.RequestServices.GetRequiredService<IParkedEntraClaimsStore>();
-      string parkId = parkedStore.Park(new ParkedEntraClaims(claims, returnUrl));
+      IParkedEntraClaimsStore parkedEntraClaimsStore = httpContext.RequestServices.GetRequiredService<IParkedEntraClaimsStore>();
+      string parkId = parkedEntraClaimsStore.Park(new ParkedEntraClaims(entraIdTokenClaims, returnUrl));
       httpContext.Response.Cookies.Append(
         EntraChoiceCookie.CookieName,
         parkId,
@@ -102,7 +102,7 @@ public static class EntraTicketHttp
       return;
     }
 
-    await sessions.IssueAsync(result.AsT0, claims.DisplayName, cancellationToken);
+    await browserSessionService.IssueAsync(result.AsT0, entraIdTokenClaims.DisplayName, cancellationToken);
     httpContext.Response.Redirect(returnUrl);
     httpContext.MarkResponseStart();
   }
@@ -110,18 +110,18 @@ public static class EntraTicketHttp
   public static async Task WriteProblemAsync
   (
     HttpContext httpContext,
-    SharedProblemDetails problem,
+    SharedProblemDetails sharedProblemDetails,
     CancellationToken cancellationToken
   )
   {
     ArgumentNullException.ThrowIfNull(httpContext);
-    ArgumentNullException.ThrowIfNull(problem);
+    ArgumentNullException.ThrowIfNull(sharedProblemDetails);
 
     await SharedProblemDetailsHttp.WriteAsync
     (
       httpContext.Response,
-      problem,
-      ContractSerializationDefaults.Options,
+      sharedProblemDetails,
+      ContractSerializationDefaults.JsonSerializerOptions,
       cancellationToken
     );
     httpContext.MarkResponseStart();
@@ -130,28 +130,28 @@ public static class EntraTicketHttp
   private static void LogClaimReadFailure
   (
     HttpContext httpContext,
-    ClaimsPrincipal? entraPrincipal,
+    ClaimsPrincipal? entraClaimsPrincipal,
     string reason
   )
   {
     ILogger logger = httpContext.RequestServices
       .GetRequiredService<ILoggerFactory>()
       .CreateLogger(typeof(EntraTicketHttp).FullName!);
-    string claimTypes = entraPrincipal is null
+    string claimTypes = entraClaimsPrincipal is null
       ? ""
       : string.Join(
         ',',
-        entraPrincipal.Claims
+        entraClaimsPrincipal.Claims
           .Select(claim => claim.Type)
           .Distinct(StringComparer.Ordinal)
           .OrderBy(type => type, StringComparer.Ordinal));
-    string authenticationType = entraPrincipal?.Identity?.AuthenticationType ?? "";
+    string authenticationType = entraClaimsPrincipal?.Identity?.AuthenticationType ?? "";
     LogTicketClaimReadFailed(
       logger,
       reason,
       EntraLinkDefaults.Scheme,
       claimTypes,
-      entraPrincipal is null,
+      entraClaimsPrincipal is null,
       authenticationType,
       null);
   }

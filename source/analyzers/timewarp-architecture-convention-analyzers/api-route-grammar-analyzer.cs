@@ -31,7 +31,7 @@ public class ApiRouteGrammarAnalyzer : DiagnosticAnalyzer
   private const string Category = "Design";
   private const string ApiPrefix = "api";
 
-  private static readonly DiagnosticDescriptor RouteGrammar =
+  private static readonly DiagnosticDescriptor RouteGrammarDiagnosticDescriptor =
     new
     (
       RouteGrammarId,
@@ -44,7 +44,7 @@ public class ApiRouteGrammarAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(RouteGrammar);
+    ImmutableArray.Create(RouteGrammarDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -84,36 +84,36 @@ public class ApiRouteGrammarAnalyzer : DiagnosticAnalyzer
     return segments.Length == 1 ? "it has no segment after 'api'" : null;
   }
 
-  private static void Analyze(SymbolAnalysisContext context)
+  private static void Analyze(SymbolAnalysisContext symbolAnalysisContext)
   {
-    var type = (INamedTypeSymbol)context.Symbol;
-    foreach (AttributeData attr in type.GetAttributes())
+    var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      if (!HostedRouteDiscovery.IsApiRouteAttribute(attr))
+      if (!HostedRouteDiscovery.IsApiRouteAttribute(attributeData))
         continue;
 
-      if (attr.ConstructorArguments.Length == 0 || attr.ConstructorArguments[0].Value is not string route)
+      if (attributeData.ConstructorArguments.Length == 0 || attributeData.ConstructorArguments[0].Value is not string route)
         continue;
 
       string? reason = FindGrammarBreak(route);
       if (reason is null)
         continue;
 
-      Location location = RouteArgumentLocation(attr, context.CancellationToken)
-        ?? type.Locations.FirstOrDefault()
+      Location location = RouteArgumentLocation(attributeData, symbolAnalysisContext.CancellationToken)
+        ?? namedTypeSymbol.Locations.FirstOrDefault()
         ?? Location.None;
 
-      context.ReportDiagnostic(Diagnostic.Create(RouteGrammar, location, type.ToDisplayString(), route, reason));
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(RouteGrammarDiagnosticDescriptor, location, namedTypeSymbol.ToDisplayString(), route, reason));
     }
   }
 
-  private static Location? RouteArgumentLocation(AttributeData attr, System.Threading.CancellationToken cancellationToken)
+  private static Location? RouteArgumentLocation(AttributeData attributeData, System.Threading.CancellationToken cancellationToken)
   {
-    if (attr.ApplicationSyntaxReference?.GetSyntax(cancellationToken) is not AttributeSyntax syntax)
+    if (attributeData.ApplicationSyntaxReference?.GetSyntax(cancellationToken) is not AttributeSyntax attributeSyntax)
       return null;
 
-    return syntax.ArgumentList?.Arguments.FirstOrDefault()?.Expression.GetLocation()
-      ?? syntax.GetLocation();
+    return attributeSyntax.ArgumentList?.Arguments.FirstOrDefault()?.Expression.GetLocation()
+      ?? attributeSyntax.GetLocation();
   }
 
   private static bool IsParameterToken(string segment) =>

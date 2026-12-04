@@ -26,7 +26,7 @@ public enum XaiApiKeyOrigin
   Site = 3
 }
 
-public sealed record ResolvedXaiApiKey(string? ApiKey, XaiByokMode Mode, XaiApiKeyOrigin Origin);
+public sealed record ResolvedXaiApiKey(string? ApiKey, XaiByokMode XaiByokMode, XaiApiKeyOrigin XaiApiKeyOrigin);
 
 public interface IXaiApiKeyResolver
 {
@@ -43,76 +43,76 @@ public sealed class XaiApiKeyResolver : IXaiApiKeyResolver
       "xAI BYOK mode could not be read ({ExceptionType})"
     );
 
-  private readonly IOptionsMonitor<XaiChatOptions> Options;
-  private readonly ISiteSettingsStore? Settings;
-  private readonly IUserXaiApiKey Users;
-  private readonly ISiteXaiApiKey Site;
+  private readonly IOptionsMonitor<XaiChatOptions> OptionsOptionsMonitor;
+  private readonly ISiteSettingsStore? SiteSettingsStore;
+  private readonly IUserXaiApiKey UsersUserXaiApiKey;
+  private readonly ISiteXaiApiKey SiteSiteXaiApiKey;
   private readonly ICurrentPrincipalAccessor? CurrentPrincipalAccessor;
   private readonly ILogger<XaiApiKeyResolver>? Logger;
 
   public XaiApiKeyResolver(
-    IOptionsMonitor<XaiChatOptions> options,
-    IUserXaiApiKey users,
-    ISiteXaiApiKey site,
-    ISiteSettingsStore? settings = null,
+    IOptionsMonitor<XaiChatOptions> optionsMonitor,
+    IUserXaiApiKey userXaiApiKey,
+    ISiteXaiApiKey siteXaiApiKey,
+    ISiteSettingsStore? siteSettingsStore = null,
     ICurrentPrincipalAccessor? currentPrincipalAccessor = null,
     ILogger<XaiApiKeyResolver>? logger = null)
   {
-    Options = options ?? throw new ArgumentNullException(nameof(options));
-    Users = users ?? throw new ArgumentNullException(nameof(users));
-    Site = site ?? throw new ArgumentNullException(nameof(site));
-    Settings = settings;
+    OptionsOptionsMonitor = optionsMonitor ?? throw new ArgumentNullException(nameof(optionsMonitor));
+    UsersUserXaiApiKey = userXaiApiKey ?? throw new ArgumentNullException(nameof(userXaiApiKey));
+    SiteSiteXaiApiKey = siteXaiApiKey ?? throw new ArgumentNullException(nameof(siteXaiApiKey));
+    SiteSettingsStore = siteSettingsStore;
     CurrentPrincipalAccessor = currentPrincipalAccessor;
     Logger = logger;
   }
 
   public async Task<ResolvedXaiApiKey> ResolveAsync(CancellationToken cancellationToken)
   {
-    XaiByokMode mode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
-    string? host = Options.CurrentValue.ApiKey;
+    XaiByokMode xaiByokMode = await ReadModeAsync(cancellationToken).ConfigureAwait(false);
+    string? host = OptionsOptionsMonitor.CurrentValue.ApiKey;
     if (!string.IsNullOrWhiteSpace(host))
     {
-      return new ResolvedXaiApiKey(host, mode, XaiApiKeyOrigin.Host);
+      return new ResolvedXaiApiKey(host, xaiByokMode, XaiApiKeyOrigin.Host);
     }
 
-    if (mode != XaiByokMode.Off)
+    if (xaiByokMode != XaiByokMode.Off)
     {
       Guid? userId = await CurrentUserIdAsync(cancellationToken).ConfigureAwait(false);
       if (userId is Guid id)
       {
-        string? userKey = await Users.ReadAsync(id, cancellationToken).ConfigureAwait(false);
+        string? userKey = await UsersUserXaiApiKey.ReadAsync(id, cancellationToken).ConfigureAwait(false);
         if (!string.IsNullOrWhiteSpace(userKey))
         {
-          return new ResolvedXaiApiKey(userKey, mode, XaiApiKeyOrigin.User);
+          return new ResolvedXaiApiKey(userKey, xaiByokMode, XaiApiKeyOrigin.User);
         }
       }
     }
 
-    if (mode == XaiByokMode.Required)
+    if (xaiByokMode == XaiByokMode.Required)
     {
-      return new ResolvedXaiApiKey(null, mode, XaiApiKeyOrigin.None);
+      return new ResolvedXaiApiKey(null, xaiByokMode, XaiApiKeyOrigin.None);
     }
 
-    string? siteKey = await Site.ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
+    string? siteKey = await SiteSiteXaiApiKey.ResolveApiKeyAsync(cancellationToken).ConfigureAwait(false);
     if (!string.IsNullOrWhiteSpace(siteKey))
     {
-      return new ResolvedXaiApiKey(siteKey, mode, XaiApiKeyOrigin.Site);
+      return new ResolvedXaiApiKey(siteKey, xaiByokMode, XaiApiKeyOrigin.Site);
     }
 
-    return new ResolvedXaiApiKey(null, mode, XaiApiKeyOrigin.None);
+    return new ResolvedXaiApiKey(null, xaiByokMode, XaiApiKeyOrigin.None);
   }
 
   private async Task<XaiByokMode> ReadModeAsync(CancellationToken cancellationToken)
   {
-    if (Settings is null)
+    if (SiteSettingsStore is null)
     {
       return XaiByokMode.Allow;
     }
 
     try
     {
-      SiteSettings? settings = await Settings.GetAsync(cancellationToken).ConfigureAwait(false);
-      return settings?.XaiByokMode ?? XaiByokMode.Allow;
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      return siteSettings?.XaiByokMode ?? XaiByokMode.Allow;
     }
     catch (Exception exception) when (exception is not OperationCanceledException)
     {

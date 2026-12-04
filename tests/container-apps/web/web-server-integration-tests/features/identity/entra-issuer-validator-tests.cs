@@ -20,9 +20,9 @@ internal class Validate_Given_
   public static Task Matching_JsonWebToken_Issuer_Should_Return_Issuer()
   {
     string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TenantId));
-    JsonWebToken securityToken = CreateUnsignedJsonWebToken(issuer, TenantId);
+    JsonWebToken securityJsonWebToken = CreateUnsignedJsonWebToken(issuer, TenantId);
 
-    string accepted = EntraIssuerValidator.Validate(issuer, securityToken, TokenValidationParameters);
+    string accepted = EntraIssuerValidator.Validate(issuer, securityJsonWebToken, TokenValidationParameters);
 
     accepted.ShouldBe(issuer);
     return Task.CompletedTask;
@@ -31,9 +31,9 @@ internal class Validate_Given_
   public static Task Matching_JwtSecurityToken_Issuer_Should_Return_Issuer()
   {
     string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TenantId));
-    JwtSecurityToken securityToken = CreateUnsignedJwtSecurityToken(issuer, TenantId);
+    JwtSecurityToken jwtSecurityToken = CreateUnsignedJwtSecurityToken(issuer, TenantId);
 
-    string accepted = EntraIssuerValidator.Validate(issuer, securityToken, TokenValidationParameters);
+    string accepted = EntraIssuerValidator.Validate(issuer, jwtSecurityToken, TokenValidationParameters);
 
     accepted.ShouldBe(issuer);
     return Task.CompletedTask;
@@ -43,11 +43,11 @@ internal class Validate_Given_
   {
     string expectedIssuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TenantId));
     const string wrongIssuer = "https://login.microsoftonline.com/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/v2.0";
-    JsonWebToken securityToken = CreateUnsignedJsonWebToken(expectedIssuer, TenantId);
+    JsonWebToken securityJsonWebToken = CreateUnsignedJsonWebToken(expectedIssuer, TenantId);
 
     Should.Throw<SecurityTokenInvalidIssuerException>
     (
-      () => EntraIssuerValidator.Validate(wrongIssuer, securityToken, TokenValidationParameters)
+      () => EntraIssuerValidator.Validate(wrongIssuer, securityJsonWebToken, TokenValidationParameters)
     );
     return Task.CompletedTask;
   }
@@ -55,11 +55,11 @@ internal class Validate_Given_
   public static Task Missing_Issuer_Should_Throw()
   {
     string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TenantId));
-    JsonWebToken securityToken = CreateUnsignedJsonWebToken(issuer, TenantId);
+    JsonWebToken securityJsonWebToken = CreateUnsignedJsonWebToken(issuer, TenantId);
 
     Should.Throw<SecurityTokenInvalidIssuerException>
     (
-      () => EntraIssuerValidator.Validate(" ", securityToken, TokenValidationParameters)
+      () => EntraIssuerValidator.Validate(" ", securityJsonWebToken, TokenValidationParameters)
     );
     return Task.CompletedTask;
   }
@@ -69,11 +69,11 @@ internal class Validate_Given_
     string issuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(TenantId));
     string header = Base64UrlEncoder.Encode("""{"alg":"none","typ":"JWT"}""");
     string payload = Base64UrlEncoder.Encode($"{{\"iss\":\"{issuer}\"}}");
-    JsonWebToken securityToken = new($"{header}.{payload}.");
+    JsonWebToken securityJsonWebToken = new($"{header}.{payload}.");
 
     Should.Throw<SecurityTokenInvalidIssuerException>
     (
-      () => EntraIssuerValidator.Validate(issuer, securityToken, TokenValidationParameters)
+      () => EntraIssuerValidator.Validate(issuer, securityJsonWebToken, TokenValidationParameters)
     );
     return Task.CompletedTask;
   }

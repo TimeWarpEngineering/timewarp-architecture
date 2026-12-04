@@ -18,28 +18,28 @@ internal class ConfigureEndpoints_Given_Development_
 
   public static async Task DebugConfig_Should_Return_NotFound()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Development,
       }
     );
-    builder.WebHost.UseTestServer();
-    WebApplication app = builder.Build();
-    app.Environment.IsDevelopment().ShouldBeTrue();
-    CommonServerModule.ConfigureEndpoints(app);
-    await app.StartAsync();
+    webApplicationBuilder.WebHost.UseTestServer();
+    WebApplication webApplication = webApplicationBuilder.Build();
+    webApplication.Environment.IsDevelopment().ShouldBeTrue();
+    CommonServerModule.ConfigureEndpoints(webApplication);
+    await webApplication.StartAsync();
     try
     {
-      using HttpClient client = app.GetTestClient();
-      using HttpResponseMessage response = await client.GetAsync("/api/debug-config");
+      using HttpClient httpClient = webApplication.GetTestClient();
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/api/debug-config");
 
-      response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
     finally
     {
-      await app.DisposeAsync();
+      await webApplication.DisposeAsync();
     }
   }
 }

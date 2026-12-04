@@ -29,106 +29,106 @@ internal class CredentialAvailability_Should_
 
   public static async Task Hold_The_Servers_Flags_Counting_Every_Active_Kind()
   {
-    using AvailabilitySpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    CredentialSummary passkey = spa.AddPasskey("Work laptop", "aaaa1111");
-    spa.Add(ScriptedCredentialsApiService.Active(CredentialType.AgentKey, "ganda"));
+    using AvailabilitySpa availabilitySpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(availabilitySpa);
+    CredentialSummary passkeyCredentialSummary = availabilitySpa.AddPasskey("Work laptop", "aaaa1111");
+    availabilitySpa.Add(ScriptedCredentialsApiService.Active(CredentialType.AgentKey, "ganda"));
 
-    await OpenAsync(scope, SettingsPath);
+    await OpenAsync(spaTestScope, SettingsPath);
 
-    CredentialsState state = scope.Store.GetState<CredentialsState>();
-    Row(state, passkey).CanRevoke.ShouldBeTrue("the server counts the agent key too");
-    Row(state, passkey).CanRename.ShouldBeTrue();
-    state.CanLinkMicrosoft365.ShouldBeFalse();
+    CredentialsState credentialsState = spaTestScope.Store.GetState<CredentialsState>();
+    Row(credentialsState, passkeyCredentialSummary).CanRevoke.ShouldBeTrue("the server counts the agent key too");
+    Row(credentialsState, passkeyCredentialSummary).CanRename.ShouldBeTrue();
+    credentialsState.CanLinkMicrosoft365.ShouldBeFalse();
   }
 
   public static async Task Follow_The_Server_When_Its_Flags_Contradict_The_Count()
   {
-    using AvailabilitySpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    CredentialSummary first = spa.AddPasskey("Work laptop", "aaaa1111");
-    CredentialSummary second = spa.AddPasskey("Phone", "bbbb2222");
+    using AvailabilitySpa availabilitySpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(availabilitySpa);
+    CredentialSummary firstCredentialSummary = availabilitySpa.AddPasskey("Work laptop", "aaaa1111");
+    CredentialSummary secondCredentialSummary = availabilitySpa.AddPasskey("Phone", "bbbb2222");
 
-    spa.Api.CanRevokeOverride = false;
-    await OpenAsync(scope, SettingsPath);
-    CredentialsState state = scope.Store.GetState<CredentialsState>();
-    state.ActivePasskeys.ShouldAllBe(static credential => !credential.CanRevoke);
-    Row(state, first).CanRename.ShouldBeTrue("the rest of the server's answer is untouched");
+    availabilitySpa.ScriptedCredentialsApiService.CanRevokeOverride = false;
+    await OpenAsync(spaTestScope, SettingsPath);
+    CredentialsState credentialsState = spaTestScope.Store.GetState<CredentialsState>();
+    credentialsState.ActivePasskeys.ShouldAllBe(static credential => !credential.CanRevoke);
+    Row(credentialsState, firstCredentialSummary).CanRename.ShouldBeTrue("the rest of the server's answer is untouched");
 
-    spa.Api.CanRevokeOverride = true;
-    spa.Api.Credentials.Remove(second);
-    await scope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
-    Row(scope.Store.GetState<CredentialsState>(), first).CanRevoke.ShouldBeTrue();
+    availabilitySpa.ScriptedCredentialsApiService.CanRevokeOverride = true;
+    availabilitySpa.ScriptedCredentialsApiService.Credentials.Remove(secondCredentialSummary);
+    await spaTestScope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
+    Row(spaTestScope.Store.GetState<CredentialsState>(), firstCredentialSummary).CanRevoke.ShouldBeTrue();
   }
 
   public static async Task Hold_CanLinkMicrosoft365_Only_While_The_Server_Allows_It()
   {
-    using AvailabilitySpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.AddPasskey("Work laptop", "aaaa1111");
-    spa.Api.Microsoft365Offered = true;
+    using AvailabilitySpa availabilitySpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(availabilitySpa);
+    availabilitySpa.AddPasskey("Work laptop", "aaaa1111");
+    availabilitySpa.ScriptedCredentialsApiService.Microsoft365Offered = true;
 
-    await OpenAsync(scope, SettingsPath);
-    scope.Store.GetState<CredentialsState>().CanLinkMicrosoft365.ShouldBeTrue();
+    await OpenAsync(spaTestScope, SettingsPath);
+    spaTestScope.Store.GetState<CredentialsState>().CanLinkMicrosoft365.ShouldBeTrue();
 
-    spa.Add(ScriptedCredentialsApiService.Active(CredentialType.EntraAccount, "Microsoft 365"));
-    await scope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
-    scope.Store.GetState<CredentialsState>().CanLinkMicrosoft365.ShouldBeFalse("an account is linked now");
+    availabilitySpa.Add(ScriptedCredentialsApiService.Active(CredentialType.EntraAccount, "Microsoft 365"));
+    await spaTestScope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
+    spaTestScope.Store.GetState<CredentialsState>().CanLinkMicrosoft365.ShouldBeFalse("an account is linked now");
   }
 
   public static async Task Revoke_Dispatches_The_Real_Action_And_Refreshes_The_Flags()
   {
-    using AvailabilitySpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    CredentialSummary first = spa.AddPasskey("Work laptop", "aaaa1111");
-    CredentialSummary second = spa.AddPasskey(nickname: null, "bbbb2222");
-    await OpenAsync(scope, SettingsPath);
+    using AvailabilitySpa availabilitySpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(availabilitySpa);
+    CredentialSummary firstCredentialSummary = availabilitySpa.AddPasskey("Work laptop", "aaaa1111");
+    CredentialSummary secondCredentialSummary = availabilitySpa.AddPasskey(nickname: null, "bbbb2222");
+    await OpenAsync(spaTestScope, SettingsPath);
 
-    await scope.Send(new CredentialsState.RevokeCredentialActionSet.Action(first.Id.Value));
-    await scope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
+    await spaTestScope.Send(new CredentialsState.RevokeCredentialActionSet.Action(firstCredentialSummary.CredentialId.Value));
+    await spaTestScope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
 
-    spa.Api.Requests.OfType<RevokeCredential.Command>().Single().CredentialId.ShouldBe(first.Id.Value);
-    Messages(scope).ShouldContain("Credential revoked.");
-    CredentialsState state = scope.Store.GetState<CredentialsState>();
-    CredentialSummary remaining = state.ActivePasskeys.ShouldHaveSingleItem();
-    remaining.Id.ShouldBe(second.Id);
-    remaining.CanRevoke.ShouldBeFalse("the last active credential");
+    availabilitySpa.ScriptedCredentialsApiService.Requests.OfType<RevokeCredential.Command>().Single().CredentialId.ShouldBe(firstCredentialSummary.CredentialId.Value);
+    Messages(spaTestScope).ShouldContain("Credential revoked.");
+    CredentialsState credentialsState = spaTestScope.Store.GetState<CredentialsState>();
+    CredentialSummary remainingCredentialSummary = credentialsState.ActivePasskeys.ShouldHaveSingleItem();
+    remainingCredentialSummary.CredentialId.ShouldBe(secondCredentialSummary.CredentialId);
+    remainingCredentialSummary.CanRevoke.ShouldBeFalse("the last active credential");
   }
 
   public static async Task Rename_Dispatches_The_Real_Action_With_The_Typed_Nickname()
   {
-    using AvailabilitySpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    CredentialSummary only = spa.AddPasskey("Work laptop", "aaaa1111");
-    await OpenAsync(scope, PasskeysPath);
+    using AvailabilitySpa availabilitySpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(availabilitySpa);
+    CredentialSummary onlyCredentialSummary = availabilitySpa.AddPasskey("Work laptop", "aaaa1111");
+    await OpenAsync(spaTestScope, PasskeysPath);
 
-    await scope.Send(new CredentialsState.RenameCredentialActionSet.Action(only.Id.Value, "Desk key"));
-    await scope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
+    await spaTestScope.Send(new CredentialsState.RenameCredentialActionSet.Action(onlyCredentialSummary.CredentialId.Value, "Desk key"));
+    await spaTestScope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
 
-    RenameCredential.Command command = spa.Api.Requests.OfType<RenameCredential.Command>().Single();
-    command.CredentialId.ShouldBe(only.Id.Value);
+    RenameCredential.Command command = availabilitySpa.ScriptedCredentialsApiService.Requests.OfType<RenameCredential.Command>().Single();
+    command.CredentialId.ShouldBe(onlyCredentialSummary.CredentialId.Value);
     command.Nickname.ShouldBe("Desk key");
-    Messages(scope).ShouldContain("Nickname saved.");
-    Row(scope.Store.GetState<CredentialsState>(), only).Nickname.ShouldBe("Desk key");
+    Messages(spaTestScope).ShouldContain("Nickname saved.");
+    Row(spaTestScope.Store.GetState<CredentialsState>(), onlyCredentialSummary).Nickname.ShouldBe("Desk key");
   }
 
   public static async Task Show_Only_The_Normal_Roster_On_Settings_And_Passkeys()
   {
-    using AvailabilitySpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.AddPasskey("Work laptop", "aaaa1111");
-    spa.AddPasskey(nickname: null, "bbbb2222");
-    spa.Api.Microsoft365Offered = true;
+    using AvailabilitySpa availabilitySpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(availabilitySpa);
+    availabilitySpa.AddPasskey("Work laptop", "aaaa1111");
+    availabilitySpa.AddPasskey(nickname: null, "bbbb2222");
+    availabilitySpa.ScriptedCredentialsApiService.Microsoft365Offered = true;
 
-    IReadOnlyList<CommandPaletteRow> elsewhere = await PaletteRosterAsync(scope, "/Counter");
+    IReadOnlyList<CommandPaletteRow> elsewhere = await PaletteRosterAsync(spaTestScope, "/Counter");
 
     foreach (string path in new[] { SettingsPath, PasskeysPath })
     {
-      await OpenAsync(scope, path);
-      IReadOnlyList<CommandPaletteRow> roster = await PaletteRosterAsync(scope, path);
+      await OpenAsync(spaTestScope, path);
+      IReadOnlyList<CommandPaletteRow> roster = await PaletteRosterAsync(spaTestScope, path);
 
       roster.ShouldBe(elsewhere, $"{path} adds no rows of its own");
-      roster.ShouldAllBe(static row => row.Kind == CommandPaletteRowKind.Page || row.Kind == CommandPaletteRowKind.Command);
+      roster.ShouldAllBe(static row => row.CommandPaletteRowKind == CommandPaletteRowKind.Page || row.CommandPaletteRowKind == CommandPaletteRowKind.Command);
       roster.ShouldNotContain(static row => row.Target == "Credentials.RevokeCredential" || row.Target == "Credentials.RenameCredential");
       roster.Count(static row => row.Target == "Credentials.LinkMicrosoft365").ShouldBe(1, "a general command, listed once");
     }
@@ -137,44 +137,44 @@ internal class CredentialAvailability_Should_
   private const string SettingsPath = "/Settings";
   private const string PasskeysPath = "/Passkeys";
 
-  private static async Task OpenAsync(SpaTestScope scope, string path)
+  private static async Task OpenAsync(SpaTestScope spaTestScope, string path)
   {
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo(path);
-    await scope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo(path);
+    await spaTestScope.Send(new CredentialsState.FetchCredentialsActionSet.Action());
   }
 
-  private static async Task<IReadOnlyList<CommandPaletteRow>> PaletteRosterAsync(SpaTestScope scope, string path)
+  private static async Task<IReadOnlyList<CommandPaletteRow>> PaletteRosterAsync(SpaTestScope spaTestScope, string path)
   {
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo(path);
-    await scope.Send(new CommandPaletteState.OpenActionSet.Action());
-    return scope.Store.GetState<CommandPaletteState>().Roster;
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo(path);
+    await spaTestScope.Send(new CommandPaletteState.OpenActionSet.Action());
+    return spaTestScope.Store.GetState<CommandPaletteState>().Roster;
   }
 
-  private static CredentialSummary Row(CredentialsState state, CredentialSummary credential) =>
-    state.Credentials.ShouldNotBeNull().Single(row => row.Id == credential.Id);
+  private static CredentialSummary Row(CredentialsState credentialsState, CredentialSummary credentialSummary) =>
+    credentialsState.Credentials.ShouldNotBeNull().Single(row => row.CredentialId == credentialSummary.CredentialId);
 
-  private static string[] Messages(SpaTestScope scope) =>
-    [.. scope.Store.GetState<NotificationState>().Messages.Select(static message => message.Title)];
+  private static string[] Messages(SpaTestScope spaTestScope) =>
+    [.. spaTestScope.Store.GetState<NotificationState>().Messages.Select(static message => message.Title)];
 
   private sealed class AvailabilitySpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
-    public ScriptedCredentialsApiService Api { get; } = new();
+    public ScriptedCredentialsApiService ScriptedCredentialsApiService { get; } = new();
 
     public AvailabilitySpa()
     {
-      ClaimsPrincipal user = new(new ClaimsIdentity(
+      ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity(
         [
           new Claim("sub", Guid.NewGuid().ToString()),
           .. PermissionIds.All.Select(static permission => new Claim(PermissionIds.ClaimType, permission)),
         ],
         authenticationType: "test"));
 
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -185,26 +185,26 @@ internal class CredentialAvailability_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(user));
-      services.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(Api);
-      services.AddScoped(_ => A.Fake<IJSRuntime>());
-      services.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(userClaimsPrincipal));
+      serviceCollection.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(ScriptedCredentialsApiService);
+      serviceCollection.AddScoped(_ => A.Fake<IJSRuntime>());
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
-    public CredentialSummary Add(CredentialSummary credential)
+    public CredentialSummary Add(CredentialSummary credentialSummary)
     {
-      Api.Credentials.Add(credential);
-      return credential;
+      ScriptedCredentialsApiService.Credentials.Add(credentialSummary);
+      return credentialSummary;
     }
 
     public CredentialSummary AddPasskey(string? nickname, string fingerprint) =>
-      Add(new CredentialSummary(CredentialId.New(), CredentialType.Passkey, "1Password", nickname, DateTimeOffset.UtcNow.AddDays(-1), revokedAt: null, isActive: true, RegisteredWith.Unknown, fingerprint));
+      Add(new CredentialSummary(CredentialId.New(), CredentialType.Passkey, "1Password", nickname, DateTimeOffset.UtcNow.AddDays(-1), revokedAt: null, isActive: true, RegisteredWith.UnknownRegisteredWith, fingerprint));
 
     public void Dispose()
     {
@@ -215,9 +215,9 @@ internal class CredentialAvailability_Should_
     }
   }
 
-  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal user) : AuthenticationStateProvider
+  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal userClaimsPrincipal) : AuthenticationStateProvider
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-      Task.FromResult(new AuthenticationState(user));
+      Task.FromResult(new AuthenticationState(userClaimsPrincipal));
   }
 }

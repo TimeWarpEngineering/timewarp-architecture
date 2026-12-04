@@ -48,7 +48,7 @@ public static partial class SubmitFeedback
   public sealed partial class Command
     : IApiRequest, IFeedbackItemDetails, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    public FeedbackKind Kind { get; set; }
+    public FeedbackKind FeedbackKind { get; set; }
     public string Title { get; set; } = null!;
     public string Body { get; set; } = null!;
     [Description("True to email the filer a copy of the filing.")]
@@ -104,7 +104,7 @@ public static partial class SubmitFeedback
     [Description("App-rooted page path of the filed item.")]
     public string Permalink { get; }
     [Description("What kind of feedback was filed.")]
-    public FeedbackKind Kind { get; }
+    public FeedbackKind FeedbackKind { get; }
     [Description("The filed item's title.")]
     public string Title { get; }
     [Description("The filed item's body text.")]
@@ -117,7 +117,7 @@ public static partial class SubmitFeedback
     public Response(
       Guid feedbackItemId,
       string permalink,
-      FeedbackKind kind,
+      FeedbackKind feedbackKind,
       string title,
       string body,
       bool emailCopySent,
@@ -125,12 +125,12 @@ public static partial class SubmitFeedback
     {
       FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
       Permalink = Guard.Against.NullOrWhiteSpace(permalink);
-      if (!Enum.IsDefined(kind))
+      if (!Enum.IsDefined(feedbackKind))
       {
-        throw new ArgumentException("Kind must be a defined feedback kind.", nameof(kind));
+        throw new ArgumentException("Kind must be a defined feedback kind.", nameof(feedbackKind));
       }
 
-      Kind = kind;
+      FeedbackKind = feedbackKind;
       Title = Guard.Against.NullOrWhiteSpace(title);
       Body = Guard.Against.NullOrWhiteSpace(body);
       EmailCopySent = emailCopySent;

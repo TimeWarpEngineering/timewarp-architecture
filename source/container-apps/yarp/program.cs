@@ -49,15 +49,15 @@ public class Program : IAspNetProgram
 {
   public static Task Main(string[] argumentArray)
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(argumentArray);
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(argumentArray);
 
-    builder.WebHost.UseKestrelHttpsConfiguration();
+    webApplicationBuilder.WebHost.UseKestrelHttpsConfiguration();
 
-    builder.AddServiceDefaults();
-    ConfigureConfiguration(builder.Configuration);
-    ConfigureServices(builder.Services, builder.Configuration);
+    webApplicationBuilder.AddServiceDefaults();
+    ConfigureConfiguration(webApplicationBuilder.Configuration);
+    ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
 
-    WebApplication webApplication = builder.Build();
+    WebApplication webApplication = webApplicationBuilder.Build();
 
     ConfigureMiddleware(webApplication);
     webApplication.MapDefaultEndpoints();
@@ -80,7 +80,7 @@ public class Program : IAspNetProgram
     IConfiguration configuration
   )
   {
-    IReverseProxyBuilder reverseProxy = serviceCollection
+    IReverseProxyBuilder reverseProxyBuilder = serviceCollection
       .AddReverseProxy()
       .LoadFromConfig(configuration.GetSection("ReverseProxy"));
 #if web
@@ -114,8 +114,8 @@ public class Program : IAspNetProgram
       Transforms = forwardPublicHostTransform,
     });
 
-    reverseProxy.LoadFromMemory(generatedWebRoutes, Array.Empty<ClusterConfig>());
+    reverseProxyBuilder.LoadFromMemory(generatedWebRoutes, Array.Empty<ClusterConfig>());
 #endif
-    reverseProxy.AddServiceDiscoveryDestinationResolver();
+    reverseProxyBuilder.AddServiceDiscoveryDestinationResolver();
   }
 }

@@ -16,95 +16,95 @@ internal class Verify
 
   public static Task Happy_path_registration_succeeds()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.Registration, challenge);
+    byte[] signature = softwareAgentKey.Sign(AgentKeyCeremonyType.Registration, challenge);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, key.SpkiPublicKey, challenge, signature);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, softwareAgentKey.SpkiPublicKey, challenge, signature);
 
-    result.IsValid.ShouldBeTrue();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.None);
+    agentKeyProofResult.IsValid.ShouldBeTrue();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.None);
     return Task.CompletedTask;
   }
 
   public static Task Happy_path_token_issuance_succeeds()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
+    byte[] signature = softwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.TokenIssuance, key.SpkiPublicKey, challenge, signature);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.TokenIssuance, softwareAgentKey.SpkiPublicKey, challenge, signature);
 
-    result.IsValid.ShouldBeTrue();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.None);
+    agentKeyProofResult.IsValid.ShouldBeTrue();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.None);
     return Task.CompletedTask;
   }
 
   public static Task Tampered_signature_fails()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.Registration, challenge);
+    byte[] signature = softwareAgentKey.Sign(AgentKeyCeremonyType.Registration, challenge);
     signature[0] ^= 0xFF;
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, key.SpkiPublicKey, challenge, signature);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, softwareAgentKey.SpkiPublicKey, challenge, signature);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
     return Task.CompletedTask;
   }
 
   public static Task Wrong_challenge_fails()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
     byte[] signedChallenge = RandomNumberGenerator.GetBytes(32);
     byte[] expectedChallenge = RandomNumberGenerator.GetBytes(32);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.Registration, signedChallenge);
+    byte[] signature = softwareAgentKey.Sign(AgentKeyCeremonyType.Registration, signedChallenge);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, key.SpkiPublicKey, expectedChallenge, signature);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, softwareAgentKey.SpkiPublicKey, expectedChallenge, signature);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
     return Task.CompletedTask;
   }
 
   public static Task Cross_ceremony_replay_fails()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    byte[] registrationSignature = key.Sign(AgentKeyCeremonyType.Registration, challenge);
+    byte[] registrationSignature = softwareAgentKey.Sign(AgentKeyCeremonyType.Registration, challenge);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.TokenIssuance, key.SpkiPublicKey, challenge, registrationSignature);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.TokenIssuance, softwareAgentKey.SpkiPublicKey, challenge, registrationSignature);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
     return Task.CompletedTask;
   }
 
   public static Task Cross_ceremony_replay_fails_the_other_direction()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    byte[] tokenSignature = key.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
+    byte[] tokenSignature = softwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, key.SpkiPublicKey, challenge, tokenSignature);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, softwareAgentKey.SpkiPublicKey, challenge, tokenSignature);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
     return Task.CompletedTask;
   }
 
   public static Task Wrong_key_fails()
   {
-    var signer = new SoftwareAgentKey(useSecondKey: true);
-    var claimedKey = new SoftwareAgentKey();
+    var signerSoftwareAgentKey = new SoftwareAgentKey(useSecondKey: true);
+    var claimedSoftwareAgentKey = new SoftwareAgentKey();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    byte[] signature = signer.Sign(AgentKeyCeremonyType.Registration, challenge);
+    byte[] signature = signerSoftwareAgentKey.Sign(AgentKeyCeremonyType.Registration, challenge);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, claimedKey.SpkiPublicKey, challenge, signature);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, claimedSoftwareAgentKey.SpkiPublicKey, challenge, signature);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
     return Task.CompletedTask;
   }
 
@@ -112,59 +112,59 @@ internal class Verify
   {
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, [], challenge, [1, 2, 3]);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, [], challenge, [1, 2, 3]);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.MalformedPublicKey);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.MalformedPublicKey);
     return Task.CompletedTask;
   }
 
   public static Task Empty_signature_fails_without_throwing()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, key.SpkiPublicKey, challenge, []);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, softwareAgentKey.SpkiPublicKey, challenge, []);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
     return Task.CompletedTask;
   }
 
   public static Task Empty_challenge_fails_without_throwing()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, key.SpkiPublicKey, [], [1, 2, 3]);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, softwareAgentKey.SpkiPublicKey, [], [1, 2, 3]);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
     return Task.CompletedTask;
   }
 
   public static Task Rsa_public_key_is_rejected_as_malformed()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.Registration, challenge);
+    byte[] signature = softwareAgentKey.Sign(AgentKeyCeremonyType.Registration, challenge);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, SoftwareAgentKey.RsaSpki, challenge, signature);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, SoftwareAgentKey.RsaSpki, challenge, signature);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.MalformedPublicKey);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.MalformedPublicKey);
     return Task.CompletedTask;
   }
 
   public static Task P384_public_key_is_rejected_as_unsupported_algorithm()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
     byte[] challenge = RandomNumberGenerator.GetBytes(32);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.Registration, challenge);
+    byte[] signature = softwareAgentKey.Sign(AgentKeyCeremonyType.Registration, challenge);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, SoftwareAgentKey.P384Spki, challenge, signature);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, SoftwareAgentKey.P384Spki, challenge, signature);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.UnsupportedAlgorithm);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.UnsupportedAlgorithm);
     return Task.CompletedTask;
   }
 
@@ -176,10 +176,10 @@ internal class Verify
     byte[] signedData = AgentKeyProof.BuildSignedData(AgentKeyCeremonyType.Registration, challenge);
     byte[] p1363Signature = ecdsa.SignData(signedData, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
 
-    AgentKeyProofResult result = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, spki, challenge, p1363Signature);
+    AgentKeyProofResult agentKeyProofResult = AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, spki, challenge, p1363Signature);
 
-    result.IsValid.ShouldBeFalse();
-    result.FailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
+    agentKeyProofResult.IsValid.ShouldBeFalse();
+    agentKeyProofResult.AgentKeyFailureReason.ShouldBe(AgentKeyFailureReason.SignatureInvalid);
     return Task.CompletedTask;
   }
 }

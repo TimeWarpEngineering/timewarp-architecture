@@ -18,23 +18,23 @@ internal class ProfileEdit_Given_Wasm
 
   public static async Task SaveAndCancel_Should_KeepTheServerSnapshot()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync();
-    graph.Web.ShouldNotBeNull();
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
+    hostGraph.WebTestServerApplication.ShouldNotBeNull();
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
 
-    await DrawerCloseAsserts.SignInWithNewPasskeyAsync(page, context);
+    await DrawerCloseAsserts.SignInWithNewPasskeyAsync(page, browserContext);
     await PlaywrightPageLoad.GotoAsync(page, "/Profile");
 
-    ILocator displayName = page.Locator("[data-qa=ProfileDisplayName] input");
-    await Assertions.Expect(displayName).ToHaveValueAsync(
+    ILocator displayNameLocator = page.Locator("[data-qa=ProfileDisplayName] input");
+    await Assertions.Expect(displayNameLocator).ToHaveValueAsync(
       "Member",
       new LocatorAssertionsToHaveValueOptions { Timeout = 30_000 });
     await Assertions.Expect(page.Locator("[data-qa=ProfileEmail] input")).ToHaveValueAsync("");
@@ -50,31 +50,31 @@ internal class ProfileEdit_Given_Wasm
     string theme = await ControlTextAsync(page.Locator("[data-qa=ProfileTheme]"));
     theme.ShouldContain("System");
 
-    await displayName.FillAsync("Temporary");
+    await displayNameLocator.FillAsync("Temporary");
     await page.Locator("[data-qa=ProfileCancel]").ClickAsync();
-    await Assertions.Expect(displayName).ToHaveValueAsync(
+    await Assertions.Expect(displayNameLocator).ToHaveValueAsync(
       "Member",
       new LocatorAssertionsToHaveValueOptions { Timeout = 10_000 });
 
-    await displayName.FillAsync("Ada Lovelace");
+    await displayNameLocator.FillAsync("Ada Lovelace");
     await page.Locator("[data-qa=ProfileSave]").ClickAsync();
     await Assertions.Expect(page.Locator("[data-qa=ShellUserCard]")).ToContainTextAsync(
       "Ada Lovelace",
       new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
 
     await PlaywrightPageLoad.ReloadAsync(page);
-    await Assertions.Expect(displayName).ToHaveValueAsync(
+    await Assertions.Expect(displayNameLocator).ToHaveValueAsync(
       "Ada Lovelace",
       new LocatorAssertionsToHaveValueOptions { Timeout = 30_000 });
     await Assertions.Expect(page.Locator("[data-qa=ShellUserCard]")).ToContainTextAsync("Ada Lovelace");
   }
 
-  private static async Task<string> ControlTextAsync(ILocator root)
+  private static async Task<string> ControlTextAsync(ILocator rootLocator)
   {
-    await root.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    ILocator input = root.Locator("input");
-    string value = await input.CountAsync() > 0 ? await input.First.InputValueAsync() : "";
-    string text = await root.InnerTextAsync();
+    await rootLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    ILocator inputLocator = rootLocator.Locator("input");
+    string value = await inputLocator.CountAsync() > 0 ? await inputLocator.First.InputValueAsync() : "";
+    string text = await rootLocator.InnerTextAsync();
     return value + "\n" + text;
   }
 }

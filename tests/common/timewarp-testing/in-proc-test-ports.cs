@@ -56,7 +56,7 @@ public static class InProcTestPorts
   private const int ApiOffset = 255;
   private const int YarpOffset = 1443;
 
-  private static readonly Lazy<ResolvedPorts> Resolved =
+  private static readonly Lazy<ResolvedPorts> ResolvedLazy =
     new(Resolve, LazyThreadSafetyMode.ExecutionAndPublication);
 
   public enum BaseSource
@@ -68,19 +68,19 @@ public static class InProcTestPorts
     Fallback,
   }
 
-  public static int BasePort => Resolved.Value.WebPort;
+  public static int BasePort => ResolvedLazy.Value.WebPort;
 
-  public static BaseSource Source => Resolved.Value.Source;
+  public static BaseSource SourceBaseSource => ResolvedLazy.Value.BaseSource;
 
-  public static string? CheckoutRoot => Resolved.Value.CheckoutRoot;
+  public static string? CheckoutRoot => ResolvedLazy.Value.CheckoutRoot;
 
-  public static int WebPort => Resolved.Value.WebPort;
+  public static int WebPort => ResolvedLazy.Value.WebPort;
 
-  public static int WebHttpPort => Resolved.Value.WebHttpPort;
+  public static int WebHttpPort => ResolvedLazy.Value.WebHttpPort;
 
-  public static int ApiPort => Resolved.Value.ApiPort;
+  public static int ApiPort => ResolvedLazy.Value.ApiPort;
 
-  public static int YarpPort => Resolved.Value.YarpPort;
+  public static int YarpPort => ResolvedLazy.Value.YarpPort;
 
   public static int YarpHttpPort => YarpPort + 1;
 
@@ -115,9 +115,9 @@ public static class InProcTestPorts
   public static string YarpHttpUrl => $"http://localhost:{YarpHttpPort}";
 
   public static string Describe() =>
-    Describe(Resolved.Value.WebPort, Resolved.Value.Source, Resolved.Value.CheckoutRoot);
+    Describe(ResolvedLazy.Value.WebPort, ResolvedLazy.Value.BaseSource, ResolvedLazy.Value.CheckoutRoot);
 
-  public static string Describe(int basePort, BaseSource source, string? checkoutRoot) => source switch
+  public static string Describe(int basePort, BaseSource baseSource, string? checkoutRoot) => baseSource switch
   {
     BaseSource.Override when checkoutRoot is not null =>
       $"base {basePort} from {EnvironmentVariableName} (checkout {checkoutRoot} would derive {DeriveBase(checkoutRoot)}; " +
@@ -127,7 +127,7 @@ public static class InProcTestPorts
       $"base {basePort} derived from checkout {checkoutRoot} (set {EnvironmentVariableName} to override)",
     BaseSource.Fallback =>
       $"base {basePort} (no *.slnx checkout root found; set {EnvironmentVariableName} to override)",
-    _ => throw new ArgumentOutOfRangeException(nameof(source), source, null),
+    _ => throw new ArgumentOutOfRangeException(nameof(baseSource), baseSource, null),
   };
 
   public static (int BasePort, BaseSource Source) ResolveBase(string? overrideValue, string? checkoutRoot)
@@ -181,12 +181,12 @@ public static class InProcTestPorts
       if (string.IsNullOrWhiteSpace(start))
         continue;
 
-      DirectoryInfo? directory = new(Path.GetFullPath(start));
-      while (directory is not null)
+      DirectoryInfo? directoryInfo = new(Path.GetFullPath(start));
+      while (directoryInfo is not null)
       {
-        if (directory.Exists && directory.EnumerateFiles("*.slnx").Any())
-          return directory.FullName.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        directory = directory.Parent;
+        if (directoryInfo.Exists && directoryInfo.EnumerateFiles("*.slnx").Any())
+          return directoryInfo.FullName.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        directoryInfo = directoryInfo.Parent;
       }
     }
 
@@ -203,14 +203,14 @@ public static class InProcTestPorts
         Environment.CurrentDirectory,
       ]);
 
-    (int basePort, BaseSource source) = ResolveBase(raw, checkoutRoot);
+    (int basePort, BaseSource baseSource) = ResolveBase(raw, checkoutRoot);
 
     return new ResolvedPorts(
       basePort,
       basePort + WebHttpOffset,
       basePort + ApiOffset,
       basePort + YarpOffset,
-      source,
+      baseSource,
       checkoutRoot);
   }
 
@@ -219,6 +219,6 @@ public static class InProcTestPorts
     int WebHttpPort,
     int ApiPort,
     int YarpPort,
-    BaseSource Source,
+    BaseSource BaseSource,
     string? CheckoutRoot);
 }

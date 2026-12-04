@@ -24,22 +24,22 @@ public static class SharedProblemDetailsHttp
 
   public static Task WriteAsync
   (
-    HttpResponse response,
-    SharedProblemDetails problem,
+    HttpResponse httpResponse,
+    SharedProblemDetails sharedProblemDetails,
     CancellationToken cancellationToken
-  ) => WriteAsync(response, problem, options: null, cancellationToken);
+  ) => WriteAsync(httpResponse, sharedProblemDetails, jsonSerializerOptions: null, cancellationToken);
 
   public static Task WriteAsync
   (
-    HttpResponse response,
-    SharedProblemDetails problem,
-    System.Text.Json.JsonSerializerOptions? options,
+    HttpResponse httpResponse,
+    SharedProblemDetails sharedProblemDetails,
+    System.Text.Json.JsonSerializerOptions? jsonSerializerOptions,
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(response);
-    ArgumentNullException.ThrowIfNull(problem);
-    response.StatusCode = problem.Status ?? StatusCodes.Status400BadRequest;
-    return response.WriteAsJsonAsync(problem, options, ContentType, cancellationToken);
+    ArgumentNullException.ThrowIfNull(httpResponse);
+    ArgumentNullException.ThrowIfNull(sharedProblemDetails);
+    httpResponse.StatusCode = sharedProblemDetails.Status ?? StatusCodes.Status400BadRequest;
+    return httpResponse.WriteAsJsonAsync(sharedProblemDetails, jsonSerializerOptions, ContentType, cancellationToken);
   }
 }

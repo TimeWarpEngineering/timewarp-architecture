@@ -33,9 +33,9 @@ partial class AskReferenceState
         IReadOnlyList<ResourceReferenceType> permitted =
           await ResourceReferenceRegistry.PermittedAsync(authenticationState.User, authorizationService);
         List<ResourceReferenceTypeRow> rows = [];
-        foreach (ResourceReferenceType type in permitted)
+        foreach (ResourceReferenceType resourceReferenceType in permitted)
         {
-          rows.Add(type.ToRow());
+          rows.Add(resourceReferenceType.ToRow());
         }
 
         AskReferenceState.Types = rows;

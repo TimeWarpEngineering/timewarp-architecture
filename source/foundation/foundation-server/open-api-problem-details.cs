@@ -65,53 +65,53 @@ public static class OpenApiProblemDetails
 
   public static async Task<IOpenApiSchema> ReferenceAsync
   (
-    OpenApiOperationTransformerContext context,
+    OpenApiOperationTransformerContext openApiOperationTransformerContext,
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(context);
-    OpenApiDocument document = context.Document
+    ArgumentNullException.ThrowIfNull(openApiOperationTransformerContext);
+    OpenApiDocument openApiDocument = openApiOperationTransformerContext.Document
       ?? throw new InvalidOperationException("OpenApiProblemDetails: the operation transformer context has no document.");
-    OpenApiSchema schema = await context
+    OpenApiSchema openApiSchema = await openApiOperationTransformerContext
       .GetOrCreateSchemaAsync(typeof(SharedProblemDetails), parameterDescription: null, cancellationToken)
       .ConfigureAwait(false);
-    string id = SchemaId(schema)
+    string id = SchemaId(openApiSchema)
       ?? throw new InvalidOperationException
       (
         $"OpenApiProblemDetails: {typeof(SharedProblemDetails)} has no component id, so problem responses "
         + "cannot reference it. Check OpenApiOptions.CreateSchemaReferenceId."
       );
-    document.Workspace ??= new OpenApiWorkspace();
-    document.AddComponent<IOpenApiSchema>(id, schema);
-    return new OpenApiSchemaReference(id, document);
+    openApiDocument.Workspace ??= new OpenApiWorkspace();
+    openApiDocument.AddComponent<IOpenApiSchema>(id, openApiSchema);
+    return new OpenApiSchemaReference(id, openApiDocument);
   }
 
-  public static void SetContent(OpenApiResponse response, IOpenApiSchema schema)
+  public static void SetContent(OpenApiResponse openApiResponse, IOpenApiSchema openApiSchema)
   {
-    ArgumentNullException.ThrowIfNull(response);
-    ArgumentNullException.ThrowIfNull(schema);
-    response.Content ??= new Dictionary<string, IOpenApiMediaType>();
-    response.Content[SharedProblemDetailsHttp.MediaType] = new OpenApiMediaType { Schema = schema };
+    ArgumentNullException.ThrowIfNull(openApiResponse);
+    ArgumentNullException.ThrowIfNull(openApiSchema);
+    openApiResponse.Content ??= new Dictionary<string, IOpenApiMediaType>();
+    openApiResponse.Content[SharedProblemDetailsHttp.MediaType] = new OpenApiMediaType { Schema = openApiSchema };
   }
 
   private static Task TransformSchemaAsync
   (
-    OpenApiSchema schema,
-    OpenApiSchemaTransformerContext context,
+    OpenApiSchema openApiSchema,
+    OpenApiSchemaTransformerContext openApiSchemaTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    if (context.JsonTypeInfo.Type != typeof(SharedProblemDetails))
+    if (openApiSchemaTransformerContext.JsonTypeInfo.Type != typeof(SharedProblemDetails))
     {
       return Task.CompletedTask;
     }
 
-    schema.Description ??=
+    openApiSchema.Description ??=
       "RFC 9457 problem details. errors is present on a validation failure. "
       + "Other extension members, such as traceId, may appear.";
-    schema.Properties ??= new Dictionary<string, IOpenApiSchema>();
-    schema.Properties["errors"] = new OpenApiSchema
+    openApiSchema.Properties ??= new Dictionary<string, IOpenApiSchema>();
+    openApiSchema.Properties["errors"] = new OpenApiSchema
     {
       Type = JsonSchemaType.Object,
       Description = "Validation failures. Each key is an invalid request member; each value lists its messages.",
@@ -121,79 +121,79 @@ public static class OpenApiProblemDetails
         Items = new OpenApiSchema { Type = JsonSchemaType.String }
       }
     };
-    schema.AdditionalPropertiesAllowed = true;
-    schema.AdditionalProperties = new OpenApiSchema();
+    openApiSchema.AdditionalPropertiesAllowed = true;
+    openApiSchema.AdditionalProperties = new OpenApiSchema();
     return Task.CompletedTask;
   }
 
   private static async Task DocumentValidationAsync
   (
-    OpenApiOperation operation,
-    OpenApiOperationTransformerContext context,
+    OpenApiOperation openApiOperation,
+    OpenApiOperationTransformerContext openApiOperationTransformerContext,
     CancellationToken cancellationToken
   )
   {
-    Type? requestType = context.Description.ActionDescriptor.EndpointMetadata
+    Type? requestType = openApiOperationTransformerContext.Description.ActionDescriptor.EndpointMetadata
       .OfType<EndpointDefinition>()
       .FirstOrDefault()?
       .ReqDtoType;
-    if (requestType is null || !HasValidator(context.ApplicationServices, requestType))
+    if (requestType is null || !HasValidator(openApiOperationTransformerContext.ApplicationServices, requestType))
     {
       return;
     }
 
-    operation.Responses ??= new OpenApiResponses();
-    OpenApiResponse response;
-    if (operation.Responses.TryGetValue(ValidationStatus, out IOpenApiResponse? existing) && existing is OpenApiResponse concrete)
+    openApiOperation.Responses ??= new OpenApiResponses();
+    OpenApiResponse openApiResponse;
+    if (openApiOperation.Responses.TryGetValue(ValidationStatus, out IOpenApiResponse? existingOpenApiResponse) && existingOpenApiResponse is OpenApiResponse concreteOpenApiResponse)
     {
-      response = concrete;
+      openApiResponse = concreteOpenApiResponse;
     }
     else
     {
-      response = new OpenApiResponse();
-      operation.Responses[ValidationStatus] = response;
+      openApiResponse = new OpenApiResponse();
+      openApiOperation.Responses[ValidationStatus] = openApiResponse;
     }
 
-    response.Description = OpenApiBearerSecurity.AppendNote(response.Description, ValidationDescription);
-    SetContent(response, await ReferenceAsync(context, cancellationToken).ConfigureAwait(false));
+    openApiResponse.Description = OpenApiBearerSecurity.AppendNote(openApiResponse.Description, ValidationDescription);
+    SetContent(openApiResponse, await ReferenceAsync(openApiOperationTransformerContext, cancellationToken).ConfigureAwait(false));
   }
 
-  private static bool HasValidator(IServiceProvider services, Type requestType)
+  private static bool HasValidator(IServiceProvider serviceProvider, Type requestType)
   {
     if (requestType.IsGenericTypeDefinition || requestType.ContainsGenericParameters)
     {
       return false;
     }
 
-    IServiceProviderIsService? isService = services.GetService<IServiceProviderIsService>();
-    return isService?.IsService(typeof(IValidator<>).MakeGenericType(requestType)) == true;
+    IServiceProviderIsService? serviceProviderIsService = serviceProvider.GetService<IServiceProviderIsService>();
+    return serviceProviderIsService?.IsService(typeof(IValidator<>).MakeGenericType(requestType)) == true;
   }
 
   private static async Task CheckDocumentAsync
   (
-    OpenApiDocument document,
-    OpenApiDocumentTransformerContext context,
+    OpenApiDocument openApiDocument,
+    OpenApiDocumentTransformerContext openApiDocumentTransformerContext,
     CancellationToken cancellationToken
   )
   {
     string? sharedId = SchemaId
     (
-      await context.GetOrCreateSchemaAsync(typeof(SharedProblemDetails), parameterDescription: null, cancellationToken)
+      await openApiDocumentTransformerContext.GetOrCreateSchemaAsync(typeof(SharedProblemDetails), parameterDescription: null, cancellationToken)
         .ConfigureAwait(false)
     );
     List<string> wrong = [];
-    foreach (KeyValuePair<string, IOpenApiPathItem> path in document.Paths ?? [])
+    foreach (KeyValuePair<string, IOpenApiPathItem> pathKeyValuePair in openApiDocument.Paths ?? [])
     {
-      foreach (KeyValuePair<HttpMethod, OpenApiOperation> operation in path.Value.Operations ?? [])
+      foreach (KeyValuePair<HttpMethod, OpenApiOperation> operationKeyValuePair in pathKeyValuePair.Value.Operations ?? [])
       {
-        foreach (KeyValuePair<string, IOpenApiResponse> response in operation.Value.Responses ?? [])
+        foreach (KeyValuePair<string, IOpenApiResponse> responseKeyValuePair in operationKeyValuePair.Value.Responses ?? [])
         {
-          foreach (KeyValuePair<string, IOpenApiMediaType> content in response.Value.Content ?? new Dictionary<string, IOpenApiMediaType>())
+          foreach (KeyValuePair<string, IOpenApiMediaType> contentKeyValuePair in responseKeyValuePair.Value.Content ?? new Dictionary<string, IOpenApiMediaType>())
           {
-            if (content.Key.StartsWith(SharedProblemDetailsHttp.MediaType, StringComparison.OrdinalIgnoreCase)
-              && !References(content.Value.Schema, sharedId))
+            if (contentKeyValuePair.Key.StartsWith(SharedProblemDetailsHttp.MediaType, StringComparison.OrdinalIgnoreCase)
+              && !References(contentKeyValuePair.Value.Schema, sharedId))
             {
-              wrong.Add($"{operation.Key} {path.Key} {response.Key}");
+              wrong.Add($"{operationKeyValuePair.Key} {pathKeyValuePair.Key} {responseKeyValuePair.Key}");
             }
           }
         }
@@ -211,33 +211,33 @@ public static class OpenApiProblemDetails
       );
     }
 
-    await RemoveUnreferencedProblemComponentsAsync(document, context, cancellationToken).ConfigureAwait(false);
+    await RemoveUnreferencedProblemComponentsAsync(openApiDocument, openApiDocumentTransformerContext, cancellationToken).ConfigureAwait(false);
   }
 
   private static async Task RemoveUnreferencedProblemComponentsAsync
   (
-    OpenApiDocument document,
-    OpenApiDocumentTransformerContext context,
+    OpenApiDocument openApiDocument,
+    OpenApiDocumentTransformerContext openApiDocumentTransformerContext,
     CancellationToken cancellationToken
   )
   {
-    IDictionary<string, IOpenApiSchema>? components = document.Components?.Schemas;
+    IDictionary<string, IOpenApiSchema>? components = openApiDocument.Components?.Schemas;
     if (components is null || components.Count == 0)
     {
       return;
     }
 
     HashSet<string> referenced = new(StringComparer.Ordinal);
-    foreach (KeyValuePair<string, IOpenApiSchema> component in components)
+    foreach (KeyValuePair<string, IOpenApiSchema> componentKeyValuePair in components)
     {
-      CollectReferences(component.Value, referenced, component.Key);
+      CollectReferences(componentKeyValuePair.Value, referenced, componentKeyValuePair.Key);
     }
 
-    foreach (KeyValuePair<string, IOpenApiPathItem> path in document.Paths ?? [])
+    foreach (KeyValuePair<string, IOpenApiPathItem> pathKeyValuePair in openApiDocument.Paths ?? [])
     {
-      foreach (OpenApiOperation operation in path.Value.Operations?.Values ?? Enumerable.Empty<OpenApiOperation>())
+      foreach (OpenApiOperation openApiOperation in pathKeyValuePair.Value.Operations?.Values ?? Enumerable.Empty<OpenApiOperation>())
       {
-        CollectOperationReferences(operation, referenced);
+        CollectOperationReferences(openApiOperation, referenced);
       }
     }
 
@@ -245,7 +245,7 @@ public static class OpenApiProblemDetails
     {
       string? id = SchemaId
       (
-        await context.GetOrCreateSchemaAsync(problemType, parameterDescription: null, cancellationToken).ConfigureAwait(false)
+        await openApiDocumentTransformerContext.GetOrCreateSchemaAsync(problemType, parameterDescription: null, cancellationToken).ConfigureAwait(false)
       );
       if (id is not null && !referenced.Contains(id))
       {
@@ -254,37 +254,37 @@ public static class OpenApiProblemDetails
     }
   }
 
-  internal static void CollectOperationReferences(OpenApiOperation operation, HashSet<string> referenced)
+  internal static void CollectOperationReferences(OpenApiOperation openApiOperation, HashSet<string> referenced)
   {
-    foreach (IOpenApiParameter parameter in operation.Parameters ?? [])
+    foreach (IOpenApiParameter openApiParameter in openApiOperation.Parameters ?? [])
     {
-      CollectReferences(parameter.Schema, referenced, selfId: null);
+      CollectReferences(openApiParameter.Schema, referenced, selfId: null);
     }
 
-    foreach (IOpenApiMediaType mediaType in operation.RequestBody?.Content?.Values ?? [])
+    foreach (IOpenApiMediaType openApiMediaType in openApiOperation.RequestBody?.Content?.Values ?? [])
     {
-      CollectReferences(mediaType.Schema, referenced, selfId: null);
+      CollectReferences(openApiMediaType.Schema, referenced, selfId: null);
     }
 
-    foreach (IOpenApiResponse response in operation.Responses?.Values ?? Enumerable.Empty<IOpenApiResponse>())
+    foreach (IOpenApiResponse openApiResponse in openApiOperation.Responses?.Values ?? Enumerable.Empty<IOpenApiResponse>())
     {
-      foreach (IOpenApiMediaType mediaType in response.Content?.Values ?? [])
+      foreach (IOpenApiMediaType mediaTypeOpenApiMediaType in openApiResponse.Content?.Values ?? [])
       {
-        CollectReferences(mediaType.Schema, referenced, selfId: null);
+        CollectReferences(mediaTypeOpenApiMediaType.Schema, referenced, selfId: null);
       }
 
-      foreach (IOpenApiHeader header in response.Headers?.Values ?? [])
+      foreach (IOpenApiHeader openApiHeader in openApiResponse.Headers?.Values ?? [])
       {
-        CollectReferences(header.Schema, referenced, selfId: null);
+        CollectReferences(openApiHeader.Schema, referenced, selfId: null);
       }
     }
   }
 
-  internal static void CollectReferences(IOpenApiSchema? schema, HashSet<string> referenced, string? selfId)
+  internal static void CollectReferences(IOpenApiSchema? openApiSchema, HashSet<string> referenced, string? selfId)
   {
-    if (schema is OpenApiSchemaReference reference)
+    if (openApiSchema is OpenApiSchemaReference openApiSchemaReference)
     {
-      string? id = reference.Reference.Id;
+      string? id = openApiSchemaReference.Reference.Id;
       if (id is not null && !string.Equals(id, selfId, StringComparison.Ordinal))
       {
         referenced.Add(id);
@@ -293,39 +293,39 @@ public static class OpenApiProblemDetails
       return;
     }
 
-    if (schema is not OpenApiSchema concrete)
+    if (openApiSchema is not OpenApiSchema concreteOpenApiSchema)
     {
       return;
     }
 
     IEnumerable<IOpenApiSchema?> children =
     [
-      .. concrete.Properties?.Values ?? [],
-      .. concrete.AllOf ?? [],
-      .. concrete.OneOf ?? [],
-      .. concrete.AnyOf ?? [],
-      concrete.Items,
-      concrete.AdditionalProperties,
-      concrete.Not
+      .. concreteOpenApiSchema.Properties?.Values ?? [],
+      .. concreteOpenApiSchema.AllOf ?? [],
+      .. concreteOpenApiSchema.OneOf ?? [],
+      .. concreteOpenApiSchema.AnyOf ?? [],
+      concreteOpenApiSchema.Items,
+      concreteOpenApiSchema.AdditionalProperties,
+      concreteOpenApiSchema.Not
     ];
-    foreach (IOpenApiSchema? child in children)
+    foreach (IOpenApiSchema? childOpenApiSchema in children)
     {
-      CollectReferences(child, referenced, selfId);
+      CollectReferences(childOpenApiSchema, referenced, selfId);
     }
   }
 
-  private static bool References(IOpenApiSchema? schema, string? sharedId) =>
-    schema switch
+  private static bool References(IOpenApiSchema? openApiSchema, string? sharedId) =>
+    openApiSchema switch
     {
-      OpenApiSchemaReference reference => sharedId is not null
-        && string.Equals(reference.Reference.Id, sharedId, StringComparison.Ordinal),
-      OpenApiSchema { AllOf: [IOpenApiSchema first, ..] } => References(first, sharedId),
+      OpenApiSchemaReference openApiSchemaReference => sharedId is not null
+        && string.Equals(openApiSchemaReference.Reference.Id, sharedId, StringComparison.Ordinal),
+      OpenApiSchema { AllOf: [IOpenApiSchema firstOpenApiSchema, ..] } => References(firstOpenApiSchema, sharedId),
       _ => false
     };
 
-  private static string? SchemaId(OpenApiSchema schema) =>
-    schema.Metadata is not null
-      && schema.Metadata.TryGetValue(SchemaIdKey, out object? value)
+  private static string? SchemaId(OpenApiSchema openApiSchema) =>
+    openApiSchema.Metadata is not null
+      && openApiSchema.Metadata.TryGetValue(SchemaIdKey, out object? value)
       && value is string id
       && !string.IsNullOrEmpty(id)
       ? id

@@ -36,7 +36,7 @@ public class EndpointCoverageAnalyzer : DiagnosticAnalyzer
 
   private const string Category = "Design";
 
-  private static readonly DiagnosticDescriptor MissingEndpoint =
+  private static readonly DiagnosticDescriptor MissingEndpointDiagnosticDescriptor =
     new
     (
       MissingEndpointId,
@@ -50,7 +50,7 @@ public class EndpointCoverageAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(MissingEndpoint);
+    ImmutableArray.Create(MissingEndpointDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -59,23 +59,23 @@ public class EndpointCoverageAnalyzer : DiagnosticAnalyzer
     context.RegisterCompilationAction(Analyze);
   }
 
-  private static void Analyze(CompilationAnalysisContext context)
+  private static void Analyze(CompilationAnalysisContext compilationAnalysisContext)
   {
-    INamedTypeSymbol? baseFastEndpoint = context.Compilation.GetTypeByMetadataName("TimeWarp.Foundation.Features.BaseFastEndpoint`2");
-    if (baseFastEndpoint is null) return;
+    INamedTypeSymbol? baseFastEndpointNamedTypeSymbol = compilationAnalysisContext.Compilation.GetTypeByMetadataName("TimeWarp.Foundation.Features.BaseFastEndpoint`2");
+    if (baseFastEndpointNamedTypeSymbol is null) return;
 
     var covered = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
 
-    foreach (INamedTypeSymbol type in HostedRouteDiscovery.GetAllTypes(context.Compilation.Assembly.GlobalNamespace))
+    foreach (INamedTypeSymbol namedTypeSymbol in HostedRouteDiscovery.GetAllTypes(compilationAnalysisContext.Compilation.Assembly.GlobalNamespace))
     {
-      for (INamedTypeSymbol? baseType = type.BaseType; baseType is not null; baseType = baseType.BaseType)
+      for (INamedTypeSymbol? baseNamedTypeSymbol = namedTypeSymbol.BaseType; baseNamedTypeSymbol is not null; baseNamedTypeSymbol = baseNamedTypeSymbol.BaseType)
       {
-        INamedTypeSymbol original = baseType.OriginalDefinition;
-        if (!SymbolEqualityComparer.Default.Equals(original, baseFastEndpoint)) continue;
+        INamedTypeSymbol originalNamedTypeSymbol = baseNamedTypeSymbol.OriginalDefinition;
+        if (!SymbolEqualityComparer.Default.Equals(originalNamedTypeSymbol, baseFastEndpointNamedTypeSymbol)) continue;
 
-        if (baseType.TypeArguments[0] is INamedTypeSymbol request)
+        if (baseNamedTypeSymbol.TypeArguments[0] is INamedTypeSymbol requestNamedTypeSymbol)
         {
-          covered.Add(request);
+          covered.Add(requestNamedTypeSymbol);
         }
 
         break;
@@ -84,21 +84,21 @@ public class EndpointCoverageAnalyzer : DiagnosticAnalyzer
 
     if (covered.Count == 0) return;
 
-    IEnumerable<IAssemblySymbol> contractAssemblies = HostedRouteDiscovery.GetPairedContractAssemblies(context.Compilation);
+    IEnumerable<IAssemblySymbol> contractAssemblies = HostedRouteDiscovery.GetPairedContractAssemblies(compilationAnalysisContext.Compilation);
 
-    foreach (IAssemblySymbol assembly in contractAssemblies)
+    foreach (IAssemblySymbol assemblySymbol in contractAssemblies)
     {
-      foreach (INamedTypeSymbol type in HostedRouteDiscovery.GetAllTypes(assembly.GlobalNamespace))
+      foreach (INamedTypeSymbol typeNamedTypeSymbol in HostedRouteDiscovery.GetAllTypes(assemblySymbol.GlobalNamespace))
       {
-        if (!HostedRouteDiscovery.TryGetRoutedRequest(type, out RoutedRequestInfo routed))
+        if (!HostedRouteDiscovery.TryGetRoutedRequest(typeNamedTypeSymbol, out RoutedRequestInfo routedRequestInfo))
         {
           continue;
         }
 
-        if (!covered.Contains(type))
+        if (!covered.Contains(typeNamedTypeSymbol))
         {
-          context.ReportDiagnostic(Diagnostic.Create(
-            MissingEndpoint, Location.None, type.ToDisplayString(), routed.RouteTemplate, routed.HttpVerbName));
+          compilationAnalysisContext.ReportDiagnostic(Diagnostic.Create(
+            MissingEndpointDiagnosticDescriptor, Location.None, typeNamedTypeSymbol.ToDisplayString(), routedRequestInfo.RouteTemplate, routedRequestInfo.HttpVerbName));
         }
       }
     }

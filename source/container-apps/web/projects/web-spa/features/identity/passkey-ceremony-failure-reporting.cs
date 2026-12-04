@@ -50,8 +50,8 @@ internal static class PasskeyCeremonyFailureReporting
   internal const string SecurityErrorBody =
     "Passkeys cannot be used at this site address because the relying party ID does not match.";
 
-  internal static string GetCeremonyKindName(PasskeyCeremonyKind ceremonyKind) =>
-    ceremonyKind switch
+  internal static string GetCeremonyKindName(PasskeyCeremonyKind passkeyCeremonyKind) =>
+    passkeyCeremonyKind switch
     {
       PasskeyCeremonyKind.SignIn => "sign-in",
       PasskeyCeremonyKind.CreateAccount => "create-account",
@@ -63,13 +63,13 @@ internal static class PasskeyCeremonyFailureReporting
 
   internal static OutcomeNotification? ToNotification
   (
-    PasskeyCeremonyKind ceremonyKind,
-    PasskeyCeremonyFailure failure
+    PasskeyCeremonyKind passkeyCeremonyKind,
+    PasskeyCeremonyFailure passkeyCeremonyFailure
   )
   {
-    ArgumentNullException.ThrowIfNull(failure);
-    string errorName = PasskeyCeremonyFailure.NormalizeErrorName(failure.Name);
-    bool isCreateCeremony = ceremonyKind is PasskeyCeremonyKind.CreateAccount or PasskeyCeremonyKind.AddPasskey;
+    ArgumentNullException.ThrowIfNull(passkeyCeremonyFailure);
+    string errorName = PasskeyCeremonyFailure.NormalizeErrorName(passkeyCeremonyFailure.Name);
+    bool isCreateCeremony = passkeyCeremonyKind is PasskeyCeremonyKind.CreateAccount or PasskeyCeremonyKind.AddPasskey;
 
     return errorName switch
     {
@@ -109,19 +109,19 @@ internal static class PasskeyCeremonyFailureReporting
 
   internal static async Task ReportAsync
   (
-    PasskeyCeremonyKind ceremonyKind,
-    PasskeyCeremonyFailure failure,
+    PasskeyCeremonyKind passkeyCeremonyKind,
+    PasskeyCeremonyFailure passkeyCeremonyFailure,
     ILogger logger,
     IPublisher<ClientPipeline> publisher,
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(failure);
+    ArgumentNullException.ThrowIfNull(passkeyCeremonyFailure);
     ArgumentNullException.ThrowIfNull(logger);
     ArgumentNullException.ThrowIfNull(publisher);
 
-    string errorName = PasskeyCeremonyFailure.NormalizeErrorName(failure.Name);
-    string ceremonyKindName = GetCeremonyKindName(ceremonyKind);
+    string errorName = PasskeyCeremonyFailure.NormalizeErrorName(passkeyCeremonyFailure.Name);
+    string ceremonyKindName = GetCeremonyKindName(passkeyCeremonyKind);
 
     Activity? activity = Activity.Current;
     if (activity is not null)
@@ -137,10 +137,10 @@ internal static class PasskeyCeremonyFailureReporting
       errorName
     );
 
-    OutcomeNotification? notification = ToNotification(ceremonyKind, failure);
-    if (notification is not null)
+    OutcomeNotification? outcomeNotification = ToNotification(passkeyCeremonyKind, passkeyCeremonyFailure);
+    if (outcomeNotification is not null)
     {
-      await publisher.Publish(notification, cancellationToken);
+      await publisher.Publish(outcomeNotification, cancellationToken);
     }
   }
 }

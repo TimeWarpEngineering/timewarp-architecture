@@ -44,7 +44,7 @@ partial class FeedbackAdminState
 
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        FeedbackAdminState.Current = response.Item;
+        FeedbackAdminState.CurrentFeedbackAdminView = response.ItemFeedbackAdminView;
         FeedbackAdminState.LastNoteSucceeded = true;
         await Publisher.Publish(new OutcomeNotification(MessageBarIntent.Success, "Note added."), cancellationToken);
       }

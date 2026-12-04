@@ -30,25 +30,25 @@ internal class ProbeScheme_Given_
   private const string PolicyWithSchemes = "with-schemes";
   private const string PolicyNoSchemes = "no-schemes";
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<ProbeScheme_Given_>();
 
   public static async Task SetupOnce()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(
       new WebApplicationOptions { EnvironmentName = Environments.Development });
-    builder.WebHost.UseTestServer();
-    builder.Logging.ClearProviders();
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Logging.ClearProviders();
 
-    builder.Services
+    webApplicationBuilder.Services
       .AddAuthentication(CookieScheme)
       .AddScheme<AuthenticationSchemeOptions, CookieAuthenticationHandler>(CookieScheme, _ => { })
       .AddScheme<AuthenticationSchemeOptions, ProbeAuthenticationHandler>(ProbeScheme, _ => { });
 
-    builder.Services.AddAuthorizationBuilder()
+    webApplicationBuilder.Services.AddAuthorizationBuilder()
       .AddPolicy(
         PolicyWithSchemes,
         policy => policy.AddAuthenticationSchemes(ProbeScheme).RequireAuthenticatedUser())
@@ -56,7 +56,7 @@ internal class ProbeScheme_Given_
         PolicyNoSchemes,
         policy => policy.RequireAuthenticatedUser());
 
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(PoliciesOnlyWithPolicySchemesEndpoint).Assembly];
@@ -64,22 +64,22 @@ internal class ProbeScheme_Given_
         && type.Name.EndsWith("Endpoint", StringComparison.Ordinal);
     });
 
-    App = builder.Build();
-    App.UseAuthentication();
-    App.UseAuthorization();
-    App.UseFastEndpoints(config => config.Endpoints.RoutePrefix = null);
-    await App.StartAsync();
-    Client = App.GetTestClient();
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseAuthentication();
+    WebApplication.UseAuthorization();
+    WebApplication.UseFastEndpoints(config => config.Endpoints.RoutePrefix = null);
+    await WebApplication.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
@@ -91,61 +91,61 @@ internal class ProbeScheme_Given_
 
   public static async Task PoliciesOnly_And_PolicyListsProbe_Should_Invoke_Probe()
   {
-    HttpResponseMessage response = await SendProbeAsync("/probe/policies-only-with-policy-schemes");
+    HttpResponseMessage httpResponseMessage = await SendProbeAsync("/probe/policies-only-with-policy-schemes");
 
     ProbeAuthenticationHandler.InvokeCount.ShouldBeGreaterThan(
       0,
       "Named-policy AddAuthenticationSchemes must reach PolicyEvaluator via Combine when FastEndpoints emits Policies(...) only.");
-    response.IsSuccessStatusCode.ShouldBeTrue(
-      $"Authenticated probe must not 401/403 (got {(int)response.StatusCode} {response.StatusCode}).");
+    httpResponseMessage.IsSuccessStatusCode.ShouldBeTrue(
+      $"Authenticated probe must not 401/403 (got {(int)httpResponseMessage.StatusCode} {httpResponseMessage.StatusCode}).");
   }
 
   public static async Task PoliciesOnly_And_PolicyHasNoSchemes_Should_Not_Invoke_Probe()
   {
-    HttpResponseMessage response = await SendProbeAsync("/probe/policies-only-no-policy-schemes");
+    HttpResponseMessage httpResponseMessage = await SendProbeAsync("/probe/policies-only-no-policy-schemes");
 
     ProbeAuthenticationHandler.InvokeCount.ShouldBe(
       0,
       "A Policies-only endpoint against a policy with no AddAuthenticationSchemes must not authenticate a non-default scheme (post-182 PermissionIds shape).");
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
   public static async Task AuthSchemesPlusPolicies_And_PolicyHasNoSchemes_Should_Invoke_Probe()
   {
-    HttpResponseMessage response = await SendProbeAsync("/probe/authschemes-no-policy-schemes");
+    HttpResponseMessage httpResponseMessage = await SendProbeAsync("/probe/authschemes-no-policy-schemes");
 
     ProbeAuthenticationHandler.InvokeCount.ShouldBeGreaterThan(
       0,
       "FastEndpoints AuthSchemes(...) must invoke the named scheme even when the named policy lists none.");
-    response.IsSuccessStatusCode.ShouldBeTrue(
-      $"Authenticated probe must not 401/403 (got {(int)response.StatusCode} {response.StatusCode}).");
+    httpResponseMessage.IsSuccessStatusCode.ShouldBeTrue(
+      $"Authenticated probe must not 401/403 (got {(int)httpResponseMessage.StatusCode} {httpResponseMessage.StatusCode}).");
   }
 
   public static async Task AuthSchemesPlusPolicies_And_PolicyListsProbe_Should_Invoke_Probe()
   {
-    HttpResponseMessage response = await SendProbeAsync("/probe/authschemes-with-policy-schemes");
+    HttpResponseMessage httpResponseMessage = await SendProbeAsync("/probe/authschemes-with-policy-schemes");
 
     ProbeAuthenticationHandler.InvokeCount.ShouldBeGreaterThan(0);
-    response.IsSuccessStatusCode.ShouldBeTrue(
-      $"Authenticated probe must not 401/403 (got {(int)response.StatusCode} {response.StatusCode}).");
+    httpResponseMessage.IsSuccessStatusCode.ShouldBeTrue(
+      $"Authenticated probe must not 401/403 (got {(int)httpResponseMessage.StatusCode} {httpResponseMessage.StatusCode}).");
   }
 
   private static async Task<HttpResponseMessage> SendProbeAsync(string path)
   {
-    Client.ShouldNotBeNull();
-    using HttpRequestMessage request = new(HttpMethod.Get, path);
-    request.Headers.Add(ProbeHeader, "1");
-    return await Client.SendAsync(request);
+    HttpClient.ShouldNotBeNull();
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, path);
+    httpRequestMessage.Headers.Add(ProbeHeader, "1");
+    return await HttpClient.SendAsync(httpRequestMessage);
   }
 }
 
 internal sealed class CookieAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
   public CookieAuthenticationHandler(
-    IOptionsMonitor<AuthenticationSchemeOptions> options,
-    ILoggerFactory logger,
-    UrlEncoder encoder)
-    : base(options, logger, encoder)
+    IOptionsMonitor<AuthenticationSchemeOptions> optionsMonitor,
+    ILoggerFactory loggerFactory,
+    UrlEncoder urlEncoder)
+    : base(optionsMonitor, loggerFactory, urlEncoder)
   {
   }
 
@@ -162,10 +162,10 @@ internal sealed class ProbeAuthenticationHandler : AuthenticationHandler<Authent
   public static void Reset() => Volatile.Write(ref InvokeCounter, 0);
 
   public ProbeAuthenticationHandler(
-    IOptionsMonitor<AuthenticationSchemeOptions> options,
-    ILoggerFactory logger,
-    UrlEncoder encoder)
-    : base(options, logger, encoder)
+    IOptionsMonitor<AuthenticationSchemeOptions> optionsMonitor,
+    ILoggerFactory loggerFactory,
+    UrlEncoder urlEncoder)
+    : base(optionsMonitor, loggerFactory, urlEncoder)
   {
   }
 
@@ -177,11 +177,11 @@ internal sealed class ProbeAuthenticationHandler : AuthenticationHandler<Authent
       return Task.FromResult(AuthenticateResult.NoResult());
     }
 
-    ClaimsIdentity identity = new(Scheme.Name);
-    identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, "probe-user"));
-    ClaimsPrincipal principal = new(identity);
-    AuthenticationTicket ticket = new(principal, Scheme.Name);
-    return Task.FromResult(AuthenticateResult.Success(ticket));
+    ClaimsIdentity claimsIdentity = new(Scheme.Name);
+    claimsIdentity.AddClaim(new Claim(ClaimTypes.NameIdentifier, "probe-user"));
+    ClaimsPrincipal claimsPrincipal = new(claimsIdentity);
+    AuthenticationTicket authenticationTicket = new(claimsPrincipal, Scheme.Name);
+    return Task.FromResult(AuthenticateResult.Success(authenticationTicket));
   }
 }
 

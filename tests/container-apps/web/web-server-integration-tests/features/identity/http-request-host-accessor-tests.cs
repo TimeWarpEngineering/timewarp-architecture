@@ -12,99 +12,99 @@ internal class GetRequestHost_Should
 
   public static Task Return_Request_Host_When_X_Forwarded_Host_Is_Absent()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Host = new HostString("arch.timewarp.work", 443);
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Host = new HostString("arch.timewarp.work", 443);
 
-    HttpRequestHostAccessor accessor = new(new HttpContextAccessor { HttpContext = httpContext });
+    HttpRequestHostAccessor httpRequestHostAccessor = new(new HttpContextAccessor { HttpContext = defaultHttpContext });
 
-    accessor.GetRequestHost().ShouldBe("arch.timewarp.work");
+    httpRequestHostAccessor.GetRequestHost().ShouldBe("arch.timewarp.work");
 
     return Task.CompletedTask;
   }
 
   public static Task Return_X_Forwarded_Host_Over_Request_Host()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Host = new HostString("web-server", 8080);
-    httpContext.Request.Headers["X-Forwarded-Host"] = "arch.timewarp.work";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Host = new HostString("web-server", 8080);
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = "arch.timewarp.work";
 
-    HttpRequestHostAccessor accessor = new(new HttpContextAccessor { HttpContext = httpContext });
+    HttpRequestHostAccessor httpRequestHostAccessor = new(new HttpContextAccessor { HttpContext = defaultHttpContext });
 
-    accessor.GetRequestHost().ShouldBe("arch.timewarp.work");
+    httpRequestHostAccessor.GetRequestHost().ShouldBe("arch.timewarp.work");
 
     return Task.CompletedTask;
   }
 
   public static Task Strip_Port_From_X_Forwarded_Host()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Host = new HostString("web-server");
-    httpContext.Request.Headers["X-Forwarded-Host"] = "arch.timewarp.work:63610";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Host = new HostString("web-server");
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = "arch.timewarp.work:63610";
 
-    HttpRequestHostAccessor accessor = new(new HttpContextAccessor { HttpContext = httpContext });
+    HttpRequestHostAccessor httpRequestHostAccessor = new(new HttpContextAccessor { HttpContext = defaultHttpContext });
 
-    accessor.GetRequestHost().ShouldBe("arch.timewarp.work");
+    httpRequestHostAccessor.GetRequestHost().ShouldBe("arch.timewarp.work");
 
     return Task.CompletedTask;
   }
 
   public static Task Return_Forged_X_Forwarded_Host_Unchanged_For_Selection_To_Reject()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Host = new HostString("arch.timewarp.work");
-    httpContext.Request.Headers["X-Forwarded-Host"] = "evil.test";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Host = new HostString("arch.timewarp.work");
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = "evil.test";
 
-    HttpRequestHostAccessor accessor = new(new HttpContextAccessor { HttpContext = httpContext });
+    HttpRequestHostAccessor httpRequestHostAccessor = new(new HttpContextAccessor { HttpContext = defaultHttpContext });
 
-    accessor.GetRequestHost().ShouldBe("evil.test");
+    httpRequestHostAccessor.GetRequestHost().ShouldBe("evil.test");
 
     return Task.CompletedTask;
   }
 
   public static Task Return_First_Entry_Of_Comma_Separated_X_Forwarded_Host()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Host = new HostString("web-server");
-    httpContext.Request.Headers["X-Forwarded-Host"] = "arch.timewarp.work:443, evil.test";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Host = new HostString("web-server");
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = "arch.timewarp.work:443, evil.test";
 
-    HttpRequestHostAccessor accessor = new(new HttpContextAccessor { HttpContext = httpContext });
+    HttpRequestHostAccessor httpRequestHostAccessor = new(new HttpContextAccessor { HttpContext = defaultHttpContext });
 
-    accessor.GetRequestHost().ShouldBe("arch.timewarp.work");
+    httpRequestHostAccessor.GetRequestHost().ShouldBe("arch.timewarp.work");
 
     return Task.CompletedTask;
   }
 
   public static Task Return_First_Value_Of_Repeated_X_Forwarded_Host()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Host = new HostString("web-server");
-    httpContext.Request.Headers["X-Forwarded-Host"] = new Microsoft.Extensions.Primitives.StringValues(["arch.timewarp.work", "evil.test"]);
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Host = new HostString("web-server");
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = new Microsoft.Extensions.Primitives.StringValues(["arch.timewarp.work", "evil.test"]);
 
-    HttpRequestHostAccessor accessor = new(new HttpContextAccessor { HttpContext = httpContext });
+    HttpRequestHostAccessor httpRequestHostAccessor = new(new HttpContextAccessor { HttpContext = defaultHttpContext });
 
-    accessor.GetRequestHost().ShouldBe("arch.timewarp.work");
+    httpRequestHostAccessor.GetRequestHost().ShouldBe("arch.timewarp.work");
 
     return Task.CompletedTask;
   }
 
   public static Task Return_Request_Host_When_X_Forwarded_Host_Is_Empty()
   {
-    DefaultHttpContext httpContext = new();
-    httpContext.Request.Host = new HostString("arch.timewarp.work");
-    httpContext.Request.Headers["X-Forwarded-Host"] = "";
+    DefaultHttpContext defaultHttpContext = new();
+    defaultHttpContext.Request.Host = new HostString("arch.timewarp.work");
+    defaultHttpContext.Request.Headers["X-Forwarded-Host"] = "";
 
-    HttpRequestHostAccessor accessor = new(new HttpContextAccessor { HttpContext = httpContext });
+    HttpRequestHostAccessor httpRequestHostAccessor = new(new HttpContextAccessor { HttpContext = defaultHttpContext });
 
-    accessor.GetRequestHost().ShouldBe("arch.timewarp.work");
+    httpRequestHostAccessor.GetRequestHost().ShouldBe("arch.timewarp.work");
 
     return Task.CompletedTask;
   }
 
   public static Task Return_Null_When_HttpContext_Is_Missing()
   {
-    HttpRequestHostAccessor accessor = new(new HttpContextAccessor());
+    HttpRequestHostAccessor httpRequestHostAccessor = new(new HttpContextAccessor());
 
-    accessor.GetRequestHost().ShouldBeNull();
+    httpRequestHostAccessor.GetRequestHost().ShouldBeNull();
 
     return Task.CompletedTask;
   }

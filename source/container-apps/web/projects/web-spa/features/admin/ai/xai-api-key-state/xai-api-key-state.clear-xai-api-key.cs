@@ -30,25 +30,25 @@ partial class XaiApiKeyState
       internal const string ConfirmLabel = "Clear key";
       internal const string CancelLabel = "Cancel";
 
-      private readonly IConfirmationService Confirmation;
+      private readonly IConfirmationService ConfirmationService;
 
       public Handler(
         IStore store,
         IWebServerApiService webServerApiService,
         ILogger<Handler> logger,
         IPublisher<ClientPipeline> publisher,
-        IConfirmationService confirmation,
+        IConfirmationService confirmationService,
         IValidator<Command>? validator = null,
         AuthenticationStateProvider? authenticationStateProvider = null)
         : base(store, webServerApiService, logger, publisher, validator, authenticationStateProvider)
       {
-        Confirmation = confirmation;
+        ConfirmationService = confirmationService;
       }
 
       protected override async Task<bool> ConfirmAsync(Action action, CancellationToken cancellationToken)
       {
         _ = action;
-        bool confirmed = await Confirmation.ConfirmAsync(
+        bool confirmed = await ConfirmationService.ConfirmAsync(
           ConfirmTitle,
           ConfirmMessage,
           ConfirmLabel,

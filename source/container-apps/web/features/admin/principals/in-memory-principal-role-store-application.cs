@@ -19,7 +19,7 @@ namespace TimeWarp.Architecture.Features;
 public sealed class InMemoryPrincipalRoleStore : IPrincipalRoleStore
 {
   private readonly ConcurrentDictionary<PrincipalId, Guid[]> Assignments = new();
-  private readonly Lock FirstAdminGate = new();
+  private readonly Lock FirstAdminGateLock = new();
 
   public Task<IReadOnlyList<Guid>> GetRoleIdsAsync(
     PrincipalId principalId,
@@ -61,7 +61,7 @@ public sealed class InMemoryPrincipalRoleStore : IPrincipalRoleStore
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    lock (FirstAdminGate)
+    lock (FirstAdminGateLock)
     {
       foreach (Guid[] roles in Assignments.Values)
       {

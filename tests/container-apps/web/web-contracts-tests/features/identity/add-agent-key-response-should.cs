@@ -13,10 +13,10 @@ internal class AddAgentKey_Response_Should
   {
     AddAgentKey.Response response = new(CredentialId.New(), "a1b2c3");
 
-    AddAgentKey.Response parsed = ContractSerialization.RoundTrip(response);
+    AddAgentKey.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.CredentialId.ShouldBe(response.CredentialId);
-    parsed.KeyId.ShouldBe(response.KeyId);
+    parsedResponse.CredentialId.ShouldBe(response.CredentialId);
+    parsedResponse.KeyId.ShouldBe(response.KeyId);
     return Task.CompletedTask;
   }
 
@@ -25,7 +25,7 @@ internal class AddAgentKey_Response_Should
     const string json = """{"credentialId":"00000000-0000-0000-0000-000000000000","keyId":"a1b2c3"}""";
 
     Should.Throw<Exception>(() =>
-      JsonSerializer.Deserialize<AddAgentKey.Response>(json, ContractSerialization.Options));
+      JsonSerializer.Deserialize<AddAgentKey.Response>(json, ContractSerialization.JsonSerializerOptions));
     return Task.CompletedTask;
   }
 }

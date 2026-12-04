@@ -68,7 +68,7 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
   private const string SendMethodName = "Send";
   private const string GeneratedCodeAttributeFullName = "System.CodeDom.Compiler.GeneratedCodeAttribute";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -80,7 +80,7 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
       description: "Client-side dispatch goes through the TimeWarp.State generated ActionSet methods, which link the component's CancellationToken into the action. A raw Mediator/ISender Send skips that wiring and cannot be prevented by access modifiers, because Mediator is inherited protected."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -90,115 +90,115 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
     {
       if (!IsBlazorWebAssemblyCompilation(startContext.Options)) return;
 
-      INamedTypeSymbol? senderInterface =
+      INamedTypeSymbol? senderInterfaceNamedTypeSymbol =
         startContext.Compilation.GetTypeByMetadataName(SenderInterfaceFullName);
-      INamedTypeSymbol? scopedSenderInterface =
+      INamedTypeSymbol? scopedSenderInterfaceNamedTypeSymbol =
         startContext.Compilation.GetTypeByMetadataName(ScopedSenderInterfaceFullName);
-      if (senderInterface is null && scopedSenderInterface is null) return;
+      if (senderInterfaceNamedTypeSymbol is null && scopedSenderInterfaceNamedTypeSymbol is null) return;
 
       startContext.RegisterOperationAction
       (
-        operationContext => AnalyzeInvocation(operationContext, senderInterface, scopedSenderInterface),
+        operationContext => AnalyzeInvocation(operationContext, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol),
         OperationKind.Invocation
       );
 
       startContext.RegisterOperationAction
       (
-        operationContext => AnalyzeMethodReference(operationContext, senderInterface, scopedSenderInterface),
+        operationContext => AnalyzeMethodReference(operationContext, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol),
         OperationKind.MethodReference
       );
     });
   }
 
-  private static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions options) =>
-    options.AnalyzerConfigOptionsProvider.GlobalOptions
+  private static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions analyzerOptions) =>
+    analyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions
       .TryGetValue(BlazorWasmSdkProperty, out string? value)
     && string.Equals(value?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
 
   private static void AnalyzeInvocation
   (
-    OperationAnalysisContext context,
-    INamedTypeSymbol? senderInterface,
-    INamedTypeSymbol? scopedSenderInterface
+    OperationAnalysisContext operationAnalysisContext,
+    INamedTypeSymbol? senderInterfaceNamedTypeSymbol,
+    INamedTypeSymbol? scopedSenderInterfaceNamedTypeSymbol
   )
   {
-    var invocation = (IInvocationOperation)context.Operation;
-    IMethodSymbol method = invocation.TargetMethod;
+    var invocationOperation = (IInvocationOperation)operationAnalysisContext.Operation;
+    IMethodSymbol methodSymbol = invocationOperation.TargetMethod;
 
-    if (!string.Equals(method.Name, SendMethodName, StringComparison.Ordinal)) return;
-    if (!IsSenderType(method.ContainingType, senderInterface, scopedSenderInterface)) return;
-    if (IsExemptGeneratedCode(context)) return;
+    if (!string.Equals(methodSymbol.Name, SendMethodName, StringComparison.Ordinal)) return;
+    if (!IsSenderType(methodSymbol.ContainingType, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol)) return;
+    if (IsExemptGeneratedCode(operationAnalysisContext)) return;
 
     string receiverName =
-      invocation.Instance?.Type?.Name
-      ?? method.ContainingType.Name;
+      invocationOperation.Instance?.Type?.Name
+      ?? methodSymbol.ContainingType.Name;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.Syntax.GetLocation(), receiverName));
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, invocationOperation.Syntax.GetLocation(), receiverName));
   }
 
   private static void AnalyzeMethodReference
   (
-    OperationAnalysisContext context,
-    INamedTypeSymbol? senderInterface,
-    INamedTypeSymbol? scopedSenderInterface
+    OperationAnalysisContext operationAnalysisContext,
+    INamedTypeSymbol? senderInterfaceNamedTypeSymbol,
+    INamedTypeSymbol? scopedSenderInterfaceNamedTypeSymbol
   )
   {
-    var reference = (IMethodReferenceOperation)context.Operation;
-    IMethodSymbol method = reference.Method;
+    var methodReferenceOperation = (IMethodReferenceOperation)operationAnalysisContext.Operation;
+    IMethodSymbol methodSymbol = methodReferenceOperation.Method;
 
-    if (!string.Equals(method.Name, SendMethodName, StringComparison.Ordinal)) return;
-    if (!IsSenderType(method.ContainingType, senderInterface, scopedSenderInterface)) return;
-    if (IsExemptGeneratedCode(context)) return;
+    if (!string.Equals(methodSymbol.Name, SendMethodName, StringComparison.Ordinal)) return;
+    if (!IsSenderType(methodSymbol.ContainingType, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol)) return;
+    if (IsExemptGeneratedCode(operationAnalysisContext)) return;
 
     string receiverName =
-      reference.Instance?.Type?.Name
-      ?? method.ContainingType.Name;
+      methodReferenceOperation.Instance?.Type?.Name
+      ?? methodSymbol.ContainingType.Name;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, reference.Syntax.GetLocation(), receiverName));
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, methodReferenceOperation.Syntax.GetLocation(), receiverName));
   }
 
   private static bool IsSenderType
   (
-    INamedTypeSymbol? containingType,
-    INamedTypeSymbol? senderInterface,
-    INamedTypeSymbol? scopedSenderInterface
+    INamedTypeSymbol? containingNamedTypeSymbol,
+    INamedTypeSymbol? senderInterfaceNamedTypeSymbol,
+    INamedTypeSymbol? scopedSenderInterfaceNamedTypeSymbol
   )
   {
-    if (containingType is null) return false;
+    if (containingNamedTypeSymbol is null) return false;
 
-    if (MatchesSender(containingType.OriginalDefinition, senderInterface, scopedSenderInterface))
+    if (MatchesSender(containingNamedTypeSymbol.OriginalDefinition, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol))
       return true;
 
-    return containingType.AllInterfaces
-      .Any(i => MatchesSender(i.OriginalDefinition, senderInterface, scopedSenderInterface));
+    return containingNamedTypeSymbol.AllInterfaces
+      .Any(i => MatchesSender(i.OriginalDefinition, senderInterfaceNamedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol));
   }
 
   private static bool MatchesSender
   (
-    INamedTypeSymbol type,
-    INamedTypeSymbol? senderInterface,
-    INamedTypeSymbol? scopedSenderInterface
+    INamedTypeSymbol namedTypeSymbol,
+    INamedTypeSymbol? senderInterfaceNamedTypeSymbol,
+    INamedTypeSymbol? scopedSenderInterfaceNamedTypeSymbol
   )
   {
-    if (senderInterface is not null
-      && SymbolEqualityComparer.Default.Equals(type, senderInterface))
+    if (senderInterfaceNamedTypeSymbol is not null
+      && SymbolEqualityComparer.Default.Equals(namedTypeSymbol, senderInterfaceNamedTypeSymbol))
     {
       return true;
     }
 
-    return scopedSenderInterface is not null
-      && SymbolEqualityComparer.Default.Equals(type, scopedSenderInterface);
+    return scopedSenderInterfaceNamedTypeSymbol is not null
+      && SymbolEqualityComparer.Default.Equals(namedTypeSymbol, scopedSenderInterfaceNamedTypeSymbol);
   }
 
-  private static bool IsExemptGeneratedCode(OperationAnalysisContext context)
+  private static bool IsExemptGeneratedCode(OperationAnalysisContext operationAnalysisContext)
   {
-    string path = context.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
+    string path = operationAnalysisContext.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
 
     if (IsRazorGeneratedPath(path)) return false;
 
     if (IsGeneratedPath(path)) return true;
 
-    return HasGeneratedCodeAttribute(context.ContainingSymbol);
+    return HasGeneratedCodeAttribute(operationAnalysisContext.ContainingSymbol);
   }
 
   private static bool IsRazorGeneratedPath(string path) =>
@@ -214,11 +214,11 @@ public sealed class SpaMediatorSendAnalyzer : DiagnosticAnalyzer
 
   private static bool HasGeneratedCodeAttribute(ISymbol? symbol)
   {
-    for (ISymbol? current = symbol; current is not null; current = current.ContainingSymbol)
+    for (ISymbol? currentSymbol = symbol; currentSymbol is not null; currentSymbol = currentSymbol.ContainingSymbol)
     {
-      if (current is INamespaceSymbol) break;
+      if (currentSymbol is INamespaceSymbol) break;
 
-      if (current.GetAttributes().Any(attribute =>
+      if (currentSymbol.GetAttributes().Any(attribute =>
             attribute.AttributeClass?.ToDisplayString() == GeneratedCodeAttributeFullName))
       {
         return true;

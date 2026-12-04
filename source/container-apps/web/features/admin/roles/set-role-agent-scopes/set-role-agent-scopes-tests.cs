@@ -41,8 +41,8 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Scopes = [AgentScopes.FeedbackRead, AgentScopes.IdentityRead],
       };
 
-      ValidationResult result = new SetRoleAgentScopes.Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new SetRoleAgentScopes.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -54,8 +54,8 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Scopes = [],
       };
 
-      ValidationResult result = new SetRoleAgentScopes.Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new SetRoleAgentScopes.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -67,8 +67,8 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Scopes = ["not-a-scope"],
       };
 
-      ValidationResult result = new SetRoleAgentScopes.Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new SetRoleAgentScopes.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
   }

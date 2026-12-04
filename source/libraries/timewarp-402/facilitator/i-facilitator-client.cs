@@ -15,10 +15,10 @@ public interface IFacilitatorClient
   Task<FacilitatorSupported> GetSupportedAsync(CancellationToken cancellationToken = default);
 
   Task<FacilitatorVerifyResult> VerifyAsync(
-    FacilitatorPaymentRequest request,
+    FacilitatorPaymentRequest facilitatorPaymentRequest,
     CancellationToken cancellationToken = default);
 
   Task<FacilitatorSettleResult> SettleAsync(
-    FacilitatorPaymentRequest request,
+    FacilitatorPaymentRequest facilitatorPaymentRequest,
     CancellationToken cancellationToken = default);
 }

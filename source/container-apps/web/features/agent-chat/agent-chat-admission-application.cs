@@ -25,39 +25,39 @@ public sealed class AgentChatAdmission : IDisposable
   )
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(principalId);
-    PrincipalGate gate = Gates.GetOrAdd(principalId, static _ => new PrincipalGate());
-    if (!await gate.Concurrency.WaitAsync(0, cancellationToken).ConfigureAwait(false))
+    PrincipalGate principalGate = Gates.GetOrAdd(principalId, static _ => new PrincipalGate());
+    if (!await principalGate.ConcurrencySemaphoreSlim.WaitAsync(0, cancellationToken).ConfigureAwait(false))
     {
       return new AdmissionLease(null);
     }
 
-    RateLimitLease rateLease;
+    RateLimitLease rateLimitLease;
     try
     {
-      rateLease = await gate.Window.AcquireAsync(1, cancellationToken).ConfigureAwait(false);
+      rateLimitLease = await principalGate.FixedWindowRateLimiter.AcquireAsync(1, cancellationToken).ConfigureAwait(false);
     }
     catch
     {
-      gate.Concurrency.Release();
+      principalGate.ConcurrencySemaphoreSlim.Release();
       throw;
     }
 
-    if (!rateLease.IsAcquired)
+    if (!rateLimitLease.IsAcquired)
     {
-      rateLease.Dispose();
-      gate.Concurrency.Release();
+      rateLimitLease.Dispose();
+      principalGate.ConcurrencySemaphoreSlim.Release();
       return new AdmissionLease(null);
     }
 
-    rateLease.Dispose();
-    return new AdmissionLease(gate.Concurrency);
+    rateLimitLease.Dispose();
+    return new AdmissionLease(principalGate.ConcurrencySemaphoreSlim);
   }
 
   public void Dispose()
   {
-    foreach (PrincipalGate gate in Gates.Values)
+    foreach (PrincipalGate principalGate in Gates.Values)
     {
-      gate.Dispose();
+      principalGate.Dispose();
     }
 
     Gates.Clear();
@@ -65,27 +65,27 @@ public sealed class AgentChatAdmission : IDisposable
 
   public sealed class AdmissionLease : IDisposable
   {
-    private SemaphoreSlim? Semaphore;
+    private SemaphoreSlim? SemaphoreSlim;
 
-    internal AdmissionLease(SemaphoreSlim? semaphore)
+    internal AdmissionLease(SemaphoreSlim? semaphoreSlim)
     {
-      Semaphore = semaphore;
+      SemaphoreSlim = semaphoreSlim;
     }
 
-    public bool Admitted => Semaphore is not null;
+    public bool Admitted => SemaphoreSlim is not null;
 
     public void Dispose()
     {
-      SemaphoreSlim? semaphore = Interlocked.Exchange(ref Semaphore, null);
-      semaphore?.Release();
+      SemaphoreSlim? semaphoreSlim = Interlocked.Exchange(ref SemaphoreSlim, null);
+      semaphoreSlim?.Release();
     }
   }
 
   private sealed class PrincipalGate : IDisposable
   {
-    public SemaphoreSlim Concurrency { get; } = new(MaxConcurrentPerPrincipal, MaxConcurrentPerPrincipal);
+    public SemaphoreSlim ConcurrencySemaphoreSlim { get; } = new(MaxConcurrentPerPrincipal, MaxConcurrentPerPrincipal);
 
-    public FixedWindowRateLimiter Window { get; } = new
+    public FixedWindowRateLimiter FixedWindowRateLimiter { get; } = new
     (
       new FixedWindowRateLimiterOptions
       {
@@ -98,8 +98,8 @@ public sealed class AgentChatAdmission : IDisposable
 
     public void Dispose()
     {
-      Concurrency.Dispose();
-      Window.Dispose();
+      ConcurrencySemaphoreSlim.Dispose();
+      FixedWindowRateLimiter.Dispose();
     }
   }
 }

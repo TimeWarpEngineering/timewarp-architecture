@@ -26,9 +26,9 @@ internal sealed class RacePrincipalStore : IPrincipalStore
     return Task.CompletedTask;
   }
 
-  public Task<Principal?> GetPrincipalAsync(PrincipalId id, CancellationToken cancellationToken = default)
+  public Task<Principal?> GetPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken = default)
   {
-    if (id == WinnerPrincipal.Id)
+    if (principalId == WinnerPrincipal.Id)
     {
       return Task.FromResult<Principal?>(WinnerPrincipal);
     }
@@ -55,7 +55,7 @@ internal sealed class RacePrincipalStore : IPrincipalStore
     Task.FromResult<Credential?>(null);
 
   public Task<Credential?> FindCredentialByHandleAsync(
-    CredentialType type,
+    CredentialType credentialType,
     byte[] handle,
     CancellationToken cancellationToken = default)
   {
@@ -78,8 +78,8 @@ internal sealed class RacePrincipalStore : IPrincipalStore
     Task.CompletedTask;
 
   public Task MergePrincipalAsync(
-    PrincipalId sourceId,
-    PrincipalId targetId,
+    PrincipalId sourcePrincipalId,
+    PrincipalId targetPrincipalId,
     CancellationToken cancellationToken = default) =>
     Task.CompletedTask;
 }

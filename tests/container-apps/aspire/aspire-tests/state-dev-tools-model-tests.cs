@@ -35,76 +35,76 @@ internal class StateDevToolsModel_Given_
 
   public static async Task RunMode_Should_AddDevToolsAndPointWebServerAtIt()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([]);
 
-    IResource? webServer = appHost.Resources.SingleOrDefault(resource => resource.Name == WebServerResourceName);
-    if (webServer is null)
+    IResource? webServerResource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == WebServerResourceName);
+    if (webServerResource is null)
     {
-      appHost.Resources.ShouldNotContain(resource => resource.Name == DevToolsResourceName);
+      appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(resource => resource.Name == DevToolsResourceName);
       return;
     }
 
-    ExecutableResource devTools = appHost.Resources.OfType<ExecutableResource>()
+    ExecutableResource devToolsExecutableResource = appHostDistributedApplicationTestingBuilder.Resources.OfType<ExecutableResource>()
       .Single(resource => resource.Name == DevToolsResourceName);
-    devTools.Annotations.OfType<EndpointAnnotation>().ShouldContain(endpoint => endpoint.Name == DevToolsEndpointName);
+    devToolsExecutableResource.Annotations.OfType<EndpointAnnotation>().ShouldContain(endpoint => endpoint.Name == DevToolsEndpointName);
 
-    Dictionary<string, object> environment = await RunModeEnvironmentAsync(webServer);
-    EndpointReference endpoint = environment[EndpointVariable].ShouldBeOfType<EndpointReference>();
-    endpoint.Resource.ShouldBeSameAs(devTools);
-    endpoint.EndpointName.ShouldBe(DevToolsEndpointName);
+    Dictionary<string, object> environment = await RunModeEnvironmentAsync(webServerResource);
+    EndpointReference endpointReference = environment[EndpointVariable].ShouldBeOfType<EndpointReference>();
+    endpointReference.Resource.ShouldBeSameAs(devToolsExecutableResource);
+    endpointReference.EndpointName.ShouldBe(DevToolsEndpointName);
 
-    webServer.Annotations.OfType<WaitAnnotation>().ShouldContain(wait => wait.Resource == devTools);
+    webServerResource.Annotations.OfType<WaitAnnotation>().ShouldContain(wait => wait.Resource == devToolsExecutableResource);
   }
 
   public static async Task RunMode_Should_AllowIngressOriginsOnInspector()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([]);
 
-    ExecutableResource? devTools = appHost.Resources.OfType<ExecutableResource>()
+    ExecutableResource? devToolsExecutableResource = appHostDistributedApplicationTestingBuilder.Resources.OfType<ExecutableResource>()
       .SingleOrDefault(resource => resource.Name == DevToolsResourceName);
-    if (devTools is null)
+    if (devToolsExecutableResource is null)
     {
       return;
     }
 
-    Dictionary<string, object> environment = await RunModeEnvironmentAsync(devTools);
-    IResource? ingress = appHost.Resources.SingleOrDefault(resource => resource.Name == IngressResourceName);
-    if (ingress is null)
+    Dictionary<string, object> environment = await RunModeEnvironmentAsync(devToolsExecutableResource);
+    IResource? ingressResource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == IngressResourceName);
+    if (ingressResource is null)
     {
       environment.ShouldNotContainKey(CorsOriginsVariable);
       return;
     }
 
-    ReferenceExpression origins = environment[CorsOriginsVariable].ShouldBeOfType<ReferenceExpression>();
-    List<EndpointReference> endpoints = origins.ValueProviders.OfType<EndpointReference>().ToList();
-    endpoints.ShouldAllBe(endpoint => endpoint.Resource == ingress);
+    ReferenceExpression originsReferenceExpression = environment[CorsOriginsVariable].ShouldBeOfType<ReferenceExpression>();
+    List<EndpointReference> endpoints = originsReferenceExpression.ValueProviders.OfType<EndpointReference>().ToList();
+    endpoints.ShouldAllBe(endpoint => endpoint.Resource == ingressResource);
     endpoints.Select(endpoint => endpoint.EndpointName).ShouldBe(["https", "http"], ignoreOrder: true);
   }
 
   public static async Task PublishMode_Should_HaveNoDevTools()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-compose"],
         (_, settings) => settings.EnvironmentName = "Production");
 
-    appHost.Resources.ShouldNotContain(resource => resource.Name == DevToolsResourceName);
+    appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(resource => resource.Name == DevToolsResourceName);
 
-    IResource? webServer = appHost.Resources.SingleOrDefault(resource => resource.Name == WebServerResourceName);
-    webServer?.Annotations.OfType<WaitAnnotation>().ShouldNotContain(wait => wait.Resource.Name == DevToolsResourceName);
+    IResource? webServerResource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == WebServerResourceName);
+    webServerResource?.Annotations.OfType<WaitAnnotation>().ShouldNotContain(wait => wait.Resource.Name == DevToolsResourceName);
   }
 
   private static async Task<Dictionary<string, object>> RunModeEnvironmentAsync(IResource resource)
   {
-    var context = new EnvironmentCallbackContext(
+    var environmentCallbackContext = new EnvironmentCallbackContext(
       new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), resource);
-    foreach (EnvironmentCallbackAnnotation callback in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
+    foreach (EnvironmentCallbackAnnotation environmentCallbackAnnotation in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
     {
-      await callback.Callback(context);
+      await environmentCallbackAnnotation.Callback(environmentCallbackContext);
     }
 
-    return context.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value);
+    return environmentCallbackContext.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value);
   }
 }

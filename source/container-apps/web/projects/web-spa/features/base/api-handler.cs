@@ -84,9 +84,9 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
         Detail = "The request was cancelled."
       };
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      Logger.LogError(ex, "Unexpected error occurred while handling {ActionType}", typeof(TAction).Name);
+      Logger.LogError(exception, "Unexpected error occurred while handling {ActionType}", typeof(TAction).Name);
       throw;
     }
 
@@ -98,16 +98,16 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
 
   private async Task<SemaphoreGuard> AcquireSemaphoreAsync(Type stateType, CancellationToken cancellationToken)
   {
-    SemaphoreSlim semaphore = ApiHandlerSemaphores.Get(Store, stateType);
+    SemaphoreSlim semaphoreSlim = ApiHandlerSemaphores.Get(Store, stateType);
 
     try
     {
-      await semaphore.WaitAsync(cancellationToken);
-      return new SemaphoreGuard(semaphore, true);
+      await semaphoreSlim.WaitAsync(cancellationToken);
+      return new SemaphoreGuard(semaphoreSlim, true);
     }
     catch (OperationCanceledException)
     {
-      return new SemaphoreGuard(semaphore, false);
+      return new SemaphoreGuard(semaphoreSlim, false);
     }
   }
 
@@ -115,10 +115,10 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
   {
     if (Validator != null)
     {
-      ValidationResult? result = await Validator.ValidateAsync(request);
-      if (!result.IsValid)
+      ValidationResult? validationResult = await Validator.ValidateAsync(request);
+      if (!validationResult.IsValid)
       {
-        throw new ValidationException(result.Errors);
+        throw new ValidationException(validationResult.Errors);
       }
     }
   }
@@ -138,22 +138,22 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
 
   private readonly struct SemaphoreGuard : IDisposable
   {
-    private readonly SemaphoreSlim? Semaphore;
+    private readonly SemaphoreSlim? SemaphoreSlim;
     public bool Acquired { get; }
 
-    public SemaphoreGuard(SemaphoreSlim? semaphore, bool acquired)
+    public SemaphoreGuard(SemaphoreSlim? semaphoreSlim, bool acquired)
     {
-      Semaphore = semaphore;
+      SemaphoreSlim = semaphoreSlim;
       Acquired = acquired;
     }
 
     public void Dispose()
     {
-      if (Acquired && Semaphore is not null)
+      if (Acquired && SemaphoreSlim is not null)
       {
         try
         {
-          Semaphore.Release();
+          SemaphoreSlim.Release();
         }
         catch (ObjectDisposedException)
         {
@@ -165,10 +165,10 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
   private async Task<bool> IsUserAuthenticatedAsync()
   {
 #pragma warning disable BL0013
-    AuthenticationState authState = await AuthenticationStateProvider!.GetAuthenticationStateAsync();
+    AuthenticationState authAuthenticationState = await AuthenticationStateProvider!.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
-    ClaimsPrincipal user = authState.User;
-    return user.Identity?.IsAuthenticated ?? false;
+    ClaimsPrincipal userClaimsPrincipal = authAuthenticationState.User;
+    return userClaimsPrincipal.Identity?.IsAuthenticated ?? false;
   }
 
   protected virtual Task<bool> ConfirmAsync(TAction action, CancellationToken cancellationToken)
@@ -181,5 +181,5 @@ internal abstract class ApiHandler<TAction, TRequest, TResponse> : BaseHandler<T
   protected abstract Task<TRequest?> GetRequest(TAction action, CancellationToken cancellationToken);
   protected abstract Task HandleSuccess(TResponse response, CancellationToken cancellationToken);
   protected abstract Task HandleFileResponse(FileResponse fileResponse, CancellationToken cancellationToken);
-  protected abstract Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken);
+  protected abstract Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken);
 }

@@ -19,13 +19,13 @@ internal class CompleteAgentTokenIssuance_Response_Should
       principalId: PrincipalId.New()
     );
 
-    CompleteAgentTokenIssuance.Response parsed = ContractSerialization.RoundTrip(response);
+    CompleteAgentTokenIssuance.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.AccessToken.ShouldBe(response.AccessToken);
-    parsed.TokenType.ShouldBe("Bearer");
-    parsed.ExpiresInSeconds.ShouldBe(900);
-    parsed.Scopes.ShouldBe(response.Scopes);
-    parsed.PrincipalId.ShouldBe(response.PrincipalId);
+    parsedResponse.AccessToken.ShouldBe(response.AccessToken);
+    parsedResponse.TokenType.ShouldBe("Bearer");
+    parsedResponse.ExpiresInSeconds.ShouldBe(900);
+    parsedResponse.Scopes.ShouldBe(response.Scopes);
+    parsedResponse.PrincipalId.ShouldBe(response.PrincipalId);
     return Task.CompletedTask;
   }
 }

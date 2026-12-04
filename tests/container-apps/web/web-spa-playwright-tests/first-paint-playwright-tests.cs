@@ -67,61 +67,61 @@ internal partial class FirstPaint_Given_PrerenderedShell
 
   public static async Task FirstPaint_Should_MatchTheSettledShell()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
       services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveAuto,
         Prerender = true,
       })));
 
-    PlaywrightBrowserSession session = await PlaywrightBrowserSession.GetAsync();
-    string html = await FetchPrerenderedHtmlAsync(session.Playwright);
+    PlaywrightBrowserSession playwrightBrowserSession = await PlaywrightBrowserSession.GetAsync();
+    string html = await FetchPrerenderedHtmlAsync(playwrightBrowserSession.Playwright);
     await File.WriteAllTextAsync(ScreenshotPath("prerendered.html"), html);
     AssertStyleElementsAreNotEncoded(html);
     html.ShouldContain("data-theme-color=\"#55409c\"");
     html.ShouldContain("href=\"brand.css\"");
     html.ShouldContain("images/timewarp-horizontal.svg");
 
-    IBrowser browser = session.Inner;
+    IBrowser browser = playwrightBrowserSession.Inner;
 
-    ShellMetrics jsOff = await MeasureAsync(browser, javaScriptEnabled: false, blockBlazor: false, "first-paint-js-off.png");
-    ShellMetrics preInteractive = await MeasureAsync(browser, javaScriptEnabled: true, blockBlazor: true, "first-paint-pre-interactive.png");
-    ShellMetrics settled = await MeasureAsync(browser, javaScriptEnabled: true, blockBlazor: false, "settled-interactive.png");
+    ShellMetrics jsOffShellMetrics = await MeasureAsync(browser, javaScriptEnabled: false, blockBlazor: false, "first-paint-js-off.png");
+    ShellMetrics preInteractiveShellMetrics = await MeasureAsync(browser, javaScriptEnabled: true, blockBlazor: true, "first-paint-pre-interactive.png");
+    ShellMetrics settledShellMetrics = await MeasureAsync(browser, javaScriptEnabled: true, blockBlazor: false, "settled-interactive.png");
 
-    foreach ((string name, ShellMetrics metrics) in new[] { ("js-off", jsOff), ("pre-interactive", preInteractive), ("settled", settled) })
+    foreach ((string name, ShellMetrics shellMetrics) in new[] { ("js-off", jsOffShellMetrics), ("pre-interactive", preInteractiveShellMetrics), ("settled", settledShellMetrics) })
     {
-      Console.WriteLine($"[290 first paint] {name}: {metrics}");
-      AssertShellLayout(name, metrics);
+      Console.WriteLine($"[290 first paint] {name}: {shellMetrics}");
+      AssertShellLayout(name, shellMetrics);
     }
 
-    foreach ((string name, ShellMetrics early) in new[] { ("js-off", jsOff), ("pre-interactive", preInteractive) })
+    foreach ((string name, ShellMetrics earlyShellMetrics) in new[] { ("js-off", jsOffShellMetrics), ("pre-interactive", preInteractiveShellMetrics) })
     {
-      early.AppBar.ShouldBe(settled.AppBar, $"{name}: app bar moved when the page went interactive");
-      early.Logo.ShouldBe(settled.Logo, $"{name}: logo moved when the page went interactive");
-      early.SearchInput.ShouldBe(settled.SearchInput, $"{name}: search input moved when the page went interactive");
-      early.HeaderBackground.ShouldBe(settled.HeaderBackground, $"{name}: header frame color changed");
+      earlyShellMetrics.AppBarBox.ShouldBe(settledShellMetrics.AppBarBox, $"{name}: app bar moved when the page went interactive");
+      earlyShellMetrics.LogoBox.ShouldBe(settledShellMetrics.LogoBox, $"{name}: logo moved when the page went interactive");
+      earlyShellMetrics.SearchInputBox.ShouldBe(settledShellMetrics.SearchInputBox, $"{name}: search input moved when the page went interactive");
+      earlyShellMetrics.HeaderBackground.ShouldBe(settledShellMetrics.HeaderBackground, $"{name}: header frame color changed");
     }
 
-    settled.RenderMode.ShouldNotBe("Static", "the settled pass never went interactive");
-    settled.FluentBrand.ShouldNotBeNullOrWhiteSpace("Fluent brand tokens were not applied");
-    settled.FluentBrand.ShouldNotBe(FluentWebBlue, "Fluent fell back to its default blue theme");
-    int red = Convert.ToInt32(settled.FluentBrand[1..3], 16);
-    int green = Convert.ToInt32(settled.FluentBrand[3..5], 16);
-    int blue = Convert.ToInt32(settled.FluentBrand[5..7], 16);
-    (red > green && blue > green).ShouldBeTrue($"--colorBrandBackground {settled.FluentBrand} is not a purple brand ramp");
+    settledShellMetrics.RenderMode.ShouldNotBe("Static", "the settled pass never went interactive");
+    settledShellMetrics.FluentBrand.ShouldNotBeNullOrWhiteSpace("Fluent brand tokens were not applied");
+    settledShellMetrics.FluentBrand.ShouldNotBe(FluentWebBlue, "Fluent fell back to its default blue theme");
+    int red = Convert.ToInt32(settledShellMetrics.FluentBrand[1..3], 16);
+    int green = Convert.ToInt32(settledShellMetrics.FluentBrand[3..5], 16);
+    int blue = Convert.ToInt32(settledShellMetrics.FluentBrand[5..7], 16);
+    (red > green && blue > green).ShouldBeTrue($"--colorBrandBackground {settledShellMetrics.FluentBrand} is not a purple brand ramp");
   }
 
   public static async Task Rail_Should_KeepTheCardClearOfTheMenu()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
       services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveAuto,
         Prerender = true,
       })));
 
-    PlaywrightBrowserSession session = await PlaywrightBrowserSession.GetAsync();
-    await using IBrowserContext context = await session.Inner.NewContextAsync(new BrowserNewContextOptions
+    PlaywrightBrowserSession playwrightBrowserSession = await PlaywrightBrowserSession.GetAsync();
+    await using IBrowserContext browserContext = await playwrightBrowserSession.Inner.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       Locale = "en-US",
@@ -129,7 +129,7 @@ internal partial class FirstPaint_Given_PrerenderedShell
       ExtraHTTPHeaders = new Dictionary<string, string> { ["X-TimeWarp-Mock-Principal-Id"] = MockPrincipalId },
     });
 
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
     await page.GotoAsync(InProcTestPorts.WebHostUrl, new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = 120_000 });
     await page.WaitForFunctionAsync(
       "() => { const e = document.querySelector('[data-qa=RenderMode]'); return e && e.dataset.mode !== 'Static'; }",
@@ -142,18 +142,18 @@ internal partial class FirstPaint_Given_PrerenderedShell
       new PageWaitForFunctionOptions { Timeout = 10_000 });
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("rail-1024.png") });
 
-    RailLayout rail = await ReadRailAsync(page);
-    Console.WriteLine($"[379-015 rail] {rail}");
-    ((double)rail.NavWidth).ShouldBe(68, 2, "rail nav width");
-    rail.OverflowY.ShouldBe("auto");
-    rail.LabelWidth.ShouldBeLessThanOrEqualTo(1);
-    rail.Overlaps.ShouldBeFalse("the menu overlaps the user card");
-    rail.MenuRight.ShouldBeLessThanOrEqualTo(rail.NavRight + 1);
-    rail.GitHubTitle.ShouldBe("GitHub");
-    rail.GitHubText.ShouldContain("GitHub");
+    RailLayout railLayout = await ReadRailAsync(page);
+    Console.WriteLine($"[379-015 rail] {railLayout}");
+    ((double)railLayout.NavWidth).ShouldBe(68, 2, "rail nav width");
+    railLayout.OverflowY.ShouldBe("auto");
+    railLayout.LabelWidth.ShouldBeLessThanOrEqualTo(1);
+    railLayout.Overlaps.ShouldBeFalse("the menu overlaps the user card");
+    railLayout.MenuRight.ShouldBeLessThanOrEqualTo(railLayout.NavRight + 1);
+    railLayout.GitHubTitle.ShouldBe("GitHub");
+    railLayout.GitHubText.ShouldContain("GitHub");
 
-    ILocator github = page.GetByRole(AriaRole.Link, new() { Name = "GitHub", Exact = true });
-    (await github.CountAsync()).ShouldBe(1);
+    ILocator githubLocator = page.GetByRole(AriaRole.Link, new() { Name = "GitHub", Exact = true });
+    (await githubLocator.CountAsync()).ShouldBe(1);
 
     await page.SetViewportSizeAsync(1400, 800);
     await page.WaitForFunctionAsync(
@@ -161,12 +161,12 @@ internal partial class FirstPaint_Given_PrerenderedShell
       null,
       new PageWaitForFunctionOptions { Timeout = 10_000 });
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("rail-widened.png") });
-    RailLayout wide = await ReadRailAsync(page);
-    Console.WriteLine($"[379-015 wide] {wide}");
-    ((double)wide.NavWidth).ShouldBe(240, 2, "full nav width");
-    wide.GitHubTitle.ShouldBeNull();
-    wide.LabelWidth.ShouldBeGreaterThan(8);
-    wide.Overlaps.ShouldBeFalse("the menu overlaps the user card");
+    RailLayout wideRailLayout = await ReadRailAsync(page);
+    Console.WriteLine($"[379-015 wide] {wideRailLayout}");
+    ((double)wideRailLayout.NavWidth).ShouldBe(240, 2, "full nav width");
+    wideRailLayout.GitHubTitle.ShouldBeNull();
+    wideRailLayout.LabelWidth.ShouldBeGreaterThan(8);
+    wideRailLayout.Overlaps.ShouldBeFalse("the menu overlaps the user card");
   }
 
   private static async Task<RailLayout> ReadRailAsync(IPage page)
@@ -200,29 +200,29 @@ internal partial class FirstPaint_Given_PrerenderedShell
         };
       }
       """);
-    RailLayout? layout = raw.Deserialize<RailLayout>(JsonOptions);
-    layout.ShouldNotBeNull();
-    return layout;
+    RailLayout? railLayout = raw.Deserialize<RailLayout>(JsonSerializerOptions);
+    railLayout.ShouldNotBeNull();
+    return railLayout;
   }
 
-  private static void AssertShellLayout(string name, ShellMetrics metrics)
+  private static void AssertShellLayout(string name, ShellMetrics shellMetrics)
   {
-    metrics.AppBarDisplay.ShouldBe("flex", $"{name}: .twe-appbar is not flex (shell CSS not applied)");
-    metrics.AppBarBackground.ShouldBe(Paper, $"{name}: .twe-appbar background");
-    metrics.HeaderBackground.ShouldBe(BrandPurple, $"{name}: header frame is not brand purple");
-    ((double)metrics.AppBar.Height).ShouldBe(AppBarHeight, 1, $"{name}: app bar height");
-    metrics.Logo.Y.ShouldBeGreaterThanOrEqualTo(0, $"{name}: logo clipped above the viewport");
-    ((double)metrics.Logo.Height).ShouldBe(48, 1, $"{name}: logo height");
-    metrics.Search.Width.ShouldBeGreaterThanOrEqualTo(400, $"{name}: search box is not full width");
-    metrics.SearchEndLines.ShouldBe(1, $"{name}: \"Ctrl-K\" wrapped");
+    shellMetrics.AppBarDisplay.ShouldBe("flex", $"{name}: .twe-appbar is not flex (shell CSS not applied)");
+    shellMetrics.AppBarBackground.ShouldBe(Paper, $"{name}: .twe-appbar background");
+    shellMetrics.HeaderBackground.ShouldBe(BrandPurple, $"{name}: header frame is not brand purple");
+    ((double)shellMetrics.AppBarBox.Height).ShouldBe(AppBarHeight, 1, $"{name}: app bar height");
+    shellMetrics.LogoBox.Y.ShouldBeGreaterThanOrEqualTo(0, $"{name}: logo clipped above the viewport");
+    ((double)shellMetrics.LogoBox.Height).ShouldBe(48, 1, $"{name}: logo height");
+    shellMetrics.SearchBox.Width.ShouldBeGreaterThanOrEqualTo(400, $"{name}: search box is not full width");
+    shellMetrics.SearchEndLines.ShouldBe(1, $"{name}: \"Ctrl-K\" wrapped");
   }
 
   private static void AssertStyleElementsAreNotEncoded(string html)
   {
-    MatchCollection styles = StyleElement().Matches(html);
-    foreach (Match style in styles)
+    MatchCollection stylesMatchCollection = StyleElement().Matches(html);
+    foreach (Match styleMatch in stylesMatchCollection)
     {
-      string text = style.Groups[1].Value;
+      string text = styleMatch.Groups[1].Value;
       text.ShouldNotContain("&#x", Case.Insensitive, "prerendered <style> is HTML-encoded: " + Excerpt(text));
       text.ShouldNotContain("&quot;", Case.Insensitive, "prerendered <style> is HTML-encoded: " + Excerpt(text));
       text.ShouldNotContain("&amp;", Case.Insensitive, "prerendered <style> is HTML-encoded: " + Excerpt(text));
@@ -242,28 +242,28 @@ internal partial class FirstPaint_Given_PrerenderedShell
 
   private static async Task<string> FetchPrerenderedHtmlAsync(IPlaywright playwright)
   {
-    await using IAPIRequestContext request = await playwright.APIRequest.NewContextAsync(new APIRequestNewContextOptions
+    await using IAPIRequestContext apiRequestContext = await playwright.APIRequest.NewContextAsync(new APIRequestNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ExtraHTTPHeaders = new Dictionary<string, string> { ["X-TimeWarp-Mock-Principal-Id"] = MockPrincipalId },
     });
-    IAPIResponse response = await request.GetAsync(InProcTestPorts.WebHostUrl);
-    response.Ok.ShouldBeTrue($"GET / returned {response.Status}");
-    string html = await response.TextAsync();
+    IAPIResponse apiResponse = await apiRequestContext.GetAsync(InProcTestPorts.WebHostUrl);
+    apiResponse.Ok.ShouldBeTrue($"GET / returned {apiResponse.Status}");
+    string html = await apiResponse.TextAsync();
     html.ShouldContain("twe-appbar");
 
-    IAPIResponse brandCss = await request.GetAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/brand.css");
-    brandCss.Ok.ShouldBeTrue($"GET /brand.css returned {brandCss.Status}");
-    string css = await brandCss.TextAsync();
+    IAPIResponse brandCssAPIResponse = await apiRequestContext.GetAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/brand.css");
+    brandCssAPIResponse.Ok.ShouldBeTrue($"GET /brand.css returned {brandCssAPIResponse.Status}");
+    string css = await brandCssAPIResponse.TextAsync();
     css.ShouldContain("--twe-primary: #55409c;");
     css.ShouldContain("--twe-logo-height: 48px;");
     css.ShouldNotContain("<");
-    brandCss.Headers["cache-control"].ShouldBe("no-cache");
-    string etag = brandCss.Headers["etag"];
+    brandCssAPIResponse.Headers["cache-control"].ShouldBe("no-cache");
+    string etag = brandCssAPIResponse.Headers["etag"];
     etag.ShouldStartWith("\"");
     etag.ShouldEndWith("\"");
 
-    IAPIResponse revalidated = await request.GetAsync
+    IAPIResponse revalidatedAPIResponse = await apiRequestContext.GetAsync
     (
       InProcTestPorts.WebHostUrl.TrimEnd('/') + "/brand.css",
       new APIRequestContextOptions
@@ -271,9 +271,9 @@ internal partial class FirstPaint_Given_PrerenderedShell
         Headers = new Dictionary<string, string> { ["If-None-Match"] = etag }
       }
     );
-    revalidated.Status.ShouldBe(304);
+    revalidatedAPIResponse.Status.ShouldBe(304);
 
-    IAPIResponse weakened = await request.GetAsync
+    IAPIResponse weakenedAPIResponse = await apiRequestContext.GetAsync
     (
       InProcTestPorts.WebHostUrl.TrimEnd('/') + "/brand.css",
       new APIRequestContextOptions
@@ -281,13 +281,13 @@ internal partial class FirstPaint_Given_PrerenderedShell
         Headers = new Dictionary<string, string> { ["If-None-Match"] = "W/" + etag }
       }
     );
-    weakened.Status.ShouldBe(304);
+    weakenedAPIResponse.Status.ShouldBe(304);
     return html;
   }
 
   private static async Task<ShellMetrics> MeasureAsync(IBrowser browser, bool javaScriptEnabled, bool blockBlazor, string screenshot)
   {
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       JavaScriptEnabled = javaScriptEnabled,
@@ -297,12 +297,12 @@ internal partial class FirstPaint_Given_PrerenderedShell
     });
     if (blockBlazor)
     {
-      await context.RouteAsync("**/_framework/blazor.web*.js", route => route.AbortAsync());
+      await browserContext.RouteAsync("**/_framework/blazor.web*.js", route => route.AbortAsync());
     }
 
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
     await page.GotoAsync(InProcTestPorts.WebHostUrl, new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = 120_000 });
-    ILocator mode = page.Locator(".twe-footer__mode");
+    ILocator modeLocator = page.Locator(".twe-footer__mode");
     if (javaScriptEnabled && !blockBlazor)
     {
       await page.WaitForFunctionAsync(
@@ -332,13 +332,13 @@ internal partial class FirstPaint_Given_PrerenderedShell
         };
       }
       """);
-    ShellMetrics? metrics = raw.Deserialize<ShellMetrics>(JsonOptions);
-    metrics.ShouldNotBeNull();
-    (await mode.CountAsync()).ShouldBe(1);
-    return metrics;
+    ShellMetrics? shellMetrics = raw.Deserialize<ShellMetrics>(JsonSerializerOptions);
+    shellMetrics.ShouldNotBeNull();
+    (await modeLocator.CountAsync()).ShouldBe(1);
+    return shellMetrics;
   }
 
-  private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
+  private static readonly System.Text.Json.JsonSerializerOptions JsonSerializerOptions = new() { PropertyNameCaseInsensitive = true };
 
   private static bool IsBuildOutput(string path)
   {
@@ -376,10 +376,10 @@ internal sealed record RailLayout(
   string GitHubText);
 
 internal sealed record ShellMetrics(
-  Box AppBar,
-  Box Logo,
-  Box Search,
-  Box SearchInput,
+  Box AppBarBox,
+  Box LogoBox,
+  Box SearchBox,
+  Box SearchInputBox,
   string AppBarDisplay,
   string AppBarBackground,
   string HeaderBackground,

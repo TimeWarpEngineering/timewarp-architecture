@@ -90,8 +90,8 @@ internal static class DrawerPageAsserts
       }
       """);
 
-    using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(probe);
-    System.Text.Json.JsonElement root = document.RootElement;
+    using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(probe);
+    System.Text.Json.JsonElement root = jsonDocument.RootElement;
     root.TryGetProperty("error", out _).ShouldBeFalse(probe);
     root.GetProperty("parentIsBody").GetBoolean().ShouldBeFalse(probe);
     root.GetProperty("shellDisplay").GetString().ShouldBe("contents", probe);
@@ -105,16 +105,16 @@ internal static class DrawerPageAsserts
 
   internal static async Task AssertLeavingThePageRemovesTheOpenDrawerAsync(IPage page)
   {
-    System.Collections.Concurrent.ConcurrentQueue<string> errors = new();
+    System.Collections.Concurrent.ConcurrentQueue<string> errorsConcurrentQueue = new();
     void OnConsole(object? _, IConsoleMessage message)
     {
       if (message.Type == "error")
       {
-        errors.Enqueue(message.Text);
+        errorsConcurrentQueue.Enqueue(message.Text);
       }
     }
 
-    void OnPageError(object? _, string error) => errors.Enqueue(error);
+    void OnPageError(object? _, string error) => errorsConcurrentQueue.Enqueue(error);
 
     page.Console += OnConsole;
     page.PageError += OnPageError;
@@ -123,7 +123,7 @@ internal static class DrawerPageAsserts
       await page.EvaluateAsync("() => Blazor.navigateTo('/')");
       await page.GetByText("Welcome to TimeWarp.Architecture").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
       (await page.Locator("dialog.twe-drawer").CountAsync()).ShouldBe(0);
-      string[] found = errors.ToArray();
+      string[] found = errorsConcurrentQueue.ToArray();
       found.Length.ShouldBe(0, string.Join("\n", found));
     }
     finally

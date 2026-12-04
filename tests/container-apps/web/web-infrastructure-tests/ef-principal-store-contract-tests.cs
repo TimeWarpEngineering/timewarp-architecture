@@ -13,15 +13,15 @@ namespace PrincipalStoreContract_.Ef;
 
 file sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
 {
-  private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
+  private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_identity_store_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
   public static bool IsAvailable
   {
     get
     {
-      PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-      if (availability.AdminConnectionString is not null)
+      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+      if (postgresTestAvailability.AdminConnectionString is not null)
       {
         return true;
       }
@@ -30,36 +30,36 @@ file sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
       {
         throw new InvalidOperationException(
           "EfPrincipalStore contract tests require a connection string or Docker under CI. " +
-          (availability.SkipReason ?? "no connection"));
+          (postgresTestAvailability.SkipReason ?? "no connection"));
       }
 
-      Console.WriteLine($"[SKIP] PrincipalStoreContract_.Ef: {availability.SkipReason ?? "no connection"}");
+      Console.WriteLine($"[SKIP] PrincipalStoreContract_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
       return false;
     }
   }
 
   public IPrincipalStore CreateStore()
   {
-    PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-    if (availability.AdminConnectionString is null)
+    PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+    if (postgresTestAvailability.AdminConnectionString is null)
     {
       throw new InvalidOperationException(
-        availability.SkipReason ?? "Postgres is not available for EfPrincipalStore contract tests.");
+        postgresTestAvailability.SkipReason ?? "Postgres is not available for EfPrincipalStore contract tests.");
     }
 
     string databaseName = "ef_principal_" + Guid.NewGuid().ToString("N");
-    CreateDatabase(availability.AdminConnectionString, databaseName);
-    string connectionString = new NpgsqlConnectionStringBuilder(availability.AdminConnectionString)
+    CreateDatabase(postgresTestAvailability.AdminConnectionString, databaseName);
+    string connectionString = new NpgsqlConnectionStringBuilder(postgresTestAvailability.AdminConnectionString)
     {
       Database = databaseName
     }.ConnectionString;
 
-    DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
+    DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
       .Options;
-    PostgresDbContext db = new(options);
-    db.Database.Migrate();
-    return new EfPrincipalStore(db);
+    PostgresDbContext postgresDbContext = new(dbContextOptions);
+    postgresDbContext.Database.Migrate();
+    return new EfPrincipalStore(postgresDbContext);
   }
 
   private static void CreateDatabase(string adminConnectionString, string databaseName)
@@ -71,19 +71,19 @@ file sealed class EfPrincipalStoreFactory : IPrincipalStoreFactory
       throw new ArgumentException("Database name must be the CreateStore-minted form.", nameof(databaseName));
     }
 
-    using NpgsqlConnection connection = new(adminConnectionString);
-    connection.Open();
-    using NpgsqlCommand command = connection.CreateCommand();
+    using NpgsqlConnection npgsqlConnection = new(adminConnectionString);
+    npgsqlConnection.Open();
+    using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();
 #pragma warning disable CA2100 // Identifier validated above; CREATE DATABASE cannot take parameters
-    command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+    npgsqlCommand.CommandText = $"CREATE DATABASE \"{databaseName}\"";
 #pragma warning restore CA2100
-    command.ExecuteNonQuery();
+    npgsqlCommand.ExecuteNonQuery();
   }
 }
 
 file static class EfFixture
 {
-  public static readonly EfPrincipalStoreFactory Factory = new();
+  public static readonly EfPrincipalStoreFactory EfPrincipalStoreFactory = new();
   public static bool ShouldSkip() => !EfPrincipalStoreFactory.IsAvailable;
 }
 
@@ -94,7 +94,7 @@ internal class Principals
 
   private sealed class Suite : PrincipalStoreContract_.Principals
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -115,7 +115,7 @@ internal class Credentials
 
   private sealed class Suite : PrincipalStoreContract_.Credentials
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -149,7 +149,7 @@ internal class SnapshotSemantics
 
   private sealed class Suite : PrincipalStoreContract_.SnapshotSemantics
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -170,7 +170,7 @@ internal class AddPersistsVersionAsIs
 
   private sealed class Suite : PrincipalStoreContract_.AddPersistsVersionAsIs
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -185,7 +185,7 @@ internal class StalePrincipalUpdate
 
   private sealed class Suite : PrincipalStoreContract_.StalePrincipalUpdate
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -201,7 +201,7 @@ internal class CallerAheadConflict
 
   private sealed class Suite : PrincipalStoreContract_.CallerAheadConflict
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -216,7 +216,7 @@ internal class RevokeResurrectionRace
 
   private sealed class Suite : PrincipalStoreContract_.RevokeResurrectionRace
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -231,7 +231,7 @@ internal class QuarantineLossRace
 
   private sealed class Suite : PrincipalStoreContract_.QuarantineLossRace
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -246,7 +246,7 @@ internal class TierDemotionRace
 
   private sealed class Suite : PrincipalStoreContract_.TierDemotionRace
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -261,7 +261,7 @@ internal class AttachBumpsPrincipalVersion
 
   private sealed class Suite : PrincipalStoreContract_.AttachBumpsPrincipalVersion
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -278,7 +278,7 @@ internal class CallerInstanceNotAdvanced
 
   private sealed class Suite : PrincipalStoreContract_.CallerInstanceNotAdvanced
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 
@@ -295,7 +295,7 @@ internal class Merge
 
   private sealed class Suite : PrincipalStoreContract_.Merge
   {
-    protected override IPrincipalStoreFactory Factory => EfFixture.Factory;
+    protected override IPrincipalStoreFactory PrincipalStoreFactory => EfFixture.EfPrincipalStoreFactory;
     protected override bool ShouldSkip() => EfFixture.ShouldSkip();
   }
 

@@ -62,16 +62,16 @@ namespace TimeWarp.Architecture.Features.Profiles
         Notifications = true
       };
 
-      string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.Options);
-      Command? parsed = JsonSerializer.Deserialize<Command>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
+      Command? parsedCommand = JsonSerializer.Deserialize<Command>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.DisplayName.ShouldBe("Ada");
-      parsed.Email.ShouldBe("ada@example.com");
-      parsed.Language.ShouldBe("en-US");
-      parsed.Region.ShouldBe("US");
-      parsed.Theme.ShouldBe("dark");
-      parsed.Notifications.ShouldBeTrue();
+      parsedCommand.ShouldNotBeNull();
+      parsedCommand.DisplayName.ShouldBe("Ada");
+      parsedCommand.Email.ShouldBe("ada@example.com");
+      parsedCommand.Language.ShouldBe("en-US");
+      parsedCommand.Region.ShouldBe("US");
+      parsedCommand.Theme.ShouldBe("dark");
+      parsedCommand.Notifications.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -85,8 +85,8 @@ namespace TimeWarp.Architecture.Features.Profiles
         Theme = "system"
       };
 
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
@@ -101,8 +101,8 @@ namespace TimeWarp.Architecture.Features.Profiles
         Theme = "system"
       };
 
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
@@ -117,8 +117,8 @@ namespace TimeWarp.Architecture.Features.Profiles
         Theme = "system"
       };
 
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -132,9 +132,9 @@ namespace TimeWarp.Architecture.Features.Profiles
         Theme = "system"
       };
 
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => RejectsField(error, nameof(Command.Language)));
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => RejectsField(error, nameof(Command.Language)));
       return Task.CompletedTask;
     }
 
@@ -148,9 +148,9 @@ namespace TimeWarp.Architecture.Features.Profiles
         Theme = "system"
       };
 
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => RejectsField(error, nameof(Command.Region)));
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => RejectsField(error, nameof(Command.Region)));
       return Task.CompletedTask;
     }
 
@@ -164,14 +164,14 @@ namespace TimeWarp.Architecture.Features.Profiles
         Theme = "neon"
       };
 
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => RejectsField(error, nameof(Command.Theme)));
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => RejectsField(error, nameof(Command.Theme)));
       return Task.CompletedTask;
     }
 
-    static bool RejectsField(ValidationFailure error, string fieldName) =>
-      string.Equals(error.PropertyName, fieldName, StringComparison.Ordinal);
+    static bool RejectsField(ValidationFailure errorValidationFailure, string fieldName) =>
+      string.Equals(errorValidationFailure.PropertyName, fieldName, StringComparison.Ordinal);
 
     public static Task CatalogDefaults_Should_PassValidation()
     {
@@ -183,8 +183,8 @@ namespace TimeWarp.Architecture.Features.Profiles
         Theme = "system"
       };
 
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -195,32 +195,32 @@ namespace TimeWarp.Architecture.Features.Profiles
       ProfileCatalog.Languages.Count.ShouldBeGreaterThan(15);
       ProfileCatalog.Regions.Count.ShouldBeGreaterThan(27);
 
-      ValidationResult thaiLanguage = new Validator().Validate(new Command
+      ValidationResult thaiLanguageValidationResult = new Validator().Validate(new Command
       {
         DisplayName = "Ada",
         Language = "th-TH",
         Region = "US",
         Theme = "system"
       });
-      thaiLanguage.IsValid.ShouldBeTrue();
+      thaiLanguageValidationResult.IsValid.ShouldBeTrue();
 
-      ValidationResult thaiRegion = new Validator().Validate(new Command
+      ValidationResult thaiRegionValidationResult = new Validator().Validate(new Command
       {
         DisplayName = "Ada",
         Language = "en-US",
         Region = "TH",
         Theme = "system"
       });
-      thaiRegion.IsValid.ShouldBeTrue();
+      thaiRegionValidationResult.IsValid.ShouldBeTrue();
 
-      ValidationResult both = new Validator().Validate(new Command
+      ValidationResult bothValidationResult = new Validator().Validate(new Command
       {
         DisplayName = "Ada",
         Language = "th-TH",
         Region = "TH",
         Theme = "system"
       });
-      both.IsValid.ShouldBeTrue();
+      bothValidationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -279,60 +279,60 @@ namespace TimeWarp.Architecture.Features.Profiles
 
     public static async Task Anonymous_Should_Return401()
     {
-      InMemoryProfileStore store = new();
-      UpdateHandler handler = CreateHandler(userId: null, store);
+      InMemoryProfileStore inMemoryProfileStore = new();
+      UpdateHandler handler = CreateHandler(userId: null, inMemoryProfileStore);
 
       OneOf<Response, SharedProblemDetails> result =
         await handler.Handle(ValidCommand(), CancellationToken.None);
 
-      SharedProblemDetails problem = result.Match(
+      SharedProblemDetails sharedProblemDetails = result.Match(
         _ => throw new InvalidOperationException("Expected problem"),
         problemDetails => problemDetails);
 
-      problem.Status.ShouldBe(401);
+      sharedProblemDetails.Status.ShouldBe(401);
     }
 
     public static async Task Authenticated_missing_profile_Should_CreateAndPersist()
     {
       Guid userId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
-      InMemoryProfileStore store = new();
-      UpdateHandler handler = CreateHandler(userId, store);
+      InMemoryProfileStore inMemoryProfileStore = new();
+      UpdateHandler handler = CreateHandler(userId, inMemoryProfileStore);
 
       OneOf<Response, SharedProblemDetails> result =
         await handler.Handle(ValidCommand(), CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
-      DomainProfile? stored = await store.FindAsync(ProfileId.From(userId));
-      stored.ShouldNotBeNull();
-      stored.DisplayName.ShouldBe("Ada");
-      stored.Email.ShouldBe("ada@example.com");
-      stored.Language.ShouldBe("en-US");
-      stored.Theme.ShouldBe("dark");
-      stored.Notifications.ShouldBeTrue();
+      DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(ProfileId.From(userId));
+      storedProfile.ShouldNotBeNull();
+      storedProfile.DisplayName.ShouldBe("Ada");
+      storedProfile.Email.ShouldBe("ada@example.com");
+      storedProfile.Language.ShouldBe("en-US");
+      storedProfile.Theme.ShouldBe("dark");
+      storedProfile.Notifications.ShouldBeTrue();
     }
 
     public static async Task Authenticated_existing_profile_Should_Mutate()
     {
       Guid userId = Guid.Parse("bbbbbbbb-cccc-dddd-eeee-ffffffffffff");
-      ProfileId id = ProfileId.From(userId);
-      InMemoryProfileStore store = new();
-      await store.AddAsync(DomainProfile.Create(id, "Member", "en-US", "US", "system"));
+      ProfileId profileId = ProfileId.From(userId);
+      InMemoryProfileStore inMemoryProfileStore = new();
+      await inMemoryProfileStore.AddAsync(DomainProfile.Create(profileId, "Member", "en-US", "US", "system"));
 
-      UpdateHandler handler = CreateHandler(userId, store);
+      UpdateHandler handler = CreateHandler(userId, inMemoryProfileStore);
       (await handler.Handle(ValidCommand(), CancellationToken.None)).IsT0.ShouldBeTrue();
 
-      DomainProfile? stored = await store.FindAsync(id);
-      stored.ShouldNotBeNull();
-      stored.DisplayName.ShouldBe("Ada");
-      stored.Email.ShouldBe("ada@example.com");
-      stored.Theme.ShouldBe("dark");
+      DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(profileId);
+      storedProfile.ShouldNotBeNull();
+      storedProfile.DisplayName.ShouldBe("Ada");
+      storedProfile.Email.ShouldBe("ada@example.com");
+      storedProfile.Theme.ShouldBe("dark");
     }
 
     public static async Task Authenticated_thai_language_and_region_Should_Persist()
     {
       Guid userId = Guid.Parse("dddddddd-eeee-ffff-0000-111111111111");
-      InMemoryProfileStore store = new();
-      UpdateHandler handler = CreateHandler(userId, store);
+      InMemoryProfileStore inMemoryProfileStore = new();
+      UpdateHandler handler = CreateHandler(userId, inMemoryProfileStore);
 
       Command command = ValidCommand();
       command.Language = "th-TH";
@@ -342,29 +342,29 @@ namespace TimeWarp.Architecture.Features.Profiles
         await handler.Handle(command, CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
-      DomainProfile? stored = await store.FindAsync(ProfileId.From(userId));
-      stored.ShouldNotBeNull();
-      stored.Language.ShouldBe("th-TH");
-      stored.Region.ShouldBe("TH");
+      DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(ProfileId.From(userId));
+      storedProfile.ShouldNotBeNull();
+      storedProfile.Language.ShouldBe("th-TH");
+      storedProfile.Region.ShouldBe("TH");
     }
 
     public static async Task Clearing_email_Should_SetNull()
     {
       Guid userId = Guid.Parse("cccccccc-dddd-eeee-ffff-000000000001");
-      ProfileId id = ProfileId.From(userId);
-      InMemoryProfileStore store = new();
-      DomainProfile seeded = DomainProfile.Create(id, "Ada", "en-US", "US", "system");
-      seeded.SetEmail("ada@example.com");
-      await store.AddAsync(seeded);
+      ProfileId profileId = ProfileId.From(userId);
+      InMemoryProfileStore inMemoryProfileStore = new();
+      DomainProfile seededProfile = DomainProfile.Create(profileId, "Ada", "en-US", "US", "system");
+      seededProfile.SetEmail("ada@example.com");
+      await inMemoryProfileStore.AddAsync(seededProfile);
 
       Command command = ValidCommand();
       command.Email = null;
-      UpdateHandler handler = CreateHandler(userId, store);
+      UpdateHandler handler = CreateHandler(userId, inMemoryProfileStore);
       (await handler.Handle(command, CancellationToken.None)).IsT0.ShouldBeTrue();
 
-      DomainProfile? stored = await store.FindAsync(id);
-      stored.ShouldNotBeNull();
-      stored.Email.ShouldBeNull();
+      DomainProfile? storedProfile = await inMemoryProfileStore.FindAsync(profileId);
+      storedProfile.ShouldNotBeNull();
+      storedProfile.Email.ShouldBeNull();
     }
 
     private static Command ValidCommand() => new()
@@ -377,12 +377,12 @@ namespace TimeWarp.Architecture.Features.Profiles
       Notifications = true
     };
 
-    private static UpdateHandler CreateHandler(Guid? userId, IProfileStore store)
+    private static UpdateHandler CreateHandler(Guid? userId, IProfileStore profileStore)
     {
       PrincipalId? principalId = userId is null ? null : PrincipalId.From(userId.Value);
       return new UpdateHandler(
         new StubCurrentPrincipalAccessor(principalId),
-        store);
+        profileStore);
     }
 
     private sealed class StubCurrentPrincipalAccessor : ICurrentPrincipalAccessor

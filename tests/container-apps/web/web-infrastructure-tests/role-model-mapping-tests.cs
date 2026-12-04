@@ -12,61 +12,61 @@ internal class Map
 
   public static async Task Role_maps_to_identity_roles_with_typed_id_and_concurrency_token()
   {
-    await using PostgresDbContext db = CreateModelOnlyContext();
-    IEntityType role = db.Model.FindEntityType(typeof(Role)).ShouldNotBeNull("Role must be on the PostgresDbContext model");
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
+    IEntityType roleEntityType = postgresDbContext.Model.FindEntityType(typeof(Role)).ShouldNotBeNull("Role must be on the PostgresDbContext model");
 
-    role.GetSchema().ShouldBe("identity");
-    role.GetTableName().ShouldBe("roles");
-    IProperty id = role.FindProperty(nameof(Role.Id)).ShouldNotBeNull();
-    id.ClrType.ShouldBe(typeof(RoleId));
-    id.GetValueConverter().ShouldNotBeNull("RoleId must convert to a store type (Guid)");
-    role.FindProperty(nameof(Role.Version)).ShouldNotBeNull().IsConcurrencyToken.ShouldBeTrue();
-    role.FindProperty(nameof(Role.IsProductRole)).ShouldBeNull("IsProductRole is derived, not stored");
+    roleEntityType.GetSchema().ShouldBe("identity");
+    roleEntityType.GetTableName().ShouldBe("roles");
+    IProperty idProperty = roleEntityType.FindProperty(nameof(Role.Id)).ShouldNotBeNull();
+    idProperty.ClrType.ShouldBe(typeof(RoleId));
+    idProperty.GetValueConverter().ShouldNotBeNull("RoleId must convert to a store type (Guid)");
+    roleEntityType.FindProperty(nameof(Role.Version)).ShouldNotBeNull().IsConcurrencyToken.ShouldBeTrue();
+    roleEntityType.FindProperty(nameof(Role.IsProductRole)).ShouldBeNull("IsProductRole is derived, not stored");
   }
 
   public static async Task Permissions_own_identity_role_permissions_keyed_by_role_and_permission()
   {
-    await using PostgresDbContext db = CreateModelOnlyContext();
-    IEntityType owned = OwnedType(db, nameof(Role.Permissions));
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
+    IEntityType ownedEntityType = OwnedType(postgresDbContext, nameof(Role.Permissions));
 
-    owned.GetSchema().ShouldBe("identity");
-    owned.GetTableName().ShouldBe(RoleEntityTypeConfiguration.PermissionsTableName);
-    owned.FindPrimaryKey().ShouldNotBeNull().Properties.Select(property => property.GetColumnName())
+    ownedEntityType.GetSchema().ShouldBe("identity");
+    ownedEntityType.GetTableName().ShouldBe(RoleEntityTypeConfiguration.PermissionsTableName);
+    ownedEntityType.FindPrimaryKey().ShouldNotBeNull().Properties.Select(property => property.GetColumnName())
       .ShouldBe(["RoleId", "PermissionId"]);
-    owned.FindProperty(nameof(PermissionGrant.PermissionId)).ShouldNotBeNull().GetMaxLength().ShouldBe(128);
+    ownedEntityType.FindProperty(nameof(PermissionGrant.PermissionId)).ShouldNotBeNull().GetMaxLength().ShouldBe(128);
   }
 
   public static async Task Agent_scopes_own_identity_role_agent_scopes_keyed_by_role_and_scope()
   {
-    await using PostgresDbContext db = CreateModelOnlyContext();
-    IEntityType owned = OwnedType(db, nameof(Role.AgentScopes));
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
+    IEntityType ownedEntityType = OwnedType(postgresDbContext, nameof(Role.AgentScopes));
 
-    owned.GetSchema().ShouldBe("identity");
-    owned.GetTableName().ShouldBe(RoleEntityTypeConfiguration.AgentScopesTableName);
-    owned.FindPrimaryKey().ShouldNotBeNull().Properties.Select(property => property.GetColumnName())
+    ownedEntityType.GetSchema().ShouldBe("identity");
+    ownedEntityType.GetTableName().ShouldBe(RoleEntityTypeConfiguration.AgentScopesTableName);
+    ownedEntityType.FindPrimaryKey().ShouldNotBeNull().Properties.Select(property => property.GetColumnName())
       .ShouldBe(["RoleId", "Scope"]);
-    owned.FindProperty(nameof(AgentScopeGrant.Scope)).ShouldNotBeNull().GetMaxLength().ShouldBe(64);
+    ownedEntityType.FindProperty(nameof(AgentScopeGrant.Scope)).ShouldNotBeNull().GetMaxLength().ShouldBe(64);
   }
 
   public static async Task Navigations_use_the_private_backing_lists()
   {
-    await using PostgresDbContext db = CreateModelOnlyContext();
-    IEntityType role = db.Model.FindEntityType(typeof(Role)).ShouldNotBeNull();
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
+    IEntityType roleEntityType = postgresDbContext.Model.FindEntityType(typeof(Role)).ShouldNotBeNull();
 
-    role.FindNavigation(nameof(Role.Permissions)).ShouldNotBeNull().FieldInfo.ShouldNotBeNull().Name.ShouldBe("PermissionList");
-    role.FindNavigation(nameof(Role.AgentScopes)).ShouldNotBeNull().FieldInfo.ShouldNotBeNull().Name.ShouldBe("AgentScopeList");
+    roleEntityType.FindNavigation(nameof(Role.Permissions)).ShouldNotBeNull().FieldInfo.ShouldNotBeNull().Name.ShouldBe("PermissionList");
+    roleEntityType.FindNavigation(nameof(Role.AgentScopes)).ShouldNotBeNull().FieldInfo.ShouldNotBeNull().Name.ShouldBe("AgentScopeList");
   }
 
-  private static IEntityType OwnedType(PostgresDbContext db, string navigation) =>
-    db.Model.FindEntityType(typeof(Role)).ShouldNotBeNull()
+  private static IEntityType OwnedType(PostgresDbContext postgresDbContext, string navigation) =>
+    postgresDbContext.Model.FindEntityType(typeof(Role)).ShouldNotBeNull()
       .FindNavigation(navigation).ShouldNotBeNull()
       .TargetEntityType;
 
   private static PostgresDbContext CreateModelOnlyContext()
   {
-    DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
+    DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql("Host=127.0.0.1;Database=model-only;Username=unused;Password=unused")
       .Options;
-    return new PostgresDbContext(options);
+    return new PostgresDbContext(dbContextOptions);
   }
 }

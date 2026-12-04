@@ -116,7 +116,7 @@
           await FilterAsync();
         }
 
-        await RunAsync(CommandPaletteState.Highlighted);
+        await RunAsync(CommandPaletteState.HighlightedCommandPaletteRow);
         break;
       case "Escape":
         await ApplicationState.CloseModal();
@@ -261,7 +261,7 @@
                 @onmouseenter=@(() => HighlightAsync(rowIndex))
                 @onclick=@(() => RunIndexAsync(rowIndex))>
               <span class="twe-palette__name">@row.Name</span>
-              <span class="twe-palette__kind">@(row.Kind == CommandPaletteRowKind.Page ? "Page" : "Command")</span>
+              <span class="twe-palette__kind">@(row.CommandPaletteRowKind == CommandPaletteRowKind.Page ? "Page" : "Command")</span>
               @if (!string.IsNullOrEmpty(row.Description))
               {
                 <span class="twe-palette__description">@row.Description</span>

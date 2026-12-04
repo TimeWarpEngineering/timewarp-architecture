@@ -34,105 +34,105 @@ internal static class ContractAgreementProjection
   private const string ComputedAttributeName = "ComputedAttribute";
   private const string ListResponseName = "ListResponse";
 
-  public sealed record Problem(INamedTypeSymbol Projected, IPropertySymbol Member, INamedTypeSymbol Source, string Reason);
+  public sealed record Problem(INamedTypeSymbol ProjectedNamedTypeSymbol, IPropertySymbol MemberPropertySymbol, INamedTypeSymbol SourceNamedTypeSymbol, string Reason);
 
-  public static List<Problem> Problems(INamedTypeSymbol root, INamedTypeSymbol response)
+  public static List<Problem> Problems(INamedTypeSymbol rootNamedTypeSymbol, INamedTypeSymbol responseNamedTypeSymbol)
   {
     List<Problem> problems = [];
-    if (IsComputed(response)) return problems;
+    if (IsComputed(responseNamedTypeSymbol)) return problems;
 
     HashSet<string> walked = new(StringComparer.Ordinal);
-    INamedTypeSymbol? listItem = ListItemType(response);
-    if (listItem is not null)
+    INamedTypeSymbol? listItemNamedTypeSymbol = ListItemType(responseNamedTypeSymbol);
+    if (listItemNamedTypeSymbol is not null)
     {
-      if (!IsComputed(listItem)) Walk(listItem, root, walked, problems);
+      if (!IsComputed(listItemNamedTypeSymbol)) Walk(listItemNamedTypeSymbol, rootNamedTypeSymbol, walked, problems);
       return problems;
     }
 
-    if (TryGetWrapper(response, root, out INamedTypeSymbol wrapped))
+    if (TryGetWrapper(responseNamedTypeSymbol, rootNamedTypeSymbol, out INamedTypeSymbol wrappedNamedTypeSymbol))
     {
-      if (!IsComputed(wrapped)) Walk(wrapped, root, walked, problems);
+      if (!IsComputed(wrappedNamedTypeSymbol)) Walk(wrappedNamedTypeSymbol, rootNamedTypeSymbol, walked, problems);
       return problems;
     }
 
-    Walk(response, root, walked, problems);
+    Walk(responseNamedTypeSymbol, rootNamedTypeSymbol, walked, problems);
     return problems;
   }
 
-  private static bool TryGetWrapper(INamedTypeSymbol response, INamedTypeSymbol root, out INamedTypeSymbol wrapped)
+  private static bool TryGetWrapper(INamedTypeSymbol responseNamedTypeSymbol, INamedTypeSymbol rootNamedTypeSymbol, out INamedTypeSymbol wrappedNamedTypeSymbol)
   {
-    wrapped = null!;
-    List<IPropertySymbol> members = [.. ContractAgreementTypes.ContractProperties(response).Where(static member => !IsComputed(member))];
+    wrappedNamedTypeSymbol = null!;
+    List<IPropertySymbol> members = [.. ContractAgreementTypes.ContractProperties(responseNamedTypeSymbol).Where(static member => !IsComputed(member))];
     if (members.Count != 1) return false;
 
-    IPropertySymbol member = members[0];
-    Dictionary<string, IPropertySymbol> rootProperties = ContractAgreementTypes.PublicProperties(root);
-    return ContractAgreementTypes.FindRootMember(root, rootProperties, member.Name) is null
-      && TryGetWrapped(member.Type, response.ContainingAssembly, out wrapped);
+    IPropertySymbol memberPropertySymbol = members[0];
+    Dictionary<string, IPropertySymbol> rootProperties = ContractAgreementTypes.PublicProperties(rootNamedTypeSymbol);
+    return ContractAgreementTypes.FindRootMember(rootNamedTypeSymbol, rootProperties, memberPropertySymbol.Name) is null
+      && TryGetWrapped(memberPropertySymbol.Type, responseNamedTypeSymbol.ContainingAssembly, out wrappedNamedTypeSymbol);
   }
 
   private static void Walk(
-    INamedTypeSymbol projected,
-    INamedTypeSymbol source,
+    INamedTypeSymbol projectedNamedTypeSymbol,
+    INamedTypeSymbol sourceNamedTypeSymbol,
     HashSet<string> walked,
     List<Problem> problems)
   {
-    if (!walked.Add(projected.ToDisplayString() + "<-" + source.ToDisplayString())) return;
+    if (!walked.Add(projectedNamedTypeSymbol.ToDisplayString() + "<-" + sourceNamedTypeSymbol.ToDisplayString())) return;
 
-    Dictionary<string, IPropertySymbol> sourceProperties = ContractAgreementTypes.PublicProperties(source);
-    foreach (IPropertySymbol member in ContractAgreementTypes.ContractProperties(projected))
+    Dictionary<string, IPropertySymbol> sourceProperties = ContractAgreementTypes.PublicProperties(sourceNamedTypeSymbol);
+    foreach (IPropertySymbol memberPropertySymbol in ContractAgreementTypes.ContractProperties(projectedNamedTypeSymbol))
     {
-      if (IsComputed(member)) continue;
+      if (IsComputed(memberPropertySymbol)) continue;
 
-      IPropertySymbol? sourceMember = ContractAgreementTypes.FindRootMember(source, sourceProperties, member.Name);
-      if (sourceMember is null)
+      IPropertySymbol? sourceMemberPropertySymbol = ContractAgreementTypes.FindRootMember(sourceNamedTypeSymbol, sourceProperties, memberPropertySymbol.Name);
+      if (sourceMemberPropertySymbol is null)
       {
-        problems.Add(new Problem(projected, member, source, ContractAgreementTypes.MissingMember(source, member.Name)));
+        problems.Add(new Problem(projectedNamedTypeSymbol, memberPropertySymbol, sourceNamedTypeSymbol, ContractAgreementTypes.MissingMember(sourceNamedTypeSymbol, memberPropertySymbol.Name)));
         continue;
       }
 
-      if (ContractAgreementTypes.ReadCompatible(member.Type, sourceMember.Type)) continue;
+      if (ContractAgreementTypes.ReadCompatible(memberPropertySymbol.Type, sourceMemberPropertySymbol.Type)) continue;
 
-      if (TryGetChildren(member.Type, sourceMember.Type, out INamedTypeSymbol contractChild, out INamedTypeSymbol sourceChild))
+      if (TryGetChildren(memberPropertySymbol.Type, sourceMemberPropertySymbol.Type, out INamedTypeSymbol contractChildNamedTypeSymbol, out INamedTypeSymbol sourceChildNamedTypeSymbol))
       {
-        if (!IsComputed(contractChild)) Walk(contractChild, sourceChild, walked, problems);
+        if (!IsComputed(contractChildNamedTypeSymbol)) Walk(contractChildNamedTypeSymbol, sourceChildNamedTypeSymbol, walked, problems);
         continue;
       }
 
-      problems.Add(new Problem(projected, member, source, ContractAgreementTypes.TypeMismatch(source, sourceMember, member)));
+      problems.Add(new Problem(projectedNamedTypeSymbol, memberPropertySymbol, sourceNamedTypeSymbol, ContractAgreementTypes.TypeMismatch(sourceNamedTypeSymbol, sourceMemberPropertySymbol, memberPropertySymbol)));
     }
   }
 
-  private static bool TryGetChildren(ITypeSymbol contract, ITypeSymbol source, out INamedTypeSymbol contractChild, out INamedTypeSymbol sourceChild)
+  private static bool TryGetChildren(ITypeSymbol contractTypeSymbol, ITypeSymbol sourceTypeSymbol, out INamedTypeSymbol contractChildNamedTypeSymbol, out INamedTypeSymbol sourceChildNamedTypeSymbol)
   {
-    if (ContractAgreementTypes.TryGetElement(contract, out ITypeSymbol contractElement)
-      && ContractAgreementTypes.TryGetElement(source, out ITypeSymbol sourceElement))
+    if (ContractAgreementTypes.TryGetElement(contractTypeSymbol, out ITypeSymbol contractElementTypeSymbol)
+      && ContractAgreementTypes.TryGetElement(sourceTypeSymbol, out ITypeSymbol sourceElementTypeSymbol))
     {
-      contract = contractElement;
-      source = sourceElement;
+      contractTypeSymbol = contractElementTypeSymbol;
+      sourceTypeSymbol = sourceElementTypeSymbol;
     }
 
-    contractChild = (contract as INamedTypeSymbol)!;
-    sourceChild = (source as INamedTypeSymbol)!;
-    return ContractAgreementTypes.IsProjectableClass(contract) && ContractAgreementTypes.IsProjectableClass(source);
+    contractChildNamedTypeSymbol = (contractTypeSymbol as INamedTypeSymbol)!;
+    sourceChildNamedTypeSymbol = (sourceTypeSymbol as INamedTypeSymbol)!;
+    return ContractAgreementTypes.IsProjectableClass(contractTypeSymbol) && ContractAgreementTypes.IsProjectableClass(sourceTypeSymbol);
   }
 
-  private static bool TryGetWrapped(ITypeSymbol type, IAssemblySymbol contractAssembly, out INamedTypeSymbol wrapped)
+  private static bool TryGetWrapped(ITypeSymbol typeSymbol, IAssemblySymbol contractAssemblySymbol, out INamedTypeSymbol wrappedNamedTypeSymbol)
   {
-    if (ContractAgreementTypes.TryGetElement(type, out ITypeSymbol element)) type = element;
+    if (ContractAgreementTypes.TryGetElement(typeSymbol, out ITypeSymbol elementTypeSymbol)) typeSymbol = elementTypeSymbol;
 
-    wrapped = (type as INamedTypeSymbol)!;
-    return ContractAgreementTypes.IsProjectableClass(type)
-      && SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, contractAssembly);
+    wrappedNamedTypeSymbol = (typeSymbol as INamedTypeSymbol)!;
+    return ContractAgreementTypes.IsProjectableClass(typeSymbol)
+      && SymbolEqualityComparer.Default.Equals(typeSymbol.ContainingAssembly, contractAssemblySymbol);
   }
 
-  private static INamedTypeSymbol? ListItemType(INamedTypeSymbol response)
+  private static INamedTypeSymbol? ListItemType(INamedTypeSymbol responseNamedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = response.BaseType; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = responseNamedTypeSymbol.BaseType; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (current.Name == ListResponseName && current.TypeArguments.Length == 1)
+      if (currentNamedTypeSymbol.Name == ListResponseName && currentNamedTypeSymbol.TypeArguments.Length == 1)
       {
-        return current.TypeArguments[0] as INamedTypeSymbol;
+        return currentNamedTypeSymbol.TypeArguments[0] as INamedTypeSymbol;
       }
     }
 

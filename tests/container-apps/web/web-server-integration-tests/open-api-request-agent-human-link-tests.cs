@@ -19,49 +19,49 @@ internal class RequestAgentHumanLink_Given_
 {
   private const string EndpointName = "RequestAgentHumanLinkEndpoint";
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RequestAgentHumanLink_Given_>();
 
   public static async Task SetupOnce()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Development,
       }
     );
-    builder.WebHost.UseTestServer();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(Program).Assembly];
       options.Filter = type => string.Equals(type.Name, EndpointName, StringComparison.Ordinal);
     });
-    builder.Services.AddValidatorsFromAssemblyContaining<RequestAgentHumanLink.Validator>();
-    CommonServerModule.AddOpenApi(builder.Services, "v1", "Test API");
-    App = builder.Build();
-    App.UseFastEndpoints(config =>
+    webApplicationBuilder.Services.AddValidatorsFromAssemblyContaining<RequestAgentHumanLink.Validator>();
+    CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API");
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    CommonServerModule.UseScalarApiReference(App, "v1", "Test API");
-    await App.StartAsync();
-    Client = App.GetTestClient();
+    CommonServerModule.UseScalarApiReference(WebApplication, "v1", "Test API");
+    await WebApplication.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
@@ -89,11 +89,11 @@ internal class RequestAgentHumanLink_Given_
 
   private static async Task<JsonElement> RequestSchemaAsync()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
-    using JsonDocument document = JsonDocument.Parse(json);
-    JsonElement root = document.RootElement;
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/openapi/v1.json");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    JsonElement root = jsonDocument.RootElement;
 
     JsonElement operation = root
       .GetProperty("paths")

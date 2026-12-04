@@ -16,21 +16,21 @@ namespace TimeWarp.Architecture;
 
 public abstract class BaseApiService : IApiService
 {
-  private readonly HttpApiService Core;
+  private readonly HttpApiService CoreHttpApiService;
 
   protected BaseApiService
   (
     IHttpClientFactory httpClientFactory,
     string httpClientName,
     IAccessTokenProvider accessTokenProvider,
-    IOptions<JsonSerializerOptions> jsonSerializerOptionsAccessor
+    IOptions<JsonSerializerOptions> jsonSerializerOptionsAccessorOptions
   )
   {
     HttpClient httpClient = httpClientFactory.CreateClient(httpClientName);
-    Core = new HttpApiService
+    CoreHttpApiService = new HttpApiService
     (
       httpClient,
-      jsonSerializerOptionsAccessor.Value,
+      jsonSerializerOptionsAccessorOptions.Value,
       CreateAcquireBearerToken(accessTokenProvider)
     );
   }
@@ -42,7 +42,7 @@ public abstract class BaseApiService : IApiService
     JsonSerializerOptions jsonSerializerOptions
   )
   {
-    Core = new HttpApiService
+    CoreHttpApiService = new HttpApiService
     (
       httpClient,
       jsonSerializerOptions,
@@ -52,10 +52,10 @@ public abstract class BaseApiService : IApiService
 
   public virtual Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
-    IApiRequest request,
+    IApiRequest apiRequest,
     CancellationToken cancellationToken
   ) where TResponse : class =>
-    Core.GetResponse<TResponse>(request, cancellationToken);
+    CoreHttpApiService.GetResponse<TResponse>(apiRequest, cancellationToken);
 
   private static Func<CancellationToken, Task<string?>> CreateAcquireBearerToken
   (
@@ -63,7 +63,7 @@ public abstract class BaseApiService : IApiService
   ) =>
     async _ =>
     {
-      AccessTokenResult tokenResult = await accessTokenProvider.RequestAccessToken().ConfigureAwait(false);
-      return tokenResult.TryGetToken(out AccessToken? token) ? token.Value : null;
+      AccessTokenResult accessTokenResult = await accessTokenProvider.RequestAccessToken().ConfigureAwait(false);
+      return accessTokenResult.TryGetToken(out AccessToken? accessToken) ? accessToken.Value : null;
     };
 }

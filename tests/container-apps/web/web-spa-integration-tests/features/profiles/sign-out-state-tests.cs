@@ -33,51 +33,51 @@ internal class SignOut_Should_
 
   public static async Task ClearFourStates_And_SubmitBrowserSignOut()
   {
-    using SignOutSpa spa = new(jsThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await Seed(scope);
+    using SignOutSpa signOutSpa = new(jsThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signOutSpa);
+    await Seed(spaTestScope);
 
-    await scope.Send(new ProfileState.SignOutActionSet.Action());
+    await spaTestScope.Send(new ProfileState.SignOutActionSet.Action());
 
-    AssertCleared(scope.Store);
-    spa.JsRuntime.Identifiers.ShouldBe(["import"]);
-    spa.JsRuntime.ImportedSpecifier.ShouldBe(SignOutJsModule.Specifier);
-    spa.JsRuntime.Module.Calls.Count.ShouldBe(1);
-    (string export, object?[] args) = spa.JsRuntime.Module.Calls[0];
+    AssertCleared(spaTestScope.Store);
+    signOutSpa.RecordingJsRuntime.Identifiers.ShouldBe(["import"]);
+    signOutSpa.RecordingJsRuntime.ImportedSpecifier.ShouldBe(SignOutJsModule.Specifier);
+    signOutSpa.RecordingJsRuntime.RecordingModule.Calls.Count.ShouldBe(1);
+    (string export, object?[] args) = signOutSpa.RecordingJsRuntime.RecordingModule.Calls[0];
     export.ShouldBe(SignOutJsModule.ExportName);
     args.ShouldBe([SignOutBrowserSession.AntiforgeryTokenPath, SignOutBrowserSession.Path]);
 
-    A.CallTo(spa.ApiService).MustNotHaveHappened();
-    NavigationManager navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
-    ((RecordingNavigationManager)navigation).Navigations.ShouldBeEmpty(
+    A.CallTo(signOutSpa.ApiServiceWebServerApiService).MustNotHaveHappened();
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    ((RecordingNavigationManager)navigationManager).Navigations.ShouldBeEmpty(
       "The form POST is the navigation; a soft NavigateTo would keep the circuit's principal.");
   }
 
   public static async Task ForceLoadLogin_When_BrowserSignOutThrows()
   {
-    using SignOutSpa spa = new(jsThrows: true);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await Seed(scope);
+    using SignOutSpa signOutSpa = new(jsThrows: true);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(signOutSpa);
+    await Seed(spaTestScope);
 
-    await scope.Send(new ProfileState.SignOutActionSet.Action());
+    await spaTestScope.Send(new ProfileState.SignOutActionSet.Action());
 
-    AssertCleared(scope.Store);
-    RecordingNavigationManager navigation =
-      (RecordingNavigationManager)scope.ServiceProvider.GetRequiredService<NavigationManager>();
-    navigation.Navigations.ShouldBe([(SignOutBrowserSession.RedirectPath, true)]);
-    A.CallTo(spa.ApiService).MustNotHaveHappened();
+    AssertCleared(spaTestScope.Store);
+    RecordingNavigationManager recordingNavigationManager =
+      (RecordingNavigationManager)spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    recordingNavigationManager.Navigations.ShouldBe([(SignOutBrowserSession.RedirectPath, true)]);
+    A.CallTo(signOutSpa.ApiServiceWebServerApiService).MustNotHaveHappened();
   }
 
   private static readonly string DraftForm =
     FormSuggestionState.KeyFor(typeof(ProfileState.UpdateProfileActionSet.Action));
 
-  private static async Task Seed(SpaTestScope scope)
+  private static async Task Seed(SpaTestScope spaTestScope)
   {
-    await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(DraftForm, """{"displayName":"Ada"}"""));
-    IStore store = scope.Store;
+    await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(DraftForm, """{"displayName":"Ada"}"""));
+    IStore store = spaTestScope.Store;
     SetProperty(
       store.GetState<ProfileState>(),
-      nameof(ProfileState.Profile),
+      nameof(ProfileState.ProfileResponse),
       new GetProfile.Response(
         displayName: "signed-in-alias",
         email: null,
@@ -96,7 +96,7 @@ internal class SignOut_Should_
         new ListAgentHumanLinks.LinkSummary(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Pending")
       ]);
 
-    store.GetState<ProfileState>().Profile!.DisplayName.ShouldBe("signed-in-alias");
+    store.GetState<ProfileState>().ProfileResponse!.DisplayName.ShouldBe("signed-in-alias");
     store.GetState<AuthorizationState>().Roles.ShouldNotBeNull();
     store.GetState<CredentialsState>().CeremonyFailed.ShouldBeTrue();
     store.GetState<AgentLinksState>().Items.ShouldNotBeEmpty();
@@ -112,13 +112,13 @@ internal class SignOut_Should_
 
   private static void AssertCleared(IStore store)
   {
-    store.GetState<ProfileState>().Profile.ShouldBeNull();
+    store.GetState<ProfileState>().ProfileResponse.ShouldBeNull();
     store.GetState<AuthorizationState>().Roles.ShouldBeNull();
     store.GetState<CredentialsState>().CeremonyFailed.ShouldBeFalse();
     store.GetState<AgentLinksState>().Items.ShouldBeEmpty();
 #if postgres
     store.GetState<FeedbackState>().LoadError.ShouldBeNull();
-    store.GetState<FeedbackState>().LastReceipt.ShouldBeNull();
+    store.GetState<FeedbackState>().LastReceiptResponse.ShouldBeNull();
     store.GetState<FeedbackState>().Items.ShouldBeEmpty();
 #endif
     store.GetState<FormSuggestionState>().Suggestions.ShouldBeEmpty();
@@ -126,27 +126,27 @@ internal class SignOut_Should_
 
   private static void SetProperty(object target, string name, object? value)
   {
-    PropertyInfo property = target.GetType().GetProperty(
+    PropertyInfo propertyInfo = target.GetType().GetProperty(
       name,
       BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
       ?? throw new InvalidOperationException($"{target.GetType().Name}.{name} not found.");
-    property.SetValue(target, value);
+    propertyInfo.SetValue(target, value);
   }
 
   private sealed class SignOutSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
-    public RecordingJsRuntime JsRuntime { get; }
-    public IWebServerApiService ApiService { get; } = A.Fake<IWebServerApiService>();
+    public RecordingJsRuntime RecordingJsRuntime { get; }
+    public IWebServerApiService ApiServiceWebServerApiService { get; } = A.Fake<IWebServerApiService>();
 
     public SignOutSpa(bool jsThrows)
     {
-      JsRuntime = new RecordingJsRuntime(jsThrows);
-      ServiceCollection services = new();
+      RecordingJsRuntime = new RecordingJsRuntime(jsThrows);
+      ServiceCollection serviceCollection = new();
 
-      services.AddLogging();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      serviceCollection.AddLogging();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -157,16 +157,16 @@ internal class SignOut_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
+      serviceCollection.AddTimeWarpStateBlazor();
 
-      services.AddTimeWarpStatePersistence();
-      services.AddSingleton(ApiService);
-      services.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
-      services.AddSingleton<IJSRuntime>(JsRuntime);
-      services.AddScoped<NavigationManager, RecordingNavigationManager>();
-      services.AddScoped<NavigationPromptGate>();
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddSingleton(ApiServiceWebServerApiService);
+      serviceCollection.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
+      serviceCollection.AddSingleton<IJSRuntime>(RecordingJsRuntime);
+      serviceCollection.AddScoped<NavigationManager, RecordingNavigationManager>();
+      serviceCollection.AddScoped<NavigationPromptGate>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()
@@ -182,8 +182,8 @@ internal class SignOut_Should_
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-      ClaimsIdentity identity = new([new Claim("sub", Guid.NewGuid().ToString())], authenticationType: "test");
-      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+      ClaimsIdentity claimsIdentity = new([new Claim("sub", Guid.NewGuid().ToString())], authenticationType: "test");
+      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(claimsIdentity)));
     }
   }
 
@@ -208,12 +208,12 @@ internal class SignOut_Should_
   {
     public RecordingJsRuntime(bool throws)
     {
-      Module = new RecordingModule(throws);
+      RecordingModule = new RecordingModule(throws);
     }
 
     public List<string> Identifiers { get; } = [];
     public string? ImportedSpecifier { get; private set; }
-    public RecordingModule Module { get; }
+    public RecordingModule RecordingModule { get; }
 
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
@@ -229,7 +229,7 @@ internal class SignOut_Should_
       if (identifier == "import")
       {
         ImportedSpecifier = args is { Length: > 0 } ? args[0] as string : null;
-        return ValueTask.FromResult((TValue)(object)Module);
+        return ValueTask.FromResult((TValue)(object)RecordingModule);
       }
 
       throw new InvalidOperationException($"Unexpected identifier '{identifier}'.");

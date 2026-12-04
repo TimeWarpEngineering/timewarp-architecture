@@ -29,33 +29,33 @@ namespace TimeWarp.X402;
 public sealed class MeteredCapabilityGate
 {
   private readonly PaymentGate PaymentGate;
-  private readonly ICreditLedger Ledger;
-  private readonly SettlementFundingService SettlementFunding;
+  private readonly ICreditLedger CreditLedger;
+  private readonly SettlementFundingService SettlementFundingService;
 
   public MeteredCapabilityGate(
     PaymentGate paymentGate,
-    ICreditLedger ledger,
-    SettlementFundingService settlementFunding)
+    ICreditLedger creditLedger,
+    SettlementFundingService settlementFundingService)
   {
     PaymentGate = paymentGate ?? throw new ArgumentNullException(nameof(paymentGate));
-    Ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
-    SettlementFunding = settlementFunding ?? throw new ArgumentNullException(nameof(settlementFunding));
+    CreditLedger = creditLedger ?? throw new ArgumentNullException(nameof(creditLedger));
+    SettlementFundingService = settlementFundingService ?? throw new ArgumentNullException(nameof(settlementFundingService));
   }
 
   public async Task<MeteredCapabilityOutcome> EvaluateAsync(
     PrincipalId principalId,
-    PaymentOptions options,
+    PaymentOptions paymentOptions,
     string? paymentSignatureHeader,
     CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(paymentOptions);
 
     if (principalId.IsEmpty)
     {
       throw new ArgumentException("PrincipalId must not be empty.", nameof(principalId));
     }
 
-    if (!PaymentPrice.TryParseMajorUnits(options.Price, out decimal price))
+    if (!PaymentPrice.TryParseMajorUnits(paymentOptions.Price, out decimal price))
     {
       return new MeteredCapabilityUnavailable(
         PaymentConfigStatus.Misconfigured,
@@ -63,13 +63,13 @@ public sealed class MeteredCapabilityGate
         "Payment price is missing or not a positive dollar amount.");
     }
 
-    decimal balance = await Ledger
+    decimal balance = await CreditLedger
       .GetBalanceAsync(principalId, cancellationToken)
       .ConfigureAwait(false);
 
     if (balance >= price)
     {
-      decimal after = await Ledger
+      decimal after = await CreditLedger
         .DebitAsync(principalId, price, operationId: null, cancellationToken)
         .ConfigureAwait(false);
       return new MeteredCapabilityGranted(
@@ -78,54 +78,54 @@ public sealed class MeteredCapabilityGate
         PaymentResponseHeader: null);
     }
 
-    PaymentGateOutcome paymentOutcome = await PaymentGate
-      .EvaluateAsync(options, paymentSignatureHeader, cancellationToken)
+    PaymentGateOutcome paymentGateOutcome = await PaymentGate
+      .EvaluateAsync(paymentOptions, paymentSignatureHeader, cancellationToken)
       .ConfigureAwait(false);
 
-    return paymentOutcome switch
+    return paymentGateOutcome switch
     {
-      PaymentUnavailable unavailable => new MeteredCapabilityUnavailable(
-        unavailable.Status,
-        unavailable.ErrorCode,
-        unavailable.Message),
-      PaymentChallenge challenge => new MeteredCapabilityChallenge(
-        challenge.Payload,
-        challenge.PaymentRequiredHeader),
-      PaymentRejected rejected => new MeteredCapabilityRejected(
-        rejected.Reason,
-        rejected.Payload,
-        rejected.PaymentRequiredHeader),
-      PaymentSettled settled => await ApplySettlementThenDebitAsync(
+      PaymentUnavailable paymentUnavailable => new MeteredCapabilityUnavailable(
+        paymentUnavailable.PaymentConfigStatus,
+        paymentUnavailable.ErrorCode,
+        paymentUnavailable.Message),
+      PaymentChallenge paymentChallenge => new MeteredCapabilityChallenge(
+        paymentChallenge.PaymentRequiredPayload,
+        paymentChallenge.PaymentRequiredHeader),
+      PaymentRejected paymentRejected => new MeteredCapabilityRejected(
+        paymentRejected.Reason,
+        paymentRejected.PaymentRequiredPayload,
+        paymentRejected.PaymentRequiredHeader),
+      PaymentSettled paymentSettled => await ApplySettlementThenDebitAsync(
         principalId,
         price,
-        settled,
+        paymentSettled,
         cancellationToken).ConfigureAwait(false),
       _ => throw new InvalidOperationException(
-        $"Unexpected payment gate outcome: {paymentOutcome.GetType().Name}"),
+        $"Unexpected payment gate outcome: {paymentGateOutcome.GetType().Name}"),
     };
   }
 
   private async Task<MeteredCapabilityGranted> ApplySettlementThenDebitAsync(
     PrincipalId principalId,
     decimal price,
-    PaymentSettled settled,
+    PaymentSettled paymentSettled,
     CancellationToken cancellationToken)
   {
-    string receiptId = string.IsNullOrWhiteSpace(settled.Result.Transaction)
+    string receiptId = string.IsNullOrWhiteSpace(paymentSettled.FacilitatorSettleResult.Transaction)
       ? $"settle:{Guid.NewGuid():N}"
-      : settled.Result.Transaction;
+      : paymentSettled.FacilitatorSettleResult.Transaction;
 
-    await SettlementFunding
+    await SettlementFundingService
       .ApplyAsync(principalId, price, receiptId, cancellationToken)
       .ConfigureAwait(false);
 
-    decimal after = await Ledger
+    decimal after = await CreditLedger
       .DebitAsync(principalId, price, operationId: $"metered:{receiptId}", cancellationToken)
       .ConfigureAwait(false);
 
     return new MeteredCapabilityGranted(
       after,
       MeteredCapabilityGranted.FundingPayment,
-      settled.PaymentResponseHeader);
+      paymentSettled.PaymentResponseHeader);
   }
 }

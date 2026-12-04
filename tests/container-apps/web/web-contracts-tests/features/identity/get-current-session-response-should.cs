@@ -17,14 +17,14 @@ internal class GetCurrentSession_Response_Should
       roleIds: [RoleIds.Administrator],
       permissions: [PermissionIds.AdminAccess, PermissionIds.ProfileRead]);
 
-    GetCurrentSession.Response parsed = ContractSerialization.RoundTrip(response);
+    GetCurrentSession.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.IsAuthenticated.ShouldBeTrue();
-    parsed.PrincipalId.ShouldBe(response.PrincipalId);
-    parsed.RoleIds.ShouldBe(response.RoleIds);
-    parsed.Permissions.ShouldBe(response.Permissions);
-    parsed.AccountFingerprint.ShouldBe(PrincipalFingerprint.Compute(response.PrincipalId!.Value));
-    parsed.AccountFingerprint.ShouldBe(response.AccountFingerprint);
+    parsedResponse.IsAuthenticated.ShouldBeTrue();
+    parsedResponse.PrincipalId.ShouldBe(response.PrincipalId);
+    parsedResponse.RoleIds.ShouldBe(response.RoleIds);
+    parsedResponse.Permissions.ShouldBe(response.Permissions);
+    parsedResponse.AccountFingerprint.ShouldBe(PrincipalFingerprint.Compute(response.PrincipalId!.Value));
+    parsedResponse.AccountFingerprint.ShouldBe(response.AccountFingerprint);
     return Task.CompletedTask;
   }
 
@@ -32,13 +32,13 @@ internal class GetCurrentSession_Response_Should
   {
     GetCurrentSession.Response response = new(isAuthenticated: false, principalId: null);
 
-    GetCurrentSession.Response parsed = ContractSerialization.RoundTrip(response);
+    GetCurrentSession.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.IsAuthenticated.ShouldBeFalse();
-    parsed.PrincipalId.ShouldBeNull();
-    parsed.AccountFingerprint.ShouldBeNull();
-    parsed.RoleIds.ShouldBeEmpty();
-    parsed.Permissions.ShouldBeEmpty();
+    parsedResponse.IsAuthenticated.ShouldBeFalse();
+    parsedResponse.PrincipalId.ShouldBeNull();
+    parsedResponse.AccountFingerprint.ShouldBeNull();
+    parsedResponse.RoleIds.ShouldBeEmpty();
+    parsedResponse.Permissions.ShouldBeEmpty();
     return Task.CompletedTask;
   }
 }

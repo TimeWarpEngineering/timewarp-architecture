@@ -63,14 +63,14 @@ internal class All_Should_
   {
     PageRegistry.All.ShouldNotBeEmpty();
     PageNames().ShouldBeUnique();
-    foreach (PageRegistryEntry entry in PageRegistry.All)
+    foreach (PageRegistryEntry pageRegistryEntry in PageRegistry.All)
     {
-      entry.Url.ShouldBe(entry.RouteTemplate, entry.PageType.Name);
-      entry.RouteTemplate.ShouldNotContain("{", Case.Sensitive, entry.PageType.Name);
-      entry.Title.ShouldNotBeNullOrWhiteSpace(entry.PageType.Name);
-      entry.Description.ShouldNotBeNullOrWhiteSpace(entry.PageType.Name);
-      entry.Policy.ShouldNotBeNullOrWhiteSpace(entry.PageType.Name);
-      typeof(INavigationDestination).IsAssignableFrom(entry.PageType).ShouldBeTrue(entry.PageType.Name);
+      pageRegistryEntry.Url.ShouldBe(pageRegistryEntry.RouteTemplate, pageRegistryEntry.PageType.Name);
+      pageRegistryEntry.RouteTemplate.ShouldNotContain("{", Case.Sensitive, pageRegistryEntry.PageType.Name);
+      pageRegistryEntry.Title.ShouldNotBeNullOrWhiteSpace(pageRegistryEntry.PageType.Name);
+      pageRegistryEntry.Description.ShouldNotBeNullOrWhiteSpace(pageRegistryEntry.PageType.Name);
+      pageRegistryEntry.Policy.ShouldNotBeNullOrWhiteSpace(pageRegistryEntry.PageType.Name);
+      typeof(INavigationDestination).IsAssignableFrom(pageRegistryEntry.PageType).ShouldBeTrue(pageRegistryEntry.PageType.Name);
     }
 
     PageRegistry.All.Single(static e => e.PageType.Name == "SettingsPage").Policy.ShouldBe(PermissionIds.SettingsRead);
@@ -79,10 +79,10 @@ internal class All_Should_
 
   public static Task Keep_The_Design_System_On_Its_Static_Route_Only()
   {
-    PageRegistryEntry designSystem = PageRegistry.All.Single(static entry => entry.PageType.Name == "DesignSystemPage");
-    designSystem.RouteTemplate.ShouldBe("/DesignSystem");
-    designSystem.Url.ShouldBe("/DesignSystem");
-    designSystem.RouteTemplates.ShouldBe(["/DesignSystem", "/DesignSystem/{Part}"]);
+    PageRegistryEntry designSystemPageRegistryEntry = PageRegistry.All.Single(static entry => entry.PageType.Name == "DesignSystemPage");
+    designSystemPageRegistryEntry.RouteTemplate.ShouldBe("/DesignSystem");
+    designSystemPageRegistryEntry.Url.ShouldBe("/DesignSystem");
+    designSystemPageRegistryEntry.RouteTemplates.ShouldBe(["/DesignSystem", "/DesignSystem/{Part}"]);
     PageRegistry.All.ShouldNotContain(static entry =>
       entry.Url.StartsWith("/DesignSystem/", StringComparison.OrdinalIgnoreCase)
       || entry.RouteTemplate.Contains("{Part}", StringComparison.Ordinal));
@@ -91,14 +91,14 @@ internal class All_Should_
 
   public static Task Match_Prefix_Only_When_A_Template_Has_A_Parameter()
   {
-    PageRegistryEntry designSystem = PageRegistry.All.Single(static entry => entry.PageType.Name == "DesignSystemPage");
-    PageRegistryEntry roles = PageRegistry.All.Single(static entry => entry.PageType.Name == "RolesListPage");
-    PageRegistryEntry home = PageRegistry.All.Single(static entry => entry.PageType.Name == "HomePage");
-    NavigationMatch.For(designSystem).ShouldBe(NavLinkMatch.Prefix);
-    NavigationMatch.For(roles).ShouldBe(NavLinkMatch.All);
-    NavigationMatch.For(home).ShouldBe(NavLinkMatch.All);
-    home.RouteTemplate.ShouldBe("/");
-    roles.RouteTemplates.ShouldBe(["/Admin/Roles"]);
+    PageRegistryEntry designSystemPageRegistryEntry = PageRegistry.All.Single(static entry => entry.PageType.Name == "DesignSystemPage");
+    PageRegistryEntry rolesPageRegistryEntry = PageRegistry.All.Single(static entry => entry.PageType.Name == "RolesListPage");
+    PageRegistryEntry homePageRegistryEntry = PageRegistry.All.Single(static entry => entry.PageType.Name == "HomePage");
+    NavigationMatch.For(designSystemPageRegistryEntry).ShouldBe(NavLinkMatch.Prefix);
+    NavigationMatch.For(rolesPageRegistryEntry).ShouldBe(NavLinkMatch.All);
+    NavigationMatch.For(homePageRegistryEntry).ShouldBe(NavLinkMatch.All);
+    homePageRegistryEntry.RouteTemplate.ShouldBe("/");
+    rolesPageRegistryEntry.RouteTemplates.ShouldBe(["/Admin/Roles"]);
     PageRegistry.All.ShouldAllBe(entry =>
       entry.PageType.Name == "DesignSystemPage"
       || entry.RouteTemplates.All(template => !template.Contains('{', StringComparison.Ordinal)));
@@ -107,18 +107,18 @@ internal class All_Should_
 
   public static Task Open_A_Group_On_A_Child_Of_An_Item_Without_Activating_It()
   {
-    PageRegistryEntry roles = PageRegistry.All.Single(static entry => entry.Url == "/Admin/Roles");
-    PageRegistryEntry principals = PageRegistry.All.Single(static entry => entry.Url == "/Admin/Principals");
-    PageRegistryEntry home = PageRegistry.All.Single(static entry => entry.Url == "/");
+    PageRegistryEntry rolesPageRegistryEntry = PageRegistry.All.Single(static entry => entry.Url == "/Admin/Roles");
+    PageRegistryEntry principalsPageRegistryEntry = PageRegistry.All.Single(static entry => entry.Url == "/Admin/Principals");
+    PageRegistryEntry homePageRegistryEntry = PageRegistry.All.Single(static entry => entry.Url == "/");
 #if postgres
-    PageRegistryEntry feedback = PageRegistry.All.Single(static entry => entry.Url == "/Admin/Feedback");
-    PageRegistryEntry[] admin = [roles, principals, feedback];
+    PageRegistryEntry feedbackPageRegistryEntry = PageRegistry.All.Single(static entry => entry.Url == "/Admin/Feedback");
+    PageRegistryEntry[] admin = [rolesPageRegistryEntry, principalsPageRegistryEntry, feedbackPageRegistryEntry];
 #else
-    PageRegistryEntry[] admin = [roles, principals];
+    PageRegistryEntry[] admin = [rolesPageRegistryEntry, principalsPageRegistryEntry];
 #endif
     const string roleId = "11111111-1111-1111-1111-111111111111";
 
-    NavigationMatch.For(roles).ShouldBe(NavLinkMatch.All);
+    NavigationMatch.For(rolesPageRegistryEntry).ShouldBe(NavLinkMatch.All);
     NavigationMatch.ContainsChildPath(admin, "/Admin/Roles/" + roleId).ShouldBeTrue();
     NavigationMatch.ContainsChildPath(admin, "/Admin/Roles/New").ShouldBeTrue();
     NavigationMatch.ContainsChildPath(admin, "/Admin/Principals/" + roleId).ShouldBeTrue();
@@ -127,7 +127,7 @@ internal class All_Should_
 #endif
     NavigationMatch.ContainsChildPath(admin, "/Admin/Roles").ShouldBeFalse();
     NavigationMatch.ContainsChildPath(admin, "/Admin/RolesExtra").ShouldBeFalse();
-    NavigationMatch.ContainsChildPath([home], "/Admin/Roles/" + roleId).ShouldBeFalse();
+    NavigationMatch.ContainsChildPath([homePageRegistryEntry], "/Admin/Roles/" + roleId).ShouldBeFalse();
     NavigationMatch.ContainsChildPath(admin, "/admin/roles/" + roleId + "?x=1").ShouldBeTrue();
     NavigationMatch.ContainsChildPath(admin, "/ADMIN/ROLES/NEW").ShouldBeTrue();
     return Task.CompletedTask;
@@ -136,10 +136,10 @@ internal class All_Should_
   public static Task Include_Every_Navigation_Destination()
   {
     Type[] registered = [.. PageRegistry.All.Select(static e => e.PageType)];
-    foreach (Type destination in typeof(PageRegistry).Assembly.GetTypes()
+    foreach (Type destinationType in typeof(PageRegistry).Assembly.GetTypes()
       .Where(static t => t is { IsClass: true, IsAbstract: false } && typeof(INavigationDestination).IsAssignableFrom(t)))
     {
-      registered.ShouldContain(destination, destination.Name);
+      registered.ShouldContain(destinationType, destinationType.Name);
     }
 
     return Task.CompletedTask;

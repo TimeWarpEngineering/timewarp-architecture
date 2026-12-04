@@ -79,15 +79,15 @@ internal class Should_Require_The_Shared_TextArea
     string? globalConfig = BlazorWasmGlobalConfig
   )
   {
-    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> test = new();
+    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
     if (globalConfig is not null)
     {
-      test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
+      csharpAnalyzerTest.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
     }
 
-    test.TestState.Sources.Add(("Stubs.cs", Stubs));
-    test.TestState.Sources.Add((sourcePath, source));
-    return test;
+    csharpAnalyzerTest.TestState.Sources.Add(("Stubs.cs", Stubs));
+    csharpAnalyzerTest.TestState.Sources.Add((sourcePath, source));
+    return csharpAnalyzerTest;
   }
 
   private static DiagnosticResult Flag(string path, int line, int startColumn, int endColumn) =>
@@ -96,9 +96,9 @@ internal class Should_Require_The_Shared_TextArea
 
   public static async Task Given_Raw_FluentTextArea_In_Razor_Tree_Flags()
   {
-    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> test = Test(RawPage);
-    test.ExpectedDiagnostics.Add(Flag("ReplyPage_razor.g.cs", 11, 5, 45));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(RawPage);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("ReplyPage_razor.g.cs", 11, 5, 45));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Hidden_OpenComponent_Reports_On_The_Mapped_Parameter()
@@ -128,23 +128,23 @@ internal class Should_Require_The_Shared_TextArea
       }
       """;
 
-    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("ReplyPage_razor.g.cs", 15, 7, 14));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("ReplyPage_razor.g.cs", 15, 7, 14));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Raw_FluentTextArea_In_Ordinary_Cs_Flags()
   {
-    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> test = Test(RawPage, "reply-page.cs");
-    test.ExpectedDiagnostics.Add(Flag("reply-page.cs", 11, 5, 45));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(RawPage, "reply-page.cs");
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("reply-page.cs", 11, 5, 45));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Similarly_Named_Component_Flags()
   {
-    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> test = Test(RawPage, "features_MyTextArea_razor.g.cs");
-    test.ExpectedDiagnostics.Add(Flag("features_MyTextArea_razor.g.cs", 11, 5, 45));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(RawPage, "features_MyTextArea_razor.g.cs");
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("features_MyTextArea_razor.g.cs", 11, 5, 45));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Shared_TextArea_Host_Tree_Does_Not_Flag()
@@ -160,9 +160,9 @@ internal class Should_Require_The_Shared_TextArea
   public static async Task Given_Razor_Generator_Hint_Path_In_Other_Folder_Flags()
   {
     const string path = "Microsoft.NET.Sdk.Razor.SourceGenerators.RazorSourceGenerator/features/notes/TextArea_razor.g.cs";
-    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> test = Test(RawPage, path);
-    test.ExpectedDiagnostics.Add(Flag(path, 11, 5, 45));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(RawPage, path);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(path, 11, 5, 45));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Line_Mapped_To_TextArea_Razor_Does_Not_Flag()
@@ -192,9 +192,9 @@ internal class Should_Require_The_Shared_TextArea
 
   public static async Task Given_Same_Named_Component_In_Other_Folder_Flags()
   {
-    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> test = Test(RawPage, "features_notes_TextArea_razor.g.cs");
-    test.ExpectedDiagnostics.Add(Flag("features_notes_TextArea_razor.g.cs", 11, 5, 45));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(RawPage, "features_notes_TextArea_razor.g.cs");
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("features_notes_TextArea_razor.g.cs", 11, 5, 45));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Backslash_Line_Mapped_To_TextArea_Razor_Does_Not_Flag()
@@ -252,8 +252,8 @@ internal class Should_Require_The_Shared_TextArea
       "public class ReplyPage",
       "[TimeWarp.Architecture.Attributes.DirectFluentTextArea(\"  \")]\npublic class ReplyPage",
       StringComparison.Ordinal);
-    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("ReplyPage_razor.g.cs", 12, 5, 45));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentTextAreaAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("ReplyPage_razor.g.cs", 12, 5, 45));
+    await csharpAnalyzerTest.RunAsync();
   }
 }

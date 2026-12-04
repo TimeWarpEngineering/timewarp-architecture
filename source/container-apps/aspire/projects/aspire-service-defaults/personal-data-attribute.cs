@@ -7,5 +7,5 @@ namespace TimeWarp.Architecture.Compliance;
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.Field)]
 public sealed class PersonalDataAttribute : DataClassificationAttribute
 {
-  public PersonalDataAttribute() : base(DataTaxonomy.PersonalData) { }
+  public PersonalDataAttribute() : base(DataTaxonomy.PersonalDataClassification) { }
 }

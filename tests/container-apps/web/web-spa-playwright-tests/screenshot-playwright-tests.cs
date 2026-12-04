@@ -35,9 +35,9 @@ internal class Screenshot_Given_Wasm
   public static async Task Capture_Should_DrawThePage_MaskSecrets_And_FeedAskAndFeedback()
   {
 #if postgres
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync(services =>
 #else
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
 #endif
       services.PostConfigure<XaiChatOptions>(options =>
       {
@@ -45,47 +45,47 @@ internal class Screenshot_Given_Wasm
         options.ApiKey = "playwright-placeholder-key";
       }));
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
-    ConcurrentQueue<string> completions = new();
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
+    ConcurrentQueue<string> completionsConcurrentQueue = new();
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
     page.Request += (_, request) =>
     {
       if (request.Method == "POST"
         && new Uri(request.Url).AbsolutePath.Equals(CompletionsPath, StringComparison.OrdinalIgnoreCase)
         && request.PostData is { } body)
       {
-        completions.Enqueue(body);
+        completionsConcurrentQueue.Enqueue(body);
       }
     };
 
-    await SignInWithNewPasskeyAsync(page, context);
+    await SignInWithNewPasskeyAsync(page, browserContext);
     await page.Locator(".twe-page__body").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await InjectProbesAsync(page);
 
     await page.Locator("[data-qa=AskAiButton]").ClickAsync();
-    ILocator input = page.Locator(".sc-ai-input__textarea");
-    await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000, State = WaitForSelectorState.Visible });
-    ILocator chip = page.Locator("[data-qa=AskScreenshot]");
+    ILocator inputLocator = page.Locator(".sc-ai-input__textarea");
+    await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000, State = WaitForSelectorState.Visible });
+    ILocator chipLocator = page.Locator("[data-qa=AskScreenshot]");
     await page.Locator("[data-qa=AskCapture]").ClickAsync();
     try
     {
-      await chip.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+      await chipLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
       await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("ask-capture-failed.png") });
       string text = await page.Locator("body").InnerTextAsync();
       throw new TimeoutException(
-        $"Ask showed no screenshot. Page text:\n{text}\nConsole:\n{string.Join('\n', console)}",
-        exception);
+        $"Ask showed no screenshot. Page text:\n{text}\nConsole:\n{string.Join('\n', consoleConcurrentQueue)}",
+        timeoutException);
     }
 
     await page.GetByText("Screenshot captured").First.WaitForAsync(new LocatorWaitForOptions { Timeout = 10_000 });
@@ -135,15 +135,15 @@ internal class Screenshot_Given_Wasm
     await page.Locator("[data-qa=AgentAsk]").ScreenshotAsync(new LocatorScreenshotOptions { Path = ScreenshotPath("ask-screenshot-thumbnail.png") });
 
     await page.Locator("[data-qa=AskScreenshotRemove]").ClickAsync();
-    await chip.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 10_000 });
+    await chipLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 10_000 });
     await page.Locator("[data-qa=AskCapture]").ClickAsync();
-    await chip.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    int before = completions.Count;
-    await input.FillAsync("What is wrong on this page?");
+    await chipLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    int before = completionsConcurrentQueue.Count;
+    await inputLocator.FillAsync("What is wrong on this page?");
     await page.Locator(".sc-ai-input__send").ClickAsync();
     await page.Locator(".sc-ai-root").GetByText("image: image/png").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
-    await chip.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 10_000 });
-    string sent = completions.Skip(before).First();
+    await chipLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 10_000 });
+    string sent = completionsConcurrentQueue.Skip(before).First();
     (string mediaType, string data) = LastUserImage(sent);
     mediaType.ShouldBe("image/png");
     (int sentWidth, int sentHeight) = PngSize(Convert.FromBase64String(data));
@@ -156,36 +156,36 @@ internal class Screenshot_Given_Wasm
     await page.Locator("[data-qa=FeedbackBody]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await page.Locator("[data-qa=FeedbackTitle]").Locator("input").FillAsync("Settings looks off");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").FillAsync("See the screenshot.");
-    ILocator behind = page.Locator("[data-qa=FeedbackAttachPageBehind]");
-    (await behind.InnerTextAsync()).ShouldContain("/Settings");
+    ILocator behindLocator = page.Locator("[data-qa=FeedbackAttachPageBehind]");
+    (await behindLocator.InnerTextAsync()).ShouldContain("/Settings");
     await WaitEnabledAsync(page, "FeedbackAttachPageBehind");
-    await behind.ClickAsync();
-    ILocator attachments = page.Locator("[data-qa=FeedbackAttachment]");
-    await Assertions.Expect(attachments).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
-    await behind.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 10_000 });
+    await behindLocator.ClickAsync();
+    ILocator attachmentsLocator = page.Locator("[data-qa=FeedbackAttachment]");
+    await Assertions.Expect(attachmentsLocator).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
+    await behindLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 10_000 });
     await WaitEnabledAsync(page, "FeedbackCaptureScreenshot");
     await page.Locator("[data-qa=FeedbackCaptureScreenshot]").ClickAsync();
-    await Assertions.Expect(attachments).ToHaveCountAsync(2, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
-    (await attachments.Locator("img").CountAsync()).ShouldBe(2);
+    await Assertions.Expect(attachmentsLocator).ToHaveCountAsync(2, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
+    (await attachmentsLocator.Locator("img").CountAsync()).ShouldBe(2);
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("feedback-screenshots.png") });
-    await attachments.Nth(1).Locator("[data-qa=FeedbackAttachmentRemove]").ClickAsync();
-    await Assertions.Expect(attachments).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
+    await attachmentsLocator.Nth(1).Locator("[data-qa=FeedbackAttachmentRemove]").ClickAsync();
+    await Assertions.Expect(attachmentsLocator).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
 
     await SubmitFeedbackAsync(page);
     await page.Locator("[data-qa=FeedbackPermalink]").ClickAsync();
-    ILocator filed = page.Locator("img[src*='/api/feedback/attachments/']");
-    await filed.First.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    (await filed.CountAsync()).ShouldBe(1);
+    ILocator filedLocator = page.Locator("img[src*='/api/feedback/attachments/']");
+    await filedLocator.First.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    (await filedLocator.CountAsync()).ShouldBe(1);
     await page.WaitForFunctionAsync(
       "() => { const image = document.querySelector(\"img[src*='/api/feedback/attachments/']\"); return image && image.complete && image.naturalWidth > 0; }",
       null,
       new PageWaitForFunctionOptions { Timeout = 30_000 });
-    int filedWidth = await filed.First.EvaluateAsync<int>("image => image.naturalWidth");
+    int filedWidth = await filedLocator.First.EvaluateAsync<int>("image => image.naturalWidth");
     filedWidth.ShouldBe(width, "the filed attachment is the /Settings capture");
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("feedback-item-screenshot.png") });
 #endif
 
-    string log = string.Join('\n', console);
+    string log = string.Join('\n', consoleConcurrentQueue);
     log.ShouldNotContain("Unhandled exception rendering component");
     log.ShouldNotContain("Screenshot capture failed");
   }
@@ -229,9 +229,9 @@ internal class Screenshot_Given_Wasm
 
   private static (string MediaType, string Data) LastUserImage(string body)
   {
-    using JsonDocument document = JsonDocument.Parse(body);
+    using JsonDocument jsonDocument = JsonDocument.Parse(body);
     JsonElement? last = null;
-    foreach (JsonElement turn in document.RootElement.GetProperty("messages").EnumerateArray())
+    foreach (JsonElement turn in jsonDocument.RootElement.GetProperty("messages").EnumerateArray())
     {
       if (string.Equals(turn.GetProperty("role").GetString(), "user", StringComparison.OrdinalIgnoreCase))
       {
@@ -277,11 +277,11 @@ internal class Screenshot_Given_Wasm
   }
 #endif
 
-  private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext context)
+  private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext browserContext)
   {
-    ICDPSession cdp = await context.NewCDPSessionAsync(page);
-    await cdp.SendAsync("WebAuthn.enable");
-    await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
+    ICDPSession cdpSession = await browserContext.NewCDPSessionAsync(page);
+    await cdpSession.SendAsync("WebAuthn.enable");
+    await cdpSession.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
     {
       ["options"] = new Dictionary<string, object>
       {

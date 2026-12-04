@@ -50,28 +50,28 @@ public sealed partial class CompleteAgentTokenIssuance
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly IPrincipalStore PrincipalStore;
-    private readonly IAgentKeyChallengeStore ChallengeStore;
-    private readonly IAgentTokenStore TokenStore;
+    private readonly IAgentKeyChallengeStore AgentKeyChallengeStore;
+    private readonly IAgentTokenStore AgentTokenStore;
     private readonly IOptions<AgentTokenOptions> Options;
-    private readonly CredentialUsageRecorder UsageRecorder;
-    private readonly IAgentScopeApproval ScopeApproval;
+    private readonly CredentialUsageRecorder CredentialUsageRecorder;
+    private readonly IAgentScopeApproval ScopeApprovalAgentScopeApproval;
 
     public Handler
     (
       IPrincipalStore principalStore,
-      IAgentKeyChallengeStore challengeStore,
-      IAgentTokenStore tokenStore,
+      IAgentKeyChallengeStore agentKeyChallengeStore,
+      IAgentTokenStore agentTokenStore,
       IOptions<AgentTokenOptions> options,
-      CredentialUsageRecorder usageRecorder,
-      IAgentScopeApproval scopeApproval
+      CredentialUsageRecorder credentialUsageRecorder,
+      IAgentScopeApproval agentScopeApproval
     )
     {
       PrincipalStore = principalStore;
-      ChallengeStore = challengeStore;
-      TokenStore = tokenStore;
+      AgentKeyChallengeStore = agentKeyChallengeStore;
+      AgentTokenStore = agentTokenStore;
       Options = options;
-      UsageRecorder = usageRecorder;
-      ScopeApproval = scopeApproval;
+      CredentialUsageRecorder = credentialUsageRecorder;
+      ScopeApprovalAgentScopeApproval = agentScopeApproval;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
@@ -83,7 +83,7 @@ public sealed partial class CompleteAgentTokenIssuance
         return IdentityProblems.MalformedPayload("KeyId, Challenge, and Signature");
       }
 
-      if (!ChallengeStore.TryConsume(AgentKeyCeremonyType.TokenIssuance, challengeBytes))
+      if (!AgentKeyChallengeStore.TryConsume(AgentKeyCeremonyType.TokenIssuance, challengeBytes))
       {
         return IdentityProblems.ChallengeInvalid("token issuance");
       }
@@ -113,9 +113,9 @@ public sealed partial class CompleteAgentTokenIssuance
         return IdentityProblems.IssuanceFailed();
       }
 
-      AgentKeyProofResult verifyResult =
+      AgentKeyProofResult verifyAgentKeyProofResult =
         AgentKeyProof.Verify(AgentKeyCeremonyType.TokenIssuance, credential.PublicMaterial, challengeBytes, signatureBytes);
-      if (!verifyResult.IsValid)
+      if (!verifyAgentKeyProofResult.IsValid)
       {
         return IdentityProblems.IssuanceFailed();
       }
@@ -125,18 +125,18 @@ public sealed partial class CompleteAgentTokenIssuance
         return IdentityProblems.Quarantined();
       }
 
-      AgentScopeApprovalSnapshot approval = await ScopeApproval.GetSnapshotAsync(principal.Id, cancellationToken);
-      var unapproved = scopes.Where(scope => !approval.IsApproved(scope)).ToList();
+      AgentScopeApprovalSnapshot agentScopeApprovalSnapshot = await ScopeApprovalAgentScopeApproval.GetSnapshotAsync(principal.Id, cancellationToken);
+      var unapproved = scopes.Where(scope => !agentScopeApprovalSnapshot.IsApproved(scope)).ToList();
       if (unapproved.Count > 0)
       {
         return IdentityProblems.UnapprovedScope(unapproved);
       }
 
-      await UsageRecorder.RecordAsync(PrincipalStore, credential, cancellationToken);
+      await CredentialUsageRecorder.RecordAsync(PrincipalStore, credential, cancellationToken);
 
       AgentTokenOptions agentTokenOptions = Options.Value;
       var lifetime = TimeSpan.FromMinutes(agentTokenOptions.TokenLifetimeMinutes);
-      string accessToken = TokenStore.Issue(principal.Id, credential.Id, scopes, lifetime);
+      string accessToken = AgentTokenStore.Issue(principal.Id, credential.Id, scopes, lifetime);
 
       return new Response(accessToken, (int)lifetime.TotalSeconds, scopes, principal.Id);
     }

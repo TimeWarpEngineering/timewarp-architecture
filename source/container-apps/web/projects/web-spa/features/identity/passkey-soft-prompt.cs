@@ -26,18 +26,18 @@ public static class PasskeySoftPrompt
 
     bool hasActiveEntra = false;
     bool hasActivePasskey = false;
-    foreach (CredentialSummary credential in credentials)
+    foreach (CredentialSummary credentialSummary in credentials)
     {
-      if (!credential.IsActive)
+      if (!credentialSummary.IsActive)
       {
         continue;
       }
 
-      if (credential.Type == CredentialType.EntraAccount)
+      if (credentialSummary.CredentialType == CredentialType.EntraAccount)
       {
         hasActiveEntra = true;
       }
-      else if (credential.Type == CredentialType.Passkey)
+      else if (credentialSummary.CredentialType == CredentialType.Passkey)
       {
         hasActivePasskey = true;
       }

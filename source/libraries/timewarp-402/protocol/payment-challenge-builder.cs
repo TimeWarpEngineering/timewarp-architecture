@@ -13,54 +13,54 @@ namespace TimeWarp.X402;
 
 public static class PaymentChallengeBuilder
 {
-  private static readonly JsonSerializerOptions SerializerOptions = new()
+  private static readonly JsonSerializerOptions JsonSerializerOptions = new()
   {
     PropertyNamingPolicy = null,
     DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
   };
 
-  public static (PaymentRequiredPayload Payload, string HeaderValue) Build(PaymentOptions options)
+  public static (PaymentRequiredPayload Payload, string HeaderValue) Build(PaymentOptions paymentOptions)
   {
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(paymentOptions);
 
-    PaymentConfigEvaluation evaluation = PaymentConfigEvaluator.Evaluate(options);
-    if (evaluation.Status != PaymentConfigStatus.Ready)
+    PaymentConfigEvaluation paymentConfigEvaluation = PaymentConfigEvaluator.Evaluate(paymentOptions);
+    if (paymentConfigEvaluation.PaymentConfigStatus != PaymentConfigStatus.Ready)
     {
       throw new InvalidOperationException(
-        $"Cannot build payment challenge when config is {evaluation.Status}: {evaluation.Message}");
+        $"Cannot build payment challenge when config is {paymentConfigEvaluation.PaymentConfigStatus}: {paymentConfigEvaluation.Message}");
     }
 
-    PaymentRequiredPayload payload = new()
+    PaymentRequiredPayload paymentRequiredPayload = new()
     {
-      X402Version = options.X402Version,
+      X402Version = paymentOptions.X402Version,
       Accepts =
       [
         new PaymentAccept
         {
-          Scheme = options.Scheme,
-          Network = options.Network,
-          PayTo = options.PayTo,
-          Price = options.Price,
-          Description = options.Description,
-          MimeType = options.MimeType,
-          Asset = options.Asset,
+          Scheme = paymentOptions.Scheme,
+          Network = paymentOptions.Network,
+          PayTo = paymentOptions.PayTo,
+          Price = paymentOptions.Price,
+          Description = paymentOptions.Description,
+          MimeType = paymentOptions.MimeType,
+          Asset = paymentOptions.Asset,
         },
       ],
-      Resource = new PaymentResource
+      PaymentResource = new PaymentResource
       {
-        Path = options.Resource,
-        Description = options.Description,
+        Path = paymentOptions.Resource,
+        Description = paymentOptions.Description,
       },
     };
 
-    string json = JsonSerializer.Serialize(payload, SerializerOptions);
+    string json = JsonSerializer.Serialize(paymentRequiredPayload, JsonSerializerOptions);
     string header = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
-    return (payload, header);
+    return (paymentRequiredPayload, header);
   }
 
   public static string EncodeHeaderPayload<T>(T value)
   {
-    string json = JsonSerializer.Serialize(value, SerializerOptions);
+    string json = JsonSerializer.Serialize(value, JsonSerializerOptions);
     return Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
   }
 

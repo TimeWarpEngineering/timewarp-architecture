@@ -62,12 +62,12 @@ public sealed class AskConversationThread : IConversationThread
   {
     HashSet<string> answered = AnsweredRequestIds();
     List<ChatResponseUpdate> updates = [];
-    foreach (ChatResponseUpdate update in Committed)
+    foreach (ChatResponseUpdate chatResponseUpdate in Committed)
     {
       bool dangling = false;
-      foreach (AIContent content in update.Contents)
+      foreach (AIContent aiContent in chatResponseUpdate.Contents)
       {
-        if (content is ToolApprovalRequestContent request && !answered.Contains(request.RequestId))
+        if (aiContent is ToolApprovalRequestContent toolApprovalRequestContent && !answered.Contains(toolApprovalRequestContent.RequestId))
         {
           dangling = true;
           break;
@@ -76,19 +76,19 @@ public sealed class AskConversationThread : IConversationThread
 
       if (!dangling)
       {
-        updates.Add(update);
+        updates.Add(chatResponseUpdate);
         continue;
       }
 
       List<AIContent> kept = [];
-      foreach (AIContent content in update.Contents)
+      foreach (AIContent contentAIContent in chatResponseUpdate.Contents)
       {
-        if (content is ToolApprovalRequestContent request && !answered.Contains(request.RequestId))
+        if (contentAIContent is ToolApprovalRequestContent requestToolApprovalRequestContent && !answered.Contains(requestToolApprovalRequestContent.RequestId))
         {
           continue;
         }
 
-        kept.Add(content);
+        kept.Add(contentAIContent);
       }
 
       if (kept.Count == 0)
@@ -96,9 +96,9 @@ public sealed class AskConversationThread : IConversationThread
         continue;
       }
 
-      ChatResponseUpdate trimmed = update.Clone();
-      trimmed.Contents = kept;
-      updates.Add(trimmed);
+      ChatResponseUpdate trimmedChatResponseUpdate = chatResponseUpdate.Clone();
+      trimmedChatResponseUpdate.Contents = kept;
+      updates.Add(trimmedChatResponseUpdate);
     }
 
     return updates;
@@ -106,14 +106,14 @@ public sealed class AskConversationThread : IConversationThread
 
   public bool? ApprovalAnswer(string requestId)
   {
-    foreach (ChatResponseUpdate update in Committed)
+    foreach (ChatResponseUpdate chatResponseUpdate in Committed)
     {
-      foreach (AIContent content in update.Contents)
+      foreach (AIContent aiContent in chatResponseUpdate.Contents)
       {
-        if (content is ToolApprovalResponseContent response
-          && string.Equals(response.RequestId, requestId, StringComparison.Ordinal))
+        if (aiContent is ToolApprovalResponseContent toolApprovalResponseContent
+          && string.Equals(toolApprovalResponseContent.RequestId, requestId, StringComparison.Ordinal))
         {
-          return response.Approved;
+          return toolApprovalResponseContent.Approved;
         }
       }
     }
@@ -124,13 +124,13 @@ public sealed class AskConversationThread : IConversationThread
   private HashSet<string> AnsweredRequestIds()
   {
     HashSet<string> answered = [];
-    foreach (ChatResponseUpdate update in Committed)
+    foreach (ChatResponseUpdate chatResponseUpdate in Committed)
     {
-      foreach (AIContent content in update.Contents)
+      foreach (AIContent aiContent in chatResponseUpdate.Contents)
       {
-        if (content is ToolApprovalResponseContent response)
+        if (aiContent is ToolApprovalResponseContent toolApprovalResponseContent)
         {
-          answered.Add(response.RequestId);
+          answered.Add(toolApprovalResponseContent.RequestId);
         }
       }
     }

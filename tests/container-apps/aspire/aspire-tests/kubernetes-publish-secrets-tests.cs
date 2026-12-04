@@ -17,13 +17,13 @@ internal partial class KubernetesPublish_Given_
 
     foreach (string section in new[] { "config", "parameters" })
     {
-      foreach ((string path, string value) in Leaves(OptionalMapping(Values, section), section))
+      foreach ((string path, string value) in Leaves(OptionalMapping(ValuesYamlMappingNode, section), section))
       {
         IsSecretShaped(path, value).ShouldBeFalse($"values.yaml {path} is not under secrets");
       }
     }
 
-    foreach ((string path, string value) in Leaves(OptionalMapping(Values, "secrets"), "secrets"))
+    foreach ((string path, string value) in Leaves(OptionalMapping(ValuesYamlMappingNode, "secrets"), "secrets"))
     {
       value.ShouldBeEmpty($"values.yaml {path} ships a literal secret");
     }
@@ -49,17 +49,17 @@ internal partial class KubernetesPublish_Given_
     }
 
     OfKind("Deployment").ShouldNotContain(deployment => Component(deployment) == PostgresComponent);
-    YamlMappingNode statefulSet = OfKind("StatefulSet").Single(workload => Component(workload) == PostgresComponent);
-    YamlMappingNode podSpec = Mapping(Mapping(Mapping(statefulSet, "spec"), "template"), "spec");
+    YamlMappingNode statefulSetYamlMappingNode = OfKind("StatefulSet").Single(workload => Component(workload) == PostgresComponent);
+    YamlMappingNode podSpecYamlMappingNode = Mapping(Mapping(Mapping(statefulSetYamlMappingNode, "spec"), "template"), "spec");
 
-    YamlMappingNode mount = Items(Containers(statefulSet).Single(), "volumeMounts").ShouldHaveSingleItem();
-    Scalar(mount, "mountPath").ShouldBe("/var/lib/postgresql");
-    YamlMappingNode volume = Items(podSpec, "volumes").Single(item => Scalar(item, "name") == Scalar(mount, "name"));
-    string claimName = Scalar(Mapping(volume, "persistentVolumeClaim"), "claimName").ShouldNotBeNull();
+    YamlMappingNode mountYamlMappingNode = Items(Containers(statefulSetYamlMappingNode).Single(), "volumeMounts").ShouldHaveSingleItem();
+    Scalar(mountYamlMappingNode, "mountPath").ShouldBe("/var/lib/postgresql");
+    YamlMappingNode volumeYamlMappingNode = Items(podSpecYamlMappingNode, "volumes").Single(item => Scalar(item, "name") == Scalar(mountYamlMappingNode, "name"));
+    string claimName = Scalar(Mapping(volumeYamlMappingNode, "persistentVolumeClaim"), "claimName").ShouldNotBeNull();
     claimName.ShouldBe("postgres-data");
     OfKind("PersistentVolumeClaim").Select(Name).ShouldContain(claimName);
 
-    Scalar(Mapping(statefulSet, "spec"), "replicas").ShouldBe("1");
+    Scalar(Mapping(statefulSetYamlMappingNode, "spec"), "replicas").ShouldBe("1");
     Resolve(ConfigData(PostgresComponent)["POSTGRES_DB"]).ShouldBe("postgres-db");
 
     await Task.CompletedTask;
@@ -88,25 +88,25 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task RunMode_Should_CarryNoKubernetesWiring()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(["--Publish:Target=kubernetes"]);
 
-    appHost.Resources.ShouldNotContain(resource => resource is IComputeEnvironmentResource && resource.Name == "k8s");
+    appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(resource => resource is IComputeEnvironmentResource && resource.Name == "k8s");
     string[] kubernetesParameters =
       ["k8s-namespace", "helm-release-name", "helm-chart-version", "ingress-class", "registry-endpoint", "registry-repository", "postgres-storage-capacity"];
-    appHost.Resources.OfType<ParameterResource>().Select(parameter => parameter.Name)
+    appHostDistributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().Select(parameter => parameter.Name)
       .ShouldNotContain(name => kubernetesParameters.Contains(name));
   }
 
   public static async Task Publish_Should_RejectAnUnknownTarget()
   {
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(async () =>
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(async () =>
     {
-      await using IDistributedApplicationTestingBuilder appHost =
+      await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
         await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
           ["--operation", "publish", "--Publish:Target=swarm"],
           (_, settings) => settings.EnvironmentName = "Production");
     });
-    exception.Message.ShouldContain("Publish:Target");
+    invalidOperationException.Message.ShouldContain("Publish:Target");
   }
 }

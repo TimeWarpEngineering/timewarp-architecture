@@ -47,16 +47,16 @@ partial class ScreenshotState
     (
       IStore store,
       IJSRuntime jsRuntime,
-      PageAgentRoute route,
-      NavigationManager navigation,
+      PageAgentRoute pageAgentRoute,
+      NavigationManager navigationManager,
       AgentCallOutcome agentCallOutcome,
       IPublisher<ClientPipeline> publisher
     ) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        CaptureServices services = new(jsRuntime, route, navigation, agentCallOutcome, publisher);
-        await ScreenshotState.CaptureAsync(action.Selector, services, cancellationToken);
+        CaptureServices captureServices = new(jsRuntime, pageAgentRoute, navigationManager, agentCallOutcome, publisher);
+        await ScreenshotState.CaptureAsync(action.Selector, captureServices, cancellationToken);
       }
     }
   }
@@ -64,8 +64,8 @@ partial class ScreenshotState
   internal sealed record CaptureServices
   (
     IJSRuntime JsRuntime,
-    PageAgentRoute Route,
-    NavigationManager Navigation,
+    PageAgentRoute PageAgentRoute,
+    NavigationManager NavigationManager,
     AgentCallOutcome AgentCallOutcome,
     IPublisher<ClientPipeline> Publisher
   );
@@ -73,7 +73,7 @@ partial class ScreenshotState
   private async Task<ScreenshotCapture?> CaptureAsync
   (
     string selectorText,
-    CaptureServices services,
+    CaptureServices captureServices,
     CancellationToken cancellationToken
   )
   {
@@ -81,54 +81,54 @@ partial class ScreenshotState
     string? selector = trimmed.Length == 0 ? null : trimmed;
     if (trimmed.Length > SelectorCap)
     {
-      await FailAsync("selector-too-long", services, cancellationToken);
+      await FailAsync("selector-too-long", captureServices, cancellationToken);
       return null;
     }
 
     ScreenshotJsModule.Result result = await ScreenshotJsModule.CaptureAsync
     (
-      services.JsRuntime,
+      captureServices.JsRuntime,
       selector ?? PageAgentContext.SurfaceRootSelector,
       MaxBytes,
       cancellationToken
     );
     if (result.Error is not null)
     {
-      await FailAsync(result.Error, services, cancellationToken);
+      await FailAsync(result.Error, captureServices, cancellationToken);
       return null;
     }
 
     int id = NextId + 1;
-    ScreenshotCapture capture = new
+    ScreenshotCapture screenshotCapture = new
     (
       id,
       result.Png,
       result.Width,
       result.Height,
-      PageAgentScope.Normalize(services.Route.PathOr(services.Navigation)),
+      PageAgentScope.Normalize(captureServices.PageAgentRoute.PathOr(captureServices.NavigationManager)),
       selector,
       result.Masked,
       DateTimeOffset.UtcNow
     );
     NextId = id;
-    Latest = capture;
+    LatestScreenshotCapture = screenshotCapture;
     LastError = null;
-    services.AgentCallOutcome.Set(ScreenshotCaptured.From(capture));
-    string masked = capture.Masked == 0 ? "" : $" {capture.Masked} masked.";
-    await services.Publisher.Publish
+    captureServices.AgentCallOutcome.Set(ScreenshotCaptured.From(screenshotCapture));
+    string masked = screenshotCapture.Masked == 0 ? "" : $" {screenshotCapture.Masked} masked.";
+    await captureServices.Publisher.Publish
     (
-      new OutcomeNotification(MessageBarIntent.Info, "Screenshot captured", $"{capture.Caption}.{masked} Nothing was uploaded."),
+      new OutcomeNotification(MessageBarIntent.Info, "Screenshot captured", $"{screenshotCapture.Caption}.{masked} Nothing was uploaded."),
       cancellationToken
     );
-    return capture;
+    return screenshotCapture;
   }
 
-  private async Task FailAsync(string error, CaptureServices services, CancellationToken cancellationToken)
+  private async Task FailAsync(string error, CaptureServices captureServices, CancellationToken cancellationToken)
   {
     LastError = error;
     string description = Describe(error);
-    services.AgentCallOutcome.Set(new ScreenshotRefused(error, description));
-    await services.Publisher.Publish
+    captureServices.AgentCallOutcome.Set(new ScreenshotRefused(error, description));
+    await captureServices.Publisher.Publish
     (
       new OutcomeNotification(MessageBarIntent.Error, "Screenshot not captured", description),
       cancellationToken
@@ -159,16 +159,16 @@ partial class ScreenshotState
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Image
   ) : IAgentImageOutcome
   {
-    public static ScreenshotCaptured From(ScreenshotCapture capture) => new
+    public static ScreenshotCaptured From(ScreenshotCapture screenshotCapture) => new
     (
-      capture.Width,
-      capture.Height,
+      screenshotCapture.Width,
+      screenshotCapture.Height,
       ScreenshotState.ContentType,
-      capture.Png.Length,
-      capture.Path,
-      capture.Selector,
-      capture.Masked,
-      capture.ImageSource
+      screenshotCapture.Png.Length,
+      screenshotCapture.Path,
+      screenshotCapture.Selector,
+      screenshotCapture.Masked,
+      screenshotCapture.ImageSource
     );
 
     public object WithoutImage() => this with { Image = null };

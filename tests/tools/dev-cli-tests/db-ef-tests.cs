@@ -102,14 +102,14 @@ internal class ReconcileSnapshot_Given_
     string misplacedDirectory = Path.Combine(fixture.Project, "TimeWarp", "Architecture", "Persistence", "Migrations");
     string misplaced = fixture.Write(misplacedDirectory, After);
 
-    SnapshotReconciliation result = DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before);
+    SnapshotReconciliation resultSnapshotReconciliation = DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before);
 
-    result.Outcome.ShouldBe(SnapshotOutcome.Relocated);
-    result.MisplacedSnapshots.ShouldBe([misplaced]);
+    resultSnapshotReconciliation.SnapshotOutcome.ShouldBe(SnapshotOutcome.Relocated);
+    resultSnapshotReconciliation.MisplacedSnapshots.ShouldBe([misplaced]);
     File.ReadAllText(fixture.Tracked).ShouldBe(After);
     File.Exists(misplaced).ShouldBeFalse();
     Directory.Exists(Path.Combine(fixture.Project, "TimeWarp")).ShouldBeFalse();
-    result.RemovedDirectories.ShouldBe(
+    resultSnapshotReconciliation.RemovedDirectories.ShouldBe(
     [
       misplacedDirectory,
       Path.Combine(fixture.Project, "TimeWarp", "Architecture", "Persistence"),
@@ -129,12 +129,12 @@ internal class ReconcileSnapshot_Given_
     string keep = Path.Combine(fixture.Project, "TimeWarp", "Architecture", "keep.cs");
     File.WriteAllText(keep, "// keep");
 
-    SnapshotReconciliation result = DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before);
+    SnapshotReconciliation resultSnapshotReconciliation = DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before);
 
-    result.Outcome.ShouldBe(SnapshotOutcome.Relocated);
+    resultSnapshotReconciliation.SnapshotOutcome.ShouldBe(SnapshotOutcome.Relocated);
     Directory.Exists(Path.Combine(fixture.Project, "TimeWarp", "Architecture", "Persistence")).ShouldBeFalse();
     File.Exists(keep).ShouldBeTrue();
-    result.RemovedDirectories.Count.ShouldBe(2);
+    resultSnapshotReconciliation.RemovedDirectories.Count.ShouldBe(2);
     return Task.CompletedTask;
   }
 
@@ -143,9 +143,9 @@ internal class ReconcileSnapshot_Given_
     using Fixture fixture = new();
     fixture.Write(Path.Combine(fixture.Project, "App", "Persistence", "Migrations"), After);
 
-    SnapshotReconciliation result = DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, null);
+    SnapshotReconciliation resultSnapshotReconciliation = DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, null);
 
-    result.Outcome.ShouldBe(SnapshotOutcome.Relocated);
+    resultSnapshotReconciliation.SnapshotOutcome.ShouldBe(SnapshotOutcome.Relocated);
     File.ReadAllText(fixture.Tracked).ShouldBe(After);
     return Task.CompletedTask;
   }
@@ -155,10 +155,10 @@ internal class ReconcileSnapshot_Given_
     using Fixture fixture = new();
     fixture.WriteTracked(After);
 
-    SnapshotReconciliation result = DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before);
+    SnapshotReconciliation resultSnapshotReconciliation = DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before);
 
-    result.Outcome.ShouldBe(SnapshotOutcome.AlreadyInPlace);
-    result.RemovedDirectories.ShouldBeEmpty();
+    resultSnapshotReconciliation.SnapshotOutcome.ShouldBe(SnapshotOutcome.AlreadyInPlace);
+    resultSnapshotReconciliation.RemovedDirectories.ShouldBeEmpty();
     return Task.CompletedTask;
   }
 
@@ -167,7 +167,7 @@ internal class ReconcileSnapshot_Given_
     using Fixture fixture = new();
     fixture.WriteTracked(Before);
 
-    DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before).Outcome.ShouldBe(SnapshotOutcome.NotUpdated);
+    DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before).SnapshotOutcome.ShouldBe(SnapshotOutcome.NotUpdated);
     return Task.CompletedTask;
   }
 
@@ -175,7 +175,7 @@ internal class ReconcileSnapshot_Given_
   {
     using Fixture fixture = new();
 
-    DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, null).Outcome.ShouldBe(SnapshotOutcome.NotUpdated);
+    DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, null).SnapshotOutcome.ShouldBe(SnapshotOutcome.NotUpdated);
     return Task.CompletedTask;
   }
 
@@ -186,7 +186,7 @@ internal class ReconcileSnapshot_Given_
     fixture.Write(Path.Combine(fixture.Project, "bin", "Debug"), After);
     fixture.Write(Path.Combine(fixture.Project, "obj", "Debug"), After);
 
-    DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before).Outcome.ShouldBe(SnapshotOutcome.NotUpdated);
+    DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before).SnapshotOutcome.ShouldBe(SnapshotOutcome.NotUpdated);
     File.ReadAllText(fixture.Tracked).ShouldBe(Before);
     return Task.CompletedTask;
   }
@@ -198,10 +198,10 @@ internal class ReconcileSnapshot_Given_
     string first = fixture.Write(Path.Combine(fixture.Project, "A"), After);
     string second = fixture.Write(Path.Combine(fixture.Project, "B"), After);
 
-    SnapshotReconciliation result = DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before);
+    SnapshotReconciliation resultSnapshotReconciliation = DbEf.ReconcileSnapshot(fixture.Project, fixture.Migrations, Before);
 
-    result.Outcome.ShouldBe(SnapshotOutcome.Ambiguous);
-    result.MisplacedSnapshots.ShouldBe([first, second]);
+    resultSnapshotReconciliation.SnapshotOutcome.ShouldBe(SnapshotOutcome.Ambiguous);
+    resultSnapshotReconciliation.MisplacedSnapshots.ShouldBe([first, second]);
     File.ReadAllText(fixture.Tracked).ShouldBe(Before);
     File.Exists(first).ShouldBeTrue();
     File.Exists(second).ShouldBeTrue();

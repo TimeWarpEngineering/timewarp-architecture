@@ -108,10 +108,10 @@ internal static class DbEf
     }
 
     string? trackedSnapshotAfter = File.Exists(trackedSnapshot) ? File.ReadAllText(trackedSnapshot) : null;
-    SnapshotOutcome outcome = trackedSnapshotAfter is not null && trackedSnapshotAfter != trackedSnapshotBefore
+    SnapshotOutcome snapshotOutcome = trackedSnapshotAfter is not null && trackedSnapshotAfter != trackedSnapshotBefore
       ? SnapshotOutcome.AlreadyInPlace
       : SnapshotOutcome.NotUpdated;
-    return new SnapshotReconciliation(outcome, [], []);
+    return new SnapshotReconciliation(snapshotOutcome, [], []);
   }
 
   private static List<string> FindMisplacedSnapshots(string projectDirectory, string trackedSnapshot)
@@ -122,8 +122,8 @@ internal static class DbEf
       return found;
     }
 
-    EnumerationOptions options = new() { RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseSensitive };
-    foreach (string path in Directory.EnumerateFiles(projectDirectory, SnapshotFileName, options))
+    EnumerationOptions enumerationOptions = new() { RecurseSubdirectories = true, MatchCasing = MatchCasing.CaseSensitive };
+    foreach (string path in Directory.EnumerateFiles(projectDirectory, SnapshotFileName, enumerationOptions))
     {
       string full = Path.GetFullPath(path);
       if (string.Equals(full, trackedSnapshot, StringComparison.Ordinal) || IsBuildOutput(projectDirectory, full))
@@ -176,6 +176,6 @@ internal enum SnapshotOutcome
 }
 
 internal sealed record SnapshotReconciliation(
-  SnapshotOutcome Outcome,
+  SnapshotOutcome SnapshotOutcome,
   IReadOnlyList<string> MisplacedSnapshots,
   IReadOnlyList<string> RemovedDirectories);

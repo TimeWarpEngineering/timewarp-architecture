@@ -28,10 +28,10 @@ internal sealed class ClientData
   {
     try
     {
-      ClientData? parsed = JsonSerializer.Deserialize<ClientData>(clientDataJson);
-      if (parsed is { Type.Length: > 0, Challenge.Length: > 0, Origin.Length: > 0 })
+      ClientData? parsedClientData = JsonSerializer.Deserialize<ClientData>(clientDataJson);
+      if (parsedClientData is { Type.Length: > 0, Challenge.Length: > 0, Origin.Length: > 0 })
       {
-        clientData = parsed;
+        clientData = parsedClientData;
         return true;
       }
 

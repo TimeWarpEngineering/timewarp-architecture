@@ -40,14 +40,14 @@ internal static class PageSurfaceJsModule
   internal static async Task<string?> SummarizeAsync(IJSRuntime jsRuntime, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
-    IJSObjectReference? module = null;
+    IJSObjectReference? moduleJSObjectReference = null;
     try
     {
-      module = await jsRuntime.InvokeAsync<IJSObjectReference>(
+      moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>(
         "import",
         cancellationToken,
         Specifier);
-      return await module.InvokeAsync<string>(
+      return await moduleJSObjectReference.InvokeAsync<string>(
         "summarizeJson",
         cancellationToken,
         PageAgentContext.SurfaceRootSelector);
@@ -58,11 +58,11 @@ internal static class PageSurfaceJsModule
     }
     finally
     {
-      if (module is not null)
+      if (moduleJSObjectReference is not null)
       {
         try
         {
-          await module.DisposeAsync();
+          await moduleJSObjectReference.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {

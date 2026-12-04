@@ -67,108 +67,108 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static async Task List_WithProfilesRead_Should_NameOwnersInOneBatchPerPage()
     {
-      TriageWorld world = new();
+      TriageWorld triageWorld = new();
       var ada = Guid.NewGuid();
       var grace = Guid.NewGuid();
       var noProfile = Guid.NewGuid();
-      await world.AddProfileAsync(ada, "Ada Lovelace");
-      await world.AddProfileAsync(grace, "Grace Hopper");
-      await world.AddAsync(ada, day: 1);
-      await world.AddAsync(ada, day: 2);
-      await world.AddAsync(grace, day: 3);
-      await world.AddAsync(noProfile, day: 4);
+      await triageWorld.AddProfileAsync(ada, "Ada Lovelace");
+      await triageWorld.AddProfileAsync(grace, "Grace Hopper");
+      await triageWorld.AddAsync(ada, day: 1);
+      await triageWorld.AddAsync(ada, day: 2);
+      await triageWorld.AddAsync(grace, day: 3);
+      await triageWorld.AddAsync(noProfile, day: 4);
 
-      AdminListContract.Response response = await world.ListAsync(new AdminListContract.Query());
+      AdminListContract.Response response = await triageWorld.ListAsync(new AdminListContract.Query());
 
       response.Items.Select(item => item.OwnerDisplayName)
         .ShouldBe([null, "Grace Hopper", "Ada Lovelace", "Ada Lovelace"]);
-      world.Directory.Batches.Count.ShouldBe(1, "one batch per page, never one call per row");
-      world.Directory.Batches[0].Order().ShouldBe(new[] { ada, grace, noProfile }.Order(), "distinct owners only");
+      triageWorld.TriageCountingDirectory.Batches.Count.ShouldBe(1, "one batch per page, never one call per row");
+      triageWorld.TriageCountingDirectory.Batches[0].Order().ShouldBe(new[] { ada, grace, noProfile }.Order(), "distinct owners only");
     }
 
     public static async Task List_WithoutProfilesRead_Should_ShowIdsOnlyAndNeverAskTheDirectory()
     {
-      TriageWorld world = new(grantProfilesRead: false);
+      TriageWorld triageWorld = new(grantProfilesRead: false);
       var ada = Guid.NewGuid();
-      await world.AddProfileAsync(ada, "Ada Lovelace");
-      await world.AddAsync(ada, day: 1);
+      await triageWorld.AddProfileAsync(ada, "Ada Lovelace");
+      await triageWorld.AddAsync(ada, day: 1);
 
-      AdminListContract.Response response = await world.ListAsync(new AdminListContract.Query());
+      AdminListContract.Response response = await triageWorld.ListAsync(new AdminListContract.Query());
 
       response.Items.Single().OwnerPrincipalId.ShouldBe(ada);
       response.Items.Single().OwnerDisplayName.ShouldBeNull();
-      world.Directory.Batches.ShouldBeEmpty();
+      triageWorld.TriageCountingDirectory.Batches.ShouldBeEmpty();
     }
 
     public static async Task EmptyPage_Should_NotAskTheDirectory()
     {
-      TriageWorld world = new();
-      (await world.ListAsync(new AdminListContract.Query())).Items.ShouldBeEmpty();
-      world.Directory.Batches.ShouldBeEmpty();
+      TriageWorld triageWorld = new();
+      (await triageWorld.ListAsync(new AdminListContract.Query())).Items.ShouldBeEmpty();
+      triageWorld.TriageCountingDirectory.Batches.ShouldBeEmpty();
     }
 
     public static async Task AdminView_Should_NameTheFilerOnlyWithProfilesRead()
     {
-      TriageWorld world = new();
-      await world.AddProfileAsync(world.Filer.Value, "Ada Lovelace");
-      FeedbackItem item = await world.AddAsync(world.Filer.Value, day: 1);
-      FeedbackItem orphan = await world.AddAsync(Guid.NewGuid(), day: 2);
+      TriageWorld triageWorld = new();
+      await triageWorld.AddProfileAsync(triageWorld.FilerPrincipalId.Value, "Ada Lovelace");
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
+      FeedbackItem orphanFeedbackItem = await triageWorld.AddAsync(Guid.NewGuid(), day: 2);
 
-      AdminGetContract.Response named = (await world.AdminGet()
-          .Handle(new AdminGetContract.Query { FeedbackItemId = item.Id.Value }, CancellationToken.None)).AsT0;
-      named.Item.OwnerDisplayName.ShouldBe("Ada Lovelace");
-      world.Directory.Batches.Count.ShouldBe(1);
+      AdminGetContract.Response namedResponse = (await triageWorld.AdminGet()
+          .Handle(new AdminGetContract.Query { FeedbackItemId = feedbackItem.Id.Value }, CancellationToken.None)).AsT0;
+      namedResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBe("Ada Lovelace");
+      triageWorld.TriageCountingDirectory.Batches.Count.ShouldBe(1);
 
-      AdminGetContract.Response missing = (await world.AdminGet()
-          .Handle(new AdminGetContract.Query { FeedbackItemId = orphan.Id.Value }, CancellationToken.None)).AsT0;
-      missing.Item.OwnerDisplayName.ShouldBeNull("no profile row");
+      AdminGetContract.Response missingResponse = (await triageWorld.AdminGet()
+          .Handle(new AdminGetContract.Query { FeedbackItemId = orphanFeedbackItem.Id.Value }, CancellationToken.None)).AsT0;
+      missingResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBeNull("no profile row");
 
-      (await world.NoteAsync(item.Id.Value, "Checked")).Item.OwnerDisplayName.ShouldBe("Ada Lovelace");
+      (await triageWorld.NoteAsync(feedbackItem.Id.Value, "Checked")).ItemFeedbackAdminView.OwnerDisplayName.ShouldBe("Ada Lovelace");
 
-      TriageWorld gated = new(grantProfilesRead: false);
-      await gated.AddProfileAsync(gated.Filer.Value, "Ada Lovelace");
-      FeedbackItem hidden = await gated.AddAsync(gated.Filer.Value, day: 1);
-      AdminGetContract.Response noPii = (await gated.AdminGet()
-          .Handle(new AdminGetContract.Query { FeedbackItemId = hidden.Id.Value }, CancellationToken.None)).AsT0;
-      noPii.Item.OwnerDisplayName.ShouldBeNull();
-      noPii.Item.OwnerPrincipalId.ShouldBe(gated.Filer.Value);
-      gated.Directory.Batches.ShouldBeEmpty();
+      TriageWorld gatedTriageWorld = new(grantProfilesRead: false);
+      await gatedTriageWorld.AddProfileAsync(gatedTriageWorld.FilerPrincipalId.Value, "Ada Lovelace");
+      FeedbackItem hiddenFeedbackItem = await gatedTriageWorld.AddAsync(gatedTriageWorld.FilerPrincipalId.Value, day: 1);
+      AdminGetContract.Response noPiiResponse = (await gatedTriageWorld.AdminGet()
+          .Handle(new AdminGetContract.Query { FeedbackItemId = hiddenFeedbackItem.Id.Value }, CancellationToken.None)).AsT0;
+      noPiiResponse.ItemFeedbackAdminView.OwnerDisplayName.ShouldBeNull();
+      noPiiResponse.ItemFeedbackAdminView.OwnerPrincipalId.ShouldBe(gatedTriageWorld.FilerPrincipalId.Value);
+      gatedTriageWorld.TriageCountingDirectory.Batches.ShouldBeEmpty();
     }
 
     public static async Task AgentToken_WithAdministratorRole_Should_NotReadOwnerNames()
     {
-      TriageWorld world = new();
-      await world.AddProfileAsync(world.Filer.Value, "Ada Lovelace");
-      PrincipalId agent = PrincipalId.New();
-      await world.AssignAdministratorAsync(agent);
-      world.HoldAgentScopes(agent, AgentScopes.FeedbackRead);
+      TriageWorld triageWorld = new();
+      await triageWorld.AddProfileAsync(triageWorld.FilerPrincipalId.Value, "Ada Lovelace");
+      PrincipalId agentPrincipalId = PrincipalId.New();
+      await triageWorld.AssignAdministratorAsync(agentPrincipalId);
+      triageWorld.HoldAgentScopes(agentPrincipalId, AgentScopes.FeedbackRead);
 
-      (await world.OwnerNames(agent).FindAsync(world.Filer.Value, CancellationToken.None)).ShouldBeNull();
-      world.Directory.Batches.ShouldBeEmpty();
+      (await triageWorld.OwnerNames(agentPrincipalId).FindAsync(triageWorld.FilerPrincipalId.Value, CancellationToken.None)).ShouldBeNull();
+      triageWorld.TriageCountingDirectory.Batches.ShouldBeEmpty();
 
-      world.ReleaseAgentScopes(agent);
-      (await world.OwnerNames(agent).FindAsync(world.Filer.Value, CancellationToken.None))
+      triageWorld.ReleaseAgentScopes(agentPrincipalId);
+      (await triageWorld.OwnerNames(agentPrincipalId).FindAsync(triageWorld.FilerPrincipalId.Value, CancellationToken.None))
         .ShouldBe("Ada Lovelace");
-      world.Directory.Batches.Count.ShouldBe(1);
+      triageWorld.TriageCountingDirectory.Batches.Count.ShouldBe(1);
     }
 
     public static async Task List_Should_TreatOmittedSeverityAsEveryItemAndUnsetAsUnreviewed()
     {
-      TriageWorld world = new();
-      FeedbackItem unreviewed = await world.AddAsync(world.Filer.Value, day: 1);
-      FeedbackItem reviewed = await world.AddAsync(Guid.NewGuid(), day: 2);
-      (await world.SetSeverityAsync(reviewed.Id.Value, ContractSeverity.Low)).Item.Status.ShouldBe(ContractStatus.New);
+      TriageWorld triageWorld = new();
+      FeedbackItem unreviewedFeedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
+      FeedbackItem reviewedFeedbackItem = await triageWorld.AddAsync(Guid.NewGuid(), day: 2);
+      (await triageWorld.SetSeverityAsync(reviewedFeedbackItem.Id.Value, ContractSeverity.Low)).ItemFeedbackAdminView.FeedbackStatus.ShouldBe(ContractStatus.New);
 
-      AdminListContract.Response all = await world.ListAsync(new AdminListContract.Query { IncludeClosed = true });
-      all.Items.Select(item => item.FeedbackItemId).ShouldBe([reviewed.Id.Value, unreviewed.Id.Value]);
-      all.Items.Single(item => item.FeedbackItemId == reviewed.Id.Value).Severity.ShouldBe(ContractSeverity.Low);
-      all.Items.Single(item => item.FeedbackItemId == unreviewed.Id.Value).Severity.ShouldBe(ContractSeverity.Unset);
+      AdminListContract.Response allResponse = await triageWorld.ListAsync(new AdminListContract.Query { IncludeClosed = true });
+      allResponse.Items.Select(item => item.FeedbackItemId).ShouldBe([reviewedFeedbackItem.Id.Value, unreviewedFeedbackItem.Id.Value]);
+      allResponse.Items.Single(item => item.FeedbackItemId == reviewedFeedbackItem.Id.Value).FeedbackSeverity.ShouldBe(ContractSeverity.Low);
+      allResponse.Items.Single(item => item.FeedbackItemId == unreviewedFeedbackItem.Id.Value).FeedbackSeverity.ShouldBe(ContractSeverity.Unset);
 
-      AdminListContract.Response queue = await world.ListAsync(
-        new AdminListContract.Query { IncludeClosed = true, Severity = ContractSeverity.Unset });
-      queue.Items.Select(item => item.FeedbackItemId).ShouldBe([unreviewed.Id.Value]);
+      AdminListContract.Response queueResponse = await triageWorld.ListAsync(
+        new AdminListContract.Query { IncludeClosed = true, FeedbackSeverity = ContractSeverity.Unset });
+      queueResponse.Items.Select(item => item.FeedbackItemId).ShouldBe([unreviewedFeedbackItem.Id.Value]);
 
-      new AdminListContract.Query { Severity = ContractSeverity.Unset }.GetRouteWithQueryString()
+      new AdminListContract.Query { FeedbackSeverity = ContractSeverity.Unset }.GetRouteWithQueryString()
         .ShouldContain("Severity=Unset");
       new AdminListContract.Query().GetRouteWithQueryString()
         .Contains("Severity", StringComparison.Ordinal).ShouldBeFalse();
@@ -176,61 +176,61 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static async Task SetSeverity_Should_LeaveStatusAndSendNoMail_AndCompletedStillEmails()
     {
-      TriageWorld world = new();
-      await world.SetFilerEmailAsync("ada@example.com");
-      FeedbackItem item = await world.AddAsync(world.Filer.Value, day: 1);
+      TriageWorld triageWorld = new();
+      await triageWorld.SetFilerEmailAsync("ada@example.com");
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
 
-      SetSeverityContract.Response set = await world.SetSeverityAsync(item.Id.Value, ContractSeverity.Medium);
-      set.Item.Severity.ShouldBe(ContractSeverity.Medium);
-      set.Item.Status.ShouldBe(ContractStatus.New);
-      set.Item.Activity.ShouldContain(entry =>
-        entry.Kind == ContractActivityKind.SeverityChange
-        && entry.FromSeverity == ContractSeverity.Unset
-        && entry.ToSeverity == ContractSeverity.Medium
+      SetSeverityContract.Response setResponse = await triageWorld.SetSeverityAsync(feedbackItem.Id.Value, ContractSeverity.Medium);
+      setResponse.ItemFeedbackAdminView.FeedbackSeverity.ShouldBe(ContractSeverity.Medium);
+      setResponse.ItemFeedbackAdminView.FeedbackStatus.ShouldBe(ContractStatus.New);
+      setResponse.ItemFeedbackAdminView.Activity.ShouldContain(entry =>
+        entry.FeedbackActivityKind == ContractActivityKind.SeverityChange
+        && entry.FromFeedbackSeverity == ContractSeverity.Unset
+        && entry.ToFeedbackSeverity == ContractSeverity.Medium
         && entry.Body == null
-        && entry.FromStatus == null);
-      world.Mail.Messages.ShouldBeEmpty();
+        && entry.FromFeedbackStatus == null);
+      triageWorld.TriageMailCapture.Messages.ShouldBeEmpty();
 
-      (await world.SetSeverityProblemAsync(item.Id.Value, ContractSeverity.Medium)).Status.ShouldBe(409);
-      (await world.SetSeverityProblemAsync(item.Id.Value, ContractSeverity.Unset)).Status.ShouldBe(400);
-      world.Mail.Messages.ShouldBeEmpty();
+      (await triageWorld.SetSeverityProblemAsync(feedbackItem.Id.Value, ContractSeverity.Medium)).Status.ShouldBe(409);
+      (await triageWorld.SetSeverityProblemAsync(feedbackItem.Id.Value, ContractSeverity.Unset)).Status.ShouldBe(400);
+      triageWorld.TriageMailCapture.Messages.ShouldBeEmpty();
 
-      ChangeStatusContract.Response completed = await world.ChangeStatusAsync(item.Id.Value, ContractStatus.Completed);
-      completed.FilerEmailed.ShouldBeTrue();
-      completed.Item.Severity.ShouldBe(ContractSeverity.Medium);
-      completed.Item.Status.ShouldBe(ContractStatus.Completed);
-      world.Mail.Messages.Count.ShouldBe(1);
-      world.Mail.Messages[0].To.ShouldContain("ada@example.com");
+      ChangeStatusContract.Response completedResponse = await triageWorld.ChangeStatusAsync(feedbackItem.Id.Value, ContractStatus.Completed);
+      completedResponse.FilerEmailed.ShouldBeTrue();
+      completedResponse.ItemFeedbackAdminView.FeedbackSeverity.ShouldBe(ContractSeverity.Medium);
+      completedResponse.ItemFeedbackAdminView.FeedbackStatus.ShouldBe(ContractStatus.Completed);
+      triageWorld.TriageMailCapture.Messages.Count.ShouldBe(1);
+      triageWorld.TriageMailCapture.Messages[0].To.ShouldContain("ada@example.com");
     }
 
     public static async Task FilerJson_Should_OmitSeverityOnGetAndListMine()
     {
-      TriageWorld world = new();
-      FeedbackItem item = await world.AddAsync(world.Filer.Value, day: 1);
-      await world.SetSeverityAsync(item.Id.Value, ContractSeverity.High);
-      await world.ChangeStatusAsync(item.Id.Value, ContractStatus.UnderReview);
+      TriageWorld triageWorld = new();
+      FeedbackItem feedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
+      await triageWorld.SetSeverityAsync(feedbackItem.Id.Value, ContractSeverity.High);
+      await triageWorld.ChangeStatusAsync(feedbackItem.Id.Value, ContractStatus.UnderReview);
 
-      FilerGetContract.Response get = await world.FilerGetAsync(item.Id.Value);
-      get.Activity.ShouldNotContain(entry => entry.Kind == ContractActivityKind.SeverityChange);
-      get.Activity.ShouldContain(entry => entry.Kind == ContractActivityKind.StatusChange);
-      string getJson = JsonSerializer.Serialize(get, ContractSerializationDefaults.Options);
+      FilerGetContract.Response getResponse = await triageWorld.FilerGetAsync(feedbackItem.Id.Value);
+      getResponse.Activity.ShouldNotContain(entry => entry.FeedbackActivityKind == ContractActivityKind.SeverityChange);
+      getResponse.Activity.ShouldContain(entry => entry.FeedbackActivityKind == ContractActivityKind.StatusChange);
+      string getJson = JsonSerializer.Serialize(getResponse, ContractSerializationDefaults.JsonSerializerOptions);
       getJson.Contains("severity", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
 
-      string listJson = JsonSerializer.Serialize(await world.FilerListAsync(), ContractSerializationDefaults.Options);
+      string listJson = JsonSerializer.Serialize(await triageWorld.FilerListAsync(), ContractSerializationDefaults.JsonSerializerOptions);
       listJson.Contains("severity", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();
     }
 
     public static Task Contracts_Should_CarryOwnerDisplayNameThroughJson()
     {
-      AdminListContract.Item row = new(
+      AdminListContract.Item rowItem = new(
         Guid.NewGuid(), Guid.NewGuid(), ContractKind.BugReport, ContractStatus.New, "Title", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "Ada");
-      string json = JsonSerializer.Serialize(new AdminListContract.Response(1, [row], 1, 25), ContractSerializationDefaults.Options);
-      JsonSerializer.Deserialize<AdminListContract.Response>(json, ContractSerializationDefaults.Options)
+      string json = JsonSerializer.Serialize(new AdminListContract.Response(1, [rowItem], 1, 25), ContractSerializationDefaults.JsonSerializerOptions);
+      JsonSerializer.Deserialize<AdminListContract.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull().Items[0].OwnerDisplayName.ShouldBe("Ada");
 
-      FeedbackAdminView view = FeedbackAdminView.Sample(Guid.NewGuid());
-      string viewJson = JsonSerializer.Serialize(view, ContractSerializationDefaults.Options);
-      JsonSerializer.Deserialize<FeedbackAdminView>(viewJson, ContractSerializationDefaults.Options)
+      FeedbackAdminView feedbackAdminView = FeedbackAdminView.Sample(Guid.NewGuid());
+      string viewJson = JsonSerializer.Serialize(feedbackAdminView, ContractSerializationDefaults.JsonSerializerOptions);
+      JsonSerializer.Deserialize<FeedbackAdminView>(viewJson, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull().OwnerDisplayName.ShouldBe("Ada Lovelace");
       return Task.CompletedTask;
     }
@@ -246,82 +246,82 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static async Task Submit_Should_StoreTheServerVersionAndThePagePath()
     {
-      TriageWorld world = new();
+      TriageWorld triageWorld = new();
       SubmitContract.Command command = Complaint("Counter stuck");
       command.PagePath = "/Counter";
-      SubmitContract.Response response = await SubmitAsync(world, command, ServerVersion);
+      SubmitContract.Response response = await SubmitAsync(triageWorld, command, ServerVersion);
 
-      FeedbackItem stored = (await world.Feedback.FindAsync(FeedbackItemId.From(response.FeedbackItemId))).ShouldNotBeNull();
-      stored.AppVersion.ShouldBe(ServerVersion);
-      stored.PagePath.ShouldBe("/Counter");
+      FeedbackItem storedFeedbackItem = (await triageWorld.PostgresFeedbackTestStore.FindAsync(FeedbackItemId.From(response.FeedbackItemId))).ShouldNotBeNull();
+      storedFeedbackItem.AppVersion.ShouldBe(ServerVersion);
+      storedFeedbackItem.PagePath.ShouldBe("/Counter");
     }
 
     public static async Task SubmitWithoutPagePath_Should_FileWithNoPath()
     {
-      TriageWorld world = new();
-      SubmitContract.Response withNull = await SubmitAsync(world, Complaint("No page"), ServerVersion);
-      SubmitContract.Command empty = Complaint("Empty page");
-      empty.PagePath = "";
-      SubmitContract.Response withEmpty = await SubmitAsync(world, empty, ServerVersion);
+      TriageWorld triageWorld = new();
+      SubmitContract.Response withNullResponse = await SubmitAsync(triageWorld, Complaint("No page"), ServerVersion);
+      SubmitContract.Command emptyCommand = Complaint("Empty page");
+      emptyCommand.PagePath = "";
+      SubmitContract.Response withEmptyResponse = await SubmitAsync(triageWorld, emptyCommand, ServerVersion);
 
-      foreach (Guid id in new[] { withNull.FeedbackItemId, withEmpty.FeedbackItemId })
+      foreach (Guid id in new[] { withNullResponse.FeedbackItemId, withEmptyResponse.FeedbackItemId })
       {
-        FeedbackItem stored = (await world.Feedback.FindAsync(FeedbackItemId.From(id))).ShouldNotBeNull();
-        stored.PagePath.ShouldBeNull();
-        stored.AppVersion.ShouldBe(ServerVersion);
+        FeedbackItem storedFeedbackItem = (await triageWorld.PostgresFeedbackTestStore.FindAsync(FeedbackItemId.From(id))).ShouldNotBeNull();
+        storedFeedbackItem.PagePath.ShouldBeNull();
+        storedFeedbackItem.AppVersion.ShouldBe(ServerVersion);
       }
     }
 
     public static async Task SubmitWithAnOverlongServerVersion_Should_StillFile()
     {
-      TriageWorld world = new();
+      TriageWorld triageWorld = new();
       string longVersion = "1.0.0+" + new string('a', FeedbackItem.MaxAppVersionLength);
-      SubmitContract.Response response = await SubmitAsync(world, Complaint("Long version"), longVersion);
+      SubmitContract.Response response = await SubmitAsync(triageWorld, Complaint("Long version"), longVersion);
 
-      FeedbackItem stored = (await world.Feedback.FindAsync(FeedbackItemId.From(response.FeedbackItemId))).ShouldNotBeNull();
-      stored.AppVersion.ShouldBe(longVersion[..FeedbackItem.MaxAppVersionLength]);
+      FeedbackItem storedFeedbackItem = (await triageWorld.PostgresFeedbackTestStore.FindAsync(FeedbackItemId.From(response.FeedbackItemId))).ShouldNotBeNull();
+      storedFeedbackItem.AppVersion.ShouldBe(longVersion[..FeedbackItem.MaxAppVersionLength]);
     }
 
     public static async Task AppVersionAndPagePath_Should_ReachTheAdminListAndDetail()
     {
-      TriageWorld world = new();
+      TriageWorld triageWorld = new();
       SubmitContract.Command command = Complaint("Counter is stuck");
       command.PagePath = "/Counter";
-      Guid recordedId = (await SubmitAsync(world, command, ServerVersion)).FeedbackItemId;
-      FeedbackItem older = await world.AddAsync(world.Filer.Value, day: 1);
+      Guid recordedId = (await SubmitAsync(triageWorld, command, ServerVersion)).FeedbackItemId;
+      FeedbackItem olderFeedbackItem = await triageWorld.AddAsync(triageWorld.FilerPrincipalId.Value, day: 1);
 
-      AdminListContract.Response list = await world.ListAsync(new AdminListContract.Query());
-      AdminListContract.Item listed = list.Items.Single(item => item.FeedbackItemId == recordedId);
-      listed.AppVersion.ShouldBe(ServerVersion);
-      listed.PagePath.ShouldBe("/Counter");
-      AdminListContract.Item legacy = list.Items.Single(item => item.FeedbackItemId == older.Id.Value);
-      legacy.AppVersion.ShouldBeNull();
-      legacy.PagePath.ShouldBeNull();
+      AdminListContract.Response listResponse = await triageWorld.ListAsync(new AdminListContract.Query());
+      AdminListContract.Item listedItem = listResponse.Items.Single(item => item.FeedbackItemId == recordedId);
+      listedItem.AppVersion.ShouldBe(ServerVersion);
+      listedItem.PagePath.ShouldBe("/Counter");
+      AdminListContract.Item legacyItem = listResponse.Items.Single(item => item.FeedbackItemId == olderFeedbackItem.Id.Value);
+      legacyItem.AppVersion.ShouldBeNull();
+      legacyItem.PagePath.ShouldBeNull();
 
-      AdminGetContract.Response detail = (await world.AdminGet().Handle(
+      AdminGetContract.Response detailResponse = (await triageWorld.AdminGet().Handle(
           new AdminGetContract.Query { FeedbackItemId = recordedId }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected admin get success"));
-      detail.Item.AppVersion.ShouldBe(ServerVersion);
-      detail.Item.PagePath.ShouldBe("/Counter");
+      detailResponse.ItemFeedbackAdminView.AppVersion.ShouldBe(ServerVersion);
+      detailResponse.ItemFeedbackAdminView.PagePath.ShouldBe("/Counter");
 
-      ChangeStatusContract.Response changed = await world.ChangeStatusAsync(recordedId, ContractStatus.UnderReview);
-      changed.Item.AppVersion.ShouldBe(ServerVersion);
-      changed.Item.PagePath.ShouldBe("/Counter");
-      FeedbackItem stored = (await world.Feedback.FindAsync(FeedbackItemId.From(recordedId))).ShouldNotBeNull();
-      stored.AppVersion.ShouldBe(ServerVersion);
-      stored.PagePath.ShouldBe("/Counter");
+      ChangeStatusContract.Response changedResponse = await triageWorld.ChangeStatusAsync(recordedId, ContractStatus.UnderReview);
+      changedResponse.ItemFeedbackAdminView.AppVersion.ShouldBe(ServerVersion);
+      changedResponse.ItemFeedbackAdminView.PagePath.ShouldBe("/Counter");
+      FeedbackItem storedFeedbackItem = (await triageWorld.PostgresFeedbackTestStore.FindAsync(FeedbackItemId.From(recordedId))).ShouldNotBeNull();
+      storedFeedbackItem.AppVersion.ShouldBe(ServerVersion);
+      storedFeedbackItem.PagePath.ShouldBe("/Counter");
     }
 
     public static Task AdminView_Should_RoundTripVersionAndPath()
     {
-      FeedbackAdminView view = FeedbackAdminView.Sample(Guid.Parse("11111111-1111-1111-1111-111111111111"));
-      string json = JsonSerializer.Serialize(new AdminGetContract.Response(view), ContractSerializationDefaults.Options);
+      FeedbackAdminView feedbackAdminView = FeedbackAdminView.Sample(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+      string json = JsonSerializer.Serialize(new AdminGetContract.Response(feedbackAdminView), ContractSerializationDefaults.JsonSerializerOptions);
       json.ShouldContain("\"pagePath\":\"/Counter\"");
-      AdminGetContract.Response parsed = JsonSerializer
-        .Deserialize<AdminGetContract.Response>(json, ContractSerializationDefaults.Options)
+      AdminGetContract.Response parsedResponse = JsonSerializer
+        .Deserialize<AdminGetContract.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull();
-      parsed.Item.AppVersion.ShouldBe(view.AppVersion);
-      parsed.Item.PagePath.ShouldBe(view.PagePath);
+      parsedResponse.ItemFeedbackAdminView.AppVersion.ShouldBe(feedbackAdminView.AppVersion);
+      parsedResponse.ItemFeedbackAdminView.PagePath.ShouldBe(feedbackAdminView.PagePath);
       return Task.CompletedTask;
     }
 
@@ -355,9 +355,9 @@ namespace TimeWarp.Architecture.Features.Feedback
       {
         SubmitContract.Command command = Complaint("Path");
         command.PagePath = path;
-        ValidationResult result = new SubmitContract.Validator().Validate(command);
-        result.IsValid.ShouldBeFalse($"'{path}' must be refused");
-        result.Errors.ShouldContain(error =>
+        ValidationResult validationResult = new SubmitContract.Validator().Validate(command);
+        validationResult.IsValid.ShouldBeFalse($"'{path}' must be refused");
+        validationResult.Errors.ShouldContain(error =>
           string.Equals(error.PropertyName, nameof(SubmitContract.Command.PagePath), StringComparison.OrdinalIgnoreCase));
       }
 
@@ -378,33 +378,33 @@ namespace TimeWarp.Architecture.Features.Feedback
       Should.Throw<ArgumentOutOfRangeException>(() => FeedbackItem.File(
         Guid.NewGuid(), DomainKind.Other, "Title", "Body", DateTimeOffset.UtcNow,
         pagePath: "/" + new string('a', FeedbackItem.MaxPagePathLength)));
-      FeedbackItem blank = FeedbackItem.File(
+      FeedbackItem blankFeedbackItem = FeedbackItem.File(
         Guid.NewGuid(), DomainKind.Other, "Title", "Body", DateTimeOffset.UtcNow, appVersion: "  ", pagePath: " ");
-      blank.AppVersion.ShouldBeNull();
-      blank.PagePath.ShouldBeNull();
+      blankFeedbackItem.AppVersion.ShouldBeNull();
+      blankFeedbackItem.PagePath.ShouldBeNull();
       return Task.CompletedTask;
     }
 
     private static SubmitContract.Command Complaint(string title) => new()
     {
-      Kind = ContractKind.Complaint,
+      FeedbackKind = ContractKind.Complaint,
       Title = title,
       Body = $"Body for {title}",
     };
 
     private static async Task<SubmitContract.Response> SubmitAsync(
-      TriageWorld world,
+      TriageWorld triageWorld,
       SubmitContract.Command command,
       string? serverVersion)
     {
       SubmitHandler handler = new(
-        new TriagePrincipalAccessor(world.Filer),
-        world.Feedback,
-        world.Lookup,
-        world.Mail,
+        new TriagePrincipalAccessor(triageWorld.FilerPrincipalId),
+        triageWorld.PostgresFeedbackTestStore,
+        triageWorld.ProfileEmailLookup,
+        triageWorld.TriageMailCapture,
         new TriageBaseUrl(null),
         NullLogger<SubmitHandler>.Instance,
-        world.Attachments,
+        triageWorld.PostgresFeedbackAttachmentTestStore,
         new FixedVersion(serverVersion));
       return (await handler.Handle(command, CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException($"Expected submit success: {problem.Detail}"));

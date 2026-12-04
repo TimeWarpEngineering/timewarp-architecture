@@ -30,16 +30,16 @@ internal class SharedProblemDetails_Should
       }
       """;
 
-    SharedProblemDetails? parsed =
-      JsonSerializer.Deserialize<SharedProblemDetails>(serverPayload, ContractSerialization.Options);
+    SharedProblemDetails? parsedSharedProblemDetails =
+      JsonSerializer.Deserialize<SharedProblemDetails>(serverPayload, ContractSerialization.JsonSerializerOptions);
 
-    parsed.ShouldNotBeNull();
-    parsed.Status.ShouldBe(400);
-    parsed.Title.ShouldBe("One or more validation errors occurred.");
-    parsed.Extensions.ShouldContainKey("errors");
-    parsed.Extensions.ShouldContainKey("traceId");
+    parsedSharedProblemDetails.ShouldNotBeNull();
+    parsedSharedProblemDetails.Status.ShouldBe(400);
+    parsedSharedProblemDetails.Title.ShouldBe("One or more validation errors occurred.");
+    parsedSharedProblemDetails.Extensions.ShouldContainKey("errors");
+    parsedSharedProblemDetails.Extensions.ShouldContainKey("traceId");
 
-    string reserialized = JsonSerializer.Serialize(parsed, ContractSerialization.Options);
+    string reserialized = JsonSerializer.Serialize(parsedSharedProblemDetails, ContractSerialization.JsonSerializerOptions);
     reserialized.ShouldContain("errors");
     reserialized.ShouldContain("traceId");
     return Task.CompletedTask;

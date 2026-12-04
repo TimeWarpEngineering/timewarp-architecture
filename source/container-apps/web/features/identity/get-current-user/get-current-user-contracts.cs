@@ -58,9 +58,9 @@ public static partial class GetCurrentUser
     return CreateMockResponse;
   }
 
-  private static Response CreateMockResponse(IApiRequest request)
+  private static Response CreateMockResponse(IApiRequest apiRequest)
   {
-    var query = (Query)request;
+    var query = (Query)apiRequest;
 
     var responseCreators = new Dictionary<Guid, Func<Response>>
     {

@@ -49,17 +49,17 @@ public sealed partial class UserXaiApiKeyState : State<UserXaiApiKeyState>
     Suffix = null;
   }
 
-  internal void Apply(IUserXaiApiKeyStatus status)
+  internal void Apply(IUserXaiApiKeyStatus userXaiApiKeyStatus)
   {
-    ArgumentNullException.ThrowIfNull(status);
+    ArgumentNullException.ThrowIfNull(userXaiApiKeyStatus);
     HasSnapshot = true;
     SaveFailed = false;
-    Visible = status.Visible;
-    Configured = status.Configured;
-    NeedsReplacement = status.NeedsReplacement;
-    CanChange = status.CanChange;
-    StorageAvailable = status.StorageAvailable;
-    SupersededByHost = status.SupersededByHost;
-    Suffix = status.Suffix;
+    Visible = userXaiApiKeyStatus.Visible;
+    Configured = userXaiApiKeyStatus.Configured;
+    NeedsReplacement = userXaiApiKeyStatus.NeedsReplacement;
+    CanChange = userXaiApiKeyStatus.CanChange;
+    StorageAvailable = userXaiApiKeyStatus.StorageAvailable;
+    SupersededByHost = userXaiApiKeyStatus.SupersededByHost;
+    Suffix = userXaiApiKeyStatus.Suffix;
   }
 }

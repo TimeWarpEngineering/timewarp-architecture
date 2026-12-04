@@ -11,61 +11,61 @@ namespace PrincipalStoreContract_;
 
 public abstract class StalePrincipalUpdate
 {
-  protected abstract IPrincipalStoreFactory Factory { get; }
+  protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
   protected virtual bool ShouldSkip() => false;
 
   public async Task Conflicting_update_throws_with_expected_and_actual_versions()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
-    Principal? a = await store.GetPrincipalAsync(principal.Id);
-    Principal? b = await store.GetPrincipalAsync(principal.Id);
-    a.ShouldNotBeNull();
-    b.ShouldNotBeNull();
+    Principal? aPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    Principal? bPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    aPrincipal.ShouldNotBeNull();
+    bPrincipal.ShouldNotBeNull();
 
-    a.SetDisplayName("first");
-    await store.UpdatePrincipalAsync(a);
+    aPrincipal.SetDisplayName("first");
+    await principalStore.UpdatePrincipalAsync(aPrincipal);
 
-    b.SetDisplayName("second");
+    bPrincipal.SetDisplayName("second");
 
-    ConcurrencyConflictException exception =
-      await Should.ThrowAsync<ConcurrencyConflictException>(() => store.UpdatePrincipalAsync(b));
+    ConcurrencyConflictException concurrencyConflictException =
+      await Should.ThrowAsync<ConcurrencyConflictException>(() => principalStore.UpdatePrincipalAsync(bPrincipal));
 
-    exception.EntityType.ShouldBe(typeof(Principal));
-    exception.ExpectedVersion.ShouldBe(0);
-    exception.ActualVersion.ShouldBe(1);
+    concurrencyConflictException.EntityType.ShouldBe(typeof(Principal));
+    concurrencyConflictException.ExpectedVersion.ShouldBe(0);
+    concurrencyConflictException.ActualVersion.ShouldBe(1);
   }
 
   public async Task Retry_after_reGet_succeeds()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
-    Principal? a = await store.GetPrincipalAsync(principal.Id);
-    Principal? b = await store.GetPrincipalAsync(principal.Id);
-    a.ShouldNotBeNull();
-    b.ShouldNotBeNull();
+    Principal? aPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    Principal? bPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    aPrincipal.ShouldNotBeNull();
+    bPrincipal.ShouldNotBeNull();
 
-    a.SetDisplayName("first");
-    await store.UpdatePrincipalAsync(a);
+    aPrincipal.SetDisplayName("first");
+    await principalStore.UpdatePrincipalAsync(aPrincipal);
 
-    b.SetDisplayName("second");
-    await Should.ThrowAsync<ConcurrencyConflictException>(() => store.UpdatePrincipalAsync(b));
+    bPrincipal.SetDisplayName("second");
+    await Should.ThrowAsync<ConcurrencyConflictException>(() => principalStore.UpdatePrincipalAsync(bPrincipal));
 
-    Principal? fresh = await store.GetPrincipalAsync(principal.Id);
-    fresh.ShouldNotBeNull();
-    fresh.SetDisplayName("second-retry");
-    await store.UpdatePrincipalAsync(fresh);
+    Principal? freshPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    freshPrincipal.ShouldNotBeNull();
+    freshPrincipal.SetDisplayName("second-retry");
+    await principalStore.UpdatePrincipalAsync(freshPrincipal);
 
-    Principal? final = await store.GetPrincipalAsync(principal.Id);
-    final.ShouldNotBeNull();
-    final.DisplayName.ShouldBe("second-retry");
-    final.Version.ShouldBe(2);
+    Principal? finalPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    finalPrincipal.ShouldNotBeNull();
+    finalPrincipal.DisplayName.ShouldBe("second-retry");
+    finalPrincipal.Version.ShouldBe(2);
   }
 }

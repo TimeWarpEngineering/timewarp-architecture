@@ -15,79 +15,79 @@ using static EntraChallenge_.EntraChallengeFixture;
 
 internal class Challenge_Bootstrap_Given_
 {
-  private static WebApplication? App;
-  private static HttpClient? Client;
-  private static IPrincipalStore? Store;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
+  private static IPrincipalStore? PrincipalStore;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Challenge_Bootstrap_Given_>();
 
   public static async Task SetupOnce()
   {
-    App = await EntraChallengeFixture.StartAsync();
-    Client = App.GetTestClient();
-    Store = App.Services.GetRequiredService<IPrincipalStore>();
+    WebApplication = await EntraChallengeFixture.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
+    PrincipalStore = WebApplication.Services.GetRequiredService<IPrincipalStore>();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    Store = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    PrincipalStore = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
   public static async Task Bootstrap_Untrusted_Tenant_Should_403()
   {
-    HttpResponseMessage response = await SendChallengeAsync("bootstrap", UntrustedTenantId, Guid.NewGuid());
-    response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    SharedProblemDetails problem = await ReadProblemAsync(response);
-    problem.Title.ShouldBe("Untrusted tenant");
+    HttpResponseMessage httpResponseMessage = await SendChallengeAsync("bootstrap", UntrustedTenantId, Guid.NewGuid());
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    SharedProblemDetails sharedProblemDetails = await ReadProblemAsync(httpResponseMessage);
+    sharedProblemDetails.Title.ShouldBe("Untrusted tenant");
   }
 
   public static async Task Bootstrap_Any_Mode_Untrusted_Tenant_Should_Redirect_To_Choose()
   {
-    App.ShouldNotBeNull();
-    Store.ShouldNotBeNull();
-    ISiteSettingsStore siteSettingsStore = App.Services.GetRequiredService<ISiteSettingsStore>();
-    SiteSettings? current = await siteSettingsStore.GetAsync();
-    current.ShouldNotBeNull();
-    EntraTenantAcceptanceMode previousMode = current!.EntraTenantAcceptanceMode;
-    IReadOnlyList<EntraAcceptedTenant> previousTenants = current.EntraAcceptedTenants;
-    current.ReplaceEntraTenantAcceptance(EntraTenantAcceptanceMode.Any, previousTenants);
-    await siteSettingsStore.UpdateAsync(current);
+    WebApplication.ShouldNotBeNull();
+    PrincipalStore.ShouldNotBeNull();
+    ISiteSettingsStore siteSettingsStore = WebApplication.Services.GetRequiredService<ISiteSettingsStore>();
+    SiteSettings? currentSiteSettings = await siteSettingsStore.GetAsync();
+    currentSiteSettings.ShouldNotBeNull();
+    EntraTenantAcceptanceMode previousEntraTenantAcceptanceMode = currentSiteSettings!.EntraTenantAcceptanceMode;
+    IReadOnlyList<EntraAcceptedTenant> previousTenants = currentSiteSettings.EntraAcceptedTenants;
+    currentSiteSettings.ReplaceEntraTenantAcceptance(EntraTenantAcceptanceMode.Any, previousTenants);
+    await siteSettingsStore.UpdateAsync(currentSiteSettings);
     try
     {
-      int principalCount = (await Store.ListPrincipalsAsync()).Count;
-      HttpResponseMessage response = await SendChallengeAsync("bootstrap", UntrustedTenantId, Guid.NewGuid());
-      response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-      response.Headers.Location.ShouldNotBeNull();
-      response.Headers.Location!.ToString().ShouldStartWith(EntraChoiceCookie.ChoosePath);
-      (await Store.ListPrincipalsAsync()).Count.ShouldBe(principalCount);
+      int principalCount = (await PrincipalStore.ListPrincipalsAsync()).Count;
+      HttpResponseMessage httpResponseMessage = await SendChallengeAsync("bootstrap", UntrustedTenantId, Guid.NewGuid());
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+      httpResponseMessage.Headers.Location.ShouldNotBeNull();
+      httpResponseMessage.Headers.Location!.ToString().ShouldStartWith(EntraChoiceCookie.ChoosePath);
+      (await PrincipalStore.ListPrincipalsAsync()).Count.ShouldBe(principalCount);
     }
     finally
     {
-      SiteSettings? restore = await siteSettingsStore.GetAsync();
-      restore.ShouldNotBeNull();
-      restore!.ReplaceEntraTenantAcceptance(previousMode, previousTenants);
-      await siteSettingsStore.UpdateAsync(restore);
+      SiteSettings? restoreSiteSettings = await siteSettingsStore.GetAsync();
+      restoreSiteSettings.ShouldNotBeNull();
+      restoreSiteSettings!.ReplaceEntraTenantAcceptance(previousEntraTenantAcceptanceMode, previousTenants);
+      await siteSettingsStore.UpdateAsync(restoreSiteSettings);
     }
   }
 
   public static async Task Bootstrap_Unknown_Handle_Should_Redirect_To_Choose_Without_Creating_Principal()
   {
-    Store.ShouldNotBeNull();
-    int principalCount = (await Store.ListPrincipalsAsync()).Count;
-    HttpResponseMessage response = await SendChallengeAsync("bootstrap", TrustedTenantId, Guid.NewGuid());
-    response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-    response.Headers.Location.ShouldNotBeNull();
-    response.Headers.Location!.ToString().ShouldStartWith(EntraChoiceCookie.ChoosePath);
-    (await Store.ListPrincipalsAsync()).Count.ShouldBe(principalCount);
-    response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    PrincipalStore.ShouldNotBeNull();
+    int principalCount = (await PrincipalStore.ListPrincipalsAsync()).Count;
+    HttpResponseMessage httpResponseMessage = await SendChallengeAsync("bootstrap", TrustedTenantId, Guid.NewGuid());
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    httpResponseMessage.Headers.Location.ShouldNotBeNull();
+    httpResponseMessage.Headers.Location!.ToString().ShouldStartWith(EntraChoiceCookie.ChoosePath);
+    (await PrincipalStore.ListPrincipalsAsync()).Count.ShouldBe(principalCount);
+    httpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     setCookieValues.ShouldNotBeNull();
     setCookieValues.ShouldContain(value => value.Contains(EntraChoiceCookie.CookieName, StringComparison.Ordinal));
     setCookieValues.ShouldNotContain(value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal)
@@ -96,100 +96,100 @@ internal class Challenge_Bootstrap_Given_
 
   public static async Task Bootstrap_Choose_Create_Should_Mint_Principal_Credential_And_Session()
   {
-    Store.ShouldNotBeNull();
-    Client.ShouldNotBeNull();
-    int principalCount = (await Store.ListPrincipalsAsync()).Count;
+    PrincipalStore.ShouldNotBeNull();
+    HttpClient.ShouldNotBeNull();
+    int principalCount = (await PrincipalStore.ListPrincipalsAsync()).Count;
     Guid objectId = Guid.NewGuid();
-    HttpResponseMessage choose = await SendChallengeAsync("bootstrap", TrustedTenantId, objectId);
-    choose.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-    choose.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    HttpResponseMessage chooseHttpResponseMessage = await SendChallengeAsync("bootstrap", TrustedTenantId, objectId);
+    chooseHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    chooseHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     string choiceCookie = setCookieValues!
       .First(value => value.Contains(EntraChoiceCookie.CookieName, StringComparison.Ordinal))
       .Split(';', 2)[0];
 
-    using HttpRequestMessage createRequest = new(HttpMethod.Post, "/api/identity/entra/choice/create");
-    createRequest.Headers.TryAddWithoutValidation("Cookie", choiceCookie);
-    createRequest.Content = new StringContent("{}", Encoding.UTF8, "application/json");
-    HttpResponseMessage create = await Client.SendAsync(createRequest);
-    create.StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await Store.ListPrincipalsAsync()).Count.ShouldBe(principalCount + 1);
-    Credential? found = await Store.FindCredentialByHandleAsync(
+    using HttpRequestMessage createHttpRequestMessage = new(HttpMethod.Post, "/api/identity/entra/choice/create");
+    createHttpRequestMessage.Headers.TryAddWithoutValidation("Cookie", choiceCookie);
+    createHttpRequestMessage.Content = new StringContent("{}", Encoding.UTF8, "application/json");
+    HttpResponseMessage createHttpResponseMessage = await HttpClient.SendAsync(createHttpRequestMessage);
+    createHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await PrincipalStore.ListPrincipalsAsync()).Count.ShouldBe(principalCount + 1);
+    Credential? foundCredential = await PrincipalStore.FindCredentialByHandleAsync(
       CredentialType.EntraAccount,
       EntraAccountHandle.Encode(TrustedTenantId, objectId));
-    found.ShouldNotBeNull();
-    found!.IsRevoked.ShouldBeFalse();
-    create.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? sessionCookies).ShouldBeTrue();
+    foundCredential.ShouldNotBeNull();
+    foundCredential!.IsRevoked.ShouldBeFalse();
+    createHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? sessionCookies).ShouldBeTrue();
     sessionCookies.ShouldContain(value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
   }
 
   public static async Task Bootstrap_Sync_Hit_Should_Reuse_Existing_Principal()
   {
-    Store.ShouldNotBeNull();
+    PrincipalStore.ShouldNotBeNull();
     Guid objectId = Guid.NewGuid();
-    Principal existing = Principal.Create(PrincipalKind.Human);
-    await Store.AddPrincipalAsync(existing);
-    await Store.AddCredentialAsync(
+    Principal existingPrincipal = Principal.Create(PrincipalKind.Human);
+    await PrincipalStore.AddPrincipalAsync(existingPrincipal);
+    await PrincipalStore.AddCredentialAsync(
       Credential.Create(
-        existing.Id,
+        existingPrincipal.Id,
         CredentialType.EntraAccount,
         EntraAccountHandle.Encode(TrustedTenantId, objectId),
         EntraIssuerMaterial.FromTenantId(TrustedTenantId),
         "Microsoft 365"));
-    int principalCount = (await Store.ListPrincipalsAsync()).Count;
+    int principalCount = (await PrincipalStore.ListPrincipalsAsync()).Count;
 
-    HttpResponseMessage response = await SendChallengeAsync("bootstrap", TrustedTenantId, objectId);
-    response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-    (await Store.ListPrincipalsAsync()).Count.ShouldBe(principalCount);
-    Credential? found = await Store.FindCredentialByHandleAsync(
+    HttpResponseMessage httpResponseMessage = await SendChallengeAsync("bootstrap", TrustedTenantId, objectId);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    (await PrincipalStore.ListPrincipalsAsync()).Count.ShouldBe(principalCount);
+    Credential? foundCredential = await PrincipalStore.FindCredentialByHandleAsync(
       CredentialType.EntraAccount,
       EntraAccountHandle.Encode(TrustedTenantId, objectId));
-    found.ShouldNotBeNull();
-    found!.PrincipalId.ShouldBe(existing.Id);
-    found.LastUsedAt.ShouldNotBeNull("a Microsoft 365 sign-in stamps last-used (task 252)");
+    foundCredential.ShouldNotBeNull();
+    foundCredential!.PrincipalId.ShouldBe(existingPrincipal.Id);
+    foundCredential.LastUsedAt.ShouldNotBeNull("a Microsoft 365 sign-in stamps last-used (task 252)");
   }
 
   public static async Task Bootstrap_When_Not_Allowed_Should_403()
   {
-    App.ShouldNotBeNull();
-    ISiteSettingsStore siteSettingsStore = App.Services.GetRequiredService<ISiteSettingsStore>();
-    SiteSettings? current = await siteSettingsStore.GetAsync();
-    current.ShouldNotBeNull();
-    bool previous = current!.EntraAllowBootstrap;
-    current.ReplacePolicy(current.EntraSignInEnabled, false, current.PasskeyPromptMode);
-    await siteSettingsStore.UpdateAsync(current);
+    WebApplication.ShouldNotBeNull();
+    ISiteSettingsStore siteSettingsStore = WebApplication.Services.GetRequiredService<ISiteSettingsStore>();
+    SiteSettings? currentSiteSettings = await siteSettingsStore.GetAsync();
+    currentSiteSettings.ShouldNotBeNull();
+    bool previous = currentSiteSettings!.EntraAllowBootstrap;
+    currentSiteSettings.ReplacePolicy(currentSiteSettings.EntraSignInEnabled, false, currentSiteSettings.PasskeyPromptMode);
+    await siteSettingsStore.UpdateAsync(currentSiteSettings);
     try
     {
-      HttpResponseMessage response = await SendChallengeAsync("bootstrap", TrustedTenantId, Guid.NewGuid());
-      response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      SharedProblemDetails problem = await ReadProblemAsync(response);
-      problem.Title.ShouldBe("Bootstrap not allowed");
+      HttpResponseMessage httpResponseMessage = await SendChallengeAsync("bootstrap", TrustedTenantId, Guid.NewGuid());
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      SharedProblemDetails sharedProblemDetails = await ReadProblemAsync(httpResponseMessage);
+      sharedProblemDetails.Title.ShouldBe("Bootstrap not allowed");
     }
     finally
     {
-      SiteSettings? restore = await siteSettingsStore.GetAsync();
-      restore.ShouldNotBeNull();
-      restore!.ReplacePolicy(restore.EntraSignInEnabled, previous, restore.PasskeyPromptMode);
-      await siteSettingsStore.UpdateAsync(restore);
+      SiteSettings? restoreSiteSettings = await siteSettingsStore.GetAsync();
+      restoreSiteSettings.ShouldNotBeNull();
+      restoreSiteSettings!.ReplacePolicy(restoreSiteSettings.EntraSignInEnabled, previous, restoreSiteSettings.PasskeyPromptMode);
+      await siteSettingsStore.UpdateAsync(restoreSiteSettings);
     }
   }
 
   public static async Task Bootstrap_With_Public_Origin_Should_Redirect_To_Local_Return_Url()
   {
-    App.ShouldNotBeNull();
-    EntraAuthenticationOptions options = App.Services.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
-    string? previous = options.PublicOrigin;
-    options.PublicOrigin = "https://arch.timewarp.work";
+    WebApplication.ShouldNotBeNull();
+    EntraAuthenticationOptions entraAuthenticationOptions = WebApplication.Services.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
+    string? previous = entraAuthenticationOptions.PublicOrigin;
+    entraAuthenticationOptions.PublicOrigin = "https://arch.timewarp.work";
     try
     {
-      HttpResponseMessage response = await SendChallengeAsync("bootstrap", TrustedTenantId, Guid.NewGuid());
-      response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-      response.Headers.Location.ShouldNotBeNull();
-      response.Headers.Location.ShouldNotBeNull();
-      response.Headers.Location!.ToString().ShouldStartWith(EntraChoiceCookie.ChoosePath);
+      HttpResponseMessage httpResponseMessage = await SendChallengeAsync("bootstrap", TrustedTenantId, Guid.NewGuid());
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+      httpResponseMessage.Headers.Location.ShouldNotBeNull();
+      httpResponseMessage.Headers.Location.ShouldNotBeNull();
+      httpResponseMessage.Headers.Location!.ToString().ShouldStartWith(EntraChoiceCookie.ChoosePath);
     }
     finally
     {
-      options.PublicOrigin = previous;
+      entraAuthenticationOptions.PublicOrigin = previous;
     }
   }
 
@@ -200,5 +200,5 @@ internal class Challenge_Bootstrap_Given_
     string? cookie = null,
     string? preferredUsername = null,
     string? name = null) =>
-    EntraChallengeFixture.SendChallengeAsync(Client, mode, tenantId, objectId, cookie, preferredUsername, name);
+    EntraChallengeFixture.SendChallengeAsync(HttpClient, mode, tenantId, objectId, cookie, preferredUsername, name);
 }

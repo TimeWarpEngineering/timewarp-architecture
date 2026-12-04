@@ -27,97 +27,97 @@ internal partial class AskAgentSession_Should_
   [Proves(typeof(AskAgentSession), nameof(AskAgentSession.EnsureAsync))]
   public static async Task Remount_Mid_Navigate_Should_Commit_The_Turn_And_Rebuild_For_The_New_Role_Page()
   {
-    using NavigatingChatClient client = new();
-    using SessionHost host = new(client);
-    using IServiceScope scope = host.CreateScope();
-    IServiceProvider provider = scope.ServiceProvider;
-    await PrepareAsync(provider).ConfigureAwait(false);
+    using NavigatingChatClient navigatingChatClient = new();
+    using SessionHost sessionHost = new(navigatingChatClient);
+    using IServiceScope serviceScope = sessionHost.CreateScope();
+    IServiceProvider serviceProvider = serviceScope.ServiceProvider;
+    await PrepareAsync(serviceProvider).ConfigureAwait(false);
 
-    AskAgentSession session = provider.GetRequiredService<AskAgentSession>();
-    AgentAsk? ask = null;
-    Action<AgentAsk?> capture = component => ask = component;
-    await using InteractiveHtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    HtmlRootComponent root = await renderer.Dispatcher.InvokeAsync(() =>
-      renderer.BeginRenderingComponent(
+    AskAgentSession askAgentSession = serviceProvider.GetRequiredService<AskAgentSession>();
+    AgentAsk? agentAsk = null;
+    Action<AgentAsk?> capture = component => agentAsk = component;
+    await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    HtmlRootComponent htmlRootComponent = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+      interactiveHtmlRenderer.BeginRenderingComponent(
         typeof(RemountHost),
         ParameterView.FromDictionary(Parameters(capture)))).ConfigureAwait(false);
-    await root.QuiescenceTask.ConfigureAwait(false);
-    ask.ShouldNotBeNull();
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(ask, firstRender: true).ConfigureAwait(false);
+    await htmlRootComponent.QuiescenceTask.ConfigureAwait(false);
+    agentAsk.ShouldNotBeNull();
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(agentAsk, firstRender: true).ConfigureAwait(false);
 
-    session.Agent.ShouldNotBeNull();
-    session.BuiltPath.ShouldBe("/");
-    session.Conversation.ShouldNotBeNull();
-    AgentContext live = session.Conversation;
-    string before = provider.GetRequiredService<NavigationManager>().Uri;
+    askAgentSession.AgentUIAgent.ShouldNotBeNull();
+    askAgentSession.BuiltPath.ShouldBe("/");
+    askAgentSession.ConversationAgentContext.ShouldNotBeNull();
+    AgentContext liveAgentContext = askAgentSession.ConversationAgentContext;
+    string before = serviceProvider.GetRequiredService<NavigationManager>().Uri;
 
     Task turn = Task.CompletedTask;
-    void Send() => turn = live.SendMessageAsync("Open the new role form.");
-    await renderer.Dispatcher.InvokeAsync(Send).ConfigureAwait(false);
+    void Send() => turn = liveAgentContext.SendMessageAsync("Open the new role form.");
+    await interactiveHtmlRenderer.Dispatcher.InvokeAsync(Send).ConfigureAwait(false);
 
     bool approved = false;
     DateTime deadline = DateTime.UtcNow.Add(Timeout);
-    while (!client.ToolResultReached.IsCompleted)
+    while (!navigatingChatClient.ToolResultReached.IsCompleted)
     {
       DateTime.UtcNow.ShouldBeLessThan(deadline, "navigate did not finish");
-      if (!approved && live.Status == ConversationStatus.AwaitingInput)
+      if (!approved && liveAgentContext.Status == ConversationStatus.AwaitingInput)
       {
-        await renderer.Dispatcher.InvokeAsync(() => ApprovePending(live)).ConfigureAwait(false);
+        await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() => ApprovePending(liveAgentContext)).ConfigureAwait(false);
         approved = true;
       }
 
       await Task.Delay(20).ConfigureAwait(false);
     }
 
-    provider.GetRequiredService<NavigationManager>().Uri.ShouldContain("/Admin/Roles/New");
-    provider.GetRequiredService<NavigationManager>().Uri.ShouldNotBe(before);
-    live.Status.ShouldBe(ConversationStatus.Streaming);
+    serviceProvider.GetRequiredService<NavigationManager>().Uri.ShouldContain("/Admin/Roles/New");
+    serviceProvider.GetRequiredService<NavigationManager>().Uri.ShouldNotBe(before);
+    liveAgentContext.Status.ShouldBe(ConversationStatus.Streaming);
 
-    await SetShownAsync(provider, renderer, show: false, () => ask).ConfigureAwait(false);
-    session.Conversation.ShouldBeSameAs(live);
-    live.Status.ShouldBe(ConversationStatus.Streaming);
+    await SetShownAsync(serviceProvider, interactiveHtmlRenderer, show: false, () => agentAsk).ConfigureAwait(false);
+    askAgentSession.ConversationAgentContext.ShouldBeSameAs(liveAgentContext);
+    liveAgentContext.Status.ShouldBe(ConversationStatus.Streaming);
 
-    await SetShownAsync(provider, renderer, show: true, () => ask).ConfigureAwait(false);
-    ask.ShouldNotBeNull();
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(ask, firstRender: true).ConfigureAwait(false);
-    session.Conversation.ShouldBeSameAs(live);
-    session.BuiltPath.ShouldBe("/");
+    await SetShownAsync(serviceProvider, interactiveHtmlRenderer, show: true, () => agentAsk).ConfigureAwait(false);
+    agentAsk.ShouldNotBeNull();
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(agentAsk, firstRender: true).ConfigureAwait(false);
+    askAgentSession.ConversationAgentContext.ShouldBeSameAs(liveAgentContext);
+    askAgentSession.BuiltPath.ShouldBe("/");
 
-    client.Continue();
+    navigatingChatClient.Continue();
     await turn.WaitAsync(Timeout).ConfigureAwait(false);
 
-    live.Status.ShouldBe(ConversationStatus.Idle);
-    session.Thread.ShouldNotBeNull();
-    session.Thread.TurnCount.ShouldBe(2);
-    IReadOnlyList<ChatResponseUpdate> committed = session.Thread.GetUpdates();
+    liveAgentContext.Status.ShouldBe(ConversationStatus.Idle);
+    askAgentSession.AskConversationThread.ShouldNotBeNull();
+    askAgentSession.AskConversationThread.TurnCount.ShouldBe(2);
+    IReadOnlyList<ChatResponseUpdate> committed = askAgentSession.AskConversationThread.GetUpdates();
     committed.SelectMany(update => update.Contents).OfType<FunctionCallContent>()
       .Count(call => call.Name == AgentNavigate.ToolName)
       .ShouldBe(1);
     string committedText = string.Join(" ", committed.Select(update => update.Text));
     committedText.ShouldContain("Opened the new role page.");
 
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(ask).ConfigureAwait(false);
-    session.BuiltPath.ShouldBe("/Admin/Roles/New");
-    session.BuiltMode.ShouldBe(AgentEditMode.AskBeforeEditing);
-    session.BuiltTools.Single(tool => tool.Name == "Prefill.Role.CreateRole")
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(agentAsk).ConfigureAwait(false);
+    askAgentSession.BuiltPath.ShouldBe("/Admin/Roles/New");
+    askAgentSession.BuiltAgentEditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
+    askAgentSession.BuiltTools.Single(tool => tool.Name == "Prefill.Role.CreateRole")
       .ShouldBeOfType<ApprovalRequiredAIFunction>();
-    session.Conversation.ShouldNotBeSameAs(live);
+    askAgentSession.ConversationAgentContext.ShouldNotBeSameAs(liveAgentContext);
 
     Task second = Task.CompletedTask;
-    void SendAgain() => second = session.Conversation!.SendMessageAsync("Fill in the role.");
-    await renderer.Dispatcher.InvokeAsync(SendAgain).ConfigureAwait(false);
+    void SendAgain() => second = askAgentSession.ConversationAgentContext!.SendMessageAsync("Fill in the role.");
+    await interactiveHtmlRenderer.Dispatcher.InvokeAsync(SendAgain).ConfigureAwait(false);
     await second.WaitAsync(Timeout).ConfigureAwait(false);
 
-    client.NavigateOffers.ShouldBe(1);
-    client.SecondTurn.ShouldNotBeNull();
-    client.SecondTurn.SelectMany(message => message.Contents).OfType<FunctionCallContent>()
+    navigatingChatClient.NavigateOffers.ShouldBe(1);
+    navigatingChatClient.SecondTurn.ShouldNotBeNull();
+    navigatingChatClient.SecondTurn.SelectMany(message => message.Contents).OfType<FunctionCallContent>()
       .ShouldContain(call => call.Name == AgentNavigate.ToolName);
-    string history = string.Join(" ", client.SecondTurn.Select(message => message.Text));
+    string history = string.Join(" ", navigatingChatClient.SecondTurn.Select(message => message.Text));
     history.ShouldContain("Opened the new role page.");
     history.ShouldContain("Fill in the role.");
 
-    await provider.GetRequiredService<AskDiagnostics>().FlushAsync().ConfigureAwait(false);
-    string lines = DiagnosticText(host.Runtime);
+    await serviceProvider.GetRequiredService<AskDiagnostics>().FlushAsync().ConfigureAwait(false);
+    string lines = DiagnosticText(sessionHost.RecordingRuntime);
     lines.ShouldContain("event=tool-start");
     lines.ShouldContain("toolName=navigate");
     lines.ShouldContain("event=tool-outcome");
@@ -130,47 +130,47 @@ internal partial class AskAgentSession_Should_
 
   public static async Task Prefill_After_Navigation_Should_Run_In_Automatic_Mode_And_Hand_Off_When_Approval_Is_Required()
   {
-    using SessionHost host = new(new NavigatingChatClient());
-    using IServiceScope scope = host.CreateScope();
-    IServiceProvider provider = scope.ServiceProvider;
-    await PrepareAsync(provider).ConfigureAwait(false);
-    NavigationManager navigation = provider.GetRequiredService<NavigationManager>();
-    PageAgentRoute route = provider.GetRequiredService<PageAgentRoute>();
-    IAuthorizationService authorization = provider.GetRequiredService<IAuthorizationService>();
-    AuthenticationState authentication = await provider.GetRequiredService<AuthenticationStateProvider>()
+    using SessionHost sessionHost = new(new NavigatingChatClient());
+    using IServiceScope serviceScope = sessionHost.CreateScope();
+    IServiceProvider serviceProvider = serviceScope.ServiceProvider;
+    await PrepareAsync(serviceProvider).ConfigureAwait(false);
+    NavigationManager navigationManager = serviceProvider.GetRequiredService<NavigationManager>();
+    PageAgentRoute pageAgentRoute = serviceProvider.GetRequiredService<PageAgentRoute>();
+    IAuthorizationService authorizationService = serviceProvider.GetRequiredService<IAuthorizationService>();
+    AuthenticationState authenticationState = await serviceProvider.GetRequiredService<AuthenticationStateProvider>()
       .GetAuthenticationStateAsync()
       .ConfigureAwait(false);
 
-    await provider.GetRequiredService<ISender<ClientPipeline>>()
+    await serviceProvider.GetRequiredService<ISender<ClientPipeline>>()
       .Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit))
       .ConfigureAwait(false);
-    navigation.NavigateTo("/");
-    route.Observe("/");
-    using (CatalogAgentFunctions home = CatalogAgentFunctions.Create(await SelectAsync(provider, authentication, authorization, "/")))
+    navigationManager.NavigateTo("/");
+    pageAgentRoute.Observe("/");
+    using (CatalogAgentFunctions homeCatalogAgentFunctions = CatalogAgentFunctions.Create(await SelectAsync(serviceProvider, authenticationState, authorizationService, "/")))
     {
-      AIFunction prefill = home.Tools.Single(tool => tool.Name == "Prefill.Role.CreateRole")
+      AIFunction prefillAIFunction = homeCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill.Role.CreateRole")
         .ShouldBeAssignableTo<AIFunction>();
-      prefill.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
-      navigation.NavigateTo("/Admin/Roles/New");
-      route.Observe("/Admin/Roles/New");
-      object? drafted = await prefill.InvokeAsync(Arguments(provider)).ConfigureAwait(false);
+      prefillAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
+      navigationManager.NavigateTo("/Admin/Roles/New");
+      pageAgentRoute.Observe("/Admin/Roles/New");
+      object? drafted = await prefillAIFunction.InvokeAsync(Arguments(serviceProvider)).ConfigureAwait(false);
       string draftedText = drafted.ShouldNotBeNull().ToString() ?? "";
       draftedText.ShouldContain("Drafted = True");
     }
 
-    await provider.GetRequiredService<ISender<ClientPipeline>>()
+    await serviceProvider.GetRequiredService<ISender<ClientPipeline>>()
       .Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AskBeforeEditing))
       .ConfigureAwait(false);
-    navigation.NavigateTo("/");
-    route.Observe("/");
-    using CatalogAgentFunctions asking = CatalogAgentFunctions.Create(
-      await SelectAsync(provider, authentication, authorization, "/", AgentEditMode.AskBeforeEditing));
-    AIFunction wrappedOffPage = asking.Tools.Single(tool => tool.Name == "Prefill.Role.CreateRole")
+    navigationManager.NavigateTo("/");
+    pageAgentRoute.Observe("/");
+    using CatalogAgentFunctions askingCatalogAgentFunctions = CatalogAgentFunctions.Create(
+      await SelectAsync(serviceProvider, authenticationState, authorizationService, "/", AgentEditMode.AskBeforeEditing));
+    AIFunction wrappedOffPageAIFunction = askingCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Prefill.Role.CreateRole")
       .ShouldBeAssignableTo<AIFunction>();
-    wrappedOffPage.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
-    navigation.NavigateTo("/Admin/Roles/New");
-    route.Observe("/Admin/Roles/New");
-    object? handoff = await wrappedOffPage.InvokeAsync(Arguments(provider)).ConfigureAwait(false);
+    wrappedOffPageAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
+    navigationManager.NavigateTo("/Admin/Roles/New");
+    pageAgentRoute.Observe("/Admin/Roles/New");
+    object? handoff = await wrappedOffPageAIFunction.InvokeAsync(Arguments(serviceProvider)).ConfigureAwait(false);
     string handoffText = handoff.ShouldNotBeNull().ToString()!;
     handoffText.ShouldContain(CatalogAgentFunctions.ArrivalNeedsApprovalError);
     handoffText.ShouldNotContain(CatalogAgentFunctions.ApprovalRequiredError);
@@ -178,149 +178,149 @@ internal partial class AskAgentSession_Should_
 
   public static async Task New_Conversation_And_Host_Disposal_Should_Dispose_The_Previous_Agent()
   {
-    using HeldChatClient client = new();
-    using SessionHost host = new(client);
-    using IServiceScope scope = host.CreateScope();
-    IServiceProvider provider = scope.ServiceProvider;
-    await PrepareAsync(provider).ConfigureAwait(false);
-    AskAgentSession session = provider.GetRequiredService<AskAgentSession>();
-    (InteractiveHtmlRenderer renderer, HtmlRootComponent _, AgentAsk ask) = await MountAsync(provider).ConfigureAwait(false);
-    await using (renderer)
+    using HeldChatClient heldChatClient = new();
+    using SessionHost sessionHost = new(heldChatClient);
+    using IServiceScope serviceScope = sessionHost.CreateScope();
+    IServiceProvider serviceProvider = serviceScope.ServiceProvider;
+    await PrepareAsync(serviceProvider).ConfigureAwait(false);
+    AskAgentSession askAgentSession = serviceProvider.GetRequiredService<AskAgentSession>();
+    (InteractiveHtmlRenderer interactiveHtmlRenderer, HtmlRootComponent _, AgentAsk agentAsk) = await MountAsync(serviceProvider).ConfigureAwait(false);
+    await using (interactiveHtmlRenderer)
     {
-      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(ask, firstRender: true).ConfigureAwait(false);
-      session.Conversation.ShouldNotBeNull();
-      AgentContext first = session.Conversation;
-      AIFunction pageContext = session.BuiltTools.Single(tool => tool.Name == PageAgentContext.ToolName)
+      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(agentAsk, firstRender: true).ConfigureAwait(false);
+      askAgentSession.ConversationAgentContext.ShouldNotBeNull();
+      AgentContext firstAgentContext = askAgentSession.ConversationAgentContext;
+      AIFunction pageContextAIFunction = askAgentSession.BuiltTools.Single(tool => tool.Name == PageAgentContext.ToolName)
         .ShouldBeAssignableTo<AIFunction>();
 
       Task turn = Task.CompletedTask;
-      void Send() => turn = first.SendMessageAsync("Hold this turn.");
-      await renderer.Dispatcher.InvokeAsync(Send).ConfigureAwait(false);
-      await client.Started.Task.WaitAsync(Timeout).ConfigureAwait(false);
-      first.Status.ShouldBe(ConversationStatus.Streaming);
+      void Send() => turn = firstAgentContext.SendMessageAsync("Hold this turn.");
+      await interactiveHtmlRenderer.Dispatcher.InvokeAsync(Send).ConfigureAwait(false);
+      await heldChatClient.StartedTaskCompletionSource.Task.WaitAsync(Timeout).ConfigureAwait(false);
+      firstAgentContext.Status.ShouldBe(ConversationStatus.Streaming);
 
-      await provider.GetRequiredService<ISender<ClientPipeline>>()
+      await serviceProvider.GetRequiredService<ISender<ClientPipeline>>()
         .Send(new AgentSurfaceState.NewConversationActionSet.Action())
         .ConfigureAwait(false);
-      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(ask).ConfigureAwait(false);
-      session.Conversation.ShouldNotBeNull();
-      session.Conversation.ShouldNotBeSameAs(first);
-      session.Thread.ShouldNotBeNull();
-      session.Thread.TurnCount.ShouldBe(0);
-      string schemaDetail = pageContext.GetType().FullName
-        + " same=" + session.BuiltTools.Contains(pageContext);
-      Action readSchema = () => _ = pageContext.JsonSchema.GetRawText();
+      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(agentAsk).ConfigureAwait(false);
+      askAgentSession.ConversationAgentContext.ShouldNotBeNull();
+      askAgentSession.ConversationAgentContext.ShouldNotBeSameAs(firstAgentContext);
+      askAgentSession.AskConversationThread.ShouldNotBeNull();
+      askAgentSession.AskConversationThread.TurnCount.ShouldBe(0);
+      string schemaDetail = pageContextAIFunction.GetType().FullName
+        + " same=" + askAgentSession.BuiltTools.Contains(pageContextAIFunction);
+      Action readSchema = () => _ = pageContextAIFunction.JsonSchema.GetRawText();
       Should.Throw<ObjectDisposedException>(readSchema, schemaDetail);
       await AwaitCancelledTurnAsync(turn).ConfigureAwait(false);
-      client.Cancelled.Task.IsCompleted.ShouldBeTrue();
+      heldChatClient.CancelledTaskCompletionSource.Task.IsCompleted.ShouldBeTrue();
     }
 
-    using HeldChatClient closing = new();
-    using SessionHost closeHost = new(closing);
-    using IServiceScope closeScope = closeHost.CreateScope();
-    IServiceProvider closeProvider = closeScope.ServiceProvider;
-    await PrepareAsync(closeProvider).ConfigureAwait(false);
-    AskAgentSession closeSession = closeProvider.GetRequiredService<AskAgentSession>();
-    AgentAsk? closed = null;
-    Action<AgentAsk?> closeCapture = component => closed = component;
-    (InteractiveHtmlRenderer closeRenderer, HtmlRootComponent _, AgentAsk closeAsk) =
-      await MountAsync(closeProvider, closeCapture).ConfigureAwait(false);
-    await using (closeRenderer)
+    using HeldChatClient closingHeldChatClient = new();
+    using SessionHost closeSessionHost = new(closingHeldChatClient);
+    using IServiceScope closeServiceScope = closeSessionHost.CreateScope();
+    IServiceProvider closeServiceProvider = closeServiceScope.ServiceProvider;
+    await PrepareAsync(closeServiceProvider).ConfigureAwait(false);
+    AskAgentSession closeAskAgentSession = closeServiceProvider.GetRequiredService<AskAgentSession>();
+    AgentAsk? closedAgentAsk = null;
+    Action<AgentAsk?> closeCapture = component => closedAgentAsk = component;
+    (InteractiveHtmlRenderer closeInteractiveHtmlRenderer, HtmlRootComponent _, AgentAsk closeAgentAsk) =
+      await MountAsync(closeServiceProvider, closeCapture).ConfigureAwait(false);
+    await using (closeInteractiveHtmlRenderer)
     {
-      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(closeAsk, firstRender: true).ConfigureAwait(false);
-      AgentContext streaming = closeSession.Conversation.ShouldNotBeNull();
+      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(closeAgentAsk, firstRender: true).ConfigureAwait(false);
+      AgentContext streamingAgentContext = closeAskAgentSession.ConversationAgentContext.ShouldNotBeNull();
       Task turn = Task.CompletedTask;
-      void Send() => turn = streaming.SendMessageAsync("Still going.");
-      await closeRenderer.Dispatcher.InvokeAsync(Send).ConfigureAwait(false);
-      await closing.Started.Task.WaitAsync(Timeout).ConfigureAwait(false);
+      void Send() => turn = streamingAgentContext.SendMessageAsync("Still going.");
+      await closeInteractiveHtmlRenderer.Dispatcher.InvokeAsync(Send).ConfigureAwait(false);
+      await closingHeldChatClient.StartedTaskCompletionSource.Task.WaitAsync(Timeout).ConfigureAwait(false);
 
-      await closeProvider.GetRequiredService<ISender<ClientPipeline>>()
+      await closeServiceProvider.GetRequiredService<ISender<ClientPipeline>>()
         .Send(new AgentSurfaceState.CloseAskPanelActionSet.Action())
         .ConfigureAwait(false);
-      await SetShownAsync(closeProvider, closeRenderer, show: false, () => closed).ConfigureAwait(false);
-      closeSession.Agent.ShouldBeNull();
+      await SetShownAsync(closeServiceProvider, closeInteractiveHtmlRenderer, show: false, () => closedAgentAsk).ConfigureAwait(false);
+      closeAskAgentSession.AgentUIAgent.ShouldBeNull();
       await AwaitCancelledTurnAsync(turn).ConfigureAwait(false);
-      closing.Cancelled.Task.IsCompleted.ShouldBeTrue();
+      closingHeldChatClient.CancelledTaskCompletionSource.Task.IsCompleted.ShouldBeTrue();
     }
 
-    using HeldChatClient circuit = new();
-    using SessionHost circuitHost = new(circuit);
-    using IServiceScope circuitScope = circuitHost.CreateScope();
-    IServiceProvider circuitProvider = circuitScope.ServiceProvider;
-    await PrepareAsync(circuitProvider).ConfigureAwait(false);
-    AskAgentSession circuitSession = circuitProvider.GetRequiredService<AskAgentSession>();
-    (InteractiveHtmlRenderer circuitRenderer, HtmlRootComponent _, AgentAsk circuitAsk) =
-      await MountAsync(circuitProvider).ConfigureAwait(false);
-    AgentContext circuitConversation;
-    AIFunction circuitPage;
+    using HeldChatClient circuitHeldChatClient = new();
+    using SessionHost circuitSessionHost = new(circuitHeldChatClient);
+    using IServiceScope circuitServiceScope = circuitSessionHost.CreateScope();
+    IServiceProvider circuitServiceProvider = circuitServiceScope.ServiceProvider;
+    await PrepareAsync(circuitServiceProvider).ConfigureAwait(false);
+    AskAgentSession circuitAskAgentSession = circuitServiceProvider.GetRequiredService<AskAgentSession>();
+    (InteractiveHtmlRenderer circuitInteractiveHtmlRenderer, HtmlRootComponent _, AgentAsk circuitAgentAsk) =
+      await MountAsync(circuitServiceProvider).ConfigureAwait(false);
+    AgentContext circuitConversationAgentContext;
+    AIFunction circuitPageAIFunction;
     Task circuitTurn;
-    await using (circuitRenderer)
+    await using (circuitInteractiveHtmlRenderer)
     {
-      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(circuitAsk, firstRender: true).ConfigureAwait(false);
-      circuitConversation = circuitSession.Conversation.ShouldNotBeNull();
-      circuitPage = circuitSession.BuiltTools.Single(tool => tool.Name == PageAgentContext.ToolName)
+      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(circuitAgentAsk, firstRender: true).ConfigureAwait(false);
+      circuitConversationAgentContext = circuitAskAgentSession.ConversationAgentContext.ShouldNotBeNull();
+      circuitPageAIFunction = circuitAskAgentSession.BuiltTools.Single(tool => tool.Name == PageAgentContext.ToolName)
         .ShouldBeAssignableTo<AIFunction>();
       circuitTurn = Task.CompletedTask;
-      void SendCircuit() => circuitTurn = circuitConversation.SendMessageAsync("Outlive the panel.");
-      await circuitRenderer.Dispatcher.InvokeAsync(SendCircuit).ConfigureAwait(false);
-      await circuit.Started.Task.WaitAsync(Timeout).ConfigureAwait(false);
+      void SendCircuit() => circuitTurn = circuitConversationAgentContext.SendMessageAsync("Outlive the panel.");
+      await circuitInteractiveHtmlRenderer.Dispatcher.InvokeAsync(SendCircuit).ConfigureAwait(false);
+      await circuitHeldChatClient.StartedTaskCompletionSource.Task.WaitAsync(Timeout).ConfigureAwait(false);
       circuitTurn.IsCompleted.ShouldBeFalse();
     }
 
-    circuit.Cancelled.Task.IsCompleted.ShouldBeFalse();
-    circuitSession.Conversation.ShouldBeSameAs(circuitConversation);
-    circuitScope.Dispose();
+    circuitHeldChatClient.CancelledTaskCompletionSource.Task.IsCompleted.ShouldBeFalse();
+    circuitAskAgentSession.ConversationAgentContext.ShouldBeSameAs(circuitConversationAgentContext);
+    circuitServiceScope.Dispose();
     await AwaitCancelledTurnAsync(circuitTurn).ConfigureAwait(false);
-    circuit.Cancelled.Task.IsCompleted.ShouldBeTrue();
-    circuitSession.Agent.ShouldBeNull();
-    circuitSession.BuiltTools.ShouldBeEmpty();
-    Action readCircuitSchema = () => _ = circuitPage.JsonSchema.GetRawText();
-    Should.Throw<ObjectDisposedException>(readCircuitSchema, circuitPage.GetType().FullName);
+    circuitHeldChatClient.CancelledTaskCompletionSource.Task.IsCompleted.ShouldBeTrue();
+    circuitAskAgentSession.AgentUIAgent.ShouldBeNull();
+    circuitAskAgentSession.BuiltTools.ShouldBeEmpty();
+    Action readCircuitSchema = () => _ = circuitPageAIFunction.JsonSchema.GetRawText();
+    Should.Throw<ObjectDisposedException>(readCircuitSchema, circuitPageAIFunction.GetType().FullName);
   }
 
-  private static async Task PrepareAsync(IServiceProvider provider)
+  private static async Task PrepareAsync(IServiceProvider serviceProvider)
   {
-    await provider.GetRequiredService<ISender<ClientPipeline>>()
+    await serviceProvider.GetRequiredService<ISender<ClientPipeline>>()
       .Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action())
       .ConfigureAwait(false);
-    provider.GetRequiredService<IStore>().GetState<AgentSurfaceState>().ChatReadiness
+    serviceProvider.GetRequiredService<IStore>().GetState<AgentSurfaceState>().ChatCatalogAgentReadiness
       .ShouldBe(CatalogAgentReadiness.Configured);
-    await provider.GetRequiredService<ISender<ClientPipeline>>()
+    await serviceProvider.GetRequiredService<ISender<ClientPipeline>>()
       .Send(new AgentSurfaceState.OpenAskPanelActionSet.Action())
       .ConfigureAwait(false);
   }
 
   private static async Task<(InteractiveHtmlRenderer Renderer, HtmlRootComponent Root, AgentAsk Ask)> MountAsync(
-    IServiceProvider provider,
+    IServiceProvider serviceProvider,
     Action<AgentAsk?>? capture = null)
   {
-    AgentAsk? ask = null;
+    AgentAsk? agentAsk = null;
     Action<AgentAsk?> remember = component =>
     {
-      ask = component;
+      agentAsk = component;
       capture?.Invoke(component);
     };
-    InteractiveHtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    HtmlRootComponent root = await renderer.Dispatcher.InvokeAsync(() =>
-      renderer.BeginRenderingComponent(
+    InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    HtmlRootComponent htmlRootComponent = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+      interactiveHtmlRenderer.BeginRenderingComponent(
         typeof(RemountHost),
         ParameterView.FromDictionary(Parameters(remember)))).ConfigureAwait(false);
-    await root.QuiescenceTask.ConfigureAwait(false);
-    ask.ShouldNotBeNull();
-    return (renderer, root, ask);
+    await htmlRootComponent.QuiescenceTask.ConfigureAwait(false);
+    agentAsk.ShouldNotBeNull();
+    return (interactiveHtmlRenderer, htmlRootComponent, agentAsk);
   }
 
   private static async Task SetShownAsync(
-    IServiceProvider provider,
-    InteractiveHtmlRenderer renderer,
+    IServiceProvider serviceProvider,
+    InteractiveHtmlRenderer interactiveHtmlRenderer,
     bool show,
     Func<AgentAsk?> current)
   {
-    AgentAsk? before = current();
-    RemountSignal signal = provider.GetRequiredService<RemountSignal>();
-    await renderer.Dispatcher.InvokeAsync(() => signal.Set(show)).ConfigureAwait(false);
+    AgentAsk? beforeAgentAsk = current();
+    RemountSignal remountSignal = serviceProvider.GetRequiredService<RemountSignal>();
+    await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() => remountSignal.Set(show)).ConfigureAwait(false);
     DateTime deadline = DateTime.UtcNow.Add(Timeout);
-    while (ReferenceEquals(current(), before))
+    while (ReferenceEquals(current(), beforeAgentAsk))
     {
       DateTime.UtcNow.ShouldBeLessThan(deadline, show ? "panel did not remount" : "panel did not unmount");
       await Task.Delay(20).ConfigureAwait(false);
@@ -333,10 +333,10 @@ internal partial class AskAgentSession_Should_
       [nameof(RemountHost.Capture)] = capture,
     };
 
-  private static string DiagnosticText(RecordingRuntime runtime)
+  private static string DiagnosticText(RecordingRuntime recordingRuntime)
   {
     List<string> lines = [];
-    foreach ((string identifier, object?[] arguments) in runtime.Calls)
+    foreach ((string identifier, object?[] arguments) in recordingRuntime.Calls)
     {
       if (identifier == AskDiagnostics.HookName
         && arguments.Length == 2
@@ -360,15 +360,15 @@ internal partial class AskAgentSession_Should_
     }
   }
 
-  private static void ApprovePending(AgentContext conversation)
+  private static void ApprovePending(AgentContext conversationAgentContext)
   {
-    foreach (ConversationTurn turn in conversation.Turns)
+    foreach (ConversationTurn conversationTurn in conversationAgentContext.Turns)
     {
-      foreach (ContentBlock block in turn.ResponseBlocks)
+      foreach (ContentBlock contentBlock in conversationTurn.ResponseBlocks)
       {
-        if (block is FunctionApprovalBlock approval && approval.Status == ApprovalStatus.Pending)
+        if (contentBlock is FunctionApprovalBlock functionApprovalBlock && functionApprovalBlock.Status == ApprovalStatus.Pending)
         {
-          approval.Approve();
+          functionApprovalBlock.Approve();
           return;
         }
       }
@@ -378,27 +378,27 @@ internal partial class AskAgentSession_Should_
   }
 
   private static Task<IReadOnlyList<CatalogAgentTool>> SelectAsync(
-    IServiceProvider provider,
-    AuthenticationState authentication,
-    IAuthorizationService authorization,
+    IServiceProvider serviceProvider,
+    AuthenticationState authenticationState,
+    IAuthorizationService authorizationService,
     string path,
-    AgentEditMode mode = AgentEditMode.AutomaticallyEdit) =>
+    AgentEditMode agentEditMode = AgentEditMode.AutomaticallyEdit) =>
     CatalogAgentToolSet.SelectAsync(
-      authentication.User,
-      authorization,
-      provider.GetRequiredService<IActionCatalog>().Entries,
+      authenticationState.User,
+      authorizationService,
+      serviceProvider.GetRequiredService<IActionCatalog>().Entries,
       path,
-      mode,
+      agentEditMode,
       CancellationToken.None);
 
-  private static AIFunctionArguments Arguments(IServiceProvider provider) =>
+  private static AIFunctionArguments Arguments(IServiceProvider serviceProvider) =>
     new(new Dictionary<string, object?>
     {
       ["name"] = "Ada Lovelace",
       ["description"] = "Computes.",
     })
     {
-      Services = provider,
+      Services = serviceProvider,
     };
 
 }

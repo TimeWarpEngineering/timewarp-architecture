@@ -17,12 +17,12 @@ public sealed class SetUserXaiApiKey
   public sealed class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IUserXaiApiKey Keys;
+    private readonly IUserXaiApiKey KeysUserXaiApiKey;
 
-    public Handler(ICurrentPrincipalAccessor currentPrincipalAccessor, IUserXaiApiKey keys)
+    public Handler(ICurrentPrincipalAccessor currentPrincipalAccessor, IUserXaiApiKey userXaiApiKey)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      Keys = keys;
+      KeysUserXaiApiKey = userXaiApiKey;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -37,7 +37,7 @@ public sealed class SetUserXaiApiKey
         return XaiApiKeyProblems.Unauthenticated();
       }
 
-      OneOf<UserXaiApiKeyStatus, SharedProblemDetails> result = await Keys
+      OneOf<UserXaiApiKeyStatus, SharedProblemDetails> result = await KeysUserXaiApiKey
         .SetAsync(principalId.Value.Value, request.ApiKey, cancellationToken)
         .ConfigureAwait(false);
       return result.Match<OneOf<Response, SharedProblemDetails>>(
@@ -45,15 +45,15 @@ public sealed class SetUserXaiApiKey
         problem => problem);
     }
 
-    private static Response Copy(TimeWarp.Architecture.Features.AgentChats.GetUserXaiApiKeyStatus.Response status) =>
+    private static Response Copy(TimeWarp.Architecture.Features.AgentChats.GetUserXaiApiKeyStatus.Response statusResponse) =>
       new(
-        visible: status.Visible,
-        mode: status.Mode,
-        configured: status.Configured,
-        needsReplacement: status.NeedsReplacement,
-        canChange: status.CanChange,
-        storageAvailable: status.StorageAvailable,
-        supersededByHost: status.SupersededByHost,
-        suffix: status.Suffix);
+        visible: statusResponse.Visible,
+        xaiByokMode: statusResponse.XaiByokMode,
+        configured: statusResponse.Configured,
+        needsReplacement: statusResponse.NeedsReplacement,
+        canChange: statusResponse.CanChange,
+        storageAvailable: statusResponse.StorageAvailable,
+        supersededByHost: statusResponse.SupersededByHost,
+        suffix: statusResponse.Suffix);
   }
 }

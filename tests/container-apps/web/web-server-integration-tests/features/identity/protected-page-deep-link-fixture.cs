@@ -71,26 +71,26 @@ internal static class ProtectedPageDeepLinkFixture
     return Math.Min(fluentButton, button);
   }
 
-  public static async Task<HttpResponseMessage> GetPageHtml(WebTestServerApplication web, string path, string sessionCookie)
+  public static async Task<HttpResponseMessage> GetPageHtml(WebTestServerApplication webTestServerApplication, string path, string sessionCookie)
   {
-    using HttpClient client = CreateNoRedirectClient(web);
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    using HttpRequestMessage request = new(HttpMethod.Get, path);
-    request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
-    return await client.SendAsync(request);
+    using HttpClient httpClient = CreateNoRedirectClient(webTestServerApplication);
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, path);
+    httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
+    return await httpClient.SendAsync(httpRequestMessage);
   }
 
-  public static async Task SetRolesAsync(WebTestServerApplication web, PrincipalId principalId, Guid[] roleIds)
+  public static async Task SetRolesAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, Guid[] roleIds)
   {
-    await using AsyncServiceScope scope = web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await roleStore.SetRoleIdsAsync(principalId, roleIds);
+    await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    await principalRoleStore.SetRoleIdsAsync(principalId, roleIds);
   }
 
-  public static async Task AddEntraAccountAsync(WebTestServerApplication web, PrincipalId principalId, string accountHint)
+  public static async Task AddEntraAccountAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, string accountHint)
   {
-    await using AsyncServiceScope scope = web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalStore principalStore = scope.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
     Guid tenantId = Guid.NewGuid();
     await principalStore.AddCredentialAsync(
       Credential.Create(
@@ -102,103 +102,103 @@ internal static class ProtectedPageDeepLinkFixture
         accountHint: accountHint));
   }
 
-  public static async Task AddAgentKeyAsync(WebTestServerApplication web, PrincipalId principalId, string label)
+  public static async Task AddAgentKeyAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, string label)
   {
-    await using AsyncServiceScope scope = web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalStore principalStore = scope.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
     byte[] keyId = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
     byte[] publicMaterial = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
     await principalStore.AddCredentialAsync(
       Credential.Create(principalId, CredentialType.AgentKey, keyId, publicMaterial, label));
   }
 
-  public static async Task RevokePasskeysAsync(WebTestServerApplication web, PrincipalId principalId)
+  public static async Task RevokePasskeysAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId)
   {
-    await using AsyncServiceScope scope = web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalStore principalStore = scope.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
     IReadOnlyList<Credential> credentials = await principalStore.ListCredentialsAsync(principalId);
-    foreach (Credential credential in credentials.Where(c => c.Type == CredentialType.Passkey && !c.IsRevoked))
+    foreach (Credential credential in credentials.Where(c => c.CredentialType == CredentialType.Passkey && !c.IsRevoked))
     {
       credential.Revoke();
       await principalStore.UpdateCredentialAsync(credential);
     }
   }
 
-  public static async Task<IAsyncDisposable> EnableMicrosoft365OfferedAsync(WebTestServerApplication web)
+  public static async Task<IAsyncDisposable> EnableMicrosoft365OfferedAsync(WebTestServerApplication webTestServerApplication)
   {
-    AsyncServiceScope scope = web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    SignInOptions signIn =
-      scope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
-    ISiteSettingsStore store = scope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
-    SiteSettings? settings = await store.GetAsync();
-    settings.ShouldNotBeNull();
-    List<SignInMethod> previousMethods = [.. signIn.Methods];
-    bool previousSignIn = settings.EntraSignInEnabled;
-    bool previousBootstrap = settings.EntraAllowBootstrap;
-    PasskeyPromptMode previousMode = settings.PasskeyPromptMode;
-    signIn.Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
-    settings.ReplacePolicy(true, previousBootstrap, previousMode);
-    await store.UpdateAsync(settings);
-    return new RestoreMicrosoft365Offered(scope, signIn, previousMethods, store, previousSignIn, previousBootstrap, previousMode);
+    AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    SignInOptions signInOptions =
+      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
+    ISiteSettingsStore siteSettingsStore = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
+    SiteSettings? siteSettings = await siteSettingsStore.GetAsync();
+    siteSettings.ShouldNotBeNull();
+    List<SignInMethod> previousMethods = [.. signInOptions.Methods];
+    bool previousSignIn = siteSettings.EntraSignInEnabled;
+    bool previousBootstrap = siteSettings.EntraAllowBootstrap;
+    PasskeyPromptMode previousPasskeyPromptMode = siteSettings.PasskeyPromptMode;
+    signInOptions.Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
+    siteSettings.ReplacePolicy(true, previousBootstrap, previousPasskeyPromptMode);
+    await siteSettingsStore.UpdateAsync(siteSettings);
+    return new RestoreMicrosoft365Offered(asyncServiceScope, signInOptions, previousMethods, siteSettingsStore, previousSignIn, previousBootstrap, previousPasskeyPromptMode);
   }
 
   internal sealed class RestoreMicrosoft365Offered : IAsyncDisposable
   {
-    private readonly AsyncServiceScope Scope;
-    private readonly SignInOptions SignIn;
+    private readonly AsyncServiceScope AsyncServiceScope;
+    private readonly SignInOptions SignInSignInOptions;
     private readonly List<SignInMethod> PreviousMethods;
-    private readonly ISiteSettingsStore Store;
+    private readonly ISiteSettingsStore SiteSettingsStore;
     private readonly bool PreviousSignIn;
     private readonly bool PreviousBootstrap;
-    private readonly PasskeyPromptMode PreviousMode;
+    private readonly PasskeyPromptMode PreviousPasskeyPromptMode;
 
     public RestoreMicrosoft365Offered(
-      AsyncServiceScope scope,
-      SignInOptions signIn,
+      AsyncServiceScope asyncServiceScope,
+      SignInOptions signInOptions,
       List<SignInMethod> previousMethods,
-      ISiteSettingsStore store,
+      ISiteSettingsStore siteSettingsStore,
       bool previousSignIn,
       bool previousBootstrap,
-      PasskeyPromptMode previousMode)
+      PasskeyPromptMode previousPasskeyPromptMode)
     {
-      Scope = scope;
-      SignIn = signIn;
+      AsyncServiceScope = asyncServiceScope;
+      SignInSignInOptions = signInOptions;
       PreviousMethods = previousMethods;
-      Store = store;
+      SiteSettingsStore = siteSettingsStore;
       PreviousSignIn = previousSignIn;
       PreviousBootstrap = previousBootstrap;
-      PreviousMode = previousMode;
+      PreviousPasskeyPromptMode = previousPasskeyPromptMode;
     }
 
     public async ValueTask DisposeAsync()
     {
-      SignIn.Methods = PreviousMethods;
-      SiteSettings? restore = await Store.GetAsync();
-      restore.ShouldNotBeNull();
-      restore.ReplacePolicy(PreviousSignIn, PreviousBootstrap, PreviousMode);
-      await Store.UpdateAsync(restore);
-      await Scope.DisposeAsync();
+      SignInSignInOptions.Methods = PreviousMethods;
+      SiteSettings? restoreSiteSettings = await SiteSettingsStore.GetAsync();
+      restoreSiteSettings.ShouldNotBeNull();
+      restoreSiteSettings.ReplacePolicy(PreviousSignIn, PreviousBootstrap, PreviousPasskeyPromptMode);
+      await SiteSettingsStore.UpdateAsync(restoreSiteSettings);
+      await AsyncServiceScope.DisposeAsync();
     }
   }
 
-  public static HttpClient CreateNoRedirectClient(WebTestServerApplication web)
+  public static HttpClient CreateNoRedirectClient(WebTestServerApplication webTestServerApplication)
   {
-    HttpClientHandler handler = new()
+    HttpClientHandler httpClientHandler = new()
     {
       AllowAutoRedirect = false,
       CheckCertificateRevocationList = true,
     };
-    return new HttpClient(handler) { BaseAddress = web.HttpClient.BaseAddress };
+    return new HttpClient(httpClientHandler) { BaseAddress = webTestServerApplication.HttpClient.BaseAddress };
   }
 
-  public static void AssertRedirectToLogin(HttpResponseMessage response, string expectedReturnUrl)
+  public static void AssertRedirectToLogin(HttpResponseMessage httpResponseMessage, string expectedReturnUrl)
   {
-    response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-    response.Headers.Location.ShouldNotBeNull();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    httpResponseMessage.Headers.Location.ShouldNotBeNull();
 
-    string location = response.Headers.Location.IsAbsoluteUri
-      ? response.Headers.Location.PathAndQuery
-      : response.Headers.Location.OriginalString;
+    string location = httpResponseMessage.Headers.Location.IsAbsoluteUri
+      ? httpResponseMessage.Headers.Location.PathAndQuery
+      : httpResponseMessage.Headers.Location.OriginalString;
 
     string expected =
       IdentitySessionCookieChallenge.LoginPath

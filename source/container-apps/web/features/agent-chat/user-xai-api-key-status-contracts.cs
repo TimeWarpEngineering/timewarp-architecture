@@ -19,7 +19,7 @@ public interface IUserXaiApiKeyStatus
   bool Visible { get; }
 
   [Description("The site mode that produced this status.")]
-  XaiByokMode Mode { get; }
+  XaiByokMode XaiByokMode { get; }
 
   [Description("True when this user's key is stored and can be read.")]
   bool Configured { get; }
@@ -44,7 +44,7 @@ public class UserXaiApiKeyStatus : IUserXaiApiKeyStatus
 {
   public UserXaiApiKeyStatus(
     bool visible,
-    XaiByokMode mode,
+    XaiByokMode xaiByokMode,
     bool configured,
     bool needsReplacement,
     bool canChange,
@@ -53,7 +53,7 @@ public class UserXaiApiKeyStatus : IUserXaiApiKeyStatus
     string? suffix)
   {
     Visible = visible;
-    Mode = mode;
+    XaiByokMode = xaiByokMode;
     Configured = configured;
     NeedsReplacement = needsReplacement;
     CanChange = canChange;
@@ -64,7 +64,7 @@ public class UserXaiApiKeyStatus : IUserXaiApiKeyStatus
 
   public bool Visible { get; }
 
-  public XaiByokMode Mode { get; }
+  public XaiByokMode XaiByokMode { get; }
 
   public bool Configured { get; }
 

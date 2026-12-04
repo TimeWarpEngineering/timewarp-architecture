@@ -104,16 +104,16 @@ public static class PageAgentContext
     ArgumentNullException.ThrowIfNull(store);
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxLength);
     string normalized = PageAgentScope.Normalize(path);
-    JsonObject document = Envelope(store, normalized, toolNames, liveSurfaceJson);
+    JsonObject documentJsonObject = Envelope(store, normalized, toolNames, liveSurfaceJson);
     foreach (Type stateType in PageAgentScope.StateTypesFor(normalized))
     {
-      if (store.GetState(stateType) is IAgentPageFacts facts)
+      if (store.GetState(stateType) is IAgentPageFacts agentPageFacts)
       {
-        facts.AddAgentPageFacts(document, normalized);
+        agentPageFacts.AddAgentPageFacts(documentJsonObject, normalized);
       }
     }
 
-    return Bound(document, maxLength);
+    return Bound(documentJsonObject, maxLength);
   }
 
   private static JsonObject Envelope
@@ -125,7 +125,7 @@ public static class PageAgentContext
   )
   {
     (string title, string purpose) = Identity(path);
-    JsonObject document = new()
+    JsonObject documentJsonObject = new()
     {
       ["path"] = path,
       ["title"] = title,
@@ -140,14 +140,14 @@ public static class PageAgentContext
       ["tags"] = AskTagPayload.Json(store.GetState<AskTagState>().SentFor(store.GetState<AgentSurfaceState>().ConversationGeneration)),
       ["screenshot"] = Screenshot(store, path),
     };
-    MergeSurface(document, SurfaceFor(store.GetState<AgentSurfaceState>(), path, liveSurfaceJson));
-    return document;
+    MergeSurface(documentJsonObject, SurfaceFor(store.GetState<AgentSurfaceState>(), path, liveSurfaceJson));
+    return documentJsonObject;
   }
 
   private static JsonObject? Screenshot(IStore store, string path)
   {
-    ScreenshotCapture? capture = store.GetState<ScreenshotState>().Latest;
-    if (capture is null || !string.Equals(capture.Path, path, StringComparison.OrdinalIgnoreCase))
+    ScreenshotCapture? screenshotCapture = store.GetState<ScreenshotState>().LatestScreenshotCapture;
+    if (screenshotCapture is null || !string.Equals(screenshotCapture.Path, path, StringComparison.OrdinalIgnoreCase))
     {
       return null;
     }
@@ -155,226 +155,226 @@ public static class PageAgentContext
     int generation = store.GetState<AgentSurfaceState>().ConversationGeneration;
     return new JsonObject
     {
-      ["width"] = capture.Width,
-      ["height"] = capture.Height,
+      ["width"] = screenshotCapture.Width,
+      ["height"] = screenshotCapture.Height,
       ["contentType"] = ScreenshotState.ContentType,
-      ["byteLength"] = capture.Png.Length,
-      ["masked"] = capture.Masked,
-      ["capturedAt"] = capture.CapturedAt.ToString("O", CultureInfo.InvariantCulture),
-      ["selector"] = capture.Selector,
-      ["sentToAsk"] = store.GetState<ScreenshotState>().AskSentFor(generation, capture.Id),
+      ["byteLength"] = screenshotCapture.Png.Length,
+      ["masked"] = screenshotCapture.Masked,
+      ["capturedAt"] = screenshotCapture.CapturedAt.ToString("O", CultureInfo.InvariantCulture),
+      ["selector"] = screenshotCapture.Selector,
+      ["sentToAsk"] = store.GetState<ScreenshotState>().AskSentFor(generation, screenshotCapture.Id),
     };
   }
 
   private static JsonArray References(IStore store)
   {
     int generation = store.GetState<AgentSurfaceState>().ConversationGeneration;
-    JsonArray references = [];
-    foreach (ResourceReferenceItem item in store.GetState<AskReferenceState>().ChosenFor(generation))
+    JsonArray referencesJsonArray = [];
+    foreach (ResourceReferenceItem resourceReferenceItem in store.GetState<AskReferenceState>().ChosenFor(generation))
     {
-      references.Add(new JsonObject
+      referencesJsonArray.Add(new JsonObject
       {
-        ["token"] = item.Token,
-        ["type"] = item.Prefix,
-        ["idType"] = item.IdTypeName,
-        ["id"] = item.Id,
-        ["label"] = item.Label.Length <= ReferenceLabelCap ? item.Label : item.Label[..ReferenceLabelCap],
+        ["token"] = resourceReferenceItem.Token,
+        ["type"] = resourceReferenceItem.Prefix,
+        ["idType"] = resourceReferenceItem.IdTypeName,
+        ["id"] = resourceReferenceItem.Id,
+        ["label"] = resourceReferenceItem.Label.Length <= ReferenceLabelCap ? resourceReferenceItem.Label : resourceReferenceItem.Label[..ReferenceLabelCap],
       });
     }
 
-    return references;
+    return referencesJsonArray;
   }
 
   private static (string Title, string Purpose) Identity(string path)
   {
-    foreach (PageRegistryEntry entry in PageRegistry.All)
+    foreach (PageRegistryEntry pageRegistryEntry in PageRegistry.All)
     {
-      if (string.Equals(entry.Url, path, StringComparison.OrdinalIgnoreCase))
+      if (string.Equals(pageRegistryEntry.Url, path, StringComparison.OrdinalIgnoreCase))
       {
-        return (entry.Title, PurposeOf(entry));
+        return (pageRegistryEntry.Title, PurposeOf(pageRegistryEntry));
       }
     }
 
-    PageRegistryEntry? prefix = null;
-    foreach (PageRegistryEntry entry in PageRegistry.All)
+    PageRegistryEntry? prefixPageRegistryEntry = null;
+    foreach (PageRegistryEntry entryPageRegistryEntry in PageRegistry.All)
     {
-      if (entry.Url.Length <= 1)
+      if (entryPageRegistryEntry.Url.Length <= 1)
       {
         continue;
       }
 
-      if (!path.StartsWith(entry.Url + "/", StringComparison.OrdinalIgnoreCase))
+      if (!path.StartsWith(entryPageRegistryEntry.Url + "/", StringComparison.OrdinalIgnoreCase))
       {
         continue;
       }
 
-      if (prefix is null || entry.Url.Length > prefix.Url.Length)
+      if (prefixPageRegistryEntry is null || entryPageRegistryEntry.Url.Length > prefixPageRegistryEntry.Url.Length)
       {
-        prefix = entry;
+        prefixPageRegistryEntry = entryPageRegistryEntry;
       }
     }
 
-    return prefix is null ? (path, UnknownPurpose) : (prefix.Title, PurposeOf(prefix));
+    return prefixPageRegistryEntry is null ? (path, UnknownPurpose) : (prefixPageRegistryEntry.Title, PurposeOf(prefixPageRegistryEntry));
   }
 
-  private static string PurposeOf(PageRegistryEntry entry) =>
-    string.IsNullOrWhiteSpace(entry.Description) ? UnknownPurpose : entry.Description;
+  private static string PurposeOf(PageRegistryEntry pageRegistryEntry) =>
+    string.IsNullOrWhiteSpace(pageRegistryEntry.Description) ? UnknownPurpose : pageRegistryEntry.Description;
 
   private static JsonArray ToolNames(IReadOnlyList<string>? toolNames)
   {
-    JsonArray names = [];
+    JsonArray namesJsonArray = [];
     if (toolNames is not null)
     {
       foreach (string name in toolNames)
       {
-        names.Add(name);
+        namesJsonArray.Add(name);
       }
 
-      return names;
+      return namesJsonArray;
     }
 
-    names.Add(AgentNavigate.ToolName);
-    names.Add(AgentSiteMap.ToolName);
-    names.Add(ToolName);
-    return names;
+    namesJsonArray.Add(AgentNavigate.ToolName);
+    namesJsonArray.Add(AgentSiteMap.ToolName);
+    namesJsonArray.Add(ToolName);
+    return namesJsonArray;
   }
 
-  private static string? SurfaceFor(AgentSurfaceState surface, string path, string? liveSurfaceJson)
+  private static string? SurfaceFor(AgentSurfaceState agentSurfaceState, string path, string? liveSurfaceJson)
   {
     if (!string.IsNullOrWhiteSpace(liveSurfaceJson))
     {
       return liveSurfaceJson;
     }
 
-    return string.Equals(surface.PageSurfacePath, path, StringComparison.OrdinalIgnoreCase)
-      ? surface.PageSurfaceJson
+    return string.Equals(agentSurfaceState.PageSurfacePath, path, StringComparison.OrdinalIgnoreCase)
+      ? agentSurfaceState.PageSurfaceJson
       : null;
   }
 
-  private static void MergeSurface(JsonObject document, string? surfaceJson)
+  private static void MergeSurface(JsonObject documentJsonObject, string? surfaceJson)
   {
     if (string.IsNullOrWhiteSpace(surfaceJson))
     {
       return;
     }
 
-    JsonNode? parsed;
+    JsonNode? parsedJsonNode;
     try
     {
-      parsed = JsonNode.Parse(surfaceJson);
+      parsedJsonNode = JsonNode.Parse(surfaceJson);
     }
     catch (JsonException)
     {
       return;
     }
 
-    if (parsed is not JsonObject surface)
+    if (parsedJsonNode is not JsonObject surfaceJsonObject)
     {
       return;
     }
 
-    document["headings"] = Texts(surface["headings"], HeadingCap, HeadingTextCap);
-    document["buttons"] = Texts(surface["buttons"], ButtonCap, ButtonTextCap);
-    document["forms"] = Forms(surface["forms"]);
-    document["items"] = Items(surface["items"]);
-    document["summary"] = Clip(Text(surface["summary"]), SummaryCap);
+    documentJsonObject["headings"] = Texts(surfaceJsonObject["headings"], HeadingCap, HeadingTextCap);
+    documentJsonObject["buttons"] = Texts(surfaceJsonObject["buttons"], ButtonCap, ButtonTextCap);
+    documentJsonObject["forms"] = Forms(surfaceJsonObject["forms"]);
+    documentJsonObject["items"] = Items(surfaceJsonObject["items"]);
+    documentJsonObject["summary"] = Clip(Text(surfaceJsonObject["summary"]), SummaryCap);
   }
 
-  private static JsonArray Texts(JsonNode? source, int cap, int textCap)
+  private static JsonArray Texts(JsonNode? sourceJsonNode, int cap, int textCap)
   {
-    JsonArray copy = [];
-    if (source is not JsonArray values)
+    JsonArray copyJsonArray = [];
+    if (sourceJsonNode is not JsonArray valuesJsonArray)
     {
-      return copy;
+      return copyJsonArray;
     }
 
-    foreach (JsonNode? value in values)
+    foreach (JsonNode? valueJsonNode in valuesJsonArray)
     {
-      if (copy.Count == cap)
+      if (copyJsonArray.Count == cap)
       {
         break;
       }
 
-      string text = Clip(Text(value), textCap);
+      string text = Clip(Text(valueJsonNode), textCap);
       if (text.Length > 0)
       {
-        copy.Add(text);
+        copyJsonArray.Add(text);
       }
     }
 
-    return copy;
+    return copyJsonArray;
   }
 
-  private static JsonArray Forms(JsonNode? source)
+  private static JsonArray Forms(JsonNode? sourceJsonNode)
   {
-    JsonArray copy = [];
-    if (source is not JsonArray forms)
+    JsonArray copyJsonArray = [];
+    if (sourceJsonNode is not JsonArray formsJsonArray)
     {
-      return copy;
+      return copyJsonArray;
     }
 
-    foreach (JsonNode? form in forms)
+    foreach (JsonNode? formJsonNode in formsJsonArray)
     {
-      if (copy.Count == FormCap)
+      if (copyJsonArray.Count == FormCap)
       {
         break;
       }
 
-      if (form is JsonObject value)
+      if (formJsonNode is JsonObject valueJsonObject)
       {
-        copy.Add
+        copyJsonArray.Add
         (
           new JsonObject
           {
-            ["name"] = Clip(Text(value["name"]), FormNameCap),
-            ["fields"] = Texts(value["fields"], FieldCap, FieldTextCap),
+            ["name"] = Clip(Text(valueJsonObject["name"]), FormNameCap),
+            ["fields"] = Texts(valueJsonObject["fields"], FieldCap, FieldTextCap),
           }
         );
       }
     }
 
-    return copy;
+    return copyJsonArray;
   }
 
-  private static JsonArray Items(JsonNode? source)
+  private static JsonArray Items(JsonNode? sourceJsonNode)
   {
-    JsonArray copy = [];
-    if (source is not JsonArray items)
+    JsonArray copyJsonArray = [];
+    if (sourceJsonNode is not JsonArray itemsJsonArray)
     {
-      return copy;
+      return copyJsonArray;
     }
 
-    foreach (JsonNode? item in items)
+    foreach (JsonNode? itemJsonNode in itemsJsonArray)
     {
-      if (copy.Count == ItemCap)
+      if (copyJsonArray.Count == ItemCap)
       {
         break;
       }
 
-      if (item is JsonObject value)
+      if (itemJsonNode is JsonObject valueJsonObject)
       {
-        copy.Add
+        copyJsonArray.Add
         (
           new JsonObject
           {
-            ["id"] = Clip(Text(value["id"]), ItemIdCap),
-            ["text"] = Clip(Text(value["text"]), ItemTextCap),
+            ["id"] = Clip(Text(valueJsonObject["id"]), ItemIdCap),
+            ["text"] = Clip(Text(valueJsonObject["text"]), ItemTextCap),
           }
         );
       }
     }
 
-    return copy;
+    return copyJsonArray;
   }
 
-  private static string Text(JsonNode? node) =>
-    node is JsonValue value && value.TryGetValue(out string? text) && text is not null ? text : "";
+  private static string Text(JsonNode? jsonNode) =>
+    jsonNode is JsonValue jsonValue && jsonValue.TryGetValue(out string? text) && text is not null ? text : "";
 
   private static string Clip(string text, int cap) => text.Length <= cap ? text : text[..cap];
 
-  private static string Bound(JsonObject document, int maxLength)
+  private static string Bound(JsonObject documentJsonObject, int maxLength)
   {
-    string json = document.ToJsonString();
+    string json = documentJsonObject.ToJsonString();
     foreach (string name in (string[])["summary", "items", "forms", "buttons", "headings"])
     {
       if (json.Length <= maxLength)
@@ -382,8 +382,8 @@ public static class PageAgentContext
         return json;
       }
 
-      document[name] = name == "summary" ? "" : new JsonArray();
-      json = document.ToJsonString();
+      documentJsonObject[name] = name == "summary" ? "" : new JsonArray();
+      json = documentJsonObject.ToJsonString();
     }
 
     return json;

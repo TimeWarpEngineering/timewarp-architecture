@@ -31,12 +31,12 @@ internal class AskStarterPrompts_Should_
     IReadOnlyList<AgentChatStarterPrompt> defaults = AgentChatStarterPrompts.Defaults;
 
     defaults.Count.ShouldBeInRange(4, AgentChatStarterPrompts.MaxCount);
-    foreach (AgentChatStarterPrompt prompt in defaults)
+    foreach (AgentChatStarterPrompt agentChatStarterPrompt in defaults)
     {
-      prompt.Title.ShouldNotBeNullOrWhiteSpace();
-      prompt.Subtitle.ShouldNotBeNullOrWhiteSpace();
-      prompt.Prompt.ShouldNotBeNullOrWhiteSpace();
-      AskStarterPromptIcons.Names.ShouldContain(prompt.Icon);
+      agentChatStarterPrompt.Title.ShouldNotBeNullOrWhiteSpace();
+      agentChatStarterPrompt.Subtitle.ShouldNotBeNullOrWhiteSpace();
+      agentChatStarterPrompt.Prompt.ShouldNotBeNullOrWhiteSpace();
+      AskStarterPromptIcons.Names.ShouldContain(agentChatStarterPrompt.Icon);
     }
 
     AgentChatStarterPrompts.Normalize(defaults).ShouldBe(defaults);
@@ -59,10 +59,10 @@ internal class AskStarterPrompts_Should_
         }
       )
       .Build();
-    XaiChatOptions options = new();
-    configuration.GetSection(XaiChatOptions.SectionName).Bind(options);
+    XaiChatOptions xaiChatOptions = new();
+    configuration.GetSection(XaiChatOptions.SectionName).Bind(xaiChatOptions);
 
-    IReadOnlyList<AgentChatStarterPrompt> prompts = AgentChatStarterPrompts.Normalize(options.StarterPrompts);
+    IReadOnlyList<AgentChatStarterPrompt> prompts = AgentChatStarterPrompts.Normalize(xaiChatOptions.StarterPrompts);
 
     prompts.Count.ShouldBe(2);
     prompts[0].Icon.ShouldBe("Search");
@@ -124,11 +124,11 @@ internal class AskStarterPrompts_Should_
       new() { Icon = "Search", Title = "Find an order", Subtitle = "Look one up by number", Prompt = "Help me find an order." },
       new() { Title = "Draft a refund", Prompt = "Start a refund for me." },
     ];
-    using StarterSpa spa = new(response);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+    using StarterSpa starterSpa = new(response);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(starterSpa);
+    await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
 
-    string html = await RenderAsync(scope);
+    string html = await RenderAsync(spaTestScope);
 
     CountOf(html, "data-qa=\"AskStarterPrompt\"").ShouldBe(2);
     html.ShouldContain("Find an order");
@@ -141,22 +141,22 @@ internal class AskStarterPrompts_Should_
 
   public static async Task Render_The_Defaults_When_The_Server_Sends_None_Or_Fails()
   {
-    GetAgentChatConfiguration.Response empty = Response();
-    empty.StarterPrompts = [];
-    foreach (StarterSpa spa in new[] { new StarterSpa(empty), new StarterSpa(response: null) })
+    GetAgentChatConfiguration.Response emptyResponse = Response();
+    emptyResponse.StarterPrompts = [];
+    foreach (StarterSpa starterSpa in new[] { new StarterSpa(emptyResponse), new StarterSpa(response: null) })
     {
-      using (spa)
-      using (SpaTestScope scope = SpaTestScope.Create(spa))
+      using (starterSpa)
+      using (SpaTestScope spaTestScope = SpaTestScope.Create(starterSpa))
       {
-        await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+        await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
 
-        scope.Store.GetState<AgentSurfaceState>().StarterPrompts.ShouldBe(AgentChatStarterPrompts.Defaults);
-        string html = await RenderAsync(scope);
+        spaTestScope.Store.GetState<AgentSurfaceState>().StarterPrompts.ShouldBe(AgentChatStarterPrompts.Defaults);
+        string html = await RenderAsync(spaTestScope);
         CountOf(html, "data-qa=\"AskStarterPrompt\"").ShouldBe(AgentChatStarterPrompts.Defaults.Count);
-        foreach (AgentChatStarterPrompt prompt in AgentChatStarterPrompts.Defaults)
+        foreach (AgentChatStarterPrompt agentChatStarterPrompt in AgentChatStarterPrompts.Defaults)
         {
-          html.ShouldContain(prompt.Title);
-          html.ShouldContain(prompt.Subtitle!);
+          html.ShouldContain(agentChatStarterPrompt.Title);
+          html.ShouldContain(agentChatStarterPrompt.Subtitle!);
         }
       }
     }
@@ -164,19 +164,19 @@ internal class AskStarterPrompts_Should_
 
   public static async Task Send_Normalized_Configured_Prompts_From_The_Handler()
   {
-    XaiChatOptions options = new();
-    options.StarterPrompts.Add(new() { Icon = " Search ", Title = " Find an order ", Prompt = " Help me find an order. " });
-    Handler handler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(options), new NamedHostEnvironment("Development"), new NoStorageKeys());
+    XaiChatOptions xaiChatOptions = new();
+    xaiChatOptions.StarterPrompts.Add(new() { Icon = " Search ", Title = " Find an order ", Prompt = " Help me find an order. " });
+    Handler handler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(xaiChatOptions), new NamedHostEnvironment("Development"), new NoStorageKeys());
 
-    GetAgentChatConfiguration.Response configured = (await handler.Handle(new(), CancellationToken.None)).AsT0;
+    GetAgentChatConfiguration.Response configuredResponse = (await handler.Handle(new(), CancellationToken.None)).AsT0;
 
-    configured.StarterPrompts.Count.ShouldBe(1);
-    configured.StarterPrompts[0].Icon.ShouldBe("Search");
-    configured.StarterPrompts[0].Title.ShouldBe("Find an order");
-    configured.StarterPrompts[0].Prompt.ShouldBe("Help me find an order.");
+    configuredResponse.StarterPrompts.Count.ShouldBe(1);
+    configuredResponse.StarterPrompts[0].Icon.ShouldBe("Search");
+    configuredResponse.StarterPrompts[0].Title.ShouldBe("Find an order");
+    configuredResponse.StarterPrompts[0].Prompt.ShouldBe("Help me find an order.");
 
-    Handler unset = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(new XaiChatOptions()), new NamedHostEnvironment("Development"), new NoStorageKeys());
-    (await unset.Handle(new(), CancellationToken.None)).AsT0.StarterPrompts.ShouldBe(AgentChatStarterPrompts.Defaults);
+    Handler unsetHandler = new(new FixedPrincipalAccessor(), new UnconfiguredUpstream(), Options.Create(new XaiChatOptions()), new NamedHostEnvironment("Development"), new NoStorageKeys());
+    (await unsetHandler.Handle(new(), CancellationToken.None)).AsT0.StarterPrompts.ShouldBe(AgentChatStarterPrompts.Defaults);
   }
 
   private static int CountOf(string html, string fragment) =>
@@ -190,18 +190,18 @@ internal class AskStarterPrompts_Should_
       Model = "grok-4.7",
     };
 
-  private static async Task<string> RenderAsync(SpaTestScope scope)
+  private static async Task<string> RenderAsync(SpaTestScope spaTestScope)
   {
-    IServiceProvider services = scope.ServiceProvider;
-    await using HtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<AskStarterPrompts>()).ToHtmlString());
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () => (await htmlRenderer.RenderComponentAsync<AskStarterPrompts>()).ToHtmlString());
   }
 
   private sealed class ScriptedWebServer(GetAgentChatConfiguration.Response? response) : IWebServerApiService
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
@@ -225,11 +225,11 @@ internal class AskStarterPrompts_Should_
 
     public StarterSpa(GetAgentChatConfiguration.Response? response)
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -240,17 +240,17 @@ internal class AskStarterPrompts_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddBlazoredLocalStorage();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
-      services.AddScoped<IJSRuntime, NoJsRuntime>();
-      services.AddScoped<NavigationManager, TestNavigationManager>();
-      services.AddScoped<IWebServerApiService>(_ => new ScriptedWebServer(response));
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddBlazoredLocalStorage();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
+      serviceCollection.AddScoped<IJSRuntime, NoJsRuntime>();
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<IWebServerApiService>(_ => new ScriptedWebServer(response));
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()

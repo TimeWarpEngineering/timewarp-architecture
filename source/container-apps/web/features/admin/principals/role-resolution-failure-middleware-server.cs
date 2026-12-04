@@ -26,14 +26,14 @@ internal sealed class RoleResolutionFailureMiddleware
       "Role resolution failed; returning 503 so an infrastructure failure is not an authentication verdict."
     );
 
-  private readonly RequestDelegate Next;
+  private readonly RequestDelegate NextRequestDelegate;
   private readonly ILogger Logger;
 
   public RoleResolutionFailureMiddleware(
-    RequestDelegate next,
+    RequestDelegate nextRequestDelegate,
     ILogger<RoleResolutionFailureMiddleware> logger)
   {
-    Next = next ?? throw new ArgumentNullException(nameof(next));
+    NextRequestDelegate = nextRequestDelegate ?? throw new ArgumentNullException(nameof(nextRequestDelegate));
     Logger = logger ?? throw new ArgumentNullException(nameof(logger));
   }
 
@@ -43,11 +43,11 @@ internal sealed class RoleResolutionFailureMiddleware
 
     try
     {
-      await Next(httpContext).ConfigureAwait(false);
+      await NextRequestDelegate(httpContext).ConfigureAwait(false);
     }
-    catch (RoleResolutionFailedException exception)
+    catch (RoleResolutionFailedException roleResolutionFailedException)
     {
-      LogRoleResolutionFailed(Logger, exception);
+      LogRoleResolutionFailed(Logger, roleResolutionFailedException);
       if (httpContext.Response.HasStarted)
       {
         throw;

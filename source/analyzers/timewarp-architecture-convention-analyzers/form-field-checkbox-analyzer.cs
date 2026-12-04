@@ -47,7 +47,7 @@ public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
   private const string ChildContentParameterName = "ChildContent";
   private const string TypeCheckMethodName = "TypeCheck";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -59,7 +59,7 @@ public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
       description: "FormField always stacks its label above the control. A lone FluentCheckbox inside FormField belongs in CheckboxField so the box sits on the left, the label sits beside it, and any hint aligns under the label."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -73,55 +73,55 @@ public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
     });
   }
 
-  private static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions options) =>
-    options.AnalyzerConfigOptionsProvider.GlobalOptions
+  private static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions analyzerOptions) =>
+    analyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions
       .TryGetValue(BlazorWasmSdkProperty, out string? value)
     && string.Equals(value?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
 
-  private static void AnalyzeOpenComponent(OperationAnalysisContext context)
+  private static void AnalyzeOpenComponent(OperationAnalysisContext operationAnalysisContext)
   {
-    var invocation = (IInvocationOperation)context.Operation;
-    if (!string.Equals(invocation.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
+    var invocationOperation = (IInvocationOperation)operationAnalysisContext.Operation;
+    if (!string.Equals(invocationOperation.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
       return;
 
-    if (invocation.TargetMethod.TypeArguments.Length != 1)
+    if (invocationOperation.TargetMethod.TypeArguments.Length != 1)
       return;
 
-    if (!IsFormFieldType(invocation.TargetMethod.TypeArguments[0]))
+    if (!IsFormFieldType(invocationOperation.TargetMethod.TypeArguments[0]))
       return;
 
-    string path = invocation.Syntax.SyntaxTree.FilePath ?? string.Empty;
+    string path = invocationOperation.Syntax.SyntaxTree.FilePath ?? string.Empty;
     if (!IsRazorGeneratedPath(path) && IsGeneratedPath(path))
       return;
 
-    IOperation? statement = invocation.Parent is IExpressionStatementOperation ? invocation.Parent : invocation;
-    if (statement?.Parent is not IBlockOperation block)
+    IOperation? statementOperation = invocationOperation.Parent is IExpressionStatementOperation ? invocationOperation.Parent : invocationOperation;
+    if (statementOperation?.Parent is not IBlockOperation blockOperation)
       return;
 
-    int openIndex = block.Operations.IndexOf(statement);
+    int openIndex = blockOperation.Operations.IndexOf(statementOperation);
     if (openIndex < 0)
       return;
 
-    IAnonymousFunctionOperation? childContent = FindChildContentLambda(block, openIndex);
-    if (childContent is null)
+    IAnonymousFunctionOperation? childContentAnonymousFunctionOperation = FindChildContentLambda(blockOperation, openIndex);
+    if (childContentAnonymousFunctionOperation is null)
       return;
 
-    if (!WrapsLoneFluentCheckbox(childContent.Body))
+    if (!WrapsLoneFluentCheckbox(childContentAnonymousFunctionOperation.Body))
       return;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, ReportLocation(invocation, block, openIndex)));
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, ReportLocation(invocationOperation, blockOperation, openIndex)));
   }
 
-  private static IAnonymousFunctionOperation? FindChildContentLambda(IBlockOperation block, int openIndex)
+  private static IAnonymousFunctionOperation? FindChildContentLambda(IBlockOperation blockOperation, int openIndex)
   {
     int depth = 0;
-    for (int i = openIndex + 1; i < block.Operations.Length; i++)
+    for (int i = openIndex + 1; i < blockOperation.Operations.Length; i++)
     {
-      IInvocationOperation? call = ExtractInvocation(block.Operations[i]);
-      if (call is null)
+      IInvocationOperation? callInvocationOperation = ExtractInvocation(blockOperation.Operations[i]);
+      if (callInvocationOperation is null)
         continue;
 
-      string name = call.TargetMethod.Name;
+      string name = callInvocationOperation.TargetMethod.Name;
       if (string.Equals(name, OpenComponentMethodName, StringComparison.Ordinal))
       {
         depth++;
@@ -146,60 +146,60 @@ public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
         continue;
       }
 
-      if (call.Arguments.Length < 3)
+      if (callInvocationOperation.Arguments.Length < 3)
         continue;
 
-      if (!IsChildContentName(call.Arguments[1].Value))
+      if (!IsChildContentName(callInvocationOperation.Arguments[1].Value))
         continue;
 
-      return UnwrapLambda(call.Arguments[2].Value);
+      return UnwrapLambda(callInvocationOperation.Arguments[2].Value);
     }
 
     return null;
   }
 
-  private static bool WrapsLoneFluentCheckbox(IOperation body)
+  private static bool WrapsLoneFluentCheckbox(IOperation bodyOperation)
   {
     int checkboxCount = 0;
     int otherControlCount = 0;
-    InspectDirectRenderOperations(body, ref checkboxCount, ref otherControlCount);
+    InspectDirectRenderOperations(bodyOperation, ref checkboxCount, ref otherControlCount);
     return checkboxCount == 1 && otherControlCount == 0;
   }
 
-  private static void InspectDirectRenderOperations(IOperation root, ref int checkboxCount, ref int otherControlCount)
+  private static void InspectDirectRenderOperations(IOperation rootOperation, ref int checkboxCount, ref int otherControlCount)
   {
-    foreach (IOperation child in root.ChildOperations)
+    foreach (IOperation childOperation in rootOperation.ChildOperations)
     {
-      if (child is IAnonymousFunctionOperation)
+      if (childOperation is IAnonymousFunctionOperation)
         continue;
 
-      if (child is IInvocationOperation invocation)
+      if (childOperation is IInvocationOperation invocationOperation)
       {
-        ClassifyRenderInvocation(invocation, ref checkboxCount, ref otherControlCount);
+        ClassifyRenderInvocation(invocationOperation, ref checkboxCount, ref otherControlCount);
       }
 
-      InspectDirectRenderOperations(child, ref checkboxCount, ref otherControlCount);
+      InspectDirectRenderOperations(childOperation, ref checkboxCount, ref otherControlCount);
     }
   }
 
   private static void ClassifyRenderInvocation
   (
-    IInvocationOperation invocation,
+    IInvocationOperation invocationOperation,
     ref int checkboxCount,
     ref int otherControlCount
   )
   {
-    string methodName = invocation.TargetMethod.Name;
+    string methodName = invocationOperation.TargetMethod.Name;
     if (string.Equals(methodName, OpenComponentMethodName, StringComparison.Ordinal))
     {
-      if (invocation.TargetMethod.TypeArguments.Length == 1)
+      if (invocationOperation.TargetMethod.TypeArguments.Length == 1)
       {
-        ITypeSymbol componentType = invocation.TargetMethod.TypeArguments[0];
-        if (IsFluentCheckboxType(componentType))
+        ITypeSymbol componentTypeSymbol = invocationOperation.TargetMethod.TypeArguments[0];
+        if (IsFluentCheckboxType(componentTypeSymbol))
         {
           checkboxCount++;
         }
-        else if (!IsValidationMessageType(componentType))
+        else if (!IsValidationMessageType(componentTypeSymbol))
         {
           otherControlCount++;
         }
@@ -221,7 +221,7 @@ public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
     if (string.Equals(methodName, AddMarkupContentMethodName, StringComparison.Ordinal)
       || string.Equals(methodName, AddContentMethodName, StringComparison.Ordinal))
     {
-      if (invocation.Arguments.Length >= 2 && !IsConstantWhitespace(invocation.Arguments[1].Value))
+      if (invocationOperation.Arguments.Length >= 2 && !IsConstantWhitespace(invocationOperation.Arguments[1].Value))
       {
         otherControlCount++;
       }
@@ -230,40 +230,40 @@ public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
 
   private static bool IsConstantWhitespace(IOperation operation)
   {
-    IOperation unwrapped = UnwrapConversions(operation);
-    return unwrapped.ConstantValue is { HasValue: true, Value: null or "" }
-      || (unwrapped.ConstantValue is { HasValue: true, Value: string text } && string.IsNullOrWhiteSpace(text));
+    IOperation unwrappedOperation = UnwrapConversions(operation);
+    return unwrappedOperation.ConstantValue is { HasValue: true, Value: null or "" }
+      || (unwrappedOperation.ConstantValue is { HasValue: true, Value: string text } && string.IsNullOrWhiteSpace(text));
   }
 
   private static bool IsChildContentName(IOperation operation)
   {
-    IOperation unwrapped = UnwrapConversions(operation);
-    return unwrapped.ConstantValue is { HasValue: true, Value: string name }
+    IOperation unwrappedOperation = UnwrapConversions(operation);
+    return unwrappedOperation.ConstantValue is { HasValue: true, Value: string name }
       && string.Equals(name, ChildContentParameterName, StringComparison.Ordinal);
   }
 
   private static IAnonymousFunctionOperation? UnwrapLambda(IOperation? operation)
   {
-    IOperation? current = operation;
-    while (current is not null)
+    IOperation? currentOperation = operation;
+    while (currentOperation is not null)
     {
-      switch (current)
+      switch (currentOperation)
       {
-        case IAnonymousFunctionOperation lambda:
-          return lambda;
-        case IConversionOperation conversion:
-          current = conversion.Operand;
+        case IAnonymousFunctionOperation lambdaAnonymousFunctionOperation:
+          return lambdaAnonymousFunctionOperation;
+        case IConversionOperation conversionOperation:
+          currentOperation = conversionOperation.Operand;
           break;
-        case IDelegateCreationOperation delegateCreation:
-          current = delegateCreation.Target;
+        case IDelegateCreationOperation delegateCreationOperation:
+          currentOperation = delegateCreationOperation.Target;
           break;
-        case IParenthesizedOperation parenthesized:
-          current = parenthesized.Operand;
+        case IParenthesizedOperation parenthesizedOperation:
+          currentOperation = parenthesizedOperation.Operand;
           break;
-        case IInvocationOperation invocation
-          when string.Equals(invocation.TargetMethod.Name, TypeCheckMethodName, StringComparison.Ordinal)
-          && invocation.Arguments.Length == 1:
-          current = invocation.Arguments[0].Value;
+        case IInvocationOperation invocationOperation
+          when string.Equals(invocationOperation.TargetMethod.Name, TypeCheckMethodName, StringComparison.Ordinal)
+          && invocationOperation.Arguments.Length == 1:
+          currentOperation = invocationOperation.Arguments[0].Value;
           break;
         default:
           return null;
@@ -275,37 +275,37 @@ public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
 
   private static IOperation UnwrapConversions(IOperation operation)
   {
-    IOperation current = operation;
-    while (current is IConversionOperation conversion)
+    IOperation currentOperation = operation;
+    while (currentOperation is IConversionOperation conversionOperation)
     {
-      current = conversion.Operand;
+      currentOperation = conversionOperation.Operand;
     }
 
-    return current;
+    return currentOperation;
   }
 
   private static IInvocationOperation? ExtractInvocation(IOperation operation) =>
     operation switch
     {
-      IExpressionStatementOperation { Operation: IInvocationOperation call } => call,
-      IInvocationOperation call => call,
+      IExpressionStatementOperation { Operation: IInvocationOperation callInvocationOperation } => callInvocationOperation,
+      IInvocationOperation invocationOperation => invocationOperation,
       _ => null,
     };
 
-  private static Location ReportLocation(IInvocationOperation invocation, IBlockOperation block, int openIndex)
+  private static Location ReportLocation(IInvocationOperation invocationOperation, IBlockOperation blockOperation, int openIndex)
   {
-    Location fallback = invocation.Syntax.GetLocation();
+    Location fallbackLocation = invocationOperation.Syntax.GetLocation();
     int depth = 0;
-    for (int i = openIndex + 1; i < block.Operations.Length; i++)
+    for (int i = openIndex + 1; i < blockOperation.Operations.Length; i++)
     {
-      IOperation operation = block.Operations[i];
-      if (ExtractInvocation(operation) is { } call)
+      IOperation operation = blockOperation.Operations[i];
+      if (ExtractInvocation(operation) is { } callInvocationOperation)
       {
-        if (string.Equals(call.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
+        if (string.Equals(callInvocationOperation.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
         {
           depth++;
         }
-        else if (string.Equals(call.TargetMethod.Name, CloseComponentMethodName, StringComparison.Ordinal))
+        else if (string.Equals(callInvocationOperation.TargetMethod.Name, CloseComponentMethodName, StringComparison.Ordinal))
         {
           if (depth == 0)
             break;
@@ -314,37 +314,37 @@ public sealed class FormFieldCheckboxAnalyzer : DiagnosticAnalyzer
         }
       }
 
-      foreach (SyntaxNode node in operation.Syntax.DescendantNodesAndSelf())
+      foreach (SyntaxNode syntaxNode in operation.Syntax.DescendantNodesAndSelf())
       {
-        Location location = node.GetLocation();
-        if (location.GetMappedLineSpan().HasMappedPath && IsVisibleLine(node))
+        Location location = syntaxNode.GetLocation();
+        if (location.GetMappedLineSpan().HasMappedPath && IsVisibleLine(syntaxNode))
           return location;
       }
     }
 
-    return fallback;
+    return fallbackLocation;
   }
 
-  private static bool IsVisibleLine(SyntaxNode node) =>
-    node.SyntaxTree.GetLineVisibility(node.SpanStart) == LineVisibility.Visible;
+  private static bool IsVisibleLine(SyntaxNode syntaxNode) =>
+    syntaxNode.SyntaxTree.GetLineVisibility(syntaxNode.SpanStart) == LineVisibility.Visible;
 
-  private static bool IsFormFieldType(ITypeSymbol type)
+  private static bool IsFormFieldType(ITypeSymbol typeSymbol)
   {
-    if (!string.Equals(type.Name, FormFieldTypeName, StringComparison.Ordinal))
+    if (!string.Equals(typeSymbol.Name, FormFieldTypeName, StringComparison.Ordinal))
       return false;
 
-    string ns = type.ContainingNamespace.ToDisplayString();
+    string ns = typeSymbol.ContainingNamespace.ToDisplayString();
     return string.Equals(ns, SharedComponentsNamespaceSegment, StringComparison.Ordinal)
       || ns.EndsWith("." + SharedComponentsNamespaceSegment, StringComparison.Ordinal);
   }
 
-  private static bool IsFluentCheckboxType(ITypeSymbol type) =>
-    string.Equals(type.Name, FluentCheckboxTypeName, StringComparison.Ordinal)
-    && string.Equals(type.ContainingNamespace.ToDisplayString(), FluentUiNamespace, StringComparison.Ordinal);
+  private static bool IsFluentCheckboxType(ITypeSymbol typeSymbol) =>
+    string.Equals(typeSymbol.Name, FluentCheckboxTypeName, StringComparison.Ordinal)
+    && string.Equals(typeSymbol.ContainingNamespace.ToDisplayString(), FluentUiNamespace, StringComparison.Ordinal);
 
-  private static bool IsValidationMessageType(ITypeSymbol type) =>
-    string.Equals(type.Name, ValidationMessageTypeName, StringComparison.Ordinal)
-    || string.Equals(type.Name, FluentValidationMessageTypeName, StringComparison.Ordinal);
+  private static bool IsValidationMessageType(ITypeSymbol typeSymbol) =>
+    string.Equals(typeSymbol.Name, ValidationMessageTypeName, StringComparison.Ordinal)
+    || string.Equals(typeSymbol.Name, FluentValidationMessageTypeName, StringComparison.Ordinal);
 
   private static bool IsRazorGeneratedPath(string path) =>
     path.EndsWith("_razor.g.cs", StringComparison.OrdinalIgnoreCase)

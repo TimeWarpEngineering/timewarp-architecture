@@ -12,7 +12,7 @@ namespace FeedbackAttachmentPlaywright_;
 
 internal static class FeedbackAttachmentTestFixture
 {
-  internal static async Task OpenAdminGridAsync<TTest>(IPage page, ConcurrentQueue<string> console, string path, string rowQa)
+  internal static async Task OpenAdminGridAsync<TTest>(IPage page, ConcurrentQueue<string> consoleConcurrentQueue, string path, string rowQa)
   {
     await page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + path, new PageGotoOptions
     {
@@ -23,25 +23,25 @@ internal static class FeedbackAttachmentTestFixture
     {
       await page.Locator($"[data-qa={rowQa}]").First.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
       await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath<TTest>($"admin-grid-{rowQa}-failed.png"), FullPage = true });
       string text = await page.Locator("body").InnerTextAsync();
-      string log = string.Join('\n', console);
-      throw new TimeoutException($"{path} showed no {rowQa}. Page:\n{text}\nConsole:\n{log}", exception);
+      string log = string.Join('\n', consoleConcurrentQueue);
+      throw new TimeoutException($"{path} showed no {rowQa}. Page:\n{text}\nConsole:\n{log}", timeoutException);
     }
   }
 
   internal static async Task OpenAskPanelAsync(IPage page)
   {
-    ILocator button = page.Locator("[data-qa=AskAiButton]");
-    ILocator panel = page.Locator("[data-qa=AgentAsk]");
+    ILocator buttonLocator = page.Locator("[data-qa=AskAiButton]");
+    ILocator panelLocator = page.Locator("[data-qa=AgentAsk]");
     for (int attempt = 0; attempt < 15; attempt++)
     {
-      await button.ClickAsync();
+      await buttonLocator.ClickAsync();
       try
       {
-        await panel.WaitForAsync(new LocatorWaitForOptions { Timeout = 4_000 });
+        await panelLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 4_000 });
         return;
       }
       catch (TimeoutException)
@@ -135,18 +135,18 @@ internal static class FeedbackAttachmentTestFixture
       new PageWaitForFunctionOptions { Timeout = 30_000, PollingInterval = 50 });
     await page.Locator("[data-qa=FeedbackSubmit]").ClickAsync();
 
-    ILocator receipt = page.Locator("[data-qa=FeedbackReceiptId]");
+    ILocator receiptLocator = page.Locator("[data-qa=FeedbackReceiptId]");
     try
     {
-      await receipt.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+      await receiptLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
       await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath<TTest>("feedback-reply-submit-failed.png"), FullPage = true });
-      throw new TimeoutException("Feedback submit showed no receipt after one click on an enabled button.", exception);
+      throw new TimeoutException("Feedback submit showed no receipt after one click on an enabled button.", timeoutException);
     }
 
-    return receipt;
+    return receiptLocator;
   }
 
   internal static async Task AssertBoxesFillTheirFieldAsync<TTest>(IPage page, string surface, string[] qas)
@@ -200,14 +200,14 @@ internal static class FeedbackAttachmentTestFixture
       """;
     await page.Locator($"[data-qa={qa}]").ScrollIntoViewIfNeededAsync();
     float[] field = (await page.EvaluateAsync<float[]?>(fieldScript, qa)).ShouldNotBeNull($"{qa} has no TextArea field");
-    EdgeBox fieldBox = new(field[0], 0f, field[1] - field[0], 0f);
-    EdgeBox root = await ShadowBoxAsync(page, qa, "root");
-    EdgeBox control = await ShadowBoxAsync(page, qa, "control");
-    string report = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"viewport={viewport} qa={qa} field={fieldBox.X:0.#}..{fieldBox.Right:0.#} {fieldBox.Width:0.#} root={root.X:0.#}..{root.Right:0.#} {root.Width:0.#}x{root.Height:0.#} control={control.Width:0.#}x{control.Height:0.#}");
+    EdgeBox fieldEdgeBox = new(field[0], 0f, field[1] - field[0], 0f);
+    EdgeBox rootEdgeBox = await ShadowBoxAsync(page, qa, "root");
+    EdgeBox controlEdgeBox = await ShadowBoxAsync(page, qa, "control");
+    string report = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"viewport={viewport} qa={qa} field={fieldEdgeBox.X:0.#}..{fieldEdgeBox.Right:0.#} {fieldEdgeBox.Width:0.#} root={rootEdgeBox.X:0.#}..{rootEdgeBox.Right:0.#} {rootEdgeBox.Width:0.#}x{rootEdgeBox.Height:0.#} control={controlEdgeBox.Width:0.#}x{controlEdgeBox.Height:0.#}");
     Console.WriteLine(report);
-    SameEdges(fieldBox, root, report);
-    ((double)root.Height).ShouldBeGreaterThanOrEqualTo(140d, report);
-    ((double)control.Height).ShouldBeGreaterThan(100d, report);
+    SameEdges(fieldEdgeBox, rootEdgeBox, report);
+    ((double)rootEdgeBox.Height).ShouldBeGreaterThanOrEqualTo(140d, report);
+    ((double)controlEdgeBox.Height).ShouldBeGreaterThan(100d, report);
   }
 
   internal static async Task AssertGripResizesAsync(IPage page, string qa)
@@ -215,24 +215,24 @@ internal static class FeedbackAttachmentTestFixture
     const float dragDistance = 80f;
     ILocator rootLocator = page.Locator($"[data-qa={qa}]").Locator("[part=root]");
     await rootLocator.ScrollIntoViewIfNeededAsync();
-    EdgeBox before = await ShadowBoxAsync(page, qa, "root");
-    float gripX = before.Right - 8f;
-    float gripY = before.Y + before.Height - 4f;
+    EdgeBox beforeEdgeBox = await ShadowBoxAsync(page, qa, "root");
+    float gripX = beforeEdgeBox.Right - 8f;
+    float gripY = beforeEdgeBox.Y + beforeEdgeBox.Height - 4f;
     await page.Mouse.MoveAsync(gripX, gripY);
     await page.Mouse.DownAsync();
     await page.Mouse.MoveAsync(gripX, gripY + dragDistance, new MouseMoveOptions { Steps = 12 });
     await page.Mouse.UpAsync();
-    EdgeBox after = await ShadowBoxAsync(page, qa, "root");
-    double grown = after.Height - before.Height;
-    string dragReport = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"qa={qa} drag={dragDistance:0.#} before={before.Height:0.#} after={after.Height:0.#} grown={grown:0.#}");
+    EdgeBox afterEdgeBox = await ShadowBoxAsync(page, qa, "root");
+    double grown = afterEdgeBox.Height - beforeEdgeBox.Height;
+    string dragReport = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"qa={qa} drag={dragDistance:0.#} before={beforeEdgeBox.Height:0.#} after={afterEdgeBox.Height:0.#} grown={grown:0.#}");
     Console.WriteLine(dragReport);
     grown.ShouldBeGreaterThan(dragDistance - 20d, dragReport);
     grown.ShouldBeLessThan(dragDistance + 20d, dragReport);
   }
 
-  internal static async Task FileFeedbackAsync<TTest>(IPage page, ConcurrentQueue<string> console, string title, string? kindLabel)
+  internal static async Task FileFeedbackAsync<TTest>(IPage page, ConcurrentQueue<string> consoleConcurrentQueue, string title, string? kindLabel)
   {
-    await OpenFeedbackAsync(page, console);
+    await OpenFeedbackAsync(page, consoleConcurrentQueue);
     if (kindLabel is not null)
     {
       await ChooseOptionAsync(page, "FeedbackKind", kindLabel);
@@ -246,13 +246,13 @@ internal static class FeedbackAttachmentTestFixture
 
   internal static async Task ChooseOptionAsync(IPage page, string dataQa, string optionText)
   {
-    ILocator host = page.Locator($"[data-qa={dataQa}]");
-    await host.ClickAsync();
-    ILocator option = page.Locator("fluent-option").Filter(new LocatorFilterOptions { HasText = optionText });
-    await option.Last.ClickAsync(new LocatorClickOptions { Timeout = 10_000 });
+    ILocator hostLocator = page.Locator($"[data-qa={dataQa}]");
+    await hostLocator.ClickAsync();
+    ILocator optionLocator = page.Locator("fluent-option").Filter(new LocatorFilterOptions { HasText = optionText });
+    await optionLocator.Last.ClickAsync(new LocatorClickOptions { Timeout = 10_000 });
   }
 
-  internal static async Task OpenFeedbackAsync(IPage page, ConcurrentQueue<string> console)
+  internal static async Task OpenFeedbackAsync(IPage page, ConcurrentQueue<string> consoleConcurrentQueue)
   {
     string feedbackUrl = InProcTestPorts.WebHostUrl.TrimEnd('/') + "/Feedback";
     await page.GotoAsync(feedbackUrl, new PageGotoOptions
@@ -265,47 +265,47 @@ internal static class FeedbackAttachmentTestFixture
       await page.Locator(".twe-appbar").WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
       await page.Locator("[data-qa=FeedbackBody]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
-      string startupLog = string.Join('\n', console);
+      string startupLog = string.Join('\n', consoleConcurrentQueue);
       throw new TimeoutException(
         $"Feedback form did not render at {page.Url}. Console:\n{startupLog}",
-        exception);
+        timeoutException);
     }
   }
 
   internal static async Task AssertDetailsMatchesTitleAsync(IPage page, string viewport)
   {
-    EdgeBox host = await HostBoxAsync(page, "FeedbackBody");
-    EdgeBox titleRoot = await ShadowBoxAsync(page, "FeedbackTitle", "root");
-    EdgeBox detailsRoot = await ShadowBoxAsync(page, "FeedbackBody", "root");
-    EdgeBox titleControl = await ShadowBoxAsync(page, "FeedbackTitle", "control");
-    EdgeBox detailsControl = await ShadowBoxAsync(page, "FeedbackBody", "control");
-    string report = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"viewport={viewport} host={host.Width:0.#}x{host.Height:0.#} detailsRoot={detailsRoot.X:0.#}..{detailsRoot.Right:0.#} {detailsRoot.Width:0.#}x{detailsRoot.Height:0.#} titleRoot={titleRoot.X:0.#}..{titleRoot.Right:0.#} {titleRoot.Width:0.#}x{titleRoot.Height:0.#} detailsControl={detailsControl.X:0.#}..{detailsControl.Right:0.#} {detailsControl.Width:0.#}x{detailsControl.Height:0.#} titleControl={titleControl.X:0.#}..{titleControl.Right:0.#} {titleControl.Width:0.#}x{titleControl.Height:0.#}");
+    EdgeBox hostEdgeBox = await HostBoxAsync(page, "FeedbackBody");
+    EdgeBox titleRootEdgeBox = await ShadowBoxAsync(page, "FeedbackTitle", "root");
+    EdgeBox detailsRootEdgeBox = await ShadowBoxAsync(page, "FeedbackBody", "root");
+    EdgeBox titleControlEdgeBox = await ShadowBoxAsync(page, "FeedbackTitle", "control");
+    EdgeBox detailsControlEdgeBox = await ShadowBoxAsync(page, "FeedbackBody", "control");
+    string report = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"viewport={viewport} host={hostEdgeBox.Width:0.#}x{hostEdgeBox.Height:0.#} detailsRoot={detailsRootEdgeBox.X:0.#}..{detailsRootEdgeBox.Right:0.#} {detailsRootEdgeBox.Width:0.#}x{detailsRootEdgeBox.Height:0.#} titleRoot={titleRootEdgeBox.X:0.#}..{titleRootEdgeBox.Right:0.#} {titleRootEdgeBox.Width:0.#}x{titleRootEdgeBox.Height:0.#} detailsControl={detailsControlEdgeBox.X:0.#}..{detailsControlEdgeBox.Right:0.#} {detailsControlEdgeBox.Width:0.#}x{detailsControlEdgeBox.Height:0.#} titleControl={titleControlEdgeBox.X:0.#}..{titleControlEdgeBox.Right:0.#} {titleControlEdgeBox.Width:0.#}x{titleControlEdgeBox.Height:0.#}");
     Console.WriteLine(report);
-    SameEdges(titleRoot, detailsRoot, report);
-    SameEdges(titleControl, detailsControl, report);
-    ((double)detailsRoot.Height).ShouldBeGreaterThanOrEqualTo(140d, report);
-    ((double)detailsControl.Height).ShouldBeGreaterThan(100d, report);
+    SameEdges(titleRootEdgeBox, detailsRootEdgeBox, report);
+    SameEdges(titleControlEdgeBox, detailsControlEdgeBox, report);
+    ((double)detailsRootEdgeBox.Height).ShouldBeGreaterThanOrEqualTo(140d, report);
+    ((double)detailsControlEdgeBox.Height).ShouldBeGreaterThan(100d, report);
   }
 
-  internal static void SameEdges(EdgeBox expected, EdgeBox actual, string report)
+  internal static void SameEdges(EdgeBox expectedEdgeBox, EdgeBox actualEdgeBox, string report)
   {
-    ((double)Math.Abs(expected.X - actual.X)).ShouldBeLessThan(4d, report);
-    ((double)Math.Abs(expected.Right - actual.Right)).ShouldBeLessThan(4d, report);
+    ((double)Math.Abs(expectedEdgeBox.X - actualEdgeBox.X)).ShouldBeLessThan(4d, report);
+    ((double)Math.Abs(expectedEdgeBox.Right - actualEdgeBox.Right)).ShouldBeLessThan(4d, report);
   }
 
   internal static async Task<EdgeBox> HostBoxAsync(IPage page, string qa)
   {
-    LocatorBoundingBoxResult box = (await page.Locator($"[data-qa={qa}]").BoundingBoxAsync()).ShouldNotBeNull();
-    return new EdgeBox(box.X, box.Y, box.Width, box.Height);
+    LocatorBoundingBoxResult locatorBoundingBoxResult = (await page.Locator($"[data-qa={qa}]").BoundingBoxAsync()).ShouldNotBeNull();
+    return new EdgeBox(locatorBoundingBoxResult.X, locatorBoundingBoxResult.Y, locatorBoundingBoxResult.Width, locatorBoundingBoxResult.Height);
   }
 
   internal static async Task<EdgeBox> ShadowBoxAsync(IPage page, string qa, string part)
   {
     ILocator locator = page.Locator($"[data-qa={qa}]").Locator($"[part={part}]");
-    LocatorBoundingBoxResult box = (await locator.BoundingBoxAsync()).ShouldNotBeNull($"{qa} part={part}");
-    return new EdgeBox(box.X, box.Y, box.Width, box.Height);
+    LocatorBoundingBoxResult locatorBoundingBoxResult = (await locator.BoundingBoxAsync()).ShouldNotBeNull($"{qa} part={part}");
+    return new EdgeBox(locatorBoundingBoxResult.X, locatorBoundingBoxResult.Y, locatorBoundingBoxResult.Width, locatorBoundingBoxResult.Height);
   }
 
   internal readonly record struct EdgeBox(float X, float Y, float Width, float Height)
@@ -313,11 +313,11 @@ internal static class FeedbackAttachmentTestFixture
     public float Right => X + Width;
   }
 
-  internal static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext context)
+  internal static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext browserContext)
   {
-    ICDPSession cdp = await context.NewCDPSessionAsync(page);
-    await cdp.SendAsync("WebAuthn.enable");
-    await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
+    ICDPSession cdpSession = await browserContext.NewCDPSessionAsync(page);
+    await cdpSession.SendAsync("WebAuthn.enable");
+    await cdpSession.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
     {
       ["options"] = new Dictionary<string, object>
       {

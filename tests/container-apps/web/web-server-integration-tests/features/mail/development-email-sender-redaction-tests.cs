@@ -25,38 +25,38 @@ internal class SendAsync_Should
 
   public static async Task Redact_Classified_Values_Before_Log_Providers_And_Otel_Export()
   {
-    CapturingLogExporter exporter = new();
-    HostApplicationBuilder builder = Host.CreateApplicationBuilder(
+    CapturingLogExporter capturingLogExporter = new();
+    HostApplicationBuilder hostApplicationBuilder = Host.CreateApplicationBuilder(
       new HostApplicationBuilderSettings { EnvironmentName = Environments.Production, DisableDefaults = true });
-    builder.AddServiceDefaults();
-    builder.Logging.SetMinimumLevel(LogLevel.Debug);
-    builder.Logging.AddFakeLogging();
-    builder.Services.ConfigureOpenTelemetryLoggerProvider(
-      logging => logging.AddProcessor(new SimpleLogRecordExportProcessor(exporter)));
-    builder.Services.Configure<MailOptions>(_ => { });
-    builder.Services.AddSingleton<DevelopmentEmailSender>();
+    hostApplicationBuilder.AddServiceDefaults();
+    hostApplicationBuilder.Logging.SetMinimumLevel(LogLevel.Debug);
+    hostApplicationBuilder.Logging.AddFakeLogging();
+    hostApplicationBuilder.Services.ConfigureOpenTelemetryLoggerProvider(
+      logging => logging.AddProcessor(new SimpleLogRecordExportProcessor(capturingLogExporter)));
+    hostApplicationBuilder.Services.Configure<MailOptions>(_ => { });
+    hostApplicationBuilder.Services.AddSingleton<DevelopmentEmailSender>();
 
-    using (IHost host = builder.Build())
+    using (IHost host = hostApplicationBuilder.Build())
     {
       await host.Services.GetRequiredService<DevelopmentEmailSender>()
         .SendAsync(new EmailMessage(Recipient, Subject, Body));
 
       IReadOnlyList<FakeLogRecord> records = host.Services.GetFakeLogCollector().GetSnapshot();
-      FakeLogRecord mail = records.Single(record => record.Id.Id == 1);
-      mail.GetStructuredStateValue("To").ShouldBe(string.Empty);
-      mail.GetStructuredStateValue("Subject").ShouldBe(Subject);
-      FakeLogRecord body = records.Single(record => record.Id.Id == 2);
-      body.GetStructuredStateValue("Body").ShouldBe(string.Empty);
-      foreach (FakeLogRecord record in records)
+      FakeLogRecord mailFakeLogRecord = records.Single(record => record.Id.Id == 1);
+      mailFakeLogRecord.GetStructuredStateValue("To").ShouldBe(string.Empty);
+      mailFakeLogRecord.GetStructuredStateValue("Subject").ShouldBe(Subject);
+      FakeLogRecord bodyFakeLogRecord = records.Single(record => record.Id.Id == 2);
+      bodyFakeLogRecord.GetStructuredStateValue("Body").ShouldBe(string.Empty);
+      foreach (FakeLogRecord fakeLogRecord in records)
       {
-        record.Message.ShouldNotContain(Recipient);
-        record.Message.ShouldNotContain(Body);
+        fakeLogRecord.Message.ShouldNotContain(Recipient);
+        fakeLogRecord.Message.ShouldNotContain(Body);
       }
     }
 
-    exporter.Exported.ShouldContain(text => text.Contains(Subject, StringComparison.Ordinal));
-    exporter.Exported.ShouldAllBe(text => !text.Contains(Recipient, StringComparison.Ordinal));
-    exporter.Exported.ShouldAllBe(text => !text.Contains(Body, StringComparison.Ordinal));
+    capturingLogExporter.Exported.ShouldContain(text => text.Contains(Subject, StringComparison.Ordinal));
+    capturingLogExporter.Exported.ShouldAllBe(text => !text.Contains(Recipient, StringComparison.Ordinal));
+    capturingLogExporter.Exported.ShouldAllBe(text => !text.Contains(Body, StringComparison.Ordinal));
   }
 
   private sealed class CapturingLogExporter : BaseExporter<LogRecord>
@@ -65,11 +65,11 @@ internal class SendAsync_Should
 
     public override ExportResult Export(in Batch<LogRecord> batch)
     {
-      foreach (LogRecord record in batch)
+      foreach (LogRecord logRecord in batch)
       {
-        IEnumerable<string> attributes = (record.Attributes ?? [])
+        IEnumerable<string> attributes = (logRecord.Attributes ?? [])
           .Select(attribute => $"{attribute.Key}={attribute.Value}");
-        Exported.Add($"{record.FormattedMessage} | {record.Body} | {string.Join(", ", attributes)}");
+        Exported.Add($"{logRecord.FormattedMessage} | {logRecord.Body} | {string.Join(", ", attributes)}");
       }
 
       return ExportResult.Success;

@@ -51,13 +51,13 @@ internal sealed class DownloadFeedbackAttachmentEndpoint
           FeedbackAttachmentHttp.ContentDisposition(success.FileName, success.ContentType);
         HttpContext.Response.Headers.XContentTypeOptions = "nosniff";
         HttpContext.Response.Headers.CacheControl = "private, no-store";
-        if (success.Content.CanSeek)
+        if (success.ContentStream.CanSeek)
         {
-          HttpContext.Response.ContentLength = success.Content.Length;
+          HttpContext.Response.ContentLength = success.ContentStream.Length;
         }
 
-        await using Stream content = success.Content;
-        await content.CopyToAsync(HttpContext.Response.Body, cancellationToken).ConfigureAwait(false);
+        await using Stream contentStream = success.ContentStream;
+        await contentStream.CopyToAsync(HttpContext.Response.Body, cancellationToken).ConfigureAwait(false);
       },
       problem => SharedProblemDetailsHttp.WriteAsync(HttpContext.Response, problem, cancellationToken));
   }

@@ -83,8 +83,8 @@ internal static partial class OpenApiOperationNames
 
   internal static string? Constant(Type? type, string name)
   {
-    FieldInfo? field = type?.GetField(name, BindingFlags.Public | BindingFlags.Static);
-    return field is { IsLiteral: true } && field.GetRawConstantValue() is string value
+    FieldInfo? fieldInfo = type?.GetField(name, BindingFlags.Public | BindingFlags.Static);
+    return fieldInfo is { IsLiteral: true } && fieldInfo.GetRawConstantValue() is string value
       && !string.IsNullOrWhiteSpace(value)
       ? value
       : null;
@@ -92,88 +92,88 @@ internal static partial class OpenApiOperationNames
 
   private static Task NameOperationAsync
   (
-    OpenApiOperation operation,
-    OpenApiOperationTransformerContext context,
+    OpenApiOperation openApiOperation,
+    OpenApiOperationTransformerContext openApiOperationTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    IList<object> metadata = context.Description.ActionDescriptor.EndpointMetadata;
-    EndpointDefinition? endpoint = metadata.OfType<EndpointDefinition>().FirstOrDefault();
-    Type? request = endpoint?.ReqDtoType;
+    IList<object> metadata = openApiOperationTransformerContext.Description.ActionDescriptor.EndpointMetadata;
+    EndpointDefinition? endpointDefinition = metadata.OfType<EndpointDefinition>().FirstOrDefault();
+    Type? requestType = endpointDefinition?.ReqDtoType;
 
-    OpenApiOperationName? named = metadata.OfType<OpenApiOperationName>().LastOrDefault();
-    string? name = named?.Name ?? Constant(request, OperationNameConstant);
-    string? summary = named?.Description ?? Constant(request, OperationDescriptionConstant);
+    OpenApiOperationName? namedOpenApiOperationName = metadata.OfType<OpenApiOperationName>().LastOrDefault();
+    string? name = namedOpenApiOperationName?.Name ?? Constant(requestType, OperationNameConstant);
+    string? summary = namedOpenApiOperationName?.Description ?? Constant(requestType, OperationDescriptionConstant);
     if (name is not null)
     {
-      operation.OperationId = name;
+      openApiOperation.OperationId = name;
     }
 
     if (summary is not null)
     {
-      operation.Summary = summary;
+      openApiOperation.Summary = summary;
     }
 
-    if (request is not null)
+    if (requestType is not null)
     {
-      DescribeParameters(operation, request);
+      DescribeParameters(openApiOperation, requestType);
     }
 
     return Task.CompletedTask;
   }
 
-  private static void DescribeParameters(OpenApiOperation operation, Type request)
+  private static void DescribeParameters(OpenApiOperation openApiOperation, Type requestType)
   {
-    foreach (IOpenApiParameter candidate in operation.Parameters ?? [])
+    foreach (IOpenApiParameter candidateOpenApiParameter in openApiOperation.Parameters ?? [])
     {
-      if (candidate is not OpenApiParameter parameter
-        || !string.IsNullOrWhiteSpace(parameter.Description)
-        || string.IsNullOrEmpty(parameter.Name))
+      if (candidateOpenApiParameter is not OpenApiParameter openApiParameter
+        || !string.IsNullOrWhiteSpace(openApiParameter.Description)
+        || string.IsNullOrEmpty(openApiParameter.Name))
       {
         continue;
       }
 
-      PropertyInfo? property = request.GetProperty
+      PropertyInfo? propertyInfo = requestType.GetProperty
       (
-        parameter.Name,
+        openApiParameter.Name,
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase
       );
-      if (property is not null && OpenApiMemberDescription.Text(property) is { } summary)
+      if (propertyInfo is not null && OpenApiMemberDescription.Text(propertyInfo) is { } summary)
       {
-        parameter.Description = summary;
+        openApiParameter.Description = summary;
       }
     }
   }
 
   private static Task DescribeSchemaAsync
   (
-    OpenApiSchema schema,
-    OpenApiSchemaTransformerContext context,
+    OpenApiSchema openApiSchema,
+    OpenApiSchemaTransformerContext openApiSchemaTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    if (context.JsonPropertyInfo?.AttributeProvider is not PropertyInfo property)
+    if (openApiSchemaTransformerContext.JsonPropertyInfo?.AttributeProvider is not PropertyInfo propertyInfo)
     {
       return Task.CompletedTask;
     }
 
-    bool isReference = schema.Metadata?.TryGetValue("x-schema-id", out object? id) == true
+    bool isReference = openApiSchema.Metadata?.TryGetValue("x-schema-id", out object? id) == true
       && id is string { Length: > 0 };
     if (isReference)
     {
-      if (schema.Metadata!.ContainsKey("x-ref-description"))
+      if (openApiSchema.Metadata!.ContainsKey("x-ref-description"))
       {
         return Task.CompletedTask;
       }
     }
-    else if (!string.IsNullOrWhiteSpace(schema.Description))
+    else if (!string.IsNullOrWhiteSpace(openApiSchema.Description))
     {
       return Task.CompletedTask;
     }
 
-    string? summary = OpenApiMemberDescription.Text(property);
+    string? summary = OpenApiMemberDescription.Text(propertyInfo);
     if (summary is null)
     {
       return Task.CompletedTask;
@@ -181,67 +181,67 @@ internal static partial class OpenApiOperationNames
 
     if (isReference)
     {
-      schema.Metadata!["x-ref-description"] = summary;
+      openApiSchema.Metadata!["x-ref-description"] = summary;
     }
     else
     {
-      schema.Description = summary;
+      openApiSchema.Description = summary;
     }
 
     return Task.CompletedTask;
   }
 
-  private static void CheckDocument(OpenApiDocument document)
+  private static void CheckDocument(OpenApiDocument openApiDocument)
   {
     List<string> problems = [];
     Dictionary<string, string> operationIds = new(StringComparer.Ordinal);
     List<(string Where, string? Text)> texts =
     [
-      ("info.description", document.Info?.Description),
+      ("info.description", openApiDocument.Info?.Description),
     ];
 
-    foreach (KeyValuePair<string, IOpenApiPathItem> path in document.Paths ?? [])
+    foreach (KeyValuePair<string, IOpenApiPathItem> pathKeyValuePair in openApiDocument.Paths ?? [])
     {
-      foreach (KeyValuePair<HttpMethod, OpenApiOperation> entry in path.Value.Operations ?? [])
+      foreach (KeyValuePair<HttpMethod, OpenApiOperation> entryKeyValuePair in pathKeyValuePair.Value.Operations ?? [])
       {
-        string where = entry.Key.Method.ToUpperInvariant() + " " + path.Key;
-        OpenApiOperation operation = entry.Value;
-        if (!string.IsNullOrEmpty(operation.OperationId) && !operationIds.TryAdd(operation.OperationId, where))
+        string where = entryKeyValuePair.Key.Method.ToUpperInvariant() + " " + pathKeyValuePair.Key;
+        OpenApiOperation openApiOperation = entryKeyValuePair.Value;
+        if (!string.IsNullOrEmpty(openApiOperation.OperationId) && !operationIds.TryAdd(openApiOperation.OperationId, where))
         {
-          problems.Add(where + " repeats operationId '" + operation.OperationId + "' from " + operationIds[operation.OperationId!]);
+          problems.Add(where + " repeats operationId '" + openApiOperation.OperationId + "' from " + operationIds[openApiOperation.OperationId!]);
         }
 
-        texts.Add((where + " summary", operation.Summary));
-        texts.Add((where + " description", operation.Description));
-        texts.Add((where + " request body", operation.RequestBody?.Description));
-        foreach (IOpenApiParameter parameter in operation.Parameters ?? [])
+        texts.Add((where + " summary", openApiOperation.Summary));
+        texts.Add((where + " description", openApiOperation.Description));
+        texts.Add((where + " request body", openApiOperation.RequestBody?.Description));
+        foreach (IOpenApiParameter openApiParameter in openApiOperation.Parameters ?? [])
         {
-          texts.Add((where + " parameter " + parameter.Name, parameter.Description));
+          texts.Add((where + " parameter " + openApiParameter.Name, openApiParameter.Description));
         }
 
-        foreach (KeyValuePair<string, IOpenApiResponse> response in operation.Responses ?? [])
+        foreach (KeyValuePair<string, IOpenApiResponse> responseKeyValuePair in openApiOperation.Responses ?? [])
         {
-          texts.Add((where + " response " + response.Key, response.Value.Description));
+          texts.Add((where + " response " + responseKeyValuePair.Key, responseKeyValuePair.Value.Description));
         }
       }
     }
 
-    foreach (OpenApiTag tag in document.Tags ?? new HashSet<OpenApiTag>())
+    foreach (OpenApiTag openApiTag in openApiDocument.Tags ?? new HashSet<OpenApiTag>())
     {
-      texts.Add(("tag " + tag.Name, tag.Description));
+      texts.Add(("tag " + openApiTag.Name, openApiTag.Description));
     }
 
-    foreach (KeyValuePair<string, IOpenApiSecurityScheme> scheme in document.Components?.SecuritySchemes ?? new Dictionary<string, IOpenApiSecurityScheme>())
+    foreach (KeyValuePair<string, IOpenApiSecurityScheme> schemeKeyValuePair in openApiDocument.Components?.SecuritySchemes ?? new Dictionary<string, IOpenApiSecurityScheme>())
     {
-      texts.Add(("security scheme " + scheme.Key, scheme.Value.Description));
+      texts.Add(("security scheme " + schemeKeyValuePair.Key, schemeKeyValuePair.Value.Description));
     }
 
-    foreach (KeyValuePair<string, IOpenApiSchema> schema in document.Components?.Schemas ?? new Dictionary<string, IOpenApiSchema>())
+    foreach (KeyValuePair<string, IOpenApiSchema> schemaKeyValuePair in openApiDocument.Components?.Schemas ?? new Dictionary<string, IOpenApiSchema>())
     {
-      texts.Add(("schema " + schema.Key, schema.Value.Description));
-      foreach (KeyValuePair<string, IOpenApiSchema> property in schema.Value.Properties ?? new Dictionary<string, IOpenApiSchema>())
+      texts.Add(("schema " + schemaKeyValuePair.Key, schemaKeyValuePair.Value.Description));
+      foreach (KeyValuePair<string, IOpenApiSchema> propertyKeyValuePair in schemaKeyValuePair.Value.Properties ?? new Dictionary<string, IOpenApiSchema>())
       {
-        texts.Add(("schema " + schema.Key + "." + property.Key, property.Value.Description));
+        texts.Add(("schema " + schemaKeyValuePair.Key + "." + propertyKeyValuePair.Key, propertyKeyValuePair.Value.Description));
       }
     }
 

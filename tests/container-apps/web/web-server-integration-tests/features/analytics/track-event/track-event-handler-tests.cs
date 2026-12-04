@@ -6,8 +6,8 @@ using TrackEventApplication = TimeWarp.Architecture.Features.Analytics.Applicati
 internal class Handle_Returns
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Handle_Returns>();
@@ -15,18 +15,18 @@ internal class Handle_Returns
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -37,7 +37,7 @@ internal class Handle_Returns
 
     Command command = CreateValidCommand();
 
-    OneOf<Response, SharedProblemDetails> result = await Web.Send(command);
+    OneOf<Response, SharedProblemDetails> result = await WebTestServerApplication.Send(command);
 
     ValidateResult(result);
   }
@@ -59,8 +59,8 @@ internal class Handle_Emits
 
   public static async Task Log_Record_With_Event_Name_And_Correlation_Id()
   {
-    FakeLogger<TrackEventApplication.Handler> logger = new();
-    TrackEventApplication.Handler handler = new(logger);
+    FakeLogger<TrackEventApplication.Handler> fakeLogger = new();
+    TrackEventApplication.Handler handler = new(fakeLogger);
     Guid correlationId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
     Command command = new()
     {
@@ -71,23 +71,23 @@ internal class Handle_Emits
     OneOf<Response, SharedProblemDetails> result = await handler.Handle(command, CancellationToken.None);
 
     result.IsT0.ShouldBeTrue();
-    FakeLogRecord record = logger.Collector.LatestRecord;
-    record.Level.ShouldBe(LogLevel.Information);
-    IReadOnlyList<KeyValuePair<string, string?>> state = record.StructuredState.ShouldNotBeNull();
+    FakeLogRecord fakeLogRecord = fakeLogger.Collector.LatestRecord;
+    fakeLogRecord.Level.ShouldBe(LogLevel.Information);
+    IReadOnlyList<KeyValuePair<string, string?>> state = fakeLogRecord.StructuredState.ShouldNotBeNull();
     state.ShouldContain(pair => pair.Key == AnalyticsMeters.EventNameTag && pair.Value == "SomeEvent");
     state.ShouldContain(pair => pair.Key == AnalyticsMeters.CorrelationIdTag && pair.Value == correlationId.ToString());
   }
 
   public static async Task Counter_Increment_Tagged_By_Event_Name()
   {
-    FakeLogger<TrackEventApplication.Handler> logger = new();
-    using MetricCollector<long> collector = new
+    FakeLogger<TrackEventApplication.Handler> fakeLogger = new();
+    using MetricCollector<long> metricCollector = new
     (
       meterScope: null,
       meterName: AnalyticsMeters.MeterName,
       instrumentName: AnalyticsMeters.EventsInstrumentName
     );
-    TrackEventApplication.Handler handler = new(logger);
+    TrackEventApplication.Handler handler = new(fakeLogger);
     string eventName = $"counter-event-{Guid.NewGuid():N}";
 
     OneOf<Response, SharedProblemDetails> result = await handler.Handle
@@ -97,7 +97,7 @@ internal class Handle_Emits
     );
 
     result.IsT0.ShouldBeTrue();
-    List<CollectedMeasurement<long>> matches = collector.GetMeasurementSnapshot()
+    List<CollectedMeasurement<long>> matches = metricCollector.GetMeasurementSnapshot()
       .Where(item => Equals(item.Tags[AnalyticsMeters.EventNameTag], eventName))
       .ToList();
     matches.Count.ShouldBe(1);

@@ -19,13 +19,13 @@ public abstract class TestServerApplication<TProgram> : IAsyncDisposable, IWebAp
 
     ScopedSender = new ScopedSender(webApplicationHost.ServiceProvider);
 
-    HttpClientHandler handler = new()
+    HttpClientHandler httpClientHandler = new()
     {
       ServerCertificateCustomValidationCallback = (message, _, _, errors) =>
         errors == System.Net.Security.SslPolicyErrors.None || message.RequestUri?.IsLoopback == true
     };
 
-    HttpClient = new HttpClient(handler)
+    HttpClient = new HttpClient(httpClientHandler)
     {
       BaseAddress = new Uri(WebApplicationHost.Urls[0])
     };
@@ -85,6 +85,6 @@ public class TestServerApplication : TestServerApplication<Api.Server.Program>
   }
 
   protected override IWebApiTestService CreateWebApiTestService(WebApplicationHost<Api.Server.Program> webApplicationHost) =>
-    new WebApiTestService(new TestApiService(HttpClient, ContractSerializationDefaults.Options));
+    new WebApiTestService(new TestApiService(HttpClient, ContractSerializationDefaults.JsonSerializerOptions));
 }
 #endif

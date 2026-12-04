@@ -18,17 +18,17 @@ namespace NotificationCopy_;
 internal sealed class CopySpa : ISpaTestApplication, IDisposable
 {
   public IServiceProvider ServiceProvider { get; }
-  public RecordingJsRuntime JsRuntime { get; }
+  public RecordingJsRuntime RecordingJsRuntime { get; }
 
   public CopySpa(bool clipboardThrows, bool clipboardTimesOut = false)
   {
-    JsRuntime = new RecordingJsRuntime(clipboardThrows, clipboardTimesOut);
-    ServiceCollection services = new();
+    RecordingJsRuntime = new RecordingJsRuntime(clipboardThrows, clipboardTimesOut);
+    ServiceCollection serviceCollection = new();
 
-    services.AddLogging();
-    services.AddFluentUIComponents();
-    services.AddWebSpaGeneratedMediator();
-    services.AddTimeWarpState
+    serviceCollection.AddLogging();
+    serviceCollection.AddFluentUIComponents();
+    serviceCollection.AddWebSpaGeneratedMediator();
+    serviceCollection.AddTimeWarpState
     (
       options =>
       {
@@ -39,15 +39,15 @@ internal sealed class CopySpa : ISpaTestApplication, IDisposable
         ];
       }
     );
-    services.AddTimeWarpStateBlazor();
-    services.AddAuthorizationCore();
+    serviceCollection.AddTimeWarpStateBlazor();
+    serviceCollection.AddAuthorizationCore();
 
-    services.AddTimeWarpStatePersistence();
-    services.AddScoped<AuthenticationStateProvider, AnonymousAuthenticationStateProvider>();
-    services.AddSingleton<IJSRuntime>(JsRuntime);
-    services.AddScoped<NavigationManager, TestNavigationManager>();
+    serviceCollection.AddTimeWarpStatePersistence();
+    serviceCollection.AddScoped<AuthenticationStateProvider, AnonymousAuthenticationStateProvider>();
+    serviceCollection.AddSingleton<IJSRuntime>(RecordingJsRuntime);
+    serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
 
-    ServiceProvider = services.BuildServiceProvider();
+    ServiceProvider = serviceCollection.BuildServiceProvider();
   }
 
   public void Dispose()
@@ -109,24 +109,24 @@ internal sealed class ClickRenderer : Renderer
 
   protected override Task UpdateDisplayAsync(in RenderBatch renderBatch)
   {
-    ArrayRange<RenderTreeFrame> frames = renderBatch.ReferenceFrames;
+    ArrayRange<RenderTreeFrame> framesArrayRange = renderBatch.ReferenceFrames;
     for (int diff = 0; diff < renderBatch.UpdatedComponents.Count; diff++)
     {
-      ArrayBuilderSegment<RenderTreeEdit> edits = renderBatch.UpdatedComponents.Array[diff].Edits;
-      for (int edit = 0; edit < edits.Count; edit++)
+      ArrayBuilderSegment<RenderTreeEdit> editsArrayBuilderSegment = renderBatch.UpdatedComponents.Array[diff].Edits;
+      for (int edit = 0; edit < editsArrayBuilderSegment.Count; edit++)
       {
-        RenderTreeEdit change = edits.Array[edits.Offset + edit];
-        if (change.Type == RenderTreeEditType.SetAttribute
-          && frames.Array[change.ReferenceFrameIndex] is { AttributeName: "aria-label", AttributeValue: string updated })
+        RenderTreeEdit changeRenderTreeEdit = editsArrayBuilderSegment.Array[editsArrayBuilderSegment.Offset + edit];
+        if (changeRenderTreeEdit.Type == RenderTreeEditType.SetAttribute
+          && framesArrayRange.Array[changeRenderTreeEdit.ReferenceFrameIndex] is { AttributeName: "aria-label", AttributeValue: string updated })
         {
           UpdatedLabels.Add(updated);
         }
       }
     }
 
-    for (int index = 0; index < frames.Count; index++)
+    for (int index = 0; index < framesArrayRange.Count; index++)
     {
-      if (frames.Array[index].FrameType != RenderTreeFrameType.Element)
+      if (framesArrayRange.Array[index].FrameType != RenderTreeFrameType.Element)
       {
         continue;
       }
@@ -135,21 +135,21 @@ internal sealed class ClickRenderer : Renderer
       string? label = null;
       ulong onClick = 0;
       for (int attribute = index + 1;
-        attribute < frames.Count && frames.Array[attribute].FrameType == RenderTreeFrameType.Attribute;
+        attribute < framesArrayRange.Count && framesArrayRange.Array[attribute].FrameType == RenderTreeFrameType.Attribute;
         attribute++)
       {
-        RenderTreeFrame frame = frames.Array[attribute];
-        if (frame.AttributeName == "data-qa")
+        RenderTreeFrame renderTreeFrame = framesArrayRange.Array[attribute];
+        if (renderTreeFrame.AttributeName == "data-qa")
         {
-          dataQa = frame.AttributeValue as string;
+          dataQa = renderTreeFrame.AttributeValue as string;
         }
-        else if (frame.AttributeName == "aria-label")
+        else if (renderTreeFrame.AttributeName == "aria-label")
         {
-          label = frame.AttributeValue as string;
+          label = renderTreeFrame.AttributeValue as string;
         }
-        else if (frame.AttributeName == "onclick" && frame.AttributeEventHandlerId != 0)
+        else if (renderTreeFrame.AttributeName == "onclick" && renderTreeFrame.AttributeEventHandlerId != 0)
         {
-          onClick = frame.AttributeEventHandlerId;
+          onClick = renderTreeFrame.AttributeEventHandlerId;
         }
       }
 
@@ -191,11 +191,11 @@ internal sealed class RecordingJsRuntime : IJSRuntime
 {
   public RecordingJsRuntime(bool clipboardThrows, bool clipboardTimesOut)
   {
-    Module = new RecordingModule(clipboardThrows, clipboardTimesOut);
+    RecordingModule = new RecordingModule(clipboardThrows, clipboardTimesOut);
   }
 
   public string? ImportedSpecifier { get; private set; }
-  public RecordingModule Module { get; }
+  public RecordingModule RecordingModule { get; }
 
 #pragma warning disable BL0016
   public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
@@ -212,7 +212,7 @@ internal sealed class RecordingJsRuntime : IJSRuntime
     if (identifier == "import" && args is [ClipboardJsModule.Specifier])
     {
       ImportedSpecifier = ClipboardJsModule.Specifier;
-      return ValueTask.FromResult((TValue)(object)Module);
+      return ValueTask.FromResult((TValue)(object)RecordingModule);
     }
 
     return ValueTask.FromResult<TValue>(default!);

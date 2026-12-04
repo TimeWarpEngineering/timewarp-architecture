@@ -21,13 +21,13 @@ public sealed partial class StartPasskeyAuthentication
 {
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly IWebAuthnChallengeStore ChallengeStore;
+    private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IOptions<WebAuthnOptions> Options;
 
-    public Handler(IWebAuthnChallengeStore challengeStore, IRequestHostAccessor requestHostAccessor, IOptions<WebAuthnOptions> options)
+    public Handler(IWebAuthnChallengeStore webAuthnChallengeStore, IRequestHostAccessor requestHostAccessor, IOptions<WebAuthnOptions> options)
     {
-      ChallengeStore = challengeStore;
+      WebAuthnChallengeStore = webAuthnChallengeStore;
       RequestHostAccessor = requestHostAccessor;
       Options = options;
     }
@@ -41,10 +41,10 @@ public sealed partial class StartPasskeyAuthentication
         return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(relyingPartyResult.AsT1);
       }
 
-      WebAuthnRelyingParty relyingParty = relyingPartyResult.AsT0;
+      WebAuthnRelyingParty webAuthnRelyingParty = relyingPartyResult.AsT0;
 
-      byte[] challenge = ChallengeStore.Issue(WebAuthnCeremonyType.Authentication);
-      string optionsJson = WebAuthnAuthentication.BuildOptionsJson(relyingParty, challenge);
+      byte[] challenge = WebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Authentication);
+      string optionsJson = WebAuthnAuthentication.BuildOptionsJson(webAuthnRelyingParty, challenge);
 
       return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(new Response(optionsJson));
     }

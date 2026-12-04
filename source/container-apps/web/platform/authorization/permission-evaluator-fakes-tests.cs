@@ -18,7 +18,7 @@ namespace TimeWarp.Architecture.Authorization
 
   internal sealed class FakeAgentPermissionScopeSource : IAgentPermissionScopeSource
   {
-    public static FakeAgentPermissionScopeSource Empty { get; } = new(null, null);
+    public static FakeAgentPermissionScopeSource EmptyFakeAgentPermissionScopeSource { get; } = new(null, null);
 
     private readonly PrincipalId? AmbientPrincipalId;
     private readonly IReadOnlyList<string>? Scopes;
@@ -45,18 +45,18 @@ namespace TimeWarp.Architecture.Authorization
 
   internal static class RoleGrantFixture
   {
-    internal static async Task SetPermissionsAsync(this InMemoryRoleStore roles, Guid roleId, IEnumerable<string> permissionIds)
+    internal static async Task SetPermissionsAsync(this InMemoryRoleStore inMemoryRoleStore, Guid roleId, IEnumerable<string> permissionIds)
     {
-      Role role = await roles.FindAsync(RoleId.From(roleId)) ?? throw new InvalidOperationException($"No role {roleId}.");
+      Role role = await inMemoryRoleStore.FindAsync(RoleId.From(roleId)) ?? throw new InvalidOperationException($"No role {roleId}.");
       role.SetPermissions(permissionIds);
-      await roles.UpdateAsync(role);
+      await inMemoryRoleStore.UpdateAsync(role);
     }
 
-    internal static async Task SetAgentScopesAsync(this InMemoryRoleStore roles, Guid roleId, IEnumerable<string> scopes)
+    internal static async Task SetAgentScopesAsync(this InMemoryRoleStore inMemoryRoleStore, Guid roleId, IEnumerable<string> scopes)
     {
-      Role role = await roles.FindAsync(RoleId.From(roleId)) ?? throw new InvalidOperationException($"No role {roleId}.");
+      Role role = await inMemoryRoleStore.FindAsync(RoleId.From(roleId)) ?? throw new InvalidOperationException($"No role {roleId}.");
       role.SetAgentScopes(scopes);
-      await roles.UpdateAsync(role);
+      await inMemoryRoleStore.UpdateAsync(role);
     }
 
     internal static InMemoryRolePermissionStore SeededPermissions() => new(new InMemoryRoleStore());
@@ -65,21 +65,21 @@ namespace TimeWarp.Architecture.Authorization
   internal static class PermissionEvaluatorFactory
   {
     internal static PermissionEvaluator CreateEvaluator(
-      IPrincipalRoleStore principalRoles,
-      IRolePermissionStore rolePermissions,
+      IPrincipalRoleStore principalRoleStore,
+      IRolePermissionStore rolePermissionStore,
       string[] bootstrap,
-      IAgentPermissionScopeSource? agentScopes = null)
+      IAgentPermissionScopeSource? agentPermissionScopeSource = null)
     {
       IOptions<BootstrapAdministratorOptions> options = Options.Create(
         new BootstrapAdministratorOptions
         {
           BootstrapAdministratorPrincipalIds = bootstrap
         });
-      EffectiveRolesResolver resolver = new(principalRoles, options, new InMemoryPrincipalStore());
+      EffectiveRolesResolver effectiveRolesResolver = new(principalRoleStore, options, new InMemoryPrincipalStore());
       return new PermissionEvaluator(
-        resolver,
-        rolePermissions,
-        agentScopes ?? FakeAgentPermissionScopeSource.Empty);
+        effectiveRolesResolver,
+        rolePermissionStore,
+        agentPermissionScopeSource ?? FakeAgentPermissionScopeSource.EmptyFakeAgentPermissionScopeSource);
     }
   }
 }

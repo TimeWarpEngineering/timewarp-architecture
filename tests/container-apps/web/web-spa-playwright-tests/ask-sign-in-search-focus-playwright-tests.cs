@@ -20,7 +20,7 @@ internal class AskSignInSearchFocus_Given_Wasm
 
   public static async Task Close_Should_Not_Reopen_Palette_When_Ask_Came_From_Search_Field()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
       services.PostConfigure<XaiChatOptions>(options =>
       {
         options.UseFakeUpstream = true;
@@ -36,15 +36,15 @@ internal class AskSignInSearchFocus_Given_Wasm
     await session.WaitForConfigurationProbeAsync(signedOutProbes);
     await session.GoHomeAsync();
 
-    ILocator search = page.Locator(".twe-appbar__search");
-    ILocator paletteInput = page.Locator("[data-qa=CommandPaletteInput]");
+    ILocator searchLocator = page.Locator(".twe-appbar__search");
+    ILocator paletteInputLocator = page.Locator("[data-qa=CommandPaletteInput]");
     bool opened = false;
     for (int attempt = 0; attempt < 20 && !opened; attempt++)
     {
-      await search.ClickAsync();
+      await searchLocator.ClickAsync();
       try
       {
-        await paletteInput.WaitForAsync(new LocatorWaitForOptions { Timeout = 2_000, State = WaitForSelectorState.Visible });
+        await paletteInputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 2_000, State = WaitForSelectorState.Visible });
         opened = true;
       }
       catch (TimeoutException)
@@ -54,13 +54,13 @@ internal class AskSignInSearchFocus_Given_Wasm
     }
 
     opened.ShouldBeTrue("The search field did not open the palette");
-    await paletteInput.FillAsync("ask");
-    ILocator active = page.Locator(".twe-palette__row--active");
-    await Assertions.Expect(active.Locator(".twe-palette__kind"))
+    await paletteInputLocator.FillAsync("ask");
+    ILocator activeLocator = page.Locator(".twe-palette__row--active");
+    await Assertions.Expect(activeLocator.Locator(".twe-palette__kind"))
       .ToHaveTextAsync("Command", new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 });
-    await Assertions.Expect(active.Locator(".twe-palette__name"))
+    await Assertions.Expect(activeLocator.Locator(".twe-palette__name"))
       .ToContainTextAsync("ask", new LocatorAssertionsToContainTextOptions { IgnoreCase = true, Timeout = 10_000 });
-    await paletteInput.PressAsync("Enter");
+    await paletteInputLocator.PressAsync("Enter");
     await page.Locator("[data-qa=AgentAsk]").WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
     await Assertions.Expect(page.Locator(".sc-ai-input__textarea"))
       .ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 30_000 });

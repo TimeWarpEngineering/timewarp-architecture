@@ -19,18 +19,18 @@ namespace Microsoft.Extensions.Hosting;
 
 public static class LogRedactionExtensions
 {
-  public static IHostApplicationBuilder AddLogRedaction(this IHostApplicationBuilder builder)
+  public static IHostApplicationBuilder AddLogRedaction(this IHostApplicationBuilder hostApplicationBuilder)
   {
-    builder.Logging.EnableRedaction();
+    hostApplicationBuilder.Logging.EnableRedaction();
 
-    builder.Services.AddRedaction(redaction =>
+    hostApplicationBuilder.Services.AddRedaction(redaction =>
     {
       redaction.SetRedactor<ErasingRedactor>(
-        new DataClassificationSet(DataTaxonomy.PersonalData),
-        new DataClassificationSet(DataTaxonomy.SensitiveData));
+        new DataClassificationSet(DataTaxonomy.PersonalDataClassification),
+        new DataClassificationSet(DataTaxonomy.SensitiveDataClassification));
       redaction.SetFallbackRedactor<ErasingRedactor>();
     });
 
-    return builder;
+    return hostApplicationBuilder;
   }
 }

@@ -21,7 +21,7 @@ partial class AgentSurfaceState
     internal sealed class Handler
     (
       IStore store,
-      ILocalStorageService localStorage
+      ILocalStorageService localStorageService
     ) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
@@ -29,7 +29,7 @@ partial class AgentSurfaceState
         AgentSurfaceState.PrivacyNoticeDismissed = true;
         try
         {
-          await localStorage.SetItemAsync(AskPrivacyNotice.DismissedStorageKey, true, cancellationToken);
+          await localStorageService.SetItemAsync(AskPrivacyNotice.DismissedStorageKey, true, cancellationToken);
         }
         catch (JSException)
         {

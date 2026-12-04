@@ -19,12 +19,12 @@ internal class CompleteAgentTokenIssuance_Command_Should
       Scopes = [AgentScopes.IdentityRead, AgentScopes.DemoInvoke]
     };
 
-    CompleteAgentTokenIssuance.Command parsed = ContractSerialization.RoundTrip(command);
+    CompleteAgentTokenIssuance.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.KeyId.ShouldBe(command.KeyId);
-    parsed.Challenge.ShouldBe(command.Challenge);
-    parsed.Signature.ShouldBe(command.Signature);
-    parsed.Scopes.ShouldBe(command.Scopes);
+    parsedCommand.KeyId.ShouldBe(command.KeyId);
+    parsedCommand.Challenge.ShouldBe(command.Challenge);
+    parsedCommand.Signature.ShouldBe(command.Signature);
+    parsedCommand.Scopes.ShouldBe(command.Scopes);
     return Task.CompletedTask;
   }
 }

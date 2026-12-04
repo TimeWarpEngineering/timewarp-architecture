@@ -30,21 +30,21 @@ partial class AskReferenceState
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        ResourceReferenceTypeRow? row = null;
-        foreach (ResourceReferenceTypeRow type in AskReferenceState.Types)
+        ResourceReferenceTypeRow? resourceReferenceTypeRow = null;
+        foreach (ResourceReferenceTypeRow typeResourceReferenceTypeRow in AskReferenceState.Types)
         {
-          if (string.Equals(type.Prefix, action.Prefix, StringComparison.Ordinal))
+          if (string.Equals(typeResourceReferenceTypeRow.Prefix, action.Prefix, StringComparison.Ordinal))
           {
-            row = type;
+            resourceReferenceTypeRow = typeResourceReferenceTypeRow;
           }
         }
 
-        if (!AskReferenceState.IsOpen || row is null)
+        if (!AskReferenceState.IsOpen || resourceReferenceTypeRow is null)
         {
           return;
         }
 
-        AskReferenceState.SelectedType = row;
+        AskReferenceState.SelectedResourceReferenceTypeRow = resourceReferenceTypeRow;
         AskReferenceState.Items = [];
         AskReferenceState.HasMore = false;
         AskReferenceState.HighlightedIndex = -1;

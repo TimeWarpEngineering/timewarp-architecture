@@ -51,8 +51,8 @@ internal class Should_Ban_Page_Local_Outcome_Message_Bars_With_Opt_Out_And_Edge_
       }
       """;
 
-    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> test = Test(source, "DesignSystemPage_razor.g.cs");
-    await test.RunAsync();
+    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source, "DesignSystemPage_razor.g.cs");
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Component_With_Empty_OptOut_Reason_Still_Flags()
@@ -84,9 +84,9 @@ internal class Should_Ban_Page_Local_Outcome_Message_Bars_With_Opt_Out_And_Edge_
       }
       """;
 
-    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> test = Test(source, "BadPage_razor.g.cs");
-    test.ExpectedDiagnostics.Add(Flag("BadPage_razor.g.cs", 19, 50, 72, "Error"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source, "BadPage_razor.g.cs");
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("BadPage_razor.g.cs", 19, 50, 72, "Error"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Non_Constant_Intent_Does_Not_Flag()
@@ -118,8 +118,8 @@ internal class Should_Ban_Page_Local_Outcome_Message_Bars_With_Opt_Out_And_Edge_
       }
       """;
 
-    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> test = Test(source, "DynamicPage_razor.g.cs");
-    await test.RunAsync();
+    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source, "DynamicPage_razor.g.cs");
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_No_Blazor_WebAssembly_Config_Does_Not_Flag()
@@ -149,8 +149,8 @@ internal class Should_Ban_Page_Local_Outcome_Message_Bars_With_Opt_Out_And_Edge_
       }
       """;
 
-    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> test = Test(source, "Endpoint.cs", globalConfig: null);
-    await test.RunAsync();
+    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source, "Endpoint.cs", globalConfig: null);
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Non_Razor_Generated_Tree_Does_Not_Flag()
@@ -180,8 +180,8 @@ internal class Should_Ban_Page_Local_Outcome_Message_Bars_With_Opt_Out_And_Edge_
       }
       """;
 
-    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> test = Test(source, "Foo.g.cs");
-    await test.RunAsync();
+    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source, "Foo.g.cs");
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Error_Intent_With_AddAttribute_Instead_Of_AddComponentParameter_Flags()
@@ -211,9 +211,9 @@ internal class Should_Ban_Page_Local_Outcome_Message_Bars_With_Opt_Out_And_Edge_
       }
       """;
 
-    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> test = Test(source, "OldStylePage_razor.g.cs");
-    test.ExpectedDiagnostics.Add(Flag("OldStylePage_razor.g.cs", 17, 50, 72, "Error"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source, "OldStylePage_razor.g.cs");
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("OldStylePage_razor.g.cs", 17, 50, 72, "Error"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Nullable_MessageBarIntent_TypeCheck_With_Line_Mapping_Flags()
@@ -252,9 +252,9 @@ internal class Should_Ban_Page_Local_Outcome_Message_Bars_With_Opt_Out_And_Edge_
       }
       """;
 
-    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> test = Test(source, "DesignSystemPage_razor.g.cs");
-    test.ExpectedDiagnostics.Add(Flag("DesignSystemPage_razor.g.cs", 23, 1, 25, "Success"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source, "DesignSystemPage_razor.g.cs");
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("DesignSystemPage_razor.g.cs", 23, 1, 25, "Success"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Error_Intent_On_Shared_MessageBar_Flags()
@@ -283,9 +283,9 @@ internal class Should_Ban_Page_Local_Outcome_Message_Bars_With_Opt_Out_And_Edge_
       }
       """;
 
-    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> test = Test(source, "SharedBarPage_razor.g.cs");
-    test.ExpectedDiagnostics.Add(Flag("SharedBarPage_razor.g.cs", 16, 50, 72, "Error"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source, "SharedBarPage_razor.g.cs");
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("SharedBarPage_razor.g.cs", 16, 50, 72, "Error"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Same_Named_Type_Outside_Components_Namespace_Does_Not_Flag()

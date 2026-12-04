@@ -21,7 +21,7 @@ internal class ConfigureAuthentication_Given_
 
   private static WebApplicationBuilder CreateBuilder(string environmentName)
   {
-    WebApplicationBuilder builder =
+    WebApplicationBuilder webApplicationBuilder =
       WebApplication.CreateBuilder
       (
         new WebApplicationOptions
@@ -32,14 +32,14 @@ internal class ConfigureAuthentication_Given_
         }
       );
 
-    IList<IConfigurationSource> configurationSources = builder.Configuration.Sources;
+    IList<IConfigurationSource> configurationSources = webApplicationBuilder.Configuration.Sources;
     for (int index = configurationSources.Count - 1; index >= 0; index--)
     {
-      if (configurationSources[index] is JsonConfigurationSource jsonSource && jsonSource.Path == "secrets.json")
+      if (configurationSources[index] is JsonConfigurationSource jsonConfigurationSource && jsonConfigurationSource.Path == "secrets.json")
         configurationSources.RemoveAt(index);
     }
 
-    return builder;
+    return webApplicationBuilder;
   }
 
   private static bool HasOpenIdConnectHandler(IServiceCollection serviceCollection) =>
@@ -47,22 +47,22 @@ internal class ConfigureAuthentication_Given_
 
   public static async Task Default_Host_Should_Use_Identity_Session_And_Not_Register_Entra()
   {
-    WebApplicationBuilder builder = CreateBuilder(Environments.Development);
-    WebServerProgram.ConfigureServices(builder.Services, builder.Configuration);
+    WebApplicationBuilder webApplicationBuilder = CreateBuilder(Environments.Development);
+    WebServerProgram.ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
 
-    HasOpenIdConnectHandler(builder.Services).ShouldBeFalse(
+    HasOpenIdConnectHandler(webApplicationBuilder.Services).ShouldBeFalse(
       "Entra OIDC must not register when Microsoft365 is not listed.");
 
-    await using ServiceProvider provider = builder.Services.BuildServiceProvider(validateScopes: false);
-    AuthenticationOptions authenticationOptions = provider.GetRequiredService<IOptions<AuthenticationOptions>>().Value;
+    await using ServiceProvider serviceProvider = webApplicationBuilder.Services.BuildServiceProvider(validateScopes: false);
+    AuthenticationOptions authenticationOptions = serviceProvider.GetRequiredService<IOptions<AuthenticationOptions>>().Value;
     authenticationOptions.DefaultScheme.ShouldBe(IdentitySessionDefaults.Scheme);
   }
 
   public static async Task Entra_Enabled_Should_Keep_Identity_Session_Default_And_Register_Named_Entra()
   {
     Guid tenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    WebApplicationBuilder builder = CreateBuilder(Environments.Development);
-    builder.Configuration.AddInMemoryCollection
+    WebApplicationBuilder webApplicationBuilder = CreateBuilder(Environments.Development);
+    webApplicationBuilder.Configuration.AddInMemoryCollection
     (
       new Dictionary<string, string?>
       {
@@ -76,27 +76,27 @@ internal class ConfigureAuthentication_Given_
       }
     );
 
-    WebServerProgram.ConfigureServices(builder.Services, builder.Configuration);
+    WebServerProgram.ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
 
-    HasOpenIdConnectHandler(builder.Services).ShouldBeTrue(
+    HasOpenIdConnectHandler(webApplicationBuilder.Services).ShouldBeTrue(
       "Enabled Entra must register OpenIdConnectHandler for the named entra scheme.");
 
-    await using ServiceProvider provider = builder.Services.BuildServiceProvider(validateScopes: false);
-    AuthenticationOptions authenticationOptions = provider.GetRequiredService<IOptions<AuthenticationOptions>>().Value;
+    await using ServiceProvider serviceProvider = webApplicationBuilder.Services.BuildServiceProvider(validateScopes: false);
+    AuthenticationOptions authenticationOptions = serviceProvider.GetRequiredService<IOptions<AuthenticationOptions>>().Value;
     authenticationOptions.DefaultScheme.ShouldBe(
       IdentitySessionDefaults.Scheme,
       "Entra must never become DefaultScheme (RFC 219 D10).");
     authenticationOptions.DefaultChallengeScheme.ShouldNotBe(EntraLinkDefaults.Scheme);
 
-    IAuthenticationSchemeProvider schemes = provider.GetRequiredService<IAuthenticationSchemeProvider>();
-    AuthenticationScheme? entra = await schemes.GetSchemeAsync(EntraLinkDefaults.Scheme);
-    entra.ShouldNotBeNull();
-    entra!.HandlerType.ShouldBe(typeof(OpenIdConnectHandler));
-    AuthenticationScheme? identitySession = await schemes.GetSchemeAsync(IdentitySessionDefaults.Scheme);
-    identitySession.ShouldNotBeNull();
+    IAuthenticationSchemeProvider authenticationSchemeProvider = serviceProvider.GetRequiredService<IAuthenticationSchemeProvider>();
+    AuthenticationScheme? entraAuthenticationScheme = await authenticationSchemeProvider.GetSchemeAsync(EntraLinkDefaults.Scheme);
+    entraAuthenticationScheme.ShouldNotBeNull();
+    entraAuthenticationScheme!.HandlerType.ShouldBe(typeof(OpenIdConnectHandler));
+    AuthenticationScheme? identitySessionAuthenticationScheme = await authenticationSchemeProvider.GetSchemeAsync(IdentitySessionDefaults.Scheme);
+    identitySessionAuthenticationScheme.ShouldNotBeNull();
 
     OpenIdConnectOptions openIdConnectOptions =
-      provider.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(EntraLinkDefaults.Scheme);
+      serviceProvider.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(EntraLinkDefaults.Scheme);
     openIdConnectOptions.CorrelationCookie.SecurePolicy.ShouldBe(
       CookieSecurePolicy.Always,
       "Browser-facing Entra paths are always https; SameSite=None correlation cookies need Secure behind http YARP.");
@@ -107,26 +107,26 @@ internal class ConfigureAuthentication_Given_
       action => action.ClaimType == "iss",
       "Default OpenIdConnect DeleteClaim(iss) must be removed so TryRead sees the id_token issuer.");
 
-    builder.Services.ShouldContain(
+    webApplicationBuilder.Services.ShouldContain(
       descriptor => descriptor.ImplementationType == typeof(EntraSchemeRegistrationLogHostedService),
       "Enabled Entra must register the boot log that stamps informational version.");
   }
 
   public static async Task Entra_Scheme_Boot_Log_Should_Stamp_Informational_Version()
   {
-    FakeLogger<EntraSchemeRegistrationLogHostedService> logger = new();
-    EntraSchemeRegistrationLogHostedService hostedService = new(logger);
+    FakeLogger<EntraSchemeRegistrationLogHostedService> fakeLogger = new();
+    EntraSchemeRegistrationLogHostedService entraSchemeRegistrationLogHostedService = new(fakeLogger);
 
-    await hostedService.StartingAsync(CancellationToken.None);
+    await entraSchemeRegistrationLogHostedService.StartingAsync(CancellationToken.None);
 
     string informationalVersion =
       typeof(EntraAuthenticationRegistration).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()
         ?.InformationalVersion
       ?? "unknown";
-    FakeLogRecord record = logger.Collector.LatestRecord;
-    record.Level.ShouldBe(LogLevel.Information);
-    record.Message.ShouldBe(
+    FakeLogRecord fakeLogRecord = fakeLogger.Collector.LatestRecord;
+    fakeLogRecord.Level.ShouldBe(LogLevel.Information);
+    fakeLogRecord.Message.ShouldBe(
       $"Registered named OpenID Connect scheme entra (informational version {informationalVersion}).");
   }
 
@@ -134,8 +134,8 @@ internal class ConfigureAuthentication_Given_
   {
     Guid tenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
     string expectedIssuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(tenantId));
-    WebApplicationBuilder builder = CreateBuilder(Environments.Development);
-    builder.Configuration.AddInMemoryCollection
+    WebApplicationBuilder webApplicationBuilder = CreateBuilder(Environments.Development);
+    webApplicationBuilder.Configuration.AddInMemoryCollection
     (
       new Dictionary<string, string?>
       {
@@ -149,18 +149,18 @@ internal class ConfigureAuthentication_Given_
       }
     );
 
-    WebServerProgram.ConfigureServices(builder.Services, builder.Configuration);
+    WebServerProgram.ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
 
-    await using ServiceProvider provider = builder.Services.BuildServiceProvider(validateScopes: false);
+    await using ServiceProvider serviceProvider = webApplicationBuilder.Services.BuildServiceProvider(validateScopes: false);
     OpenIdConnectOptions openIdConnectOptions =
-      provider.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(EntraLinkDefaults.Scheme);
+      serviceProvider.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(EntraLinkDefaults.Scheme);
     openIdConnectOptions.TokenValidationParameters.IssuerValidator.ShouldNotBeNull(
       "organizations authority must install EntraIssuerValidator so concrete tid issuers are accepted.");
 
-    JsonWebToken matchingToken = CreateUnsignedJsonWebToken(expectedIssuer, tenantId);
+    JsonWebToken matchingJsonWebToken = CreateUnsignedJsonWebToken(expectedIssuer, tenantId);
     string accepted = openIdConnectOptions.TokenValidationParameters.IssuerValidator!(
       expectedIssuer,
-      matchingToken,
+      matchingJsonWebToken,
       openIdConnectOptions.TokenValidationParameters);
     accepted.ShouldBe(expectedIssuer);
 
@@ -169,7 +169,7 @@ internal class ConfigureAuthentication_Given_
     (
       () => openIdConnectOptions.TokenValidationParameters.IssuerValidator!(
         wrongIssuer,
-        matchingToken,
+        matchingJsonWebToken,
         openIdConnectOptions.TokenValidationParameters)
     );
   }

@@ -19,20 +19,20 @@ public sealed partial class ForwardBrowserLogs
 {
   public sealed partial class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly IHostEnvironment Environment;
-    private readonly BrowserLogRateLimiter RateLimiter;
+    private readonly IHostEnvironment HostEnvironment;
+    private readonly BrowserLogRateLimiter BrowserLogRateLimiter;
     private readonly ILogger Logger;
 
-    public Handler(IHostEnvironment environment, BrowserLogRateLimiter rateLimiter, ILoggerFactory loggerFactory)
+    public Handler(IHostEnvironment hostEnvironment, BrowserLogRateLimiter browserLogRateLimiter, ILoggerFactory loggerFactory)
     {
-      Environment = environment;
-      RateLimiter = rateLimiter;
+      HostEnvironment = hostEnvironment;
+      BrowserLogRateLimiter = browserLogRateLimiter;
       Logger = loggerFactory.CreateLogger(BrowserLogForwarding.CategoryName);
     }
 
     public ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      if (!BrowserLogForwarding.IsEnabled(Environment))
+      if (!BrowserLogForwarding.IsEnabled(HostEnvironment))
       {
         return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(new SharedProblemDetails
         {
@@ -41,7 +41,7 @@ public sealed partial class ForwardBrowserLogs
         });
       }
 
-      if (!RateLimiter.TryAcquire(command.Entries.Count))
+      if (!BrowserLogRateLimiter.TryAcquire(command.Entries.Count))
       {
         return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(new SharedProblemDetails
         {
@@ -57,12 +57,12 @@ public sealed partial class ForwardBrowserLogs
 
       foreach (Entry entry in command.Entries)
       {
-        LogLevel level = ToLogLevel(entry.Level);
+        LogLevel logLevel = ToLogLevel(entry.Level);
 
-        if (Logger.IsEnabled(level))
+        if (Logger.IsEnabled(logLevel))
         {
           string message = BrowserLogRedactor.Redact(entry.Message);
-          LogEntry(level, entry.Source, pagePath, message);
+          LogEntry(logLevel, entry.Source, pagePath, message);
         }
       }
 

@@ -45,35 +45,35 @@ public sealed partial class WebMcpDispatcher
   public const string PageChangedError = "The page changed before the action ran.";
 
   private readonly IStore Store;
-  private readonly IActionCatalog Catalog;
+  private readonly IActionCatalog CatalogActionCatalog;
   private readonly IAuthorizationService AuthorizationService;
   private readonly AuthenticationStateProvider AuthenticationStateProvider;
-  private readonly NavigationManager Navigation;
-  private readonly PageAgentRoute Route;
-  private readonly WebMcpApprovalGate Gate;
+  private readonly NavigationManager NavigationManager;
+  private readonly PageAgentRoute PageAgentRoute;
+  private readonly WebMcpApprovalGate WebMcpApprovalGate;
   private readonly AgentCallOutcome AgentCallOutcome;
   private readonly IJSRuntime JsRuntime;
 
   public WebMcpDispatcher
   (
     IStore store,
-    IActionCatalog catalog,
+    IActionCatalog actionCatalog,
     IAuthorizationService authorizationService,
     AuthenticationStateProvider authenticationStateProvider,
-    NavigationManager navigation,
-    PageAgentRoute route,
-    WebMcpApprovalGate gate,
+    NavigationManager navigationManager,
+    PageAgentRoute pageAgentRoute,
+    WebMcpApprovalGate webMcpApprovalGate,
     AgentCallOutcome agentCallOutcome,
     IJSRuntime jsRuntime
   )
   {
     Store = store;
-    Catalog = catalog;
+    CatalogActionCatalog = actionCatalog;
     AuthorizationService = authorizationService;
     AuthenticationStateProvider = authenticationStateProvider;
-    Navigation = navigation;
-    Route = route;
-    Gate = gate;
+    NavigationManager = navigationManager;
+    PageAgentRoute = pageAgentRoute;
+    WebMcpApprovalGate = webMcpApprovalGate;
     AgentCallOutcome = agentCallOutcome;
     JsRuntime = jsRuntime;
   }
@@ -82,7 +82,7 @@ public sealed partial class WebMcpDispatcher
   public async Task<string> InvokeTool(string name, string? argumentsJson)
   {
     ArgumentException.ThrowIfNullOrEmpty(name);
-    string path = Route.PathOr(Navigation);
+    string path = PageAgentRoute.PathOr(NavigationManager);
     if (string.Equals(name, PageAgentContext.ToolName, StringComparison.Ordinal))
     {
       string? pageDenial = await CredentialDenialAsync([]);
@@ -98,16 +98,16 @@ public sealed partial class WebMcpDispatcher
 
     if (string.Equals(name, AgentSiteMap.ToolName, StringComparison.Ordinal))
     {
-      AuthenticationState authentication = await AuthenticationAsync();
-      AgentSiteMap.Result map = await AgentSiteMap.InvokeAsync
+      AuthenticationState authenticationState = await AuthenticationAsync();
+      AgentSiteMap.Result mapResult = await AgentSiteMap.InvokeAsync
       (
-        authentication.User,
+        authenticationState.User,
         AuthorizationService,
         Store,
         path,
         CancellationToken.None
       );
-      return Serialize(map);
+      return Serialize(mapResult);
     }
 
     if (string.Equals(name, AgentNavigate.ToolName, StringComparison.Ordinal))
@@ -115,44 +115,44 @@ public sealed partial class WebMcpDispatcher
       return await NavigateAsync(path, argumentsJson);
     }
 
-    CatalogAgentTool? tool = await FindOfferedAsync(path, name);
-    if (tool is null)
+    CatalogAgentTool? catalogAgentTool = await FindOfferedAsync(path, name);
+    if (catalogAgentTool is null)
     {
       return Error(name, UnavailableError);
     }
 
-    if (tool.OffPageRoute is not null)
+    if (catalogAgentTool.OffPageRoute is not null)
     {
-      if (tool.Entry is null)
+      if (catalogAgentTool.ActionCatalogEntry is null)
       {
         return Error(name, UnavailableError);
       }
 
-      string? offerDenial = await CredentialDenialAsync(tool.Entry.Permissions);
+      string? offerDenial = await CredentialDenialAsync(catalogAgentTool.ActionCatalogEntry.Permissions);
       if (offerDenial is not null)
       {
         return Error(name, offerDenial);
       }
 
-      return Serialize(AgentNavigate.OfferFor(tool.Entry, tool.OffPageRoute));
+      return Serialize(AgentNavigate.OfferFor(catalogAgentTool.ActionCatalogEntry, catalogAgentTool.OffPageRoute));
     }
 
-    if (tool.Entry is null)
+    if (catalogAgentTool.ActionCatalogEntry is null)
     {
       return Error(name, UnavailableError);
     }
 
-    if (tool.Prefill)
+    if (catalogAgentTool.Prefill)
     {
-      return await PrefillAsync(path, name, tool, argumentsJson);
+      return await PrefillAsync(path, name, catalogAgentTool, argumentsJson);
     }
 
     object?[] bound;
     string rendered;
     try
     {
-      bound = CatalogAgentArguments.Bind(tool.Entry, ParseArguments(argumentsJson));
-      rendered = CatalogAgentArguments.Render(tool.Entry, bound);
+      bound = CatalogAgentArguments.Bind(catalogAgentTool.ActionCatalogEntry, ParseArguments(argumentsJson));
+      rendered = CatalogAgentArguments.Render(catalogAgentTool.ActionCatalogEntry, bound);
     }
     catch (Exception exception) when
     (
@@ -162,19 +162,19 @@ public sealed partial class WebMcpDispatcher
       return Error(name, exception.Message);
     }
 
-    if (tool.RequiresApproval)
+    if (catalogAgentTool.RequiresApproval)
     {
-      if (!Gate.TryBegin(out Guid callId, out Task<bool> decision))
+      if (!WebMcpApprovalGate.TryBegin(out Guid callId, out Task<bool> decision))
       {
         return Error(name, BusyError);
       }
 
-      bool pageBound = PageAgentScope.IsPageBound(tool.Entry.ActionType);
+      bool pageBound = PageAgentScope.IsPageBound(catalogAgentTool.ActionCatalogEntry.ActionType);
       (bool approved, bool navigated) = await WaitForApprovalAsync
       (
         callId,
         decision,
-        tool.Name,
+        catalogAgentTool.Name,
         rendered,
         pageBound
       );
@@ -185,13 +185,13 @@ public sealed partial class WebMcpDispatcher
 
       if (!approved)
       {
-        return Serialize(new WebMcpRejected(tool.Name, Approved: false));
+        return Serialize(new WebMcpRejected(catalogAgentTool.Name, Approved: false));
       }
 
       if (pageBound)
       {
-        tool = await FindOfferedAsync(path, name);
-        if (tool?.Entry is null || tool.OffPageRoute is not null)
+        catalogAgentTool = await FindOfferedAsync(path, name);
+        if (catalogAgentTool?.ActionCatalogEntry is null || catalogAgentTool.OffPageRoute is not null)
         {
           return Error(name, UnavailableError);
         }
@@ -203,9 +203,9 @@ public sealed partial class WebMcpDispatcher
       }
       else
       {
-        string currentPath = Route.PathOr(Navigation);
-        tool = await FindOfferedAsync(currentPath, name);
-        if (tool?.Entry is null)
+        string currentPath = PageAgentRoute.PathOr(NavigationManager);
+        catalogAgentTool = await FindOfferedAsync(currentPath, name);
+        if (catalogAgentTool?.ActionCatalogEntry is null)
         {
           return Error(name, UnavailableError);
         }
@@ -213,7 +213,7 @@ public sealed partial class WebMcpDispatcher
 
       try
       {
-        bound = CatalogAgentArguments.Bind(tool.Entry, ParseArguments(argumentsJson));
+        bound = CatalogAgentArguments.Bind(catalogAgentTool.ActionCatalogEntry, ParseArguments(argumentsJson));
       }
       catch (Exception exception) when
       (
@@ -224,26 +224,26 @@ public sealed partial class WebMcpDispatcher
       }
     }
 
-    if (tool.Entry is null)
+    if (catalogAgentTool.ActionCatalogEntry is null)
     {
       return Error(name, UnavailableError);
     }
 
-    string? denial = await CredentialDenialAsync(tool.Entry.Permissions);
+    string? denial = await CredentialDenialAsync(catalogAgentTool.ActionCatalogEntry.Permissions);
     if (denial is not null)
     {
       return Error(name, denial);
     }
 
     AgentCallOutcome.Clear();
-    await tool.Entry.Execute(Store, bound, CancellationToken.None);
-    return Serialize(new WebMcpCompleted(tool.Name, Completed: true, AgentCallOutcome.Result));
+    await catalogAgentTool.ActionCatalogEntry.Execute(Store, bound, CancellationToken.None);
+    return Serialize(new WebMcpCompleted(catalogAgentTool.Name, Completed: true, AgentCallOutcome.Result));
   }
 
   private async Task<string> NavigateAsync(string path, string? argumentsJson)
   {
-    CatalogAgentTool? tool = await FindOfferedAsync(path, AgentNavigate.ToolName);
-    if (tool is null)
+    CatalogAgentTool? catalogAgentTool = await FindOfferedAsync(path, AgentNavigate.ToolName);
+    if (catalogAgentTool is null)
     {
       return Error(AgentNavigate.ToolName, UnavailableError);
     }
@@ -253,12 +253,12 @@ public sealed partial class WebMcpDispatcher
     {
       arguments = ParseArguments(argumentsJson);
     }
-    catch (JsonException exception)
+    catch (JsonException jsonException)
     {
-      return Error(AgentNavigate.ToolName, exception.Message);
+      return Error(AgentNavigate.ToolName, jsonException.Message);
     }
 
-    if (tool.RequiresApproval)
+    if (catalogAgentTool.RequiresApproval)
     {
       string? destination = AgentNavigate.ReadDestination(arguments);
       if (string.IsNullOrWhiteSpace(destination))
@@ -266,13 +266,13 @@ public sealed partial class WebMcpDispatcher
         return Serialize(new AgentNavigate.Result(Navigated: false, Destination: null, AgentNavigate.UrlRequired));
       }
 
-      AuthenticationState asking = await AuthenticationAsync();
-      if (await AgentNavigate.FindAsync(asking.User, AuthorizationService, path, destination) is null)
+      AuthenticationState askingAuthenticationState = await AuthenticationAsync();
+      if (await AgentNavigate.FindAsync(askingAuthenticationState.User, AuthorizationService, path, destination) is null)
       {
         return Serialize(new AgentNavigate.Result(Navigated: false, Destination: null, AgentNavigate.Refusal));
       }
 
-      if (!Gate.TryBegin(out Guid callId, out Task<bool> decision))
+      if (!WebMcpApprovalGate.TryBegin(out Guid callId, out Task<bool> decision))
       {
         return Error(AgentNavigate.ToolName, BusyError);
       }
@@ -284,38 +284,38 @@ public sealed partial class WebMcpDispatcher
         return Serialize(new WebMcpRejected(AgentNavigate.ToolName, Approved: false));
       }
 
-      path = Route.PathOr(Navigation);
+      path = PageAgentRoute.PathOr(NavigationManager);
     }
 
-    AuthenticationState authentication = await AuthenticationAsync();
-    AgentNavigate.Result navigated = await AgentNavigate.InvokeAsync
+    AuthenticationState authenticationState = await AuthenticationAsync();
+    AgentNavigate.Result navigatedResult = await AgentNavigate.InvokeAsync
     (
-      authentication.User,
+      authenticationState.User,
       AuthorizationService,
       Store,
       path,
       arguments,
       CancellationToken.None
     );
-    return Serialize(navigated);
+    return Serialize(navigatedResult);
   }
 
   private async Task<IReadOnlyList<string>> OfferedNamesAsync(string path)
   {
-    AuthenticationState authentication = await AuthenticationAsync();
+    AuthenticationState authenticationState = await AuthenticationAsync();
     IReadOnlyList<CatalogAgentTool> selected = await CatalogAgentToolSet.SelectAsync
     (
-      authentication.User,
+      authenticationState.User,
       AuthorizationService,
-      Catalog.Entries,
+      CatalogActionCatalog.Entries,
       path,
-      Store.GetState<AgentSurfaceState>().EditMode,
+      Store.GetState<AgentSurfaceState>().AgentEditMode,
       CancellationToken.None
     );
     List<string> names = [];
-    foreach (CatalogAgentTool tool in selected)
+    foreach (CatalogAgentTool catalogAgentTool in selected)
     {
-      names.Add(tool.Name);
+      names.Add(catalogAgentTool.Name);
     }
 
     names.Add(PageAgentContext.ToolName);
@@ -330,7 +330,7 @@ public sealed partial class WebMcpDispatcher
   }
 
   private bool IsOnPath(string path) =>
-    string.Equals(Route.PathOr(Navigation), path, StringComparison.OrdinalIgnoreCase);
+    string.Equals(PageAgentRoute.PathOr(NavigationManager), path, StringComparison.OrdinalIgnoreCase);
 
   private async Task<(bool Approved, bool Navigated)> WaitForApprovalAsync
   (
@@ -350,46 +350,46 @@ public sealed partial class WebMcpDispatcher
       }
 
       navigated = true;
-      Gate.Complete(callId, approved: false);
+      WebMcpApprovalGate.Complete(callId, approved: false);
     }
 
-    Navigation.LocationChanged += Cancel;
+    NavigationManager.LocationChanged += Cancel;
     try
     {
-      AgentSurfaceState surface = Store.GetState<AgentSurfaceState>();
-      await surface.ShowApproval(callId, toolName, rendered);
+      AgentSurfaceState agentSurfaceState = Store.GetState<AgentSurfaceState>();
+      await agentSurfaceState.ShowApproval(callId, toolName, rendered);
       bool approved = await decision;
       return (approved, navigated);
     }
     finally
     {
-      Navigation.LocationChanged -= Cancel;
-      Gate.Complete(callId, approved: false);
+      NavigationManager.LocationChanged -= Cancel;
+      WebMcpApprovalGate.Complete(callId, approved: false);
       await Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: false);
     }
   }
 
   private async Task<CatalogAgentTool?> FindOfferedAsync(string path, string name)
   {
-    AuthenticationState authentication = await AuthenticationAsync();
+    AuthenticationState authenticationState = await AuthenticationAsync();
     return await CatalogAgentToolSet.FindOfferedAsync
     (
-      authentication.User,
+      authenticationState.User,
       AuthorizationService,
-      Catalog.Entries,
+      CatalogActionCatalog.Entries,
       path,
       name,
-      Store.GetState<AgentSurfaceState>().EditMode,
+      Store.GetState<AgentSurfaceState>().AgentEditMode,
       CancellationToken.None
     );
   }
 
   private async Task<string?> CredentialDenialAsync(IEnumerable<string> requiredPermissions)
   {
-    AuthenticationState authentication = await AuthenticationAsync();
+    AuthenticationState authenticationState = await AuthenticationAsync();
     return AgentConversationAuthority.Denial(
-      Store.GetState<AgentSurfaceState>().Conversation,
-      authentication.User,
+      Store.GetState<AgentSurfaceState>().AgentConversationCredential,
+      authenticationState.User,
       requiredPermissions);
   }
 
@@ -403,7 +403,7 @@ public sealed partial class WebMcpDispatcher
     Dictionary<string, JsonElement>? parsed = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>
     (
       argumentsJson,
-      ContractSerializationDefaults.Options
+      ContractSerializationDefaults.JsonSerializerOptions
     );
     Dictionary<string, object?> arguments = [];
     if (parsed is null)
@@ -411,16 +411,16 @@ public sealed partial class WebMcpDispatcher
       return arguments;
     }
 
-    foreach (KeyValuePair<string, JsonElement> pair in parsed)
+    foreach (KeyValuePair<string, JsonElement> keyValuePair in parsed)
     {
-      arguments[pair.Key] = pair.Value;
+      arguments[keyValuePair.Key] = keyValuePair.Value;
     }
 
     return arguments;
   }
 
   private static string Serialize<T>(T result) =>
-    JsonSerializer.Serialize(result, ContractSerializationDefaults.Options);
+    JsonSerializer.Serialize(result, ContractSerializationDefaults.JsonSerializerOptions);
 
   private static string Error(string action, string error) => Serialize(new WebMcpFailed(action, error));
 

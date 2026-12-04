@@ -22,20 +22,20 @@ internal class ApiHandler_Should_
   [Timeout(5000)]
   public static async Task Complete_Nested_Fetch_When_Update_HandleSuccess_Dispatches()
   {
-    using NestedDispatchSpaTestApplication app = new();
-    using IServiceScope scope = app.ServiceProvider.CreateScope();
-    IStore store = scope.ServiceProvider.GetRequiredService<IStore>();
-    ISender<ClientPipeline> sender = scope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
+    using NestedDispatchSpaTestApplication nestedDispatchSpaTestApplication = new();
+    using IServiceScope serviceScope = nestedDispatchSpaTestApplication.ServiceProvider.CreateScope();
+    IStore store = serviceScope.ServiceProvider.GetRequiredService<IStore>();
+    ISender<ClientPipeline> sender = serviceScope.ServiceProvider.GetRequiredService<ISender<ClientPipeline>>();
 
     store.GetState<NestedDispatchProbeState>().Initialize();
 
     using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromSeconds(4));
     await sender.Send(new NestedDispatchProbeState.UpdateActionSet.Action(), cancellationTokenSource.Token);
 
-    NestedDispatchProbeState state = store.GetState<NestedDispatchProbeState>();
-    state.UpdateCompleted.ShouldBeTrue();
-    state.FetchCompleted.ShouldBeTrue();
-    app.Api.CallCount.ShouldBe(2);
+    NestedDispatchProbeState nestedDispatchProbeState = store.GetState<NestedDispatchProbeState>();
+    nestedDispatchProbeState.UpdateCompleted.ShouldBeTrue();
+    nestedDispatchProbeState.FetchCompleted.ShouldBeTrue();
+    nestedDispatchSpaTestApplication.CompletingApiService.CallCount.ShouldBe(2);
   }
 }
 
@@ -96,9 +96,9 @@ internal sealed partial class NestedDispatchProbeState : State<NestedDispatchPro
         return Task.CompletedTask;
       }
 
-      protected override Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken)
+      protected override Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        _ = problemDetails;
+        _ = sharedProblemDetails;
         _ = cancellationToken;
         return Task.CompletedTask;
       }
@@ -143,9 +143,9 @@ internal sealed partial class NestedDispatchProbeState : State<NestedDispatchPro
         return Task.CompletedTask;
       }
 
-      protected override Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken)
+      protected override Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        _ = problemDetails;
+        _ = sharedProblemDetails;
         _ = cancellationToken;
         return Task.CompletedTask;
       }
@@ -169,11 +169,11 @@ internal sealed class CompletingApiService : IApiService
   public int CallCount { get; private set; }
 
   public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>(
-    IApiRequest request,
+    IApiRequest apiRequest,
     CancellationToken cancellationToken
   ) where TResponse : class
   {
-    _ = request;
+    _ = apiRequest;
     _ = cancellationToken;
     CallCount++;
     TResponse response = Activator.CreateInstance<TResponse>();
@@ -184,14 +184,14 @@ internal sealed class CompletingApiService : IApiService
 internal sealed class NestedDispatchSpaTestApplication : IDisposable
 {
   public IServiceProvider ServiceProvider { get; }
-  public CompletingApiService Api { get; }
+  public CompletingApiService CompletingApiService { get; }
 
   public NestedDispatchSpaTestApplication()
   {
-    Api = new CompletingApiService();
-    ServiceCollection services = new();
-    services.AddLogging();
-    services.AddTimeWarpState(
+    CompletingApiService = new CompletingApiService();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddLogging();
+    serviceCollection.AddTimeWarpState(
       options =>
       {
         options.Assemblies =
@@ -199,13 +199,13 @@ internal sealed class NestedDispatchSpaTestApplication : IDisposable
           typeof(NestedDispatchProbeState).Assembly
         ];
       });
-    services.AddTimeWarpStateBlazor();
-    services.AddSingleton<IApiService>(Api);
-    services.AddSingleton<IPublisher<ClientPipeline>, NoOpPublisher>();
-    services.AddScoped<NestedDispatchProbeState.UpdateActionSet.Handler>();
-    services.AddScoped<NestedDispatchProbeState.FetchActionSet.Handler>();
-    services.AddScoped<ISender<ClientPipeline>, ProbeSender>();
-    ServiceProvider = services.BuildServiceProvider();
+    serviceCollection.AddTimeWarpStateBlazor();
+    serviceCollection.AddSingleton<IApiService>(CompletingApiService);
+    serviceCollection.AddSingleton<IPublisher<ClientPipeline>, NoOpPublisher>();
+    serviceCollection.AddScoped<NestedDispatchProbeState.UpdateActionSet.Handler>();
+    serviceCollection.AddScoped<NestedDispatchProbeState.FetchActionSet.Handler>();
+    serviceCollection.AddScoped<ISender<ClientPipeline>, ProbeSender>();
+    ServiceProvider = serviceCollection.BuildServiceProvider();
   }
 
   public void Dispose()
@@ -232,18 +232,18 @@ internal sealed class ProbeSender(IServiceProvider ServiceProvider) : ISender<Cl
   public ValueTask Send<TRequest>(TRequest request, CancellationToken cancellationToken = default)
     where TRequest : IRequest
   {
-    if (request is NestedDispatchProbeState.UpdateActionSet.Action update)
+    if (request is NestedDispatchProbeState.UpdateActionSet.Action updateAction)
     {
       return ServiceProvider
         .GetRequiredService<NestedDispatchProbeState.UpdateActionSet.Handler>()
-        .Handle(update, cancellationToken);
+        .Handle(updateAction, cancellationToken);
     }
 
-    if (request is NestedDispatchProbeState.FetchActionSet.Action fetch)
+    if (request is NestedDispatchProbeState.FetchActionSet.Action fetchAction)
     {
       return ServiceProvider
         .GetRequiredService<NestedDispatchProbeState.FetchActionSet.Handler>()
-        .Handle(fetch, cancellationToken);
+        .Handle(fetchAction, cancellationToken);
     }
 
     throw new InvalidOperationException($"Unexpected request type {typeof(TRequest).FullName}.");

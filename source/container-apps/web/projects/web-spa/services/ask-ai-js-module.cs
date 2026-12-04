@@ -35,13 +35,13 @@ internal static class AskAiJsModule
     ArgumentNullException.ThrowIfNull(jsRuntime);
     try
     {
-      await using IJSObjectReference module = await jsRuntime.InvokeAsync<IJSObjectReference>
+      await using IJSObjectReference moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>
       (
         "import",
         CancellationToken.None,
         Specifier
       );
-      return await module.InvokeAsync<bool>("AtStartsWord");
+      return await moduleJSObjectReference.InvokeAsync<bool>("AtStartsWord");
     }
     catch (JSDisconnectedException)
     {
@@ -92,11 +92,11 @@ internal static class AskAiJsModule
     return InvokeAsync(jsRuntime, "SetAssistantAvatar", dataUri);
   }
 
-  internal static Task<AskVoiceCaptureResult> StartVoiceCaptureAsync(IJSRuntime jsRuntime, AskVoiceStreamOptions options)
+  internal static Task<AskVoiceCaptureResult> StartVoiceCaptureAsync(IJSRuntime jsRuntime, AskVoiceStreamOptions askVoiceStreamOptions)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
-    ArgumentNullException.ThrowIfNull(options);
-    return InvokeCaptureAsync(jsRuntime, "StartVoiceCapture", options);
+    ArgumentNullException.ThrowIfNull(askVoiceStreamOptions);
+    return InvokeCaptureAsync(jsRuntime, "StartVoiceCapture", askVoiceStreamOptions);
   }
 
   internal static async Task<bool> VoiceCaptureEndedAsync(IJSRuntime jsRuntime)
@@ -104,13 +104,13 @@ internal static class AskAiJsModule
     ArgumentNullException.ThrowIfNull(jsRuntime);
     try
     {
-      await using IJSObjectReference? module = await ImportAsync(jsRuntime);
-      if (module is null)
+      await using IJSObjectReference? moduleJSObjectReference = await ImportAsync(jsRuntime);
+      if (moduleJSObjectReference is null)
       {
         return false;
       }
 
-      return await module.InvokeAsync<bool>("VoiceCaptureEnded");
+      return await moduleJSObjectReference.InvokeAsync<bool>("VoiceCaptureEnded");
     }
     catch (JSException)
     {
@@ -131,13 +131,13 @@ internal static class AskAiJsModule
     ArgumentNullException.ThrowIfNull(jsRuntime);
     try
     {
-      await using IJSObjectReference? module = await ImportAsync(jsRuntime);
-      if (module is null)
+      await using IJSObjectReference? moduleJSObjectReference = await ImportAsync(jsRuntime);
+      if (moduleJSObjectReference is null)
       {
         return;
       }
 
-      await module.InvokeVoidAsync("SetVoiceInsertEpoch", epoch);
+      await moduleJSObjectReference.InvokeVoidAsync("SetVoiceInsertEpoch", epoch);
     }
     catch (JSException)
     {
@@ -161,13 +161,13 @@ internal static class AskAiJsModule
     ArgumentNullException.ThrowIfNull(jsRuntime);
     try
     {
-      await using IJSObjectReference? module = await ImportAsync(jsRuntime);
-      if (module is null)
+      await using IJSObjectReference? moduleJSObjectReference = await ImportAsync(jsRuntime);
+      if (moduleJSObjectReference is null)
       {
         return;
       }
 
-      await module.InvokeVoidAsync("CancelVoiceCapture");
+      await moduleJSObjectReference.InvokeVoidAsync("CancelVoiceCapture");
     }
     catch (JSException)
     {
@@ -186,13 +186,13 @@ internal static class AskAiJsModule
     ArgumentNullException.ThrowIfNull(text);
     try
     {
-      await using IJSObjectReference? module = await ImportAsync(jsRuntime);
-      if (module is null)
+      await using IJSObjectReference? moduleJSObjectReference = await ImportAsync(jsRuntime);
+      if (moduleJSObjectReference is null)
       {
         return false;
       }
 
-      return await module.InvokeAsync<bool>("CommitComposerText", text, epoch);
+      return await moduleJSObjectReference.InvokeAsync<bool>("CommitComposerText", text, epoch);
     }
     catch (JSException)
     {
@@ -217,14 +217,14 @@ internal static class AskAiJsModule
   {
     try
     {
-      await using IJSObjectReference? module = await ImportAsync(jsRuntime);
-      if (module is null)
+      await using IJSObjectReference? moduleJSObjectReference = await ImportAsync(jsRuntime);
+      if (moduleJSObjectReference is null)
       {
         return Unavailable();
       }
 
-      AskVoiceCaptureResult? result = await module.InvokeAsync<AskVoiceCaptureResult>(export, arguments);
-      return result ?? Unavailable();
+      AskVoiceCaptureResult? askVoiceCaptureResult = await moduleJSObjectReference.InvokeAsync<AskVoiceCaptureResult>(export, arguments);
+      return askVoiceCaptureResult ?? Unavailable();
     }
     catch (JSException)
     {
@@ -271,13 +271,13 @@ internal static class AskAiJsModule
   {
     try
     {
-      await using IJSObjectReference module = await jsRuntime.InvokeAsync<IJSObjectReference>
+      await using IJSObjectReference moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>
       (
         "import",
         CancellationToken.None,
         Specifier
       );
-      await module.InvokeVoidAsync(export, arguments);
+      await moduleJSObjectReference.InvokeVoidAsync(export, arguments);
     }
     catch (JSDisconnectedException)
     {

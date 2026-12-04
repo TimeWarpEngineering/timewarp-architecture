@@ -13,18 +13,18 @@ namespace TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
 
 public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfAgentHumanLinkStore(PostgresDbContext db)
+  public EfAgentHumanLinkStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
-  public async Task<AgentHumanLink?> FindAsync(AgentHumanLinkId id, CancellationToken cancellationToken = default)
+  public async Task<AgentHumanLink?> FindAsync(AgentHumanLinkId agentHumanLinkId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.AgentHumanLinks.AsNoTracking()
-      .FirstOrDefaultAsync(link => link.Id == id, cancellationToken)
+    return await PostgresDbContext.AgentHumanLinksDbSet.AsNoTracking()
+      .FirstOrDefaultAsync(link => link.Id == agentHumanLinkId, cancellationToken)
       .ConfigureAwait(false);
   }
 
@@ -34,57 +34,57 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.AgentHumanLinks.AsNoTracking()
+    return await PostgresDbContext.AgentHumanLinksDbSet.AsNoTracking()
       .FirstOrDefaultAsync(
         link =>
           link.AgentPrincipalId == agentPrincipalId.Value
           && link.HumanPrincipalId == humanPrincipalId.Value
-          && (link.Status == AgentHumanLinkStatus.Pending || link.Status == AgentHumanLinkStatus.Approved),
+          && (link.AgentHumanLinkStatus == AgentHumanLinkStatus.Pending || link.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved),
         cancellationToken)
       .ConfigureAwait(false);
   }
 
-  public async Task AddAsync(AgentHumanLink link, CancellationToken cancellationToken = default)
+  public async Task AddAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(link);
+    ArgumentNullException.ThrowIfNull(agentHumanLink);
     cancellationToken.ThrowIfCancellationRequested();
-    Db.AgentHumanLinks.Add(link);
+    PostgresDbContext.AgentHumanLinksDbSet.Add(agentHumanLink);
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+    catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
-      Db.Entry(link).State = EntityState.Detached;
+      PostgresDbContext.Entry(agentHumanLink).State = EntityState.Detached;
       throw new InvalidOperationException(
-        $"An open AgentHumanLink already exists for agent '{link.AgentPrincipalId}' and human '{link.HumanPrincipalId}'.",
-        exception);
+        $"An open AgentHumanLink already exists for agent '{agentHumanLink.AgentPrincipalId}' and human '{agentHumanLink.HumanPrincipalId}'.",
+        dbUpdateException);
     }
   }
 
-  public async Task UpdateAsync(AgentHumanLink link, CancellationToken cancellationToken = default)
+  public async Task UpdateAsync(AgentHumanLink agentHumanLink, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(link);
+    ArgumentNullException.ThrowIfNull(agentHumanLink);
     cancellationToken.ThrowIfCancellationRequested();
 
-    AgentHumanLink? stored = await Db.AgentHumanLinks
-      .FirstOrDefaultAsync(row => row.Id == link.Id, cancellationToken)
+    AgentHumanLink? storedAgentHumanLink = await PostgresDbContext.AgentHumanLinksDbSet
+      .FirstOrDefaultAsync(row => row.Id == agentHumanLink.Id, cancellationToken)
       .ConfigureAwait(false);
-    if (stored is null)
+    if (storedAgentHumanLink is null)
     {
-      throw new InvalidOperationException($"AgentHumanLink '{link.Id}' does not exist.");
+      throw new InvalidOperationException($"AgentHumanLink '{agentHumanLink.Id}' does not exist.");
     }
 
-    if (stored.Status == AgentHumanLinkStatus.Pending && link.Status == AgentHumanLinkStatus.Approved)
+    if (storedAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Pending && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Approved)
     {
-      stored.Approve();
+      storedAgentHumanLink.Approve();
     }
-    else if (stored.Status == AgentHumanLinkStatus.Pending && link.Status == AgentHumanLinkStatus.Denied)
+    else if (storedAgentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Pending && agentHumanLink.AgentHumanLinkStatus == AgentHumanLinkStatus.Denied)
     {
-      stored.Deny();
+      storedAgentHumanLink.Deny();
     }
 
-    await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
   }
 
   public async Task<IReadOnlyList<AgentHumanLink>> ListByPrincipalAsync(
@@ -92,7 +92,7 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    List<AgentHumanLink> matches = await Db.AgentHumanLinks.AsNoTracking()
+    List<AgentHumanLink> matches = await PostgresDbContext.AgentHumanLinksDbSet.AsNoTracking()
       .Where(link => link.AgentPrincipalId == principalId.Value || link.HumanPrincipalId == principalId.Value)
       .OrderByDescending(link => link.CreatedAt)
       .ToListAsync(cancellationToken)
@@ -100,19 +100,19 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
     return matches;
   }
 
-  private static bool IsUniqueViolation(DbUpdateException exception)
+  private static bool IsUniqueViolation(DbUpdateException dbUpdateException)
   {
-    Exception? current = exception;
-    while (current is not null)
+    Exception? currentException = dbUpdateException;
+    while (currentException is not null)
     {
-      string text = current.GetType().FullName + " " + current.Message;
+      string text = currentException.GetType().FullName + " " + currentException.Message;
       if (text.Contains("23505", StringComparison.Ordinal)
           || text.Contains("unique", StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }
 
-      current = current.InnerException;
+      currentException = currentException.InnerException;
     }
 
     return false;

@@ -14,5 +14,5 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public interface IActionDisplayOverride
 {
-  ActionDisplay? Find(ActionRosterEntry action);
+  ActionDisplay? Find(ActionRosterEntry actionRosterEntry);
 }

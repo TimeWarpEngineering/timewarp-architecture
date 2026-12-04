@@ -13,15 +13,15 @@ internal class BuildAndCodec
 
   public static Task Build_emits_base64_json_with_accepts_and_resource()
   {
-    PaymentOptions options = PaymentOptions.CreateTestnetDefaults(ValidPayTo, "/api/tip", "$0.01");
+    PaymentOptions paymentOptions = PaymentOptions.CreateTestnetDefaults(ValidPayTo, "/api/tip", "$0.01");
 
-    (PaymentRequiredPayload payload, string header) = PaymentChallengeBuilder.Build(options);
+    (PaymentRequiredPayload paymentRequiredPayload, string header) = PaymentChallengeBuilder.Build(paymentOptions);
 
-    payload.X402Version.ShouldBe(2);
-    payload.Accepts.Count.ShouldBe(1);
-    payload.Accepts[0].PayTo.ShouldBe(ValidPayTo);
-    payload.Accepts[0].Price.ShouldBe("$0.01");
-    payload.Resource!.Path.ShouldBe("/api/tip");
+    paymentRequiredPayload.X402Version.ShouldBe(2);
+    paymentRequiredPayload.Accepts.Count.ShouldBe(1);
+    paymentRequiredPayload.Accepts[0].PayTo.ShouldBe(ValidPayTo);
+    paymentRequiredPayload.Accepts[0].Price.ShouldBe("$0.01");
+    paymentRequiredPayload.PaymentResource!.Path.ShouldBe("/api/tip");
 
     string? json = PaymentChallengeBuilder.TryDecodeHeaderPayload(header);
     json.ShouldNotBeNull();
@@ -32,12 +32,12 @@ internal class BuildAndCodec
 
   public static Task Build_throws_when_disabled()
   {
-    PaymentOptions options = PaymentOptions.CreateTestnetDefaults(ValidPayTo, "/api/tip") with
+    PaymentOptions paymentOptions = PaymentOptions.CreateTestnetDefaults(ValidPayTo, "/api/tip") with
     {
       Enabled = false,
     };
 
-    Should.Throw<InvalidOperationException>(() => PaymentChallengeBuilder.Build(options));
+    Should.Throw<InvalidOperationException>(() => PaymentChallengeBuilder.Build(paymentOptions));
     return Task.CompletedTask;
   }
 

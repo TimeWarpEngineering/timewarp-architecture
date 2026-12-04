@@ -27,7 +27,7 @@ public static partial class UploadFeedbackAttachment
     : IFileUploadRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
     [Description("The file's bytes.")]
-    public Stream Content { get; set; } = Stream.Null;
+    public Stream ContentStream { get; set; } = Stream.Null;
     [Description("The file's name.")]
     public string FileName { get; set; } = null!;
     [Description("The file's media type. Must be an allowed attachment type.")]

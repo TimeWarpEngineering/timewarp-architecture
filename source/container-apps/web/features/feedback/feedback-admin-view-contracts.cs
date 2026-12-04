@@ -34,11 +34,11 @@ public sealed class FeedbackAdminView : ICloneable
   [Description("The principal that filed the item.")]
   public Guid OwnerPrincipalId { get; }
   [Description("What kind of feedback the item is.")]
-  public FeedbackKind Kind { get; }
+  public FeedbackKind FeedbackKind { get; }
   [Description("The item's current triage status.")]
-  public FeedbackStatus Status { get; }
+  public FeedbackStatus FeedbackStatus { get; }
   [Description("The item's review severity.")]
-  public FeedbackSeverity Severity { get; }
+  public FeedbackSeverity FeedbackSeverity { get; }
   [Description("The item's title.")]
   public string Title { get; }
   [Description("The item's body text.")]
@@ -66,8 +66,8 @@ public sealed class FeedbackAdminView : ICloneable
   public FeedbackAdminView(
     Guid feedbackItemId,
     Guid ownerPrincipalId,
-    FeedbackKind kind,
-    FeedbackStatus status,
+    FeedbackKind feedbackKind,
+    FeedbackStatus feedbackStatus,
     string title,
     string body,
     DateTimeOffset filedAt,
@@ -76,30 +76,30 @@ public sealed class FeedbackAdminView : ICloneable
     IReadOnlyList<GetFeedback.Attachment>? attachments = null,
     IReadOnlyList<FeedbackActivityEntry>? activity = null,
     string? ownerDisplayName = null,
-    FeedbackSeverity severity = FeedbackSeverity.Unset,
+    FeedbackSeverity feedbackSeverity = FeedbackSeverity.Unset,
     string? appVersion = null,
     string? pagePath = null)
   {
     FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
     OwnerPrincipalId = Guard.Against.NullOrEmpty(ownerPrincipalId);
-    if (!Enum.IsDefined(kind))
+    if (!Enum.IsDefined(feedbackKind))
     {
-      throw new ArgumentException("Kind must be a defined feedback kind.", nameof(kind));
+      throw new ArgumentException("Kind must be a defined feedback kind.", nameof(feedbackKind));
     }
 
-    if (!Enum.IsDefined(status))
+    if (!Enum.IsDefined(feedbackStatus))
     {
-      throw new ArgumentException("Status must be a defined feedback status.", nameof(status));
+      throw new ArgumentException("Status must be a defined feedback status.", nameof(feedbackStatus));
     }
 
-    if (!Enum.IsDefined(severity))
+    if (!Enum.IsDefined(feedbackSeverity))
     {
-      throw new ArgumentException("Severity must be a defined feedback severity.", nameof(severity));
+      throw new ArgumentException("Severity must be a defined feedback severity.", nameof(feedbackSeverity));
     }
 
-    Kind = kind;
-    Status = status;
-    Severity = severity;
+    FeedbackKind = feedbackKind;
+    FeedbackStatus = feedbackStatus;
+    FeedbackSeverity = feedbackSeverity;
     Title = Guard.Against.NullOrWhiteSpace(title);
     Body = Guard.Against.NullOrWhiteSpace(body);
     FiledAt = filedAt;
@@ -112,7 +112,7 @@ public sealed class FeedbackAdminView : ICloneable
     PagePath = pagePath;
   }
 
-  public static FeedbackAdminView Sample(Guid feedbackItemId, FeedbackStatus status = FeedbackStatus.UnderReview)
+  public static FeedbackAdminView Sample(Guid feedbackItemId, FeedbackStatus feedbackStatus = FeedbackStatus.UnderReview)
   {
     var owner = Guid.Parse("33333333-3333-3333-3333-333333333333");
     var admin = Guid.Parse("44444444-4444-4444-4444-444444444444");
@@ -121,7 +121,7 @@ public sealed class FeedbackAdminView : ICloneable
       feedbackItemId,
       owner,
       FeedbackKind.BugReport,
-      status,
+      feedbackStatus,
       "Mock bug report",
       "Mock body",
       filedAt,
@@ -129,7 +129,7 @@ public sealed class FeedbackAdminView : ICloneable
       filerHasEmail: true,
       activity:
       [
-        new FeedbackActivityEntry(1, FeedbackActivityKind.StatusChange, admin, null, FeedbackStatus.New, status, filedAt.AddHours(1)),
+        new FeedbackActivityEntry(1, FeedbackActivityKind.StatusChange, admin, null, FeedbackStatus.New, feedbackStatus, filedAt.AddHours(1)),
         new FeedbackActivityEntry(2, FeedbackActivityKind.AdminReply, admin, "Thanks, we are looking.", null, null, filedAt.AddHours(2)),
         new FeedbackActivityEntry(3, FeedbackActivityKind.InternalNote, admin, "Reproduced locally.", null, null, filedAt.AddHours(3)),
       ],

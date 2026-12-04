@@ -18,20 +18,20 @@ namespace TimeWarp.Architecture.Features;
 
 public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
 {
-  private readonly IPrincipalRoleStore RoleStore;
+  private readonly IPrincipalRoleStore PrincipalRoleStore;
   private readonly IPrincipalStore PrincipalStore;
   private readonly IOptions<BootstrapAdministratorOptions> BootstrapOptions;
-  private readonly Lazy<HashSet<PrincipalId>> BootstrapPrincipalIds;
+  private readonly Lazy<HashSet<PrincipalId>> BootstrapPrincipalIdsLazy;
 
   public EffectiveRolesResolver(
-    IPrincipalRoleStore roleStore,
+    IPrincipalRoleStore principalRoleStore,
     IOptions<BootstrapAdministratorOptions> bootstrapOptions,
     IPrincipalStore principalStore)
   {
-    RoleStore = roleStore;
+    PrincipalRoleStore = principalRoleStore;
     BootstrapOptions = bootstrapOptions;
     PrincipalStore = principalStore;
-    BootstrapPrincipalIds = new Lazy<HashSet<PrincipalId>>(ParseBootstrapIds);
+    BootstrapPrincipalIdsLazy = new Lazy<HashSet<PrincipalId>>(ParseBootstrapIds);
   }
 
   public async Task<IReadOnlyList<Guid>> GetEffectiveRoleIdsAsync(
@@ -41,7 +41,7 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
     IReadOnlyList<Guid> stored;
     try
     {
-      stored = await RoleStore.GetRoleIdsAsync(principalId, cancellationToken)
+      stored = await PrincipalRoleStore.GetRoleIdsAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
     }
     catch (Exception exception) when (exception is not OperationCanceledException
@@ -56,7 +56,7 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
       ? await DefaultWhenUnassignedAsync(principalId, cancellationToken).ConfigureAwait(false)
       : [.. stored];
 
-    if (BootstrapPrincipalIds.Value.Contains(principalId))
+    if (BootstrapPrincipalIdsLazy.Value.Contains(principalId))
     {
       effective.Add(RoleIds.Administrator);
       effective.Add(RoleIds.Member);
@@ -98,7 +98,7 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
         exception);
     }
 
-    if (principal is null || principal.Kind == PrincipalKind.Human)
+    if (principal is null || principal.PrincipalKind == PrincipalKind.Human)
     {
       return [RoleIds.Member];
     }

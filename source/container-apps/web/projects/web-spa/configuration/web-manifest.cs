@@ -20,41 +20,41 @@ public static class WebManifest
 
   public const string ContentType = "application/manifest+json";
 
-  public static string Render(BrandOptions brand)
+  public static string Render(BrandOptions brandOptions)
   {
-    ArgumentNullException.ThrowIfNull(brand);
-    using MemoryStream stream = new();
-    using (Utf8JsonWriter json = new(stream, new JsonWriterOptions { Indented = true }))
+    ArgumentNullException.ThrowIfNull(brandOptions);
+    using MemoryStream memoryStream = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(memoryStream, new JsonWriterOptions { Indented = true }))
     {
-      json.WriteStartObject();
-      json.WriteString("name", brand.ProductName);
-      json.WriteString("short_name", brand.ProductName);
-      json.WriteString("start_url", "./");
-      json.WriteString("display", "standalone");
-      json.WriteString("background_color", brand.EffectiveBackgroundColor);
-      json.WriteString("theme_color", brand.EffectiveThemeColor);
-      json.WriteBoolean("prefer_related_applications", false);
-      json.WriteStartArray("icons");
-      Icon(json, brand.Icon512Src, "512x512");
-      Icon(json, brand.Icon192Src, "192x192");
-      json.WriteEndArray();
-      json.WriteEndObject();
+      utf8JsonWriter.WriteStartObject();
+      utf8JsonWriter.WriteString("name", brandOptions.ProductName);
+      utf8JsonWriter.WriteString("short_name", brandOptions.ProductName);
+      utf8JsonWriter.WriteString("start_url", "./");
+      utf8JsonWriter.WriteString("display", "standalone");
+      utf8JsonWriter.WriteString("background_color", brandOptions.EffectiveBackgroundColor);
+      utf8JsonWriter.WriteString("theme_color", brandOptions.EffectiveThemeColor);
+      utf8JsonWriter.WriteBoolean("prefer_related_applications", false);
+      utf8JsonWriter.WriteStartArray("icons");
+      Icon(utf8JsonWriter, brandOptions.Icon512Src, "512x512");
+      Icon(utf8JsonWriter, brandOptions.Icon192Src, "192x192");
+      utf8JsonWriter.WriteEndArray();
+      utf8JsonWriter.WriteEndObject();
     }
 
-    return Encoding.UTF8.GetString(stream.ToArray());
+    return Encoding.UTF8.GetString(memoryStream.ToArray());
   }
 
-  private static void Icon(Utf8JsonWriter json, string src, string sizes)
+  private static void Icon(Utf8JsonWriter utf8JsonWriter, string src, string sizes)
   {
-    json.WriteStartObject();
-    json.WriteString("src", src);
+    utf8JsonWriter.WriteStartObject();
+    utf8JsonWriter.WriteString("src", src);
     if (ImageType(src) is { } type)
     {
-      json.WriteString("type", type);
+      utf8JsonWriter.WriteString("type", type);
     }
 
-    json.WriteString("sizes", sizes);
-    json.WriteEndObject();
+    utf8JsonWriter.WriteString("sizes", sizes);
+    utf8JsonWriter.WriteEndObject();
   }
 
   private static string? ImageType(string src)

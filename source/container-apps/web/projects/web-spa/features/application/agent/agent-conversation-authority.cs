@@ -25,24 +25,24 @@ public static class AgentConversationAuthority
 
   public static string? Denial
   (
-    AgentConversationCredential? credential,
-    ClaimsPrincipal? user,
+    AgentConversationCredential? agentConversationCredential,
+    ClaimsPrincipal? userClaimsPrincipal,
     IEnumerable<string>? requiredPermissions,
     DateTimeOffset? utcNow = null
   )
   {
-    if (credential is null)
+    if (agentConversationCredential is null)
     {
       return null;
     }
 
-    if (IsExpired(credential, utcNow ?? DateTimeOffset.UtcNow))
+    if (IsExpired(agentConversationCredential, utcNow ?? DateTimeOffset.UtcNow))
     {
       return ExpiredError;
     }
 
-    string? idText = user?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-    if (!Guid.TryParse(idText, out Guid current) || current != credential.PrincipalId)
+    string? idText = userClaimsPrincipal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    if (!Guid.TryParse(idText, out Guid current) || current != agentConversationCredential.PrincipalId)
     {
       return PrincipalError;
     }
@@ -60,7 +60,7 @@ public static class AgentConversationAuthority
       }
 
       bool held = false;
-      foreach (string scope in credential.Scopes)
+      foreach (string scope in agentConversationCredential.Scopes)
       {
         if (string.Equals(scope, required, StringComparison.Ordinal))
         {
@@ -78,6 +78,6 @@ public static class AgentConversationAuthority
     return null;
   }
 
-  public static bool IsExpired(AgentConversationCredential? credential, DateTimeOffset utcNow) =>
-    credential is not null && credential.ExpiresAt <= utcNow;
+  public static bool IsExpired(AgentConversationCredential? agentConversationCredential, DateTimeOffset utcNow) =>
+    agentConversationCredential is not null && agentConversationCredential.ExpiresAt <= utcNow;
 }

@@ -20,31 +20,31 @@ internal class TryRead_Given_
 
   public static Task Complete_Short_Names_Should_Succeed()
   {
-    ClaimsPrincipal principal = PrincipalWith(
+    ClaimsPrincipal claimsPrincipal = PrincipalWith(
       new Claim("tid", TenantId.ToString("D")),
       new Claim("oid", ObjectId.ToString("D")),
       new Claim("iss", Issuer),
       new Claim("name", "Test User"));
 
     bool read = EntraIdTokenClaims.TryRead(
-      principal,
-      out EntraIdTokenClaims claims,
-      out EntraIdTokenClaimReadFailure failure);
+      claimsPrincipal,
+      out EntraIdTokenClaims entraIdTokenClaims,
+      out EntraIdTokenClaimReadFailure entraIdTokenClaimReadFailure);
 
     read.ShouldBeTrue();
-    failure.ShouldBe(EntraIdTokenClaimReadFailure.None);
-    claims.TenantId.ShouldBe(TenantId);
-    claims.ObjectId.ShouldBe(ObjectId);
-    claims.Issuer.ShouldBe(Issuer);
-    claims.DisplayName.ShouldBe("Test User");
-    claims.PreferredUsername.ShouldBeNull();
-    claims.AccountHint.ShouldBeNull("name identifies the person, not the account");
+    entraIdTokenClaimReadFailure.ShouldBe(EntraIdTokenClaimReadFailure.None);
+    entraIdTokenClaims.TenantId.ShouldBe(TenantId);
+    entraIdTokenClaims.ObjectId.ShouldBe(ObjectId);
+    entraIdTokenClaims.Issuer.ShouldBe(Issuer);
+    entraIdTokenClaims.DisplayName.ShouldBe("Test User");
+    entraIdTokenClaims.PreferredUsername.ShouldBeNull();
+    entraIdTokenClaims.AccountHint.ShouldBeNull("name identifies the person, not the account");
     return Task.CompletedTask;
   }
 
   public static Task Preferred_Username_Should_Be_The_Account_Hint()
   {
-    ClaimsPrincipal principal = PrincipalWith(
+    ClaimsPrincipal claimsPrincipal = PrincipalWith(
       new Claim("tid", TenantId.ToString("D")),
       new Claim("oid", ObjectId.ToString("D")),
       new Claim("iss", Issuer),
@@ -52,62 +52,62 @@ internal class TryRead_Given_
       new Claim("preferred_username", "Steven.Cramer@TimeWarp.Enterprises"));
 
     bool read = EntraIdTokenClaims.TryRead(
-      principal,
-      out EntraIdTokenClaims claims,
-      out EntraIdTokenClaimReadFailure failure);
+      claimsPrincipal,
+      out EntraIdTokenClaims entraIdTokenClaims,
+      out EntraIdTokenClaimReadFailure entraIdTokenClaimReadFailure);
 
     read.ShouldBeTrue();
-    failure.ShouldBe(EntraIdTokenClaimReadFailure.None);
-    claims.DisplayName.ShouldBe("Test User");
-    claims.PreferredUsername.ShouldBe("Steven.Cramer@TimeWarp.Enterprises");
-    claims.AccountHint.ShouldBe("Steven.Cramer@TimeWarp.Enterprises");
+    entraIdTokenClaimReadFailure.ShouldBe(EntraIdTokenClaimReadFailure.None);
+    entraIdTokenClaims.DisplayName.ShouldBe("Test User");
+    entraIdTokenClaims.PreferredUsername.ShouldBe("Steven.Cramer@TimeWarp.Enterprises");
+    entraIdTokenClaims.AccountHint.ShouldBe("Steven.Cramer@TimeWarp.Enterprises");
     return Task.CompletedTask;
   }
 
   public static Task Name_Only_Should_Leave_Account_Hint_Null()
   {
-    ClaimsPrincipal principal = PrincipalWith(
+    ClaimsPrincipal claimsPrincipal = PrincipalWith(
       new Claim("tid", TenantId.ToString("D")),
       new Claim("oid", ObjectId.ToString("D")),
       new Claim("iss", Issuer),
       new Claim("name", "Test User"));
 
-    EntraIdTokenClaims.TryRead(principal, out EntraIdTokenClaims claims, out _).ShouldBeTrue();
-    claims.PreferredUsername.ShouldBeNull();
-    claims.AccountHint.ShouldBeNull("name identifies the person, not the account");
+    EntraIdTokenClaims.TryRead(claimsPrincipal, out EntraIdTokenClaims entraIdTokenClaims, out _).ShouldBeTrue();
+    entraIdTokenClaims.PreferredUsername.ShouldBeNull();
+    entraIdTokenClaims.AccountHint.ShouldBeNull("name identifies the person, not the account");
     return Task.CompletedTask;
   }
 
   public static Task Neither_Name_Nor_Preferred_Username_Should_Leave_Account_Hint_Null()
   {
-    ClaimsPrincipal principal = PrincipalWith(
+    ClaimsPrincipal claimsPrincipal = PrincipalWith(
       new Claim("tid", TenantId.ToString("D")),
       new Claim("oid", ObjectId.ToString("D")),
       new Claim("iss", Issuer));
 
-    EntraIdTokenClaims.TryRead(principal, out EntraIdTokenClaims claims, out _).ShouldBeTrue();
-    claims.DisplayName.ShouldBeNull();
-    claims.PreferredUsername.ShouldBeNull();
-    claims.AccountHint.ShouldBeNull();
+    EntraIdTokenClaims.TryRead(claimsPrincipal, out EntraIdTokenClaims entraIdTokenClaims, out _).ShouldBeTrue();
+    entraIdTokenClaims.DisplayName.ShouldBeNull();
+    entraIdTokenClaims.PreferredUsername.ShouldBeNull();
+    entraIdTokenClaims.AccountHint.ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Schema_Uri_Fallbacks_Should_Succeed()
   {
-    ClaimsPrincipal principal = PrincipalWith(
+    ClaimsPrincipal claimsPrincipal = PrincipalWith(
       new Claim("http://schemas.microsoft.com/identity/claims/tenantid", TenantId.ToString("D")),
       new Claim("http://schemas.microsoft.com/identity/claims/objectidentifier", ObjectId.ToString("D")),
       new Claim("iss", Issuer));
 
     bool read = EntraIdTokenClaims.TryRead(
-      principal,
-      out EntraIdTokenClaims claims,
-      out EntraIdTokenClaimReadFailure failure);
+      claimsPrincipal,
+      out EntraIdTokenClaims entraIdTokenClaims,
+      out EntraIdTokenClaimReadFailure entraIdTokenClaimReadFailure);
 
     read.ShouldBeTrue();
-    failure.ShouldBe(EntraIdTokenClaimReadFailure.None);
-    claims.TenantId.ShouldBe(TenantId);
-    claims.ObjectId.ShouldBe(ObjectId);
+    entraIdTokenClaimReadFailure.ShouldBe(EntraIdTokenClaimReadFailure.None);
+    entraIdTokenClaims.TenantId.ShouldBe(TenantId);
+    entraIdTokenClaims.ObjectId.ShouldBe(ObjectId);
     return Task.CompletedTask;
   }
 
@@ -160,25 +160,25 @@ internal class TryRead_Given_
 
   public static Task Problem_Detail_Should_Name_The_Failing_Check_Without_Values()
   {
-    SharedProblemDetails missingOid = IdentityProblems.InvalidEntraToken(
+    SharedProblemDetails missingOidSharedProblemDetails = IdentityProblems.InvalidEntraToken(
       EntraIdTokenClaimReadFailure.MissingObjectId);
-    missingOid.Title.ShouldBe("Invalid Entra token");
-    missingOid.Status.ShouldBe(400);
-    missingOid.Detail.ShouldBe("The Entra ID token is missing the oid claim.");
-    (missingOid.Detail ?? "").ShouldNotContain(ObjectId.ToString("D"));
-    (missingOid.Detail ?? "").ShouldNotContain(TenantId.ToString("D"));
+    missingOidSharedProblemDetails.Title.ShouldBe("Invalid Entra token");
+    missingOidSharedProblemDetails.Status.ShouldBe(400);
+    missingOidSharedProblemDetails.Detail.ShouldBe("The Entra ID token is missing the oid claim.");
+    (missingOidSharedProblemDetails.Detail ?? "").ShouldNotContain(ObjectId.ToString("D"));
+    (missingOidSharedProblemDetails.Detail ?? "").ShouldNotContain(TenantId.ToString("D"));
     return Task.CompletedTask;
   }
 
-  private static void AssertFailure(EntraIdTokenClaimReadFailure expected, params Claim[] claims)
+  private static void AssertFailure(EntraIdTokenClaimReadFailure expectedEntraIdTokenClaimReadFailure, params Claim[] claims)
   {
     bool read = EntraIdTokenClaims.TryRead(
       PrincipalWith(claims),
-      out EntraIdTokenClaims parsed,
-      out EntraIdTokenClaimReadFailure failure);
+      out EntraIdTokenClaims parsedEntraIdTokenClaims,
+      out EntraIdTokenClaimReadFailure entraIdTokenClaimReadFailure);
     read.ShouldBeFalse();
-    failure.ShouldBe(expected);
-    parsed.ShouldBe(default);
+    entraIdTokenClaimReadFailure.ShouldBe(expectedEntraIdTokenClaimReadFailure);
+    parsedEntraIdTokenClaims.ShouldBe(default);
   }
 
   private static ClaimsPrincipal PrincipalWith(params Claim[] claims) =>

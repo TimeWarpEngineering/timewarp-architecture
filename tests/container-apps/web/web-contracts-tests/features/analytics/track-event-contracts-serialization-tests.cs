@@ -24,10 +24,10 @@ internal class TrackEvent_Command_Should
       CorrelationId = correlationId
     };
 
-    TrackEvent.Command parsed = ContractSerialization.RoundTrip(command);
+    TrackEvent.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.EventName.ShouldBe(command.EventName);
-    parsed.CorrelationId.ShouldBe(correlationId);
+    parsedCommand.EventName.ShouldBe(command.EventName);
+    parsedCommand.CorrelationId.ShouldBe(correlationId);
     return Task.CompletedTask;
   }
 
@@ -35,10 +35,10 @@ internal class TrackEvent_Command_Should
   {
     TrackEvent.Command command = new() { EventName = "SomeEvent" };
 
-    TrackEvent.Command parsed = ContractSerialization.RoundTrip(command);
+    TrackEvent.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.EventName.ShouldBe("SomeEvent");
-    parsed.CorrelationId.ShouldBeNull();
+    parsedCommand.EventName.ShouldBe("SomeEvent");
+    parsedCommand.CorrelationId.ShouldBeNull();
     return Task.CompletedTask;
   }
 }

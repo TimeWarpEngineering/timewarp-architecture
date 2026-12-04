@@ -17,9 +17,9 @@ namespace TimeWarp.Foundation.CorsPolicies;
 
 public partial class CorsPolicy : Enumeration
 {
-  public static readonly CorsPolicy Any = new AnyPolicy();
+  public static readonly CorsPolicy AnyCorsPolicy = new AnyPolicy();
 
-  public static readonly CorsPolicy Example = new ExamplePolicy();
+  public static readonly CorsPolicy ExampleCorsPolicy = new ExamplePolicy();
 
   private CorsPolicy(int value, string name, List<string>? alternateCodes = null)
     : base(value, name, alternateCodes) { }

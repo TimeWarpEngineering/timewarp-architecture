@@ -34,11 +34,11 @@ public static partial class UpdateRole
     public string Name { get; set; } = null!;
     public string Description { get; set; } = null!;
 
-    static partial void CopyBeyondDetails(Command command, IRoleDetails source)
+    static partial void CopyBeyondDetails(Command command, IRoleDetails sourceRoleDetails)
     {
-      if (source is GetRole.Response role)
+      if (sourceRoleDetails is GetRole.Response roleResponse)
       {
-        command.RoleId = role.RoleId;
+        command.RoleId = roleResponse.RoleId;
       }
     }
   }

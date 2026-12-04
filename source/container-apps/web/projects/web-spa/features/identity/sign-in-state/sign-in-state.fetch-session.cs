@@ -11,11 +11,11 @@ partial class SignInState
     [CommandPaletteOptOut("Page/startup data load; the owning page or shell runs it, a person never needs to.")]
     public sealed class Action : IBaseAction;
 
-    internal sealed class Handler(IStore store, PasskeyCeremonyClient ceremony) : BaseHandler<Action>(store)
+    internal sealed class Handler(IStore store, PasskeyCeremonyClient passkeyCeremonyClient) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        SignInState.IsAuthenticated = await ceremony.GetIsAuthenticatedAsync(cancellationToken);
+        SignInState.IsAuthenticated = await passkeyCeremonyClient.GetIsAuthenticatedAsync(cancellationToken);
       }
     }
   }

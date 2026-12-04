@@ -35,26 +35,26 @@ public sealed class GetAssistantIdentity
       CancellationToken cancellationToken)
     {
       _ = request;
-      SiteSettings? settings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-      string name = settings?.AssistantName ?? AssistantNameRules.Default;
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      string name = siteSettings?.AssistantName ?? AssistantNameRules.Default;
       return new Response(name, AvatarFor(name));
     }
   }
 
-  private static AvatarEntry? LastAvatar;
+  private static AvatarEntry? LastAvatarEntry;
 
   public static string AvatarFor(string name)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
-    AvatarEntry? last = Volatile.Read(ref LastAvatar);
-    if (last is not null && string.Equals(last.Name, name, StringComparison.Ordinal))
+    AvatarEntry? lastAvatarEntry = Volatile.Read(ref LastAvatarEntry);
+    if (lastAvatarEntry is not null && string.Equals(lastAvatarEntry.Name, name, StringComparison.Ordinal))
     {
-      return last.Avatar;
+      return lastAvatarEntry.Avatar;
     }
 
     string svg = MultiavatarGenerator.Generate(name);
     string avatar = "data:image/svg+xml;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(svg));
-    Volatile.Write(ref LastAvatar, new AvatarEntry(name, avatar));
+    Volatile.Write(ref LastAvatarEntry, new AvatarEntry(name, avatar));
     return avatar;
   }
 

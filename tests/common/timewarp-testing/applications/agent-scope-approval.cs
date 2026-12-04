@@ -15,12 +15,12 @@ namespace TimeWarp.Architecture.Testing;
 public static class AgentScopeApprovals
 {
   public static async Task ApproveAsync(
-    IServiceProvider services,
+    IServiceProvider serviceProvider,
     PrincipalId principalId,
     IEnumerable<string> scopes,
     CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceProvider);
     ArgumentNullException.ThrowIfNull(scopes);
 
     string[] grants = scopes
@@ -32,10 +32,10 @@ public static class AgentScopeApprovals
       return;
     }
 
-    using IServiceScope scope = services.CreateScope();
-    IPrincipalAgentScopeStore store = scope.ServiceProvider.GetRequiredService<IPrincipalAgentScopeStore>();
-    IReadOnlyList<string> existing = await store.GetScopesAsync(principalId, cancellationToken).ConfigureAwait(false);
+    using IServiceScope serviceScope = serviceProvider.CreateScope();
+    IPrincipalAgentScopeStore principalAgentScopeStore = serviceScope.ServiceProvider.GetRequiredService<IPrincipalAgentScopeStore>();
+    IReadOnlyList<string> existing = await principalAgentScopeStore.GetScopesAsync(principalId, cancellationToken).ConfigureAwait(false);
     string[] merged = existing.Concat(grants).Distinct(StringComparer.Ordinal).ToArray();
-    await store.SetScopesAsync(principalId, merged, cancellationToken).ConfigureAwait(false);
+    await principalAgentScopeStore.SetScopesAsync(principalId, merged, cancellationToken).ConfigureAwait(false);
   }
 }

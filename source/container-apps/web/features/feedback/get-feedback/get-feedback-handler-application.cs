@@ -19,19 +19,19 @@ public sealed class GetFeedback
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IFeedbackStore FeedbackStore;
-    private readonly IFeedbackAttachmentStore AttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore BlobStore;
+    private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
+    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackStore feedbackStore,
-      IFeedbackAttachmentStore attachmentStore,
-      IFeedbackAttachmentBlobStore blobStore)
+      IFeedbackAttachmentStore feedbackAttachmentStore,
+      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackStore = feedbackStore;
-      AttachmentStore = attachmentStore;
-      BlobStore = blobStore;
+      FeedbackAttachmentStore = feedbackAttachmentStore;
+      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -46,28 +46,28 @@ public sealed class GetFeedback
         return FeedbackProblems.Unauthenticated();
       }
 
-      FeedbackItem? item = await FeedbackStore
+      FeedbackItem? feedbackItem = await FeedbackStore
         .FindAsync(FeedbackItemId.From(request.FeedbackItemId), cancellationToken)
         .ConfigureAwait(false);
-      if (item is null || item.OwnerPrincipalId != principalId.Value.Value)
+      if (feedbackItem is null || feedbackItem.OwnerPrincipalId != principalId.Value.Value)
       {
         return FeedbackProblems.NotFound();
       }
 
       List<Attachment> attachments = await FeedbackContractMap
-        .AttachmentsAsync(AttachmentStore, BlobStore, item.Id, cancellationToken)
+        .AttachmentsAsync(FeedbackAttachmentStore, FeedbackAttachmentBlobStore, feedbackItem.Id, cancellationToken)
         .ConfigureAwait(false);
 
       return new Response(
-        feedbackItemId: item.Id.Value,
-        permalink: FeedbackPermalink.For(item.Id.Value),
-        kind: FeedbackContractMap.ToContract(item.Kind),
-        title: item.Title,
-        body: item.Body,
-        filedAt: item.FiledAt,
+        feedbackItemId: feedbackItem.Id.Value,
+        permalink: FeedbackPermalink.For(feedbackItem.Id.Value),
+        feedbackKind: FeedbackContractMap.ToContract(feedbackItem.FeedbackKind),
+        title: feedbackItem.Title,
+        body: feedbackItem.Body,
+        filedAt: feedbackItem.FiledAt,
         attachments: attachments,
-        status: FeedbackContractMap.ToContract(item.Status),
-        activity: FeedbackContractMap.FilerThread(item));
+        feedbackStatus: FeedbackContractMap.ToContract(feedbackItem.FeedbackStatus),
+        activity: FeedbackContractMap.FilerThread(feedbackItem));
     }
   }
 }

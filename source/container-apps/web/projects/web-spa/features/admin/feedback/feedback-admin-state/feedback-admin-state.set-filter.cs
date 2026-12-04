@@ -19,23 +19,23 @@ partial class FeedbackAdminState
     public sealed class Action : IBaseAction
     {
       public Action(
-        FeedbackStatus? status,
-        FeedbackKind? kind,
+        FeedbackStatus? feedbackStatus,
+        FeedbackKind? feedbackKind,
         bool includeClosed,
-        FeedbackSeverity? severity = null,
+        FeedbackSeverity? feedbackSeverity = null,
         string search = "")
       {
-        Status = status;
-        Kind = kind;
+        FeedbackStatus = feedbackStatus;
+        FeedbackKind = feedbackKind;
         IncludeClosed = includeClosed;
-        Severity = severity;
+        FeedbackSeverity = feedbackSeverity;
         Search = search;
       }
 
-      public FeedbackStatus? Status { get; }
-      public FeedbackKind? Kind { get; }
+      public FeedbackStatus? FeedbackStatus { get; }
+      public FeedbackKind? FeedbackKind { get; }
       public bool IncludeClosed { get; }
-      public FeedbackSeverity? Severity { get; }
+      public FeedbackSeverity? FeedbackSeverity { get; }
       public string Search { get; }
     }
 
@@ -43,10 +43,10 @@ partial class FeedbackAdminState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        FeedbackAdminState.Status = action.Status;
-        FeedbackAdminState.Kind = action.Kind;
+        FeedbackAdminState.FeedbackStatus = action.FeedbackStatus;
+        FeedbackAdminState.FeedbackKind = action.FeedbackKind;
         FeedbackAdminState.IncludeClosed = action.IncludeClosed;
-        FeedbackAdminState.Severity = action.Severity;
+        FeedbackAdminState.FeedbackSeverity = action.FeedbackSeverity;
         FeedbackAdminState.Search = string.IsNullOrWhiteSpace(action.Search) ? null : action.Search.Trim();
         FeedbackAdminState.Page = 1;
         return default;

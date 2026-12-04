@@ -25,8 +25,8 @@ internal sealed record PageNavModel(
   string PlacementMemberName,
   int Order,
   string FilePath,
-  TextSpan Span,
-  LinePositionSpan LineSpan);
+  TextSpan TextSpan,
+  LinePositionSpan LinePositionSpan);
 
 internal sealed record PageModel(
   string Namespace,
@@ -41,7 +41,7 @@ internal sealed record PageModel(
   ImmutableArray<PageDiagnostic> Errors,
   string RouteTemplate,
   bool Navigable,
-  PageDiagnostic? NavigableDiagnostic,
+  PageDiagnostic? NavigablePageDiagnostic,
   string Description,
   ImmutableArray<string> RouteTemplates,
   ImmutableArray<PageNavModel> NavPlacements,
@@ -62,7 +62,7 @@ internal sealed record PageModel(
     && Errors.SequenceEqual(other.Errors)
     && RouteTemplate == other.RouteTemplate
     && Navigable == other.Navigable
-    && Equals(NavigableDiagnostic, other.NavigableDiagnostic)
+    && Equals(NavigablePageDiagnostic, other.NavigablePageDiagnostic)
     && Description == other.Description
     && RouteTemplates.SequenceEqual(other.RouteTemplates)
     && NavPlacements.SequenceEqual(other.NavPlacements)
@@ -85,11 +85,11 @@ internal sealed record PageModel(
     }
   }
 
-  public static PageModel Failed(ClassDeclarationSyntax cls, string route, IEnumerable<PageDiagnostic> errors) =>
+  public static PageModel Failed(ClassDeclarationSyntax clsClassDeclarationSyntax, string route, IEnumerable<PageDiagnostic> errors) =>
     new(
-      Namespace: cls.Identifier.Text,
-      ClassName: cls.Identifier.Text,
-      HintName: cls.Identifier.Text,
+      Namespace: clsClassDeclarationSyntax.Identifier.Text,
+      ClassName: clsClassDeclarationSyntax.Identifier.Text,
+      HintName: clsClassDeclarationSyntax.Identifier.Text,
       RouteAttribute: route,
       AdditionalRouteAttributes: [],
       Signature: "",
@@ -99,7 +99,7 @@ internal sealed record PageModel(
       Errors: [.. errors],
       RouteTemplate: route,
       Navigable: false,
-      NavigableDiagnostic: null,
+      NavigablePageDiagnostic: null,
       Description: "",
       RouteTemplates: [],
       NavPlacements: [],
@@ -108,10 +108,10 @@ internal sealed record PageModel(
 }
 
 internal sealed record PageDiagnostic(
-  DiagnosticDescriptor Descriptor,
+  DiagnosticDescriptor DiagnosticDescriptor,
   string FilePath,
-  TextSpan Span,
-  LinePositionSpan LineSpan,
+  TextSpan TextSpan,
+  LinePositionSpan LinePositionSpan,
   string Arg0 = "",
   string Arg1 = "",
   string Arg2 = "",
@@ -119,20 +119,20 @@ internal sealed record PageDiagnostic(
 {
   public static PageDiagnostic From
   (
-    DiagnosticDescriptor descriptor,
-    SyntaxNode node,
+    DiagnosticDescriptor diagnosticDescriptor,
+    SyntaxNode syntaxNode,
     string arg0 = "",
     string arg1 = "",
     string arg2 = "",
     string arg3 = ""
   )
   {
-    FileLinePositionSpan line = node.GetLocation().GetLineSpan();
-    return new PageDiagnostic(descriptor, line.Path, node.Span, line.Span, arg0, arg1, arg2, arg3);
+    FileLinePositionSpan fileLinePositionSpan = syntaxNode.GetLocation().GetLineSpan();
+    return new PageDiagnostic(diagnosticDescriptor, fileLinePositionSpan.Path, syntaxNode.Span, fileLinePositionSpan.Span, arg0, arg1, arg2, arg3);
   }
 
   public Diagnostic ToDiagnostic() =>
-    Diagnostic.Create(Descriptor, Location.Create(FilePath, Span, LineSpan), Arg0, Arg1, Arg2, Arg3);
+    Diagnostic.Create(DiagnosticDescriptor, Location.Create(FilePath, TextSpan, LinePositionSpan), Arg0, Arg1, Arg2, Arg3);
 }
 
 internal sealed class PageParsedRoute

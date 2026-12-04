@@ -23,11 +23,11 @@ namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
 public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfFeedbackAttachmentBlobStore(PostgresDbContext db)
+  public EfFeedbackAttachmentBlobStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
   public async Task PutAsync(
@@ -40,7 +40,7 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
     ArgumentNullException.ThrowIfNull(content);
     _ = contentType;
     cancellationToken.ThrowIfCancellationRequested();
-    int replaced = await Db.FeedbackAttachmentBytes
+    int replaced = await PostgresDbContext.FeedbackAttachmentBytesDbSet
       .Where(row => row.StorageKey == key)
       .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Content, content), cancellationToken)
       .ConfigureAwait(false);
@@ -49,15 +49,15 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
       return;
     }
 
-    FeedbackAttachmentBytes bytes = new(key, content);
-    Db.FeedbackAttachmentBytes.Add(bytes);
+    FeedbackAttachmentBytes feedbackAttachmentBytes = new(key, content);
+    PostgresDbContext.FeedbackAttachmentBytesDbSet.Add(feedbackAttachmentBytes);
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
     finally
     {
-      Db.Entry(bytes).State = EntityState.Detached;
+      PostgresDbContext.Entry(feedbackAttachmentBytes).State = EntityState.Detached;
     }
   }
 
@@ -65,7 +65,7 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
     cancellationToken.ThrowIfCancellationRequested();
-    byte[]? content = await Db.FeedbackAttachmentBytes.AsNoTracking()
+    byte[]? content = await PostgresDbContext.FeedbackAttachmentBytesDbSet.AsNoTracking()
       .Where(row => row.StorageKey == key)
       .Select(row => row.Content)
       .FirstOrDefaultAsync(cancellationToken)
@@ -77,7 +77,7 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.FeedbackAttachmentBytes
+    return await PostgresDbContext.FeedbackAttachmentBytesDbSet
       .AnyAsync(row => row.StorageKey == key, cancellationToken)
       .ConfigureAwait(false);
   }
@@ -86,7 +86,7 @@ public sealed class EfFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
     cancellationToken.ThrowIfCancellationRequested();
-    await Db.FeedbackAttachmentBytes
+    await PostgresDbContext.FeedbackAttachmentBytesDbSet
       .Where(row => row.StorageKey == key)
       .ExecuteDeleteAsync(cancellationToken)
       .ConfigureAwait(false);

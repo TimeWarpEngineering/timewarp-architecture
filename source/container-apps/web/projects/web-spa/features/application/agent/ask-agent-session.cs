@@ -38,46 +38,46 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public sealed class AskAgentSession : IDisposable
 {
-  private readonly IServiceProvider Services;
+  private readonly IServiceProvider ServicesServiceProvider;
   private readonly IActionCatalog ActionCatalog;
   private readonly NavigationManager NavigationManager;
   private readonly IJSRuntime JsRuntime;
   private readonly PageAgentRoute PageAgentRoute;
   private readonly IStore Store;
-  private readonly AskConversationThreads Threads;
+  private readonly AskConversationThreads AskConversationThreads;
   private readonly IAuthorizationService AuthorizationService;
 
-  private AskTagChatClient? TagClient;
-  private CatalogAgentFunctions? Functions;
-  private IDisposable? StatusRegistration;
+  private AskTagChatClient? AskTagChatClient;
+  private CatalogAgentFunctions? CatalogAgentFunctions;
+  private IDisposable? StatusRegistrationDisposable;
   private bool Building;
   private bool Disposed;
   private readonly List<Action> Listeners = [];
   private int UiToken;
   private Func<Func<Task>, Task>? UiInvoke;
   private string? DeferralKey;
-  private ConversationStatus? ReportedStatus;
+  private ConversationStatus? ReportedConversationStatus;
   private string? ReportedStatusPath;
 
   public AskAgentSession
   (
-    IServiceProvider services,
+    IServiceProvider serviceProvider,
     IActionCatalog actionCatalog,
     NavigationManager navigationManager,
     IJSRuntime jsRuntime,
     PageAgentRoute pageAgentRoute,
     IStore store,
-    AskConversationThreads threads,
+    AskConversationThreads askConversationThreads,
     IAuthorizationService authorizationService
   )
   {
-    Services = services;
+    ServicesServiceProvider = serviceProvider;
     ActionCatalog = actionCatalog;
     NavigationManager = navigationManager;
     JsRuntime = jsRuntime;
     PageAgentRoute = pageAgentRoute;
     Store = store;
-    Threads = threads;
+    AskConversationThreads = askConversationThreads;
     AuthorizationService = authorizationService;
   }
 
@@ -88,22 +88,22 @@ public sealed class AskAgentSession : IDisposable
     return new ListenerRegistration(this, onChanged);
   }
 
-  public UIAgent? Agent { get; private set; }
+  public UIAgent? AgentUIAgent { get; private set; }
 
-  public AgentContext? Conversation { get; private set; }
+  public AgentContext? ConversationAgentContext { get; private set; }
 
-  public AskConversationThread? Thread { get; private set; }
+  public AskConversationThread? AskConversationThread { get; private set; }
 
   public string? BuiltPath { get; private set; }
 
-  public AgentEditMode BuiltMode { get; private set; }
+  public AgentEditMode BuiltAgentEditMode { get; private set; }
 
   public int BuiltGeneration { get; private set; } = -1;
 
-  public IReadOnlyList<AITool> BuiltTools => Functions?.Tools ?? [];
+  public IReadOnlyList<AITool> BuiltTools => CatalogAgentFunctions?.Tools ?? [];
 
   public bool TurnInProgress =>
-    Conversation?.Status is ConversationStatus.Streaming or ConversationStatus.AwaitingInput;
+    ConversationAgentContext?.Status is ConversationStatus.Streaming or ConversationStatus.AwaitingInput;
 
   public int BindUi(Func<Func<Task>, Task> invoke)
   {
@@ -128,13 +128,13 @@ public sealed class AskAgentSession : IDisposable
     }
 
     string path = CurrentPath();
-    AgentSurfaceState surface = Store.GetState<AgentSurfaceState>();
-    AgentEditMode mode = surface.EditMode;
-    int generation = surface.ConversationGeneration;
-    if (CatalogAgentAvailability.Readiness(surface) != CatalogAgentReadiness.Configured)
+    AgentSurfaceState agentSurfaceState = Store.GetState<AgentSurfaceState>();
+    AgentEditMode agentEditMode = agentSurfaceState.AgentEditMode;
+    int generation = agentSurfaceState.ConversationGeneration;
+    if (CatalogAgentAvailability.Readiness(agentSurfaceState) != CatalogAgentReadiness.Configured)
     {
-      ReportDeferred("Readiness", path, mode, generation);
-      if (Agent is not null)
+      ReportDeferred("Readiness", path, agentEditMode, generation);
+      if (AgentUIAgent is not null)
       {
         ReleaseCore();
         NotifyChanged();
@@ -143,27 +143,27 @@ public sealed class AskAgentSession : IDisposable
       return;
     }
 
-    if (Agent is not null && BuiltPath == path && BuiltMode == mode && BuiltGeneration == generation)
+    if (AgentUIAgent is not null && BuiltPath == path && BuiltAgentEditMode == agentEditMode && BuiltGeneration == generation)
     {
       return;
     }
 
     if (Building)
     {
-      ReportDeferred("Building", path, mode, generation);
+      ReportDeferred("Building", path, agentEditMode, generation);
       return;
     }
 
     if (TurnInProgress && BuiltGeneration == generation)
     {
-      ReportDeferred("TurnInProgress", path, mode, generation);
+      ReportDeferred("TurnInProgress", path, agentEditMode, generation);
       return;
     }
 
-    IChatClient? chatClient = Services.GetService<IChatClient>();
+    IChatClient? chatClient = ServicesServiceProvider.GetService<IChatClient>();
     if (chatClient is null)
     {
-      ReportDeferred("Readiness", path, mode, generation);
+      ReportDeferred("Readiness", path, agentEditMode, generation);
       return;
     }
 
@@ -171,8 +171,8 @@ public sealed class AskAgentSession : IDisposable
     try
     {
       AuthenticationStateProvider authenticationStateProvider =
-        Services.GetRequiredService<AuthenticationStateProvider>();
-      AuthenticationState authentication = await authenticationStateProvider.GetAuthenticationStateAsync();
+        ServicesServiceProvider.GetRequiredService<AuthenticationStateProvider>();
+      AuthenticationState authenticationState = await authenticationStateProvider.GetAuthenticationStateAsync();
       if (Disposed)
       {
         return;
@@ -180,16 +180,16 @@ public sealed class AskAgentSession : IDisposable
 
       IReadOnlyList<CatalogAgentTool> selected = await CatalogAgentToolSet.SelectAsync
       (
-        authentication.User,
+        authenticationState.User,
         AuthorizationService,
         ActionCatalog.Entries,
         path,
-        mode,
+        agentEditMode,
         CancellationToken.None
       );
       string siteMap = AgentSiteMap.Summary
       (
-        await AgentSiteMap.DestinationsAsync(authentication.User, AuthorizationService, path),
+        await AgentSiteMap.DestinationsAsync(authenticationState.User, AuthorizationService, path),
         AgentAskInstructions.SiteMapCap
       );
       if (Disposed)
@@ -198,23 +198,23 @@ public sealed class AskAgentSession : IDisposable
       }
 
       ReleaseCore();
-      CatalogAgentFunctions? functions = null;
-      FunctionInvokingChatClient? invokingClient = null;
-      AskScreenshotChatClient? screenshotClient = null;
-      AskTagChatClient? tagClient = null;
-      UIAgent? agent = null;
-      AgentContext? conversation = null;
+      CatalogAgentFunctions? catalogAgentFunctions = null;
+      FunctionInvokingChatClient? functionInvokingChatClient = null;
+      AskScreenshotChatClient? askScreenshotChatClient = null;
+      AskTagChatClient? askTagChatClient = null;
+      UIAgent? uiAgent = null;
+      AgentContext? conversationAgentContext = null;
       try
       {
-        functions = CatalogAgentFunctions.Create(selected);
+        catalogAgentFunctions = CatalogAgentFunctions.Create(selected);
         List<string> toolNames = [];
         List<string> prefillTools = [];
-        foreach (CatalogAgentTool tool in selected)
+        foreach (CatalogAgentTool catalogAgentTool in selected)
         {
-          toolNames.Add(tool.Name);
-          if (tool.Name.StartsWith(FormPrefill.Prefix, StringComparison.Ordinal))
+          toolNames.Add(catalogAgentTool.Name);
+          if (catalogAgentTool.Name.StartsWith(FormPrefill.Prefix, StringComparison.Ordinal))
           {
-            prefillTools.Add(tool.Name);
+            prefillTools.Add(catalogAgentTool.Name);
           }
         }
 
@@ -237,67 +237,67 @@ public sealed class AskAgentSession : IDisposable
           );
         }
 
-        invokingClient = CatalogAgentSession.CreateInvokingClient(chatClient, Services);
-        screenshotClient = new AskScreenshotChatClient
+        functionInvokingChatClient = CatalogAgentSession.CreateInvokingClient(chatClient, ServicesServiceProvider);
+        askScreenshotChatClient = new AskScreenshotChatClient
         (
-          invokingClient,
+          functionInvokingChatClient,
           () => Store.GetState<ScreenshotState>().AskAttachedFor(Store.GetState<AgentSurfaceState>().ConversationGeneration),
           id => InvokeUi(async () => await Store.GetState<ScreenshotState>().MarkAskSent(id))
         );
-        tagClient = new AskTagChatClient
+        askTagChatClient = new AskTagChatClient
         (
-          screenshotClient,
+          askScreenshotChatClient,
           () => Store.GetState<AskTagState>().AttachedFor(Store.GetState<AgentSurfaceState>().ConversationGeneration),
           ids => InvokeUi(async () => await Store.GetState<AskTagState>().MarkSent(ids)),
           RenderInstructions
         );
-        AskConversationThread thread = Threads.For(generation);
-        agent = new UIAgent
+        AskConversationThread askConversationThread = AskConversationThreads.For(generation);
+        uiAgent = new UIAgent
         (
-          tagClient,
+          askTagChatClient,
           options =>
           {
             options.ChatOptions = new ChatOptions
             {
-              Tools = [.. functions.Tools],
+              Tools = [.. catalogAgentFunctions.Tools],
               Instructions = RenderInstructions(),
             };
-            options.Thread = thread;
+            options.Thread = askConversationThread;
           }
         );
-        conversation = new AgentContext(agent);
-        await conversation.RestoreAsync();
+        conversationAgentContext = new AgentContext(uiAgent);
+        await conversationAgentContext.RestoreAsync();
         if (Disposed)
         {
           return;
         }
 
-        Agent = agent;
-        agent = null;
-        Conversation = conversation;
-        conversation = null;
-        Thread = thread;
-        TagClient = tagClient;
-        tagClient = null;
-        screenshotClient = null;
-        invokingClient = null;
-        Functions = functions;
-        functions = null;
-        StatusRegistration = Conversation.RegisterOnStatusChanged(OnStatusChanged);
+        AgentUIAgent = uiAgent;
+        uiAgent = null;
+        ConversationAgentContext = conversationAgentContext;
+        conversationAgentContext = null;
+        AskConversationThread = askConversationThread;
+        AskTagChatClient = askTagChatClient;
+        askTagChatClient = null;
+        askScreenshotChatClient = null;
+        functionInvokingChatClient = null;
+        CatalogAgentFunctions = catalogAgentFunctions;
+        catalogAgentFunctions = null;
+        StatusRegistrationDisposable = ConversationAgentContext.RegisterOnStatusChanged(OnStatusChanged);
         BuiltPath = path;
-        BuiltMode = mode;
+        BuiltAgentEditMode = agentEditMode;
         BuiltGeneration = generation;
-        ReportBuilt(path, mode, generation, toolNames.Count, prefillTools);
+        ReportBuilt(path, agentEditMode, generation, toolNames.Count, prefillTools);
         NotifyChanged();
       }
       finally
       {
-        conversation?.Dispose();
-        agent?.Dispose();
-        tagClient?.Dispose();
-        screenshotClient?.Dispose();
-        invokingClient?.Dispose();
-        functions?.Dispose();
+        conversationAgentContext?.Dispose();
+        uiAgent?.Dispose();
+        askTagChatClient?.Dispose();
+        askScreenshotChatClient?.Dispose();
+        functionInvokingChatClient?.Dispose();
+        catalogAgentFunctions?.Dispose();
       }
     }
     finally
@@ -308,7 +308,7 @@ public sealed class AskAgentSession : IDisposable
 
   public void Release()
   {
-    bool hadAgent = Agent is not null || Conversation is not null;
+    bool hadAgent = AgentUIAgent is not null || ConversationAgentContext is not null;
     ReleaseCore();
     if (hadAgent)
     {
@@ -327,22 +327,22 @@ public sealed class AskAgentSession : IDisposable
     ReleaseCore();
   }
 
-  private void OnStatusChanged(ConversationStatus status) => NoteStatus(status, CurrentPath());
+  private void OnStatusChanged(ConversationStatus conversationStatus) => NoteStatus(conversationStatus, CurrentPath());
 
   private void ReleaseCore()
   {
-    StatusRegistration?.Dispose();
-    StatusRegistration = null;
-    Conversation?.Dispose();
-    Conversation = null;
-    Thread = null;
-    Agent?.Dispose();
-    Agent = null;
-    TagClient?.Dispose();
-    TagClient = null;
-    Functions?.Dispose();
-    Functions = null;
-    ReportedStatus = null;
+    StatusRegistrationDisposable?.Dispose();
+    StatusRegistrationDisposable = null;
+    ConversationAgentContext?.Dispose();
+    ConversationAgentContext = null;
+    AskConversationThread = null;
+    AgentUIAgent?.Dispose();
+    AgentUIAgent = null;
+    AskTagChatClient?.Dispose();
+    AskTagChatClient = null;
+    CatalogAgentFunctions?.Dispose();
+    CatalogAgentFunctions = null;
+    ReportedConversationStatus = null;
     ReportedStatusPath = null;
     BuiltPath = null;
   }
@@ -375,61 +375,61 @@ public sealed class AskAgentSession : IDisposable
 
   private sealed class ListenerRegistration : IDisposable
   {
-    private AskAgentSession? Session;
+    private AskAgentSession? AskAgentSession;
     private Action? Listener;
 
-    public ListenerRegistration(AskAgentSession session, Action listener)
+    public ListenerRegistration(AskAgentSession askAgentSession, Action listener)
     {
-      Session = session;
+      AskAgentSession = askAgentSession;
       Listener = listener;
     }
 
     public void Dispose()
     {
-      if (Session is null || Listener is null)
+      if (AskAgentSession is null || Listener is null)
       {
         return;
       }
 
-      Session.Listeners.Remove(Listener);
-      Session = null;
+      AskAgentSession.Listeners.Remove(Listener);
+      AskAgentSession = null;
       Listener = null;
     }
   }
 
-  private void ReportBuilt(string path, AgentEditMode mode, int generation, int toolCount, IReadOnlyList<string> prefillTools)
+  private void ReportBuilt(string path, AgentEditMode agentEditMode, int generation, int toolCount, IReadOnlyList<string> prefillTools)
   {
-    AskDiagnostics diagnostics = Diagnostics();
-    if (!diagnostics.IsEnabled)
+    AskDiagnostics askDiagnostics = Diagnostics();
+    if (!askDiagnostics.IsEnabled)
     {
       return;
     }
 
     DeferralKey = null;
-    diagnostics.AgentBuilt(path, mode.ToString(), generation, toolCount, prefillTools);
+    askDiagnostics.AgentBuilt(path, agentEditMode.ToString(), generation, toolCount, prefillTools);
   }
 
-  private void ReportDeferred(string reason, string path, AgentEditMode mode, int generation)
+  private void ReportDeferred(string reason, string path, AgentEditMode agentEditMode, int generation)
   {
-    AskDiagnostics diagnostics = Diagnostics();
-    if (!diagnostics.IsEnabled)
+    AskDiagnostics askDiagnostics = Diagnostics();
+    if (!askDiagnostics.IsEnabled)
     {
       return;
     }
 
-    string key = $"{reason}|{path}|{mode}|{generation.ToString(CultureInfo.InvariantCulture)}";
+    string key = $"{reason}|{path}|{agentEditMode}|{generation.ToString(CultureInfo.InvariantCulture)}";
     if (string.Equals(DeferralKey, key, StringComparison.Ordinal))
     {
       return;
     }
 
     DeferralKey = key;
-    diagnostics.AgentDeferred(reason, path, mode.ToString(), generation);
+    askDiagnostics.AgentDeferred(reason, path, agentEditMode.ToString(), generation);
   }
 
-  private void NoteStatus(ConversationStatus status, string path)
+  private void NoteStatus(ConversationStatus conversationStatus, string path)
   {
-    if (status is not (
+    if (conversationStatus is not (
       ConversationStatus.Streaming
       or ConversationStatus.AwaitingInput
       or ConversationStatus.Idle
@@ -438,22 +438,22 @@ public sealed class AskAgentSession : IDisposable
       return;
     }
 
-    AskDiagnostics diagnostics = Diagnostics();
-    if (!diagnostics.IsEnabled)
+    AskDiagnostics askDiagnostics = Diagnostics();
+    if (!askDiagnostics.IsEnabled)
     {
       return;
     }
 
-    if (ReportedStatus == status && string.Equals(ReportedStatusPath, path, StringComparison.Ordinal))
+    if (ReportedConversationStatus == conversationStatus && string.Equals(ReportedStatusPath, path, StringComparison.Ordinal))
     {
       return;
     }
 
-    ReportedStatus = status;
+    ReportedConversationStatus = conversationStatus;
     ReportedStatusPath = path;
-    diagnostics.Status(status.ToString(), path);
+    askDiagnostics.Status(conversationStatus.ToString(), path);
   }
 
   private AskDiagnostics Diagnostics() =>
-    Services.GetService<AskDiagnostics>() ?? AskDiagnostics.Disabled;
+    ServicesServiceProvider.GetService<AskDiagnostics>() ?? AskDiagnostics.DisabledAskDiagnostics;
 }

@@ -37,13 +37,13 @@ internal sealed class HttpCurrentPrincipalAccessor : ICurrentPrincipalAccessor
 
   public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken)
   {
-    ClaimsPrincipal? user = HttpContextAccessor.HttpContext?.User;
-    if (user?.Identity is not { IsAuthenticated: true })
+    ClaimsPrincipal? userClaimsPrincipal = HttpContextAccessor.HttpContext?.User;
+    if (userClaimsPrincipal?.Identity is not { IsAuthenticated: true })
     {
       return Task.FromResult<PrincipalId?>(null);
     }
 
-    string? claimValue = user.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
+    string? claimValue = userClaimsPrincipal.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
     if (!Guid.TryParse(claimValue, out Guid guid) || guid == Guid.Empty)
     {
       return Task.FromResult<PrincipalId?>(null);

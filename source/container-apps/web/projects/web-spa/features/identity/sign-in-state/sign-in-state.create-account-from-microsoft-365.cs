@@ -25,7 +25,7 @@ partial class SignInState
     internal sealed class Handler
     (
       IStore store,
-      PasskeyCeremonyClient ceremony,
+      PasskeyCeremonyClient passkeyCeremonyClient,
       NavigationManager navigationManager,
       IPublisher<ClientPipeline> publisher
     ) : BaseHandler<Action>(store)
@@ -36,7 +36,7 @@ partial class SignInState
         try
         {
           OneOf<CompleteEntraBootstrapCreate.Response, SharedProblemDetails> result =
-            await ceremony.CompleteEntraChoiceCreateAsync(cancellationToken);
+            await passkeyCeremonyClient.CompleteEntraChoiceCreateAsync(cancellationToken);
 
           if (result.IsT1)
           {
@@ -67,21 +67,21 @@ partial class SignInState
 
   private async Task FailMicrosoft365ChoiceAsync
   (
-    SharedProblemDetails problem,
+    SharedProblemDetails sharedProblemDetails,
     IPublisher<ClientPipeline> publisher,
     CancellationToken cancellationToken
   )
   {
     CeremonyFailed = true;
-    if (IsExpired(problem))
+    if (IsExpired(sharedProblemDetails))
     {
       Microsoft365ChoiceValid = false;
     }
 
-    await publisher.Publish(new ProblemDetailsNotification(problem), cancellationToken);
+    await publisher.Publish(new ProblemDetailsNotification(sharedProblemDetails), cancellationToken);
   }
 
-  internal static bool IsExpired(SharedProblemDetails problem) =>
-    (problem.Detail ?? string.Empty).Contains("expired", StringComparison.OrdinalIgnoreCase)
-    || (problem.Title ?? string.Empty).Contains("expired", StringComparison.OrdinalIgnoreCase);
+  internal static bool IsExpired(SharedProblemDetails sharedProblemDetails) =>
+    (sharedProblemDetails.Detail ?? string.Empty).Contains("expired", StringComparison.OrdinalIgnoreCase)
+    || (sharedProblemDetails.Title ?? string.Empty).Contains("expired", StringComparison.OrdinalIgnoreCase);
 }

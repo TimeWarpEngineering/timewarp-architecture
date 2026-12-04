@@ -47,22 +47,22 @@ namespace TimeWarp.Architecture.Features.WeatherForecasts
   [TestTag("Integration")]
   internal class GetWeatherForecastsEndpoint_Given_
   {
-    private static HostGraph? Graph;
+    private static HostGraph? HostGraph;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetWeatherForecastsEndpoint_Given_>();
 
     public static async Task SetupOnce()
     {
-      Graph = await HostGraphFactory.CreateApiAsync();
+      HostGraph = await HostGraphFactory.CreateApiAsync();
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Graph is not null)
+      if (HostGraph is not null)
       {
-        await Graph.DisposeAsync();
-        Graph = null;
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
       }
     }
 
@@ -71,7 +71,7 @@ namespace TimeWarp.Architecture.Features.WeatherForecasts
       Query query = new() { Days = 10 };
 
       OneOf<Response, FileResponse, SharedProblemDetails> response =
-        await Graph!.Api!.GetResponse<Response>(query, CancellationToken.None);
+        await HostGraph!.ApiTestServerApplication!.GetResponse<Response>(query, CancellationToken.None);
 
       response.Switch
       (
@@ -85,14 +85,14 @@ namespace TimeWarp.Architecture.Features.WeatherForecasts
     {
       Query query = new() { Days = -1 };
 
-      await Graph!.Api!.ConfirmEndpointValidationError<Response>(query, nameof(Query.Days));
+      await HostGraph!.ApiTestServerApplication!.ConfirmEndpointValidationError<Response>(query, nameof(Query.Days));
     }
 
     public static async Task _10DaysRequested_Should_Return10WeatherForecasts_ViaMediatorSend()
     {
       Query query = new() { Days = 10 };
 
-      OneOf<Response, SharedProblemDetails> result = await Graph!.Api!.Send(query);
+      OneOf<Response, SharedProblemDetails> result = await HostGraph!.ApiTestServerApplication!.Send(query);
 
       result.Switch
       (
@@ -127,9 +127,9 @@ namespace TimeWarp.Architecture.Features.WeatherForecasts
     public static Task HaveError_When_DaysAreNegative()
     {
       Validator validator = new();
-      TestValidationResult<Query> result = validator.TestValidate(new Query { Days = -1 });
+      TestValidationResult<Query> testValidationResult = validator.TestValidate(new Query { Days = -1 });
 
-      result.ShouldHaveValidationErrorFor(query => query.Days);
+      testValidationResult.ShouldHaveValidationErrorFor(query => query.Days);
       return Task.CompletedTask;
     }
   }

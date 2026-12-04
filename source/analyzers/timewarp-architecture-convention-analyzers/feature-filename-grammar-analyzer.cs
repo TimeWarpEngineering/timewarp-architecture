@@ -87,7 +87,7 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
     return markers.ToArray();
   }
 
-  private static readonly DiagnosticDescriptor PairingMismatchRule =
+  private static readonly DiagnosticDescriptor PairingMismatchRuleDiagnosticDescriptor =
     new
     (
       PairingMismatchId,
@@ -99,7 +99,7 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       description: "Feature files follow <name>[-<function>]-<layer>.cs; a registered function segment must pair with its registered layer (see feature-filename-grammar.json)."
     );
 
-  private static readonly DiagnosticDescriptor UnregisteredFunctionRule =
+  private static readonly DiagnosticDescriptor UnregisteredFunctionRuleDiagnosticDescriptor =
     new
     (
       UnregisteredFunctionId,
@@ -112,7 +112,7 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(PairingMismatchRule, UnregisteredFunctionRule);
+    ImmutableArray.Create(PairingMismatchRuleDiagnosticDescriptor, UnregisteredFunctionRuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -121,9 +121,9 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
     context.RegisterSyntaxTreeAction(AnalyzeTree);
   }
 
-  private static void AnalyzeTree(SyntaxTreeAnalysisContext context)
+  private static void AnalyzeTree(SyntaxTreeAnalysisContext syntaxTreeAnalysisContext)
   {
-    string? relativePath = TryGetCohesiveFeatureRelativePath(context.Tree.FilePath);
+    string? relativePath = TryGetCohesiveFeatureRelativePath(syntaxTreeAnalysisContext.Tree.FilePath);
     if (relativePath is null)
     {
       return;
@@ -139,48 +139,48 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       ? fileName.Substring(0, fileName.Length - 3)
       : fileName;
 
-    GrammarParse parse = Parse(stem);
-    if (parse.Kind == GrammarParseKind.NotApplicable)
+    GrammarParse grammarParse = Parse(stem);
+    if (grammarParse.GrammarParseKind == GrammarParseKind.NotApplicable)
     {
       return;
     }
 
-    SyntaxNode root = context.Tree.GetRoot(context.CancellationToken);
-    SyntaxToken firstToken = root.GetFirstToken();
-    if (firstToken.RawKind == 0)
+    SyntaxNode rootSyntaxNode = syntaxTreeAnalysisContext.Tree.GetRoot(syntaxTreeAnalysisContext.CancellationToken);
+    SyntaxToken firstSyntaxToken = rootSyntaxNode.GetFirstToken();
+    if (firstSyntaxToken.RawKind == 0)
     {
       return;
     }
 
-    Location location = firstToken.GetLocation();
+    Location location = firstSyntaxToken.GetLocation();
 
-    if (parse.Kind == GrammarParseKind.PairingMismatch)
+    if (grammarParse.GrammarParseKind == GrammarParseKind.PairingMismatch)
     {
-      context.ReportDiagnostic
+      syntaxTreeAnalysisContext.ReportDiagnostic
       (
         Diagnostic.Create
         (
-          PairingMismatchRule,
+          PairingMismatchRuleDiagnosticDescriptor,
           location,
           fileName,
-          parse.Function,
-          parse.RequiredLayer,
+          grammarParse.Function,
+          grammarParse.RequiredLayer,
           FormatRegisteredPairs()
         )
       );
       return;
     }
 
-    if (parse.Kind == GrammarParseKind.UnregisteredFunction)
+    if (grammarParse.GrammarParseKind == GrammarParseKind.UnregisteredFunction)
     {
-      context.ReportDiagnostic
+      syntaxTreeAnalysisContext.ReportDiagnostic
       (
         Diagnostic.Create
         (
-          UnregisteredFunctionRule,
+          UnregisteredFunctionRuleDiagnosticDescriptor,
           location,
           fileName,
-          parse.Function,
+          grammarParse.Function,
           FormatRegisteredFunctions()
         )
       );
@@ -285,7 +285,7 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
   {
     if (string.IsNullOrEmpty(stemWithoutExtension))
     {
-      return GrammarParse.NotApplicable;
+      return GrammarParse.NotApplicableGrammarParse;
     }
 
     string? layer = null;
@@ -303,12 +303,12 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
 
     if (layer is null)
     {
-      return GrammarParse.NotApplicable;
+      return GrammarParse.NotApplicableGrammarParse;
     }
 
     if (preLayer.Length == 0)
     {
-      return GrammarParse.NotApplicable;
+      return GrammarParse.NotApplicableGrammarParse;
     }
 
     foreach (string function in FeatureFilenameGrammar.FunctionsLongestFirst)
@@ -322,7 +322,7 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
           return GrammarParse.Mismatch(function, requiredLayer, layer);
         }
 
-        return GrammarParse.Ok;
+        return GrammarParse.OkGrammarParse;
       }
     }
 
@@ -336,7 +336,7 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
       }
     }
 
-    return GrammarParse.Ok;
+    return GrammarParse.OkGrammarParse;
   }
 
   private static string ExtractTrailingIgnoreCase(string preLayer, string function)
@@ -375,21 +375,21 @@ public sealed class FeatureFilenameGrammarAnalyzer : DiagnosticAnalyzer
 
   internal readonly struct GrammarParse
   {
-    public GrammarParseKind Kind { get; }
+    public GrammarParseKind GrammarParseKind { get; }
     public string? Function { get; }
     public string? RequiredLayer { get; }
     public string? ActualLayer { get; }
 
-    private GrammarParse(GrammarParseKind kind, string? function, string? requiredLayer, string? actualLayer)
+    private GrammarParse(GrammarParseKind grammarParseKind, string? function, string? requiredLayer, string? actualLayer)
     {
-      Kind = kind;
+      GrammarParseKind = grammarParseKind;
       Function = function;
       RequiredLayer = requiredLayer;
       ActualLayer = actualLayer;
     }
 
-    public static GrammarParse NotApplicable { get; } = new(GrammarParseKind.NotApplicable, null, null, null);
-    public static GrammarParse Ok { get; } = new(GrammarParseKind.Ok, null, null, null);
+    public static GrammarParse NotApplicableGrammarParse { get; } = new(GrammarParseKind.NotApplicable, null, null, null);
+    public static GrammarParse OkGrammarParse { get; } = new(GrammarParseKind.Ok, null, null, null);
 
     public static GrammarParse Mismatch(string function, string requiredLayer, string actualLayer) =>
       new(GrammarParseKind.PairingMismatch, function, requiredLayer, actualLayer);

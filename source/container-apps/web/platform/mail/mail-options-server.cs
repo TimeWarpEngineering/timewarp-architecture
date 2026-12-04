@@ -18,5 +18,6 @@ public sealed class MailOptions
 
   public string? Sender { get; set; }
   public string? PickupDirectory { get; set; }
-  public Uri? PublicBaseUrl { get; set; }
+  [ConfigurationKeyName("PublicBaseUrl")]
+  public Uri? PublicBaseUrlUri { get; set; }
 }

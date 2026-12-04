@@ -18,11 +18,11 @@ partial class AgentSurfaceState
   {
     public sealed class Action : IBaseAction
     {
-      public AgentEditMode Mode { get; }
+      public AgentEditMode AgentEditMode { get; }
 
-      public Action(AgentEditMode mode)
+      public Action(AgentEditMode agentEditMode)
       {
-        Mode = mode;
+        AgentEditMode = agentEditMode;
       }
     }
 
@@ -33,7 +33,7 @@ partial class AgentSurfaceState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        AgentSurfaceState.EditMode = action.Mode;
+        AgentSurfaceState.AgentEditMode = action.AgentEditMode;
         return default;
       }
     }

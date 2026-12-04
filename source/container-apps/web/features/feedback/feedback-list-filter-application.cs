@@ -22,15 +22,15 @@ using DomainSeverity = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackSe
 
 public sealed record FeedbackListFilter(
   IReadOnlyCollection<Domain.FeedbackStatus>? Statuses,
-  Domain.FeedbackKind? Kind,
+  Domain.FeedbackKind? FeedbackKind,
   DateTimeOffset? FiledFrom,
   DateTimeOffset? FiledTo,
   int Skip,
   int Take,
-  FeedbackListSortColumn SortBy = FeedbackListSortColumn.FiledAt,
+  FeedbackListSortColumn SortByFeedbackListSortColumn = FeedbackListSortColumn.FiledAt,
   bool SortDescending = true,
   string? Search = null,
-  DomainSeverity? Severity = null,
+  DomainSeverity? FeedbackSeverity = null,
   DateTimeOffset? ActivityFrom = null);
 
 public sealed record FeedbackPage(IReadOnlyList<FeedbackItem> Items, int TotalCount);

@@ -31,12 +31,12 @@ internal class FastEndpointSourceGenerator_Tests
 
   public static Task Should_Generate_Endpoint_From_Contract()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     ImmutableArray<GeneratedSourceResult> generated =
-      runResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(1);
 
     string generatedCode = generated[0].SourceText.ToString();
@@ -72,11 +72,11 @@ internal class FastEndpointSourceGenerator_Tests
 
   public static Task Should_Tag_Nested_Feature_With_Leaf_Namespace()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(NestedAdminRolesContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(NestedAdminRolesContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    string generatedCode = runResult.Results
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(r => r.GeneratedSources)
       .Single()
       .SourceText.ToString();
@@ -91,11 +91,11 @@ internal class FastEndpointSourceGenerator_Tests
 
   public static Task Should_Not_Generate_When_Disabled()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: false);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: false);
 
-    int generatedCount = runResult.Results.Sum(r => r.GeneratedSources.Length);
+    int generatedCount = generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length);
     generatedCount.ShouldBe(0);
 
     return Task.CompletedTask;
@@ -103,11 +103,11 @@ internal class FastEndpointSourceGenerator_Tests
 
   public static Task Should_Generate_When_Explicitly_Enabled()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(WeatherContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    int generatedCount = runResult.Results.Sum(r => r.GeneratedSources.Length);
+    int generatedCount = generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length);
     generatedCount.ShouldBe(1);
 
     return Task.CompletedTask;
@@ -134,12 +134,12 @@ internal class FastEndpointSourceGenerator_Tests
 
   public static Task Should_Emit_Post_And_Command_For_Command_Contract()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(CreateItemCommandContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(CreateItemCommandContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     ImmutableArray<GeneratedSourceResult> generated =
-      runResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(1);
 
     string generatedCode = generated[0].SourceText.ToString();
@@ -173,11 +173,11 @@ internal class FastEndpointSourceGenerator_Tests
 
   public static Task Should_Emit_Delete_Verb_From_Enum_Metadata()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(DeleteItemContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(DeleteItemContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    string generatedCode = runResult.Results
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(r => r.GeneratedSources)
       .Single()
       .SourceText.ToString();
@@ -210,11 +210,11 @@ internal class FastEndpointSourceGenerator_Tests
 
   public static Task Should_Emit_Put_Verb_From_Enum_Metadata()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(PutItemContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(PutItemContract);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    string generatedCode = runResult.Results
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(r => r.GeneratedSources)
       .Single()
       .SourceText.ToString();

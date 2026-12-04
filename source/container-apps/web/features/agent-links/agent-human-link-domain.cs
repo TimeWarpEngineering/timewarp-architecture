@@ -15,24 +15,24 @@ namespace TimeWarp.Architecture.Features.AgentLinks.Domain;
 public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
 {
   private AgentHumanLink(
-    AgentHumanLinkId id,
+    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] AgentHumanLinkId id,
     Guid agentPrincipalId,
     Guid humanPrincipalId,
-    AgentHumanLinkStatus status,
+    AgentHumanLinkStatus agentHumanLinkStatus,
     DateTimeOffset createdAt,
     DateTimeOffset? decidedAt)
     : base(id)
   {
     AgentPrincipalId = agentPrincipalId;
     HumanPrincipalId = humanPrincipalId;
-    Status = status;
+    AgentHumanLinkStatus = agentHumanLinkStatus;
     CreatedAt = createdAt;
     DecidedAt = decidedAt;
   }
 
   public Guid AgentPrincipalId { get; }
   public Guid HumanPrincipalId { get; }
-  public AgentHumanLinkStatus Status { get; private set; }
+  public AgentHumanLinkStatus AgentHumanLinkStatus { get; private set; }
   public DateTimeOffset CreatedAt { get; }
   public DateTimeOffset? DecidedAt { get; private set; }
 
@@ -65,22 +65,22 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
   public void Approve()
   {
     EnsurePending();
-    Status = AgentHumanLinkStatus.Approved;
+    AgentHumanLinkStatus = AgentHumanLinkStatus.Approved;
     DecidedAt = DateTimeOffset.UtcNow;
   }
 
   public void Deny()
   {
     EnsurePending();
-    Status = AgentHumanLinkStatus.Denied;
+    AgentHumanLinkStatus = AgentHumanLinkStatus.Denied;
     DecidedAt = DateTimeOffset.UtcNow;
   }
 
   private void EnsurePending()
   {
-    if (Status != AgentHumanLinkStatus.Pending)
+    if (AgentHumanLinkStatus != AgentHumanLinkStatus.Pending)
     {
-      throw new InvalidOperationException($"Link '{Id}' is {Status} and cannot be decided again.");
+      throw new InvalidOperationException($"Link '{Id}' is {AgentHumanLinkStatus} and cannot be decided again.");
     }
   }
 
@@ -90,7 +90,7 @@ public sealed class AgentHumanLink : Entity<AgentHumanLinkId>, IAggregateRoot
     {
       RuleFor(link => link.AgentPrincipalId).NotEmpty();
       RuleFor(link => link.HumanPrincipalId).NotEmpty();
-      RuleFor(link => link.Status).IsInEnum().NotEqual(AgentHumanLinkStatus.None);
+      RuleFor(link => link.AgentHumanLinkStatus).IsInEnum().NotEqual(AgentHumanLinkStatus.None);
       RuleFor(link => link.HumanPrincipalId)
         .Must((link, humanId) => humanId != link.AgentPrincipalId);
     }

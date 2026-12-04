@@ -23,23 +23,23 @@ internal class Document_Given_
 {
   private const string ProblemSchema = "#/components/schemas/TimeWarpFoundationTypesSharedProblemDetails";
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Document_Given_>();
 
   public static async Task SetupOnce()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Development,
       }
     );
-    builder.WebHost.UseTestServer();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(AgentMeEndpoint).Assembly];
@@ -49,38 +49,38 @@ internal class Document_Given_
     });
     CommonServerModule.AddOpenApi
     (
-      builder.Services,
+      webApplicationBuilder.Services,
       "v1",
       "Test API",
       OpenApiAgentBearerRegistration.Create(),
-      sessionCookie: OpenApiSessionCookieRegistration.Create()
+      openApiSessionCookie: OpenApiSessionCookieRegistration.Create()
     );
-    App = builder.Build();
-    App.UseFastEndpoints(config =>
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    CommonServerModule.UseScalarApiReference(App, "v1", "Test API");
-    await App.StartAsync();
-    Client = App.GetTestClient();
+    CommonServerModule.UseScalarApiReference(WebApplication, "v1", "Test API");
+    await WebApplication.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
   public static async Task Scheme_Should_DescribeBearerFailures()
   {
-    using JsonDocument document = await DocumentAsync();
-    JsonElement scheme = document.RootElement
+    using JsonDocument jsonDocument = await DocumentAsync();
+    JsonElement scheme = jsonDocument.RootElement
       .GetProperty("components")
       .GetProperty("securitySchemes")
       .GetProperty("JWTBearerAuth");
@@ -98,8 +98,8 @@ internal class Document_Given_
 
   public static async Task Document_Should_NotRequireBearerGlobally()
   {
-    using JsonDocument document = await DocumentAsync();
-    document.RootElement.TryGetProperty("security", out _).ShouldBeFalse();
+    using JsonDocument jsonDocument = await DocumentAsync();
+    jsonDocument.RootElement.TryGetProperty("security", out _).ShouldBeFalse();
   }
 
   public static async Task AgentMe_Should_RequireIdentityRead()
@@ -111,25 +111,25 @@ internal class Document_Given_
 
   public static void Registration_Should_MatchTheSeedAndTheAgentTokenScheme()
   {
-    OpenApiAgentBearer bearer = OpenApiAgentBearerRegistration.Create();
-    bearer.SchemeName.ShouldBe(AuthenticationSchemeNames.AgentToken);
-    Type? agentTokenDefaults = typeof(OpenApiAgentBearerRegistration).Assembly
+    OpenApiAgentBearer openApiAgentBearer = OpenApiAgentBearerRegistration.Create();
+    openApiAgentBearer.SchemeName.ShouldBe(AuthenticationSchemeNames.AgentToken);
+    Type? agentTokenDefaultsType = typeof(OpenApiAgentBearerRegistration).Assembly
       .GetType("TimeWarp.Architecture.Configuration.AgentTokenDefaults");
-    string? scheme = agentTokenDefaults?.GetField("Scheme")?.GetValue(null) as string;
+    string? scheme = agentTokenDefaultsType?.GetField("Scheme")?.GetValue(null) as string;
     scheme.ShouldBe(AuthenticationSchemeNames.AgentToken);
     foreach ((string scope, IReadOnlyList<string> permissions) in AgentScopePermissionSeed.DefaultGrants)
     {
       foreach (string permission in permissions)
       {
-        bearer.PolicyScopes[permission].ShouldBe(scope);
+        openApiAgentBearer.PolicyScopes[permission].ShouldBe(scope);
       }
     }
   }
 
   public static async Task SeedGrant_Should_DocumentTheGrantingScope()
   {
-    using JsonDocument document = await DocumentAsync();
-    JsonElement paths = document.RootElement.GetProperty("paths");
+    using JsonDocument jsonDocument = await DocumentAsync();
+    JsonElement paths = jsonDocument.RootElement.GetProperty("paths");
     foreach ((string scope, IReadOnlyList<string> permissions) in AgentScopePermissionSeed.DefaultGrants)
     {
       foreach (string permission in permissions)
@@ -222,10 +222,10 @@ internal class Document_Given_
 
   public static async Task ScalarPage_Should_NameJwtBearerAuth()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/scalar/v1");
-    string html = await response.Content.ReadAsStringAsync();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/scalar/v1");
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     html.ShouldContain("JWTBearerAuth");
   }
 
@@ -292,15 +292,15 @@ internal class Document_Given_
 
   private static async Task<JsonElement> OperationAsync(string path, string method)
   {
-    using JsonDocument document = await DocumentAsync();
-    return document.RootElement.GetProperty("paths").GetProperty(path).GetProperty(method).Clone();
+    using JsonDocument jsonDocument = await DocumentAsync();
+    return jsonDocument.RootElement.GetProperty("paths").GetProperty(path).GetProperty(method).Clone();
   }
 
   private static async Task<JsonDocument> DocumentAsync()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/openapi/v1.json");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
     return JsonDocument.Parse(json);
   }
 }

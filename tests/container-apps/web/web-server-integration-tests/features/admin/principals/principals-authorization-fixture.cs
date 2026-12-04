@@ -30,53 +30,53 @@ internal static class PrincipalsAuthorizationFixture
     HostGraphFactory.CreateWebAsync();
 #endif
 
-  public static async Task<string> EnsureProfileAsync(AsyncServiceScope scope, PrincipalId principalId)
+  public static async Task<string> EnsureProfileAsync(AsyncServiceScope asyncServiceScope, PrincipalId principalId)
   {
-    IProfileStore profiles = scope.ServiceProvider.GetRequiredService<IProfileStore>();
+    IProfileStore profileStore = asyncServiceScope.ServiceProvider.GetRequiredService<IProfileStore>();
     string email = $"admin-{principalId.Value:N}@example.com";
     ProfileId profileId = ProfileId.From(principalId.Value);
-    if (await profiles.FindAsync(profileId) is null)
+    if (await profileStore.FindAsync(profileId) is null)
     {
       TimeWarp.Architecture.Features.Profiles.Domain.Profile profile = TimeWarp.Architecture.Features.Profiles.Domain.Profile.Create(
         profileId, "Integration Admin", "en-US", "US", "system");
       profile.SetEmail(email);
-      await profiles.AddAsync(profile);
+      await profileStore.AddAsync(profile);
     }
 
     return email;
   }
 
-  public static async Task<T> ReadAsync<T>(HttpResponseMessage response)
+  public static async Task<T> ReadAsync<T>(HttpResponseMessage httpResponseMessage)
   {
-    string json = await response.Content.ReadAsStringAsync();
-    return JsonSerializer.Deserialize<T>(json, ContractSerializationDefaults.Options)
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    return JsonSerializer.Deserialize<T>(json, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException($"{typeof(T).Name} deserialized to null.");
   }
 
-  public static async Task<string> RegisterAndIssueAgentBearerToken(WebTestServerApplication web)
+  public static async Task<string> RegisterAndIssueAgentBearerToken(WebTestServerApplication webTestServerApplication)
   {
-    var key = new IntegrationSoftwareAgentKey();
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
 
     OneOf<StartAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registerStart =
-      await web.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
+      await webTestServerApplication.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
     byte[] registerChallenge = Base64Url.DecodeFromChars(registerStart.AsT0.Challenge);
-    byte[] registerSignature = key.Sign(AgentKeyCeremonyType.Registration, registerChallenge);
+    byte[] registerSignature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.Registration, registerChallenge);
 
     var registerCommand = new CompleteAgentKeyRegistration.Command
     {
-      PublicKey = Base64Url.EncodeToString(key.SpkiPublicKey),
+      PublicKey = Base64Url.EncodeToString(integrationSoftwareAgentKey.SpkiPublicKey),
       Challenge = Base64Url.EncodeToString(registerChallenge),
       Signature = Base64Url.EncodeToString(registerSignature)
     };
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registerResult =
-      await web.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
+      await webTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
     registerResult.IsT0.ShouldBeTrue("Registration setup should succeed.");
 
     OneOf<StartAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenStart =
-      await web.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
+      await webTestServerApplication.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
     byte[] tokenChallenge = Base64Url.DecodeFromChars(tokenStart.AsT0.Challenge);
-    byte[] tokenSignature = key.Sign(AgentKeyCeremonyType.TokenIssuance, tokenChallenge);
+    byte[] tokenSignature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, tokenChallenge);
 
     var tokenCommand = new CompleteAgentTokenIssuance.Command
     {
@@ -87,21 +87,21 @@ internal static class PrincipalsAuthorizationFixture
     };
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenResult =
-      await web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await webTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
     tokenResult.IsT0.ShouldBeTrue("Token issuance setup should succeed.");
 
     return tokenResult.AsT0.AccessToken;
   }
 
-  public static async Task ForceMemberOnlyAsync(WebTestServerApplication web, PrincipalId principalId)
+  public static async Task ForceMemberOnlyAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId)
   {
-    await using AsyncServiceScope scope = web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await roleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
   }
 
   public static async Task EnsureOnlyAdminsAsync(
-    IPrincipalRoleStore roleStore,
+    IPrincipalRoleStore principalRoleStore,
     IPrincipalStore principalStore,
     params PrincipalId[] adminPrincipalIds)
   {
@@ -111,62 +111,62 @@ internal static class PrincipalsAuthorizationFixture
     {
       if (admins.Contains(principal.Id))
       {
-        await roleStore.SetRoleIdsAsync(principal.Id, [RoleIds.Member, RoleIds.Administrator]);
+        await principalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.Member, RoleIds.Administrator]);
       }
       else
       {
-        await roleStore.SetRoleIdsAsync(principal.Id, [RoleIds.Member]);
+        await principalRoleStore.SetRoleIdsAsync(principal.Id, [RoleIds.Member]);
       }
     }
   }
 
-  public static async Task<(string Cookie, PrincipalId PrincipalId)> MintIdentitySessionCookie(WebTestServerApplication web)
+  public static async Task<(string Cookie, PrincipalId PrincipalId)> MintIdentitySessionCookie(WebTestServerApplication webTestServerApplication)
   {
-    var authenticator = new IntegrationSoftwareAuthenticator();
-    var testApiService = new TestApiService(web.HttpClient, ContractSerializationDefaults.Options);
+    var integrationSoftwareAuthenticator = new IntegrationSoftwareAuthenticator();
+    var testApiService = new TestApiService(webTestServerApplication.HttpClient, ContractSerializationDefaults.JsonSerializerOptions);
 
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await web.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
+      await webTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    string origin = web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    string origin = webTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData("localhost", includeAttestedCredentialData: true);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData("localhost", includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, origin);
 
     var registerCommand = new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject)
     };
 
-    HttpResponseMessage registerResponse = await testApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
-    registerResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    HttpResponseMessage registerHttpResponseMessage = await testApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
+    registerHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     string? sessionCookie = setCookieValues!.FirstOrDefault
       (value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     sessionCookie.ShouldNotBeNull("Expected the passkey registration to issue an identity-session cookie.");
 
     string cookieHeader = sessionCookie.Split(';')[0];
 
-    using HttpClient sessionClient = new() { BaseAddress = web.HttpClient.BaseAddress };
-    sessionClient.DefaultRequestHeaders.Add("Cookie", cookieHeader);
-    HttpResponseMessage sessionResponse = await sessionClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
-    sessionResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string sessionJson = await sessionResponse.Content.ReadAsStringAsync();
-    GetCurrentSession.Response session =
-      JsonSerializer.Deserialize<GetCurrentSession.Response>(sessionJson, ContractSerializationDefaults.Options)
+    using HttpClient sessionHttpClient = new() { BaseAddress = webTestServerApplication.HttpClient.BaseAddress };
+    sessionHttpClient.DefaultRequestHeaders.Add("Cookie", cookieHeader);
+    HttpResponseMessage sessionHttpResponseMessage = await sessionHttpClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
+    sessionHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string sessionJson = await sessionHttpResponseMessage.Content.ReadAsStringAsync();
+    GetCurrentSession.Response response =
+      JsonSerializer.Deserialize<GetCurrentSession.Response>(sessionJson, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetCurrentSession deserialized to null.");
-    session.IsAuthenticated.ShouldBeTrue();
-    session.PrincipalId.ShouldNotBeNull();
+    response.IsAuthenticated.ShouldBeTrue();
+    response.PrincipalId.ShouldNotBeNull();
 
-    return (cookieHeader, session.PrincipalId.Value);
+    return (cookieHeader, response.PrincipalId.Value);
   }
 
   public static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 }

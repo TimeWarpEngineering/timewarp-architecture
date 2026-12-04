@@ -17,18 +17,18 @@ namespace TimeWarp.Foundation;
 
 internal static class OpenApiMemberDescription
 {
-  internal static string? Text(PropertyInfo property)
+  internal static string? Text(PropertyInfo propertyInfo)
   {
-    ArgumentNullException.ThrowIfNull(property);
-    if (Own(property) is { } own)
+    ArgumentNullException.ThrowIfNull(propertyInfo);
+    if (Own(propertyInfo) is { } own)
     {
       return own;
     }
 
-    foreach (Type contract in property.DeclaringType?.GetInterfaces() ?? [])
+    foreach (Type contractType in propertyInfo.DeclaringType?.GetInterfaces() ?? [])
     {
-      PropertyInfo? declared = contract.GetProperty(property.Name);
-      if (declared is not null && Own(declared) is { } inherited)
+      PropertyInfo? declaredPropertyInfo = contractType.GetProperty(propertyInfo.Name);
+      if (declaredPropertyInfo is not null && Own(declaredPropertyInfo) is { } inherited)
       {
         return inherited;
       }
@@ -37,8 +37,8 @@ internal static class OpenApiMemberDescription
     return null;
   }
 
-  private static string? Own(PropertyInfo property) =>
-    property.GetCustomAttribute<DescriptionAttribute>(inherit: true)?.Description is { } text
+  private static string? Own(PropertyInfo propertyInfo) =>
+    propertyInfo.GetCustomAttribute<DescriptionAttribute>(inherit: true)?.Description is { } text
       && !string.IsNullOrWhiteSpace(text)
       ? text
       : null;

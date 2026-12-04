@@ -28,15 +28,15 @@ internal partial class Destinations_Should_
 
   private static async Task<string[]> AssertSameDestinationsAsync(string[]? permissions, string because)
   {
-    using DestinationSpa spa = new(permissions);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    IServiceProvider services = scope.ServiceProvider;
-    IAuthorizationService authorization = services.GetRequiredService<IAuthorizationService>();
-    IActionCatalog catalog = services.GetRequiredService<IActionCatalog>();
-    ClaimsPrincipal user = spa.User;
+    using DestinationSpa destinationSpa = new(permissions);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(destinationSpa);
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    IAuthorizationService authorizationService = serviceProvider.GetRequiredService<IAuthorizationService>();
+    IActionCatalog actionCatalog = serviceProvider.GetRequiredService<IActionCatalog>();
+    ClaimsPrincipal userClaimsPrincipal = destinationSpa.UserClaimsPrincipal;
     bool signedIn = permissions is not null;
 
-    string[] destinations = [.. (await NavigationDestinations.ForAsync(user, authorization)).Select(static page => page.Url)];
+    string[] destinations = [.. (await NavigationDestinations.ForAsync(userClaimsPrincipal, authorizationService)).Select(static page => page.Url)];
     destinations.ShouldContain("/", because);
     destinations.ShouldNotContain(
       static url => url.StartsWith("/DesignSystem/", StringComparison.OrdinalIgnoreCase),
@@ -46,10 +46,10 @@ internal partial class Destinations_Should_
 
     string[] expectedSidebar =
     [
-      .. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Sidebar)).Select(static page => page.Url),
-      .. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.SidebarBottom)).Select(static page => page.Url),
+      .. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.Sidebar)).Select(static page => page.Url),
+      .. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.SidebarBottom)).Select(static page => page.Url),
     ];
-    string[] menu = await MenuHrefsAsync(services, user);
+    string[] menu = await MenuHrefsAsync(serviceProvider, userClaimsPrincipal);
     menu.ShouldBe(expectedSidebar, because);
     foreach (string accountRoute in AccountRoutes)
     {
@@ -58,15 +58,15 @@ internal partial class Destinations_Should_
 
     string[] expectedAccountMenu = signedIn
       ? [
-          .. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Account)).Select(static page => page.Title),
+          .. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.Account)).Select(static page => page.Title),
           "Switch theme",
           "Sign out",
         ]
       : ["Switch theme", "Sign-in"];
-    string[] accountMenu = await ProfileMenuItemsAsync(services, user);
+    string[] accountMenu = await ProfileMenuItemsAsync(serviceProvider, userClaimsPrincipal);
     accountMenu.ShouldBe(expectedAccountMenu, because);
 
-    string[] footerDestinations = [.. (await NavigationDestinations.ForPlacementAsync(user, authorization, NavPlacement.Footer)).Select(static page => page.Url)];
+    string[] footerDestinations = [.. (await NavigationDestinations.ForPlacementAsync(userClaimsPrincipal, authorizationService, NavPlacement.Footer)).Select(static page => page.Url)];
     bool canFileFeedback = signedIn && permissions!.Contains(PermissionIds.FeedbackFileSelf, StringComparer.Ordinal);
 #if postgres
     footerDestinations.ShouldBe(canFileFeedback ? ["/Feedback", "/SiteMap"] : ["/SiteMap"], because);
@@ -74,29 +74,29 @@ internal partial class Destinations_Should_
     footerDestinations.ShouldBe(["/SiteMap"], because);
 #endif
 
-    IReadOnlyList<SiteMapGroup> siteMapGroups = await SiteMapGroups.ForAsync(user, authorization);
+    IReadOnlyList<SiteMapGroup> siteMapGroups = await SiteMapGroups.ForAsync(userClaimsPrincipal, authorizationService);
     siteMapGroups.SelectMany(static group => group.Pages).Select(static page => page.Url)
       .ShouldBe(destinations, because);
 
-    IReadOnlyList<CommandPaletteRow> rows = await CommandPaletteRoster.BuildAsync(user, authorization, PageRegistry.All, catalog.Entries, "/");
-    string[] palette = [.. rows.Where(static row => row.Kind == CommandPaletteRowKind.Page).Select(static row => row.Target)];
+    IReadOnlyList<CommandPaletteRow> rows = await CommandPaletteRoster.BuildAsync(userClaimsPrincipal, authorizationService, PageRegistry.All, actionCatalog.Entries, "/");
+    string[] palette = [.. rows.Where(static row => row.CommandPaletteRowKind == CommandPaletteRowKind.Page).Select(static row => row.Target)];
     string signIn = CommandPaletteRoster.SignInRow("/").Target;
     string[] expected = signedIn ? destinations : [signIn, .. destinations];
-    string[] partUrls = await NavigationDestinations.IsAuthorizedAsync(user, authorization, PermissionIds.DeveloperAccess)
+    string[] partUrls = await NavigationDestinations.IsAuthorizedAsync(userClaimsPrincipal, authorizationService, PermissionIds.DeveloperAccess)
       ? [.. DesignSystemParts.PageOrder.Select(static part => DesignSystemPartLookup.Url(part))]
       : [];
     palette.ShouldBe([.. expected, .. partUrls], because);
 
     HashSet<string> alreadyListed = new([.. expected, .. partUrls], StringComparer.Ordinal);
     List<string> actionRoutes = [];
-    foreach (PageActionScope actionScope in PageRegistry.ActionScopes)
+    foreach (PageActionScope pageActionScope in PageRegistry.ActionScopes)
     {
-      if (!await NavigationDestinations.IsAuthorizedAsync(user, authorization, actionScope.Policy))
+      if (!await NavigationDestinations.IsAuthorizedAsync(userClaimsPrincipal, authorizationService, pageActionScope.Policy))
       {
         continue;
       }
 
-      foreach (string template in actionScope.RouteTemplates)
+      foreach (string template in pageActionScope.RouteTemplates)
       {
         if (template.Contains('{', StringComparison.Ordinal) || !alreadyListed.Add(template))
         {
@@ -108,29 +108,29 @@ internal partial class Destinations_Should_
     }
 
     string[] siteMap = [.. expected, .. actionRoutes, .. partUrls];
-    IReadOnlyList<CatalogAgentTool> tools = await CatalogAgentToolSet.SelectAsync(user, authorization, catalog.Entries, "/", CancellationToken.None);
-    CatalogAgentTool navigate = tools.Single(tool => tool.Name == AgentNavigate.ToolName);
-    JsonNode schema = JsonNode.Parse(navigate.InputSchema).ShouldNotBeNull();
-    string[] enumerated = [.. schema["properties"]!["url"]!["enum"]!.AsArray().Select(static node => node!.GetValue<string>())];
+    IReadOnlyList<CatalogAgentTool> tools = await CatalogAgentToolSet.SelectAsync(userClaimsPrincipal, authorizationService, actionCatalog.Entries, "/", CancellationToken.None);
+    CatalogAgentTool navigateCatalogAgentTool = tools.Single(tool => tool.Name == AgentNavigate.ToolName);
+    JsonNode schemaJsonNode = JsonNode.Parse(navigateCatalogAgentTool.InputSchema).ShouldNotBeNull();
+    string[] enumerated = [.. schemaJsonNode["properties"]!["url"]!["enum"]!.AsArray().Select(static node => node!.GetValue<string>())];
     enumerated.ShouldBe(siteMap, because);
-    navigate.Description.Length.ShouldBeLessThanOrEqualTo(CompleteAgentChat.MaxToolDescriptionLength, because);
+    navigateCatalogAgentTool.Description.Length.ShouldBeLessThanOrEqualTo(CompleteAgentChat.MaxToolDescriptionLength, because);
     tools.ShouldContain(tool => tool.Name == AgentSiteMap.ToolName && !tool.RequiresApproval, because);
 
-    AgentSiteMap.Result map = await AgentSiteMap.InvokeAsync(user, authorization, scope.Store, "/", CancellationToken.None);
-    map.Error.ShouldBeNull(because);
-    map.Destinations.Select(static destination => destination.Route).ShouldBe(siteMap, because);
-    map.Destinations.Where(static destination => destination.Parent is not null).Select(static destination => destination.Route)
+    AgentSiteMap.Result mapResult = await AgentSiteMap.InvokeAsync(userClaimsPrincipal, authorizationService, spaTestScope.Store, "/", CancellationToken.None);
+    mapResult.Error.ShouldBeNull(because);
+    mapResult.Destinations.Select(static destination => destination.Route).ShouldBe(siteMap, because);
+    mapResult.Destinations.Where(static destination => destination.Parent is not null).Select(static destination => destination.Route)
       .ShouldBe(partUrls, because);
-    map.Destinations.Where(static destination => destination.Parent is not null)
+    mapResult.Destinations.Where(static destination => destination.Parent is not null)
       .ShouldAllBe(static destination => destination.Parent == "/DesignSystem", because);
-    string summary = AgentSiteMap.Summary(map.Destinations, AgentAskInstructions.SiteMapCap);
+    string summary = AgentSiteMap.Summary(mapResult.Destinations, AgentAskInstructions.SiteMapCap);
     if (partUrls.Length > 0)
     {
       summary.ShouldContain("/DesignSystem/<part> for Design System parts: brand,", customMessage: because);
       summary.ShouldContain(", filter-bar,", customMessage: because);
     }
 
-    foreach (AgentSiteMap.Destination destination in map.Destinations.Where(destination => destination.Route != signIn))
+    foreach (AgentSiteMap.Destination destination in mapResult.Destinations.Where(destination => destination.Route != signIn))
     {
       destination.Description.ShouldNotBeNullOrWhiteSpace($"{because} {destination.Route}");
     }
@@ -141,14 +141,14 @@ internal partial class Destinations_Should_
       refused.Add("/DesignSystem/drawers");
     }
 
-    foreach (PageActionScope actionScope in PageRegistry.ActionScopes)
+    foreach (PageActionScope actionScopePageActionScope in PageRegistry.ActionScopes)
     {
-      if (await NavigationDestinations.IsAuthorizedAsync(user, authorization, actionScope.Policy))
+      if (await NavigationDestinations.IsAuthorizedAsync(userClaimsPrincipal, authorizationService, actionScopePageActionScope.Policy))
       {
         continue;
       }
 
-      foreach (string template in actionScope.RouteTemplates)
+      foreach (string template in actionScopePageActionScope.RouteTemplates)
       {
         if (template.Contains('{', StringComparison.Ordinal) || refused.Contains(template))
         {
@@ -168,9 +168,9 @@ internal partial class Destinations_Should_
     {
       AgentNavigate.Result result = await AgentNavigate.InvokeAsync
       (
-        user,
-        authorization,
-        scope.Store,
+        userClaimsPrincipal,
+        authorizationService,
+        spaTestScope.Store,
         "/",
         new Dictionary<string, object?> { ["url"] = url },
         CancellationToken.None
@@ -186,17 +186,17 @@ internal partial class Destinations_Should_
   private static async Task AssertNewRoleHiddenAsync(string[]? permissions, string because)
   {
     const string route = "/Admin/Roles/New";
-    using DestinationSpa spa = new(permissions);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    IAuthorizationService authorization = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
+    using DestinationSpa destinationSpa = new(permissions);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(destinationSpa);
+    IAuthorizationService authorizationService = spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>();
     IReadOnlyList<AgentSiteMap.Destination> map =
-      await AgentSiteMap.DestinationsAsync(spa.User, authorization, "/");
+      await AgentSiteMap.DestinationsAsync(destinationSpa.UserClaimsPrincipal, authorizationService, "/");
     map.ShouldNotContain(destination => destination.Route == route, because);
     AgentNavigate.Result result = await AgentNavigate.InvokeAsync
     (
-      spa.User,
-      authorization,
-      scope.Store,
+      destinationSpa.UserClaimsPrincipal,
+      authorizationService,
+      spaTestScope.Store,
       "/",
       new Dictionary<string, object?> { ["url"] = route },
       CancellationToken.None
@@ -205,39 +205,39 @@ internal partial class Destinations_Should_
     result.Error.ShouldBe(AgentNavigate.Refusal, because);
   }
 
-  private static async Task<string[]> MenuHrefsAsync(IServiceProvider services, ClaimsPrincipal user)
+  private static async Task<string[]> MenuHrefsAsync(IServiceProvider serviceProvider, ClaimsPrincipal userClaimsPrincipal)
   {
-    string html = await MenuHtmlAsync(services, user);
+    string html = await MenuHtmlAsync(serviceProvider, userClaimsPrincipal);
     return [.. Href().Matches(html).Select(static match => match.Groups[1].Value).Where(static href => href.StartsWith('/', StringComparison.Ordinal))];
   }
 
-  private static async Task<string> MenuHtmlAsync(IServiceProvider services, ClaimsPrincipal user)
+  private static async Task<string> MenuHtmlAsync(IServiceProvider serviceProvider, ClaimsPrincipal userClaimsPrincipal)
   {
-    await using HtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    RenderFragment menu = builder =>
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    RenderFragment menuRenderFragment = builder =>
     {
       builder.OpenComponent<NavMenu>(0);
       builder.CloseComponent();
     };
-    ParameterView parameters = ParameterView.FromDictionary
+    ParameterView parameterView = ParameterView.FromDictionary
     (
       new Dictionary<string, object?>
       {
-        [nameof(CascadingValue<>.Value)] = Task.FromResult(new AuthenticationState(user)),
-        [nameof(CascadingValue<>.ChildContent)] = menu,
+        [nameof(CascadingValue<>.Value)] = Task.FromResult(new AuthenticationState(userClaimsPrincipal)),
+        [nameof(CascadingValue<>.ChildContent)] = menuRenderFragment,
       }
     );
-    return await renderer.Dispatcher.InvokeAsync(async () =>
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      HtmlRootComponent root = await renderer.RenderComponentAsync<CascadingValue<Task<AuthenticationState>>>(parameters);
-      await root.QuiescenceTask;
-      return root.ToHtmlString();
+      HtmlRootComponent htmlRootComponent = await htmlRenderer.RenderComponentAsync<CascadingValue<Task<AuthenticationState>>>(parameterView);
+      await htmlRootComponent.QuiescenceTask;
+      return htmlRootComponent.ToHtmlString();
     });
   }
 
-  private static async Task<string[]> ProfileMenuItemsAsync(IServiceProvider services, ClaimsPrincipal user)
+  private static async Task<string[]> ProfileMenuItemsAsync(IServiceProvider serviceProvider, ClaimsPrincipal userClaimsPrincipal)
   {
-    string html = await ProfileHtmlAsync(services, user);
+    string html = await ProfileHtmlAsync(serviceProvider, userClaimsPrincipal);
     List<string> labels = [];
     foreach (Match match in MenuItem().Matches(html))
     {
@@ -252,27 +252,27 @@ internal partial class Destinations_Should_
     return [.. labels];
   }
 
-  private static async Task<string> ProfileHtmlAsync(IServiceProvider services, ClaimsPrincipal user)
+  private static async Task<string> ProfileHtmlAsync(IServiceProvider serviceProvider, ClaimsPrincipal userClaimsPrincipal)
   {
-    await using HtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    RenderFragment profile = builder =>
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    RenderFragment profileRenderFragment = builder =>
     {
       builder.OpenComponent<Profile>(0);
       builder.CloseComponent();
     };
-    ParameterView parameters = ParameterView.FromDictionary
+    ParameterView parameterView = ParameterView.FromDictionary
     (
       new Dictionary<string, object?>
       {
-        [nameof(CascadingValue<>.Value)] = Task.FromResult(new AuthenticationState(user)),
-        [nameof(CascadingValue<>.ChildContent)] = profile,
+        [nameof(CascadingValue<>.Value)] = Task.FromResult(new AuthenticationState(userClaimsPrincipal)),
+        [nameof(CascadingValue<>.ChildContent)] = profileRenderFragment,
       }
     );
-    return await renderer.Dispatcher.InvokeAsync(async () =>
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      HtmlRootComponent root = await renderer.RenderComponentAsync<CascadingValue<Task<AuthenticationState>>>(parameters);
-      await root.QuiescenceTask;
-      return root.ToHtmlString();
+      HtmlRootComponent htmlRootComponent = await htmlRenderer.RenderComponentAsync<CascadingValue<Task<AuthenticationState>>>(parameterView);
+      await htmlRootComponent.QuiescenceTask;
+      return htmlRootComponent.ToHtmlString();
     });
   }
 
@@ -347,11 +347,11 @@ internal partial class Destinations_Should_
   {
     public IServiceProvider ServiceProvider { get; }
 
-    public ClaimsPrincipal User { get; }
+    public ClaimsPrincipal UserClaimsPrincipal { get; }
 
     public DestinationSpa(string[]? permissions)
     {
-      User = permissions is null
+      UserClaimsPrincipal = permissions is null
         ? new ClaimsPrincipal(new ClaimsIdentity())
         : new ClaimsPrincipal(new ClaimsIdentity(
           [
@@ -360,11 +360,11 @@ internal partial class Destinations_Should_
           ],
           authenticationType: "test"));
 
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -375,15 +375,15 @@ internal partial class Destinations_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(User));
-      services.AddScoped(_ => A.Fake<IJSRuntime>());
-      services.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(UserClaimsPrincipal));
+      serviceCollection.AddScoped(_ => A.Fake<IJSRuntime>());
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()
@@ -395,9 +395,9 @@ internal partial class Destinations_Should_
     }
   }
 
-  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal user) : AuthenticationStateProvider
+  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal userClaimsPrincipal) : AuthenticationStateProvider
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-      Task.FromResult(new AuthenticationState(user));
+      Task.FromResult(new AuthenticationState(userClaimsPrincipal));
   }
 }

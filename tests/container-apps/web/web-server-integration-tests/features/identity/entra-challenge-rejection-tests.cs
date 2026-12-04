@@ -13,92 +13,92 @@ using static EntraChallenge_.EntraChallengeFixture;
 
 internal class Challenge_Rejection_Given_
 {
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Challenge_Rejection_Given_>();
 
   public static async Task SetupOnce()
   {
-    App = await EntraChallengeFixture.StartAsync();
-    Client = App.GetTestClient();
+    WebApplication = await EntraChallengeFixture.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
   public static async Task Challenge_When_Sign_In_Disabled_Should_403()
   {
-    App.ShouldNotBeNull();
-    ISiteSettingsStore siteSettingsStore = App.Services.GetRequiredService<ISiteSettingsStore>();
-    SiteSettings? current = await siteSettingsStore.GetAsync();
-    current.ShouldNotBeNull();
-    bool previous = current!.EntraSignInEnabled;
-    current.ReplacePolicy(false, current.EntraAllowBootstrap, current.PasskeyPromptMode);
-    await siteSettingsStore.UpdateAsync(current);
+    WebApplication.ShouldNotBeNull();
+    ISiteSettingsStore siteSettingsStore = WebApplication.Services.GetRequiredService<ISiteSettingsStore>();
+    SiteSettings? currentSiteSettings = await siteSettingsStore.GetAsync();
+    currentSiteSettings.ShouldNotBeNull();
+    bool previous = currentSiteSettings!.EntraSignInEnabled;
+    currentSiteSettings.ReplacePolicy(false, currentSiteSettings.EntraAllowBootstrap, currentSiteSettings.PasskeyPromptMode);
+    await siteSettingsStore.UpdateAsync(currentSiteSettings);
     try
     {
-      HttpResponseMessage response = await SendChallengeAsync("bootstrap", TrustedTenantId, Guid.NewGuid());
-      response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      SharedProblemDetails problem = await ReadProblemAsync(response);
-      problem.Title.ShouldBe("Sign-in disabled");
+      HttpResponseMessage httpResponseMessage = await SendChallengeAsync("bootstrap", TrustedTenantId, Guid.NewGuid());
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      SharedProblemDetails sharedProblemDetails = await ReadProblemAsync(httpResponseMessage);
+      sharedProblemDetails.Title.ShouldBe("Sign-in disabled");
     }
     finally
     {
-      SiteSettings? restore = await siteSettingsStore.GetAsync();
-      restore.ShouldNotBeNull();
-      restore!.ReplacePolicy(previous, restore.EntraAllowBootstrap, restore.PasskeyPromptMode);
-      await siteSettingsStore.UpdateAsync(restore);
+      SiteSettings? restoreSiteSettings = await siteSettingsStore.GetAsync();
+      restoreSiteSettings.ShouldNotBeNull();
+      restoreSiteSettings!.ReplacePolicy(previous, restoreSiteSettings.EntraAllowBootstrap, restoreSiteSettings.PasskeyPromptMode);
+      await siteSettingsStore.UpdateAsync(restoreSiteSettings);
     }
   }
 
   public static async Task Invalid_Mode_Should_400()
   {
-    HttpResponseMessage response = await SendChallengeAsync("signin", TrustedTenantId, Guid.NewGuid());
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    SharedProblemDetails problem = await ReadProblemAsync(response);
-    problem.Title.ShouldBe("Invalid Entra challenge mode");
+    HttpResponseMessage httpResponseMessage = await SendChallengeAsync("signin", TrustedTenantId, Guid.NewGuid());
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    SharedProblemDetails sharedProblemDetails = await ReadProblemAsync(httpResponseMessage);
+    sharedProblemDetails.Title.ShouldBe("Invalid Entra challenge mode");
   }
 
   public static async Task Issuer_Mismatch_Should_400()
   {
-    Client.ShouldNotBeNull();
-    using HttpRequestMessage request = new(
+    HttpClient.ShouldNotBeNull();
+    using HttpRequestMessage httpRequestMessage = new(
       HttpMethod.Get,
       "/api/identity/entra/challenge?mode=bootstrap&returnUrl=%2F");
-    request.Headers.TryAddWithoutValidation(TenantIdHeader, TrustedTenantId.ToString("D"));
-    request.Headers.TryAddWithoutValidation(ObjectIdHeader, Guid.NewGuid().ToString("D"));
-    request.Headers.TryAddWithoutValidation(FakeEntraHeaders.Issuer, "https://login.microsoftonline.com/wrong/v2.0");
-    HttpResponseMessage response = await Client.SendAsync(request);
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    SharedProblemDetails problem = await ReadProblemAsync(response);
-    problem.Title.ShouldBe("Invalid Entra token");
-    problem.Detail.ShouldBe("The Entra ID token issuer does not match the tenant.");
+    httpRequestMessage.Headers.TryAddWithoutValidation(TenantIdHeader, TrustedTenantId.ToString("D"));
+    httpRequestMessage.Headers.TryAddWithoutValidation(ObjectIdHeader, Guid.NewGuid().ToString("D"));
+    httpRequestMessage.Headers.TryAddWithoutValidation(FakeEntraHeaders.Issuer, "https://login.microsoftonline.com/wrong/v2.0");
+    HttpResponseMessage httpResponseMessage = await HttpClient.SendAsync(httpRequestMessage);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    SharedProblemDetails sharedProblemDetails = await ReadProblemAsync(httpResponseMessage);
+    sharedProblemDetails.Title.ShouldBe("Invalid Entra token");
+    sharedProblemDetails.Detail.ShouldBe("The Entra ID token issuer does not match the tenant.");
   }
 
   public static async Task Missing_Oid_Should_400_Naming_The_Failing_Check()
   {
-    Client.ShouldNotBeNull();
-    using HttpRequestMessage request = new(
+    HttpClient.ShouldNotBeNull();
+    using HttpRequestMessage httpRequestMessage = new(
       HttpMethod.Get,
       "/api/identity/entra/challenge?mode=bootstrap&returnUrl=%2F");
-    request.Headers.TryAddWithoutValidation(TenantIdHeader, TrustedTenantId.ToString("D"));
-    request.Headers.TryAddWithoutValidation(FakeEntraHeaders.OmitObjectId, "1");
-    HttpResponseMessage response = await Client.SendAsync(request);
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    SharedProblemDetails problem = await ReadProblemAsync(response);
-    problem.Title.ShouldBe("Invalid Entra token");
-    problem.Detail.ShouldBe("The Entra ID token is missing the oid claim.");
-    (problem.Detail ?? "").ShouldNotContain(TrustedTenantId.ToString("D"));
+    httpRequestMessage.Headers.TryAddWithoutValidation(TenantIdHeader, TrustedTenantId.ToString("D"));
+    httpRequestMessage.Headers.TryAddWithoutValidation(FakeEntraHeaders.OmitObjectId, "1");
+    HttpResponseMessage httpResponseMessage = await HttpClient.SendAsync(httpRequestMessage);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    SharedProblemDetails sharedProblemDetails = await ReadProblemAsync(httpResponseMessage);
+    sharedProblemDetails.Title.ShouldBe("Invalid Entra token");
+    sharedProblemDetails.Detail.ShouldBe("The Entra ID token is missing the oid claim.");
+    (sharedProblemDetails.Detail ?? "").ShouldNotContain(TrustedTenantId.ToString("D"));
   }
 
   private static Task<HttpResponseMessage> SendChallengeAsync(
@@ -108,5 +108,5 @@ internal class Challenge_Rejection_Given_
     string? cookie = null,
     string? preferredUsername = null,
     string? name = null) =>
-    EntraChallengeFixture.SendChallengeAsync(Client, mode, tenantId, objectId, cookie, preferredUsername, name);
+    EntraChallengeFixture.SendChallengeAsync(HttpClient, mode, tenantId, objectId, cookie, preferredUsername, name);
 }

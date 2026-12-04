@@ -46,7 +46,7 @@ public sealed class FeedbackItemEntityTypeConfiguration : IEntityTypeConfigurati
     builder.Property(item => item.OwnerPrincipalId).IsRequired();
     builder.HasIndex(item => item.OwnerPrincipalId);
 
-    builder.Property(item => item.Kind)
+    builder.Property(item => item.FeedbackKind)
       .HasConversion<string>()
       .HasMaxLength(32)
       .IsRequired();
@@ -65,16 +65,16 @@ public sealed class FeedbackItemEntityTypeConfiguration : IEntityTypeConfigurati
     builder.Property(item => item.LastActivityAt).IsRequired();
     builder.HasIndex(item => item.LastActivityAt);
 
-    builder.Property(item => item.Status)
+    builder.Property(item => item.FeedbackStatus)
       .HasConversion<string>()
       .HasMaxLength(32)
       .IsRequired();
-    builder.Property(item => item.Severity)
+    builder.Property(item => item.FeedbackSeverity)
       .HasConversion<string>()
       .HasMaxLength(32)
       .HasDefaultValue(DomainSeverity.Unset)
       .IsRequired();
-    builder.HasIndex(item => new { item.Status, item.FiledAt });
+    builder.HasIndex(item => new { item.FeedbackStatus, item.FiledAt });
 
     builder.OwnsMany(item => item.Activity, activity =>
     {
@@ -86,16 +86,16 @@ public sealed class FeedbackItemEntityTypeConfiguration : IEntityTypeConfigurati
           value => FeedbackItemId.From(value));
       activity.HasKey(FeedbackItemIdColumn, nameof(FeedbackActivity.Sequence));
       activity.Property(entry => entry.Sequence).ValueGeneratedNever();
-      activity.Property(entry => entry.Kind)
+      activity.Property(entry => entry.FeedbackActivityKind)
         .HasConversion<string>()
         .HasMaxLength(32)
         .IsRequired();
       activity.Property(entry => entry.AuthorPrincipalId).IsRequired();
       activity.Property(entry => entry.Body).HasMaxLength(FeedbackItem.MaxMessageLength);
-      activity.Property(entry => entry.FromStatus).HasConversion<string>().HasMaxLength(32);
-      activity.Property(entry => entry.ToStatus).HasConversion<string>().HasMaxLength(32);
-      activity.Property(entry => entry.FromSeverity).HasConversion<string>().HasMaxLength(32);
-      activity.Property(entry => entry.ToSeverity).HasConversion<string>().HasMaxLength(32);
+      activity.Property(entry => entry.FromFeedbackStatus).HasConversion<string>().HasMaxLength(32);
+      activity.Property(entry => entry.ToFeedbackStatus).HasConversion<string>().HasMaxLength(32);
+      activity.Property(entry => entry.FromFeedbackSeverity).HasConversion<string>().HasMaxLength(32);
+      activity.Property(entry => entry.ToFeedbackSeverity).HasConversion<string>().HasMaxLength(32);
       activity.Property(entry => entry.At).IsRequired();
       activity.Ignore(entry => entry.IsVisibleToFiler);
     });

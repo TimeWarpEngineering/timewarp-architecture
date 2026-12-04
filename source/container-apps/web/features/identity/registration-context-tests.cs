@@ -113,12 +113,12 @@ namespace TimeWarp.Architecture.Features.Identity
     public static Task Resolve_Should_Never_Store_The_Raw_UserAgent_And_Caps_Length()
     {
       string hostile = new string('A', RegistrationContext.MaxUserAgentLength * 4) + " Chrome/1 Windows";
-      RegisteredWith context = RegistrationContext.Resolve("platform", null, hostile);
+      RegisteredWith contextRegisteredWith = RegistrationContext.Resolve("platform", null, hostile);
 
-      context.Attachment.ShouldBe(AuthenticatorAttachment.Platform);
-      context.Browser.ShouldBeNull();
-      context.Os.ShouldBeNull();
-      RegistrationContext.ResolveForAgentKey(null).ShouldBe(RegisteredWith.Unknown);
+      contextRegisteredWith.AuthenticatorAttachment.ShouldBe(AuthenticatorAttachment.Platform);
+      contextRegisteredWith.Browser.ShouldBeNull();
+      contextRegisteredWith.Os.ShouldBeNull();
+      RegistrationContext.ResolveForAgentKey(null).ShouldBe(RegisteredWith.UnknownRegisteredWith);
       RegistrationContext.ResolveForAgentKey("Mozilla/5.0 (Windows NT 10.0) Chrome/128.0 Safari/537.36")
         .ShouldBe(new RegisteredWith(AuthenticatorAttachment.Unknown, "Chrome", "Windows"));
       return Task.CompletedTask;

@@ -59,27 +59,27 @@ namespace TimeWarp.Architecture.Persistence;
 
 public sealed partial class PostgresDbContext : AggregateDbContext, IDataProtectionKeyContext
 {
-  public PostgresDbContext(DbContextOptions<PostgresDbContext> options) : base(options) { }
+  public PostgresDbContext(DbContextOptions<PostgresDbContext> dbContextOptions) : base(dbContextOptions) { }
 
   public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
-  public DbSet<Profile> Profiles => Set<Profile>();
-  public DbSet<FeedbackItem> FeedbackItems => Set<FeedbackItem>();
-  public DbSet<FeedbackAttachment> FeedbackAttachments => Set<FeedbackAttachment>();
-  public DbSet<FeedbackAttachmentBytes> FeedbackAttachmentBytes => Set<FeedbackAttachmentBytes>();
-  public DbSet<AgentHumanLink> AgentHumanLinks => Set<AgentHumanLink>();
-  public DbSet<Principal> Principals => Set<Principal>();
-  public DbSet<Credential> Credentials => Set<Credential>();
-  public DbSet<PrincipalRoleAssignment> PrincipalRoleAssignments => Set<PrincipalRoleAssignment>();
-  public DbSet<Role> Roles => Set<Role>();
-  public DbSet<PrincipalAgentScopeGrant> PrincipalAgentScopeGrants => Set<PrincipalAgentScopeGrant>();
-  public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
-  public DbSet<ProtectedSecret> ProtectedSecrets => Set<ProtectedSecret>();
+  public DbSet<Profile> ProfilesDbSet => Set<Profile>();
+  public DbSet<FeedbackItem> FeedbackItemsDbSet => Set<FeedbackItem>();
+  public DbSet<FeedbackAttachment> FeedbackAttachmentsDbSet => Set<FeedbackAttachment>();
+  public DbSet<FeedbackAttachmentBytes> FeedbackAttachmentBytesDbSet => Set<FeedbackAttachmentBytes>();
+  public DbSet<AgentHumanLink> AgentHumanLinksDbSet => Set<AgentHumanLink>();
+  public DbSet<Principal> PrincipalsDbSet => Set<Principal>();
+  public DbSet<Credential> CredentialsDbSet => Set<Credential>();
+  public DbSet<PrincipalRoleAssignment> PrincipalRoleAssignmentsDbSet => Set<PrincipalRoleAssignment>();
+  public DbSet<Role> RolesDbSet => Set<Role>();
+  public DbSet<PrincipalAgentScopeGrant> PrincipalAgentScopeGrantsDbSet => Set<PrincipalAgentScopeGrant>();
+  public DbSet<SiteSettings> SiteSettingsDbSet => Set<SiteSettings>();
+  public DbSet<ProtectedSecret> ProtectedSecretsDbSet => Set<ProtectedSecret>();
 
-  protected override void OnConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+  protected override void OnConfigureConventions(ModelConfigurationBuilder modelConfigurationBuilder)
   {
-    base.OnConfigureConventions(configurationBuilder);
-    configurationBuilder.ConfigureTypedIdConventions();
+    base.OnConfigureConventions(modelConfigurationBuilder);
+    modelConfigurationBuilder.ConfigureTypedIdConventions();
   }
 
   protected override void OnModelCreating(ModelBuilder modelBuilder)

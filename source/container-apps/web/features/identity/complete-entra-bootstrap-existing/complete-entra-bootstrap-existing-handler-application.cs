@@ -26,42 +26,42 @@ public sealed partial class CompleteEntraBootstrapExisting
       );
 
     private readonly IPrincipalStore PrincipalStore;
-    private readonly IWebAuthnChallengeStore ChallengeStore;
-    private readonly IParkedEntraClaimsStore ParkedStore;
-    private readonly EntraTicketProcessor Processor;
+    private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
+    private readonly IParkedEntraClaimsStore ParkedEntraClaimsStore;
+    private readonly EntraTicketProcessor EntraTicketProcessor;
     private readonly IBrowserSessionService BrowserSessionService;
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IOptions<WebAuthnOptions> Options;
-    private readonly IEntraChoiceTicketAccessor ChoiceTicketAccessor;
+    private readonly IEntraChoiceTicketAccessor EntraChoiceTicketAccessor;
     private readonly ILogger<Handler> Logger;
 
     public Handler(
       IPrincipalStore principalStore,
-      IWebAuthnChallengeStore challengeStore,
-      IParkedEntraClaimsStore parkedStore,
-      EntraTicketProcessor processor,
+      IWebAuthnChallengeStore webAuthnChallengeStore,
+      IParkedEntraClaimsStore parkedEntraClaimsStore,
+      EntraTicketProcessor entraTicketProcessor,
       IBrowserSessionService browserSessionService,
       IRequestHostAccessor requestHostAccessor,
       IOptions<WebAuthnOptions> options,
-      IEntraChoiceTicketAccessor choiceTicketAccessor,
+      IEntraChoiceTicketAccessor entraChoiceTicketAccessor,
       ILogger<Handler> logger)
     {
       PrincipalStore = principalStore;
-      ChallengeStore = challengeStore;
-      ParkedStore = parkedStore;
-      Processor = processor;
+      WebAuthnChallengeStore = webAuthnChallengeStore;
+      ParkedEntraClaimsStore = parkedEntraClaimsStore;
+      EntraTicketProcessor = entraTicketProcessor;
       BrowserSessionService = browserSessionService;
       RequestHostAccessor = requestHostAccessor;
       Options = options;
-      ChoiceTicketAccessor = choiceTicketAccessor;
+      EntraChoiceTicketAccessor = entraChoiceTicketAccessor;
       Logger = logger;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      if (!ChoiceTicketAccessor.TryReadParkId(out string parkId)
-        || !ParkedStore.TryGet(parkId, out ParkedEntraClaims? parkedPeek)
-        || parkedPeek is null)
+      if (!EntraChoiceTicketAccessor.TryReadParkId(out string parkId)
+        || !ParkedEntraClaimsStore.TryGet(parkId, out ParkedEntraClaims? parkedPeekParkedEntraClaims)
+        || parkedPeekParkedEntraClaims is null)
       {
         return IdentityProblems.EntraChoiceExpired();
       }
@@ -73,7 +73,7 @@ public sealed partial class CompleteEntraBootstrapExisting
         return relyingPartyResult.AsT1;
       }
 
-      WebAuthnRelyingParty relyingParty = relyingPartyResult.AsT0;
+      WebAuthnRelyingParty webAuthnRelyingParty = relyingPartyResult.AsT0;
       if (!WebAuthnPayloadDecoder.TryDecode(command.CredentialId, out byte[] credentialIdBytes)
         || !WebAuthnPayloadDecoder.TryDecode(command.ClientDataJson, out byte[] clientDataJsonBytes)
         || !WebAuthnPayloadDecoder.TryDecode(command.AuthenticatorData, out byte[] authenticatorDataBytes)
@@ -83,7 +83,7 @@ public sealed partial class CompleteEntraBootstrapExisting
       }
 
       if (!WebAuthnChallengeReader.TryReadChallenge(clientDataJsonBytes, out byte[] challenge)
-        || !ChallengeStore.TryConsume(WebAuthnCeremonyType.Authentication, challenge))
+        || !WebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Authentication, challenge))
       {
         return IdentityProblems.ChallengeInvalid("authentication");
       }
@@ -100,11 +100,11 @@ public sealed partial class CompleteEntraBootstrapExisting
         return IdentityProblems.AuthenticationFailed();
       }
 
-      WebAuthnAssertionResult verifyResult =
-        WebAuthnAuthentication.Verify(relyingParty, challenge, credential.PublicMaterial, clientDataJsonBytes, authenticatorDataBytes, signatureBytes);
-      if (!verifyResult.IsValid)
+      WebAuthnAssertionResult verifyWebAuthnAssertionResult =
+        WebAuthnAuthentication.Verify(webAuthnRelyingParty, challenge, credential.PublicMaterial, clientDataJsonBytes, authenticatorDataBytes, signatureBytes);
+      if (!verifyWebAuthnAssertionResult.IsValid)
       {
-        LogVerificationFailed(Logger, verifyResult.FailureReason, relyingParty.Id, null);
+        LogVerificationFailed(Logger, verifyWebAuthnAssertionResult.WebAuthnFailureReason, webAuthnRelyingParty.Id, null);
         return IdentityProblems.AuthenticationFailed();
       }
 
@@ -113,21 +113,21 @@ public sealed partial class CompleteEntraBootstrapExisting
         return IdentityProblems.Quarantined();
       }
 
-      if (!ParkedStore.TryConsume(parkId, out ParkedEntraClaims? parked) || parked is null)
+      if (!ParkedEntraClaimsStore.TryConsume(parkId, out ParkedEntraClaims? parkedEntraClaims) || parkedEntraClaims is null)
       {
         return IdentityProblems.EntraChoiceExpired();
       }
 
-      ChoiceTicketAccessor.Clear();
+      EntraChoiceTicketAccessor.Clear();
       OneOf<PrincipalId, SharedProblemDetails> attached =
-        await Processor.AttachEntraToPrincipalAsync(parked.Claims, principal.Id, cancellationToken);
+        await EntraTicketProcessor.AttachEntraToPrincipalAsync(parkedEntraClaims.EntraIdTokenClaims, principal.Id, cancellationToken);
       if (attached.IsT1)
       {
         return attached.AsT1;
       }
 
       await BrowserSessionService.IssueAsync(principal.Id, principal.DisplayName, cancellationToken);
-      return new Response(principal.Id, parked.Destination);
+      return new Response(principal.Id, parkedEntraClaims.Destination);
     }
   }
 }

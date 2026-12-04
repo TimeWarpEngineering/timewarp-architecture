@@ -63,14 +63,14 @@ public sealed partial class GetCredentials
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Query query, CancellationToken cancellationToken)
     {
-      PrincipalId? callerId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
-      if (callerId is null)
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
+      if (callerPrincipalId is null)
       {
         return IdentityProblems.Unauthenticated();
       }
 
       IReadOnlyList<Credential> credentials =
-        await PrincipalStore.ListCredentialsAsync(callerId.Value, query.IncludeRevoked, cancellationToken);
+        await PrincipalStore.ListCredentialsAsync(callerPrincipalId.Value, query.IncludeRevoked, cancellationToken);
 
       Credential[] active = [.. credentials.Where(static credential => !credential.IsRevoked)];
       bool canRevoke = CredentialRules.CanRevoke(active.Length);
@@ -78,7 +78,7 @@ public sealed partial class GetCredentials
       var summaries = credentials
         .Select(credential => new CredentialSummary(
           credential.Id,
-          credential.Type,
+          credential.CredentialType,
           credential.Label,
           credential.Nickname,
           credential.CreatedAt,
@@ -95,7 +95,7 @@ public sealed partial class GetCredentials
 
       bool microsoft365Offered = await EntraSignInOffer.IsOfferedAsync(SignInOptions.Value, SiteSettingsStore, cancellationToken);
       bool canLinkMicrosoft365 =
-        CredentialRules.CanLinkMicrosoft365(microsoft365Offered, active.Select(static credential => credential.Type));
+        CredentialRules.CanLinkMicrosoft365(microsoft365Offered, active.Select(static credential => credential.CredentialType));
       return new Response(summaries, canLinkMicrosoft365);
     }
   }

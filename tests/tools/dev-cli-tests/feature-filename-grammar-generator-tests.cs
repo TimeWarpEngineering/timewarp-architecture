@@ -151,10 +151,10 @@ internal class Repo_Given_
     FeatureFilenameGrammarGenerator.TryGenerate(json, out IReadOnlyList<FeatureFilenameGrammarOutput> outputs, out string error)
       .ShouldBeTrue(error);
 
-    foreach (FeatureFilenameGrammarOutput output in outputs)
+    foreach (FeatureFilenameGrammarOutput featureFilenameGrammarOutput in outputs)
     {
-      string committed = File.ReadAllText(Path.Combine(root, output.RelativePath)).ReplaceLineEndings("\n");
-      committed.ShouldBe(output.Text, $"{output.RelativePath} drifted. Run `dev regenerate-generated` and commit.");
+      string committed = File.ReadAllText(Path.Combine(root, featureFilenameGrammarOutput.RelativePath)).ReplaceLineEndings("\n");
+      committed.ShouldBe(featureFilenameGrammarOutput.Text, $"{featureFilenameGrammarOutput.RelativePath} drifted. Run `dev regenerate-generated` and commit.");
     }
 
     return Task.CompletedTask;
@@ -162,12 +162,12 @@ internal class Repo_Given_
 
   private static string RepoRoot()
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null && !Path.Exists(Path.Combine(directory.FullName, ".git")))
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null && !Path.Exists(Path.Combine(directoryInfo.FullName, ".git")))
     {
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
-    return directory.ShouldNotBeNull().FullName;
+    return directoryInfo.ShouldNotBeNull().FullName;
   }
 }

@@ -50,15 +50,15 @@ internal class PageLoad_Given_ModelContext
 
   public static async Task Navigate_Should_RegisterBeforeBlazor()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync();
-    _ = graph;
-    PlaywrightBrowserSession session = await PlaywrightBrowserSession.GetAsync();
-    await using IBrowserContext context = await session.Inner.NewContextAsync(new BrowserNewContextOptions
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
+    _ = hostGraph;
+    PlaywrightBrowserSession playwrightBrowserSession = await PlaywrightBrowserSession.GetAsync();
+    await using IBrowserContext browserContext = await playwrightBrowserSession.Inner.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
     });
-    await context.AddInitScriptAsync(ProbeScript);
-    IPage page = await context.NewPageAsync();
+    await browserContext.AddInitScriptAsync(ProbeScript);
+    IPage page = await browserContext.NewPageAsync();
     await page.GotoAsync(InProcTestPorts.WebHostUrl, new PageGotoOptions
     {
       WaitUntil = WaitUntilState.DOMContentLoaded,
@@ -73,10 +73,10 @@ internal class PageLoad_Given_ModelContext
     html.ShouldContain("timewarp-webmcp-page-load");
 
     string toolsJson = await page.EvaluateAsync<string>("() => JSON.stringify(globalThis.__probeTools || [])");
-    using JsonDocument document = JsonDocument.Parse(toolsJson);
+    using JsonDocument jsonDocument = JsonDocument.Parse(toolsJson);
     JsonElement navigate = default;
     bool found = false;
-    foreach (JsonElement tool in document.RootElement.EnumerateArray())
+    foreach (JsonElement tool in jsonDocument.RootElement.EnumerateArray())
     {
       if (tool.GetProperty("name").GetString() == "navigate")
       {

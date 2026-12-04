@@ -91,39 +91,39 @@ public sealed partial class AskTagState : State<AskTagState>
   public static async Task<AskTag?> DescribeAsync
   (
     int id,
-    AskTagCandidate candidate,
+    AskTagCandidate askTagCandidate,
     string route,
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService
   )
   {
-    ArgumentNullException.ThrowIfNull(candidate);
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(askTagCandidate);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
-    string kind = Clean(candidate.Kind, KindCap);
+    string kind = Clean(askTagCandidate.Kind, KindCap);
     if (kind.Length == 0)
     {
       return null;
     }
 
-    string text = Clean(candidate.Text, TextCap);
-    string label = Clean(candidate.Label, LabelCap);
+    string text = Clean(askTagCandidate.Text, TextCap);
+    string label = Clean(askTagCandidate.Label, LabelCap);
     if (label.Length == 0)
     {
       label = Clean(text, LabelCap);
     }
 
-    string? dataQa = NullIfEmpty(Clean(candidate.DataQa, DataQaCap));
-    string? landmark = NullIfEmpty(Clean(candidate.Landmark, LandmarkCap));
-    ResourceReferenceItem? reference = await ResolveReferenceAsync(candidate.Reference, label, user, authorizationService);
-    return new AskTag(id, kind, label, text, dataQa, landmark, Clean(route, RouteCap), reference);
+    string? dataQa = NullIfEmpty(Clean(askTagCandidate.DataQa, DataQaCap));
+    string? landmark = NullIfEmpty(Clean(askTagCandidate.Landmark, LandmarkCap));
+    ResourceReferenceItem? resourceReferenceItem = await ResolveReferenceAsync(askTagCandidate.Reference, label, userClaimsPrincipal, authorizationService);
+    return new AskTag(id, kind, label, text, dataQa, landmark, Clean(route, RouteCap), resourceReferenceItem);
   }
 
   private static async Task<ResourceReferenceItem?> ResolveReferenceAsync
   (
     string? token,
     string label,
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService
   )
   {
@@ -145,31 +145,31 @@ public sealed partial class AskTagState : State<AskTagState>
       return null;
     }
 
-    ResourceReferenceType? type = ResourceReferenceRegistry.Find(prefix);
-    if (type is null || user.Identity?.IsAuthenticated != true)
+    ResourceReferenceType? resourceReferenceType = ResourceReferenceRegistry.Find(prefix);
+    if (resourceReferenceType is null || userClaimsPrincipal.Identity?.IsAuthenticated != true)
     {
       return null;
     }
 
-    if (type.Policy is not null && !(await authorizationService.AuthorizeAsync(user, type.Policy)).Succeeded)
+    if (resourceReferenceType.Policy is not null && !(await authorizationService.AuthorizeAsync(userClaimsPrincipal, resourceReferenceType.Policy)).Succeeded)
     {
       return null;
     }
 
-    return new ResourceReferenceItem(type.Prefix, id, label, type.IdTypeName);
+    return new ResourceReferenceItem(resourceReferenceType.Prefix, id, label, resourceReferenceType.IdTypeName);
   }
 
   private static string? NullIfEmpty(string text) => text.Length == 0 ? null : text;
 
-  private void Attach(AskTag tag, int conversationGeneration)
+  private void Attach(AskTag askTag, int conversationGeneration)
   {
     Rebase(conversationGeneration);
     List<AskTag> attached = [.. Attached];
     attached.RemoveAll
     (
-      existing => existing.ChipText == tag.ChipText && existing.Reference?.Token == tag.Reference?.Token
+      existing => existing.ChipText == askTag.ChipText && existing.ResourceReferenceItem?.Token == askTag.ResourceReferenceItem?.Token
     );
-    attached.Add(tag);
+    attached.Add(askTag);
     if (attached.Count > AttachedCap)
     {
       attached.RemoveRange(0, attached.Count - AttachedCap);
@@ -194,7 +194,7 @@ public sealed partial class AskTagState : State<AskTagState>
   (
     Func<AskTagState> state,
     int conversationGeneration,
-    AskTagCandidate candidate,
+    AskTagCandidate askTagCandidate,
     string route,
     AuthenticationStateProvider authenticationStateProvider,
     IAuthorizationService authorizationService
@@ -203,12 +203,12 @@ public sealed partial class AskTagState : State<AskTagState>
     int id = state().NextId;
     state().NextId = id + 1;
 #pragma warning disable BL0013
-    AuthenticationState authentication = await authenticationStateProvider.GetAuthenticationStateAsync();
+    AuthenticationState authenticationState = await authenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
-    AskTag? tag = await DescribeAsync(id, candidate, route, authentication.User, authorizationService);
-    if (tag is not null)
+    AskTag? askTag = await DescribeAsync(id, askTagCandidate, route, authenticationState.User, authorizationService);
+    if (askTag is not null)
     {
-      state().Attach(tag, conversationGeneration);
+      state().Attach(askTag, conversationGeneration);
     }
   }
 }

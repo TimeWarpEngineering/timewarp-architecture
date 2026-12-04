@@ -47,19 +47,19 @@ public static partial class ListPrincipals
     [Description("Text matched against principal names and emails.")]
     public string? Search { get; set; }
     [Description("Column to sort by.")]
-    public PrincipalListSortColumn SortBy { get; set; } = PrincipalListSortColumn.CreatedAt;
+    public PrincipalListSortColumn SortByPrincipalListSortColumn { get; set; } = PrincipalListSortColumn.CreatedAt;
     [Description("Whether to sort in descending order.")]
     public bool SortDescending { get; set; }
 
     public string GetRouteWithQueryString()
     {
-      var collection = new NameValueCollection
+      var nameValueCollection = new NameValueCollection
       {
         { nameof(Search), string.IsNullOrWhiteSpace(Search) ? null : Search.Trim() },
-        { nameof(SortBy), SortBy.ToString() },
+        { nameof(SortByPrincipalListSortColumn), SortByPrincipalListSortColumn.ToString() },
         { nameof(SortDescending), SortDescending ? "true" : "false" },
       };
-      return $"{GetRoute()}?{this.GetQueryString(collection)}";
+      return $"{GetRoute()}?{this.GetQueryString(nameValueCollection)}";
     }
   }
 
@@ -67,7 +67,7 @@ public static partial class ListPrincipals
   {
     public Validator()
     {
-      RuleFor(x => x.SortBy).IsInEnum();
+      RuleFor(x => x.SortByPrincipalListSortColumn).IsInEnum();
       RuleFor(x => x.Search).MaximumLength(254);
     }
   }
@@ -84,7 +84,7 @@ public static partial class ListPrincipals
     [Description("Id of the principal.")]
     public PrincipalId PrincipalId { get; }
     [Description("Whether the principal is a human or an agent.")]
-    public PrincipalKind Kind { get; }
+    public PrincipalKind PrincipalKind { get; }
     [Description("How the principal proved its identity.")]
     public TrustTier TrustTier { get; }
     [Description("Whether the principal can sign in.")]
@@ -100,7 +100,7 @@ public static partial class ListPrincipals
 
     public PrincipalSummaryDto(
       PrincipalId principalId,
-      PrincipalKind kind,
+      PrincipalKind principalKind,
       TrustTier trustTier,
       bool isActive,
       bool isQuarantined,
@@ -109,7 +109,7 @@ public static partial class ListPrincipals
       string? email = null)
     {
       PrincipalId = principalId;
-      Kind = kind;
+      PrincipalKind = principalKind;
       TrustTier = trustTier;
       IsActive = isActive;
       IsQuarantined = isQuarantined;

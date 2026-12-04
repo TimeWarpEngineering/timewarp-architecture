@@ -114,9 +114,9 @@ internal class Should_Not_Flag_External_Or_Opted_Out_Links
       }
       """;
 
-    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "<a href>"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "<a href>"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_FluentButton_With_OnClick_Only_Does_Not_Flag()

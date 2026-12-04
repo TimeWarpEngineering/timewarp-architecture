@@ -16,23 +16,23 @@ namespace TimeWarp.Architecture.Features.Tip;
 
 public static class TipDiscoveryAlias
 {
-  public static readonly PathString CanonicalTipPath = new("/api/tip");
+  public static readonly PathString CanonicalTipPathString = new("/api/tip");
 
-  public static bool IsAliasPath(PathString path)
+  public static bool IsAliasPath(PathString pathString)
   {
-    string value = path.Value ?? string.Empty;
+    string value = pathString.Value ?? string.Empty;
     return value.Equals("/api", StringComparison.OrdinalIgnoreCase)
       || value.Equals("/api/", StringComparison.OrdinalIgnoreCase);
   }
 
-  public static IApplicationBuilder UseTipDiscoveryAlias(this IApplicationBuilder app)
+  public static IApplicationBuilder UseTipDiscoveryAlias(this IApplicationBuilder applicationBuilder)
   {
-    ArgumentNullException.ThrowIfNull(app);
-    return app.Use(static async (context, next) =>
+    ArgumentNullException.ThrowIfNull(applicationBuilder);
+    return applicationBuilder.Use(static async (context, next) =>
     {
       if (IsAliasPath(context.Request.Path))
       {
-        context.Request.Path = CanonicalTipPath;
+        context.Request.Path = CanonicalTipPathString;
       }
 
       await next().ConfigureAwait(false);

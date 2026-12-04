@@ -44,9 +44,9 @@ internal readonly struct AuthenticatorData
   public byte[]? CredentialId { get; init; }
   public byte[]? CosePublicKey { get; init; }
 
-  public static bool TryParse(byte[] data, out AuthenticatorData result)
+  public static bool TryParse(byte[] data, out AuthenticatorData resultAuthenticatorData)
   {
-    result = default;
+    resultAuthenticatorData = default;
     if (data.Length < MinimumLength) return false;
 
     byte[] rpIdHash = data[..RpIdHashLength];
@@ -59,7 +59,7 @@ internal readonly struct AuthenticatorData
 
     if (!hasAttestedCredentialData)
     {
-      result = new AuthenticatorData
+      resultAuthenticatorData = new AuthenticatorData
       {
         RpIdHash = rpIdHash,
         UserPresent = userPresent,
@@ -88,7 +88,7 @@ internal readonly struct AuthenticatorData
 
     byte[] cosePublicKey = data[offset..];
 
-    result = new AuthenticatorData
+    resultAuthenticatorData = new AuthenticatorData
     {
       RpIdHash = rpIdHash,
       UserPresent = userPresent,

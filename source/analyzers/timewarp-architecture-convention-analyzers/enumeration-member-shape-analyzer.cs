@@ -31,7 +31,7 @@ public class EnumerationMemberShapeAnalyzer : DiagnosticAnalyzer
   private const string EnumerationTypeName = "Enumeration";
   private const string EnumerationNamespace = "TimeWarp.Foundation.Enumerations";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -43,7 +43,7 @@ public class EnumerationMemberShapeAnalyzer : DiagnosticAnalyzer
       description: "Enumeration.GetAll discovers members by reflecting over public static fields declared on the subclass. A static property or non-public field silently vanishes from lookups; a non-readonly field can be reassigned after the member cache captured it."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -52,44 +52,44 @@ public class EnumerationMemberShapeAnalyzer : DiagnosticAnalyzer
     context.RegisterSymbolAction(AnalyzeNamedType, SymbolKind.NamedType);
   }
 
-  private static void AnalyzeNamedType(SymbolAnalysisContext context)
+  private static void AnalyzeNamedType(SymbolAnalysisContext symbolAnalysisContext)
   {
-    var type = (INamedTypeSymbol)context.Symbol;
+    var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
 
-    if (type.TypeKind != TypeKind.Class) return;
-    if (!DerivesFromEnumeration(type)) return;
+    if (namedTypeSymbol.TypeKind != TypeKind.Class) return;
+    if (!DerivesFromEnumeration(namedTypeSymbol)) return;
 
-    foreach (ISymbol member in type.GetMembers())
+    foreach (ISymbol memberSymbol in namedTypeSymbol.GetMembers())
     {
-      if (member.IsImplicitlyDeclared || !member.IsStatic) continue;
+      if (memberSymbol.IsImplicitlyDeclared || !memberSymbol.IsStatic) continue;
 
-      string? shape = member switch
+      string? shape = memberSymbol switch
       {
-        IFieldSymbol field when IsMemberType(field.Type, type) => DescribeFieldShape(field),
-        IPropertySymbol property when IsMemberType(property.Type, type) => "a static property",
+        IFieldSymbol fieldSymbol when IsMemberType(fieldSymbol.Type, namedTypeSymbol) => DescribeFieldShape(fieldSymbol),
+        IPropertySymbol propertySymbol when IsMemberType(propertySymbol.Type, namedTypeSymbol) => "a static property",
         _ => null
       };
 
       if (shape is null) continue;
 
-      Location location = member.Locations.FirstOrDefault() ?? Location.None;
-      context.ReportDiagnostic(Diagnostic.Create(Rule, location, type.Name, member.Name, shape));
+      Location location = memberSymbol.Locations.FirstOrDefault() ?? Location.None;
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, location, namedTypeSymbol.Name, memberSymbol.Name, shape));
     }
   }
 
-  private static string? DescribeFieldShape(IFieldSymbol field)
+  private static string? DescribeFieldShape(IFieldSymbol fieldSymbol)
   {
-    bool isPublic = field.DeclaredAccessibility == Accessibility.Public;
-    if (isPublic && field.IsReadOnly) return null;
+    bool isPublic = fieldSymbol.DeclaredAccessibility == Accessibility.Public;
+    if (isPublic && fieldSymbol.IsReadOnly) return null;
 
     return isPublic ? "a mutable (non-readonly) field" : "a non-public field";
   }
 
-  private static bool DerivesFromEnumeration(INamedTypeSymbol type)
+  private static bool DerivesFromEnumeration(INamedTypeSymbol namedTypeSymbol)
   {
-    for (INamedTypeSymbol? baseType = type.BaseType; baseType is not null; baseType = baseType.BaseType)
+    for (INamedTypeSymbol? baseNamedTypeSymbol = namedTypeSymbol.BaseType; baseNamedTypeSymbol is not null; baseNamedTypeSymbol = baseNamedTypeSymbol.BaseType)
     {
-      if (baseType.Name == EnumerationTypeName && baseType.ContainingNamespace?.ToDisplayString() == EnumerationNamespace)
+      if (baseNamedTypeSymbol.Name == EnumerationTypeName && baseNamedTypeSymbol.ContainingNamespace?.ToDisplayString() == EnumerationNamespace)
       {
         return true;
       }
@@ -98,11 +98,11 @@ public class EnumerationMemberShapeAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
-  private static bool IsMemberType(ITypeSymbol candidate, INamedTypeSymbol enumerationType)
+  private static bool IsMemberType(ITypeSymbol candidateTypeSymbol, INamedTypeSymbol enumerationNamedTypeSymbol)
   {
-    for (ITypeSymbol? current = candidate; current is not null; current = current.BaseType)
+    for (ITypeSymbol? currentTypeSymbol = candidateTypeSymbol; currentTypeSymbol is not null; currentTypeSymbol = currentTypeSymbol.BaseType)
     {
-      if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, enumerationType.OriginalDefinition)) return true;
+      if (SymbolEqualityComparer.Default.Equals(currentTypeSymbol.OriginalDefinition, enumerationNamedTypeSymbol.OriginalDefinition)) return true;
     }
 
     return false;

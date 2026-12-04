@@ -28,17 +28,17 @@ using static ProtectedPageDeepLink_.ProtectedPageDeepLinkFixture;
 
 internal class Pages_Returns_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
-  public static async Task SetupOnce() => Graph = await ProtectedPageDeepLinkFixture.CreateHostAsync();
+  public static async Task SetupOnce() => HostGraph = await ProtectedPageDeepLinkFixture.CreateHostAsync();
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -47,47 +47,47 @@ internal class Pages_Returns_
 
   public static async Task Redirect_To_Login_Given_Signed_Out_Settings_With_Html_Accept()
   {
-    using HttpClient client = CreateNoRedirectClient(Web);
-    using HttpRequestMessage request = new(HttpMethod.Get, "/Settings");
-    request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
+    using HttpClient httpClient = CreateNoRedirectClient(WebTestServerApplication);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/Settings");
+    httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
 
-    HttpResponseMessage response = await client.SendAsync(request);
+    HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
-    AssertRedirectToLogin(response, expectedReturnUrl: "/Settings");
+    AssertRedirectToLogin(httpResponseMessage, expectedReturnUrl: "/Settings");
   }
 
   public static async Task Redirect_To_Login_Given_Signed_Out_Settings_Without_Accept()
   {
-    using HttpClient client = CreateNoRedirectClient(Web);
+    using HttpClient httpClient = CreateNoRedirectClient(WebTestServerApplication);
 
-    HttpResponseMessage response = await client.GetAsync("/Settings");
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/Settings");
 
-    AssertRedirectToLogin(response, expectedReturnUrl: "/Settings");
+    AssertRedirectToLogin(httpResponseMessage, expectedReturnUrl: "/Settings");
   }
 
   public static async Task Unauthorized_Given_Anonymous_Api_Roles()
   {
-    using HttpClient client = CreateNoRedirectClient(Web);
+    using HttpClient httpClient = CreateNoRedirectClient(WebTestServerApplication);
 
-    HttpResponseMessage response = await client.GetAsync("api/admin/roles");
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/admin/roles");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    response.Headers.Location.ShouldBeNull();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.Headers.Location.ShouldBeNull();
   }
 
   public static async Task Ok_Authenticated_Session_Given_Passkey_Member_Cookie()
   {
     (_, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = CreateNoRedirectClient(Web);
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    using HttpClient httpClient = CreateNoRedirectClient(WebTestServerApplication);
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
 
-    HttpResponseMessage response = await client.GetAsync(GetCurrentSession.Query.RouteTemplate);
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    response.Headers.Location.ShouldBeNull();
-    string json = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.Headers.Location.ShouldBeNull();
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
     json.Contains("\"isAuthenticated\":true", StringComparison.OrdinalIgnoreCase)
       .ShouldBeTrue($"Expected authenticated session payload, got: {json}");
   }
@@ -95,30 +95,30 @@ internal class Pages_Returns_
   public static async Task Forbidden_Not_Login_Given_Passkey_Member_Admin_Roles_Html()
   {
     (_, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = CreateNoRedirectClient(Web);
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    using HttpRequestMessage request = new(HttpMethod.Get, "/Admin/Roles");
-    request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
+    using HttpClient httpClient = CreateNoRedirectClient(WebTestServerApplication);
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/Admin/Roles");
+    httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
 
-    HttpResponseMessage response = await client.SendAsync(request);
+    HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    response.Headers.Location.ShouldBeNull(
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    httpResponseMessage.Headers.Location.ShouldBeNull(
       "Authenticated forbid must stay 403 — never redirect to Login (task 154 / task 153 loop guard).");
   }
 
   public static async Task Ok_Page_Given_Passkey_Member_Settings_Html()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Member]);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
 
-    HttpResponseMessage response = await GetPageHtml(Web, "/Settings", sessionCookie);
+    HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string html = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("Passkeys");
     html.ShouldContain("data-qa=\"CreatePasskey\"");
     html.ShouldContain("data-qa=\"AddExistingPasskey\"");
@@ -135,31 +135,31 @@ internal class Pages_Returns_
   public static async Task Forbidden_Not_Login_Given_Passkey_Member_Admin_Authentication_Html()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Member]);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
 
-    using HttpClient client = CreateNoRedirectClient(Web);
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    using HttpRequestMessage request = new(HttpMethod.Get, "/Admin/Authentication");
-    request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
+    using HttpClient httpClient = CreateNoRedirectClient(WebTestServerApplication);
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/Admin/Authentication");
+    httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
 
-    HttpResponseMessage response = await client.SendAsync(request);
+    HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    response.Headers.Location.ShouldBeNull(
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    httpResponseMessage.Headers.Location.ShouldBeNull(
       "Authenticated forbid must stay 403 — never redirect to Login (task 154 / task 153 loop guard).");
   }
 
   public static async Task Ok_Page_Given_Passkey_Administrator_Admin_Authentication_Html()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Member, RoleIds.Administrator]);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member, RoleIds.Administrator]);
 
-    HttpResponseMessage response = await GetPageHtml(Web, "/Admin/Authentication", sessionCookie);
+    HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Admin/Authentication", sessionCookie);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string html = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("data-qa=\"AuthenticationSettings\"");
     html.ShouldContain("data-qa=\"ConfigurationTenant\"");
     html.ShouldContain("Microsoft 365 sign-in policy");
@@ -172,13 +172,13 @@ internal class Pages_Returns_
   public static async Task Ok_Page_Given_Passkey_Administrator_Admin_Roles_Html()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Member, RoleIds.Administrator]);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member, RoleIds.Administrator]);
 
-    HttpResponseMessage response = await GetPageHtml(Web, "/Admin/Roles", sessionCookie);
+    HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Admin/Roles", sessionCookie);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string html = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("data-qa=\"NewRole\"");
     html.ShouldContain("aria-label=\"Breadcrumb\"");
     html.ShouldContain("data-qa=\"BreadcrumbCurrent\"");

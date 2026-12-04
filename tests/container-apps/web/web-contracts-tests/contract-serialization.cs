@@ -15,12 +15,12 @@ namespace TimeWarp.Architecture.Web.Contracts.Tests;
 
 internal static class ContractSerialization
 {
-  public static readonly JsonSerializerOptions Options = TimeWarp.Foundation.Types.ContractSerializationDefaults.Options;
+  public static readonly JsonSerializerOptions JsonSerializerOptions = TimeWarp.Foundation.Types.ContractSerializationDefaults.JsonSerializerOptions;
 
   public static T RoundTrip<T>(T value) where T : class
   {
-    string json = JsonSerializer.Serialize(value, Options);
-    T? parsed = JsonSerializer.Deserialize<T>(json, Options);
+    string json = JsonSerializer.Serialize(value, JsonSerializerOptions);
+    T? parsed = JsonSerializer.Deserialize<T>(json, JsonSerializerOptions);
     parsed.ShouldNotBeNull();
     return parsed;
   }

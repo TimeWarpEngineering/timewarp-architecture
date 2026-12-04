@@ -74,17 +74,17 @@ internal sealed class SiteSettingsSeedHostedService : IHostedLifecycleService
 
   public async Task StartingAsync(CancellationToken cancellationToken)
   {
-    using IServiceScope scope = ServiceScopeFactory.CreateScope();
-    SiteSettingsSeeder seeder = scope.ServiceProvider.GetRequiredService<SiteSettingsSeeder>();
-    IHostEnvironment hostEnvironment = scope.ServiceProvider.GetRequiredService<IHostEnvironment>();
+    using IServiceScope serviceScope = ServiceScopeFactory.CreateScope();
+    SiteSettingsSeeder siteSettingsSeeder = serviceScope.ServiceProvider.GetRequiredService<SiteSettingsSeeder>();
+    IHostEnvironment hostEnvironment = serviceScope.ServiceProvider.GetRequiredService<IHostEnvironment>();
     bool isDevelopment = hostEnvironment.IsDevelopment();
-    IPendingMigrationsProbe? migrationsProbe = scope.ServiceProvider.GetService<IPendingMigrationsProbe>();
+    IPendingMigrationsProbe? pendingMigrationsProbe = serviceScope.ServiceProvider.GetService<IPendingMigrationsProbe>();
 
     for (int attempt = 1; attempt <= MaxAttempts; attempt++)
     {
-      if (migrationsProbe is not null)
+      if (pendingMigrationsProbe is not null)
       {
-        IReadOnlyList<string> pending = await migrationsProbe.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<string> pending = await pendingMigrationsProbe.GetPendingMigrationsAsync(cancellationToken).ConfigureAwait(false);
         if (pending.Count > 0)
         {
           if (attempt == MaxAttempts)
@@ -111,7 +111,7 @@ internal sealed class SiteSettingsSeedHostedService : IHostedLifecycleService
 
       try
       {
-        _ = await seeder.GetOrSeedAsync(isDevelopment, cancellationToken).ConfigureAwait(false);
+        _ = await siteSettingsSeeder.GetOrSeedAsync(isDevelopment, cancellationToken).ConfigureAwait(false);
         return;
       }
       catch (Exception exception) when (attempt < MaxAttempts && SiteSettingsSeeder.IsUndefinedTable(exception))

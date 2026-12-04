@@ -22,12 +22,12 @@ internal sealed class AgentCallerPermissionScopeSource : IAgentPermissionScopeSo
 
   public IReadOnlyList<string>? GetHeldScopesFor(PrincipalId principalId)
   {
-    AgentCaller? caller = AgentCallerContext.GetCurrentCaller();
-    if (caller is null || caller.PrincipalId != principalId)
+    AgentCaller? agentCaller = AgentCallerContext.GetCurrentCaller();
+    if (agentCaller is null || agentCaller.PrincipalId != principalId)
     {
       return null;
     }
 
-    return caller.Scopes;
+    return agentCaller.Scopes;
   }
 }

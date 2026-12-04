@@ -69,18 +69,18 @@ partial class PrincipalState
       {
         _ = response;
         PrincipalState.LastSetPrincipalRolesSucceeded = true;
-        if (AuthenticationStateProvider is IdentitySessionAuthenticationStateProvider identitySession)
+        if (AuthenticationStateProvider is IdentitySessionAuthenticationStateProvider identitySessionAuthenticationStateProvider)
         {
 #pragma warning disable BL0013
-          AuthenticationState authState =
+          AuthenticationState authAuthenticationState =
             await AuthenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
-          string? currentId = authState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? authState.User.FindFirst("timewarp:principal_id")?.Value;
+          string? currentId = authAuthenticationState.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? authAuthenticationState.User.FindFirst("timewarp:principal_id")?.Value;
           if (Guid.TryParse(currentId, out Guid currentPrincipal)
             && currentPrincipal == ActivePrincipalId)
           {
-            identitySession.NotifySessionChanged();
+            identitySessionAuthenticationStateProvider.NotifySessionChanged();
           }
         }
       }

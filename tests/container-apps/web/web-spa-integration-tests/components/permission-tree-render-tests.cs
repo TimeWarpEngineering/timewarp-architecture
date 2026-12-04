@@ -143,9 +143,9 @@ internal class PermissionTree_Should_
 
   private static async Task<string> RenderAsync(Dictionary<string, object?> parameters)
   {
-    await using ServiceProvider provider = StaticRenderHost.CreateServices().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    return await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<PermissionTree>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<PermissionTree>(ParameterView.FromDictionary(parameters))).ToHtmlString());
   }
 }

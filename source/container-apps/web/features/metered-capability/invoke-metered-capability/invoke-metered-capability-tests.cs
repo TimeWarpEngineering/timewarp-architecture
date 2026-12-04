@@ -59,45 +59,45 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
   [TestTag("Integration")]
   internal class InvokeMeteredCapabilityEndpoint_Given_
   {
-    private static HostGraph? Graph;
-    private static WebTestServerApplication Web => Graph!.Web!;
-    private static MockFacilitatorClient Facilitator = null!;
+    private static HostGraph? HostGraph;
+    private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
+    private static MockFacilitatorClient MockFacilitatorClient = null!;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<InvokeMeteredCapabilityEndpoint_Given_>();
 
     public static async Task SetupOnce()
     {
-      Facilitator = new MockFacilitatorClient();
+      MockFacilitatorClient = new MockFacilitatorClient();
 #if(api)
-      Graph = await HostGraphFactory.CreateWebWithApiAsync(
-        configureWeb: services => ReplaceFacilitator(services, Facilitator));
+      HostGraph = await HostGraphFactory.CreateWebWithApiAsync(
+        configureWeb: services => ReplaceFacilitator(services, MockFacilitatorClient));
 #else
-      Graph = await HostGraphFactory.CreateWebAsync(
-        configureWeb: services => ReplaceFacilitator(services, Facilitator));
+      HostGraph = await HostGraphFactory.CreateWebAsync(
+        configureWeb: services => ReplaceFacilitator(services, MockFacilitatorClient));
 #endif
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Graph is not null)
+      if (HostGraph is not null)
       {
-        await Graph.DisposeAsync();
-        Graph = null;
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
       }
     }
 
     public static async Task PaymentRequired_402_Given_No_Credit_And_No_Signature()
     {
-      Facilitator.Reset();
-      var key = new IntegrationSoftwareAgentKey();
-      (_, string accessToken) = await RegisterAndIssueToken(key, [AgentScopes.DemoInvoke]);
+      MockFacilitatorClient.Reset();
+      var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+      (_, string accessToken) = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.DemoInvoke]);
 
-      using HttpResponseMessage response = await GetMeteredWithBearer(accessToken);
+      using HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
-      response.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
-      string challenge = response.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
+      httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
+      string challenge = httpResponseMessage.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
       challenge.ShouldNotBeNullOrWhiteSpace();
       string? json = PaymentChallengeBuilder.TryDecodeHeaderPayload(challenge);
       json.ShouldNotBeNull();
@@ -106,31 +106,31 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
 
     public static async Task Ok_Given_Prepaid_Credit_Debits_Ledger()
     {
-      Facilitator.Reset();
-      var key = new IntegrationSoftwareAgentKey();
-      (PrincipalId principalId, string accessToken) = await RegisterAndIssueToken(key, [AgentScopes.DemoInvoke]);
+      MockFacilitatorClient.Reset();
+      var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+      (PrincipalId principalId, string accessToken) = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.DemoInvoke]);
 
-      ICreditLedger ledger = Web.WebApplicationHost.ServiceProvider.GetRequiredService<ICreditLedger>();
-      await ledger.CreditAsync(principalId, 1.00m, $"seed-{principalId.Value:N}");
+      ICreditLedger creditLedger = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<ICreditLedger>();
+      await creditLedger.CreditAsync(principalId, 1.00m, $"seed-{principalId.Value:N}");
 
-      using HttpResponseMessage response = await GetMeteredWithBearer(accessToken);
+      using HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string body = await response.Content.ReadAsStringAsync();
-      Response? parsed = JsonSerializer.Deserialize<Response>(body, ContractSerializationDefaults.Options);
-      parsed.ShouldNotBeNull();
-      parsed.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingCredit);
-      parsed.BalanceAfter.ShouldBe(0.90m);
-      (await ledger.GetBalanceAsync(principalId)).ShouldBe(0.90m);
-      Facilitator.VerifyCalls.ShouldBe(0);
-      Facilitator.SettleCalls.ShouldBe(0);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
+      Response? parsedResponse = JsonSerializer.Deserialize<Response>(body, ContractSerializationDefaults.JsonSerializerOptions);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingCredit);
+      parsedResponse.BalanceAfter.ShouldBe(0.90m);
+      (await creditLedger.GetBalanceAsync(principalId)).ShouldBe(0.90m);
+      MockFacilitatorClient.VerifyCalls.ShouldBe(0);
+      MockFacilitatorClient.SettleCalls.ShouldBe(0);
     }
 
     public static async Task Ok_Given_Valid_Payment_Signature_With_Mock_Facilitator()
     {
-      Facilitator.Reset();
-      Facilitator.VerifyResult = new FacilitatorVerifyResult { IsValid = true };
-      Facilitator.SettleResult = new FacilitatorSettleResult
+      MockFacilitatorClient.Reset();
+      MockFacilitatorClient.FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true };
+      MockFacilitatorClient.FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = true,
         Transaction = $"0xint-{Guid.NewGuid():N}",
@@ -138,54 +138,54 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
         Payer = "0x000000000000000000000000000000000000dEaD",
       };
 
-      var key = new IntegrationSoftwareAgentKey();
-      (PrincipalId principalId, string accessToken) = await RegisterAndIssueToken(key, [AgentScopes.DemoInvoke]);
+      var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+      (PrincipalId principalId, string accessToken) = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.DemoInvoke]);
 
-      IPrincipalStore principals = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
-      (await principals.GetPrincipalAsync(principalId))!.TrustTier.ShouldBe(TrustTier.Keyed);
+      IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+      (await principalStore.GetPrincipalAsync(principalId))!.TrustTier.ShouldBe(TrustTier.Keyed);
 
       string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
-      using HttpResponseMessage response = await GetMeteredWithBearer(accessToken, signature);
+      using HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken, signature);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      response.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
-      string body = await response.Content.ReadAsStringAsync();
-      Response? parsed = JsonSerializer.Deserialize<Response>(body, ContractSerializationDefaults.Options);
-      parsed.ShouldNotBeNull();
-      parsed.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingPayment);
-      parsed.BalanceAfter.ShouldBe(0m);
-      ICreditLedger ledger = Web.WebApplicationHost.ServiceProvider.GetRequiredService<ICreditLedger>();
-      (await ledger.GetBalanceAsync(principalId)).ShouldBe(0m);
-      Principal? funded = await principals.GetPrincipalAsync(principalId);
-      funded.ShouldNotBeNull();
-      funded.TrustTier.ShouldBe(TrustTier.Funded);
-      funded.IsFundedAndActive.ShouldBeTrue();
-      Facilitator.VerifyCalls.ShouldBe(1);
-      Facilitator.SettleCalls.ShouldBe(1);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      httpResponseMessage.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
+      Response? parsedResponse = JsonSerializer.Deserialize<Response>(body, ContractSerializationDefaults.JsonSerializerOptions);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingPayment);
+      parsedResponse.BalanceAfter.ShouldBe(0m);
+      ICreditLedger creditLedger = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<ICreditLedger>();
+      (await creditLedger.GetBalanceAsync(principalId)).ShouldBe(0m);
+      Principal? fundedPrincipal = await principalStore.GetPrincipalAsync(principalId);
+      fundedPrincipal.ShouldNotBeNull();
+      fundedPrincipal.TrustTier.ShouldBe(TrustTier.Funded);
+      fundedPrincipal.IsFundedAndActive.ShouldBeTrue();
+      MockFacilitatorClient.VerifyCalls.ShouldBe(1);
+      MockFacilitatorClient.SettleCalls.ShouldBe(1);
     }
 
     public static async Task Unauthorized_Given_No_Bearer()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      HttpResponseMessage response = await client.GetAsync(Query.RouteTemplate);
-      response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(Query.RouteTemplate);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     public static async Task Forbidden_Given_IdentityRead_Scope_Only()
     {
-      var key = new IntegrationSoftwareAgentKey();
-      (_, string accessToken) = await RegisterAndIssueToken(key, [AgentScopes.IdentityRead]);
+      var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+      (_, string accessToken) = await RegisterAndIssueToken(integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
 
-      HttpResponseMessage response = await GetMeteredWithBearer(accessToken);
+      HttpResponseMessage httpResponseMessage = await GetMeteredWithBearer(accessToken);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     public static async Task Money_Path_E2E_Register_Then_402_Then_Pay_Then_Prepaid_Quota()
     {
-      Facilitator.Reset();
-      Facilitator.VerifyResult = new FacilitatorVerifyResult { IsValid = true };
-      Facilitator.SettleResult = new FacilitatorSettleResult
+      MockFacilitatorClient.Reset();
+      MockFacilitatorClient.FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true };
+      MockFacilitatorClient.FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = true,
         Transaction = $"0xe2e-{Guid.NewGuid():N}",
@@ -193,69 +193,69 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
         Payer = "0x000000000000000000000000000000000000dEaD",
       };
 
-      var key = new IntegrationSoftwareAgentKey();
+      var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
       (PrincipalId principalId, string accessToken) = await RegisterAndIssueToken(
-        key,
+        integrationSoftwareAgentKey,
         [AgentScopes.DemoInvoke, AgentScopes.IdentityRead]);
 
-      IPrincipalStore principals = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
-      ICreditLedger ledger = Web.WebApplicationHost.ServiceProvider.GetRequiredService<ICreditLedger>();
-      Principal? beforePay = await principals.GetPrincipalAsync(principalId);
-      beforePay.ShouldNotBeNull();
-      beforePay.TrustTier.ShouldBe(TrustTier.Keyed);
-      (await ledger.GetBalanceAsync(principalId)).ShouldBe(0m);
+      IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+      ICreditLedger creditLedger = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<ICreditLedger>();
+      Principal? beforePayPrincipal = await principalStore.GetPrincipalAsync(principalId);
+      beforePayPrincipal.ShouldNotBeNull();
+      beforePayPrincipal.TrustTier.ShouldBe(TrustTier.Keyed);
+      (await creditLedger.GetBalanceAsync(principalId)).ShouldBe(0m);
 
-      using HttpResponseMessage unpaid = await GetMeteredWithBearer(accessToken);
-      unpaid.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
-      unpaid.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
-      string challenge = unpaid.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
+      using HttpResponseMessage unpaidHttpResponseMessage = await GetMeteredWithBearer(accessToken);
+      unpaidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
+      unpaidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
+      string challenge = unpaidHttpResponseMessage.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
       PaymentChallengeBuilder.TryDecodeHeaderPayload(challenge).ShouldNotBeNull();
-      Facilitator.VerifyCalls.ShouldBe(0);
-      Facilitator.SettleCalls.ShouldBe(0);
+      MockFacilitatorClient.VerifyCalls.ShouldBe(0);
+      MockFacilitatorClient.SettleCalls.ShouldBe(0);
 
       string signature = PaymentChallengeBuilder.EncodeHeaderPayload(
         new { x402Version = 2, scheme = "exact", e2e = "104-014" });
-      using HttpResponseMessage paid = await GetMeteredWithBearer(accessToken, signature);
-      paid.StatusCode.ShouldBe(HttpStatusCode.OK);
-      paid.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
-      Response? paidBody = JsonSerializer.Deserialize<Response>(
-        await paid.Content.ReadAsStringAsync(),
-        ContractSerializationDefaults.Options);
-      paidBody.ShouldNotBeNull();
-      paidBody.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingPayment);
-      paidBody.BalanceAfter.ShouldBe(0m);
-      Principal? afterPay = await principals.GetPrincipalAsync(principalId);
-      afterPay.ShouldNotBeNull();
-      afterPay.TrustTier.ShouldBe(TrustTier.Funded);
-      afterPay.IsFundedAndActive.ShouldBeTrue();
-      (await ledger.GetBalanceAsync(principalId)).ShouldBe(0m);
-      Facilitator.VerifyCalls.ShouldBe(1);
-      Facilitator.SettleCalls.ShouldBe(1);
+      using HttpResponseMessage paidHttpResponseMessage = await GetMeteredWithBearer(accessToken, signature);
+      paidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      paidHttpResponseMessage.Headers.Contains(PaymentHeaders.PaymentResponse).ShouldBeTrue();
+      Response? paidBodyResponse = JsonSerializer.Deserialize<Response>(
+        await paidHttpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions);
+      paidBodyResponse.ShouldNotBeNull();
+      paidBodyResponse.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingPayment);
+      paidBodyResponse.BalanceAfter.ShouldBe(0m);
+      Principal? afterPayPrincipal = await principalStore.GetPrincipalAsync(principalId);
+      afterPayPrincipal.ShouldNotBeNull();
+      afterPayPrincipal.TrustTier.ShouldBe(TrustTier.Funded);
+      afterPayPrincipal.IsFundedAndActive.ShouldBeTrue();
+      (await creditLedger.GetBalanceAsync(principalId)).ShouldBe(0m);
+      MockFacilitatorClient.VerifyCalls.ShouldBe(1);
+      MockFacilitatorClient.SettleCalls.ShouldBe(1);
 
-      await ledger.CreditAsync(principalId, 0.25m, $"e2e-quota-{principalId.Value:N}");
-      Facilitator.Reset();
-      using HttpResponseMessage prepaid = await GetMeteredWithBearer(accessToken);
-      prepaid.StatusCode.ShouldBe(HttpStatusCode.OK);
-      Response? prepaidBody = JsonSerializer.Deserialize<Response>(
-        await prepaid.Content.ReadAsStringAsync(),
-        ContractSerializationDefaults.Options);
-      prepaidBody.ShouldNotBeNull();
-      prepaidBody.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingCredit);
-      prepaidBody.BalanceAfter.ShouldBe(0.15m);
-      (await ledger.GetBalanceAsync(principalId)).ShouldBe(0.15m);
-      Facilitator.VerifyCalls.ShouldBe(0);
-      Facilitator.SettleCalls.ShouldBe(0);
+      await creditLedger.CreditAsync(principalId, 0.25m, $"e2e-quota-{principalId.Value:N}");
+      MockFacilitatorClient.Reset();
+      using HttpResponseMessage prepaidHttpResponseMessage = await GetMeteredWithBearer(accessToken);
+      prepaidHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      Response? prepaidBodyResponse = JsonSerializer.Deserialize<Response>(
+        await prepaidHttpResponseMessage.Content.ReadAsStringAsync(),
+        ContractSerializationDefaults.JsonSerializerOptions);
+      prepaidBodyResponse.ShouldNotBeNull();
+      prepaidBodyResponse.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingCredit);
+      prepaidBodyResponse.BalanceAfter.ShouldBe(0.15m);
+      (await creditLedger.GetBalanceAsync(principalId)).ShouldBe(0.15m);
+      MockFacilitatorClient.VerifyCalls.ShouldBe(0);
+      MockFacilitatorClient.SettleCalls.ShouldBe(0);
 
-      Principal? stillFunded = await principals.GetPrincipalAsync(principalId);
-      stillFunded.ShouldNotBeNull();
-      stillFunded.TrustTier.ShouldBe(TrustTier.Funded);
+      Principal? stillFundedPrincipal = await principalStore.GetPrincipalAsync(principalId);
+      stillFundedPrincipal.ShouldNotBeNull();
+      stillFundedPrincipal.TrustTier.ShouldBe(TrustTier.Funded);
     }
 
-    private static void ReplaceFacilitator(IServiceCollection services, MockFacilitatorClient mock)
+    private static void ReplaceFacilitator(IServiceCollection serviceCollection, MockFacilitatorClient mockFacilitatorClient)
     {
-      services.RemoveAll<IFacilitatorClient>();
-      services.AddSingleton<IFacilitatorClient>(mock);
-      services.PostConfigure<MeteredCapabilityOptions>(options =>
+      serviceCollection.RemoveAll<IFacilitatorClient>();
+      serviceCollection.AddSingleton<IFacilitatorClient>(mockFacilitatorClient);
+      serviceCollection.PostConfigure<MeteredCapabilityOptions>(options =>
       {
         options.Enabled = true;
         options.PayTo = "0x000000000000000000000000000000000000dEaD";
@@ -267,35 +267,35 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
     }
 
     private static async Task<(PrincipalId PrincipalId, string AccessToken)> RegisterAndIssueToken(
-      IntegrationSoftwareAgentKey key,
+      IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
       List<string> scopes)
     {
       OneOf.OneOf<StartAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registerStart =
-        await Web.GetResponse<StartAgentKeyRegistration.Response>(
+        await WebTestServerApplication.GetResponse<StartAgentKeyRegistration.Response>(
           new StartAgentKeyRegistration.Command(),
           CancellationToken.None);
       byte[] registerChallenge = Base64Url.DecodeFromChars(registerStart.AsT0.Challenge);
-      byte[] registerSignature = key.Sign(AgentKeyCeremonyType.Registration, registerChallenge);
+      byte[] registerSignature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.Registration, registerChallenge);
 
       var registerCommand = new CompleteAgentKeyRegistration.Command
       {
-        PublicKey = Base64Url.EncodeToString(key.SpkiPublicKey),
+        PublicKey = Base64Url.EncodeToString(integrationSoftwareAgentKey.SpkiPublicKey),
         Challenge = Base64Url.EncodeToString(registerChallenge),
         Signature = Base64Url.EncodeToString(registerSignature),
       };
 
       OneOf.OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registerResult =
-        await Web.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
+        await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
       registerResult.IsT0.ShouldBeTrue("Registration setup should succeed.");
       PrincipalId principalId = registerResult.AsT0.PrincipalId;
-      await AgentScopeApprovals.ApproveAsync(Web.WebApplicationHost.ServiceProvider, principalId, scopes);
+      await AgentScopeApprovals.ApproveAsync(WebTestServerApplication.WebApplicationHost.ServiceProvider, principalId, scopes);
 
       OneOf.OneOf<StartAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenStart =
-        await Web.GetResponse<StartAgentTokenIssuance.Response>(
+        await WebTestServerApplication.GetResponse<StartAgentTokenIssuance.Response>(
           new StartAgentTokenIssuance.Command(),
           CancellationToken.None);
       byte[] tokenChallenge = Base64Url.DecodeFromChars(tokenStart.AsT0.Challenge);
-      byte[] tokenSignature = key.Sign(AgentKeyCeremonyType.TokenIssuance, tokenChallenge);
+      byte[] tokenSignature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, tokenChallenge);
 
       var tokenCommand = new CompleteAgentTokenIssuance.Command
       {
@@ -306,7 +306,7 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       };
 
       OneOf.OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenResult =
-        await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+        await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
       tokenResult.IsT0.ShouldBeTrue("Token issuance setup should succeed.");
 
       return (principalId, tokenResult.AsT0.AccessToken);
@@ -316,16 +316,16 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       string accessToken,
       string? paymentSignature = null)
     {
-      using var request = new HttpRequestMessage(HttpMethod.Get, Query.RouteTemplate);
-      request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+      using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, Query.RouteTemplate);
+      httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
       if (!string.IsNullOrWhiteSpace(paymentSignature))
       {
-        request.Headers.TryAddWithoutValidation(
+        httpRequestMessage.Headers.TryAddWithoutValidation(
           PaymentHeaders.PaymentSignature,
           paymentSignature);
       }
 
-      return await Web.HttpClient.SendAsync(request);
+      return await WebTestServerApplication.HttpClient.SendAsync(httpRequestMessage);
     }
   }
 
@@ -339,10 +339,10 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
     {
       using var ecdsa =
         System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
-      System.Security.Cryptography.ECParameters parameters = ecdsa.ExportParameters(includePrivateParameters: true);
-      D = parameters.D!;
-      X = parameters.Q.X!;
-      Y = parameters.Q.Y!;
+      System.Security.Cryptography.ECParameters ecParameters = ecdsa.ExportParameters(includePrivateParameters: true);
+      D = ecParameters.D!;
+      X = ecParameters.Q.X!;
+      Y = ecParameters.Q.Y!;
     }
 
     public byte[] SpkiPublicKey
@@ -354,9 +354,9 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       }
     }
 
-    public byte[] Sign(AgentKeyCeremonyType ceremonyType, byte[] challenge)
+    public byte[] Sign(AgentKeyCeremonyType agentKeyCeremonyType, byte[] challenge)
     {
-      byte[] signedData = AgentKeyProof.BuildSignedData(ceremonyType, challenge);
+      byte[] signedData = AgentKeyProof.BuildSignedData(agentKeyCeremonyType, challenge);
       using System.Security.Cryptography.ECDsa ecdsa = CreateEcdsa();
       return ecdsa.SignData(
         signedData,
@@ -376,10 +376,10 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
 
   internal sealed class MockFacilitatorClient : IFacilitatorClient
   {
-    public FacilitatorVerifyResult VerifyResult { get; set; } =
+    public FacilitatorVerifyResult FacilitatorVerifyResult { get; set; } =
       new() { IsValid = false, InvalidReason = "invalid_payload" };
 
-    public FacilitatorSettleResult SettleResult { get; set; } =
+    public FacilitatorSettleResult FacilitatorSettleResult { get; set; } =
       new() { Success = false, ErrorReason = "not_implemented", Network = "eip155:84532" };
 
     public int VerifyCalls { get; private set; }
@@ -389,8 +389,8 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
     {
       VerifyCalls = 0;
       SettleCalls = 0;
-      VerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "invalid_payload" };
-      SettleResult = new FacilitatorSettleResult
+      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "invalid_payload" };
+      FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = false,
         ErrorReason = "not_implemented",
@@ -408,19 +408,19 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       });
 
     public Task<FacilitatorVerifyResult> VerifyAsync(
-      FacilitatorPaymentRequest request,
+      FacilitatorPaymentRequest facilitatorPaymentRequest,
       CancellationToken cancellationToken = default)
     {
       VerifyCalls++;
-      return Task.FromResult(VerifyResult);
+      return Task.FromResult(FacilitatorVerifyResult);
     }
 
     public Task<FacilitatorSettleResult> SettleAsync(
-      FacilitatorPaymentRequest request,
+      FacilitatorPaymentRequest facilitatorPaymentRequest,
       CancellationToken cancellationToken = default)
     {
       SettleCalls++;
-      return Task.FromResult(SettleResult);
+      return Task.FromResult(FacilitatorSettleResult);
     }
   }
 

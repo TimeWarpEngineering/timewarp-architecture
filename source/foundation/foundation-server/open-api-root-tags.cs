@@ -50,78 +50,78 @@ internal static class OpenApiRootTags
     );
   }
 
-  internal static SortedSet<string> OperationTagNames(OpenApiDocument document)
+  internal static SortedSet<string> OperationTagNames(OpenApiDocument openApiDocument)
   {
-    SortedSet<string> names = new(StringComparer.Ordinal);
-    foreach (KeyValuePair<string, IOpenApiPathItem> path in document.Paths ?? [])
+    SortedSet<string> namesSortedSet = new(StringComparer.Ordinal);
+    foreach (KeyValuePair<string, IOpenApiPathItem> pathKeyValuePair in openApiDocument.Paths ?? [])
     {
-      foreach (KeyValuePair<HttpMethod, OpenApiOperation> operation in path.Value.Operations ?? [])
+      foreach (KeyValuePair<HttpMethod, OpenApiOperation> operationKeyValuePair in pathKeyValuePair.Value.Operations ?? [])
       {
-        foreach (OpenApiTagReference tag in operation.Value.Tags ?? new HashSet<OpenApiTagReference>())
+        foreach (OpenApiTagReference openApiTagReference in operationKeyValuePair.Value.Tags ?? new HashSet<OpenApiTagReference>())
         {
-          string? name = tag.Reference.Id ?? tag.Name;
+          string? name = openApiTagReference.Reference.Id ?? openApiTagReference.Name;
           if (!string.IsNullOrEmpty(name))
           {
-            names.Add(name);
+            namesSortedSet.Add(name);
           }
         }
       }
     }
 
-    return names;
+    return namesSortedSet;
   }
 
-  private static void DeclareTags(OpenApiDocument document, IReadOnlyDictionary<string, string>? tagDescriptions)
+  private static void DeclareTags(OpenApiDocument openApiDocument, IReadOnlyDictionary<string, string>? tagDescriptions)
   {
-    SortedDictionary<string, OpenApiTag> tags = new(StringComparer.Ordinal);
-    foreach (OpenApiTag existing in document.Tags ?? new HashSet<OpenApiTag>())
+    SortedDictionary<string, OpenApiTag> tagsSortedDictionary = new(StringComparer.Ordinal);
+    foreach (OpenApiTag existingOpenApiTag in openApiDocument.Tags ?? new HashSet<OpenApiTag>())
     {
-      if (!string.IsNullOrEmpty(existing.Name))
+      if (!string.IsNullOrEmpty(existingOpenApiTag.Name))
       {
-        tags[existing.Name] = existing;
+        tagsSortedDictionary[existingOpenApiTag.Name] = existingOpenApiTag;
       }
     }
 
-    foreach (string name in OperationTagNames(document))
+    foreach (string name in OperationTagNames(openApiDocument))
     {
-      if (!tags.ContainsKey(name))
+      if (!tagsSortedDictionary.ContainsKey(name))
       {
-        tags[name] = new OpenApiTag { Name = name };
+        tagsSortedDictionary[name] = new OpenApiTag { Name = name };
       }
     }
 
-    foreach (OpenApiTag tag in tags.Values)
+    foreach (OpenApiTag openApiTag in tagsSortedDictionary.Values)
     {
-      if (string.IsNullOrWhiteSpace(tag.Description)
+      if (string.IsNullOrWhiteSpace(openApiTag.Description)
         && tagDescriptions is not null
-        && tagDescriptions.TryGetValue(tag.Name!, out string? description))
+        && tagDescriptions.TryGetValue(openApiTag.Name!, out string? description))
       {
-        tag.Description = description;
+        openApiTag.Description = description;
       }
     }
 
-    document.Tags = new HashSet<OpenApiTag>(tags.Values);
+    openApiDocument.Tags = new HashSet<OpenApiTag>(tagsSortedDictionary.Values);
   }
 
-  private static void CheckDocument(OpenApiDocument document, bool requireDescriptions)
+  private static void CheckDocument(OpenApiDocument openApiDocument, bool requireDescriptions)
   {
     HashSet<string> declared = new(StringComparer.Ordinal);
     List<string> undescribed = [];
-    foreach (OpenApiTag tag in document.Tags ?? new HashSet<OpenApiTag>())
+    foreach (OpenApiTag openApiTag in openApiDocument.Tags ?? new HashSet<OpenApiTag>())
     {
-      if (string.IsNullOrEmpty(tag.Name))
+      if (string.IsNullOrEmpty(openApiTag.Name))
       {
         continue;
       }
 
-      declared.Add(tag.Name);
-      if (requireDescriptions && string.IsNullOrWhiteSpace(tag.Description))
+      declared.Add(openApiTag.Name);
+      if (requireDescriptions && string.IsNullOrWhiteSpace(openApiTag.Description))
       {
-        undescribed.Add(tag.Name);
+        undescribed.Add(openApiTag.Name);
       }
     }
 
-    var undeclared = OperationTagNames(document).Where(name => !declared.Contains(name)).ToList();
+    var undeclared = OperationTagNames(openApiDocument).Where(name => !declared.Contains(name)).ToList();
     if (undeclared.Count > 0)
     {
       throw new InvalidOperationException

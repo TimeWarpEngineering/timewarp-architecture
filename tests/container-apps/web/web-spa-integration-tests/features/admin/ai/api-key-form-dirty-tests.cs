@@ -28,64 +28,64 @@ internal class ApiKeyForms_Dirty_Should_
 
   public static async Task SiteKey_Should_FlipWithoutStoringTheSecret()
   {
-    await using KeySession<AiPage> session = await KeySession<AiPage>.Open(new SiteServer());
-    SetXaiApiKey.Command command = Property<SetXaiApiKey.Command>(session.Page, "Command");
+    await using KeySession<AiPage> keySession = await KeySession<AiPage>.Open(new SiteServer());
+    SetXaiApiKey.Command command = Property<SetXaiApiKey.Command>(keySession.Page, "Command");
     await Exercise(
-      session,
+      keySession,
       command,
       SiteForm,
       "SaveAsync",
-      () => session.Store.GetState<XaiApiKeyState>());
+      () => keySession.Store.GetState<XaiApiKeyState>());
   }
 
   public static async Task UserKey_Should_FlipWithoutStoringTheSecret()
   {
-    await using KeySession<ProfilePage> session = await KeySession<ProfilePage>.Open(new UserServer());
-    SetUserXaiApiKey.Command command = Property<SetUserXaiApiKey.Command>(session.Page, "KeyCommand");
+    await using KeySession<ProfilePage> keySession = await KeySession<ProfilePage>.Open(new UserServer());
+    SetUserXaiApiKey.Command command = Property<SetUserXaiApiKey.Command>(keySession.Page, "KeyCommand");
     await Exercise(
-      session,
+      keySession,
       command,
       UserForm,
       "SaveKeyAsync",
-      () => session.Store.GetState<UserXaiApiKeyState>());
+      () => keySession.Store.GetState<UserXaiApiKeyState>());
   }
 
   private static async Task Exercise<TPage>(
-    KeySession<TPage> session,
+    KeySession<TPage> keySession,
     object command,
     string form,
     string saveMethod,
     Func<object> keyState)
     where TPage : ComponentBase, IAsyncDisposable
   {
-    await session.AfterRender();
-    session.Unsaved.IsDirty(form).ShouldBeFalse();
+    await keySession.AfterRender();
+    keySession.UnsavedChangesState.IsDirty(form).ShouldBeFalse();
 
     SetKey(command, Secret);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(form).ShouldBeTrue();
-    SecretIsAbsent(session, keyState());
+    await keySession.AfterRender();
+    keySession.UnsavedChangesState.IsDirty(form).ShouldBeTrue();
+    SecretIsAbsent(keySession, keyState());
 
     SetKey(command, "");
-    await session.AfterRender();
-    session.Unsaved.IsDirty(form).ShouldBeFalse();
+    await keySession.AfterRender();
+    keySession.UnsavedChangesState.IsDirty(form).ShouldBeFalse();
 
     SetKey(command, Secret);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(form).ShouldBeTrue();
-    await session.Call(saveMethod);
+    await keySession.AfterRender();
+    keySession.UnsavedChangesState.IsDirty(form).ShouldBeTrue();
+    await keySession.Call(saveMethod);
     KeyOf(command).ShouldBeEmpty();
-    await session.AfterRender();
-    session.Unsaved.IsDirty(form).ShouldBeFalse();
-    SecretIsAbsent(session, keyState());
+    await keySession.AfterRender();
+    keySession.UnsavedChangesState.IsDirty(form).ShouldBeFalse();
+    SecretIsAbsent(keySession, keyState());
 
     SetKey(command, Secret);
-    await session.AfterRender();
-    session.Unsaved.IsDirty(form).ShouldBeTrue();
-    await session.ReleaseComponents();
-    session.Unsaved.IsDirty(form).ShouldBeFalse();
-    SecretIsAbsent(session, keyState());
-    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(session.Page);
+    await keySession.AfterRender();
+    keySession.UnsavedChangesState.IsDirty(form).ShouldBeTrue();
+    await keySession.ReleaseComponents();
+    keySession.UnsavedChangesState.IsDirty(form).ShouldBeFalse();
+    SecretIsAbsent(keySession, keyState());
+    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(keySession.Page);
   }
 
   private static void SetKey(object command, string value) =>
@@ -94,29 +94,29 @@ internal class ApiKeyForms_Dirty_Should_
   private static string KeyOf(object command) =>
     (string)(command.GetType().GetProperty("ApiKey")?.GetValue(command) ?? "");
 
-  private static void SecretIsAbsent<TPage>(KeySession<TPage> session, object keyState)
+  private static void SecretIsAbsent<TPage>(KeySession<TPage> keySession, object keyState)
     where TPage : ComponentBase
   {
-    foreach (string form in session.Unsaved.Forms.Keys)
+    foreach (string form in keySession.UnsavedChangesState.Forms.Keys)
     {
       form.ShouldNotContain(Secret);
     }
 
-    foreach (object state in new[] { session.Unsaved, keyState })
+    foreach (object state in new[] { keySession.UnsavedChangesState, keyState })
     {
-      foreach (PropertyInfo property in state.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
+      foreach (PropertyInfo propertyInfo in state.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
       {
-        if (property.GetValue(state) is string text)
+        if (propertyInfo.GetValue(state) is string text)
         {
           text.ShouldNotContain(Secret);
         }
       }
     }
 
-    ISessionStorageService storage = session.Services.GetRequiredService<ISessionStorageService>();
-    foreach (ICompletedFakeObjectCall call in Fake.GetCalls(storage))
+    ISessionStorageService sessionStorageService = keySession.ServicesServiceProvider.GetRequiredService<ISessionStorageService>();
+    foreach (ICompletedFakeObjectCall completedFakeObjectCall in Fake.GetCalls(sessionStorageService))
     {
-      foreach (object? argument in call.Arguments)
+      foreach (object? argument in completedFakeObjectCall.Arguments)
       {
         if (argument is string text)
         {
@@ -128,78 +128,78 @@ internal class ApiKeyForms_Dirty_Should_
 
   private static T Property<T>(object page, string name)
   {
-    PropertyInfo property = page.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic)
+    PropertyInfo propertyInfo = page.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic)
       ?? throw new InvalidOperationException(name);
-    return (T)(property.GetValue(page) ?? throw new InvalidOperationException(name));
+    return (T)(propertyInfo.GetValue(page) ?? throw new InvalidOperationException(name));
   }
 
   private sealed class KeySession<TPage> : IAsyncDisposable
     where TPage : ComponentBase
   {
-    private readonly ServiceProvider Provider;
-    private readonly IServiceScope Scope;
-    private readonly InteractiveHtmlRenderer Renderer;
+    private readonly ServiceProvider ServiceProvider;
+    private readonly IServiceScope ServiceScope;
+    private readonly InteractiveHtmlRenderer InteractiveHtmlRenderer;
 
-    private KeySession(ServiceProvider provider, IServiceScope scope, InteractiveHtmlRenderer renderer, TPage page)
+    private KeySession(ServiceProvider serviceProvider, IServiceScope serviceScope, InteractiveHtmlRenderer interactiveHtmlRenderer, TPage page)
     {
-      Provider = provider;
-      Scope = scope;
-      Renderer = renderer;
+      ServiceProvider = serviceProvider;
+      ServiceScope = serviceScope;
+      InteractiveHtmlRenderer = interactiveHtmlRenderer;
       Page = page;
-      Services = scope.ServiceProvider;
-      Store = Services.GetRequiredService<IStore>();
+      ServicesServiceProvider = serviceScope.ServiceProvider;
+      Store = ServicesServiceProvider.GetRequiredService<IStore>();
     }
 
     public TPage Page { get; }
 
-    public IServiceProvider Services { get; }
+    public IServiceProvider ServicesServiceProvider { get; }
 
     public IStore Store { get; }
 
-    public UnsavedChangesState Unsaved => Store.GetState<UnsavedChangesState>();
+    public UnsavedChangesState UnsavedChangesState => Store.GetState<UnsavedChangesState>();
 
-    public static async Task<KeySession<TPage>> Open(IWebServerApiService server)
+    public static async Task<KeySession<TPage>> Open(IWebServerApiService webServerApiService)
     {
-      ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test");
-      ServiceCollection services = StaticRenderHost.CreateServices(user: new ClaimsPrincipal(identity));
-      services.AddScoped<IWebServerApiService>(_ => server);
-      ServiceProvider provider = services.BuildServiceProvider();
-      IServiceScope scope = provider.CreateScope();
-      InteractiveHtmlRenderer renderer = new(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test");
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
+      serviceCollection.AddScoped<IWebServerApiService>(_ => webServerApiService);
+      ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+      IServiceScope serviceScope = serviceProvider.CreateScope();
+      InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceScope.ServiceProvider, serviceScope.ServiceProvider.GetRequiredService<ILoggerFactory>());
       Capture<TPage> capture = new();
-      await renderer.Dispatcher.InvokeAsync(async () =>
+      await interactiveHtmlRenderer.Dispatcher.InvokeAsync(async () =>
       {
-        HtmlRootComponent root = renderer.BeginRenderingComponent(
+        HtmlRootComponent htmlRootComponent = interactiveHtmlRenderer.BeginRenderingComponent(
           typeof(PageHost<TPage>),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
             [nameof(PageHost<>.Capture)] = capture,
           }));
-        await root.QuiescenceTask;
+        await htmlRootComponent.QuiescenceTask;
       });
       TPage page = capture.Page ?? throw new InvalidOperationException(typeof(TPage).Name + " did not render.");
-      return new KeySession<TPage>(provider, scope, renderer, page);
+      return new KeySession<TPage>(serviceProvider, serviceScope, interactiveHtmlRenderer, page);
     }
 
-    public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();
+    public Task ReleaseComponents() => ((IAsyncDisposable)InteractiveHtmlRenderer).DisposeAsync().AsTask();
 
     public Task AfterRender() =>
-      Renderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(Page));
+      InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(Page));
 
     public Task Call(string name) =>
-      Renderer.Dispatcher.InvokeAsync(async () =>
+      InteractiveHtmlRenderer.Dispatcher.InvokeAsync(async () =>
       {
-        MethodInfo method = typeof(TPage).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)
+        MethodInfo methodInfo = typeof(TPage).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)
           ?? throw new InvalidOperationException(name);
-        Task task = (Task?)method.Invoke(Page, null) ?? throw new InvalidOperationException(name);
+        Task task = (Task?)methodInfo.Invoke(Page, null) ?? throw new InvalidOperationException(name);
         await task;
       });
 
     public async ValueTask DisposeAsync()
     {
-      await ((IAsyncDisposable)Renderer).DisposeAsync();
-      Scope.Dispose();
-      await Provider.DisposeAsync();
+      await ((IAsyncDisposable)InteractiveHtmlRenderer).DisposeAsync();
+      ServiceScope.Dispose();
+      await ServiceProvider.DisposeAsync();
     }
   }
 
@@ -237,11 +237,11 @@ internal class ApiKeyForms_Dirty_Should_
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
-      _ = request;
+      _ = apiRequest;
       cancellationToken.ThrowIfCancellationRequested();
       object outcome;
       if (typeof(TResponse) == typeof(GetSiteSettings.Response))
@@ -301,11 +301,11 @@ internal class ApiKeyForms_Dirty_Should_
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
-      _ = request;
+      _ = apiRequest;
       cancellationToken.ThrowIfCancellationRequested();
       object outcome;
       if (typeof(TResponse) == typeof(GetProfile.Response))
@@ -316,7 +316,7 @@ internal class ApiKeyForms_Dirty_Should_
       {
         outcome = new GetUserXaiApiKeyStatus.Response(
           visible: true,
-          mode: XaiByokMode.Allow,
+          xaiByokMode: XaiByokMode.Allow,
           configured: false,
           needsReplacement: false,
           canChange: true,
@@ -328,7 +328,7 @@ internal class ApiKeyForms_Dirty_Should_
       {
         outcome = new SetUserXaiApiKey.Response(
           visible: true,
-          mode: XaiByokMode.Allow,
+          xaiByokMode: XaiByokMode.Allow,
           configured: true,
           needsReplacement: false,
           canChange: true,

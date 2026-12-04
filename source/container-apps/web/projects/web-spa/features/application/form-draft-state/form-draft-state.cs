@@ -57,8 +57,8 @@ public sealed partial class FormDraftState : State<FormDraftState>
     PrincipalId = "";
   }
 
-  private void Put(string form, FormDraftEntry entry) =>
-    Drafts = new Dictionary<string, FormDraftEntry>(Drafts, StringComparer.Ordinal) { [form] = entry };
+  private void Put(string form, FormDraftEntry formDraftEntry) =>
+    Drafts = new Dictionary<string, FormDraftEntry>(Drafts, StringComparer.Ordinal) { [form] = formDraftEntry };
 
   private void Remove(string form)
   {

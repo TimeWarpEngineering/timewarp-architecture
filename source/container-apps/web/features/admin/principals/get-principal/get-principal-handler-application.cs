@@ -60,66 +60,66 @@ public sealed partial class GetPrincipal
         .GetEffectiveRoleIdsAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
 
-      PrincipalProfileDto? profile = null;
+      PrincipalProfileDto? principalProfileDto = null;
       if (await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false))
       {
         IReadOnlyDictionary<Guid, ProfileDirectoryEntry> found = await ProfileDirectory
           .FindManyAsync([principalId.Value], cancellationToken)
           .ConfigureAwait(false);
-        if (found.TryGetValue(principalId.Value, out ProfileDirectoryEntry? entry))
+        if (found.TryGetValue(principalId.Value, out ProfileDirectoryEntry? profileDirectoryEntry))
         {
-          profile = new PrincipalProfileDto(
-            entry.DisplayName,
-            entry.Email,
-            entry.Language,
-            entry.Region,
-            entry.Theme,
-            entry.Notifications);
+          principalProfileDto = new PrincipalProfileDto(
+            profileDirectoryEntry.DisplayName,
+            profileDirectoryEntry.Email,
+            profileDirectoryEntry.Language,
+            profileDirectoryEntry.Region,
+            profileDirectoryEntry.Theme,
+            profileDirectoryEntry.Notifications);
         }
       }
 
-      AgentScopeApprovalSnapshot snapshot = await AgentScopeApproval
+      AgentScopeApprovalSnapshot agentScopeApprovalSnapshot = await AgentScopeApproval
         .GetSnapshotAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
 
       return new Response(new PrincipalDetailDto(
         principal.Id,
-        principal.Kind,
+        principal.PrincipalKind,
         principal.TrustTier,
         principal.IsActive,
         principal.IsQuarantined,
         [.. roles],
-        profile,
-        [.. snapshot.PrincipalGrants],
-        snapshot.Effective.Select(ToDto).ToList()));
+        principalProfileDto,
+        [.. agentScopeApprovalSnapshot.PrincipalGrants],
+        agentScopeApprovalSnapshot.Effective.Select(ToDto).ToList()));
     }
 
-    private static ApprovedAgentScopeDto ToDto(ApprovedAgentScope scope) =>
+    private static ApprovedAgentScopeDto ToDto(ApprovedAgentScope approvedAgentScope) =>
       new(
-        scope.Scope,
-        scope.Sources.Select(source => new ApprovedAgentScopeSourceDto(KindName(source.Kind), source.RoleId)).ToList());
+        approvedAgentScope.Scope,
+        approvedAgentScope.Sources.Select(source => new ApprovedAgentScopeSourceDto(KindName(source.AgentScopeGrantKind), source.RoleId)).ToList());
 
-    private static string KindName(AgentScopeGrantKind kind) => kind switch
+    private static string KindName(AgentScopeGrantKind agentScopeGrantKind) => agentScopeGrantKind switch
     {
       AgentScopeGrantKind.Default => AgentScopeSourceKinds.Default,
       AgentScopeGrantKind.Role => AgentScopeSourceKinds.Role,
       AgentScopeGrantKind.Principal => AgentScopeSourceKinds.Principal,
-      _ => throw new InvalidOperationException($"Unknown agent scope source '{kind}'.")
+      _ => throw new InvalidOperationException($"Unknown agent scope source '{agentScopeGrantKind}'.")
     };
 
     private async Task<bool> CanReadProfilesAsync(CancellationToken cancellationToken)
     {
-      PrincipalId? caller = await CurrentPrincipalAccessor
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor
         .GetCurrentPrincipalIdAsync(cancellationToken)
         .ConfigureAwait(false);
-      if (caller is null)
+      if (callerPrincipalId is null)
       {
         return false;
       }
 
       return await PermissionEvaluator
         .HasPermissionAsync(
-          caller.Value,
+          callerPrincipalId.Value,
           AuthenticationSchemeNames.IdentitySession,
           PermissionIds.AdminProfilesRead,
           cancellationToken)

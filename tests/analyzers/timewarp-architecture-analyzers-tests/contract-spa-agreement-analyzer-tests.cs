@@ -140,11 +140,11 @@ internal class Should_Keep_Spa_Handlers_In_Agreement_With_Contracts
 
   private static CSharpAnalyzerTest<ContractSpaAgreementAnalyzer, RoslynTestVerifier> Test(string source, bool spa = true)
   {
-    CSharpAnalyzerTest<ContractSpaAgreementAnalyzer, RoslynTestVerifier> test = new();
-    if (spa) test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", SpaGlobalConfig));
-    test.TestState.Sources.Add(("Stubs.cs", Stubs));
-    test.TestState.Sources.Add(("Feature.cs", source));
-    return test;
+    CSharpAnalyzerTest<ContractSpaAgreementAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
+    if (spa) csharpAnalyzerTest.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", SpaGlobalConfig));
+    csharpAnalyzerTest.TestState.Sources.Add(("Stubs.cs", Stubs));
+    csharpAnalyzerTest.TestState.Sources.Add(("Feature.cs", source));
+    return csharpAnalyzerTest;
   }
 
   private static string Handler(string request, string body = "", string api = "IWebServerApiService", string? flag = null) =>

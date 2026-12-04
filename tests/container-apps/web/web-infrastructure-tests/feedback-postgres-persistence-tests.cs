@@ -13,7 +13,7 @@ using UploadResponse = TimeWarp.Architecture.Features.Feedback.UploadFeedbackAtt
 
 internal class Round_Trip
 {
-  private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
+  private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_feedback_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -23,189 +23,189 @@ internal class Round_Trip
   {
     if (await SkipIfUnavailableAsync()) return;
 
-    await using PostgresDbContext write = await CreateContextAsync();
-    await write.Database.MigrateAsync();
+    await using PostgresDbContext writePostgresDbContext = await CreateContextAsync();
+    await writePostgresDbContext.Database.MigrateAsync();
 
     Guid owner = Guid.NewGuid();
     var filedAt = new DateTimeOffset(2026, 10, 9, 2, 0, 0, TimeSpan.Zero);
-    FeedbackItem item = FeedbackItem.File(
+    FeedbackItem feedbackItem = FeedbackItem.File(
       owner,
       FeedbackKind.Complaint,
       "Export failed",
       "Nothing came back.",
       filedAt);
-    FeedbackItemId id = item.Id;
-    write.FeedbackItems.Add(item);
-    await write.SaveChangesAsync();
-    item.Version.ShouldBe(0);
+    FeedbackItemId feedbackItemId = feedbackItem.Id;
+    writePostgresDbContext.FeedbackItemsDbSet.Add(feedbackItem);
+    await writePostgresDbContext.SaveChangesAsync();
+    feedbackItem.Version.ShouldBe(0);
 
-    await using PostgresDbContext read = await CreateContextAsync();
-    FeedbackItem reloaded = await read.FeedbackItems.SingleAsync(row => row.Id == id);
-    reloaded.OwnerPrincipalId.ShouldBe(owner);
-    reloaded.Kind.ShouldBe(FeedbackKind.Complaint);
-    reloaded.Title.ShouldBe("Export failed");
-    reloaded.Body.ShouldBe("Nothing came back.");
-    reloaded.FiledAt.ShouldBe(filedAt);
-    reloaded.Version.ShouldBe(0);
+    await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
+    FeedbackItem reloadedFeedbackItem = await readPostgresDbContext.FeedbackItemsDbSet.SingleAsync(row => row.Id == feedbackItemId);
+    reloadedFeedbackItem.OwnerPrincipalId.ShouldBe(owner);
+    reloadedFeedbackItem.FeedbackKind.ShouldBe(FeedbackKind.Complaint);
+    reloadedFeedbackItem.Title.ShouldBe("Export failed");
+    reloadedFeedbackItem.Body.ShouldBe("Nothing came back.");
+    reloadedFeedbackItem.FiledAt.ShouldBe(filedAt);
+    reloadedFeedbackItem.Version.ShouldBe(0);
   }
 
   public static async Task Attachment_store_links_conditionally_and_expires_pending_rows()
   {
     if (await SkipIfUnavailableAsync()) return;
 
-    await using PostgresDbContext db = await CreateContextAsync();
-    await db.Database.MigrateAsync();
-    EfFeedbackStore items = new(db);
-    EfFeedbackAttachmentStore attachments = new(db);
+    await using PostgresDbContext postgresDbContext = await CreateContextAsync();
+    await postgresDbContext.Database.MigrateAsync();
+    EfFeedbackStore itemsEfFeedbackStore = new(postgresDbContext);
+    EfFeedbackAttachmentStore efFeedbackAttachmentStore = new(postgresDbContext);
 
     Guid owner = Guid.NewGuid();
     DateTimeOffset now = DateTimeOffset.UtcNow;
-    FeedbackItem item = FeedbackItem.File(owner, FeedbackKind.Complaint, "With files", "Body", now);
-    await items.AddAsync(item);
-    FeedbackItem other = FeedbackItem.File(owner, FeedbackKind.Complaint, "Second", "Body", now);
-    await items.AddAsync(other);
+    FeedbackItem feedbackItem = FeedbackItem.File(owner, FeedbackKind.Complaint, "With files", "Body", now);
+    await itemsEfFeedbackStore.AddAsync(feedbackItem);
+    FeedbackItem otherFeedbackItem = FeedbackItem.File(owner, FeedbackKind.Complaint, "Second", "Body", now);
+    await itemsEfFeedbackStore.AddAsync(otherFeedbackItem);
 
-    var pending = FeedbackAttachment.Create(owner, "notes.txt", "text/plain", 5, now);
-    var expired = FeedbackAttachment.Create(owner, "lost.txt", "text/plain", 5, now.AddDays(-2));
-    await attachments.AddAsync(pending);
-    await attachments.AddAsync(expired);
+    var pendingFeedbackAttachment = FeedbackAttachment.Create(owner, "notes.txt", "text/plain", 5, now);
+    var expiredFeedbackAttachment = FeedbackAttachment.Create(owner, "lost.txt", "text/plain", 5, now.AddDays(-2));
+    await efFeedbackAttachmentStore.AddAsync(pendingFeedbackAttachment);
+    await efFeedbackAttachmentStore.AddAsync(expiredFeedbackAttachment);
 
-    (await attachments.TryLinkAsync(pending.Id, Guid.NewGuid(), item.Id)).ShouldBeFalse();
-    (await attachments.TryLinkAsync(pending.Id, owner, item.Id)).ShouldBeTrue();
-    (await attachments.TryLinkAsync(pending.Id, owner, other.Id)).ShouldBeFalse();
-    (await attachments.FindAsync(pending.Id))!.FeedbackItemId.ShouldBe(item.Id);
+    (await efFeedbackAttachmentStore.TryLinkAsync(pendingFeedbackAttachment.Id, Guid.NewGuid(), feedbackItem.Id)).ShouldBeFalse();
+    (await efFeedbackAttachmentStore.TryLinkAsync(pendingFeedbackAttachment.Id, owner, feedbackItem.Id)).ShouldBeTrue();
+    (await efFeedbackAttachmentStore.TryLinkAsync(pendingFeedbackAttachment.Id, owner, otherFeedbackItem.Id)).ShouldBeFalse();
+    (await efFeedbackAttachmentStore.FindAsync(pendingFeedbackAttachment.Id))!.FeedbackItemId.ShouldBe(feedbackItem.Id);
 
-    var second = FeedbackAttachment.Create(owner, "second.txt", "text/plain", 5, now);
-    await attachments.AddAsync(second);
-    (await attachments.TryLinkAsync(second.Id, owner, item.Id)).ShouldBeTrue();
+    var secondFeedbackAttachment = FeedbackAttachment.Create(owner, "second.txt", "text/plain", 5, now);
+    await efFeedbackAttachmentStore.AddAsync(secondFeedbackAttachment);
+    (await efFeedbackAttachmentStore.TryLinkAsync(secondFeedbackAttachment.Id, owner, feedbackItem.Id)).ShouldBeTrue();
 
-    await attachments.UnlinkAllAsync(other.Id);
-    (await attachments.FindAsync(pending.Id))!.FeedbackItemId.ShouldBe(item.Id);
-    await attachments.UnlinkAllAsync(item.Id);
-    (await attachments.FindAsync(pending.Id))!.FeedbackItemId.ShouldBeNull();
-    (await attachments.FindAsync(second.Id))!.FeedbackItemId.ShouldBeNull();
+    await efFeedbackAttachmentStore.UnlinkAllAsync(otherFeedbackItem.Id);
+    (await efFeedbackAttachmentStore.FindAsync(pendingFeedbackAttachment.Id))!.FeedbackItemId.ShouldBe(feedbackItem.Id);
+    await efFeedbackAttachmentStore.UnlinkAllAsync(feedbackItem.Id);
+    (await efFeedbackAttachmentStore.FindAsync(pendingFeedbackAttachment.Id))!.FeedbackItemId.ShouldBeNull();
+    (await efFeedbackAttachmentStore.FindAsync(secondFeedbackAttachment.Id))!.FeedbackItemId.ShouldBeNull();
 
-    IReadOnlyList<FeedbackAttachment> removed = await attachments.RemoveExpiredUnlinkedAsync(owner, now.AddDays(-1));
-    removed.ShouldHaveSingleItem().Id.ShouldBe(expired.Id);
-    (await attachments.FindAsync(expired.Id)).ShouldBeNull();
-    (await attachments.CountUnlinkedByOwnerAsync(owner)).ShouldBe(2);
+    IReadOnlyList<FeedbackAttachment> removed = await efFeedbackAttachmentStore.RemoveExpiredUnlinkedAsync(owner, now.AddDays(-1));
+    removed.ShouldHaveSingleItem().Id.ShouldBe(expiredFeedbackAttachment.Id);
+    (await efFeedbackAttachmentStore.FindAsync(expiredFeedbackAttachment.Id)).ShouldBeNull();
+    (await efFeedbackAttachmentStore.CountUnlinkedByOwnerAsync(owner)).ShouldBe(2);
 
-    await items.RemoveAsync(other.Id);
-    (await items.FindAsync(other.Id)).ShouldBeNull();
-    (await items.FindAsync(item.Id)).ShouldNotBeNull();
+    await itemsEfFeedbackStore.RemoveAsync(otherFeedbackItem.Id);
+    (await itemsEfFeedbackStore.FindAsync(otherFeedbackItem.Id)).ShouldBeNull();
+    (await itemsEfFeedbackStore.FindAsync(feedbackItem.Id)).ShouldNotBeNull();
   }
 
   public static async Task Update_appends_the_thread_and_rejects_a_stale_copy()
   {
     if (await SkipIfUnavailableAsync()) return;
 
-    await using PostgresDbContext setup = await CreateContextAsync();
-    await setup.Database.MigrateAsync();
+    await using PostgresDbContext setupPostgresDbContext = await CreateContextAsync();
+    await setupPostgresDbContext.Database.MigrateAsync();
     Guid owner = Guid.NewGuid();
     Guid admin = Guid.NewGuid();
     DateTimeOffset now = DateTimeOffset.UtcNow;
-    FeedbackItem filed = FeedbackItem.File(owner, FeedbackKind.BugReport, "Triage me", "Body", now);
-    await new EfFeedbackStore(setup).AddAsync(filed);
+    FeedbackItem filedFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Triage me", "Body", now);
+    await new EfFeedbackStore(setupPostgresDbContext).AddAsync(filedFeedbackItem);
 
-    await using PostgresDbContext firstDb = await CreateContextAsync();
-    await using PostgresDbContext staleDb = await CreateContextAsync();
-    EfFeedbackStore first = new(firstDb);
-    EfFeedbackStore stale = new(staleDb);
-    FeedbackItem copy = (await first.FindAsync(filed.Id)).ShouldNotBeNull();
-    FeedbackItem staleCopy = (await stale.FindAsync(filed.Id)).ShouldNotBeNull();
+    await using PostgresDbContext firstPostgresDbContext = await CreateContextAsync();
+    await using PostgresDbContext stalePostgresDbContext = await CreateContextAsync();
+    EfFeedbackStore firstEfFeedbackStore = new(firstPostgresDbContext);
+    EfFeedbackStore staleEfFeedbackStore = new(stalePostgresDbContext);
+    FeedbackItem copyFeedbackItem = (await firstEfFeedbackStore.FindAsync(filedFeedbackItem.Id)).ShouldNotBeNull();
+    FeedbackItem staleCopyFeedbackItem = (await staleEfFeedbackStore.FindAsync(filedFeedbackItem.Id)).ShouldNotBeNull();
 
-    copy.ChangeStatus(FeedbackStatus.Planned, admin, now.AddMinutes(1));
-    copy.AddAdminReply(admin, "On the roadmap.", now.AddMinutes(2));
-    copy.AddInternalNote(admin, "Secret note", now.AddMinutes(3));
-    (await first.UpdateAsync(copy)).ShouldBeTrue();
+    copyFeedbackItem.ChangeStatus(FeedbackStatus.Planned, admin, now.AddMinutes(1));
+    copyFeedbackItem.AddAdminReply(admin, "On the roadmap.", now.AddMinutes(2));
+    copyFeedbackItem.AddInternalNote(admin, "Secret note", now.AddMinutes(3));
+    (await firstEfFeedbackStore.UpdateAsync(copyFeedbackItem)).ShouldBeTrue();
 
-    staleCopy.ChangeStatus(FeedbackStatus.Declined, admin, now.AddMinutes(4));
-    (await stale.UpdateAsync(staleCopy)).ShouldBeFalse();
+    staleCopyFeedbackItem.ChangeStatus(FeedbackStatus.Declined, admin, now.AddMinutes(4));
+    (await staleEfFeedbackStore.UpdateAsync(staleCopyFeedbackItem)).ShouldBeFalse();
 
-    await using PostgresDbContext appendDb = await CreateContextAsync();
-    EfFeedbackStore append = new(appendDb);
-    FeedbackItem reloaded = (await append.FindAsync(filed.Id)).ShouldNotBeNull();
-    reloaded.Status.ShouldBe(FeedbackStatus.Planned);
-    reloaded.Severity.ShouldBe(FeedbackSeverity.Unset);
-    reloaded.Activity.Select(entry => entry.Kind).ShouldBe(
+    await using PostgresDbContext appendPostgresDbContext = await CreateContextAsync();
+    EfFeedbackStore appendEfFeedbackStore = new(appendPostgresDbContext);
+    FeedbackItem reloadedFeedbackItem = (await appendEfFeedbackStore.FindAsync(filedFeedbackItem.Id)).ShouldNotBeNull();
+    reloadedFeedbackItem.FeedbackStatus.ShouldBe(FeedbackStatus.Planned);
+    reloadedFeedbackItem.FeedbackSeverity.ShouldBe(FeedbackSeverity.Unset);
+    reloadedFeedbackItem.Activity.Select(entry => entry.FeedbackActivityKind).ShouldBe(
       [FeedbackActivityKind.StatusChange, FeedbackActivityKind.AdminReply, FeedbackActivityKind.InternalNote]);
-    reloaded.SetSeverity(FeedbackSeverity.High, admin, now.AddMinutes(4));
-    reloaded.AddFilerReply(owner, "Thank you!", now.AddMinutes(5));
-    (await append.UpdateAsync(reloaded)).ShouldBeTrue();
+    reloadedFeedbackItem.SetSeverity(FeedbackSeverity.High, admin, now.AddMinutes(4));
+    reloadedFeedbackItem.AddFilerReply(owner, "Thank you!", now.AddMinutes(5));
+    (await appendEfFeedbackStore.UpdateAsync(reloadedFeedbackItem)).ShouldBeTrue();
 
-    await using PostgresDbContext readDb = await CreateContextAsync();
-    FeedbackItem final = (await new EfFeedbackStore(readDb).FindAsync(filed.Id)).ShouldNotBeNull();
-    final.Activity.Select(entry => entry.Sequence).ShouldBe([1, 2, 3, 4, 5]);
-    final.Status.ShouldBe(FeedbackStatus.Planned);
-    final.Severity.ShouldBe(FeedbackSeverity.High);
-    final.Activity.ShouldContain(entry =>
-      entry.Kind == FeedbackActivityKind.SeverityChange && entry.ToSeverity == FeedbackSeverity.High && entry.ToStatus == null);
-    final.Activity[^1].Kind.ShouldBe(FeedbackActivityKind.FilerReply);
-    final.Title.ShouldBe("Triage me");
+    await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
+    FeedbackItem finalFeedbackItem = (await new EfFeedbackStore(readPostgresDbContext).FindAsync(filedFeedbackItem.Id)).ShouldNotBeNull();
+    finalFeedbackItem.Activity.Select(entry => entry.Sequence).ShouldBe([1, 2, 3, 4, 5]);
+    finalFeedbackItem.FeedbackStatus.ShouldBe(FeedbackStatus.Planned);
+    finalFeedbackItem.FeedbackSeverity.ShouldBe(FeedbackSeverity.High);
+    finalFeedbackItem.Activity.ShouldContain(entry =>
+      entry.FeedbackActivityKind == FeedbackActivityKind.SeverityChange && entry.ToFeedbackSeverity == FeedbackSeverity.High && entry.ToFeedbackStatus == null);
+    finalFeedbackItem.Activity[^1].FeedbackActivityKind.ShouldBe(FeedbackActivityKind.FilerReply);
+    finalFeedbackItem.Title.ShouldBe("Triage me");
   }
 
   public static async Task ListAll_filters_by_status_kind_and_window_and_pages_newest_first()
   {
     if (await SkipIfUnavailableAsync()) return;
 
-    await using PostgresDbContext db = await CreateContextAsync();
-    await db.Database.MigrateAsync();
-    EfFeedbackStore store = new(db);
+    await using PostgresDbContext postgresDbContext = await CreateContextAsync();
+    await postgresDbContext.Database.MigrateAsync();
+    EfFeedbackStore efFeedbackStore = new(postgresDbContext);
     DateTimeOffset start = new DateTimeOffset(2090, 1, 1, 0, 0, 0, TimeSpan.Zero)
       .AddMinutes(System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 5_000_000) * 10);
     Guid owner = Guid.NewGuid();
     Guid admin = Guid.NewGuid();
-    FeedbackItem oldest = FeedbackItem.File(owner, FeedbackKind.BugReport, "Oldest", "Body", start.AddMinutes(1));
-    FeedbackItem middle = FeedbackItem.File(owner, FeedbackKind.BugReport, "Middle", "Body", start.AddMinutes(2));
-    FeedbackItem newest = FeedbackItem.File(owner, FeedbackKind.BugReport, "Newest", "Body", start.AddMinutes(3));
-    FeedbackItem otherKind = FeedbackItem.File(owner, FeedbackKind.Complaint, "Other kind", "Body", start.AddMinutes(4));
-    FeedbackItem closed = FeedbackItem.File(owner, FeedbackKind.BugReport, "Closed", "Body", start.AddMinutes(5));
-    foreach (FeedbackItem item in new[] { oldest, middle, newest, otherKind, closed })
+    FeedbackItem oldestFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Oldest", "Body", start.AddMinutes(1));
+    FeedbackItem middleFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Middle", "Body", start.AddMinutes(2));
+    FeedbackItem newestFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Newest", "Body", start.AddMinutes(3));
+    FeedbackItem otherKindFeedbackItem = FeedbackItem.File(owner, FeedbackKind.Complaint, "Other kind", "Body", start.AddMinutes(4));
+    FeedbackItem closedFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Closed", "Body", start.AddMinutes(5));
+    foreach (FeedbackItem feedbackItem in new[] { oldestFeedbackItem, middleFeedbackItem, newestFeedbackItem, otherKindFeedbackItem, closedFeedbackItem })
     {
-      await store.AddAsync(item);
+      await efFeedbackStore.AddAsync(feedbackItem);
     }
 
-    FeedbackItem closing = (await store.FindAsync(closed.Id)).ShouldNotBeNull();
-    closing.ChangeStatus(FeedbackStatus.Completed, admin, start.AddMinutes(6));
-    (await store.UpdateAsync(closing)).ShouldBeTrue();
+    FeedbackItem closingFeedbackItem = (await efFeedbackStore.FindAsync(closedFeedbackItem.Id)).ShouldNotBeNull();
+    closingFeedbackItem.ChangeStatus(FeedbackStatus.Completed, admin, start.AddMinutes(6));
+    (await efFeedbackStore.UpdateAsync(closingFeedbackItem)).ShouldBeTrue();
 
     FeedbackStatus[] open = [FeedbackStatus.New, FeedbackStatus.UnderReview, FeedbackStatus.Planned, FeedbackStatus.InProgress];
-    FeedbackPage first = await store.ListAllAsync(
+    FeedbackPage firstFeedbackPage = await efFeedbackStore.ListAllAsync(
       new FeedbackListFilter(open, FeedbackKind.BugReport, start, start.AddMinutes(10), Skip: 0, Take: 2));
-    first.TotalCount.ShouldBe(3);
-    first.Items.Select(item => item.Title).ShouldBe(["Newest", "Middle"]);
+    firstFeedbackPage.TotalCount.ShouldBe(3);
+    firstFeedbackPage.Items.Select(item => item.Title).ShouldBe(["Newest", "Middle"]);
 
-    FeedbackPage second = await store.ListAllAsync(
+    FeedbackPage secondFeedbackPage = await efFeedbackStore.ListAllAsync(
       new FeedbackListFilter(open, FeedbackKind.BugReport, start, start.AddMinutes(10), Skip: 2, Take: 2));
-    second.Items.Select(item => item.Title).ShouldBe(["Oldest"]);
+    secondFeedbackPage.Items.Select(item => item.Title).ShouldBe(["Oldest"]);
 
-    FeedbackPage closedOnly = await store.ListAllAsync(
+    FeedbackPage closedOnlyFeedbackPage = await efFeedbackStore.ListAllAsync(
       new FeedbackListFilter([FeedbackStatus.Completed], null, start, start.AddMinutes(10), Skip: 0, Take: 10));
-    closedOnly.Items.ShouldHaveSingleItem().Id.ShouldBe(closed.Id);
+    closedOnlyFeedbackPage.Items.ShouldHaveSingleItem().Id.ShouldBe(closedFeedbackItem.Id);
   }
 
   public static async Task ListAll_sorts_in_sql_before_paging_with_an_id_tiebreaker()
   {
     if (await SkipIfUnavailableAsync()) return;
 
-    await using PostgresDbContext db = await CreateContextAsync();
-    await db.Database.MigrateAsync();
-    EfFeedbackStore store = new(db);
+    await using PostgresDbContext postgresDbContext = await CreateContextAsync();
+    await postgresDbContext.Database.MigrateAsync();
+    EfFeedbackStore efFeedbackStore = new(postgresDbContext);
     DateTimeOffset start = new DateTimeOffset(2091, 1, 1, 0, 0, 0, TimeSpan.Zero)
       .AddMinutes(System.Security.Cryptography.RandomNumberGenerator.GetInt32(0, 5_000_000) * 10);
     Guid owner = Guid.NewGuid();
-    FeedbackItem alpha = FeedbackItem.File(owner, FeedbackKind.Other, "Alpha", "Body", start.AddMinutes(2));
-    FeedbackItem bravo = FeedbackItem.File(owner, FeedbackKind.BugReport, "Bravo", "Body", start.AddMinutes(3));
-    FeedbackItem charlie = FeedbackItem.File(owner, FeedbackKind.Complaint, "Charlie", "Body", start.AddMinutes(1));
-    FeedbackItem charlieTwin = FeedbackItem.File(owner, FeedbackKind.Complaint, "Charlie", "Body", start.AddMinutes(1));
-    foreach (FeedbackItem item in new[] { alpha, bravo, charlie, charlieTwin })
+    FeedbackItem alphaFeedbackItem = FeedbackItem.File(owner, FeedbackKind.Other, "Alpha", "Body", start.AddMinutes(2));
+    FeedbackItem bravoFeedbackItem = FeedbackItem.File(owner, FeedbackKind.BugReport, "Bravo", "Body", start.AddMinutes(3));
+    FeedbackItem charlieFeedbackItem = FeedbackItem.File(owner, FeedbackKind.Complaint, "Charlie", "Body", start.AddMinutes(1));
+    FeedbackItem charlieTwinFeedbackItem = FeedbackItem.File(owner, FeedbackKind.Complaint, "Charlie", "Body", start.AddMinutes(1));
+    foreach (FeedbackItem feedbackItem in new[] { alphaFeedbackItem, bravoFeedbackItem, charlieFeedbackItem, charlieTwinFeedbackItem })
     {
-      await store.AddAsync(item);
+      await efFeedbackStore.AddAsync(feedbackItem);
     }
 
     async Task<string[]> TitlesAsync(FeedbackListSortColumn sortBy, bool descending, int skip = 0, int take = 10) =>
       [
-        .. (await store.ListAllAsync(new FeedbackListFilter(
+        .. (await efFeedbackStore.ListAllAsync(new FeedbackListFilter(
             null, null, start, start.AddMinutes(10), skip, take, sortBy, descending)))
           .Items.Select(item => item.Title)
       ];
@@ -216,9 +216,9 @@ internal class Round_Trip
     (await TitlesAsync(FeedbackListSortColumn.FiledAt, descending: false)).ShouldBe(["Charlie", "Charlie", "Alpha", "Bravo"]);
     (await TitlesAsync(FeedbackListSortColumn.Title, descending: false, skip: 2, take: 2)).ShouldBe(["Charlie", "Charlie"]);
 
-    FeedbackListFilter twins = new(null, null, start, start.AddMinutes(10), 0, 10, FeedbackListSortColumn.Title, SortDescending: true);
-    FeedbackItemId[] first = [.. (await store.ListAllAsync(twins)).Items.Take(2).Select(item => item.Id)];
-    FeedbackItemId[] ascending = [.. (await store.ListAllAsync(twins with { SortDescending = false })).Items.Skip(2).Select(item => item.Id)];
+    FeedbackListFilter twinsFeedbackListFilter = new(null, null, start, start.AddMinutes(10), 0, 10, FeedbackListSortColumn.Title, SortDescending: true);
+    FeedbackItemId[] first = [.. (await efFeedbackStore.ListAllAsync(twinsFeedbackListFilter)).Items.Take(2).Select(item => item.Id)];
+    FeedbackItemId[] ascending = [.. (await efFeedbackStore.ListAllAsync(twinsFeedbackListFilter with { SortDescending = false })).Items.Skip(2).Select(item => item.Id)];
     first.ShouldBe(ascending, "the id tiebreaker is ascending in both directions");
   }
 
@@ -226,110 +226,110 @@ internal class Round_Trip
   {
     if (await SkipIfUnavailableAsync()) return;
 
-    await using (PostgresDbContext setup = await CreateContextAsync())
+    await using (PostgresDbContext setupPostgresDbContext = await CreateContextAsync())
     {
-      await setup.Database.MigrateAsync();
+      await setupPostgresDbContext.Database.MigrateAsync();
     }
 
-    PrincipalId owner = PrincipalId.New();
+    PrincipalId ownerPrincipalId = PrincipalId.New();
     byte[] content = "durable attachment bytes"u8.ToArray();
     Guid attachmentId;
     string storageKey;
-    await using (PostgresDbContext uploadDb = await CreateContextAsync())
+    await using (PostgresDbContext uploadPostgresDbContext = await CreateContextAsync())
     {
-      UploadFeedbackAttachment.Handler upload = new(
-        new StubCurrentPrincipalAccessor(owner),
-        new EfFeedbackAttachmentStore(uploadDb),
-        new EfFeedbackAttachmentBlobStore(uploadDb),
+      UploadFeedbackAttachment.Handler uploadHandler = new(
+        new StubCurrentPrincipalAccessor(ownerPrincipalId),
+        new EfFeedbackAttachmentStore(uploadPostgresDbContext),
+        new EfFeedbackAttachmentBlobStore(uploadPostgresDbContext),
         NullLogger<UploadFeedbackAttachment.Handler>.Instance);
-      UploadResponse response = (await upload.Handle(
-          new UploadCommand { FileName = "notes.txt", ContentType = "text/plain", Content = new MemoryStream(content) },
+      UploadResponse response = (await uploadHandler.Handle(
+          new UploadCommand { FileName = "notes.txt", ContentType = "text/plain", ContentStream = new MemoryStream(content) },
           CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException(problem.Detail));
       attachmentId = response.AttachmentId;
-      storageKey = (await new EfFeedbackAttachmentStore(uploadDb).FindAsync(FeedbackAttachmentId.From(attachmentId)))!
+      storageKey = (await new EfFeedbackAttachmentStore(uploadPostgresDbContext).FindAsync(FeedbackAttachmentId.From(attachmentId)))!
         .StorageKey;
     }
 
-    await using (PostgresDbContext downloadDb = await CreateContextAsync())
+    await using (PostgresDbContext downloadPostgresDbContext = await CreateContextAsync())
     {
-      DownloadResponse download = (await DownloadHandler(downloadDb, owner).Handle(
+      DownloadResponse downloadResponse = (await DownloadHandler(downloadPostgresDbContext, ownerPrincipalId).Handle(
           new DownloadQuery { AttachmentId = attachmentId },
           CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException(problem.Detail));
-      await using Stream stream = download.Content;
-      await using MemoryStream copy = new();
-      await stream.CopyToAsync(copy);
-      copy.ToArray().ShouldBe(content);
-      download.ContentType.ShouldBe("text/plain");
+      await using Stream stream = downloadResponse.ContentStream;
+      await using MemoryStream copyMemoryStream = new();
+      await stream.CopyToAsync(copyMemoryStream);
+      copyMemoryStream.ToArray().ShouldBe(content);
+      downloadResponse.ContentType.ShouldBe("text/plain");
     }
 
-    await using (PostgresDbContext removeDb = await CreateContextAsync())
+    await using (PostgresDbContext removePostgresDbContext = await CreateContextAsync())
     {
-      RemoveFeedbackAttachment.Handler remove = new(
-        new StubCurrentPrincipalAccessor(owner),
-        new EfFeedbackAttachmentStore(removeDb),
-        new EfFeedbackAttachmentBlobStore(removeDb));
-      (await remove.Handle(new RemoveCommand { AttachmentId = attachmentId }, CancellationToken.None)).IsT0.ShouldBeTrue();
+      RemoveFeedbackAttachment.Handler removeHandler = new(
+        new StubCurrentPrincipalAccessor(ownerPrincipalId),
+        new EfFeedbackAttachmentStore(removePostgresDbContext),
+        new EfFeedbackAttachmentBlobStore(removePostgresDbContext));
+      (await removeHandler.Handle(new RemoveCommand { AttachmentId = attachmentId }, CancellationToken.None)).IsT0.ShouldBeTrue();
     }
 
-    await using PostgresDbContext readDb = await CreateContextAsync();
-    (await new EfFeedbackAttachmentStore(readDb).FindAsync(FeedbackAttachmentId.From(attachmentId))).ShouldBeNull();
-    (await new EfFeedbackAttachmentBlobStore(readDb).OpenReadAsync(storageKey)).ShouldBeNull();
-    (await readDb.FeedbackAttachmentBytes.CountAsync(row => row.StorageKey == storageKey)).ShouldBe(0);
+    await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
+    (await new EfFeedbackAttachmentStore(readPostgresDbContext).FindAsync(FeedbackAttachmentId.From(attachmentId))).ShouldBeNull();
+    (await new EfFeedbackAttachmentBlobStore(readPostgresDbContext).OpenReadAsync(storageKey)).ShouldBeNull();
+    (await readPostgresDbContext.FeedbackAttachmentBytesDbSet.CountAsync(row => row.StorageKey == storageKey)).ShouldBe(0);
   }
 
   public static async Task Blob_store_put_replaces_and_delete_of_a_missing_key_is_a_no_op()
   {
     if (await SkipIfUnavailableAsync()) return;
 
-    await using PostgresDbContext db = await CreateContextAsync();
-    await db.Database.MigrateAsync();
-    EfFeedbackAttachmentBlobStore blobs = new(db);
+    await using PostgresDbContext postgresDbContext = await CreateContextAsync();
+    await postgresDbContext.Database.MigrateAsync();
+    EfFeedbackAttachmentBlobStore efFeedbackAttachmentBlobStore = new(postgresDbContext);
     string key = $"{Guid.NewGuid():N}/{Guid.NewGuid():N}";
 
-    await blobs.PutAsync(key, [1, 2, 3], "image/png");
-    await blobs.PutAsync(key, [4, 5], "image/png");
-    db.ChangeTracker.Entries().ShouldBeEmpty("put leaves no bytes tracked on a scoped context");
+    await efFeedbackAttachmentBlobStore.PutAsync(key, [1, 2, 3], "image/png");
+    await efFeedbackAttachmentBlobStore.PutAsync(key, [4, 5], "image/png");
+    postgresDbContext.ChangeTracker.Entries().ShouldBeEmpty("put leaves no bytes tracked on a scoped context");
 
-    await using PostgresDbContext readDb = await CreateContextAsync();
-    await using (Stream? stream = await new EfFeedbackAttachmentBlobStore(readDb).OpenReadAsync(key))
+    await using PostgresDbContext readPostgresDbContext = await CreateContextAsync();
+    await using (Stream? stream = await new EfFeedbackAttachmentBlobStore(readPostgresDbContext).OpenReadAsync(key))
     {
       stream.ShouldNotBeNull();
-      await using MemoryStream copy = new();
-      await stream.CopyToAsync(copy);
-      copy.ToArray().ShouldBe(new byte[] { 4, 5 });
+      await using MemoryStream copyMemoryStream = new();
+      await stream.CopyToAsync(copyMemoryStream);
+      copyMemoryStream.ToArray().ShouldBe(new byte[] { 4, 5 });
     }
 
-    await blobs.DeleteAsync(key);
-    await blobs.DeleteAsync(key);
-    (await new EfFeedbackAttachmentBlobStore(readDb).OpenReadAsync(key)).ShouldBeNull();
+    await efFeedbackAttachmentBlobStore.DeleteAsync(key);
+    await efFeedbackAttachmentBlobStore.DeleteAsync(key);
+    (await new EfFeedbackAttachmentBlobStore(readPostgresDbContext).OpenReadAsync(key)).ShouldBeNull();
   }
 
   public static async Task Download_of_a_row_without_bytes_is_a_404_no_longer_available()
   {
     if (await SkipIfUnavailableAsync()) return;
 
-    await using PostgresDbContext db = await CreateContextAsync();
-    await db.Database.MigrateAsync();
-    PrincipalId owner = PrincipalId.New();
-    var orphan = FeedbackAttachment.Create(owner.Value, "pasted.png", "image/png", 10, DateTimeOffset.UtcNow);
-    await new EfFeedbackAttachmentStore(db).AddAsync(orphan);
+    await using PostgresDbContext postgresDbContext = await CreateContextAsync();
+    await postgresDbContext.Database.MigrateAsync();
+    PrincipalId ownerPrincipalId = PrincipalId.New();
+    var orphanFeedbackAttachment = FeedbackAttachment.Create(ownerPrincipalId.Value, "pasted.png", "image/png", 10, DateTimeOffset.UtcNow);
+    await new EfFeedbackAttachmentStore(postgresDbContext).AddAsync(orphanFeedbackAttachment);
 
-    SharedProblemDetails problem = (await DownloadHandler(db, owner).Handle(
-        new DownloadQuery { AttachmentId = orphan.Id.Value },
+    SharedProblemDetails sharedProblemDetails = (await DownloadHandler(postgresDbContext, ownerPrincipalId).Handle(
+        new DownloadQuery { AttachmentId = orphanFeedbackAttachment.Id.Value },
         CancellationToken.None))
       .Match(_ => throw new InvalidOperationException("Expected a problem"), problem => problem);
-    problem.Status.ShouldBe(404);
-    problem.Title.ShouldBe("Attachment no longer available");
-    (await new EfFeedbackAttachmentStore(db).FindAsync(orphan.Id)).ShouldNotBeNull("the orphan row is left as it is");
+    sharedProblemDetails.Status.ShouldBe(404);
+    sharedProblemDetails.Title.ShouldBe("Attachment no longer available");
+    (await new EfFeedbackAttachmentStore(postgresDbContext).FindAsync(orphanFeedbackAttachment.Id)).ShouldNotBeNull("the orphan row is left as it is");
   }
 
-  private static DownloadFeedbackAttachment.Handler DownloadHandler(PostgresDbContext db, PrincipalId principal) =>
+  private static DownloadFeedbackAttachment.Handler DownloadHandler(PostgresDbContext postgresDbContext, PrincipalId principalId) =>
     new(
-      new StubCurrentPrincipalAccessor(principal),
-      new EfFeedbackAttachmentStore(db),
-      new EfFeedbackAttachmentBlobStore(db),
+      new StubCurrentPrincipalAccessor(principalId),
+      new EfFeedbackAttachmentStore(postgresDbContext),
+      new EfFeedbackAttachmentBlobStore(postgresDbContext),
       new NoPermissions(),
       new NoAgentScopes());
 
@@ -364,8 +364,8 @@ internal class Round_Trip
 
   private static async Task<bool> SkipIfUnavailableAsync()
   {
-    PostgresTestAvailability availability = await Availability.Value;
-    if (availability.ConnectionString is not null)
+    PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;
+    if (postgresTestAvailability.ConnectionString is not null)
     {
       return false;
     }
@@ -374,19 +374,19 @@ internal class Round_Trip
     {
       throw new InvalidOperationException(
         "Feedback Postgres live tests require a connection string or Docker under CI. " +
-        (availability.SkipReason ?? "no connection"));
+        (postgresTestAvailability.SkipReason ?? "no connection"));
     }
 
-    Console.WriteLine($"[SKIP] Feedback_Postgres_Persistence: {availability.SkipReason ?? "no connection"}");
+    Console.WriteLine($"[SKIP] Feedback_Postgres_Persistence: {postgresTestAvailability.SkipReason ?? "no connection"}");
     return true;
   }
 
   private static async Task<PostgresDbContext> CreateContextAsync()
   {
-    PostgresTestAvailability availability = await Availability.Value;
-    DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
-      .UseNpgsql(availability.ConnectionString, PostgresRetryPolicy.Configure)
+    PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value;
+    DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
+      .UseNpgsql(postgresTestAvailability.ConnectionString, PostgresRetryPolicy.Configure)
       .Options;
-    return new PostgresDbContext(options);
+    return new PostgresDbContext(dbContextOptions);
   }
 }

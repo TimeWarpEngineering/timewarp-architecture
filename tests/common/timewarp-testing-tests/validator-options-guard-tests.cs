@@ -51,11 +51,11 @@ namespace TimeWarp.Architecture.Testing.ValidatorOptionsGuardTests
   {
     internal static string FirstPropertyName()
     {
-      InlineValidator<Sample> validator = new();
-      validator.RuleFor(sample => sample.PagePath).NotEmpty();
-      ValidationResult result = validator.Validate(new Sample());
-      result.IsValid.ShouldBeFalse();
-      return result.Errors[0].PropertyName;
+      InlineValidator<Sample> inlineValidator = new();
+      inlineValidator.RuleFor(sample => sample.PagePath).NotEmpty();
+      ValidationResult validationResult = inlineValidator.Validate(new Sample());
+      validationResult.IsValid.ShouldBeFalse();
+      return validationResult.Errors[0].PropertyName;
     }
   }
 
@@ -106,7 +106,7 @@ namespace TimeWarp.Architecture.Testing.ValidatorOptionsGuardTests
       Func<Type, MemberInfo, LambdaExpression, string> displayBefore = ValidatorOptions.Global.DisplayNameResolver;
       SampleValidation.FirstPropertyName().ShouldBe(nameof(Sample.PagePath));
 
-      ApiTestServerApplication api = new();
+      ApiTestServerApplication apiTestServerApplication = new();
       try
       {
         ValidatorOptions.Global.DisplayNameResolver.ShouldNotBeSameAs(displayBefore);
@@ -114,7 +114,7 @@ namespace TimeWarp.Architecture.Testing.ValidatorOptionsGuardTests
       }
       finally
       {
-        await api.DisposeAsync();
+        await apiTestServerApplication.DisposeAsync();
       }
 
       ValidatorOptions.Global.PropertyNameResolver.ShouldBeSameAs(propertyBefore);

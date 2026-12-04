@@ -17,12 +17,12 @@ public sealed class AbuseRateLimitOptionsValidator : AbstractValidator<AbuseRate
 {
   public AbuseRateLimitOptionsValidator()
   {
-    RuleFor(options => options.PrincipalRegistration).NotNull();
-    RuleFor(options => options.PaymentChallenge).NotNull();
-    RuleFor(options => options.EntraTenantLookup).NotNull();
-    RuleFor(options => options.PrincipalRegistration).SetValidator(new SlidingWindowLimitOptionsValidator());
-    RuleFor(options => options.PaymentChallenge).SetValidator(new SlidingWindowLimitOptionsValidator());
-    RuleFor(options => options.EntraTenantLookup).SetValidator(new SlidingWindowLimitOptionsValidator());
+    RuleFor(options => options.PrincipalRegistrationSlidingWindowLimitOptions).NotNull();
+    RuleFor(options => options.PaymentChallengeSlidingWindowLimitOptions).NotNull();
+    RuleFor(options => options.EntraTenantLookupSlidingWindowLimitOptions).NotNull();
+    RuleFor(options => options.PrincipalRegistrationSlidingWindowLimitOptions).SetValidator(new SlidingWindowLimitOptionsValidator());
+    RuleFor(options => options.PaymentChallengeSlidingWindowLimitOptions).SetValidator(new SlidingWindowLimitOptionsValidator());
+    RuleFor(options => options.EntraTenantLookupSlidingWindowLimitOptions).SetValidator(new SlidingWindowLimitOptionsValidator());
   }
 }
 

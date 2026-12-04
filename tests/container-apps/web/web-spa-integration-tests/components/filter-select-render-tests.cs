@@ -80,14 +80,14 @@ internal class FilterSelect_Should_
 
   private static async Task<string> RenderAsync(Dictionary<string, object?> parameters)
   {
-    ServiceCollection services = new();
-    services.AddLogging();
-    services.AddFluentUIComponents();
-    services.AddSingleton<IJSRuntime, NoopJsRuntime>();
-    await using ServiceProvider provider = services.BuildServiceProvider();
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<FilterSelect>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddLogging();
+    serviceCollection.AddFluentUIComponents();
+    serviceCollection.AddSingleton<IJSRuntime, NoopJsRuntime>();
+    await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<FilterSelect>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 

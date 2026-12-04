@@ -42,132 +42,132 @@ internal partial class AskTag_Should_
 
   public static async Task Enter_Pick_Mode_And_Attach_The_Chosen_Element()
   {
-    TaskCompletionSource<string?> answer = new();
-    using TagSpa spa = new(Administrator, () => new ValueTask<string?>(answer.Task));
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    TaskCompletionSource<string?> answerTaskCompletionSource = new();
+    using TagSpa tagSpa = new(Administrator, () => new ValueTask<string?>(answerTaskCompletionSource.Task));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(tagSpa);
 
-    Task pick = scope.Send(new AskTagState.StartPickActionSet.Action(Route)).AsTask();
-    AskTagState state = scope.Store.GetState<AskTagState>();
-    state.IsPicking.ShouldBeTrue();
+    Task pick = spaTestScope.Send(new AskTagState.StartPickActionSet.Action(Route)).AsTask();
+    AskTagState askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.IsPicking.ShouldBeTrue();
     pick.IsCompleted.ShouldBeFalse();
 
-    answer.SetResult(RowJson(ListFeedback.ReferencePrefix));
+    answerTaskCompletionSource.SetResult(RowJson(ListFeedback.ReferencePrefix));
     await pick;
 
-    state = scope.Store.GetState<AskTagState>();
-    state.IsPicking.ShouldBeFalse();
-    AskTag tag = state.AttachedFor(0).ShouldHaveSingleItem();
-    tag.ChipText.ShouldBe("Feedback row: Dark theme broken");
-    tag.Route.ShouldBe(Route);
-    tag.DataQa.ShouldBe("AdminFeedbackRow");
-    tag.Landmark.ShouldBe("Card: Feedback");
+    askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.IsPicking.ShouldBeFalse();
+    AskTag askTag = askTagState.AttachedFor(0).ShouldHaveSingleItem();
+    askTag.ChipText.ShouldBe("Feedback row: Dark theme broken");
+    askTag.Route.ShouldBe(Route);
+    askTag.DataQa.ShouldBe("AdminFeedbackRow");
+    askTag.Landmark.ShouldBe("Card: Feedback");
   }
 
   public static async Task Attach_Nothing_When_Pick_Mode_Is_Cancelled()
   {
-    using (TagSpa spa = new(Administrator, () => new ValueTask<string?>("")))
-    using (SpaTestScope scope = SpaTestScope.Create(spa))
+    using (TagSpa tagSpa = new(Administrator, () => new ValueTask<string?>("")))
+    using (SpaTestScope spaTestScope = SpaTestScope.Create(tagSpa))
     {
-      await scope.Send(new AskTagState.StartPickActionSet.Action(Route));
-      AskTagState state = scope.Store.GetState<AskTagState>();
-      state.IsPicking.ShouldBeFalse();
-      state.Attached.ShouldBeEmpty();
+      await spaTestScope.Send(new AskTagState.StartPickActionSet.Action(Route));
+      AskTagState askTagState = spaTestScope.Store.GetState<AskTagState>();
+      askTagState.IsPicking.ShouldBeFalse();
+      askTagState.Attached.ShouldBeEmpty();
     }
 
-    TaskCompletionSource<string?> late = new();
-    using (TagSpa spa = new(Administrator, () => new ValueTask<string?>(late.Task)))
-    using (SpaTestScope scope = SpaTestScope.Create(spa))
+    TaskCompletionSource<string?> lateTaskCompletionSource = new();
+    using (TagSpa spaTagSpa = new(Administrator, () => new ValueTask<string?>(lateTaskCompletionSource.Task)))
+    using (SpaTestScope scopeSpaTestScope = SpaTestScope.Create(spaTagSpa))
     {
-      Task pick = scope.Send(new AskTagState.StartPickActionSet.Action(Route)).AsTask();
-      await scope.Send(new AskTagState.CancelPickActionSet.Action());
-      scope.Store.GetState<AskTagState>().IsPicking.ShouldBeFalse();
-      late.SetResult(RowJson(ListFeedback.ReferencePrefix));
+      Task pick = scopeSpaTestScope.Send(new AskTagState.StartPickActionSet.Action(Route)).AsTask();
+      await scopeSpaTestScope.Send(new AskTagState.CancelPickActionSet.Action());
+      scopeSpaTestScope.Store.GetState<AskTagState>().IsPicking.ShouldBeFalse();
+      lateTaskCompletionSource.SetResult(RowJson(ListFeedback.ReferencePrefix));
       await pick;
-      AskTagState state = scope.Store.GetState<AskTagState>();
-      state.IsPicking.ShouldBeFalse();
-      state.Attached.ShouldBeEmpty();
+      AskTagState stateAskTagState = scopeSpaTestScope.Store.GetState<AskTagState>();
+      stateAskTagState.IsPicking.ShouldBeFalse();
+      stateAskTagState.Attached.ShouldBeEmpty();
     }
   }
 
   public static async Task Say_Picking_Only_Once_The_Browser_Has_Armed_The_Pick()
   {
-    TaskCompletionSource<bool> start = new();
-    TaskCompletionSource<string?> answer = new();
-    using TagSpa spa = new(Administrator, () => new ValueTask<string?>(answer.Task), () => new ValueTask<bool>(start.Task));
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    TaskCompletionSource<bool> startTaskCompletionSource = new();
+    TaskCompletionSource<string?> answerTaskCompletionSource = new();
+    using TagSpa tagSpa = new(Administrator, () => new ValueTask<string?>(answerTaskCompletionSource.Task), () => new ValueTask<bool>(startTaskCompletionSource.Task));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(tagSpa);
 
-    Task pick = scope.Send(new AskTagState.StartPickActionSet.Action(Route)).AsTask();
-    AskTagState state = scope.Store.GetState<AskTagState>();
-    state.IsPicking.ShouldBeFalse();
-    state.IsPickPending.ShouldBeTrue();
+    Task pick = spaTestScope.Send(new AskTagState.StartPickActionSet.Action(Route)).AsTask();
+    AskTagState askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.IsPicking.ShouldBeFalse();
+    askTagState.IsPickPending.ShouldBeTrue();
 
-    start.SetResult(true);
-    scope.Store.GetState<AskTagState>().IsPicking.ShouldBeTrue();
-    answer.SetResult(RowJson(ListFeedback.ReferencePrefix));
+    startTaskCompletionSource.SetResult(true);
+    spaTestScope.Store.GetState<AskTagState>().IsPicking.ShouldBeTrue();
+    answerTaskCompletionSource.SetResult(RowJson(ListFeedback.ReferencePrefix));
     await pick;
-    state = scope.Store.GetState<AskTagState>();
-    state.IsPicking.ShouldBeFalse();
-    state.IsPickPending.ShouldBeFalse();
-    state.AttachedFor(0).ShouldHaveSingleItem();
+    askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.IsPicking.ShouldBeFalse();
+    askTagState.IsPickPending.ShouldBeFalse();
+    askTagState.AttachedFor(0).ShouldHaveSingleItem();
   }
 
   public static async Task Cancel_A_Pick_That_Is_Still_Arming()
   {
-    TaskCompletionSource<bool> start = new();
-    using TagSpa spa = new(Administrator, () => new ValueTask<string?>(RowJson(ListFeedback.ReferencePrefix)), () => new ValueTask<bool>(start.Task));
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    TaskCompletionSource<bool> startTaskCompletionSource = new();
+    using TagSpa tagSpa = new(Administrator, () => new ValueTask<string?>(RowJson(ListFeedback.ReferencePrefix)), () => new ValueTask<bool>(startTaskCompletionSource.Task));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(tagSpa);
 
-    Task pick = scope.Send(new AskTagState.StartPickActionSet.Action(Route)).AsTask();
-    string? token = scope.Store.GetState<AskTagState>().PickToken;
+    Task pick = spaTestScope.Send(new AskTagState.StartPickActionSet.Action(Route)).AsTask();
+    string? token = spaTestScope.Store.GetState<AskTagState>().PickToken;
     token.ShouldNotBeNull();
-    await scope.Send(new AskTagState.CancelPickActionSet.Action());
-    spa.ModuleCalls("CancelPick").ShouldBe([token]);
+    await spaTestScope.Send(new AskTagState.CancelPickActionSet.Action());
+    tagSpa.ModuleCalls("CancelPick").ShouldBe([token]);
 
-    start.SetResult(true);
+    startTaskCompletionSource.SetResult(true);
     await pick;
-    AskTagState state = scope.Store.GetState<AskTagState>();
-    state.IsPicking.ShouldBeFalse();
-    state.IsPickPending.ShouldBeFalse();
-    state.Attached.ShouldBeEmpty();
-    spa.ModuleCalls("CancelPick").ShouldBe([token, token]);
-    spa.ModuleCalls("Answer").ShouldBeEmpty();
+    AskTagState askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.IsPicking.ShouldBeFalse();
+    askTagState.IsPickPending.ShouldBeFalse();
+    askTagState.Attached.ShouldBeEmpty();
+    tagSpa.ModuleCalls("CancelPick").ShouldBe([token, token]);
+    tagSpa.ModuleCalls("Answer").ShouldBeEmpty();
   }
 
   public static async Task Add_And_Remove_Chips_Per_Conversation()
   {
-    using TagSpa spa = new(Administrator);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using TagSpa tagSpa = new(Administrator);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(tagSpa);
 
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Your filings"), "/Feedback"));
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Error bar", "OriginMismatch"), "/Feedback"));
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Your filings"), "/Feedback"));
-    AskTagState state = scope.Store.GetState<AskTagState>();
-    state.Attached.Select(static tag => tag.ChipText).ShouldBe(["Error bar: OriginMismatch", "Card: Your filings"]);
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Your filings"), "/Feedback"));
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Error bar", "OriginMismatch"), "/Feedback"));
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Your filings"), "/Feedback"));
+    AskTagState askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.Attached.Select(static tag => tag.ChipText).ShouldBe(["Error bar: OriginMismatch", "Card: Your filings"]);
 
-    await scope.Send(new AskTagState.RemoveActionSet.Action(state.Attached[0].Id));
-    state = scope.Store.GetState<AskTagState>();
-    state.Attached.ShouldHaveSingleItem().ChipText.ShouldBe("Card: Your filings");
+    await spaTestScope.Send(new AskTagState.RemoveActionSet.Action(askTagState.Attached[0].Id));
+    askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.Attached.ShouldHaveSingleItem().ChipText.ShouldBe("Card: Your filings");
 
     for (int index = 0; index < AskTagState.AttachedCap + 2; index++)
     {
-      await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Card " + index), "/"));
+      await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Card " + index), "/"));
     }
 
-    state = scope.Store.GetState<AskTagState>();
-    state.Attached.Count.ShouldBe(AskTagState.AttachedCap);
-    state.Attached[^1].Label.ShouldBe("Card " + (AskTagState.AttachedCap + 1));
+    askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.Attached.Count.ShouldBe(AskTagState.AttachedCap);
+    askTagState.Attached[^1].Label.ShouldBe("Card " + (AskTagState.AttachedCap + 1));
 
-    await scope.Send(new AgentSurfaceState.NewConversationActionSet.Action());
-    int generation = scope.Store.GetState<AgentSurfaceState>().ConversationGeneration;
-    scope.Store.GetState<AskTagState>().AttachedFor(generation).ShouldBeEmpty();
+    await spaTestScope.Send(new AgentSurfaceState.NewConversationActionSet.Action());
+    int generation = spaTestScope.Store.GetState<AgentSurfaceState>().ConversationGeneration;
+    spaTestScope.Store.GetState<AskTagState>().AttachedFor(generation).ShouldBeEmpty();
   }
 
   public static async Task Send_A_Semantic_Payload_With_The_Message_And_Keep_It_In_Page_Context()
   {
-    using TagSpa spa = new(Administrator);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using TagSpa tagSpa = new(Administrator);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(tagSpa);
 
-    AskTagCandidate noisy = new
+    AskTagCandidate noisyAskTagCandidate = new
     (
       Kind: "  Feedback   row ",
       Label: "Dark theme broken",
@@ -176,44 +176,44 @@ internal partial class AskTag_Should_
       Landmark: "Card: Feedback",
       Reference: "@" + ListFeedback.ReferencePrefix + ":" + FeedbackId
     );
-    await scope.Send(new AskTagState.ChooseActionSet.Action(noisy, Route));
-    IReadOnlyList<AskTag> attached = scope.Store.GetState<AskTagState>().Attached;
-    AskTag tag = attached.ShouldHaveSingleItem();
-    tag.Kind.ShouldBe("Feedback row");
-    tag.Text.ShouldStartWith("Dark theme broken Bug Open x");
-    tag.Text.Length.ShouldBe(AskTagState.TextCap);
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(noisyAskTagCandidate, Route));
+    IReadOnlyList<AskTag> attached = spaTestScope.Store.GetState<AskTagState>().Attached;
+    AskTag askTag = attached.ShouldHaveSingleItem();
+    askTag.Kind.ShouldBe("Feedback row");
+    askTag.Text.ShouldStartWith("Dark theme broken Bug Open x");
+    askTag.Text.Length.ShouldBe(AskTagState.TextCap);
 
-    RecordingChatClient inner = new();
+    RecordingChatClient innerRecordingChatClient = new();
     int marked = 0;
-    using AskTagChatClient client = new
+    using AskTagChatClient askTagChatClient = new
     (
-      inner,
-      () => scope.Store.GetState<AskTagState>().AttachedFor(scope.Store.GetState<AgentSurfaceState>().ConversationGeneration),
+      innerRecordingChatClient,
+      () => spaTestScope.Store.GetState<AskTagState>().AttachedFor(spaTestScope.Store.GetState<AgentSurfaceState>().ConversationGeneration),
       async ids =>
       {
         marked++;
-        await scope.Send(new AskTagState.MarkSentActionSet.Action(ids));
+        await spaTestScope.Send(new AskTagState.MarkSentActionSet.Action(ids));
       },
-      () => "instructions " + scope.Store.GetState<AskTagState>().Sent.Count
+      () => "instructions " + spaTestScope.Store.GetState<AskTagState>().Sent.Count
     );
-    ChatMessage typed = new(ChatRole.User, "What is wrong with this?");
-    ChatOptions requested = new() { Instructions = "stale" };
-    await foreach (ChatResponseUpdate _ in client.GetStreamingResponseAsync([typed], requested))
+    ChatMessage typedChatMessage = new(ChatRole.User, "What is wrong with this?");
+    ChatOptions requestedChatOptions = new() { Instructions = "stale" };
+    await foreach (ChatResponseUpdate _ in askTagChatClient.GetStreamingResponseAsync([typedChatMessage], requestedChatOptions))
     {
     }
 
-    requested.Instructions.ShouldBe("stale");
-    inner.Options.ShouldHaveSingleItem()!.Instructions.ShouldBe("instructions 0");
+    requestedChatOptions.Instructions.ShouldBe("stale");
+    innerRecordingChatClient.Options.ShouldHaveSingleItem()!.Instructions.ShouldBe("instructions 0");
 
     marked.ShouldBe(1);
-    typed.Contents.Count.ShouldBe(1);
-    ChatMessage sent = inner.Requests.ShouldHaveSingleItem()[^1];
-    sent.Text.ShouldStartWith("What is wrong with this?");
-    string payloadText = sent.Contents.OfType<TextContent>().Last().Text;
+    typedChatMessage.Contents.Count.ShouldBe(1);
+    ChatMessage sentChatMessage = innerRecordingChatClient.Requests.ShouldHaveSingleItem()[^1];
+    sentChatMessage.Text.ShouldStartWith("What is wrong with this?");
+    string payloadText = sentChatMessage.Contents.OfType<TextContent>().Last().Text;
     payloadText.ShouldStartWith(AskTagPayload.MessageHeading);
-    using (JsonDocument payload = JsonDocument.Parse(payloadText[AskTagPayload.MessageHeading.Length..]))
+    using (JsonDocument payloadJsonDocument = JsonDocument.Parse(payloadText[AskTagPayload.MessageHeading.Length..]))
     {
-      JsonElement entry = payload.RootElement.EnumerateArray().ShouldHaveSingleItem();
+      JsonElement entry = payloadJsonDocument.RootElement.EnumerateArray().ShouldHaveSingleItem();
       entry.GetProperty("kind").GetString().ShouldBe("Feedback row");
       entry.GetProperty("label").GetString().ShouldBe("Dark theme broken");
       entry.GetProperty("dataQa").GetString().ShouldBe("AdminFeedbackRow");
@@ -224,72 +224,72 @@ internal partial class AskTag_Should_
         .ShouldBe(["kind", "label", "text", "dataQa", "landmark", "route", "reference"]);
     }
 
-    AskTagState state = scope.Store.GetState<AskTagState>();
-    state.Attached.ShouldBeEmpty();
-    state.Sent.ShouldHaveSingleItem().ShouldBe(tag);
-    ChatMessage toolResult = new(ChatRole.Tool, [new FunctionResultContent("call-1", "{}")]);
-    await client.GetResponseAsync([typed, toolResult], requested);
+    AskTagState askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.Attached.ShouldBeEmpty();
+    askTagState.Sent.ShouldHaveSingleItem().ShouldBe(askTag);
+    ChatMessage toolResultChatMessage = new(ChatRole.Tool, [new FunctionResultContent("call-1", "{}")]);
+    await askTagChatClient.GetResponseAsync([typedChatMessage, toolResultChatMessage], requestedChatOptions);
     marked.ShouldBe(1);
-    inner.Options[^1]!.Instructions.ShouldBe("instructions 1");
-    inner.Requests[^1][^1].ShouldBeSameAs(toolResult);
+    innerRecordingChatClient.Options[^1]!.Instructions.ShouldBe("instructions 1");
+    innerRecordingChatClient.Requests[^1][^1].ShouldBeSameAs(toolResultChatMessage);
 
-    using (JsonDocument context = JsonDocument.Parse(PageAgentContext.Describe(scope.Store, Route)))
+    using (JsonDocument contextJsonDocument = JsonDocument.Parse(PageAgentContext.Describe(spaTestScope.Store, Route)))
     {
-      JsonElement entry = context.RootElement.GetProperty("tags").EnumerateArray().ShouldHaveSingleItem();
+      JsonElement entry = contextJsonDocument.RootElement.GetProperty("tags").EnumerateArray().ShouldHaveSingleItem();
       entry.GetProperty("reference").GetProperty("id").GetString().ShouldBe(FeedbackId);
     }
 
     AgentAskInstructions.Preface.ShouldContain("page_context.tags");
-    await scope.Send(new AgentSurfaceState.NewConversationActionSet.Action());
-    using (JsonDocument context = JsonDocument.Parse(PageAgentContext.Describe(scope.Store, Route)))
+    await spaTestScope.Send(new AgentSurfaceState.NewConversationActionSet.Action());
+    using (JsonDocument jsonDocument = JsonDocument.Parse(PageAgentContext.Describe(spaTestScope.Store, Route)))
     {
-      context.RootElement.GetProperty("tags").GetArrayLength().ShouldBe(0);
+      jsonDocument.RootElement.GetProperty("tags").GetArrayLength().ShouldBe(0);
     }
   }
 
   public static async Task Keep_Chips_Attached_When_The_Request_Fails()
   {
-    using TagSpa spa = new(Administrator);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Your filings"), "/Feedback"));
+    using TagSpa tagSpa = new(Administrator);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(tagSpa);
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Your filings"), "/Feedback"));
 
-    RecordingChatClient inner = new() { Fail = true };
+    RecordingChatClient innerRecordingChatClient = new() { Fail = true };
     int marked = 0;
-    using AskTagChatClient client = new
+    using AskTagChatClient askTagChatClient = new
     (
-      inner,
-      () => scope.Store.GetState<AskTagState>().AttachedFor(0),
+      innerRecordingChatClient,
+      () => spaTestScope.Store.GetState<AskTagState>().AttachedFor(0),
       async ids =>
       {
         marked++;
-        await scope.Send(new AskTagState.MarkSentActionSet.Action(ids));
+        await spaTestScope.Send(new AskTagState.MarkSentActionSet.Action(ids));
       }
     );
-    ChatMessage typed = new(ChatRole.User, "Why?");
-    await Should.ThrowAsync<InvalidOperationException>(() => client.GetResponseAsync([typed]));
+    ChatMessage typedChatMessage = new(ChatRole.User, "Why?");
+    await Should.ThrowAsync<InvalidOperationException>(() => askTagChatClient.GetResponseAsync([typedChatMessage]));
     await Should.ThrowAsync<InvalidOperationException>(async () =>
     {
-      await foreach (ChatResponseUpdate _ in client.GetStreamingResponseAsync([typed]))
+      await foreach (ChatResponseUpdate _ in askTagChatClient.GetStreamingResponseAsync([typedChatMessage]))
       {
       }
     });
     marked.ShouldBe(0);
-    AskTagState state = scope.Store.GetState<AskTagState>();
-    state.Attached.ShouldHaveSingleItem();
-    state.Sent.ShouldBeEmpty();
+    AskTagState askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.Attached.ShouldHaveSingleItem();
+    askTagState.Sent.ShouldBeEmpty();
 
-    AskTag first = state.Attached[0];
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Late"), "/Feedback"));
-    await scope.Send(new AskTagState.MarkSentActionSet.Action([first.Id]));
-    state = scope.Store.GetState<AskTagState>();
-    state.Sent.ShouldHaveSingleItem().Id.ShouldBe(first.Id);
-    state.Attached.ShouldHaveSingleItem().Label.ShouldBe("Late");
+    AskTag firstAskTag = askTagState.Attached[0];
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Late"), "/Feedback"));
+    await spaTestScope.Send(new AskTagState.MarkSentActionSet.Action([firstAskTag.Id]));
+    askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.Sent.ShouldHaveSingleItem().Id.ShouldBe(firstAskTag.Id);
+    askTagState.Attached.ShouldHaveSingleItem().Label.ShouldBe("Late");
   }
 
   public static async Task Resolve_A_Picked_Feedback_Row_To_Its_Reference()
   {
-    using TagSpa spa = new(Administrator);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using TagSpa tagSpa = new(Administrator);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(tagSpa);
 
     IReadOnlyDictionary<string, object> mark = AskTagMark.Resource
     (
@@ -301,13 +301,13 @@ internal partial class AskTag_Should_
     string token = mark[AskTagMark.ReferenceAttribute].ShouldBeOfType<string>();
     token.ShouldBe("@feedback:" + FeedbackId);
 
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Row(token), Route));
-    ResourceReferenceItem reference = scope.Store.GetState<AskTagState>().Attached.ShouldHaveSingleItem().Reference.ShouldNotBeNull();
-    reference.Token.ShouldBe("@feedback:" + FeedbackId);
-    reference.Prefix.ShouldBe(ListFeedback.ReferencePrefix);
-    reference.Id.ShouldBe(FeedbackId);
-    reference.IdTypeName.ShouldBe(ResourceReferenceRegistry.Find(ListFeedback.ReferencePrefix)!.IdTypeName);
-    reference.Label.ShouldBe("Dark theme broken");
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Row(token), Route));
+    ResourceReferenceItem resourceReferenceItem = spaTestScope.Store.GetState<AskTagState>().Attached.ShouldHaveSingleItem().ResourceReferenceItem.ShouldNotBeNull();
+    resourceReferenceItem.Token.ShouldBe("@feedback:" + FeedbackId);
+    resourceReferenceItem.Prefix.ShouldBe(ListFeedback.ReferencePrefix);
+    resourceReferenceItem.Id.ShouldBe(FeedbackId);
+    resourceReferenceItem.IdTypeName.ShouldBe(ResourceReferenceRegistry.Find(ListFeedback.ReferencePrefix)!.IdTypeName);
+    resourceReferenceItem.Label.ShouldBe("Dark theme broken");
 
     ResourceReferenceRegistry.Find(ListFeedback.ReferencePrefix).ShouldNotBeNull();
     ResourceReferenceRegistry.Find(ListMyFeedback.ReferencePrefix).ShouldNotBeNull();
@@ -315,32 +315,32 @@ internal partial class AskTag_Should_
 
   public static async Task Never_Attach_What_The_User_Cannot_See()
   {
-    using TagSpa spa = new(Member);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using TagSpa tagSpa = new(Member);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(tagSpa);
 
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Row("@feedback:" + FeedbackId), "/Feedback"));
-    scope.Store.GetState<AskTagState>().Attached.ShouldHaveSingleItem().Reference.ShouldBeNull();
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Row("@feedback:" + FeedbackId), "/Feedback"));
+    spaTestScope.Store.GetState<AskTagState>().Attached.ShouldHaveSingleItem().ResourceReferenceItem.ShouldBeNull();
 
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Row("@my-feedback:" + FeedbackId) with { Label = "Mine" }, "/Feedback"));
-    scope.Store.GetState<AskTagState>().Attached[^1].Reference.ShouldNotBeNull().Token.ShouldBe("@my-feedback:" + FeedbackId);
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Row("@my-feedback:" + FeedbackId) with { Label = "Mine" }, "/Feedback"));
+    spaTestScope.Store.GetState<AskTagState>().Attached[^1].ResourceReferenceItem.ShouldNotBeNull().Token.ShouldBe("@my-feedback:" + FeedbackId);
 
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Row("@nope:" + FeedbackId) with { Label = "Nope" }, "/"));
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Row("feedback " + FeedbackId) with { Label = "Bad" }, "/"));
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("   ", "No kind"), "/"));
-    AskTagState state = scope.Store.GetState<AskTagState>();
-    state.Attached.Count.ShouldBe(4);
-    state.Attached.Single(static tag => tag.Label == "Nope").Reference.ShouldBeNull();
-    state.Attached.Single(static tag => tag.Label == "Bad").Reference.ShouldBeNull();
-    state.Attached.ShouldNotContain(static tag => tag.Label == "No kind");
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Row("@nope:" + FeedbackId) with { Label = "Nope" }, "/"));
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Row("feedback " + FeedbackId) with { Label = "Bad" }, "/"));
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("   ", "No kind"), "/"));
+    AskTagState askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.Attached.Count.ShouldBe(4);
+    askTagState.Attached.Single(static tag => tag.Label == "Nope").ResourceReferenceItem.ShouldBeNull();
+    askTagState.Attached.Single(static tag => tag.Label == "Bad").ResourceReferenceItem.ShouldBeNull();
+    askTagState.Attached.ShouldNotContain(static tag => tag.Label == "No kind");
 
-    await scope.Send(new AskTagState.SessionChangedActionSet.Action(AskReferenceState.PrincipalIdOf(spa.User)));
-    await scope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Kept"), "/"));
-    await scope.Send(new AskTagState.SessionChangedActionSet.Action(AskReferenceState.PrincipalIdOf(spa.User)));
-    scope.Store.GetState<AskTagState>().Attached.ShouldNotBeEmpty();
-    await scope.Send(new AskTagState.SessionChangedActionSet.Action(Guid.NewGuid().ToString()));
-    state = scope.Store.GetState<AskTagState>();
-    state.Attached.ShouldBeEmpty();
-    state.Sent.ShouldBeEmpty();
+    await spaTestScope.Send(new AskTagState.SessionChangedActionSet.Action(AskReferenceState.PrincipalIdOf(tagSpa.UserClaimsPrincipal)));
+    await spaTestScope.Send(new AskTagState.ChooseActionSet.Action(Candidate("Card", "Kept"), "/"));
+    await spaTestScope.Send(new AskTagState.SessionChangedActionSet.Action(AskReferenceState.PrincipalIdOf(tagSpa.UserClaimsPrincipal)));
+    spaTestScope.Store.GetState<AskTagState>().Attached.ShouldNotBeEmpty();
+    await spaTestScope.Send(new AskTagState.SessionChangedActionSet.Action(Guid.NewGuid().ToString()));
+    askTagState = spaTestScope.Store.GetState<AskTagState>();
+    askTagState.Attached.ShouldBeEmpty();
+    askTagState.Sent.ShouldBeEmpty();
   }
 
   public static async Task Not_Render_A_Pickable_Mark_Inside_An_Unauthorized_Section()

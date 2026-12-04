@@ -13,9 +13,9 @@ internal class AddPasskey_Response_Should
   {
     AddPasskey.Response response = new(CredentialId.New());
 
-    AddPasskey.Response parsed = ContractSerialization.RoundTrip(response);
+    AddPasskey.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.CredentialId.ShouldBe(response.CredentialId);
+    parsedResponse.CredentialId.ShouldBe(response.CredentialId);
     return Task.CompletedTask;
   }
 
@@ -24,7 +24,7 @@ internal class AddPasskey_Response_Should
     const string json = """{"credentialId":"00000000-0000-0000-0000-000000000000"}""";
 
     Should.Throw<Exception>(() =>
-      JsonSerializer.Deserialize<AddPasskey.Response>(json, ContractSerialization.Options));
+      JsonSerializer.Deserialize<AddPasskey.Response>(json, ContractSerialization.JsonSerializerOptions));
     return Task.CompletedTask;
   }
 }

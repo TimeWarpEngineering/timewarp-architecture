@@ -21,71 +21,71 @@ internal class Select_Given_
 
   public static Task ExactStem_Should_SelectThatProject()
   {
-    TestProjectSelectionResult result = TestProjectSelection.Select(Projects, Root, ["dev-cli-tests"]);
+    TestProjectSelectionResult testProjectSelectionResult = TestProjectSelection.Select(Projects, Root, ["dev-cli-tests"]);
 
-    result.Error.ShouldBeNull();
-    result.Projects.ShouldBe([DevCli]);
+    testProjectSelectionResult.Error.ShouldBeNull();
+    testProjectSelectionResult.Projects.ShouldBe([DevCli]);
     return Task.CompletedTask;
   }
 
   public static Task ExactStem_Should_WinOverLongerNamesThatContainIt()
   {
-    TestProjectSelectionResult result = TestProjectSelection.Select(Projects, Root, ["TimeWarp-Identity-Tests.csproj"]);
+    TestProjectSelectionResult testProjectSelectionResult = TestProjectSelection.Select(Projects, Root, ["TimeWarp-Identity-Tests.csproj"]);
 
-    result.Error.ShouldBeNull();
-    result.Projects.ShouldBe([Identity]);
+    testProjectSelectionResult.Error.ShouldBeNull();
+    testProjectSelectionResult.Projects.ShouldBe([Identity]);
     return Task.CompletedTask;
   }
 
   public static Task UniqueSubstring_Should_SelectThatProject()
   {
-    TestProjectSelectionResult result = TestProjectSelection.Select(Projects, Root, ["server-integration"]);
+    TestProjectSelectionResult testProjectSelectionResult = TestProjectSelection.Select(Projects, Root, ["server-integration"]);
 
-    result.Error.ShouldBeNull();
-    result.Projects.ShouldBe([WebServer]);
+    testProjectSelectionResult.Error.ShouldBeNull();
+    testProjectSelectionResult.Projects.ShouldBe([WebServer]);
     return Task.CompletedTask;
   }
 
   public static Task RelativePathSubstring_Should_SelectThatProject()
   {
-    TestProjectSelectionResult result = TestProjectSelection.Select(Projects, Root, [@"tools\dev-cli"]);
+    TestProjectSelectionResult testProjectSelectionResult = TestProjectSelection.Select(Projects, Root, [@"tools\dev-cli"]);
 
-    result.Error.ShouldBeNull();
-    result.Projects.ShouldBe([DevCli]);
+    testProjectSelectionResult.Error.ShouldBeNull();
+    testProjectSelectionResult.Projects.ShouldBe([DevCli]);
     return Task.CompletedTask;
   }
 
   public static Task SeveralNames_Should_SelectEachInDiscoveryOrder()
   {
     string[] names = TestProjectSelection.Names(["web-jaribu-tests, dev-cli-tests", "web-domain", "dev-cli-tests"]);
-    TestProjectSelectionResult result = TestProjectSelection.Select(Projects, Root, names);
+    TestProjectSelectionResult testProjectSelectionResult = TestProjectSelection.Select(Projects, Root, names);
 
     names.ShouldBe(["web-jaribu-tests", "dev-cli-tests", "web-domain"]);
-    result.Error.ShouldBeNull();
-    result.Projects.ShouldBe([DevCli, WebDomain, WebJaribu]);
+    testProjectSelectionResult.Error.ShouldBeNull();
+    testProjectSelectionResult.Projects.ShouldBe([DevCli, WebDomain, WebJaribu]);
     return Task.CompletedTask;
   }
 
   public static Task UnknownName_Should_FailNamingEveryTestProject()
   {
-    TestProjectSelectionResult result = TestProjectSelection.Select(Projects, Root, ["no-such-tests"]);
+    TestProjectSelectionResult testProjectSelectionResult = TestProjectSelection.Select(Projects, Root, ["no-such-tests"]);
 
-    result.Projects.ShouldBeEmpty();
-    result.Error.ShouldNotBeNull();
-    result.Error.ShouldContain("'no-such-tests' matches no test project");
-    result.Error.ShouldContain("dev-cli-tests");
-    result.Error.ShouldContain("web-server-integration-tests");
+    testProjectSelectionResult.Projects.ShouldBeEmpty();
+    testProjectSelectionResult.Error.ShouldNotBeNull();
+    testProjectSelectionResult.Error.ShouldContain("'no-such-tests' matches no test project");
+    testProjectSelectionResult.Error.ShouldContain("dev-cli-tests");
+    testProjectSelectionResult.Error.ShouldContain("web-server-integration-tests");
     return Task.CompletedTask;
   }
 
   public static Task AmbiguousSubstring_Should_FailNamingTheCandidates()
   {
-    TestProjectSelectionResult result = TestProjectSelection.Select(Projects, Root, ["web-"]);
+    TestProjectSelectionResult testProjectSelectionResult = TestProjectSelection.Select(Projects, Root, ["web-"]);
 
-    result.Projects.ShouldBeEmpty();
-    result.Error.ShouldNotBeNull();
-    result.Error.ShouldContain("matches several test projects: web-domain-tests, web-server-integration-tests, web-jaribu-tests");
-    result.Error.ShouldNotContain("dev-cli-tests");
+    testProjectSelectionResult.Projects.ShouldBeEmpty();
+    testProjectSelectionResult.Error.ShouldNotBeNull();
+    testProjectSelectionResult.Error.ShouldContain("matches several test projects: web-domain-tests, web-server-integration-tests, web-jaribu-tests");
+    testProjectSelectionResult.Error.ShouldNotContain("dev-cli-tests");
     return Task.CompletedTask;
   }
 

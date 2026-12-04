@@ -26,7 +26,7 @@ public sealed partial class CommandPaletteState : State<CommandPaletteState>
 
   public int HighlightedIndex { get; private set; } = -1;
 
-  public CommandPaletteRow? Highlighted =>
+  public CommandPaletteRow? HighlightedCommandPaletteRow =>
     HighlightedIndex >= 0 && HighlightedIndex < Matches.Count ? Matches[HighlightedIndex] : null;
 
   public CommandPaletteState() { }

@@ -32,7 +32,7 @@ partial class AgentSurfaceState
     internal sealed class Handler
     (
       IStore store,
-      WebMcpApprovalGate gate
+      WebMcpApprovalGate webMcpApprovalGate
     ) : BaseHandler<Action>(store)
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
@@ -44,7 +44,7 @@ partial class AgentSurfaceState
           AgentSurfaceState.PendingArgumentsJson = null;
         }
 
-        gate.Complete(action.CallId, action.Approved);
+        webMcpApprovalGate.Complete(action.CallId, action.Approved);
         return default;
       }
     }

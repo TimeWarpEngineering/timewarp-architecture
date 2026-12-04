@@ -13,75 +13,75 @@ internal class Map
 
   public static async Task Principal_with_schema_typed_id_and_concurrency_token()
   {
-    await using PostgresDbContext db = CreateModelOnlyContext();
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
 
-    IEntityType entityType = db.Model.FindEntityType(typeof(Principal))
+    IEntityType entityType = postgresDbContext.Model.FindEntityType(typeof(Principal))
       .ShouldNotBeNull("Principal must be on the PostgresDbContext model");
 
     entityType.GetSchema().ShouldBe(PrincipalEntityTypeConfiguration.SchemaName);
     entityType.GetTableName().ShouldBe(PrincipalEntityTypeConfiguration.TableName);
 
-    IProperty id = entityType.FindProperty(nameof(Principal.Id)).ShouldNotBeNull();
-    id.ClrType.ShouldBe(typeof(PrincipalId));
-    id.GetValueConverter().ShouldNotBeNull("PrincipalId must convert to a store type (Guid)");
+    IProperty idProperty = entityType.FindProperty(nameof(Principal.Id)).ShouldNotBeNull();
+    idProperty.ClrType.ShouldBe(typeof(PrincipalId));
+    idProperty.GetValueConverter().ShouldNotBeNull("PrincipalId must convert to a store type (Guid)");
 
-    IProperty version = entityType.FindProperty(nameof(Principal.Version)).ShouldNotBeNull();
-    version.IsConcurrencyToken.ShouldBeTrue();
-    version.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Property);
+    IProperty versionProperty = entityType.FindProperty(nameof(Principal.Version)).ShouldNotBeNull();
+    versionProperty.IsConcurrencyToken.ShouldBeTrue();
+    versionProperty.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Property);
   }
 
   public static async Task Credential_with_bytea_field_access_unique_handle_and_concurrency_token()
   {
-    await using PostgresDbContext db = CreateModelOnlyContext();
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
 
-    IEntityType entityType = db.Model.FindEntityType(typeof(Credential))
+    IEntityType entityType = postgresDbContext.Model.FindEntityType(typeof(Credential))
       .ShouldNotBeNull("Credential must be on the PostgresDbContext model");
 
     entityType.GetSchema().ShouldBe(CredentialEntityTypeConfiguration.SchemaName);
     entityType.GetTableName().ShouldBe(CredentialEntityTypeConfiguration.TableName);
 
-    IProperty id = entityType.FindProperty(nameof(Credential.Id)).ShouldNotBeNull();
-    id.ClrType.ShouldBe(typeof(CredentialId));
-    id.GetValueConverter().ShouldNotBeNull();
+    IProperty idProperty = entityType.FindProperty(nameof(Credential.Id)).ShouldNotBeNull();
+    idProperty.ClrType.ShouldBe(typeof(CredentialId));
+    idProperty.GetValueConverter().ShouldNotBeNull();
 
-    IProperty handle = entityType.FindProperty(nameof(Credential.Handle)).ShouldNotBeNull();
-    handle.GetFieldName().ShouldBe("HandleField");
-    handle.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Field);
+    IProperty handleProperty = entityType.FindProperty(nameof(Credential.Handle)).ShouldNotBeNull();
+    handleProperty.GetFieldName().ShouldBe("HandleField");
+    handleProperty.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Field);
 
-    IProperty material = entityType.FindProperty(nameof(Credential.PublicMaterial)).ShouldNotBeNull();
-    material.GetFieldName().ShouldBe("PublicMaterialField");
-    material.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Field);
+    IProperty materialProperty = entityType.FindProperty(nameof(Credential.PublicMaterial)).ShouldNotBeNull();
+    materialProperty.GetFieldName().ShouldBe("PublicMaterialField");
+    materialProperty.GetPropertyAccessMode().ShouldBe(PropertyAccessMode.Field);
 
-    IProperty version = entityType.FindProperty(nameof(Credential.Version)).ShouldNotBeNull();
-    version.IsConcurrencyToken.ShouldBeTrue();
+    IProperty versionProperty = entityType.FindProperty(nameof(Credential.Version)).ShouldNotBeNull();
+    versionProperty.IsConcurrencyToken.ShouldBeTrue();
 
-    IIndex? uniqueHandle = entityType.GetIndexes()
+    IIndex? uniqueHandleIndex = entityType.GetIndexes()
       .SingleOrDefault(index => index.IsUnique
         && index.Properties.Count == 2
-        && index.Properties[0].Name == nameof(Credential.Type)
+        && index.Properties[0].Name == nameof(Credential.CredentialType)
         && index.Properties[1].Name == nameof(Credential.Handle));
-    uniqueHandle.ShouldNotBeNull("Unique index on (Type, Handle) is required for handle uniqueness");
+    uniqueHandleIndex.ShouldNotBeNull("Unique index on (Type, Handle) is required for handle uniqueness");
   }
 
   public static async Task Credential_maps_nickname_and_registered_with_scalars_but_not_the_record_or_fingerprint()
   {
-    await using PostgresDbContext db = CreateModelOnlyContext();
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
 
-    IEntityType entityType = db.Model.FindEntityType(typeof(Credential)).ShouldNotBeNull();
+    IEntityType entityType = postgresDbContext.Model.FindEntityType(typeof(Credential)).ShouldNotBeNull();
 
-    IProperty nickname = entityType.FindProperty(nameof(Credential.Nickname)).ShouldNotBeNull();
-    nickname.IsNullable.ShouldBeTrue();
-    nickname.GetMaxLength().ShouldBe(Credential.MaxNicknameLength);
+    IProperty nicknameProperty = entityType.FindProperty(nameof(Credential.Nickname)).ShouldNotBeNull();
+    nicknameProperty.IsNullable.ShouldBeTrue();
+    nicknameProperty.GetMaxLength().ShouldBe(Credential.MaxNicknameLength);
 
-    IProperty attachment = entityType.FindProperty("RegisteredAttachment").ShouldNotBeNull();
-    attachment.ClrType.ShouldBe(typeof(AuthenticatorAttachment));
-    attachment.IsNullable.ShouldBeFalse();
+    IProperty attachmentProperty = entityType.FindProperty("RegisteredAuthenticatorAttachment").ShouldNotBeNull();
+    attachmentProperty.ClrType.ShouldBe(typeof(AuthenticatorAttachment));
+    attachmentProperty.IsNullable.ShouldBeFalse();
     entityType.FindProperty("RegisteredBrowser").ShouldNotBeNull().GetMaxLength().ShouldBe(RegisteredWith.MaxFamilyLength);
     entityType.FindProperty("RegisteredOs").ShouldNotBeNull().GetMaxLength().ShouldBe(RegisteredWith.MaxFamilyLength);
 
-    IProperty lastUsedAt = entityType.FindProperty(nameof(Credential.LastUsedAt)).ShouldNotBeNull();
-    lastUsedAt.ClrType.ShouldBe(typeof(DateTimeOffset?));
-    lastUsedAt.IsNullable.ShouldBeTrue();
+    IProperty lastUsedAtProperty = entityType.FindProperty(nameof(Credential.LastUsedAt)).ShouldNotBeNull();
+    lastUsedAtProperty.ClrType.ShouldBe(typeof(DateTimeOffset?));
+    lastUsedAtProperty.IsNullable.ShouldBeTrue();
 
     entityType.FindProperty(nameof(Credential.RegisteredWith)).ShouldBeNull();
     entityType.FindProperty(nameof(Credential.Fingerprint)).ShouldBeNull();
@@ -90,36 +90,36 @@ internal class Map
 
   public static async Task AllowNewPasskeyAccounts_default_and_sentinel_are_true()
   {
-    await using PostgresDbContext db = CreateModelOnlyContext();
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
 
-    IEntityType entityType = db.Model.FindEntityType(typeof(SiteSettings)).ShouldNotBeNull();
-    IProperty allow = entityType.FindProperty(nameof(SiteSettings.AllowNewPasskeyAccounts)).ShouldNotBeNull();
-    allow.GetDefaultValue().ShouldBe(true);
-    allow.Sentinel.ShouldBe(true);
+    IEntityType entityType = postgresDbContext.Model.FindEntityType(typeof(SiteSettings)).ShouldNotBeNull();
+    IProperty allowProperty = entityType.FindProperty(nameof(SiteSettings.AllowNewPasskeyAccounts)).ShouldNotBeNull();
+    allowProperty.GetDefaultValue().ShouldBe(true);
+    allowProperty.Sentinel.ShouldBe(true);
   }
 
   public static async Task AuthenticationSetupIntendedItemIds_is_required_jsonb()
   {
-    await using PostgresDbContext db = CreateModelOnlyContext();
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
 
-    IEntityType entityType = db.Model.FindEntityType(typeof(SiteSettings)).ShouldNotBeNull();
-    IProperty marks = entityType.FindProperty(nameof(SiteSettings.AuthenticationSetupIntendedItemIds)).ShouldNotBeNull();
-    marks.IsNullable.ShouldBeFalse();
-    marks.GetColumnType().ShouldBe("jsonb");
+    IEntityType entityType = postgresDbContext.Model.FindEntityType(typeof(SiteSettings)).ShouldNotBeNull();
+    IProperty marksProperty = entityType.FindProperty(nameof(SiteSettings.AuthenticationSetupIntendedItemIds)).ShouldNotBeNull();
+    marksProperty.IsNullable.ShouldBeFalse();
+    marksProperty.GetColumnType().ShouldBe("jsonb");
   }
 
   public static async Task Exposes_principals_and_credentials_dbsets()
   {
-    await using PostgresDbContext db = CreateModelOnlyContext();
-    db.Principals.ShouldNotBeNull();
-    db.Credentials.ShouldNotBeNull();
+    await using PostgresDbContext postgresDbContext = CreateModelOnlyContext();
+    postgresDbContext.PrincipalsDbSet.ShouldNotBeNull();
+    postgresDbContext.CredentialsDbSet.ShouldNotBeNull();
   }
 
   private static PostgresDbContext CreateModelOnlyContext()
   {
-    DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
+    DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql("Host=127.0.0.1;Database=model-only;Username=unused;Password=unused")
       .Options;
-    return new PostgresDbContext(options);
+    return new PostgresDbContext(dbContextOptions);
   }
 }

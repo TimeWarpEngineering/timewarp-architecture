@@ -54,26 +54,26 @@ internal static class OpenApiTypedId
 
   private static Task TransformSchemaAsync
   (
-    OpenApiSchema schema,
-    OpenApiSchemaTransformerContext context,
+    OpenApiSchema openApiSchema,
+    OpenApiSchemaTransformerContext openApiSchemaTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    Type type = context.JsonTypeInfo.Type;
-    Type? underlying = Nullable.GetUnderlyingType(type);
-    if (!IsTypedId(underlying ?? type))
+    Type type = openApiSchemaTransformerContext.JsonTypeInfo.Type;
+    Type? underlyingType = Nullable.GetUnderlyingType(type);
+    if (!IsTypedId(underlyingType ?? type))
     {
       return Task.CompletedTask;
     }
 
-    schema.Type = underlying is null ? JsonSchemaType.String : JsonSchemaType.Null | JsonSchemaType.String;
-    schema.Format = UuidFormat;
-    CopyDescription(schema, underlying ?? type);
+    openApiSchema.Type = underlyingType is null ? JsonSchemaType.String : JsonSchemaType.Null | JsonSchemaType.String;
+    openApiSchema.Format = UuidFormat;
+    CopyDescription(openApiSchema, underlyingType ?? type);
     return Task.CompletedTask;
   }
 
-  private static void CopyDescription(OpenApiSchema schema, Type type)
+  private static void CopyDescription(OpenApiSchema openApiSchema, Type type)
   {
     string? description = type.GetCustomAttributes(inherit: false)
       .OfType<DescriptionAttribute>()
@@ -81,7 +81,7 @@ internal static class OpenApiTypedId
       .FirstOrDefault(static text => !string.IsNullOrWhiteSpace(text));
     if (description is not null)
     {
-      schema.Description = description;
+      openApiSchema.Description = description;
     }
   }
 }

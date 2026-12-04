@@ -42,15 +42,15 @@ namespace TimeWarp.Architecture.Features.Identity
     public static Task Json_Should_Expose_The_Method_List_And_New_Account_Flag()
     {
       Response response = new([SignInMethod.Passkey, SignInMethod.Microsoft365], allowNewPasskeyAccounts: false);
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       json.ShouldBe("""{"methods":["Passkey","Microsoft365"],"allowNewPasskeyAccounts":false}""");
       json.ShouldNotContain("tenant");
       json.ShouldNotContain("bootstrap");
       json.ShouldNotContain("prompt");
-      Response? parsed = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.Options);
-      parsed.ShouldNotBeNull();
-      parsed.AllowNewPasskeyAccounts.ShouldBeFalse();
-      parsed.Methods.ShouldBe([SignInMethod.Passkey, SignInMethod.Microsoft365]);
+      Response? parsedResponse = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.AllowNewPasskeyAccounts.ShouldBeFalse();
+      parsedResponse.Methods.ShouldBe([SignInMethod.Passkey, SignInMethod.Microsoft365]);
       return Task.CompletedTask;
     }
   }
@@ -84,42 +84,42 @@ namespace TimeWarp.Architecture.Features.Identity
 
     public static async Task Deleted_Row_Should_Offer_From_Seeded_Policy()
     {
-      InMemorySiteSettingsStore original = new();
-      await original.AddAsync(SiteSettings.Create(false, false, PasskeyPromptMode.Soft));
-      InMemorySiteSettingsStore emptied = new();
-      IOptions<SignInOptions> signIn = Options.Create(new SignInOptions
+      InMemorySiteSettingsStore originalInMemorySiteSettingsStore = new();
+      await originalInMemorySiteSettingsStore.AddAsync(SiteSettings.Create(false, false, PasskeyPromptMode.Soft));
+      InMemorySiteSettingsStore emptiedInMemorySiteSettingsStore = new();
+      IOptions<SignInOptions> signInOptions = Options.Create(new SignInOptions
       {
         Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365]
       });
-      IOptions<EntraAuthenticationOptions> entra = Options.Create(
+      IOptions<EntraAuthenticationOptions> entraOptions = Options.Create(
         new EntraAuthenticationOptions { AllowBootstrap = false });
-      MethodsHandler before = new(signIn, original);
-      MethodsHandler after = new(
-        signIn,
+      MethodsHandler beforeHandler = new(signInOptions, originalInMemorySiteSettingsStore);
+      MethodsHandler afterHandler = new(
+        signInOptions,
         new SeedOnReadSiteSettingsStore(
-          emptied,
-          new SiteSettingsSeeder(emptied, entra, signIn, NullLogger<SiteSettingsSeeder>.Instance),
+          emptiedInMemorySiteSettingsStore,
+          new SiteSettingsSeeder(emptiedInMemorySiteSettingsStore, entraOptions, signInOptions, NullLogger<SiteSettingsSeeder>.Instance),
           isDevelopment: false,
           NullLogger<SeedOnReadSiteSettingsStore>.Instance));
 
-      Response beforeResponse = (await before.Handle(new Query(), default)).AsT0;
+      Response beforeResponse = (await beforeHandler.Handle(new Query(), default)).AsT0;
       beforeResponse.Methods.ShouldBe([SignInMethod.Passkey]);
       beforeResponse.AllowNewPasskeyAccounts.ShouldBeTrue();
-      Response afterResponse = (await after.Handle(new Query(), default)).AsT0;
+      Response afterResponse = (await afterHandler.Handle(new Query(), default)).AsT0;
       afterResponse.Methods.ShouldBe([SignInMethod.Passkey, SignInMethod.Microsoft365]);
       afterResponse.AllowNewPasskeyAccounts.ShouldBeTrue();
-      SiteSettings? seeded = await emptied.GetAsync();
-      seeded.ShouldNotBeNull();
-      seeded.EntraSignInEnabled.ShouldBeTrue();
+      SiteSettings? seededSiteSettings = await emptiedInMemorySiteSettingsStore.GetAsync();
+      seededSiteSettings.ShouldNotBeNull();
+      seededSiteSettings.EntraSignInEnabled.ShouldBeTrue();
     }
 
     public static async Task Closed_Registration_Should_Report_The_Flag()
     {
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(SiteSettings.Create(allowNewPasskeyAccounts: false));
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(allowNewPasskeyAccounts: false));
       MethodsHandler handler = new(
         Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey] }),
-        store);
+        inMemorySiteSettingsStore);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
       result.AsT0.Methods.ShouldBe([SignInMethod.Passkey]);
       result.AsT0.AllowNewPasskeyAccounts.ShouldBeFalse();
@@ -127,15 +127,15 @@ namespace TimeWarp.Architecture.Features.Identity
 
     private static async Task<MethodsHandler> HandlerAsync(bool microsoft365Listed, bool settingsEnabled)
     {
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(SiteSettings.Create(settingsEnabled, false, PasskeyPromptMode.Soft));
-      IOptions<SignInOptions> signIn = Options.Create(new SignInOptions
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(settingsEnabled, false, PasskeyPromptMode.Soft));
+      IOptions<SignInOptions> signInOptions = Options.Create(new SignInOptions
       {
         Methods = microsoft365Listed
           ? [SignInMethod.Passkey, SignInMethod.Microsoft365]
           : [SignInMethod.Passkey]
       });
-      return new MethodsHandler(signIn, store);
+      return new MethodsHandler(signInOptions, inMemorySiteSettingsStore);
     }
   }
 }

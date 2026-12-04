@@ -35,8 +35,8 @@ using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPa
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -44,18 +44,18 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -65,59 +65,59 @@ internal class Returns_
 
   public static async Task Ok_Register_And_Authenticate_Under_Second_Allowed_Host()
   {
-    IntegrationSoftwareAuthenticator authenticator = new();
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
 
     byte[] registerChallenge = await StartCeremony(StartPasskeyRegistration.Command.RouteTemplate, new StartPasskeyRegistration.Command(), SecondHost);
 
-    byte[] registerAuthData = authenticator.BuildAuthenticatorData(SecondHost, includeAttestedCredentialData: true);
+    byte[] registerAuthData = integrationSoftwareAuthenticator.BuildAuthenticatorData(SecondHost, includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(registerAuthData);
     byte[] registerClientData = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", registerChallenge, SecondOrigin);
 
-    var completeRegister = new CompletePasskeyRegistration.Command
+    var completeRegisterCommand = new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(registerClientData),
       AttestationObject = Base64Url.EncodeToString(attestationObject)
     };
 
-    HttpResponseMessage registerResponse = await Post(CompletePasskeyRegistration.Command.RouteTemplate, completeRegister, SecondHost);
-    registerResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage registerHttpResponseMessage = await Post(CompletePasskeyRegistration.Command.RouteTemplate, completeRegisterCommand, SecondHost);
+    registerHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
     byte[] authChallenge = await StartCeremony(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command(), SecondHost);
 
-    byte[] assertAuthData = authenticator.BuildAuthenticatorData(SecondHost, includeAttestedCredentialData: false);
+    byte[] assertAuthData = integrationSoftwareAuthenticator.BuildAuthenticatorData(SecondHost, includeAttestedCredentialData: false);
     byte[] assertClientData = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.get", authChallenge, SecondOrigin);
-    byte[] signature = authenticator.Sign(assertAuthData, assertClientData);
+    byte[] signature = integrationSoftwareAuthenticator.Sign(assertAuthData, assertClientData);
 
-    var completeAuthenticate = new CompletePasskeyAuthentication.Command
+    var completeAuthenticateCommand = new CompletePasskeyAuthentication.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(assertClientData),
       AuthenticatorData = Base64Url.EncodeToString(assertAuthData),
       Signature = Base64Url.EncodeToString(signature)
     };
 
-    HttpResponseMessage authenticateResponse = await Post(CompletePasskeyAuthentication.Command.RouteTemplate, completeAuthenticate, SecondHost);
-    authenticateResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage authenticateHttpResponseMessage = await Post(CompletePasskeyAuthentication.Command.RouteTemplate, completeAuthenticateCommand, SecondHost);
+    authenticateHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
   }
 
   public static async Task BadRequest_StartRegistration_Given_Unlisted_Host()
   {
-    HttpResponseMessage response = await Post(StartPasskeyRegistration.Command.RouteTemplate, new StartPasskeyRegistration.Command(), UnlistedHost);
+    HttpResponseMessage httpResponseMessage = await Post(StartPasskeyRegistration.Command.RouteTemplate, new StartPasskeyRegistration.Command(), UnlistedHost);
 
-    await ShouldBeHostNotAllowed(response);
+    await ShouldBeHostNotAllowed(httpResponseMessage);
   }
 
   public static async Task BadRequest_StartAuthentication_Given_Unlisted_Host()
   {
-    HttpResponseMessage response = await Post(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command(), UnlistedHost);
+    HttpResponseMessage httpResponseMessage = await Post(StartPasskeyAuthentication.Command.RouteTemplate, new StartPasskeyAuthentication.Command(), UnlistedHost);
 
-    await ShouldBeHostNotAllowed(response);
+    await ShouldBeHostNotAllowed(httpResponseMessage);
   }
 
   public static async Task Selection_Follows_Allowed_XForwardedHost()
   {
-    HttpResponseMessage response = await Post
+    HttpResponseMessage httpResponseMessage = await Post
     (
       StartPasskeyRegistration.Command.RouteTemplate,
       new StartPasskeyRegistration.Command(),
@@ -125,14 +125,14 @@ internal class Returns_
       forwardedHost: SecondHost
     );
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    (await ReadRpId(response)).ShouldBe(SecondHost);
+    (await ReadRpId(httpResponseMessage)).ShouldBe(SecondHost);
   }
 
   public static async Task BadRequest_StartRegistration_Given_Unlisted_XForwardedHost()
   {
-    HttpResponseMessage response = await Post
+    HttpResponseMessage httpResponseMessage = await Post
     (
       StartPasskeyRegistration.Command.RouteTemplate,
       new StartPasskeyRegistration.Command(),
@@ -140,26 +140,26 @@ internal class Returns_
       forwardedHost: UnlistedHost
     );
 
-    await ShouldBeHostNotAllowed(response);
+    await ShouldBeHostNotAllowed(httpResponseMessage);
   }
 
-  private static async Task<string> ReadRpId(HttpResponseMessage response)
+  private static async Task<string> ReadRpId(HttpResponseMessage httpResponseMessage)
   {
     StartPasskeyRegistration.Response? startResponse =
-      JsonSerializer.Deserialize<StartPasskeyRegistration.Response>(await response.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
+      JsonSerializer.Deserialize<StartPasskeyRegistration.Response>(await httpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
     startResponse.ShouldNotBeNull();
 
-    using JsonDocument optionsDocument = JsonDocument.Parse(startResponse.OptionsJson);
-    return optionsDocument.RootElement.GetProperty("rp").GetProperty("id").GetString()!;
+    using JsonDocument optionsJsonDocument = JsonDocument.Parse(startResponse.OptionsJson);
+    return optionsJsonDocument.RootElement.GetProperty("rp").GetProperty("id").GetString()!;
   }
 
   private static async Task<byte[]> StartCeremony<TCommand>(string routeTemplate, TCommand command, string host)
     where TCommand : class
   {
-    HttpResponseMessage response = await Post(routeTemplate, command, host);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage httpResponseMessage = await Post(routeTemplate, command, host);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    string body = await response.Content.ReadAsStringAsync();
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
     string optionsJson = JsonElement.Parse(body).GetProperty("optionsJson").GetString()!;
     return ReadChallenge(optionsJson);
   }
@@ -172,43 +172,43 @@ internal class Returns_
     string? forwardedHost = null
   )
   {
-    string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.Options);
+    string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
 
-    using var handler = new HttpClientHandler
+    using var httpClientHandler = new HttpClientHandler
     {
       CheckCertificateRevocationList = true,
       ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
     };
-    using var client = new HttpClient(handler) { BaseAddress = Web.HttpClient.BaseAddress };
+    using var httpClient = new HttpClient(httpClientHandler) { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
 
-    using var request = new HttpRequestMessage(HttpMethod.Post, routeTemplate)
+    using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Post, routeTemplate)
     {
       Content = new StringContent(json, Encoding.UTF8, "application/json")
     };
-    request.Headers.Host = host;
+    httpRequestMessage.Headers.Host = host;
     if (forwardedHost is not null)
     {
-      request.Headers.Add("X-Forwarded-Host", forwardedHost);
+      httpRequestMessage.Headers.Add("X-Forwarded-Host", forwardedHost);
     }
 
-    return await client.SendAsync(request);
+    return await httpClient.SendAsync(httpRequestMessage);
   }
 
-  private static async Task ShouldBeHostNotAllowed(HttpResponseMessage response)
+  private static async Task ShouldBeHostNotAllowed(HttpResponseMessage httpResponseMessage)
   {
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
-    SharedProblemDetails? problem =
-      JsonSerializer.Deserialize<SharedProblemDetails>(await response.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    problem.ShouldNotBeNull();
-    problem.Status.ShouldBe(400);
-    problem.Title.ShouldBe("Host not allowed");
+    SharedProblemDetails? sharedProblemDetails =
+      JsonSerializer.Deserialize<SharedProblemDetails>(await httpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    sharedProblemDetails.ShouldNotBeNull();
+    sharedProblemDetails.Status.ShouldBe(400);
+    sharedProblemDetails.Title.ShouldBe("Host not allowed");
   }
 
   private static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 

@@ -64,7 +64,7 @@ public sealed class SubmitFeedback
     private readonly IEmailSender EmailSender;
     private readonly IAppBaseUrlAccessor AppBaseUrlAccessor;
     private readonly ILogger<Handler> Logger;
-    private readonly IFeedbackAttachmentStore AttachmentStore;
+    private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
     private readonly IAppVersionAccessor AppVersionAccessor;
 
     public Handler(
@@ -74,7 +74,7 @@ public sealed class SubmitFeedback
       IEmailSender emailSender,
       IAppBaseUrlAccessor appBaseUrlAccessor,
       ILogger<Handler> logger,
-      IFeedbackAttachmentStore attachmentStore,
+      IFeedbackAttachmentStore feedbackAttachmentStore,
       IAppVersionAccessor appVersionAccessor)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
@@ -83,7 +83,7 @@ public sealed class SubmitFeedback
       EmailSender = emailSender;
       AppBaseUrlAccessor = appBaseUrlAccessor;
       Logger = logger;
-      AttachmentStore = attachmentStore;
+      FeedbackAttachmentStore = feedbackAttachmentStore;
       AppVersionAccessor = appVersionAccessor;
     }
 
@@ -99,7 +99,7 @@ public sealed class SubmitFeedback
         return FeedbackProblems.Unauthenticated();
       }
 
-      if (!Enum.TryParse(request.Kind.ToString(), out DomainKind kind) || !Enum.IsDefined(kind))
+      if (!Enum.TryParse(request.FeedbackKind.ToString(), out DomainKind feedbackKind) || !Enum.IsDefined(feedbackKind))
       {
         return new SharedProblemDetails
         {
@@ -119,18 +119,18 @@ public sealed class SubmitFeedback
       List<Guid> unavailable = [];
       foreach (Guid attachmentId in requested)
       {
-        FeedbackAttachment? attachment = await AttachmentStore
+        FeedbackAttachment? feedbackAttachment = await FeedbackAttachmentStore
           .FindAsync(FeedbackAttachmentId.From(attachmentId), cancellationToken)
           .ConfigureAwait(false);
-        if (attachment is null
-          || attachment.OwnerPrincipalId != principalId.Value.Value
-          || attachment.FeedbackItemId is not null)
+        if (feedbackAttachment is null
+          || feedbackAttachment.OwnerPrincipalId != principalId.Value.Value
+          || feedbackAttachment.FeedbackItemId is not null)
         {
           unavailable.Add(attachmentId);
           continue;
         }
 
-        attachments.Add(attachment);
+        attachments.Add(feedbackAttachment);
       }
 
       if (unavailable.Count > 0)
@@ -138,32 +138,32 @@ public sealed class SubmitFeedback
         return FeedbackProblems.AttachmentUnavailable(unavailable);
       }
 
-      var item = FeedbackItem.File(
+      var feedbackItem = FeedbackItem.File(
         principalId.Value.Value,
-        kind,
+        feedbackKind,
         request.Title,
         request.Body,
         DateTimeOffset.UtcNow,
         appVersion: AppVersion(),
         pagePath: string.IsNullOrEmpty(request.PagePath) ? null : request.PagePath);
-      await FeedbackStore.AddAsync(item, cancellationToken).ConfigureAwait(false);
-      FeedbackAttachmentId? lost = await LinkAllOrRollBackAsync(principalId.Value.Value, item.Id, attachments)
+      await FeedbackStore.AddAsync(feedbackItem, cancellationToken).ConfigureAwait(false);
+      FeedbackAttachmentId? lostFeedbackAttachmentId = await LinkAllOrRollBackAsync(principalId.Value.Value, feedbackItem.Id, attachments)
         .ConfigureAwait(false);
-      if (lost is { } lostId)
+      if (lostFeedbackAttachmentId is { } lostIdFeedbackAttachmentId)
       {
-        return FeedbackProblems.AttachmentUnavailable([lostId.Value]);
+        return FeedbackProblems.AttachmentUnavailable([lostIdFeedbackAttachmentId.Value]);
       }
 
-      string permalink = FeedbackPermalink.For(item.Id.Value);
+      string permalink = FeedbackPermalink.For(feedbackItem.Id.Value);
       bool emailCopySent = request.EmailCopy
-        && await TrySendCopyAsync(principalId.Value.Value, item, kind, permalink).ConfigureAwait(false);
+        && await TrySendCopyAsync(principalId.Value.Value, feedbackItem, feedbackKind, permalink).ConfigureAwait(false);
 
       return new Response(
-        feedbackItemId: item.Id.Value,
+        feedbackItemId: feedbackItem.Id.Value,
         permalink: permalink,
-        kind: request.Kind,
-        title: item.Title,
-        body: item.Body,
+        feedbackKind: request.FeedbackKind,
+        title: feedbackItem.Title,
+        body: feedbackItem.Body,
         emailCopySent: emailCopySent,
         attachmentIds: attachments.ConvertAll(attachment => attachment.Id.Value));
     }
@@ -178,54 +178,54 @@ public sealed class SubmitFeedback
 
     private async Task<FeedbackAttachmentId?> LinkAllOrRollBackAsync(
       Guid ownerId,
-      FeedbackItemId itemId,
+      FeedbackItemId feedbackItemId,
       List<FeedbackAttachment> attachments)
     {
       try
       {
-        foreach (FeedbackAttachment attachment in attachments)
+        foreach (FeedbackAttachment feedbackAttachment in attachments)
         {
-          bool ok = await AttachmentStore
-            .TryLinkAsync(attachment.Id, ownerId, itemId, CancellationToken.None)
+          bool ok = await FeedbackAttachmentStore
+            .TryLinkAsync(feedbackAttachment.Id, ownerId, feedbackItemId, CancellationToken.None)
             .ConfigureAwait(false);
           if (!ok)
           {
-            await RollBackAsync(itemId).ConfigureAwait(false);
-            return attachment.Id;
+            await RollBackAsync(feedbackItemId).ConfigureAwait(false);
+            return feedbackAttachment.Id;
           }
         }
       }
       catch
       {
-        await RollBackAsync(itemId).ConfigureAwait(false);
+        await RollBackAsync(feedbackItemId).ConfigureAwait(false);
         throw;
       }
 
       return null;
     }
 
-    private async Task RollBackAsync(FeedbackItemId itemId)
+    private async Task RollBackAsync(FeedbackItemId feedbackItemId)
     {
       try
       {
-        await AttachmentStore.UnlinkAllAsync(itemId, CancellationToken.None).ConfigureAwait(false);
+        await FeedbackAttachmentStore.UnlinkAllAsync(feedbackItemId, CancellationToken.None).ConfigureAwait(false);
       }
       catch (Exception exception)
       {
-        LogRollbackFailed(Logger, itemId.Value, "unlink", exception);
+        LogRollbackFailed(Logger, feedbackItemId.Value, "unlink", exception);
       }
 
       try
       {
-        await FeedbackStore.RemoveAsync(itemId, CancellationToken.None).ConfigureAwait(false);
+        await FeedbackStore.RemoveAsync(feedbackItemId, CancellationToken.None).ConfigureAwait(false);
       }
       catch (Exception exception)
       {
-        LogRollbackFailed(Logger, itemId.Value, "remove item", exception);
+        LogRollbackFailed(Logger, feedbackItemId.Value, "remove item", exception);
       }
     }
 
-    private async Task<bool> TrySendCopyAsync(Guid ownerId, FeedbackItem item, DomainKind kind, string permalink)
+    private async Task<bool> TrySendCopyAsync(Guid ownerId, FeedbackItem feedbackItem, DomainKind feedbackKind, string permalink)
     {
       try
       {
@@ -238,31 +238,31 @@ public sealed class SubmitFeedback
         }
 
         await EmailSender.SendAsync(
-          new EmailMessage(email, $"Feedback {item.Id.Value:D}", BuildBody(item, kind, permalink)),
+          new EmailMessage(email, $"Feedback {feedbackItem.Id.Value:D}", BuildBody(feedbackItem, feedbackKind, permalink)),
           CancellationToken.None).ConfigureAwait(false);
         return true;
       }
       catch (Exception exception) when (exception is not OperationCanceledException)
       {
-        LogEmailCopyFailed(Logger, item.Id.Value, exception);
+        LogEmailCopyFailed(Logger, feedbackItem.Id.Value, exception);
         return false;
       }
     }
 
-    private string BuildBody(FeedbackItem item, DomainKind kind, string permalink)
+    private string BuildBody(FeedbackItem feedbackItem, DomainKind feedbackKind, string permalink)
     {
-      Uri? baseUrl = AppBaseUrlAccessor.GetBaseUrl();
-      string link = baseUrl is null
+      Uri? baseUrlUri = AppBaseUrlAccessor.GetBaseUrl();
+      string link = baseUrlUri is null
         ? permalink
-        : baseUrl.AbsoluteUri.TrimEnd('/') + permalink;
+        : baseUrlUri.AbsoluteUri.TrimEnd('/') + permalink;
       return
         $"""
-        Id: {item.Id.Value:D}
-        Kind: {kind}
-        Title: {item.Title}
+        Id: {feedbackItem.Id.Value:D}
+        Kind: {feedbackKind}
+        Title: {feedbackItem.Title}
         Permalink: {link}
 
-        {item.Body}
+        {feedbackItem.Body}
         """;
     }
   }

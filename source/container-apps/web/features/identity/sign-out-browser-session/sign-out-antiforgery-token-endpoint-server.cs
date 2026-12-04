@@ -53,13 +53,13 @@ public sealed class SignOutAntiforgeryTokenEndpoint : EndpointWithoutRequest
   public override async Task HandleAsync(CancellationToken cancellationToken)
   {
     IAntiforgery antiforgery = HttpContext.RequestServices.GetRequiredService<IAntiforgery>();
-    AntiforgeryTokenSet tokens = antiforgery.GetAndStoreTokens(HttpContext);
+    AntiforgeryTokenSet antiforgeryTokenSet = antiforgery.GetAndStoreTokens(HttpContext);
 
     HttpContext.Response.StatusCode = StatusCodes.Status200OK;
     await HttpContext.Response.WriteAsJsonAsync
     (
-      new SignOutBrowserSession.AntiforgeryToken(tokens.FormFieldName, tokens.RequestToken!),
-      ContractSerializationDefaults.Options,
+      new SignOutBrowserSession.AntiforgeryToken(antiforgeryTokenSet.FormFieldName, antiforgeryTokenSet.RequestToken!),
+      ContractSerializationDefaults.JsonSerializerOptions,
       cancellationToken
     );
     HttpContext.MarkResponseStart();

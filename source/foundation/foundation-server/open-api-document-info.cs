@@ -25,22 +25,22 @@ public sealed class OpenApiDocumentInfo
 
   private const string MetadataProps = "msbuild/open-api-document-metadata.props";
 
-  public Uri ContactUrl { get; }
+  public Uri ContactUrlUri { get; }
 
   public string License { get; }
 
   public IReadOnlyDictionary<string, string>? TagDescriptions { get; }
 
-  public OpenApiDocumentInfo(Uri contactUrl, string license, IReadOnlyDictionary<string, string>? tagDescriptions)
+  public OpenApiDocumentInfo(Uri contactUrlUri, string license, IReadOnlyDictionary<string, string>? tagDescriptions)
   {
-    ArgumentNullException.ThrowIfNull(contactUrl);
+    ArgumentNullException.ThrowIfNull(contactUrlUri);
     ArgumentException.ThrowIfNullOrWhiteSpace(license);
-    if (!IsHttpUrl(contactUrl))
+    if (!IsHttpUrl(contactUrlUri))
     {
-      throw new ArgumentException($"The contact URL must be an absolute http(s) URL: {contactUrl}", nameof(contactUrl));
+      throw new ArgumentException($"The contact URL must be an absolute http(s) URL: {contactUrlUri}", nameof(contactUrlUri));
     }
 
-    ContactUrl = contactUrl;
+    ContactUrlUri = contactUrlUri;
     License = license;
     TagDescriptions = tagDescriptions;
   }
@@ -69,16 +69,16 @@ public sealed class OpenApiDocumentInfo
 
   private Task ApplyAsync
   (
-    OpenApiDocument document,
-    OpenApiDocumentTransformerContext context,
+    OpenApiDocument openApiDocument,
+    OpenApiDocumentTransformerContext openApiDocumentTransformerContext,
     CancellationToken cancellationToken
   )
   {
-    _ = context;
+    _ = openApiDocumentTransformerContext;
     _ = cancellationToken;
-    document.Info ??= new OpenApiInfo();
-    document.Info.Contact = new OpenApiContact { Url = ContactUrl };
-    document.Info.License = new OpenApiLicense { Name = License, Identifier = License };
+    openApiDocument.Info ??= new OpenApiInfo();
+    openApiDocument.Info.Contact = new OpenApiContact { Url = ContactUrlUri };
+    openApiDocument.Info.License = new OpenApiLicense { Name = License, Identifier = License };
     return Task.CompletedTask;
   }
 

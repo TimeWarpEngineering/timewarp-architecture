@@ -42,8 +42,8 @@ public sealed class EntraTicketProcessor
   private readonly IPrincipalStore PrincipalStore;
   private readonly IPrincipalRoleStore PrincipalRoleStore;
   private readonly IEntraSignInPolicy EntraSignInPolicy;
-  private readonly EntraSignInStamp Stamp;
-  private readonly EntraAccountLinker Linker;
+  private readonly EntraSignInStamp EntraSignInStamp;
+  private readonly EntraAccountLinker EntraAccountLinker;
   private readonly ILogger<EntraTicketProcessor> Logger;
 
   public EntraTicketProcessor
@@ -51,29 +51,29 @@ public sealed class EntraTicketProcessor
     IPrincipalStore principalStore,
     IPrincipalRoleStore principalRoleStore,
     IEntraSignInPolicy entraSignInPolicy,
-    CredentialUsageRecorder usageRecorder,
+    CredentialUsageRecorder credentialUsageRecorder,
     ILogger<EntraTicketProcessor> logger
   )
   {
     PrincipalStore = principalStore;
     PrincipalRoleStore = principalRoleStore;
     EntraSignInPolicy = entraSignInPolicy;
-    Stamp = new EntraSignInStamp(principalStore, usageRecorder);
-    Linker = new EntraAccountLinker(principalStore, entraSignInPolicy, Stamp);
+    EntraSignInStamp = new EntraSignInStamp(principalStore, credentialUsageRecorder);
+    EntraAccountLinker = new EntraAccountLinker(principalStore, entraSignInPolicy, EntraSignInStamp);
     Logger = logger;
   }
 
   public async Task<OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails>> ProcessAsync
   (
-    EntraIdTokenClaims claims,
+    EntraIdTokenClaims entraIdTokenClaims,
     string mode,
     PrincipalId? linkCallerPrincipalId,
     CancellationToken cancellationToken
   )
   {
-    if (!IssuerMatchesTenant(claims, out string expectedIssuer))
+    if (!IssuerMatchesTenant(entraIdTokenClaims, out string expectedIssuer))
     {
-      LogIssuerMismatch(Logger, expectedIssuer, claims.Issuer, null);
+      LogIssuerMismatch(Logger, expectedIssuer, entraIdTokenClaims.Issuer, null);
       return IdentityProblems.InvalidEntraTokenIssuerMismatch();
     }
 
@@ -83,46 +83,46 @@ public sealed class EntraTicketProcessor
       return IdentityProblems.InvalidEntraMode();
     }
 
-    byte[] handle = EntraAccountHandle.Encode(claims.TenantId, claims.ObjectId);
-    byte[] material = EntraIssuerMaterial.FromTenantId(claims.TenantId);
-    Credential? existing = await PrincipalStore.FindCredentialByHandleAsync(
+    byte[] handle = EntraAccountHandle.Encode(entraIdTokenClaims.TenantId, entraIdTokenClaims.ObjectId);
+    byte[] material = EntraIssuerMaterial.FromTenantId(entraIdTokenClaims.TenantId);
+    Credential? existingCredential = await PrincipalStore.FindCredentialByHandleAsync(
       CredentialType.EntraAccount,
       handle,
       cancellationToken);
 
     if (isLink)
     {
-      return await Linker.LinkAsync(existing, handle, material, claims, linkCallerPrincipalId, cancellationToken);
+      return await EntraAccountLinker.LinkAsync(existingCredential, handle, material, entraIdTokenClaims, linkCallerPrincipalId, cancellationToken);
     }
 
-    return await ProcessBootstrapAsync(existing, claims, cancellationToken);
+    return await ProcessBootstrapAsync(existingCredential, entraIdTokenClaims, cancellationToken);
   }
 
-  private static bool IssuerMatchesTenant(EntraIdTokenClaims claims, out string expectedIssuer)
+  private static bool IssuerMatchesTenant(EntraIdTokenClaims entraIdTokenClaims, out string expectedIssuer)
   {
-    expectedIssuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(claims.TenantId));
-    return string.Equals(claims.Issuer, expectedIssuer, StringComparison.Ordinal);
+    expectedIssuer = Encoding.UTF8.GetString(EntraIssuerMaterial.FromTenantId(entraIdTokenClaims.TenantId));
+    return string.Equals(entraIdTokenClaims.Issuer, expectedIssuer, StringComparison.Ordinal);
   }
 
   private async Task<OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails>> ProcessBootstrapAsync
   (
-    Credential? existing,
-    EntraIdTokenClaims claims,
+    Credential? existingCredential,
+    EntraIdTokenClaims entraIdTokenClaims,
     CancellationToken cancellationToken
   )
   {
-    if (existing is { IsRevoked: false })
+    if (existingCredential is { IsRevoked: false })
     {
-      EntraSignInDecision syncHit = await EntraSignInPolicy.EvaluateAsync(
+      EntraSignInDecision syncHitEntraSignInDecision = await EntraSignInPolicy.EvaluateAsync(
         EntraSignInMode.SyncHit,
-        claims.TenantId,
+        entraIdTokenClaims.TenantId,
         cancellationToken);
-      if (!syncHit.Allowed)
+      if (!syncHitEntraSignInDecision.Allowed)
       {
-        return syncHit.Problem ?? IdentityProblems.UntrustedTenant();
+        return syncHitEntraSignInDecision.SharedProblemDetails ?? IdentityProblems.UntrustedTenant();
       }
 
-      Principal? principal = await PrincipalStore.GetPrincipalAsync(existing.PrincipalId, cancellationToken);
+      Principal? principal = await PrincipalStore.GetPrincipalAsync(existingCredential.PrincipalId, cancellationToken);
       if (principal is null)
       {
         return IdentityProblems.AuthenticationFailed();
@@ -133,64 +133,64 @@ public sealed class EntraTicketProcessor
         return IdentityProblems.Quarantined();
       }
 
-      await Stamp.RecordSignInAsync(existing, claims, cancellationToken);
-      return existing.PrincipalId;
+      await EntraSignInStamp.RecordSignInAsync(existingCredential, entraIdTokenClaims, cancellationToken);
+      return existingCredential.PrincipalId;
     }
 
-    if (existing is { IsRevoked: true })
+    if (existingCredential is { IsRevoked: true })
     {
-      EntraSignInDecision revokedTenant = await EntraSignInPolicy.EvaluateAsync(
+      EntraSignInDecision revokedTenantEntraSignInDecision = await EntraSignInPolicy.EvaluateAsync(
         EntraSignInMode.SyncHit,
-        claims.TenantId,
+        entraIdTokenClaims.TenantId,
         cancellationToken);
-      if (!revokedTenant.Allowed)
+      if (!revokedTenantEntraSignInDecision.Allowed)
       {
-        return revokedTenant.Problem ?? IdentityProblems.UntrustedTenant();
+        return revokedTenantEntraSignInDecision.SharedProblemDetails ?? IdentityProblems.UntrustedTenant();
       }
 
       return IdentityProblems.EntraCredentialRevoked();
     }
 
-    EntraSignInDecision createDecision = await EntraSignInPolicy.EvaluateAsync(
+    EntraSignInDecision createEntraSignInDecision = await EntraSignInPolicy.EvaluateAsync(
       EntraSignInMode.BootstrapCreate,
-      claims.TenantId,
+      entraIdTokenClaims.TenantId,
       cancellationToken);
-    if (!createDecision.Allowed)
+    if (!createEntraSignInDecision.Allowed)
     {
-      return createDecision.Problem ?? IdentityProblems.BootstrapNotAllowed();
+      return createEntraSignInDecision.SharedProblemDetails ?? IdentityProblems.BootstrapNotAllowed();
     }
 
     return new EntraChoiceRequired();
   }
 
   public async Task<OneOf<PrincipalId, SharedProblemDetails>> CompleteBootstrapCreateAsync(
-    EntraIdTokenClaims claims,
+    EntraIdTokenClaims entraIdTokenClaims,
     CancellationToken cancellationToken)
   {
-    if (!IssuerMatchesTenant(claims, out string expectedIssuer))
+    if (!IssuerMatchesTenant(entraIdTokenClaims, out string expectedIssuer))
     {
-      LogIssuerMismatch(Logger, expectedIssuer, claims.Issuer, null);
+      LogIssuerMismatch(Logger, expectedIssuer, entraIdTokenClaims.Issuer, null);
       return IdentityProblems.InvalidEntraTokenIssuerMismatch();
     }
 
-    EntraSignInDecision createDecision = await EntraSignInPolicy.EvaluateAsync(
+    EntraSignInDecision createEntraSignInDecision = await EntraSignInPolicy.EvaluateAsync(
       EntraSignInMode.BootstrapCreate,
-      claims.TenantId,
+      entraIdTokenClaims.TenantId,
       cancellationToken);
-    if (!createDecision.Allowed)
+    if (!createEntraSignInDecision.Allowed)
     {
-      return createDecision.Problem ?? IdentityProblems.BootstrapNotAllowed();
+      return createEntraSignInDecision.SharedProblemDetails ?? IdentityProblems.BootstrapNotAllowed();
     }
 
-    byte[] handle = EntraAccountHandle.Encode(claims.TenantId, claims.ObjectId);
-    byte[] material = EntraIssuerMaterial.FromTenantId(claims.TenantId);
-    Credential? existing = await PrincipalStore.FindCredentialByHandleAsync(
+    byte[] handle = EntraAccountHandle.Encode(entraIdTokenClaims.TenantId, entraIdTokenClaims.ObjectId);
+    byte[] material = EntraIssuerMaterial.FromTenantId(entraIdTokenClaims.TenantId);
+    Credential? existingCredential = await PrincipalStore.FindCredentialByHandleAsync(
       CredentialType.EntraAccount,
       handle,
       cancellationToken);
-    if (existing is { IsRevoked: false })
+    if (existingCredential is { IsRevoked: false })
     {
-      Principal? existingPrincipal = await PrincipalStore.GetPrincipalAsync(existing.PrincipalId, cancellationToken);
+      Principal? existingPrincipal = await PrincipalStore.GetPrincipalAsync(existingCredential.PrincipalId, cancellationToken);
       if (existingPrincipal is null)
       {
         return IdentityProblems.AuthenticationFailed();
@@ -201,44 +201,44 @@ public sealed class EntraTicketProcessor
         return IdentityProblems.Quarantined();
       }
 
-      await Stamp.RecordSignInAsync(existing, claims, cancellationToken);
-      return existing.PrincipalId;
+      await EntraSignInStamp.RecordSignInAsync(existingCredential, entraIdTokenClaims, cancellationToken);
+      return existingCredential.PrincipalId;
     }
 
-    if (existing is { IsRevoked: true })
+    if (existingCredential is { IsRevoked: true })
     {
       return IdentityProblems.EntraCredentialRevoked();
     }
 
-    var created = Principal.Create(PrincipalKind.Human);
-    if (!string.IsNullOrWhiteSpace(claims.DisplayName))
+    var createdPrincipal = Principal.Create(PrincipalKind.Human);
+    if (!string.IsNullOrWhiteSpace(entraIdTokenClaims.DisplayName))
     {
-      created.SetDisplayName(claims.DisplayName);
+      createdPrincipal.SetDisplayName(entraIdTokenClaims.DisplayName);
     }
 
-    await PrincipalStore.AddPrincipalAsync(created, cancellationToken);
+    await PrincipalStore.AddPrincipalAsync(createdPrincipal, cancellationToken);
 
     var entraCredential = Credential.Create(
-      created.Id,
+      createdPrincipal.Id,
       CredentialType.EntraAccount,
       handle,
       material,
       EntraIdTokenClaims.ProviderLabel,
-      accountHint: claims.AccountHint);
+      accountHint: entraIdTokenClaims.AccountHint);
     try
     {
       await PrincipalStore.AddCredentialAsync(entraCredential, cancellationToken);
     }
     catch (InvalidOperationException)
     {
-      Credential? winner = await PrincipalStore.FindCredentialByHandleAsync(
+      Credential? winnerCredential = await PrincipalStore.FindCredentialByHandleAsync(
         CredentialType.EntraAccount,
         handle,
         cancellationToken);
-      if (winner is { IsRevoked: false })
+      if (winnerCredential is { IsRevoked: false })
       {
         Principal? winnerPrincipal = await PrincipalStore.GetPrincipalAsync(
-          winner.PrincipalId,
+          winnerCredential.PrincipalId,
           cancellationToken);
         if (winnerPrincipal is null)
         {
@@ -250,29 +250,29 @@ public sealed class EntraTicketProcessor
           return IdentityProblems.Quarantined();
         }
 
-        await Stamp.RecordSignInAsync(winner, claims, cancellationToken);
-        return winner.PrincipalId;
+        await EntraSignInStamp.RecordSignInAsync(winnerCredential, entraIdTokenClaims, cancellationToken);
+        return winnerCredential.PrincipalId;
       }
 
       return IdentityProblems.CredentialAlreadyRegistered("Entra account");
     }
 
-    await Stamp.RecordNewAsync(entraCredential, cancellationToken);
-    _ = await PrincipalRoleStore.TryClaimFirstAdministratorAsync(created.Id, cancellationToken);
-    return created.Id;
+    await EntraSignInStamp.RecordNewAsync(entraCredential, cancellationToken);
+    _ = await PrincipalRoleStore.TryClaimFirstAdministratorAsync(createdPrincipal.Id, cancellationToken);
+    return createdPrincipal.Id;
   }
 
   public async Task<OneOf<PrincipalId, SharedProblemDetails>> AttachEntraToPrincipalAsync(
-    EntraIdTokenClaims claims,
+    EntraIdTokenClaims entraIdTokenClaims,
     PrincipalId principalId,
     CancellationToken cancellationToken)
   {
-    if (!IssuerMatchesTenant(claims, out string expectedIssuer))
+    if (!IssuerMatchesTenant(entraIdTokenClaims, out string expectedIssuer))
     {
-      LogIssuerMismatch(Logger, expectedIssuer, claims.Issuer, null);
+      LogIssuerMismatch(Logger, expectedIssuer, entraIdTokenClaims.Issuer, null);
       return IdentityProblems.InvalidEntraTokenIssuerMismatch();
     }
 
-    return await Linker.AttachToPrincipalAsync(claims, principalId, cancellationToken);
+    return await EntraAccountLinker.AttachToPrincipalAsync(entraIdTokenClaims, principalId, cancellationToken);
   }
 }

@@ -25,17 +25,17 @@ partial class AgentSurfaceState
     internal sealed class Handler
     (
       IStore store,
-      WebMcpPublisher publisher,
+      WebMcpPublisher webMcpPublisher,
       IJSRuntime jsRuntime,
-      PageAgentRoute route,
-      NavigationManager navigation
+      PageAgentRoute pageAgentRoute,
+      NavigationManager navigationManager
     ) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        await publisher.PublishAsync(cancellationToken);
+        await webMcpPublisher.PublishAsync(cancellationToken);
         string? json = await PageSurfaceJsModule.TrySummarizeAsync(jsRuntime, cancellationToken);
-        AgentSurfaceState.PageSurfacePath = json is null ? null : route.PathOr(navigation);
+        AgentSurfaceState.PageSurfacePath = json is null ? null : pageAgentRoute.PathOr(navigationManager);
         AgentSurfaceState.PageSurfaceJson = json;
       }
     }

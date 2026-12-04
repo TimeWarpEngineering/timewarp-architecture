@@ -18,21 +18,21 @@ internal class Markers_Given_
 
   public static Task EachMarker_Should_BeRemovedByItsFlagOff()
   {
-    using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), ".template.config", "template.json")));
+    using var jsonDocument = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), ".template.config", "template.json")));
     JsonElement[] modifiers =
-      [.. document.RootElement.GetProperty("sources").EnumerateArray().SelectMany(source => source.GetProperty("modifiers").EnumerateArray())];
+      [.. jsonDocument.RootElement.GetProperty("sources").EnumerateArray().SelectMany(source => source.GetProperty("modifiers").EnumerateArray())];
 
-    foreach (AppFeature feature in new[] { AppFeatures.Web, AppFeatures.Yarp, AppFeatures.Postgres })
+    foreach (AppFeature appFeature in new[] { AppFeatures.WebAppFeature, AppFeatures.YarpAppFeature, AppFeatures.PostgresAppFeature })
     {
       string[] excludes =
       [
         .. modifiers
-          .Where(modifier => modifier.GetProperty("condition").GetString() == $"(!{feature.Flag})")
+          .Where(modifier => modifier.GetProperty("condition").GetString() == $"(!{appFeature.Flag})")
           .SelectMany(modifier => modifier.GetProperty("exclude").EnumerateArray())
           .Select(entry => entry.GetString() ?? ""),
       ];
 
-      excludes.Any(exclude => Covers(exclude, feature.MarkerPath)).ShouldBeTrue(feature.Flag);
+      excludes.Any(exclude => Covers(exclude, appFeature.MarkerPath)).ShouldBeTrue(appFeature.Flag);
     }
 
     return Task.CompletedTask;
@@ -40,22 +40,22 @@ internal class Markers_Given_
 
   public static Task EachMarker_Should_BeRemovedOnlyByItsOwnOrARequiredFlag()
   {
-    using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), ".template.config", "template.json")));
+    using var jsonDocument = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), ".template.config", "template.json")));
     JsonElement[] modifiers =
-      [.. document.RootElement.GetProperty("sources").EnumerateArray().SelectMany(source => source.GetProperty("modifiers").EnumerateArray())];
+      [.. jsonDocument.RootElement.GetProperty("sources").EnumerateArray().SelectMany(source => source.GetProperty("modifiers").EnumerateArray())];
 
-    foreach (AppFeature feature in new[] { AppFeatures.Web, AppFeatures.Yarp, AppFeatures.Postgres })
+    foreach (AppFeature appFeature in new[] { AppFeatures.WebAppFeature, AppFeatures.YarpAppFeature, AppFeatures.PostgresAppFeature })
     {
       HashSet<string> allowed = [];
-      for (AppFeature? current = feature; current is not null; current = current.Requires)
+      for (AppFeature? currentAppFeature = appFeature; currentAppFeature is not null; currentAppFeature = currentAppFeature.RequiresAppFeature)
       {
-        allowed.Add(current.Flag);
+        allowed.Add(currentAppFeature.Flag);
       }
 
       foreach (JsonElement modifier in modifiers)
       {
         if (!modifier.TryGetProperty("exclude", out JsonElement exclude)) continue;
-        if (!exclude.EnumerateArray().Any(entry => Covers(entry.GetString() ?? "", feature.MarkerPath))) continue;
+        if (!exclude.EnumerateArray().Any(entry => Covers(entry.GetString() ?? "", appFeature.MarkerPath))) continue;
 
         string condition = modifier.GetProperty("condition").GetString() ?? "";
         string[] flags =
@@ -65,8 +65,8 @@ internal class Markers_Given_
               .Select(token => token[1..]),
           ];
 
-        flags.ShouldNotBeEmpty($"{feature.Flag}: {condition}");
-        flags.ShouldAllBe(flag => allowed.Contains(flag), $"{feature.Flag} marker is also removed by {condition}");
+        flags.ShouldNotBeEmpty($"{appFeature.Flag}: {condition}");
+        flags.ShouldAllBe(flag => allowed.Contains(flag), $"{appFeature.Flag} marker is also removed by {condition}");
       }
     }
 
@@ -78,14 +78,14 @@ internal class Markers_Given_
     string root = Directory.CreateTempSubdirectory("app-features-").FullName;
     try
     {
-      AppFeatures.FirstMissing(root, AppFeatures.Postgres).ShouldBe(AppFeatures.Web);
+      AppFeatures.FirstMissing(root, AppFeatures.PostgresAppFeature).ShouldBe(AppFeatures.WebAppFeature);
 
-      Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, AppFeatures.Web.MarkerPath))!);
-      File.WriteAllText(Path.Combine(root, AppFeatures.Web.MarkerPath), "");
-      AppFeatures.FirstMissing(root, AppFeatures.Postgres).ShouldBe(AppFeatures.Postgres);
+      Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, AppFeatures.WebAppFeature.MarkerPath))!);
+      File.WriteAllText(Path.Combine(root, AppFeatures.WebAppFeature.MarkerPath), "");
+      AppFeatures.FirstMissing(root, AppFeatures.PostgresAppFeature).ShouldBe(AppFeatures.PostgresAppFeature);
 
-      Directory.CreateDirectory(Path.Combine(root, AppFeatures.Postgres.MarkerPath));
-      AppFeatures.FirstMissing(root, AppFeatures.Postgres).ShouldBeNull();
+      Directory.CreateDirectory(Path.Combine(root, AppFeatures.PostgresAppFeature.MarkerPath));
+      AppFeatures.FirstMissing(root, AppFeatures.PostgresAppFeature).ShouldBeNull();
     }
     finally
     {
@@ -98,9 +98,9 @@ internal class Markers_Given_
   public static Task TemplateRepository_Should_HaveEveryFeature()
   {
     string root = RepoRoot();
-    AppFeatures.IsPresent(root, AppFeatures.Web).ShouldBeTrue();
-    AppFeatures.IsPresent(root, AppFeatures.Yarp).ShouldBeTrue();
-    AppFeatures.IsPresent(root, AppFeatures.Postgres).ShouldBeTrue();
+    AppFeatures.IsPresent(root, AppFeatures.WebAppFeature).ShouldBeTrue();
+    AppFeatures.IsPresent(root, AppFeatures.YarpAppFeature).ShouldBeTrue();
+    AppFeatures.IsPresent(root, AppFeatures.PostgresAppFeature).ShouldBeTrue();
     return Task.CompletedTask;
   }
 
@@ -109,9 +109,9 @@ internal class Markers_Given_
     string root = Directory.CreateTempSubdirectory("app-features-").FullName;
     try
     {
-      AppFeatures.IsPresent(root, AppFeatures.Web).ShouldBeFalse();
-      AppFeatures.IsPresent(root, AppFeatures.Yarp).ShouldBeFalse();
-      AppFeatures.IsPresent(root, AppFeatures.Postgres).ShouldBeFalse();
+      AppFeatures.IsPresent(root, AppFeatures.WebAppFeature).ShouldBeFalse();
+      AppFeatures.IsPresent(root, AppFeatures.YarpAppFeature).ShouldBeFalse();
+      AppFeatures.IsPresent(root, AppFeatures.PostgresAppFeature).ShouldBeFalse();
     }
     finally
     {
@@ -123,10 +123,10 @@ internal class Markers_Given_
 
   public static Task MissingMessage_Should_NameVerbFlagAndMarker()
   {
-    string message = AppFeatures.MissingMessage("dev open", AppFeatures.Yarp);
+    string message = AppFeatures.MissingMessage("dev open", AppFeatures.YarpAppFeature);
 
     message.ShouldStartWith("dev open needs the yarp feature.");
-    message.ShouldContain(AppFeatures.Yarp.MarkerPath);
+    message.ShouldContain(AppFeatures.YarpAppFeature.MarkerPath);
     message.ShouldContain("--yarp false");
     return Task.CompletedTask;
   }
@@ -137,12 +137,12 @@ internal class Markers_Given_
 
   private static string RepoRoot()
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null && !Path.Exists(Path.Combine(directory.FullName, ".git")))
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null && !Path.Exists(Path.Combine(directoryInfo.FullName, ".git")))
     {
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
-    return directory.ShouldNotBeNull().FullName;
+    return directoryInfo.ShouldNotBeNull().FullName;
   }
 }

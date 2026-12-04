@@ -7,5 +7,5 @@ namespace TimeWarp.Architecture.Compliance;
 [AttributeUsage(AttributeTargets.Parameter | AttributeTargets.Property | AttributeTargets.Field)]
 public sealed class SensitiveDataAttribute : DataClassificationAttribute
 {
-  public SensitiveDataAttribute() : base(DataTaxonomy.SensitiveData) { }
+  public SensitiveDataAttribute() : base(DataTaxonomy.SensitiveDataClassification) { }
 }

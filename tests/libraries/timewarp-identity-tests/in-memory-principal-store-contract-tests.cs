@@ -18,7 +18,7 @@ file sealed class InMemoryPrincipalStoreFactory : IPrincipalStoreFactory
 
 file static class Fixture
 {
-  public static readonly IPrincipalStoreFactory Factory = new InMemoryPrincipalStoreFactory();
+  public static readonly IPrincipalStoreFactory PrincipalStoreFactory = new InMemoryPrincipalStoreFactory();
 }
 
 internal class Principals : PrincipalStoreContract_.Principals
@@ -26,7 +26,7 @@ internal class Principals : PrincipalStoreContract_.Principals
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Principals>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Add_and_get_round_trips() =>
     ((PrincipalStoreContract_.Principals)new Principals()).Add_and_get_round_trips();
@@ -52,7 +52,7 @@ internal class Credentials : PrincipalStoreContract_.Credentials
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Credentials>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task First_credential_promotes_provisional_to_keyed() =>
     ((PrincipalStoreContract_.Credentials)new Credentials()).First_credential_promotes_provisional_to_keyed();
@@ -102,7 +102,7 @@ internal class SnapshotSemantics : PrincipalStoreContract_.SnapshotSemantics
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SnapshotSemantics>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Get_twice_returns_distinct_but_equal_instances() =>
     ((PrincipalStoreContract_.SnapshotSemantics)new SnapshotSemantics()).Get_twice_returns_distinct_but_equal_instances();
@@ -122,7 +122,7 @@ internal class AddPersistsVersionAsIs : PrincipalStoreContract_.AddPersistsVersi
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AddPersistsVersionAsIs>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Add_of_nonzero_version_snapshot_persists_that_version() =>
     ((PrincipalStoreContract_.AddPersistsVersionAsIs)new AddPersistsVersionAsIs()).Add_of_nonzero_version_snapshot_persists_that_version();
@@ -133,7 +133,7 @@ internal class StalePrincipalUpdate : PrincipalStoreContract_.StalePrincipalUpda
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<StalePrincipalUpdate>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Conflicting_update_throws_with_expected_and_actual_versions() =>
     ((PrincipalStoreContract_.StalePrincipalUpdate)new StalePrincipalUpdate()).Conflicting_update_throws_with_expected_and_actual_versions();
@@ -147,7 +147,7 @@ internal class CallerAheadConflict : PrincipalStoreContract_.CallerAheadConflict
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CallerAheadConflict>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Ahead_of_store_throws_with_expected_greater_than_actual() =>
     ((PrincipalStoreContract_.CallerAheadConflict)new CallerAheadConflict()).Ahead_of_store_throws_with_expected_greater_than_actual();
@@ -158,7 +158,7 @@ internal class RevokeResurrectionRace : PrincipalStoreContract_.RevokeResurrecti
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RevokeResurrectionRace>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Stale_update_after_revoke_throws_and_store_stays_revoked() =>
     ((PrincipalStoreContract_.RevokeResurrectionRace)new RevokeResurrectionRace()).Stale_update_after_revoke_throws_and_store_stays_revoked();
@@ -169,7 +169,7 @@ internal class QuarantineLossRace : PrincipalStoreContract_.QuarantineLossRace
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<QuarantineLossRace>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Stale_update_throws_and_store_stays_quarantined() =>
     ((PrincipalStoreContract_.QuarantineLossRace)new QuarantineLossRace()).Stale_update_throws_and_store_stays_quarantined();
@@ -180,7 +180,7 @@ internal class TierDemotionRace : PrincipalStoreContract_.TierDemotionRace
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<TierDemotionRace>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Stale_update_throws_and_store_stays_at_promoted_tier() =>
     ((PrincipalStoreContract_.TierDemotionRace)new TierDemotionRace()).Stale_update_throws_and_store_stays_at_promoted_tier();
@@ -191,7 +191,7 @@ internal class AttachBumpsPrincipalVersion : PrincipalStoreContract_.AttachBumps
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<AttachBumpsPrincipalVersion>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Pre_attach_snapshot_update_conflicts_after_first_credential() =>
     ((PrincipalStoreContract_.AttachBumpsPrincipalVersion)new AttachBumpsPrincipalVersion()).Pre_attach_snapshot_update_conflicts_after_first_credential();
@@ -205,7 +205,7 @@ internal class CallerInstanceNotAdvanced : PrincipalStoreContract_.CallerInstanc
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CallerInstanceNotAdvanced>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Version_unchanged_on_callers_instance_after_successful_update() =>
     ((PrincipalStoreContract_.CallerInstanceNotAdvanced)new CallerInstanceNotAdvanced()).Version_unchanged_on_callers_instance_after_successful_update();
@@ -219,7 +219,7 @@ internal class Merge : PrincipalStoreContract_.Merge
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Merge>();
 
-  protected override IPrincipalStoreFactory Factory => Fixture.Factory;
+  protected override IPrincipalStoreFactory PrincipalStoreFactory => Fixture.PrincipalStoreFactory;
 
   public static new Task Moves_active_credentials_and_retires_source() =>
     ((PrincipalStoreContract_.Merge)new Merge()).Moves_active_credentials_and_retires_source();

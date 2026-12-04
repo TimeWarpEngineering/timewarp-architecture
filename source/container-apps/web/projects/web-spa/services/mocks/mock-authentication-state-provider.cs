@@ -34,9 +34,9 @@ public partial class MockAuthenticationStateProvider : AuthenticationStateProvid
       claims.Add(new Claim(PermissionIds.ClaimType, permissionId));
     }
 
-    ClaimsIdentity identity = new(claims, "Mock authentication type");
-    ClaimsPrincipal user = new(identity);
-    AuthenticationState state = new(user);
-    return Task.FromResult(state);
+    ClaimsIdentity claimsIdentity = new(claims, "Mock authentication type");
+    ClaimsPrincipal userClaimsPrincipal = new(claimsIdentity);
+    AuthenticationState authenticationState = new(userClaimsPrincipal);
+    return Task.FromResult(authenticationState);
   }
 }

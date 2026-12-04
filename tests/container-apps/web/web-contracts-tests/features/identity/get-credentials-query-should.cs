@@ -13,9 +13,9 @@ internal class GetCredentials_Query_Should
   {
     GetCredentials.Query query = new() { IncludeRevoked = true };
 
-    GetCredentials.Query parsed = ContractSerialization.RoundTrip(query);
+    GetCredentials.Query parsedQuery = ContractSerialization.RoundTrip(query);
 
-    parsed.IncludeRevoked.ShouldBeTrue();
+    parsedQuery.IncludeRevoked.ShouldBeTrue();
     return Task.CompletedTask;
   }
 }

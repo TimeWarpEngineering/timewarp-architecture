@@ -46,7 +46,7 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
 
   private const string Category = "Design";
 
-  private static readonly DiagnosticDescriptor MissingPosture =
+  private static readonly DiagnosticDescriptor MissingPostureDiagnosticDescriptor =
     new
     (
       MissingPostureId,
@@ -58,7 +58,7 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
       description: "The FastEndpoint generator fails closed (task 110): an [ApiEndpoint] contract with neither marker generates an endpoint FastEndpoints will require authentication for, but the contract's own intent is silent. Add [EndpointAuthorize(...)] for a protected route or [EndpointAllowAnonymous(reason)] for a deliberately public one."
     );
 
-  private static readonly DiagnosticDescriptor ConflictingPosture =
+  private static readonly DiagnosticDescriptor ConflictingPostureDiagnosticDescriptor =
     new
     (
       ConflictingPostureId,
@@ -70,7 +70,7 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
       description: "Either both [EndpointAuthorize] and [EndpointAllowAnonymous] are present on the same contract, or [EndpointAllowAnonymous] is paired with a nested Query/Command that implements IAuthApiRequest — an auth-intent request marked anonymous at the endpoint. Resolve the contradiction; do not rely on the generator's [EndpointAuthorize]-wins tiebreak."
     );
 
-  private static readonly DiagnosticDescriptor ClientOnlyContradiction =
+  private static readonly DiagnosticDescriptor ClientOnlyContradictionDiagnosticDescriptor =
     new
     (
       ClientOnlyContradictionId,
@@ -83,7 +83,7 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(MissingPosture, ConflictingPosture, ClientOnlyContradiction);
+    ImmutableArray.Create(MissingPostureDiagnosticDescriptor, ConflictingPostureDiagnosticDescriptor, ClientOnlyContradictionDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -92,66 +92,66 @@ public class EndpointAuthPostureAnalyzer : DiagnosticAnalyzer
     context.RegisterSymbolAction(Analyze, SymbolKind.NamedType);
   }
 
-  private static void Analyze(SymbolAnalysisContext context)
+  private static void Analyze(SymbolAnalysisContext symbolAnalysisContext)
   {
-    var type = (INamedTypeSymbol)context.Symbol;
+    var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
 
-    AttributeData? apiEndpoint = type.GetAttributes()
+    AttributeData? apiEndpointAttributeData = namedTypeSymbol.GetAttributes()
       .FirstOrDefault(static a => a.AttributeClass?.Name == "ApiEndpointAttribute");
-    if (apiEndpoint is null) return;
+    if (apiEndpointAttributeData is null) return;
 
-    Location location = apiEndpoint.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation()
-      ?? type.Locations.FirstOrDefault() ?? Location.None;
+    Location location = apiEndpointAttributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation()
+      ?? namedTypeSymbol.Locations.FirstOrDefault() ?? Location.None;
 
-    INamedTypeSymbol? requestType = type.GetTypeMembers()
+    INamedTypeSymbol? requestNamedTypeSymbol = namedTypeSymbol.GetTypeMembers()
       .FirstOrDefault(static m => m.Name is "Query" or "Command");
 
-    bool clientOnlyOuter = HostedRouteDiscovery.HasClientOnly(type);
-    bool clientOnlyNested = requestType is not null && HostedRouteDiscovery.HasClientOnly(requestType);
+    bool clientOnlyOuter = HostedRouteDiscovery.HasClientOnly(namedTypeSymbol);
+    bool clientOnlyNested = requestNamedTypeSymbol is not null && HostedRouteDiscovery.HasClientOnly(requestNamedTypeSymbol);
     if (clientOnlyOuter || clientOnlyNested)
     {
       string where = clientOnlyOuter
         ? "on the outer type"
-        : $"on nested {requestType!.Name}";
-      context.ReportDiagnostic(Diagnostic.Create(
-        ClientOnlyContradiction,
+        : $"on nested {requestNamedTypeSymbol!.Name}";
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(
+        ClientOnlyContradictionDiagnosticDescriptor,
         location,
-        type.ToDisplayString(),
+        namedTypeSymbol.ToDisplayString(),
         where));
       return;
     }
 
-    AttributeData? endpointAuthorize = type.GetAttributes()
+    AttributeData? endpointAuthorizeAttributeData = namedTypeSymbol.GetAttributes()
       .FirstOrDefault(static a => a.AttributeClass?.Name == "EndpointAuthorizeAttribute");
-    AttributeData? endpointAllowAnonymous = type.GetAttributes()
+    AttributeData? endpointAllowAnonymousAttributeData = namedTypeSymbol.GetAttributes()
       .FirstOrDefault(static a => a.AttributeClass?.Name == "EndpointAllowAnonymousAttribute");
 
-    if (endpointAuthorize is not null && endpointAllowAnonymous is not null)
+    if (endpointAuthorizeAttributeData is not null && endpointAllowAnonymousAttributeData is not null)
     {
-      context.ReportDiagnostic(Diagnostic.Create(
-        ConflictingPosture,
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(
+        ConflictingPostureDiagnosticDescriptor,
         location,
-        type.ToDisplayString(),
+        namedTypeSymbol.ToDisplayString(),
         "it carries both [EndpointAuthorize] and [EndpointAllowAnonymous]; remove one"));
       return;
     }
 
-    if (endpointAuthorize is null && endpointAllowAnonymous is null)
+    if (endpointAuthorizeAttributeData is null && endpointAllowAnonymousAttributeData is null)
     {
-      context.ReportDiagnostic(Diagnostic.Create(MissingPosture, location, type.ToDisplayString()));
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(MissingPostureDiagnosticDescriptor, location, namedTypeSymbol.ToDisplayString()));
       return;
     }
 
-    if (endpointAllowAnonymous is not null && requestType is not null && DeclaresAuthApiRequest(requestType))
+    if (endpointAllowAnonymousAttributeData is not null && requestNamedTypeSymbol is not null && DeclaresAuthApiRequest(requestNamedTypeSymbol))
     {
-      context.ReportDiagnostic(Diagnostic.Create(
-        ConflictingPosture,
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(
+        ConflictingPostureDiagnosticDescriptor,
         location,
-        type.ToDisplayString(),
-        $"it carries [EndpointAllowAnonymous] but its {requestType.Name} declares IAuthApiRequest; add [EndpointAuthorize] or remove the auth-intent marker from {requestType.Name}"));
+        namedTypeSymbol.ToDisplayString(),
+        $"it carries [EndpointAllowAnonymous] but its {requestNamedTypeSymbol.Name} declares IAuthApiRequest; add [EndpointAuthorize] or remove the auth-intent marker from {requestNamedTypeSymbol.Name}"));
     }
   }
 
-  private static bool DeclaresAuthApiRequest(INamedTypeSymbol requestType) =>
-    requestType.AllInterfaces.Any(static i => i.Name == "IAuthApiRequest");
+  private static bool DeclaresAuthApiRequest(INamedTypeSymbol requestNamedTypeSymbol) =>
+    requestNamedTypeSymbol.AllInterfaces.Any(static i => i.Name == "IAuthApiRequest");
 }

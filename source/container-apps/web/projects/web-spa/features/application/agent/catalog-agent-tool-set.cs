@@ -35,7 +35,7 @@ public static class CatalogAgentToolSet
 {
   public static async Task<IReadOnlyList<CatalogAgentTool>> SelectAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<ActionCatalogEntry> entries,
     string? path,
@@ -43,7 +43,7 @@ public static class CatalogAgentToolSet
   )
   {
     return await SelectAsync(
-      user,
+      userClaimsPrincipal,
       authorizationService,
       entries,
       path,
@@ -53,15 +53,15 @@ public static class CatalogAgentToolSet
 
   public static async Task<IReadOnlyList<CatalogAgentTool>> SelectAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<ActionCatalogEntry> entries,
     string? path,
-    AgentEditMode editMode,
+    AgentEditMode agentEditMode,
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
     ArgumentNullException.ThrowIfNull(entries);
     cancellationToken.ThrowIfCancellationRequested();
@@ -71,7 +71,7 @@ public static class CatalogAgentToolSet
     HashSet<Type> suggestionTypes = FormPrefill.SuggestionTypes(entryList);
     IReadOnlyList<CommandPaletteRow> rows = await CommandPaletteRoster.BuildAsync
     (
-      user,
+      userClaimsPrincipal,
       authorizationService,
       PageRegistry.All,
       entryList,
@@ -79,45 +79,45 @@ public static class CatalogAgentToolSet
     );
 
     Dictionary<string, ActionCatalogEntry> byName = [];
-    foreach (ActionCatalogEntry entry in entryList)
+    foreach (ActionCatalogEntry actionCatalogEntry in entryList)
     {
-      byName[entry.Name] = entry;
+      byName[actionCatalogEntry.Name] = actionCatalogEntry;
     }
 
     List<CatalogAgentTool> tools = [];
     HashSet<string> seen = [];
-    foreach (CommandPaletteRow row in rows)
+    foreach (CommandPaletteRow commandPaletteRow in rows)
     {
-      if (row.Kind != CommandPaletteRowKind.Command)
+      if (commandPaletteRow.CommandPaletteRowKind != CommandPaletteRowKind.Command)
       {
         continue;
       }
 
-      if (!byName.TryGetValue(row.Target, out ActionCatalogEntry? entry))
+      if (!byName.TryGetValue(commandPaletteRow.Target, out ActionCatalogEntry? entryActionCatalogEntry))
       {
         continue;
       }
 
-      if (!entry.Visibility.HasFlag(ActionVisibility.Agent) || suggestionTypes.Contains(entry.ActionType)
-        || !seen.Add(entry.Name))
+      if (!entryActionCatalogEntry.Visibility.HasFlag(ActionVisibility.Agent) || suggestionTypes.Contains(entryActionCatalogEntry.ActionType)
+        || !seen.Add(entryActionCatalogEntry.Name))
       {
         continue;
       }
 
       string? offPage = null;
-      if (!PageAgentScope.Serves(normalized, entry.ActionType))
+      if (!PageAgentScope.Serves(normalized, entryActionCatalogEntry.ActionType))
       {
-        offPage = PageAgentScope.PrimaryPage(entry.ActionType);
+        offPage = PageAgentScope.PrimaryPage(entryActionCatalogEntry.ActionType);
         if (offPage is null)
         {
           continue;
         }
       }
 
-      tools.Add(ToTool(entry, editMode, offPage));
+      tools.Add(ToTool(entryActionCatalogEntry, agentEditMode, offPage));
     }
 
-    IReadOnlyList<Type> pageActions = user.Identity?.IsAuthenticated == true
+    IReadOnlyList<Type> pageActions = userClaimsPrincipal.Identity?.IsAuthenticated == true
       ? PageAgentScope.ActionTypesFor(normalized)
       : [];
     foreach (Type actionType in pageActions)
@@ -127,46 +127,46 @@ public static class CatalogAgentToolSet
         continue;
       }
 
-      ActionCatalogEntry? entry = entryList.Find(candidate => candidate.ActionType == actionType);
-      if (entry is null || !seen.Add(entry.Name))
+      ActionCatalogEntry? otherActionCatalogEntry = entryList.Find(candidate => candidate.ActionType == actionType);
+      if (otherActionCatalogEntry is null || !seen.Add(otherActionCatalogEntry.Name))
       {
         continue;
       }
 
-      if (!entry.Visibility.HasFlag(ActionVisibility.Agent))
+      if (!otherActionCatalogEntry.Visibility.HasFlag(ActionVisibility.Agent))
       {
         continue;
       }
 
-      if (!await CommandPaletteRoster.IsPermittedAsync(user, authorizationService, entry))
+      if (!await CommandPaletteRoster.IsPermittedAsync(userClaimsPrincipal, authorizationService, otherActionCatalogEntry))
       {
         continue;
       }
 
-      tools.Add(ToTool(entry, editMode, offPageRoute: null));
+      tools.Add(ToTool(otherActionCatalogEntry, agentEditMode, offPageRoute: null));
     }
 
-    foreach (CatalogAgentTool prefill in await FormPrefill.SelectAsync
+    foreach (CatalogAgentTool prefillCatalogAgentTool in await FormPrefill.SelectAsync
     (
-      user,
+      userClaimsPrincipal,
       authorizationService,
       entryList,
       normalized,
-      editMode,
+      agentEditMode,
       cancellationToken
     ))
     {
-      if (seen.Add(prefill.Name))
+      if (seen.Add(prefillCatalogAgentTool.Name))
       {
-        tools.Add(prefill);
+        tools.Add(prefillCatalogAgentTool);
       }
     }
 
     IReadOnlyList<AgentSiteMap.Destination> destinations =
-      await AgentSiteMap.DestinationsAsync(user, authorizationService, normalized);
+      await AgentSiteMap.DestinationsAsync(userClaimsPrincipal, authorizationService, normalized);
     if (destinations.Count > 0)
     {
-      tools.Add(AgentNavigate.Create(destinations, editMode));
+      tools.Add(AgentNavigate.Create(destinations, agentEditMode));
     }
 
     tools.Add(AgentSiteMap.Create());
@@ -175,7 +175,7 @@ public static class CatalogAgentToolSet
 
   public static async Task<CatalogAgentTool?> FindOfferedAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<ActionCatalogEntry> entries,
     string? path,
@@ -184,7 +184,7 @@ public static class CatalogAgentToolSet
   )
   {
     return await FindOfferedAsync(
-      user,
+      userClaimsPrincipal,
       authorizationService,
       entries,
       path,
@@ -195,54 +195,54 @@ public static class CatalogAgentToolSet
 
   public static async Task<CatalogAgentTool?> FindOfferedAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<ActionCatalogEntry> entries,
     string? path,
     string name,
-    AgentEditMode editMode,
+    AgentEditMode agentEditMode,
     CancellationToken cancellationToken
   )
   {
     IReadOnlyList<CatalogAgentTool> tools = await SelectAsync
     (
-      user,
+      userClaimsPrincipal,
       authorizationService,
       entries,
       path,
-      editMode,
+      agentEditMode,
       cancellationToken
     );
-    foreach (CatalogAgentTool tool in tools)
+    foreach (CatalogAgentTool catalogAgentTool in tools)
     {
-      if (string.Equals(tool.Name, name, StringComparison.Ordinal))
+      if (string.Equals(catalogAgentTool.Name, name, StringComparison.Ordinal))
       {
-        return tool;
+        return catalogAgentTool;
       }
     }
 
     return null;
   }
 
-  private static CatalogAgentTool ToTool(ActionCatalogEntry entry, AgentEditMode editMode, string? offPageRoute)
+  private static CatalogAgentTool ToTool(ActionCatalogEntry actionCatalogEntry, AgentEditMode agentEditMode, string? offPageRoute)
   {
-    string description = string.IsNullOrWhiteSpace(entry.Description)
-      ? entry.DisplayName ?? entry.Name
-      : entry.Description;
+    string description = string.IsNullOrWhiteSpace(actionCatalogEntry.Description)
+      ? actionCatalogEntry.DisplayName ?? actionCatalogEntry.Name
+      : actionCatalogEntry.Description;
     if (offPageRoute is not null)
     {
       description += " It runs only on " + offPageRoute
         + ". From any other page it does not run and returns a navigate offer.";
     }
 
-    bool approval = offPageRoute is null && CatalogAgentApproval.RequiresApproval(entry, editMode);
+    bool approval = offPageRoute is null && CatalogAgentApproval.RequiresApproval(actionCatalogEntry, agentEditMode);
     return new CatalogAgentTool
     (
-      entry.Name,
+      actionCatalogEntry.Name,
       description,
-      CatalogAgentSchema.For(entry),
+      CatalogAgentSchema.For(actionCatalogEntry),
       approval,
-      entry,
+      actionCatalogEntry,
       offPageRoute
     );
   }

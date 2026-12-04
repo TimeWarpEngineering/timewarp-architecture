@@ -15,18 +15,18 @@ namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 
 public sealed class InMemoryRolePermissionStore : IRolePermissionStore
 {
-  private readonly InMemoryRoleStore Roles;
+  private readonly InMemoryRoleStore InMemoryRoleStore;
 
-  public InMemoryRolePermissionStore(InMemoryRoleStore roles)
+  public InMemoryRolePermissionStore(InMemoryRoleStore inMemoryRoleStore)
   {
-    Roles = roles ?? throw new ArgumentNullException(nameof(roles));
+    InMemoryRoleStore = inMemoryRoleStore ?? throw new ArgumentNullException(nameof(inMemoryRoleStore));
   }
 
   public async Task<IReadOnlyList<string>> GetPermissionIdsForRoleAsync(
     Guid roleId,
     CancellationToken cancellationToken = default)
   {
-    Role? role = await Roles.FindAsync(RoleId.From(roleId), cancellationToken).ConfigureAwait(false);
+    Role? role = await InMemoryRoleStore.FindAsync(RoleId.From(roleId), cancellationToken).ConfigureAwait(false);
     return role is null ? [] : [.. role.Permissions.Select(permission => permission.PermissionId)];
   }
 }

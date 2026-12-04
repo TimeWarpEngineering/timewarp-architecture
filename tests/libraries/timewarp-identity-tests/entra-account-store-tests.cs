@@ -8,9 +8,9 @@ internal class RestoreRoundTrip
 
   public static async Task Find_returns_revoked_row_then_restore_reuses_same_id()
   {
-    IPrincipalStore store = new InMemoryPrincipalStore();
+    IPrincipalStore principalStore = new InMemoryPrincipalStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
     Guid tenantId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     Guid objectId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
@@ -18,28 +18,28 @@ internal class RestoreRoundTrip
     byte[] material = EntraIssuerMaterial.FromTenantId(tenantId);
     Credential credential = Credential.Create(principal.Id, CredentialType.EntraAccount, handle, material);
     CredentialId credentialId = credential.Id;
-    await store.AddCredentialAsync(credential);
+    await principalStore.AddCredentialAsync(credential);
 
-    Credential? stored = await store.GetCredentialAsync(credentialId);
-    stored.ShouldNotBeNull();
-    stored.Revoke();
-    await store.UpdateCredentialAsync(stored);
+    Credential? storedCredential = await principalStore.GetCredentialAsync(credentialId);
+    storedCredential.ShouldNotBeNull();
+    storedCredential.Revoke();
+    await principalStore.UpdateCredentialAsync(storedCredential);
 
-    Credential? foundRevoked = await store.FindCredentialByHandleAsync(CredentialType.EntraAccount, handle);
-    foundRevoked.ShouldNotBeNull();
-    foundRevoked.Id.ShouldBe(credentialId);
-    foundRevoked.IsRevoked.ShouldBeTrue();
+    Credential? foundRevokedCredential = await principalStore.FindCredentialByHandleAsync(CredentialType.EntraAccount, handle);
+    foundRevokedCredential.ShouldNotBeNull();
+    foundRevokedCredential.Id.ShouldBe(credentialId);
+    foundRevokedCredential.IsRevoked.ShouldBeTrue();
 
-    foundRevoked.Restore();
-    await store.UpdateCredentialAsync(foundRevoked);
+    foundRevokedCredential.Restore();
+    await principalStore.UpdateCredentialAsync(foundRevokedCredential);
 
-    Credential? foundRestored = await store.FindCredentialByHandleAsync(CredentialType.EntraAccount, handle);
-    foundRestored.ShouldNotBeNull();
-    foundRestored.Id.ShouldBe(credentialId);
-    foundRestored.IsRevoked.ShouldBeFalse();
-    foundRestored.RevokedAt.ShouldBeNull();
-    foundRestored.Type.ShouldBe(CredentialType.EntraAccount);
-    foundRestored.PublicMaterial.ShouldBe(material);
+    Credential? foundRestoredCredential = await principalStore.FindCredentialByHandleAsync(CredentialType.EntraAccount, handle);
+    foundRestoredCredential.ShouldNotBeNull();
+    foundRestoredCredential.Id.ShouldBe(credentialId);
+    foundRestoredCredential.IsRevoked.ShouldBeFalse();
+    foundRestoredCredential.RevokedAt.ShouldBeNull();
+    foundRestoredCredential.CredentialType.ShouldBe(CredentialType.EntraAccount);
+    foundRestoredCredential.PublicMaterial.ShouldBe(material);
   }
 }
 
@@ -51,34 +51,34 @@ internal class UniqueHandle
 
   public static async Task Duplicate_entra_handle_fails_even_when_first_is_revoked()
   {
-    IPrincipalStore store = new InMemoryPrincipalStore();
+    IPrincipalStore principalStore = new InMemoryPrincipalStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
     Guid tenantId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
     Guid objectId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
     byte[] handle = EntraAccountHandle.Encode(tenantId, objectId);
     byte[] material = EntraIssuerMaterial.FromTenantId(tenantId);
 
-    Credential first = Credential.Create(principal.Id, CredentialType.EntraAccount, handle, material);
-    await store.AddCredentialAsync(first);
+    Credential firstCredential = Credential.Create(principal.Id, CredentialType.EntraAccount, handle, material);
+    await principalStore.AddCredentialAsync(firstCredential);
 
-    Credential? stored = await store.GetCredentialAsync(first.Id);
-    stored.ShouldNotBeNull();
-    stored.Revoke();
-    await store.UpdateCredentialAsync(stored);
+    Credential? storedCredential = await principalStore.GetCredentialAsync(firstCredential.Id);
+    storedCredential.ShouldNotBeNull();
+    storedCredential.Revoke();
+    await principalStore.UpdateCredentialAsync(storedCredential);
 
-    Credential duplicate = Credential.Create(
+    Credential duplicateCredential = Credential.Create(
       principal.Id,
       CredentialType.EntraAccount,
       EntraAccountHandle.Encode(tenantId, objectId),
       EntraIssuerMaterial.FromTenantId(tenantId));
 
-    await Should.ThrowAsync<InvalidOperationException>(() => store.AddCredentialAsync(duplicate));
+    await Should.ThrowAsync<InvalidOperationException>(() => principalStore.AddCredentialAsync(duplicateCredential));
 
-    Credential? stillThere = await store.FindCredentialByHandleAsync(CredentialType.EntraAccount, handle);
-    stillThere.ShouldNotBeNull();
-    stillThere.Id.ShouldBe(first.Id);
-    stillThere.IsRevoked.ShouldBeTrue();
+    Credential? stillThereCredential = await principalStore.FindCredentialByHandleAsync(CredentialType.EntraAccount, handle);
+    stillThereCredential.ShouldNotBeNull();
+    stillThereCredential.Id.ShouldBe(firstCredential.Id);
+    stillThereCredential.IsRevoked.ShouldBeTrue();
   }
 }

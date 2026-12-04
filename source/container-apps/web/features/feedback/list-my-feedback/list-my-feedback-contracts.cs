@@ -43,11 +43,11 @@ public static partial class ListMyFeedback
         return GetRoute();
       }
 
-      var parameters = new NameValueCollection
+      var parametersNameValueCollection = new NameValueCollection
       {
         { nameof(Search), Search.Trim() },
       };
-      return $"{GetRoute()}?{this.GetQueryString(parameters)}";
+      return $"{GetRoute()}?{this.GetQueryString(parametersNameValueCollection)}";
     }
   }
 
@@ -69,38 +69,38 @@ public static partial class ListMyFeedback
     [Computed]
     public string Permalink { get; }
     [Description("What kind of feedback the item is.")]
-    public FeedbackKind Kind { get; }
+    public FeedbackKind FeedbackKind { get; }
     [Description("The item's title.")]
     public string Title { get; }
     [Description("When the item was filed.")]
     public DateTimeOffset FiledAt { get; }
     [Description("The item's current triage status.")]
-    public FeedbackStatus Status { get; }
+    public FeedbackStatus FeedbackStatus { get; }
 
     public Item(
       Guid feedbackItemId,
       string permalink,
-      FeedbackKind kind,
+      FeedbackKind feedbackKind,
       string title,
       DateTimeOffset filedAt,
-      FeedbackStatus status = FeedbackStatus.New)
+      FeedbackStatus feedbackStatus = FeedbackStatus.New)
     {
       FeedbackItemId = Guard.Against.NullOrEmpty(feedbackItemId);
       Permalink = Guard.Against.NullOrWhiteSpace(permalink);
-      if (!Enum.IsDefined(kind))
+      if (!Enum.IsDefined(feedbackKind))
       {
-        throw new ArgumentException("Kind must be a defined feedback kind.", nameof(kind));
+        throw new ArgumentException("Kind must be a defined feedback kind.", nameof(feedbackKind));
       }
 
-      Kind = kind;
+      FeedbackKind = feedbackKind;
       Title = Guard.Against.NullOrWhiteSpace(title);
       FiledAt = filedAt;
-      if (!Enum.IsDefined(status))
+      if (!Enum.IsDefined(feedbackStatus))
       {
-        throw new ArgumentException("Status must be a defined feedback status.", nameof(status));
+        throw new ArgumentException("Status must be a defined feedback status.", nameof(feedbackStatus));
       }
 
-      Status = status;
+      FeedbackStatus = feedbackStatus;
     }
   }
 

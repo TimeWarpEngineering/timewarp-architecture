@@ -80,12 +80,12 @@ internal static class OpenApiBearerSecurity
     };
   }
 
-  internal static List<string> ScopesFor(EndpointDefinition endpoint, OpenApiAgentBearer agentBearer)
+  internal static List<string> ScopesFor(EndpointDefinition endpointDefinition, OpenApiAgentBearer openApiAgentBearer)
   {
     HashSet<string> scopes = new(StringComparer.Ordinal);
-    if (endpoint.AllowedScopes is not null)
+    if (endpointDefinition.AllowedScopes is not null)
     {
-      foreach (string scope in endpoint.AllowedScopes)
+      foreach (string scope in endpointDefinition.AllowedScopes)
       {
         if (!string.IsNullOrWhiteSpace(scope))
         {
@@ -94,11 +94,11 @@ internal static class OpenApiBearerSecurity
       }
     }
 
-    if (endpoint.PreBuiltUserPolicies is not null)
+    if (endpointDefinition.PreBuiltUserPolicies is not null)
     {
-      foreach (string policy in endpoint.PreBuiltUserPolicies)
+      foreach (string policy in endpointDefinition.PreBuiltUserPolicies)
       {
-        if (agentBearer.PolicyScopes.TryGetValue(policy, out string? scope))
+        if (openApiAgentBearer.PolicyScopes.TryGetValue(policy, out string? scope))
         {
           scopes.Add(scope);
         }
@@ -110,57 +110,57 @@ internal static class OpenApiBearerSecurity
     return ordered;
   }
 
-  internal static void DocumentBearerFailures(OpenApiOperation operation, EndpointDefinition endpoint, IOpenApiSchema problem)
+  internal static void DocumentBearerFailures(OpenApiOperation openApiOperation, EndpointDefinition endpointDefinition, IOpenApiSchema problemOpenApiSchema)
   {
-    ArgumentNullException.ThrowIfNull(operation);
-    ArgumentNullException.ThrowIfNull(endpoint);
-    ArgumentNullException.ThrowIfNull(problem);
-    DocumentBearerFailure(operation, endpoint, problem, "401", UnauthorizedDescription, UnauthorizedHeader);
-    DocumentBearerFailure(operation, endpoint, problem, "403", ForbiddenDescription, ForbiddenHeader);
+    ArgumentNullException.ThrowIfNull(openApiOperation);
+    ArgumentNullException.ThrowIfNull(endpointDefinition);
+    ArgumentNullException.ThrowIfNull(problemOpenApiSchema);
+    DocumentBearerFailure(openApiOperation, endpointDefinition, problemOpenApiSchema, "401", UnauthorizedDescription, UnauthorizedHeader);
+    DocumentBearerFailure(openApiOperation, endpointDefinition, problemOpenApiSchema, "403", ForbiddenDescription, ForbiddenHeader);
   }
 
   private static void DocumentBearerFailure
   (
-    OpenApiOperation operation,
-    EndpointDefinition endpoint,
-    IOpenApiSchema problem,
+    OpenApiOperation openApiOperation,
+    EndpointDefinition endpointDefinition,
+    IOpenApiSchema problemOpenApiSchema,
     string statusCode,
     string description,
     string headerDescription
   )
   {
-    operation.Responses ??= new OpenApiResponses();
-    OpenApiResponse response;
-    if (operation.Responses.TryGetValue(statusCode, out IOpenApiResponse? existing) && existing is OpenApiResponse concrete)
+    openApiOperation.Responses ??= new OpenApiResponses();
+    OpenApiResponse openApiResponse;
+    if (openApiOperation.Responses.TryGetValue(statusCode, out IOpenApiResponse? existingOpenApiResponse) && existingOpenApiResponse is OpenApiResponse concreteOpenApiResponse)
     {
-      response = concrete;
+      openApiResponse = concreteOpenApiResponse;
     }
     else
     {
-      response = new OpenApiResponse();
-      operation.Responses[statusCode] = response;
+      openApiResponse = new OpenApiResponse();
+      openApiOperation.Responses[statusCode] = openApiResponse;
     }
 
-    string? described = response.Description;
+    string? described = openApiResponse.Description;
     if (string.IsNullOrEmpty(described)
       && int.TryParse(statusCode, out int status)
-      && endpoint.EndpointSummary?.Responses.TryGetValue(status, out string? summaryDescription) == true)
+      && endpointDefinition.EndpointSummary?.Responses.TryGetValue(status, out string? summaryDescription) == true)
     {
       described = summaryDescription;
     }
 
-    response.Description = AppendNote(described, description);
-    OpenApiProblemDetails.SetContent(response, problem);
+    openApiResponse.Description = AppendNote(described, description);
+    OpenApiProblemDetails.SetContent(openApiResponse, problemOpenApiSchema);
 
-    response.Headers ??= new Dictionary<string, IOpenApiHeader>();
-    if (response.Headers.TryGetValue(WwwAuthenticate, out IOpenApiHeader? existingHeader) && existingHeader is OpenApiHeader header)
+    openApiResponse.Headers ??= new Dictionary<string, IOpenApiHeader>();
+    if (openApiResponse.Headers.TryGetValue(WwwAuthenticate, out IOpenApiHeader? existingOpenApiHeader) && existingOpenApiHeader is OpenApiHeader openApiHeader)
     {
-      header.Required = false;
-      header.Description = AppendNote(header.Description, headerDescription);
+      openApiHeader.Required = false;
+      openApiHeader.Description = AppendNote(openApiHeader.Description, headerDescription);
       return;
     }
 
-    response.Headers[WwwAuthenticate] = new OpenApiHeader
+    openApiResponse.Headers[WwwAuthenticate] = new OpenApiHeader
     {
       Required = false,
       Description = headerDescription,

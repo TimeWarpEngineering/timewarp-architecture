@@ -43,10 +43,10 @@ internal class ContractStateSourceGenerator_Tests
 
   public static Task Should_Compile_When_Every_Required_Hook_Is_Written()
   {
-    (Compilation output, ImmutableArray<Diagnostic> generatorDiagnostics, string generated) = Run(AllHooks);
+    (Compilation outputCompilation, ImmutableArray<Diagnostic> generatorDiagnostics, string generated) = Run(AllHooks);
 
     generatorDiagnostics.ShouldBeEmpty();
-    Errors(output).ShouldBeEmpty();
+    Errors(outputCompilation).ShouldBeEmpty();
     generated.ShouldContain("public static class GetThingsActionSet");
     generated.ShouldContain("internal sealed class Handler : global::App.Features.DefaultApiHandler<Action, global::App.Contracts.GetThings.Query, global::App.Contracts.GetThings.Response>");
     generated.ShouldContain("[global::TimeWarp.Features.ActionTracking.TrackActionAttribute]");
@@ -60,11 +60,11 @@ internal class ContractStateSourceGenerator_Tests
     string source = AllHooks.Replace(
       "private partial void OnGetThingsLoaded(GetThings.Response response) => Loaded = response.Count;", "", StringComparison.Ordinal);
 
-    (Compilation output, _, _) = Run(source);
+    (Compilation outputCompilation, _, _) = Run(source);
 
-    Diagnostic error = Errors(output).ShouldHaveSingleItem();
-    error.Id.ShouldBe("CS8795");
-    error.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("OnGetThingsLoaded");
+    Diagnostic errorDiagnostic = Errors(outputCompilation).ShouldHaveSingleItem();
+    errorDiagnostic.Id.ShouldBe("CS8795");
+    errorDiagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("OnGetThingsLoaded");
     return Task.CompletedTask;
   }
 
@@ -73,11 +73,11 @@ internal class ContractStateSourceGenerator_Tests
     string source = AllHooks.Replace(
       "private partial void BuildSaveThingRequest(SaveThing.Command request) => request.Names = [\"draft\"];", "", StringComparison.Ordinal);
 
-    (Compilation output, _, _) = Run(source);
+    (Compilation outputCompilation, _, _) = Run(source);
 
-    Diagnostic error = Errors(output).ShouldHaveSingleItem();
-    error.Id.ShouldBe("CS8795");
-    error.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("BuildSaveThingRequest");
+    Diagnostic errorDiagnostic = Errors(outputCompilation).ShouldHaveSingleItem();
+    errorDiagnostic.Id.ShouldBe("CS8795");
+    errorDiagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("BuildSaveThingRequest");
     return Task.CompletedTask;
   }
 
@@ -87,25 +87,25 @@ internal class ContractStateSourceGenerator_Tests
     int end = AllHooks.IndexOf("Task.FromResult(true);", start, StringComparison.Ordinal) + "Task.FromResult(true);".Length;
     string source = AllHooks.Remove(start, end - start);
 
-    (Compilation output, _, string generated) = Run(source);
+    (Compilation outputCompilation, _, string generated) = Run(source);
 
     generated.ShouldContain("protected override global::System.Threading.Tasks.Task<bool> ConfirmAsync(Action action,");
-    Diagnostic error = Errors(output).ShouldHaveSingleItem();
-    error.Id.ShouldBe("CS8795");
-    error.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("ConfirmRemoveThingAsync");
+    Diagnostic errorDiagnostic = Errors(outputCompilation).ShouldHaveSingleItem();
+    errorDiagnostic.Id.ShouldBe("CS8795");
+    errorDiagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("ConfirmRemoveThingAsync");
     return Task.CompletedTask;
   }
 
   public static Task Should_Declare_Optional_Hooks_As_Partial_Void()
   {
-    (Compilation output, _, string generated) = Run(AllHooks);
+    (Compilation outputCompilation, _, string generated) = Run(AllHooks);
 
     generated.ShouldContain("partial void OnSaveThingSucceeded(global::App.Contracts.SaveThing.Response response);");
     generated.ShouldContain("partial void OnRemoveThingSucceeded(global::App.Contracts.RemoveThing.Response response);");
     generated.ShouldContain("partial void OnBuildingGetThingsRequest(global::App.Contracts.GetThings.Query request);");
     generated.ShouldNotContain("partial void OnBuildingSaveThingRequest");
     generated.ShouldNotContain("private partial void OnSaveThingSucceeded");
-    Errors(output).ShouldBeEmpty("Optional hooks may stay unwritten.");
+    Errors(outputCompilation).ShouldBeEmpty("Optional hooks may stay unwritten.");
     return Task.CompletedTask;
   }
 
@@ -123,13 +123,13 @@ internal class ContractStateSourceGenerator_Tests
   {
     string source = AllHooks.Replace("typeof(RemoveThing), DraftRequests", "typeof(RemoveThing), typeof(Broken), DraftRequests", StringComparison.Ordinal);
 
-    (Compilation output, ImmutableArray<Diagnostic> generatorDiagnostics, string generated) = Run(source);
+    (Compilation outputCompilation, ImmutableArray<Diagnostic> generatorDiagnostics, string generated) = Run(source);
 
     Diagnostic diagnostic = generatorDiagnostics.ShouldHaveSingleItem();
     diagnostic.Id.ShouldBe("TWE015");
     diagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture).ShouldContain("Broken needs exactly one nested Query or Command and a nested Response");
     generated.ShouldContain("GetThingsActionSet", customMessage: "One bad contract does not drop the others.");
-    Errors(output).ShouldBeEmpty();
+    Errors(outputCompilation).ShouldBeEmpty();
     return Task.CompletedTask;
   }
 
@@ -166,38 +166,38 @@ internal class ContractStateSourceGenerator_Tests
     return Task.CompletedTask;
   }
 
-  private static ImmutableArray<Diagnostic> Errors(Compilation output) =>
-    [.. output.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
+  private static ImmutableArray<Diagnostic> Errors(Compilation outputCompilation) =>
+    [.. outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)];
 
   private static (Compilation Output, ImmutableArray<Diagnostic> GeneratorDiagnostics, string Generated) Run(
     string stateSource,
-    IIncrementalGenerator? extra = null)
+    IIncrementalGenerator? extraIncrementalGenerator = null)
   {
-    CSharpParseOptions parse = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
-    CSharpCompilation contracts = CSharpCompilation.Create(
+    CSharpParseOptions csharpParseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
+    CSharpCompilation contractsCSharpCompilation = CSharpCompilation.Create(
       "App.Contracts",
-      [CSharpSyntaxTree.ParseText(ContractStateHostSources.Contracts, parse)],
+      [CSharpSyntaxTree.ParseText(ContractStateHostSources.Contracts, csharpParseOptions)],
       References,
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
-    using var stream = new MemoryStream();
-    Microsoft.CodeAnalysis.Emit.EmitResult emitted = contracts.Emit(stream);
-    emitted.Success.ShouldBeTrue(string.Join("\n", emitted.Diagnostics));
+    using var memoryStream = new MemoryStream();
+    Microsoft.CodeAnalysis.Emit.EmitResult emittedEmitResult = contractsCSharpCompilation.Emit(memoryStream);
+    emittedEmitResult.Success.ShouldBeTrue(string.Join("\n", emittedEmitResult.Diagnostics));
 
-    CSharpCompilation host = CSharpCompilation.Create(
+    CSharpCompilation hostCSharpCompilation = CSharpCompilation.Create(
       "App.Host",
-      [CSharpSyntaxTree.ParseText(ContractStateHostSources.Host, parse), CSharpSyntaxTree.ParseText(stateSource, parse)],
-      [.. References, MetadataReference.CreateFromImage(stream.ToArray())],
+      [CSharpSyntaxTree.ParseText(ContractStateHostSources.Host, csharpParseOptions), CSharpSyntaxTree.ParseText(stateSource, csharpParseOptions)],
+      [.. References, MetadataReference.CreateFromImage(memoryStream.ToArray())],
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
     List<ISourceGenerator> generators = [new ContractStateSourceGenerator().AsSourceGenerator()];
-    if (extra is not null) generators.Add(extra.AsSourceGenerator());
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(generators, parseOptions: parse);
-    driver = driver.RunGeneratorsAndUpdateCompilation(host, out Compilation output, out ImmutableArray<Diagnostic> diagnostics);
+    if (extraIncrementalGenerator is not null) generators.Add(extraIncrementalGenerator.AsSourceGenerator());
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(generators, parseOptions: csharpParseOptions);
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(hostCSharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> diagnostics);
 
     string generated = string.Join(
       Environment.NewLine,
-      driver.GetRunResult().Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
-    return (output, diagnostics, generated);
+      generatorDriver.GetRunResult().Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
+    return (outputCompilation, diagnostics, generated);
   }
 
   private static readonly MetadataReference[] References =

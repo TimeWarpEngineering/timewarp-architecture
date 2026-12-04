@@ -54,31 +54,31 @@ namespace TimeWarp.Architecture.Features.Settings
     [Input("Ak\U000E0041ili")]
     public static Task Invalid_Assistant_Name_Should_Fail_Validation(string name)
     {
-      ValidationResult result = new Validator().Validate(new Command { AssistantName = name, Version = 0 });
-      result.IsValid.ShouldBeFalse(name);
-      result.Errors.ShouldContain(error => error.ErrorMessage.StartsWith("Assistant name", System.StringComparison.Ordinal));
+      ValidationResult validationResult = new Validator().Validate(new Command { AssistantName = name, Version = 0 });
+      validationResult.IsValid.ShouldBeFalse(name);
+      validationResult.Errors.ShouldContain(error => error.ErrorMessage.StartsWith("Assistant name", System.StringComparison.Ordinal));
       return Task.CompletedTask;
     }
 
     public static Task Lone_Surrogate_Assistant_Name_Should_Fail_Validation()
     {
-      ValidationResult result = new Validator().Validate(new Command { AssistantName = LoneSurrogateName(), Version = 0 });
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => error.ErrorMessage.StartsWith("Assistant name", System.StringComparison.Ordinal));
+      ValidationResult validationResult = new Validator().Validate(new Command { AssistantName = LoneSurrogateName(), Version = 0 });
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => error.ErrorMessage.StartsWith("Assistant name", System.StringComparison.Ordinal));
       return Task.CompletedTask;
     }
 
     public static Task Null_Assistant_Name_Should_Fail_Validation()
     {
-      ValidationResult result = new Validator().Validate(new Command { AssistantName = null!, Version = 0 });
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new Validator().Validate(new Command { AssistantName = null!, Version = 0 });
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
     public static Task Negative_Version_Should_Fail_Validation()
     {
-      ValidationResult result = new Validator().Validate(new Command { AssistantName = AssistantNameRules.Default, Version = -1 });
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new Validator().Validate(new Command { AssistantName = AssistantNameRules.Default, Version = -1 });
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
@@ -90,27 +90,27 @@ namespace TimeWarp.Architecture.Features.Settings
     [Input("Akili \U0001F916")]
     public static Task Valid_Assistant_Name_Should_Pass_Validation(string name)
     {
-      ValidationResult result = new Validator().Validate(new Command { AssistantName = name, Version = 0 });
-      result.IsValid.ShouldBeTrue(name);
+      ValidationResult validationResult = new Validator().Validate(new Command { AssistantName = name, Version = 0 });
+      validationResult.IsValid.ShouldBeTrue(name);
       return Task.CompletedTask;
     }
 
     public static Task From_Should_CopyName_And_Version_From_GetSiteSettings()
     {
-      GetSiteSettings.Response loaded = new(
+      GetSiteSettings.Response loadedResponse = new(
         entraSignInEnabled: true,
         entraAllowBootstrap: false,
         passkeyPromptMode: PasskeyPromptMode.Soft,
         assistantName: "Nia",
         version: 4,
         xaiByokMode: XaiByokMode.Off);
-      Command command = Command.From(loaded);
+      Command command = Command.From(loadedResponse);
       command.AssistantName.ShouldBe("Nia");
       command.Version.ShouldBe(4);
 
-      Command plain = Command.From(new NameOnly());
-      plain.AssistantName.ShouldBe("Nia");
-      plain.Version.ShouldBe(0);
+      Command plainCommand = Command.From(new NameOnly());
+      plainCommand.AssistantName.ShouldBe("Nia");
+      plainCommand.Version.ShouldBe(0);
       return Task.CompletedTask;
     }
 
@@ -130,14 +130,14 @@ namespace TimeWarp.Architecture.Features.Settings
 
     public static async Task Empty_Store_Should_Seed_Then_Rename_At_Version_0()
     {
-      InMemorySiteSettingsStore store = new();
-      IOptions<EntraAuthenticationOptions> configured = Options.Create(new EntraAuthenticationOptions());
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      IOptions<EntraAuthenticationOptions> configuredOptions = Options.Create(new EntraAuthenticationOptions());
       UpdateHandler handler = new(
         new SeedOnReadSiteSettingsStore(
-          store,
+          inMemorySiteSettingsStore,
           new SiteSettingsSeeder(
-            store,
-            configured,
+            inMemorySiteSettingsStore,
+            configuredOptions,
             Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey] }),
             NullLogger<SiteSettingsSeeder>.Instance),
           isDevelopment: false,
@@ -149,20 +149,20 @@ namespace TimeWarp.Architecture.Features.Settings
       result.IsT0.ShouldBeTrue();
       result.AsT0.AssistantName.ShouldBe("Zawadi");
       result.AsT0.Version.ShouldBe(1);
-      SiteSettings stored = (await store.GetAsync()).ShouldNotBeNull();
-      stored.AssistantName.ShouldBe("Zawadi");
-      stored.EntraSignInEnabled.ShouldBeFalse();
+      SiteSettings storedSiteSettings = (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
+      storedSiteSettings.AssistantName.ShouldBe("Zawadi");
+      storedSiteSettings.EntraSignInEnabled.ShouldBeFalse();
     }
 
     public static async Task Stale_Version_Should_409_And_Leave_The_Name()
     {
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(SiteSettings.Create());
-      SiteSettings? current = await store.GetAsync();
-      current!.RenameAssistant("Akili");
-      await store.UpdateAsync(current);
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+      SiteSettings? currentSiteSettings = await inMemorySiteSettingsStore.GetAsync();
+      currentSiteSettings!.RenameAssistant("Akili");
+      await inMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
 
-      UpdateHandler handler = new(store);
+      UpdateHandler handler = new(inMemorySiteSettingsStore);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command { AssistantName = "Zawadi", Version = 0 },
         default);
@@ -170,16 +170,16 @@ namespace TimeWarp.Architecture.Features.Settings
       result.IsT1.ShouldBeTrue();
       result.AsT1.Status.ShouldBe(409);
       result.AsT1.Title.ShouldBe("Concurrency conflict");
-      (await store.GetAsync())!.AssistantName.ShouldBe("Akili");
+      (await inMemorySiteSettingsStore.GetAsync())!.AssistantName.ShouldBe("Akili");
     }
 
     public static async Task Rename_Should_Store_The_Trimmed_Name_And_Leave_Policy()
     {
-      InMemorySiteSettingsStore store = new();
-      SiteSettings created = SiteSettings.Create();
-      created.ReplacePolicy(true, true, PasskeyPromptMode.Required);
-      await store.AddAsync(created);
-      UpdateHandler handler = new(store);
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      SiteSettings createdSiteSettings = SiteSettings.Create();
+      createdSiteSettings.ReplacePolicy(true, true, PasskeyPromptMode.Required);
+      await inMemorySiteSettingsStore.AddAsync(createdSiteSettings);
+      UpdateHandler handler = new(inMemorySiteSettingsStore);
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command { AssistantName = "  Zawadi  ", Version = 0 },
         default);
@@ -187,11 +187,11 @@ namespace TimeWarp.Architecture.Features.Settings
       result.IsT0.ShouldBeTrue();
       result.AsT0.AssistantName.ShouldBe("Zawadi");
       result.AsT0.Version.ShouldBe(1);
-      SiteSettings stored = (await store.GetAsync()).ShouldNotBeNull();
-      stored.AssistantName.ShouldBe("Zawadi");
-      stored.EntraSignInEnabled.ShouldBeTrue();
-      stored.EntraAllowBootstrap.ShouldBeTrue();
-      stored.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
+      SiteSettings storedSiteSettings = (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
+      storedSiteSettings.AssistantName.ShouldBe("Zawadi");
+      storedSiteSettings.EntraSignInEnabled.ShouldBeTrue();
+      storedSiteSettings.EntraAllowBootstrap.ShouldBeTrue();
+      storedSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
     }
   }
 }

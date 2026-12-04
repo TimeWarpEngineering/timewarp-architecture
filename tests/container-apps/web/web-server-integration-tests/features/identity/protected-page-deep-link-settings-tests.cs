@@ -29,17 +29,17 @@ using static ProtectedPageDeepLink_.ProtectedPageDeepLinkFixture;
 
 internal class Settings_Returns_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
-  public static async Task SetupOnce() => Graph = await ProtectedPageDeepLinkFixture.CreateHostAsync();
+  public static async Task SetupOnce() => HostGraph = await ProtectedPageDeepLinkFixture.CreateHostAsync();
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -49,56 +49,56 @@ internal class Settings_Returns_
   public static async Task Settings_Microsoft365_Section_Should_Follow_Server_Offered_Flag()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Member, RoleIds.Administrator]);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member, RoleIds.Administrator]);
 
-    HttpResponseMessage hidden = await GetPageHtml(Web, "/Settings", sessionCookie);
-    string hiddenHtml = await hidden.Content.ReadAsStringAsync();
+    HttpResponseMessage hiddenHttpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
+    string hiddenHtml = await hiddenHttpResponseMessage.Content.ReadAsStringAsync();
     hiddenHtml.ShouldNotContain("data-qa=\"Microsoft365Settings\"");
     hiddenHtml.ShouldNotContain("data-qa=\"LinkMicrosoft365\"");
 
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    SignInOptions signIn =
-      scope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
-    ISiteSettingsStore store = scope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
-    SiteSettings? settings = await store.GetAsync();
-    settings.ShouldNotBeNull();
-    List<SignInMethod> previousMethods = [.. signIn.Methods];
-    bool previousSignIn = settings!.EntraSignInEnabled;
-    bool previousBootstrap = settings.EntraAllowBootstrap;
-    PasskeyPromptMode previousMode = settings.PasskeyPromptMode;
-    signIn.Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
-    settings.ReplacePolicy(true, previousBootstrap, previousMode);
-    await store.UpdateAsync(settings);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    SignInOptions signInOptions =
+      asyncServiceScope.ServiceProvider.GetRequiredService<IOptions<SignInOptions>>().Value;
+    ISiteSettingsStore siteSettingsStore = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteSettingsStore>();
+    SiteSettings? siteSettings = await siteSettingsStore.GetAsync();
+    siteSettings.ShouldNotBeNull();
+    List<SignInMethod> previousMethods = [.. signInOptions.Methods];
+    bool previousSignIn = siteSettings!.EntraSignInEnabled;
+    bool previousBootstrap = siteSettings.EntraAllowBootstrap;
+    PasskeyPromptMode previousPasskeyPromptMode = siteSettings.PasskeyPromptMode;
+    signInOptions.Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
+    siteSettings.ReplacePolicy(true, previousBootstrap, previousPasskeyPromptMode);
+    await siteSettingsStore.UpdateAsync(siteSettings);
     try
     {
-      HttpResponseMessage shown = await GetPageHtml(Web, "/Settings", sessionCookie);
-      string shownHtml = await shown.Content.ReadAsStringAsync();
+      HttpResponseMessage shownHttpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
+      string shownHtml = await shownHttpResponseMessage.Content.ReadAsStringAsync();
       shownHtml.ShouldContain("data-qa=\"Microsoft365Settings\"");
       shownHtml.ShouldContain("data-qa=\"LinkMicrosoft365\"");
     }
     finally
     {
-      signIn.Methods = previousMethods;
-      SiteSettings? restore = await store.GetAsync();
-      restore.ShouldNotBeNull();
-      restore!.ReplacePolicy(previousSignIn, previousBootstrap, previousMode);
-      await store.UpdateAsync(restore);
+      signInOptions.Methods = previousMethods;
+      SiteSettings? restoreSiteSettings = await siteSettingsStore.GetAsync();
+      restoreSiteSettings.ShouldNotBeNull();
+      restoreSiteSettings!.ReplacePolicy(previousSignIn, previousBootstrap, previousPasskeyPromptMode);
+      await siteSettingsStore.UpdateAsync(restoreSiteSettings);
     }
   }
 
   public static async Task Settings_Linked_Entra_With_Passkey_Should_Hide_Link_And_Enable_Unlink()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Member]);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
     const string accountHint = "Steven.Cramer@TimeWarp.Enterprises";
-    await using IAsyncDisposable offered = await EnableMicrosoft365OfferedAsync(Web);
-    await AddEntraAccountAsync(Web, principalId, accountHint);
+    await using IAsyncDisposable offeredAsyncDisposable = await EnableMicrosoft365OfferedAsync(WebTestServerApplication);
+    await AddEntraAccountAsync(WebTestServerApplication, principalId, accountHint);
 
-    HttpResponseMessage response = await GetPageHtml(Web, "/Settings", sessionCookie);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string html = await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("data-qa=\"Microsoft365Settings\"");
     html.ShouldContain("data-qa=\"Microsoft365AccountLabel\"");
     html.ShouldContain(accountHint);
@@ -112,16 +112,16 @@ internal class Settings_Returns_
   public static async Task Settings_Entra_Only_Should_Disable_Unlink_With_Hint()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Member]);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
     const string accountHint = "Steven.Cramer@TimeWarp.Enterprises";
-    await using IAsyncDisposable offered = await EnableMicrosoft365OfferedAsync(Web);
-    await AddEntraAccountAsync(Web, principalId, accountHint);
-    await RevokePasskeysAsync(Web, principalId);
+    await using IAsyncDisposable offeredAsyncDisposable = await EnableMicrosoft365OfferedAsync(WebTestServerApplication);
+    await AddEntraAccountAsync(WebTestServerApplication, principalId, accountHint);
+    await RevokePasskeysAsync(WebTestServerApplication, principalId);
 
-    HttpResponseMessage response = await GetPageHtml(Web, "/Settings", sessionCookie);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string html = await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("data-qa=\"Microsoft365Settings\"");
     html.ShouldContain(accountHint);
     html.ShouldNotContain("data-qa=\"LinkMicrosoft365\"");
@@ -134,12 +134,12 @@ internal class Settings_Returns_
   public static async Task Settings_Single_Passkey_Should_Disable_Revoke_With_Hint()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Member]);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
 
-    HttpResponseMessage response = await GetPageHtml(Web, "/Settings", sessionCookie);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string html = await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("data-qa=\"RevokePasskey\"");
     html.ShouldNotContain("data-qa=\"DeletePasskey\"");
     FindTagContaining(html, "data-qa=\"RevokePasskey\"").ShouldContain("disabled");
@@ -150,13 +150,13 @@ internal class Settings_Returns_
   public static async Task Settings_Passkey_Plus_Agent_Key_Should_Enable_Revoke()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Member]);
-    await AddAgentKeyAsync(Web, principalId, "ganda");
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Member]);
+    await AddAgentKeyAsync(WebTestServerApplication, principalId, "ganda");
 
-    HttpResponseMessage response = await GetPageHtml(Web, "/Settings", sessionCookie);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string html = await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Settings", sessionCookie);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("data-qa=\"RevokePasskey\"");
     FindTagContaining(html, "data-qa=\"RevokePasskey\"").ShouldNotContain("disabled");
     html.ShouldNotContain("data-qa=\"RevokePasskeyHint\"");
@@ -166,12 +166,12 @@ internal class Settings_Returns_
   public static async Task Passkeys_Page_Single_Passkey_Should_Disable_Revoke_With_Hint()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Developer]);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Developer]);
 
-    HttpResponseMessage response = await GetPageHtml(Web, "/Passkeys", sessionCookie);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string html = await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Passkeys", sessionCookie);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
     html.ShouldContain("data-qa=\"RevokePasskey\"");
     FindTagContaining(html, "data-qa=\"RevokePasskey\"").ShouldContain("disabled");
     html.ShouldContain("data-qa=\"RevokePasskeyHint\"");
@@ -181,13 +181,13 @@ internal class Settings_Returns_
   public static async Task Passkeys_Page_Passkey_Plus_Agent_Key_Should_Enable_Revoke()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    await SetRolesAsync(Web, principalId, [RoleIds.Developer]);
-    await AddAgentKeyAsync(Web, principalId, "ganda");
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    await SetRolesAsync(WebTestServerApplication, principalId, [RoleIds.Developer]);
+    await AddAgentKeyAsync(WebTestServerApplication, principalId, "ganda");
 
-    HttpResponseMessage response = await GetPageHtml(Web, "/Passkeys", sessionCookie);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string html = await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await GetPageHtml(WebTestServerApplication, "/Passkeys", sessionCookie);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
     FindTagContaining(html, "data-qa=\"RevokePasskey\"").ShouldNotContain("disabled");
     html.ShouldNotContain("data-qa=\"RevokePasskeyHint\"");
   }

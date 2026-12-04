@@ -53,7 +53,7 @@ public sealed partial class ListPrincipals
       bool canReadProfiles = await CanReadProfilesAsync(cancellationToken).ConfigureAwait(false);
       string? search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
       bool needsProfiles = search is not null
-        || query.SortBy is PrincipalListSortColumn.DisplayName or PrincipalListSortColumn.Email;
+        || query.SortByPrincipalListSortColumn is PrincipalListSortColumn.DisplayName or PrincipalListSortColumn.Email;
       if (!canReadProfiles && needsProfiles)
       {
         return PrincipalProblems.ProfileAccessRequired();
@@ -80,7 +80,7 @@ public sealed partial class ListPrincipals
         }
       }
 
-      principals = Sort(principals, profiles, query.SortBy, query.SortDescending);
+      principals = Sort(principals, profiles, query.SortByPrincipalListSortColumn, query.SortDescending);
 
       var items = new PrincipalSummaryDto[principals.Count];
       for (int i = 0; i < principals.Count; i++)
@@ -90,16 +90,16 @@ public sealed partial class ListPrincipals
           .GetEffectiveRoleIdsAsync(principal.Id, cancellationToken)
           .ConfigureAwait(false);
 
-        profiles.TryGetValue(principal.Id.Value, out ProfileDirectoryEntry? profile);
+        profiles.TryGetValue(principal.Id.Value, out ProfileDirectoryEntry? profileDirectoryEntry);
         items[i] = new PrincipalSummaryDto(
           principal.Id,
-          principal.Kind,
+          principal.PrincipalKind,
           principal.TrustTier,
           principal.IsActive,
           principal.IsQuarantined,
           [.. roles],
-          profile?.DisplayName,
-          profile?.Email);
+          profileDirectoryEntry?.DisplayName,
+          profileDirectoryEntry?.Email);
       }
 
       return new Response(items.Length, items);
@@ -107,17 +107,17 @@ public sealed partial class ListPrincipals
 
     private async Task<bool> CanReadProfilesAsync(CancellationToken cancellationToken)
     {
-      PrincipalId? caller = await CurrentPrincipalAccessor
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor
         .GetCurrentPrincipalIdAsync(cancellationToken)
         .ConfigureAwait(false);
-      if (caller is null)
+      if (callerPrincipalId is null)
       {
         return false;
       }
 
       return await PermissionEvaluator
         .HasPermissionAsync(
-          caller.Value,
+          callerPrincipalId.Value,
           AuthenticationSchemeNames.IdentitySession,
           PermissionIds.AdminProfilesRead,
           cancellationToken)
@@ -127,31 +127,31 @@ public sealed partial class ListPrincipals
     private static IReadOnlyList<Principal> Sort(
       IReadOnlyList<Principal> principals,
       IReadOnlyDictionary<Guid, ProfileDirectoryEntry> profiles,
-      PrincipalListSortColumn sortBy,
+      PrincipalListSortColumn sortByPrincipalListSortColumn,
       bool descending)
     {
-      if (sortBy == PrincipalListSortColumn.CreatedAt)
+      if (sortByPrincipalListSortColumn == PrincipalListSortColumn.CreatedAt)
       {
         return descending ? [.. principals.Reverse()] : principals;
       }
 
       IEnumerable<Principal> ordered;
-      if (sortBy == PrincipalListSortColumn.Kind)
+      if (sortByPrincipalListSortColumn == PrincipalListSortColumn.Kind)
       {
         ordered = descending
-          ? principals.OrderByDescending(static principal => principal.Kind.ToString(), StringComparer.Ordinal)
-          : principals.OrderBy(static principal => principal.Kind.ToString(), StringComparer.Ordinal);
+          ? principals.OrderByDescending(static principal => principal.PrincipalKind.ToString(), StringComparer.Ordinal)
+          : principals.OrderBy(static principal => principal.PrincipalKind.ToString(), StringComparer.Ordinal);
         return [.. ordered];
       }
 
       string? Key(Principal principal)
       {
-        if (!profiles.TryGetValue(principal.Id.Value, out ProfileDirectoryEntry? profile))
+        if (!profiles.TryGetValue(principal.Id.Value, out ProfileDirectoryEntry? profileDirectoryEntry))
         {
           return null;
         }
 
-        return sortBy == PrincipalListSortColumn.DisplayName ? profile.DisplayName : profile.Email;
+        return sortByPrincipalListSortColumn == PrincipalListSortColumn.DisplayName ? profileDirectoryEntry.DisplayName : profileDirectoryEntry.Email;
       }
 
       List<Principal> keyed = [.. principals.Where(principal => Key(principal) is not null)];

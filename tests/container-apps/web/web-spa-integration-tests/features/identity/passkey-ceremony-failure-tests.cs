@@ -87,16 +87,16 @@ internal class PasskeyBrowserFailure_Should_
 
   private static async Task AssertAllErrorNamesAsync
   (
-    PasskeyCeremonyKind ceremonyKind,
+    PasskeyCeremonyKind passkeyCeremonyKind,
     Func<SpaTestScope, ValueTask> dispatch,
     Func<SpaTestScope, bool> readCeremonyFailed
   )
   {
-    bool isCreate = ceremonyKind is PasskeyCeremonyKind.CreateAccount or PasskeyCeremonyKind.AddPasskey;
+    bool isCreate = passkeyCeremonyKind is PasskeyCeremonyKind.CreateAccount or PasskeyCeremonyKind.AddPasskey;
 
     await AssertCaseAsync
     (
-      ceremonyKind,
+      passkeyCeremonyKind,
       rawErrorName: "NotAllowedError",
       expectedErrorName: "NotAllowedError",
       expectedNotification: isCreate
@@ -108,7 +108,7 @@ internal class PasskeyBrowserFailure_Should_
 
     await AssertCaseAsync
     (
-      ceremonyKind,
+      passkeyCeremonyKind,
       rawErrorName: "InvalidStateError",
       expectedErrorName: "InvalidStateError",
       expectedNotification: isCreate
@@ -120,7 +120,7 @@ internal class PasskeyBrowserFailure_Should_
 
     await AssertCaseAsync
     (
-      ceremonyKind,
+      passkeyCeremonyKind,
       rawErrorName: "SecurityError",
       expectedErrorName: "SecurityError",
       expectedNotification: (MessageBarIntent.Error, PasskeyCeremonyFailureReporting.SecurityErrorTitle, PasskeyCeremonyFailureReporting.SecurityErrorBody),
@@ -130,7 +130,7 @@ internal class PasskeyBrowserFailure_Should_
 
     await AssertCaseAsync
     (
-      ceremonyKind,
+      passkeyCeremonyKind,
       rawErrorName: "AbortError",
       expectedErrorName: "AbortError",
       expectedNotification: null,
@@ -140,7 +140,7 @@ internal class PasskeyBrowserFailure_Should_
 
     await AssertCaseAsync
     (
-      ceremonyKind,
+      passkeyCeremonyKind,
       rawErrorName: "NotSupportedError",
       expectedErrorName: "NotSupportedError",
       expectedNotification: (MessageBarIntent.Error, PasskeyCeremonyFailureReporting.GenericFailureTitle, "Browser error: NotSupportedError."),
@@ -150,7 +150,7 @@ internal class PasskeyBrowserFailure_Should_
 
     await AssertCaseAsync
     (
-      ceremonyKind,
+      passkeyCeremonyKind,
       rawErrorName: "undefined",
       expectedErrorName: PasskeyCeremonyFailure.UnknownErrorName,
       expectedNotification: (MessageBarIntent.Error, PasskeyCeremonyFailureReporting.GenericFailureTitle, "Browser error: UnknownError."),
@@ -161,7 +161,7 @@ internal class PasskeyBrowserFailure_Should_
 
   private static async Task AssertCaseAsync
   (
-    PasskeyCeremonyKind ceremonyKind,
+    PasskeyCeremonyKind passkeyCeremonyKind,
     string rawErrorName,
     string expectedErrorName,
     (MessageBarIntent Intent, string Title, string Body)? expectedNotification,
@@ -169,26 +169,26 @@ internal class PasskeyBrowserFailure_Should_
     Func<SpaTestScope, bool> readCeremonyFailed
   )
   {
-    string expectedCeremonyName = PasskeyCeremonyFailureReporting.GetCeremonyKindName(ceremonyKind);
-    ConcurrentQueue<Activity> activities = new();
-    using ActivityListener listener = new()
+    string expectedCeremonyName = PasskeyCeremonyFailureReporting.GetCeremonyKindName(passkeyCeremonyKind);
+    ConcurrentQueue<Activity> activitiesConcurrentQueue = new();
+    using ActivityListener activityListener = new()
     {
       ShouldListenTo = source => source.Name == TimeWarpStateTelemetry.ActivitySourceName,
       Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-      ActivityStopped = activity => activities.Enqueue(activity)
+      ActivityStopped = activity => activitiesConcurrentQueue.Enqueue(activity)
     };
-    ActivitySource.AddActivityListener(listener);
+    ActivitySource.AddActivityListener(activityListener);
 
-    using FailureSpa spa = new(rawErrorName, RawBrowserMessage);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using FailureSpa failureSpa = new(rawErrorName, RawBrowserMessage);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(failureSpa);
 
-    await dispatch(scope);
+    await dispatch(spaTestScope);
 
-    readCeremonyFailed(scope).ShouldBeTrue($"{expectedCeremonyName}/{rawErrorName}: CeremonyFailed should be true");
-    spa.Navigations(scope).ShouldBeEmpty($"{expectedCeremonyName}/{rawErrorName}: should not navigate on failure");
+    readCeremonyFailed(spaTestScope).ShouldBeTrue($"{expectedCeremonyName}/{rawErrorName}: CeremonyFailed should be true");
+    failureSpa.Navigations(spaTestScope).ShouldBeEmpty($"{expectedCeremonyName}/{rawErrorName}: should not navigate on failure");
 
     IReadOnlyList<NotificationState.NotificationMessage> messages =
-      scope.Store.GetState<NotificationState>().Messages;
+      spaTestScope.Store.GetState<NotificationState>().Messages;
 
     if (expectedNotification is null)
     {
@@ -197,22 +197,22 @@ internal class PasskeyBrowserFailure_Should_
     else
     {
       messages.Count.ShouldBe(1, $"{expectedCeremonyName}/{rawErrorName}: expected one notification");
-      NotificationState.NotificationMessage message = messages[0];
-      message.Intent.ShouldBe(expectedNotification.Value.Intent);
-      message.Title.ShouldBe(expectedNotification.Value.Title);
-      message.Body.ShouldBe(expectedNotification.Value.Body);
-      AssertNoRawLeak(message.Title);
-      AssertNoRawLeak(message.Body ?? string.Empty);
+      NotificationState.NotificationMessage notificationMessage = messages[0];
+      notificationMessage.MessageBarIntent.ShouldBe(expectedNotification.Value.Intent);
+      notificationMessage.Title.ShouldBe(expectedNotification.Value.Title);
+      notificationMessage.Body.ShouldBe(expectedNotification.Value.Body);
+      AssertNoRawLeak(notificationMessage.Title);
+      AssertNoRawLeak(notificationMessage.Body ?? string.Empty);
     }
 
-    Activity? taggedActivity = activities.FirstOrDefault
+    Activity? taggedActivity = activitiesConcurrentQueue.FirstOrDefault
     (
       activity => Equals(activity.GetTagItem(PasskeyCeremonyFailureReporting.ErrorNameTag), expectedErrorName)
     );
     taggedActivity.ShouldNotBeNull($"{expectedCeremonyName}/{rawErrorName}: action Activity span missing {PasskeyCeremonyFailureReporting.ErrorNameTag}");
     taggedActivity.GetTagItem(PasskeyCeremonyFailureReporting.CeremonyKindTag).ShouldBe(expectedCeremonyName);
 
-    List<RecordedLogEntry> warnings = [.. spa.Logs.Entries.Where(entry => entry.Level == LogLevel.Warning)];
+    List<RecordedLogEntry> warnings = [.. failureSpa.LogsRecordingLoggerProvider.EntriesConcurrentQueue.Where(entry => entry.LogLevel == LogLevel.Warning)];
     warnings.Count.ShouldBe(1, $"{expectedCeremonyName}/{rawErrorName}: expected exactly one warning log");
     string warningText = warnings[0].Message;
     warningText.ShouldContain(expectedErrorName);
@@ -233,15 +233,15 @@ internal class PasskeyBrowserFailure_Should_
   private sealed class FailureSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
-    public RecordingLoggerProvider Logs { get; } = new();
+    public RecordingLoggerProvider LogsRecordingLoggerProvider { get; } = new();
 
     public FailureSpa(string errorName, string errorMessage)
     {
-      ServiceCollection services = new();
+      ServiceCollection serviceCollection = new();
 
-      services.AddLogging(builder => builder.AddProvider(Logs));
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      serviceCollection.AddLogging(builder => builder.AddProvider(LogsRecordingLoggerProvider));
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -252,21 +252,21 @@ internal class PasskeyBrowserFailure_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddTimeWarpStatePersistence();
-      services.AddSingleton<IWebServerApiService>(new StartOnlyApiService());
-      services.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
-      services.AddSingleton<IJSRuntime>(new FailingWebAuthnJsRuntime(errorName, errorMessage));
-      services.Configure<JsonSerializerOptions>(ContractSerializationDefaults.Apply);
-      services.AddSingleton(A.Fake<ISessionStorageService>());
-      services.AddScoped<PasskeyCeremonyClient>();
-      services.AddScoped<NavigationManager, RecordingNavigationManager>();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddSingleton<IWebServerApiService>(new StartOnlyApiService());
+      serviceCollection.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
+      serviceCollection.AddSingleton<IJSRuntime>(new FailingWebAuthnJsRuntime(errorName, errorMessage));
+      serviceCollection.Configure<JsonSerializerOptions>(ContractSerializationDefaults.Apply);
+      serviceCollection.AddSingleton(A.Fake<ISessionStorageService>());
+      serviceCollection.AddScoped<PasskeyCeremonyClient>();
+      serviceCollection.AddScoped<NavigationManager, RecordingNavigationManager>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
-    public List<(string Uri, bool ForceLoad)> Navigations(SpaTestScope scope) =>
-      ((RecordingNavigationManager)scope.ServiceProvider.GetRequiredService<NavigationManager>()).Navigations;
+    public List<(string Uri, bool ForceLoad)> Navigations(SpaTestScope spaTestScope) =>
+      ((RecordingNavigationManager)spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>()).Navigations;
 
     public void Dispose()
     {
@@ -281,17 +281,17 @@ internal class PasskeyBrowserFailure_Should_
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       _ = cancellationToken;
-      object response = request switch
+      object response = apiRequest switch
       {
         StartPasskeyAuthentication.Command => new StartPasskeyAuthentication.Response(SentinelOptionsJson),
         StartPasskeyRegistration.Command => new StartPasskeyRegistration.Response(SentinelOptionsJson),
         StartAddExistingPasskey.Command => new StartAddExistingPasskey.Response(SentinelOptionsJson),
-        _ => throw new InvalidOperationException($"Unexpected API request after browser failure: {request.GetType()}.")
+        _ => throw new InvalidOperationException($"Unexpected API request after browser failure: {apiRequest.GetType()}.")
       };
       return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>((TResponse)response);
     }
@@ -323,19 +323,19 @@ internal class PasskeyBrowserFailure_Should_
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
   }
 
-  private sealed record RecordedLogEntry(LogLevel Level, string Message);
+  private sealed record RecordedLogEntry(LogLevel LogLevel, string Message);
 
   private sealed class RecordingLoggerProvider : ILoggerProvider
   {
-    public ConcurrentQueue<RecordedLogEntry> Entries { get; } = new();
+    public ConcurrentQueue<RecordedLogEntry> EntriesConcurrentQueue { get; } = new();
 
-    public ILogger CreateLogger(string categoryName) => new RecordingLogger(Entries);
+    public ILogger CreateLogger(string categoryName) => new RecordingLogger(EntriesConcurrentQueue);
 
     public void Dispose()
     {
     }
 
-    private sealed class RecordingLogger(ConcurrentQueue<RecordedLogEntry> entries) : ILogger
+    private sealed class RecordingLogger(ConcurrentQueue<RecordedLogEntry> entriesConcurrentQueue) : ILogger
     {
       public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
@@ -351,7 +351,7 @@ internal class PasskeyBrowserFailure_Should_
       )
       {
         _ = eventId;
-        entries.Enqueue(new RecordedLogEntry(logLevel, formatter(state, exception)));
+        entriesConcurrentQueue.Enqueue(new RecordedLogEntry(logLevel, formatter(state, exception)));
       }
     }
   }
@@ -360,8 +360,8 @@ internal class PasskeyBrowserFailure_Should_
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-      ClaimsIdentity identity = new([new Claim("sub", Guid.NewGuid().ToString())], authenticationType: "test");
-      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+      ClaimsIdentity claimsIdentity = new([new Claim("sub", Guid.NewGuid().ToString())], authenticationType: "test");
+      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(claimsIdentity)));
     }
   }
 

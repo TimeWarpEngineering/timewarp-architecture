@@ -31,18 +31,18 @@ public static class IdentitySessionCookieChallenge
 
   public const string ReturnUrlQueryParameter = "returnUrl";
 
-  public static bool ShouldRedirectToLogin(HttpRequest request)
+  public static bool ShouldRedirectToLogin(HttpRequest httpRequest)
   {
-    ArgumentNullException.ThrowIfNull(request);
+    ArgumentNullException.ThrowIfNull(httpRequest);
 
-    return !request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase);
+    return !httpRequest.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase);
   }
 
-  public static string BuildLoginRedirectTarget(HttpRequest request)
+  public static string BuildLoginRedirectTarget(HttpRequest httpRequest)
   {
-    ArgumentNullException.ThrowIfNull(request);
+    ArgumentNullException.ThrowIfNull(httpRequest);
 
-    string returnUrl = $"{request.PathBase}{request.Path}{request.QueryString}";
+    string returnUrl = $"{httpRequest.PathBase}{httpRequest.Path}{httpRequest.QueryString}";
     return $"{LoginPath}?{ReturnUrlQueryParameter}={Uri.EscapeDataString(returnUrl)}";
   }
 }

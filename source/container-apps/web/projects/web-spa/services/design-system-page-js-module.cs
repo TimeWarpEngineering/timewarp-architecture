@@ -21,22 +21,22 @@ internal static class DesignSystemPageJsModule
   internal static async Task ScrollContentToTopAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
-    IJSObjectReference? module = await TryImportAsync(jsRuntime);
-    if (module is null)
+    IJSObjectReference? moduleJSObjectReference = await TryImportAsync(jsRuntime);
+    if (moduleJSObjectReference is null)
     {
       return;
     }
 
     try
     {
-      await module.InvokeVoidAsync("scrollContentToTop", CancellationToken.None);
+      await moduleJSObjectReference.InvokeVoidAsync("scrollContentToTop", CancellationToken.None);
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
     {
     }
     finally
     {
-      await ReleaseAsync(module);
+      await ReleaseAsync(moduleJSObjectReference);
     }
   }
 
@@ -53,13 +53,13 @@ internal static class DesignSystemPageJsModule
     }
   }
 
-  internal static async Task<string[]?> ReadTokenColorsAsync(IJSObjectReference module, string[] names)
+  internal static async Task<string[]?> ReadTokenColorsAsync(IJSObjectReference moduleJSObjectReference, string[] names)
   {
-    ArgumentNullException.ThrowIfNull(module);
+    ArgumentNullException.ThrowIfNull(moduleJSObjectReference);
     ArgumentNullException.ThrowIfNull(names);
     try
     {
-      return await module.InvokeAsync<string[]>("readTokenColors", CancellationToken.None, [names]);
+      return await moduleJSObjectReference.InvokeAsync<string[]>("readTokenColors", CancellationToken.None, [names]);
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
     {
@@ -67,38 +67,38 @@ internal static class DesignSystemPageJsModule
     }
   }
 
-  internal static async Task WatchThemeAsync<THost>(IJSObjectReference module, DotNetObjectReference<THost> host)
+  internal static async Task WatchThemeAsync<THost>(IJSObjectReference moduleJSObjectReference, DotNetObjectReference<THost> hostDotNetObjectReference)
     where THost : class
   {
-    ArgumentNullException.ThrowIfNull(module);
-    ArgumentNullException.ThrowIfNull(host);
+    ArgumentNullException.ThrowIfNull(moduleJSObjectReference);
+    ArgumentNullException.ThrowIfNull(hostDotNetObjectReference);
     try
     {
-      await module.InvokeVoidAsync("watchTheme", CancellationToken.None, host);
+      await moduleJSObjectReference.InvokeVoidAsync("watchTheme", CancellationToken.None, hostDotNetObjectReference);
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
     {
     }
   }
 
-  internal static async Task StopThemeWatchAsync(IJSObjectReference module)
+  internal static async Task StopThemeWatchAsync(IJSObjectReference moduleJSObjectReference)
   {
-    ArgumentNullException.ThrowIfNull(module);
+    ArgumentNullException.ThrowIfNull(moduleJSObjectReference);
     try
     {
-      await module.InvokeVoidAsync("stopThemeWatch", CancellationToken.None);
+      await moduleJSObjectReference.InvokeVoidAsync("stopThemeWatch", CancellationToken.None);
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
     {
     }
   }
 
-  internal static async Task ReleaseAsync(IJSObjectReference module)
+  internal static async Task ReleaseAsync(IJSObjectReference moduleJSObjectReference)
   {
-    ArgumentNullException.ThrowIfNull(module);
+    ArgumentNullException.ThrowIfNull(moduleJSObjectReference);
     try
     {
-      await module.DisposeAsync();
+      await moduleJSObjectReference.DisposeAsync();
     }
     catch (JSDisconnectedException)
     {

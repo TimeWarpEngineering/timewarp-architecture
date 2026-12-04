@@ -34,9 +34,9 @@ internal abstract class AuthenticatedHandler<TAction> : BaseHandler<TAction>
   private async Task<bool> IsUserAuthenticatedAsync()
   {
 #pragma warning disable BL0013
-    AuthenticationState authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+    AuthenticationState authAuthenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013
-    ClaimsPrincipal user = authState.User;
-    return user.Identity?.IsAuthenticated ?? false;
+    ClaimsPrincipal userClaimsPrincipal = authAuthenticationState.User;
+    return userClaimsPrincipal.Identity?.IsAuthenticated ?? false;
   }
 }

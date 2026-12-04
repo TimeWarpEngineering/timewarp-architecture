@@ -67,7 +67,7 @@
   private async Task HandleValidSubmit()
   {
     await RoleState.UpdateRole(Command);
-    if (RoleState.RoleSnapshot is GetRole.Response role && role.RoleId == BoundRoleId)
+    if (RoleState.RoleSnapshotResponse is GetRole.Response role && role.RoleId == BoundRoleId)
     {
       Bind(role);
     }
@@ -75,7 +75,7 @@
 
   private void HandleCancel()
   {
-    if (RoleState.RoleSnapshot is GetRole.Response role && role.RoleId == BoundRoleId)
+    if (RoleState.RoleSnapshotResponse is GetRole.Response role && role.RoleId == BoundRoleId)
     {
       Bind(role);
     }

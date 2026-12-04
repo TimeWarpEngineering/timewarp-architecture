@@ -21,5 +21,5 @@ internal interface IAgentImageOutcome
 
 public interface IToolResultImage
 {
-  DataContent? Image { get; }
+  DataContent? ImageDataContent { get; }
 }

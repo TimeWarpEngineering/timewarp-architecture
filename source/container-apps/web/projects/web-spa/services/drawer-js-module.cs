@@ -26,27 +26,27 @@ internal static class DrawerJsModule
   internal static async Task<IJSObjectReference> BindAsync<THost>
   (
     IJSRuntime jsRuntime,
-    ElementReference dialog,
-    DotNetObjectReference<THost> host
+    ElementReference dialogElementReference,
+    DotNetObjectReference<THost> hostDotNetObjectReference
   ) where THost : class
   {
-    IJSObjectReference? module = null;
+    IJSObjectReference? moduleJSObjectReference = null;
     try
     {
-      module = await jsRuntime.InvokeAsync<IJSObjectReference>("import", CancellationToken.None, Specifier);
-      return await module.InvokeAsync<IJSObjectReference>(BindExport, CancellationToken.None, dialog, host);
+      moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>("import", CancellationToken.None, Specifier);
+      return await moduleJSObjectReference.InvokeAsync<IJSObjectReference>(BindExport, CancellationToken.None, dialogElementReference, hostDotNetObjectReference);
     }
-    catch (JSDisconnectedException exception)
+    catch (JSDisconnectedException jsDisconnectedException)
     {
-      throw new InvalidOperationException("The browser circuit disconnected before the drawer could bind.", exception);
+      throw new InvalidOperationException("The browser circuit disconnected before the drawer could bind.", jsDisconnectedException);
     }
     finally
     {
-      if (module is not null)
+      if (moduleJSObjectReference is not null)
       {
         try
         {
-          await module.DisposeAsync();
+          await moduleJSObjectReference.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {
@@ -55,34 +55,34 @@ internal static class DrawerJsModule
     }
   }
 
-  internal static async Task ShowAsync(IJSObjectReference handle)
+  internal static async Task ShowAsync(IJSObjectReference handleJSObjectReference)
   {
     try
     {
-      await handle.InvokeVoidAsync(ShowExport);
+      await handleJSObjectReference.InvokeVoidAsync(ShowExport);
     }
     catch (JSDisconnectedException)
     {
     }
   }
 
-  internal static async Task CloseAsync(IJSObjectReference handle)
+  internal static async Task CloseAsync(IJSObjectReference handleJSObjectReference)
   {
     try
     {
-      await handle.InvokeVoidAsync(CloseExport);
+      await handleJSObjectReference.InvokeVoidAsync(CloseExport);
     }
     catch (JSDisconnectedException)
     {
     }
   }
 
-  internal static async Task DisposeAsync(IJSObjectReference handle)
+  internal static async Task DisposeAsync(IJSObjectReference handleJSObjectReference)
   {
     try
     {
-      await handle.InvokeVoidAsync(DisposeExport);
-      await handle.DisposeAsync();
+      await handleJSObjectReference.InvokeVoidAsync(DisposeExport);
+      await handleJSObjectReference.DisposeAsync();
     }
     catch (JSDisconnectedException)
     {

@@ -11,35 +11,35 @@ internal class Arguments_Given_
 
   public static Task Deploy_Should_PassTheTargetToTheAppHostInProduction()
   {
-    AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.Kubernetes, nonInteractive: false, [])
+    AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.KubernetesDeployTarget, nonInteractive: false, [])
       .ShouldBe(["deploy", "--apphost", "/repo/app-host.csproj", "--environment", "Production", "--", "--Publish:Target=kubernetes"]);
     return Task.CompletedTask;
   }
 
   public static Task DeployWithYes_Should_BeNonInteractive()
   {
-    AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.Compose, nonInteractive: true, [])
+    AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.ComposeDeployTarget, nonInteractive: true, [])
       .ShouldBe(["deploy", "--apphost", "/repo/app-host.csproj", "--environment", "Production", "--non-interactive", "--", "--Publish:Target=compose"]);
     return Task.CompletedTask;
   }
 
   public static Task Destroy_Should_LetAspireAskWithoutYes()
   {
-    AspireDeploy.BuildDestroyArguments("/repo/app-host.csproj", AspireDeploy.Compose, yes: false, [])
+    AspireDeploy.BuildDestroyArguments("/repo/app-host.csproj", AspireDeploy.ComposeDeployTarget, yes: false, [])
       .ShouldBe(["destroy", "--apphost", "/repo/app-host.csproj", "--environment", "Production", "--", "--Publish:Target=compose"]);
     return Task.CompletedTask;
   }
 
   public static Task DestroyWithYes_Should_BeNonInteractive()
   {
-    AspireDeploy.BuildDestroyArguments("/repo/app-host.csproj", AspireDeploy.Kubernetes, yes: true, [])
+    AspireDeploy.BuildDestroyArguments("/repo/app-host.csproj", AspireDeploy.KubernetesDeployTarget, yes: true, [])
       .ShouldBe(["destroy", "--apphost", "/repo/app-host.csproj", "--environment", "Production", "--yes", "--non-interactive", "--", "--Publish:Target=kubernetes"]);
     return Task.CompletedTask;
   }
 
   public static Task DestroyParameters_Should_FollowTheTargetAfterTheSeparator()
   {
-    AspireDeploy.BuildDestroyArguments("/repo/app-host.csproj", AspireDeploy.Kubernetes, yes: true, KindParameters)
+    AspireDeploy.BuildDestroyArguments("/repo/app-host.csproj", AspireDeploy.KubernetesDeployTarget, yes: true, KindParameters)
       .ShouldBe(["destroy", "--apphost", "/repo/app-host.csproj", "--environment", "Production", "--yes", "--non-interactive", "--",
         "--Publish:Target=kubernetes", "--Parameters:k8s-namespace=timewarp-architecture", "--Parameters:registry-endpoint=localhost:5001"]);
     return Task.CompletedTask;
@@ -61,7 +61,7 @@ internal class Arguments_Given_
 
   public static Task Parameters_Should_FollowTheTargetAfterTheSeparator()
   {
-    AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.Kubernetes, nonInteractive: false, KindParameters)
+    AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.KubernetesDeployTarget, nonInteractive: false, KindParameters)
       .ShouldBe(["deploy", "--apphost", "/repo/app-host.csproj", "--environment", "Production", "--",
         "--Publish:Target=kubernetes", "--Parameters:k8s-namespace=timewarp-architecture", "--Parameters:registry-endpoint=localhost:5001"]);
     return Task.CompletedTask;
@@ -69,7 +69,7 @@ internal class Arguments_Given_
 
   public static Task ParametersWithYes_Should_BeForwardedNonInteractively()
   {
-    AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.Kubernetes, nonInteractive: true, KindParameters)
+    AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.KubernetesDeployTarget, nonInteractive: true, KindParameters)
       .ShouldBe(["deploy", "--apphost", "/repo/app-host.csproj", "--environment", "Production", "--non-interactive", "--",
         "--Publish:Target=kubernetes", "--Parameters:k8s-namespace=timewarp-architecture", "--Parameters:registry-endpoint=localhost:5001"]);
     return Task.CompletedTask;
@@ -85,7 +85,7 @@ internal class Arguments_Given_
 
   public static Task AcaDeploy_Should_PassTheAcaTarget()
   {
-    AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.ContainerApps, nonInteractive: false, [])
+    AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.ContainerAppsDeployTarget, nonInteractive: false, [])
       .ShouldBe(["deploy", "--apphost", "/repo/app-host.csproj", "--environment", "Production", "--", "--Publish:Target=aca"]);
     return Task.CompletedTask;
   }
@@ -101,7 +101,7 @@ internal class Arguments_Given_
     ];
 
     string[] arguments = AspireDeploy.BuildDeployArguments(
-      "/repo/app-host.csproj", AspireDeploy.ContainerAppsNeon, nonInteractive: false, [], secrets);
+      "/repo/app-host.csproj", AspireDeploy.ContainerAppsNeonDeployTarget, nonInteractive: false, [], secrets);
     arguments.ShouldBe(["deploy", "--apphost", "/repo/app-host.csproj", "--environment", "Production", "--", "--Publish:Target=aca-neon"]);
     string text = string.Join('\n', arguments);
     text.ShouldNotContain(pooledValue);
@@ -120,45 +120,45 @@ internal class Arguments_Given_
     environment["Parameters__neon-direct-connection-string"].ShouldBe(directValue);
 
     string plan = string.Join('\n', AspireDeployText.BuildDeployPlanLines(
-      "/repo/app-host.csproj", AspireDeploy.ContainerAppsNeon, "subscription: example", [], secrets));
+      "/repo/app-host.csproj", AspireDeploy.ContainerAppsNeonDeployTarget, "subscription: example", [], secrets));
     plan.ShouldNotContain(pooledValue);
     plan.ShouldNotContain(directValue);
     plan.ShouldNotContain("neon-pooled");
     plan.ShouldNotContain("neon-direct");
 
     Should.Throw<InvalidOperationException>(() =>
-      AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.ContainerAppsNeon, false, secrets, secrets));
+      AspireDeploy.BuildDeployArguments("/repo/app-host.csproj", AspireDeploy.ContainerAppsNeonDeployTarget, false, secrets, secrets));
 
-    AspireDeployParameters.RequiredParameters(AspireDeploy.ContainerAppsNeon).ShouldBeEmpty();
-    AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerAppsNeon).ShouldBe(
+    AspireDeployParameters.RequiredParameters(AspireDeploy.ContainerAppsNeonDeployTarget).ShouldBeEmpty();
+    AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerAppsNeonDeployTarget).ShouldBe(
       [AspireDeploySecrets.NeonPooledConnectionStringParameter, AspireDeploySecrets.NeonDirectConnectionStringParameter]);
-    AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerApps).ShouldBeEmpty();
-    AspireDeploySecrets.SecretParameters(AspireDeploy.Compose).ShouldBeEmpty();
-    AspireDeploy.IsAzureContainerApps(AspireDeploy.ContainerApps).ShouldBeTrue();
-    AspireDeploy.IsAzureContainerApps(AspireDeploy.ContainerAppsNeon).ShouldBeTrue();
-    AspireDeploy.IsAzureContainerApps(AspireDeploy.Compose).ShouldBeFalse();
-    AspireDeploy.UsesFlexibleServer(AspireDeploy.ContainerApps).ShouldBeTrue();
-    AspireDeploy.UsesFlexibleServer(AspireDeploy.ContainerAppsNeon).ShouldBeFalse();
-    AspireDeploy.UsesMigrationBundle(AspireDeploy.ContainerAppsNeon).ShouldBeTrue();
-    AspireDeploy.UsesMigrationBundle(AspireDeploy.Kubernetes).ShouldBeFalse();
+    AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerAppsDeployTarget).ShouldBeEmpty();
+    AspireDeploySecrets.SecretParameters(AspireDeploy.ComposeDeployTarget).ShouldBeEmpty();
+    AspireDeploy.IsAzureContainerApps(AspireDeploy.ContainerAppsDeployTarget).ShouldBeTrue();
+    AspireDeploy.IsAzureContainerApps(AspireDeploy.ContainerAppsNeonDeployTarget).ShouldBeTrue();
+    AspireDeploy.IsAzureContainerApps(AspireDeploy.ComposeDeployTarget).ShouldBeFalse();
+    AspireDeploy.UsesFlexibleServer(AspireDeploy.ContainerAppsDeployTarget).ShouldBeTrue();
+    AspireDeploy.UsesFlexibleServer(AspireDeploy.ContainerAppsNeonDeployTarget).ShouldBeFalse();
+    AspireDeploy.UsesMigrationBundle(AspireDeploy.ContainerAppsNeonDeployTarget).ShouldBeTrue();
+    AspireDeploy.UsesMigrationBundle(AspireDeploy.KubernetesDeployTarget).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task AcaNeonMigrate_Should_CheckOnlyTheDirectSecretAndSkipAzure()
   {
-    AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerAppsNeon, PreflightScope.Migrate)
+    AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerAppsNeonDeployTarget, PreflightScope.MigratePreflightScope)
       .ShouldBe([AspireDeploySecrets.NeonDirectConnectionStringParameter]);
-    AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerAppsNeon, PreflightScope.Deploy)
+    AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerAppsNeonDeployTarget, PreflightScope.DeployPreflightScope)
       .ShouldBe([AspireDeploySecrets.NeonPooledConnectionStringParameter, AspireDeploySecrets.NeonDirectConnectionStringParameter]);
-    AspireDeploy.ProbesAzureAccount(AspireDeploy.ContainerAppsNeon, PreflightScope.Migrate).ShouldBeFalse();
-    AspireDeploy.ProbesAzureAccount(AspireDeploy.ContainerAppsNeon, PreflightScope.Deploy).ShouldBeTrue();
-    AspireDeploy.ProbesAzureAccount(AspireDeploy.ContainerAppsNeon, PreflightScope.Open).ShouldBeTrue();
-    AspireDeploy.ProbesAzureAccount(AspireDeploy.ContainerApps, PreflightScope.Migrate).ShouldBeTrue();
-    AspireDeploy.ProbesAzureAccount(AspireDeploy.Compose, PreflightScope.Migrate).ShouldBeFalse();
+    AspireDeploy.ProbesAzureAccount(AspireDeploy.ContainerAppsNeonDeployTarget, PreflightScope.MigratePreflightScope).ShouldBeFalse();
+    AspireDeploy.ProbesAzureAccount(AspireDeploy.ContainerAppsNeonDeployTarget, PreflightScope.DeployPreflightScope).ShouldBeTrue();
+    AspireDeploy.ProbesAzureAccount(AspireDeploy.ContainerAppsNeonDeployTarget, PreflightScope.OpenPreflightScope).ShouldBeTrue();
+    AspireDeploy.ProbesAzureAccount(AspireDeploy.ContainerAppsDeployTarget, PreflightScope.MigratePreflightScope).ShouldBeTrue();
+    AspireDeploy.ProbesAzureAccount(AspireDeploy.ComposeDeployTarget, PreflightScope.MigratePreflightScope).ShouldBeFalse();
 
-    SecretResolution missing = AspireDeploySecrets.ResolveSecrets(
-      AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerAppsNeon, PreflightScope.Migrate), _ => null, true, "");
-    string missingText = string.Join('\n', AspireDeploySecrets.CollectSecretProblems("/repo/app-host.csproj", AspireDeploy.ContainerAppsNeon, missing, null));
+    SecretResolution missingSecretResolution = AspireDeploySecrets.ResolveSecrets(
+      AspireDeploySecrets.SecretParameters(AspireDeploy.ContainerAppsNeonDeployTarget, PreflightScope.MigratePreflightScope), _ => null, true, "");
+    string missingText = string.Join('\n', AspireDeploySecrets.CollectSecretProblems("/repo/app-host.csproj", AspireDeploy.ContainerAppsNeonDeployTarget, missingSecretResolution, null));
     missingText.ShouldContain("neon-direct-connection-string");
     missingText.ShouldNotContain("neon-pooled-connection-string");
     return Task.CompletedTask;

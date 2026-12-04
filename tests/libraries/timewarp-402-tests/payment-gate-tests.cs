@@ -18,56 +18,56 @@ internal class EvaluateAsync
 
   public static async Task Disabled_returns_unavailable_not_challenge()
   {
-    PaymentGate gate = new(new MockFacilitator());
-    PaymentOptions options = ReadyOptions() with { Enabled = false };
+    PaymentGate paymentGate = new(new MockFacilitator());
+    PaymentOptions paymentOptions = ReadyOptions() with { Enabled = false };
 
-    PaymentGateOutcome outcome = await gate.EvaluateAsync(options, paymentSignatureHeader: null);
+    PaymentGateOutcome paymentGateOutcome = await paymentGate.EvaluateAsync(paymentOptions, paymentSignatureHeader: null);
 
-    outcome.ShouldBeOfType<PaymentUnavailable>();
-    var unavailable = (PaymentUnavailable)outcome;
-    unavailable.Status.ShouldBe(PaymentConfigStatus.Disabled);
-    unavailable.ToErrorPayload().Error.ShouldBe(PaymentConfigEvaluator.ErrorDisabled);
-    unavailable.ToErrorPayload().Payment.ShouldBeTrue();
+    paymentGateOutcome.ShouldBeOfType<PaymentUnavailable>();
+    var paymentUnavailable = (PaymentUnavailable)paymentGateOutcome;
+    paymentUnavailable.PaymentConfigStatus.ShouldBe(PaymentConfigStatus.Disabled);
+    paymentUnavailable.ToErrorPayload().Error.ShouldBe(PaymentConfigEvaluator.ErrorDisabled);
+    paymentUnavailable.ToErrorPayload().Payment.ShouldBeTrue();
   }
 
   public static async Task Misconfigured_returns_unavailable_not_challenge()
   {
-    PaymentGate gate = new(new MockFacilitator());
-    PaymentOptions options = ReadyOptions() with { PayTo = "0x0000000000000000000000000000000000000000" };
+    PaymentGate paymentGate = new(new MockFacilitator());
+    PaymentOptions paymentOptions = ReadyOptions() with { PayTo = "0x0000000000000000000000000000000000000000" };
 
-    PaymentGateOutcome outcome = await gate.EvaluateAsync(options, paymentSignatureHeader: null);
+    PaymentGateOutcome paymentGateOutcome = await paymentGate.EvaluateAsync(paymentOptions, paymentSignatureHeader: null);
 
-    PaymentUnavailable unavailable = outcome.ShouldBeOfType<PaymentUnavailable>();
-    unavailable.Status.ShouldBe(PaymentConfigStatus.Misconfigured);
-    unavailable.ErrorCode.ShouldBe(PaymentConfigEvaluator.ErrorMisconfigured);
+    PaymentUnavailable paymentUnavailable = paymentGateOutcome.ShouldBeOfType<PaymentUnavailable>();
+    paymentUnavailable.PaymentConfigStatus.ShouldBe(PaymentConfigStatus.Misconfigured);
+    paymentUnavailable.ErrorCode.ShouldBe(PaymentConfigEvaluator.ErrorMisconfigured);
   }
 
   public static async Task Unpaid_returns_challenge_with_payment_required_header()
   {
-    PaymentGate gate = new(new MockFacilitator());
-    PaymentOptions options = ReadyOptions();
+    PaymentGate paymentGate = new(new MockFacilitator());
+    PaymentOptions paymentOptions = ReadyOptions();
 
-    PaymentGateOutcome outcome = await gate.EvaluateAsync(options, paymentSignatureHeader: null);
+    PaymentGateOutcome paymentGateOutcome = await paymentGate.EvaluateAsync(paymentOptions, paymentSignatureHeader: null);
 
-    outcome.ShouldBeOfType<PaymentChallenge>();
-    var challenge = (PaymentChallenge)outcome;
-    challenge.PaymentRequiredHeader.ShouldNotBeNullOrWhiteSpace();
-    challenge.Payload.Accepts.Count.ShouldBe(1);
-    challenge.Payload.Accepts[0].PayTo.ShouldBe(ValidPayTo);
-    challenge.Payload.Accepts[0].Scheme.ShouldBe("exact");
-    challenge.Payload.Resource!.Path.ShouldBe("/api/tip");
+    paymentGateOutcome.ShouldBeOfType<PaymentChallenge>();
+    var paymentChallenge = (PaymentChallenge)paymentGateOutcome;
+    paymentChallenge.PaymentRequiredHeader.ShouldNotBeNullOrWhiteSpace();
+    paymentChallenge.PaymentRequiredPayload.Accepts.Count.ShouldBe(1);
+    paymentChallenge.PaymentRequiredPayload.Accepts[0].PayTo.ShouldBe(ValidPayTo);
+    paymentChallenge.PaymentRequiredPayload.Accepts[0].Scheme.ShouldBe("exact");
+    paymentChallenge.PaymentRequiredPayload.PaymentResource!.Path.ShouldBe("/api/tip");
 
-    string? json = PaymentChallengeBuilder.TryDecodeHeaderPayload(challenge.PaymentRequiredHeader);
+    string? json = PaymentChallengeBuilder.TryDecodeHeaderPayload(paymentChallenge.PaymentRequiredHeader);
     json.ShouldNotBeNull();
     json.ShouldContain("accepts");
   }
 
   public static async Task Valid_signature_and_facilitator_returns_settled()
   {
-    MockFacilitator facilitator = new()
+    MockFacilitator mockFacilitator = new()
     {
-      VerifyResult = new FacilitatorVerifyResult { IsValid = true },
-      SettleResult = new FacilitatorSettleResult
+      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true },
+      FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = true,
         Transaction = "0xabc123settled",
@@ -75,87 +75,87 @@ internal class EvaluateAsync
         Payer = ValidPayTo,
       },
     };
-    PaymentGate gate = new(facilitator);
+    PaymentGate paymentGate = new(mockFacilitator);
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
 
-    PaymentGateOutcome outcome = await gate.EvaluateAsync(ReadyOptions(), signature);
+    PaymentGateOutcome paymentGateOutcome = await paymentGate.EvaluateAsync(ReadyOptions(), signature);
 
-    outcome.ShouldBeOfType<PaymentSettled>();
-    var settled = (PaymentSettled)outcome;
-    settled.Result.Transaction.ShouldBe("0xabc123settled");
-    settled.PaymentResponseHeader.ShouldNotBeNullOrWhiteSpace();
-    facilitator.VerifyCalls.ShouldBe(1);
-    facilitator.SettleCalls.ShouldBe(1);
-    facilitator.LastVerifyRequest.ShouldNotBeNull();
-    facilitator.LastSettleRequest.ShouldNotBeNull();
+    paymentGateOutcome.ShouldBeOfType<PaymentSettled>();
+    var paymentSettled = (PaymentSettled)paymentGateOutcome;
+    paymentSettled.FacilitatorSettleResult.Transaction.ShouldBe("0xabc123settled");
+    paymentSettled.PaymentResponseHeader.ShouldNotBeNullOrWhiteSpace();
+    mockFacilitator.VerifyCalls.ShouldBe(1);
+    mockFacilitator.SettleCalls.ShouldBe(1);
+    mockFacilitator.LastVerifyFacilitatorPaymentRequest.ShouldNotBeNull();
+    mockFacilitator.LastSettleFacilitatorPaymentRequest.ShouldNotBeNull();
   }
 
   public static async Task Invalid_verify_returns_rejected_with_challenge()
   {
-    MockFacilitator facilitator = new()
+    MockFacilitator mockFacilitator = new()
     {
-      VerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "invalid_payload" },
+      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = false, InvalidReason = "invalid_payload" },
     };
-    PaymentGate gate = new(facilitator);
+    PaymentGate paymentGate = new(mockFacilitator);
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2 });
 
-    PaymentGateOutcome outcome = await gate.EvaluateAsync(ReadyOptions(), signature);
+    PaymentGateOutcome paymentGateOutcome = await paymentGate.EvaluateAsync(ReadyOptions(), signature);
 
-    outcome.ShouldBeOfType<PaymentRejected>();
-    var rejected = (PaymentRejected)outcome;
-    rejected.Reason.ShouldBe("invalid_payload");
-    rejected.PaymentRequiredHeader.ShouldNotBeNullOrWhiteSpace();
-    facilitator.SettleCalls.ShouldBe(0);
+    paymentGateOutcome.ShouldBeOfType<PaymentRejected>();
+    var paymentRejected = (PaymentRejected)paymentGateOutcome;
+    paymentRejected.Reason.ShouldBe("invalid_payload");
+    paymentRejected.PaymentRequiredHeader.ShouldNotBeNullOrWhiteSpace();
+    mockFacilitator.SettleCalls.ShouldBe(0);
   }
 
   public static async Task Failed_settle_after_valid_verify_returns_rejected()
   {
-    MockFacilitator facilitator = new()
+    MockFacilitator mockFacilitator = new()
     {
-      VerifyResult = new FacilitatorVerifyResult { IsValid = true },
-      SettleResult = new FacilitatorSettleResult
+      FacilitatorVerifyResult = new FacilitatorVerifyResult { IsValid = true },
+      FacilitatorSettleResult = new FacilitatorSettleResult
       {
         Success = false,
         ErrorReason = "insufficient_funds",
         Network = "eip155:84532",
       },
     };
-    PaymentGate gate = new(facilitator);
+    PaymentGate paymentGate = new(mockFacilitator);
     string signature = PaymentChallengeBuilder.EncodeHeaderPayload(new { x402Version = 2, scheme = "exact" });
 
-    PaymentGateOutcome outcome = await gate.EvaluateAsync(ReadyOptions(), signature);
+    PaymentGateOutcome paymentGateOutcome = await paymentGate.EvaluateAsync(ReadyOptions(), signature);
 
-    PaymentRejected rejected = outcome.ShouldBeOfType<PaymentRejected>();
-    rejected.Reason.ShouldBe("insufficient_funds");
-    rejected.PaymentRequiredHeader.ShouldNotBeNullOrWhiteSpace();
-    facilitator.VerifyCalls.ShouldBe(1);
-    facilitator.SettleCalls.ShouldBe(1);
+    PaymentRejected paymentRejected = paymentGateOutcome.ShouldBeOfType<PaymentRejected>();
+    paymentRejected.Reason.ShouldBe("insufficient_funds");
+    paymentRejected.PaymentRequiredHeader.ShouldNotBeNullOrWhiteSpace();
+    mockFacilitator.VerifyCalls.ShouldBe(1);
+    mockFacilitator.SettleCalls.ShouldBe(1);
   }
 
   public static async Task Malformed_signature_header_returns_rejected()
   {
-    MockFacilitator facilitator = new();
-    PaymentGate gate = new(facilitator);
+    MockFacilitator mockFacilitator = new();
+    PaymentGate paymentGate = new(mockFacilitator);
 
-    PaymentGateOutcome outcome = await gate.EvaluateAsync(ReadyOptions(), "%%%not-base64%%%");
+    PaymentGateOutcome paymentGateOutcome = await paymentGate.EvaluateAsync(ReadyOptions(), "%%%not-base64%%%");
 
-    PaymentRejected rejected = outcome.ShouldBeOfType<PaymentRejected>();
-    rejected.Reason.ShouldBe("malformed_payment_signature");
-    facilitator.VerifyCalls.ShouldBe(0);
-    facilitator.SettleCalls.ShouldBe(0);
+    PaymentRejected paymentRejected = paymentGateOutcome.ShouldBeOfType<PaymentRejected>();
+    paymentRejected.Reason.ShouldBe("malformed_payment_signature");
+    mockFacilitator.VerifyCalls.ShouldBe(0);
+    mockFacilitator.SettleCalls.ShouldBe(0);
   }
 
   public static async Task Malformed_signature_json_returns_rejected()
   {
-    MockFacilitator facilitator = new();
-    PaymentGate gate = new(facilitator);
+    MockFacilitator mockFacilitator = new();
+    PaymentGate paymentGate = new(mockFacilitator);
     string notJson = Convert.ToBase64String(Encoding.UTF8.GetBytes("not-json{"));
 
-    PaymentGateOutcome outcome = await gate.EvaluateAsync(ReadyOptions(), notJson);
+    PaymentGateOutcome paymentGateOutcome = await paymentGate.EvaluateAsync(ReadyOptions(), notJson);
 
-    PaymentRejected rejected = outcome.ShouldBeOfType<PaymentRejected>();
-    rejected.Reason.ShouldBe("malformed_payment_signature_json");
-    facilitator.VerifyCalls.ShouldBe(0);
+    PaymentRejected paymentRejected = paymentGateOutcome.ShouldBeOfType<PaymentRejected>();
+    paymentRejected.Reason.ShouldBe("malformed_payment_signature_json");
+    mockFacilitator.VerifyCalls.ShouldBe(0);
   }
 
   private static PaymentOptions ReadyOptions() =>

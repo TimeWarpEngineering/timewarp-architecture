@@ -118,12 +118,12 @@ internal sealed class MemorySessionStorage : ISessionStorageService
 
 internal sealed class PostWatchingJsRuntime : IJSRuntime, IJSObjectReference
 {
-  private readonly MemorySessionStorage Memory;
+  private readonly MemorySessionStorage MemorySessionStorage;
   private readonly string Key;
 
-  public PostWatchingJsRuntime(MemorySessionStorage memory, string key)
+  public PostWatchingJsRuntime(MemorySessionStorage memorySessionStorage, string key)
   {
-    Memory = memory;
+    MemorySessionStorage = memorySessionStorage;
     Key = key;
   }
 
@@ -139,7 +139,7 @@ internal sealed class PostWatchingJsRuntime : IJSRuntime, IJSObjectReference
 
     if (identifier == SignOutJsModule.ExportName)
     {
-      AtPost = Memory.Read(Key);
+      AtPost = MemorySessionStorage.Read(Key);
     }
 
     return ValueTask.FromResult(default(TValue)!);
@@ -161,7 +161,7 @@ internal sealed class PostWatchingJsRuntime : IJSRuntime, IJSObjectReference
 
     if (identifier == SignOutJsModule.ExportName)
     {
-      AtPost = Memory.Read(Key);
+      AtPost = MemorySessionStorage.Read(Key);
     }
 
     return ValueTask.FromResult(default(TValue)!);

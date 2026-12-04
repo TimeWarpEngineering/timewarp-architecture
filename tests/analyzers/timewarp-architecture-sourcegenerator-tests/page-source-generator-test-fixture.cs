@@ -18,7 +18,7 @@ internal static class PageSourceGeneratorTestFixture
 
   internal static (string Generated, ImmutableArray<Diagnostic> Diagnostics) Run(string source)
   {
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create(
       "Test.WebSpa",
       [CSharpSyntaxTree.ParseText(source)],
       DefaultReferences,
@@ -26,18 +26,18 @@ internal static class PageSourceGeneratorTestFixture
 
     Dictionary<string, string> options = new() { ["build_property.RootNamespace"] = RootNamespace };
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       generators: [new PageSourceGenerator().AsSourceGenerator()],
       optionsProvider: new TestAnalyzerConfigOptionsProvider(options));
 
-    GeneratorDriverRunResult result = driver.RunGenerators(compilation).GetRunResult();
+    GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
     string generated = string.Join(
       Environment.NewLine,
-      result.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
+      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
     ImmutableArray<Diagnostic> diagnostics =
     [
-      .. result.Diagnostics
-        .Concat(result.Results.SelectMany(r => r.Diagnostics))
+      .. generatorDriverRunResult.Diagnostics
+        .Concat(generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics))
         .Distinct(),
     ];
     return (generated, diagnostics);

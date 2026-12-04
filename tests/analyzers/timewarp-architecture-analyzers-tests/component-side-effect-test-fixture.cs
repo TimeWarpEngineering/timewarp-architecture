@@ -136,15 +136,15 @@ internal static class ComponentSideEffectTestFixture
     string? globalConfig = SpaGlobalConfig
   )
   {
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test = new();
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
     if (globalConfig is not null)
     {
-      test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
+      csharpAnalyzerTest.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
     }
 
-    test.TestState.Sources.Add(("Stubs.cs", Stubs));
-    test.TestState.Sources.Add((sourcePath, source));
-    return test;
+    csharpAnalyzerTest.TestState.Sources.Add(("Stubs.cs", Stubs));
+    csharpAnalyzerTest.TestState.Sources.Add((sourcePath, source));
+    return csharpAnalyzerTest;
   }
 
   internal static DiagnosticResult Flag(int location, string member) =>

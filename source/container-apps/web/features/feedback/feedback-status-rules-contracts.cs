@@ -24,9 +24,9 @@ public static class FeedbackStatusRules
     FeedbackStatus.Declined,
   ];
 
-  public static bool IsClosed(FeedbackStatus status) =>
-    status is FeedbackStatus.Completed or FeedbackStatus.Declined;
+  public static bool IsClosed(FeedbackStatus feedbackStatus) =>
+    feedbackStatus is FeedbackStatus.Completed or FeedbackStatus.Declined;
 
-  public static bool NotifiesFiler(FeedbackStatus status) =>
-    status is FeedbackStatus.Planned or FeedbackStatus.Completed or FeedbackStatus.Declined;
+  public static bool NotifiesFiler(FeedbackStatus feedbackStatus) =>
+    feedbackStatus is FeedbackStatus.Planned or FeedbackStatus.Completed or FeedbackStatus.Declined;
 }

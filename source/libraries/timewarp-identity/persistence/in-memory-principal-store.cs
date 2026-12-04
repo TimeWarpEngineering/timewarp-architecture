@@ -99,11 +99,11 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
     return Task.CompletedTask;
   }
 
-  public Task<Principal?> GetPrincipalAsync(PrincipalId id, CancellationToken cancellationToken = default)
+  public Task<Principal?> GetPrincipalAsync(PrincipalId principalId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    Principals.TryGetValue(id, out Principal? stored);
-    return Task.FromResult(stored?.Snapshot(stored.Version));
+    Principals.TryGetValue(principalId, out Principal? storedPrincipal);
+    return Task.FromResult(storedPrincipal?.Snapshot(storedPrincipal.Version));
   }
 
   public Task UpdatePrincipalAsync(Principal principal, CancellationToken cancellationToken = default)
@@ -113,17 +113,17 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
 
     lock (WriteLock)
     {
-      if (!Principals.TryGetValue(principal.Id, out Principal? stored))
+      if (!Principals.TryGetValue(principal.Id, out Principal? storedPrincipal))
       {
         throw new InvalidOperationException($"Principal '{principal.Id}' does not exist.");
       }
 
-      if (principal.Version != stored.Version)
+      if (principal.Version != storedPrincipal.Version)
       {
-        throw new ConcurrencyConflictException(typeof(Principal), principal.Id.ToString(), principal.Version, stored.Version);
+        throw new ConcurrencyConflictException(typeof(Principal), principal.Id.ToString(), principal.Version, storedPrincipal.Version);
       }
 
-      Principals[principal.Id] = principal.Snapshot(EntityVersion.Next(stored.Version));
+      Principals[principal.Id] = principal.Snapshot(EntityVersion.Next(storedPrincipal.Version));
     }
 
     return Task.CompletedTask;
@@ -154,10 +154,10 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
         throw new InvalidOperationException($"Principal '{credential.PrincipalId}' does not exist.");
       }
 
-      var handleKey = HandleKey.From(credential.Type, credential.Handle);
+      var handleKey = HandleKey.From(credential.CredentialType, credential.Handle);
       if (!HandleIndex.TryAdd(handleKey, credential.Id))
       {
-        throw new InvalidOperationException($"A credential with type '{credential.Type}' and the same handle already exists.");
+        throw new InvalidOperationException($"A credential with type '{credential.CredentialType}' and the same handle already exists.");
       }
 
       if (!Credentials.TryAdd(credential.Id, credential.Snapshot(credential.Version)))
@@ -166,11 +166,11 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
         throw new InvalidOperationException($"Credential '{credential.Id}' already exists.");
       }
 
-      Principal candidate = storedPrincipal.Snapshot(EntityVersion.Next(storedPrincipal.Version));
-      candidate.RecordCredentialAttached();
-      if (candidate.TrustTier != storedPrincipal.TrustTier)
+      Principal candidatePrincipal = storedPrincipal.Snapshot(EntityVersion.Next(storedPrincipal.Version));
+      candidatePrincipal.RecordCredentialAttached();
+      if (candidatePrincipal.TrustTier != storedPrincipal.TrustTier)
       {
-        Principals[credential.PrincipalId] = candidate;
+        Principals[credential.PrincipalId] = candidatePrincipal;
       }
     }
 
@@ -180,23 +180,23 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
   public Task<Credential?> GetCredentialAsync(CredentialId credentialId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    Credentials.TryGetValue(credentialId, out Credential? stored);
-    return Task.FromResult(stored?.Snapshot(stored.Version));
+    Credentials.TryGetValue(credentialId, out Credential? storedCredential);
+    return Task.FromResult(storedCredential?.Snapshot(storedCredential.Version));
   }
 
-  public Task<Credential?> FindCredentialByHandleAsync(CredentialType type, byte[] handle, CancellationToken cancellationToken = default)
+  public Task<Credential?> FindCredentialByHandleAsync(CredentialType credentialType, byte[] handle, CancellationToken cancellationToken = default)
   {
     ArgumentNullException.ThrowIfNull(handle);
     cancellationToken.ThrowIfCancellationRequested();
 
-    var handleKey = HandleKey.From(type, handle);
+    var handleKey = HandleKey.From(credentialType, handle);
     if (!HandleIndex.TryGetValue(handleKey, out CredentialId credentialId))
     {
       return Task.FromResult<Credential?>(null);
     }
 
-    Credentials.TryGetValue(credentialId, out Credential? stored);
-    return Task.FromResult(stored?.Snapshot(stored.Version));
+    Credentials.TryGetValue(credentialId, out Credential? storedCredential);
+    return Task.FromResult(storedCredential?.Snapshot(storedCredential.Version));
   }
 
   public Task<IReadOnlyList<Credential>> ListCredentialsAsync(
@@ -223,108 +223,108 @@ public sealed class InMemoryPrincipalStore : IPrincipalStore
 
     lock (WriteLock)
     {
-      if (!Credentials.TryGetValue(credential.Id, out Credential? existing))
+      if (!Credentials.TryGetValue(credential.Id, out Credential? existingCredential))
       {
         throw new InvalidOperationException($"Credential '{credential.Id}' does not exist.");
       }
 
-      if (credential.Version != existing.Version)
+      if (credential.Version != existingCredential.Version)
       {
-        throw new ConcurrencyConflictException(typeof(Credential), credential.Id.ToString(), credential.Version, existing.Version);
+        throw new ConcurrencyConflictException(typeof(Credential), credential.Id.ToString(), credential.Version, existingCredential.Version);
       }
 
-      var existingKey = HandleKey.From(existing.Type, existing.Handle);
-      var incomingKey = HandleKey.From(credential.Type, credential.Handle);
-      if (!existingKey.Equals(incomingKey)
-          || existing.PrincipalId != credential.PrincipalId)
+      var existingHandleKey = HandleKey.From(existingCredential.CredentialType, existingCredential.Handle);
+      var incomingHandleKey = HandleKey.From(credential.CredentialType, credential.Handle);
+      if (!existingHandleKey.Equals(incomingHandleKey)
+          || existingCredential.PrincipalId != credential.PrincipalId)
       {
         throw new InvalidOperationException(
-          existing.PrincipalId != credential.PrincipalId
+          existingCredential.PrincipalId != credential.PrincipalId
             ? "PrincipalId is immutable on Update; re-parent only via MergePrincipalAsync."
             : "Credential Type and Handle are immutable; UpdateCredentialAsync cannot change them.");
       }
 
-      Credentials[credential.Id] = credential.Snapshot(EntityVersion.Next(existing.Version));
+      Credentials[credential.Id] = credential.Snapshot(EntityVersion.Next(existingCredential.Version));
     }
 
     return Task.CompletedTask;
   }
 
   public Task MergePrincipalAsync(
-    PrincipalId sourceId,
-    PrincipalId targetId,
+    PrincipalId sourcePrincipalId,
+    PrincipalId targetPrincipalId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    if (sourceId.IsEmpty)
+    if (sourcePrincipalId.IsEmpty)
     {
-      throw new ArgumentException("Source PrincipalId cannot be empty.", nameof(sourceId));
+      throw new ArgumentException("Source PrincipalId cannot be empty.", nameof(sourcePrincipalId));
     }
 
-    if (targetId.IsEmpty)
+    if (targetPrincipalId.IsEmpty)
     {
-      throw new ArgumentException("Target PrincipalId cannot be empty.", nameof(targetId));
+      throw new ArgumentException("Target PrincipalId cannot be empty.", nameof(targetPrincipalId));
     }
 
-    if (sourceId == targetId)
+    if (sourcePrincipalId == targetPrincipalId)
     {
-      throw new ArgumentException("Source and target principals must differ.", nameof(targetId));
+      throw new ArgumentException("Source and target principals must differ.", nameof(targetPrincipalId));
     }
 
     lock (WriteLock)
     {
-      if (!Principals.TryGetValue(sourceId, out Principal? storedSource))
+      if (!Principals.TryGetValue(sourcePrincipalId, out Principal? storedSourcePrincipal))
       {
-        throw new InvalidOperationException($"Principal '{sourceId}' does not exist.");
+        throw new InvalidOperationException($"Principal '{sourcePrincipalId}' does not exist.");
       }
 
-      if (!Principals.TryGetValue(targetId, out Principal? storedTarget))
+      if (!Principals.TryGetValue(targetPrincipalId, out Principal? storedTargetPrincipal))
       {
-        throw new InvalidOperationException($"Principal '{targetId}' does not exist.");
+        throw new InvalidOperationException($"Principal '{targetPrincipalId}' does not exist.");
       }
 
-      Principal source = storedSource.Snapshot(storedSource.Version);
-      Principal target = storedTarget.Snapshot(storedTarget.Version);
-      if (source.MergedIntoPrincipalId is not null)
+      Principal sourcePrincipal = storedSourcePrincipal.Snapshot(storedSourcePrincipal.Version);
+      Principal targetPrincipal = storedTargetPrincipal.Snapshot(storedTargetPrincipal.Version);
+      if (sourcePrincipal.MergedIntoPrincipalId is not null)
       {
-        throw new InvalidOperationException($"Principal '{sourceId}' is already merged.");
+        throw new InvalidOperationException($"Principal '{sourcePrincipalId}' is already merged.");
       }
 
-      if (!target.IsActive)
+      if (!targetPrincipal.IsActive)
       {
-        throw new InvalidOperationException($"Target principal '{targetId}' is not active.");
+        throw new InvalidOperationException($"Target principal '{targetPrincipalId}' is not active.");
       }
 
       Credential[] activeSourceCredentials =
         Credentials.Values
-          .Where(credential => credential.PrincipalId.Equals(sourceId) && !credential.IsRevoked)
+          .Where(credential => credential.PrincipalId.Equals(sourcePrincipalId) && !credential.IsRevoked)
           .ToArray();
 
       foreach (Credential storedCredential in activeSourceCredentials)
       {
-        Credential moving = storedCredential.Snapshot(storedCredential.Version);
-        moving.ReparentTo(targetId);
-        Credentials[moving.Id] = moving.Snapshot(EntityVersion.Next(storedCredential.Version));
+        Credential movingCredential = storedCredential.Snapshot(storedCredential.Version);
+        movingCredential.ReparentTo(targetPrincipalId);
+        Credentials[movingCredential.Id] = movingCredential.Snapshot(EntityVersion.Next(storedCredential.Version));
       }
 
-      if (string.IsNullOrWhiteSpace(target.DisplayName) && !string.IsNullOrWhiteSpace(source.DisplayName))
+      if (string.IsNullOrWhiteSpace(targetPrincipal.DisplayName) && !string.IsNullOrWhiteSpace(sourcePrincipal.DisplayName))
       {
-        target.SetDisplayName(source.DisplayName);
+        targetPrincipal.SetDisplayName(sourcePrincipal.DisplayName);
       }
 
-      target.ApplyTrustAtLeast(source.TrustTier);
-      source.MergeInto(targetId);
+      targetPrincipal.ApplyTrustAtLeast(sourcePrincipal.TrustTier);
+      sourcePrincipal.MergeInto(targetPrincipalId);
 
-      Principals[sourceId] = source.Snapshot(EntityVersion.Next(storedSource.Version));
-      Principals[targetId] = target.Snapshot(EntityVersion.Next(storedTarget.Version));
+      Principals[sourcePrincipalId] = sourcePrincipal.Snapshot(EntityVersion.Next(storedSourcePrincipal.Version));
+      Principals[targetPrincipalId] = targetPrincipal.Snapshot(EntityVersion.Next(storedTargetPrincipal.Version));
     }
 
     return Task.CompletedTask;
   }
 
-  private readonly record struct HandleKey(CredentialType Type, string HandleHex)
+  private readonly record struct HandleKey(CredentialType CredentialType, string HandleHex)
   {
-    public static HandleKey From(CredentialType type, byte[] handle) =>
-      new(type, Convert.ToHexString(handle));
+    public static HandleKey From(CredentialType credentialType, byte[] handle) =>
+      new(credentialType, Convert.ToHexString(handle));
   }
 }
