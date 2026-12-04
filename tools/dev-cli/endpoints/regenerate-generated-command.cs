@@ -25,7 +25,7 @@ internal sealed class RegenerateGeneratedCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<RegenerateGeneratedCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private CancellationToken Ct;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
 
     public Handler(ITerminal terminal)
@@ -35,7 +35,7 @@ internal sealed class RegenerateGeneratedCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(RegenerateGeneratedCommand command, CancellationToken ct)
     {
-      Ct = ct;
+      CancellationToken = ct;
 
       if (!FindRepoRoot()) return Unit.Value;
       if (!RegenerateGrammar()) return Unit.Value;
@@ -79,9 +79,9 @@ internal sealed class RegenerateGeneratedCommand : ICommand<Unit>
       }
 
       FeatureFilenameGrammarGenerator.Write(RepoRoot, outputs);
-      foreach (FeatureFilenameGrammarOutput output in outputs)
+      foreach (FeatureFilenameGrammarOutput featureFilenameGrammarOutput in outputs)
       {
-        Terminal.WriteLine($"Wrote {output.RelativePath}".Green());
+        Terminal.WriteLine($"Wrote {featureFilenameGrammarOutput.RelativePath}".Green());
       }
 
       return true;
@@ -96,13 +96,13 @@ internal sealed class RegenerateGeneratedCommand : ICommand<Unit>
       {
         string projectPath = Path.Combine(RepoRoot, project);
         Terminal.WriteLine($"\nBuilding {project}...");
-        CommandResult build = DotNet.Build()
+        CommandResult buildCommandResult = DotNet.Build()
           .WithProject(projectPath)
           .WithConfiguration("Release")
           .WithNoValidation()
           .Build();
 
-        int exitCode = await build.RunAsync(Ct);
+        int exitCode = await buildCommandResult.RunAsync(CancellationToken);
         if (exitCode != 0)
         {
           Terminal.WriteErrorLine($"Build failed: {project}".Red());

@@ -18,7 +18,7 @@ partial class AskReferenceState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        if (AskReferenceState.IsOpen && AskReferenceState.SelectedType is not null)
+        if (AskReferenceState.IsOpen && AskReferenceState.SelectedResourceReferenceTypeRow is not null)
         {
           AskReferenceState.SearchGeneration++;
           AskReferenceState.ShowTypes("");

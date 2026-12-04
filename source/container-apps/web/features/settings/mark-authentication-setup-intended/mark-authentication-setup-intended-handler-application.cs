@@ -13,9 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
 
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Settings.MarkAuthenticationSetupIntended;
 
 public sealed class MarkAuthenticationSetupIntended
@@ -38,38 +35,38 @@ public sealed class MarkAuthenticationSetupIntended
       Command command,
       CancellationToken cancellationToken)
     {
-      SiteSettings? settings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-      if (settings is null)
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      if (siteSettings is null)
       {
         return SiteSettingsProblems.Unavailable();
       }
 
       bool microsoft365Configured = SignInOptions.Value.Lists(SignInMethod.Microsoft365);
-      if (!AuthenticationSetupChecklist.ConditionHolds(command.ItemId, settings, microsoft365Configured))
+      if (!AuthenticationSetupChecklist.ConditionHolds(command.ItemId, siteSettings, microsoft365Configured))
       {
         return SiteSettingsProblems.NotOnChecklist();
       }
 
-      settings.ReplaceAuthenticationSetupIntended(
+      siteSettings.ReplaceAuthenticationSetupIntended(
         AuthenticationSetupChecklist.IntendedStillInEffect(
-          [.. settings.AuthenticationSetupIntendedItemIds, command.ItemId],
-          settings,
+          [.. siteSettings.AuthenticationSetupIntendedItemIds, command.ItemId],
+          siteSettings,
           microsoft365Configured));
 
       try
       {
-        await SiteSettingsStore.UpdateAsync(settings, cancellationToken).ConfigureAwait(false);
+        await SiteSettingsStore.UpdateAsync(siteSettings, cancellationToken).ConfigureAwait(false);
       }
       catch (ConcurrencyConflictException)
       {
         return SiteSettingsProblems.ConcurrencyConflict();
       }
 
-      SiteSettings? stored = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-      SiteSettings current = stored ?? settings;
+      SiteSettings? storedSiteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      SiteSettings currentSiteSettings = storedSiteSettings ?? siteSettings;
       return new Response(
-        current.Version,
-        AuthenticationSetupChecklist.Visible(current, microsoft365Configured));
+        currentSiteSettings.Version,
+        AuthenticationSetupChecklist.Visible(currentSiteSettings, microsoft365Configured));
     }
   }
 }

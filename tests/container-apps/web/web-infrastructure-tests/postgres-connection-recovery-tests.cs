@@ -15,25 +15,17 @@
 
 namespace PostgresConnectionRecovery_;
 
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Npgsql;
-using System.Data.Common;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Principals.Infrastructure;
-using TimeWarp.Architecture.Testing;
-using TimeWarp.Identity;
-
 file static class RecoveryDatabase
 {
-  private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
+  private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_connection_recovery_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
   public static bool IsAvailable
   {
     get
     {
-      PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-      if (availability.AdminConnectionString is not null)
+      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+      if (postgresTestAvailability.AdminConnectionString is not null)
       {
         return true;
       }
@@ -42,29 +34,29 @@ file static class RecoveryDatabase
       {
         throw new InvalidOperationException(
           "Postgres connection recovery tests require a connection string or Docker under CI. " +
-          (availability.SkipReason ?? "no connection"));
+          (postgresTestAvailability.SkipReason ?? "no connection"));
       }
 
-      Console.WriteLine($"[SKIP] PostgresConnectionRecovery_: {availability.SkipReason ?? "no connection"}");
+      Console.WriteLine($"[SKIP] PostgresConnectionRecovery_: {postgresTestAvailability.SkipReason ?? "no connection"}");
       return false;
     }
   }
 
   public static string AdminConnectionString =>
-    Availability.Value.GetAwaiter().GetResult().AdminConnectionString
+    AvailabilityLazy.Value.GetAwaiter().GetResult().AdminConnectionString
     ?? throw new InvalidOperationException("Postgres is not available for connection recovery tests.");
 
   public static string CreateMigratedDatabase()
   {
     string databaseName = "ef_recovery_" + Guid.NewGuid().ToString("N");
-    using (NpgsqlConnection connection = new(AdminConnectionString))
+    using (NpgsqlConnection npgsqlConnection = new(AdminConnectionString))
     {
-      connection.Open();
-      using NpgsqlCommand command = connection.CreateCommand();
+      npgsqlConnection.Open();
+      using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();
 #pragma warning disable CA2100 // databaseName is minted above from a Guid — no user input.
-      command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+      npgsqlCommand.CommandText = $"CREATE DATABASE \"{databaseName}\"";
 #pragma warning restore CA2100
-      command.ExecuteNonQuery();
+      npgsqlCommand.ExecuteNonQuery();
     }
 
     string connectionString = new NpgsqlConnectionStringBuilder(AdminConnectionString)
@@ -72,54 +64,54 @@ file static class RecoveryDatabase
       Database = databaseName
     }.ConnectionString;
 
-    using PostgresDbContext db = CreateContext(connectionString, withRetry: true);
-    db.Database.Migrate();
+    using PostgresDbContext postgresDbContext = CreateContext(connectionString, withRetry: true);
+    postgresDbContext.Database.Migrate();
     return connectionString;
   }
 
   public static PostgresDbContext CreateContext(string connectionString, bool withRetry, params IInterceptor[] interceptors)
   {
-    DbContextOptionsBuilder<PostgresDbContext> builder = new();
+    DbContextOptionsBuilder<PostgresDbContext> dbContextOptionsBuilder = new();
     if (withRetry)
     {
-      builder.UseNpgsql(connectionString, PostgresRetryPolicy.Configure);
+      dbContextOptionsBuilder.UseNpgsql(connectionString, PostgresRetryPolicy.Configure);
     }
     else
     {
-      builder.UseNpgsql(connectionString);
+      dbContextOptionsBuilder.UseNpgsql(connectionString);
     }
 
     if (interceptors.Length > 0)
     {
-      builder.AddInterceptors(interceptors);
+      dbContextOptionsBuilder.AddInterceptors(interceptors);
     }
 
-    return new PostgresDbContext(builder.Options);
+    return new PostgresDbContext(dbContextOptionsBuilder.Options);
   }
 
   public static async Task<int> TerminateBackendsAsync(string connectionString)
   {
     string databaseName = new NpgsqlConnectionStringBuilder(connectionString).Database
       ?? throw new InvalidOperationException("Connection string has no database.");
-    await using NpgsqlConnection connection = new(AdminConnectionString);
-    await connection.OpenAsync();
-    await using NpgsqlCommand command = connection.CreateCommand();
-    command.CommandText =
+    await using NpgsqlConnection npgsqlConnection = new(AdminConnectionString);
+    await npgsqlConnection.OpenAsync();
+    await using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();
+    npgsqlCommand.CommandText =
       "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity " +
       "WHERE datname = @databaseName AND pid <> pg_backend_pid()";
-    command.Parameters.AddWithValue("databaseName", databaseName);
-    object? terminated = await command.ExecuteScalarAsync();
+    npgsqlCommand.Parameters.AddWithValue("databaseName", databaseName);
+    object? terminated = await npgsqlCommand.ExecuteScalarAsync();
     return Convert.ToInt32(terminated, System.Globalization.CultureInfo.InvariantCulture);
   }
 
   public static async Task TerminateBackendAsync(int processId)
   {
-    await using NpgsqlConnection connection = new(AdminConnectionString);
-    await connection.OpenAsync();
-    await using NpgsqlCommand command = connection.CreateCommand();
-    command.CommandText = "SELECT pg_terminate_backend(@processId)";
-    command.Parameters.AddWithValue("processId", processId);
-    await command.ExecuteScalarAsync();
+    await using NpgsqlConnection npgsqlConnection = new(AdminConnectionString);
+    await npgsqlConnection.OpenAsync();
+    await using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();
+    npgsqlCommand.CommandText = "SELECT pg_terminate_backend(@processId)";
+    npgsqlCommand.Parameters.AddWithValue("processId", processId);
+    await npgsqlCommand.ExecuteScalarAsync();
   }
 }
 
@@ -147,18 +139,18 @@ file sealed class TerminateOnceInterceptor : DbCommandInterceptor
     return result;
   }
 
-  private async Task TerminateFirstAsync(DbCommand command)
+  private async Task TerminateFirstAsync(DbCommand dbCommand)
   {
     if (Terminations > 0
-        || command.Transaction is null
-        || !command.CommandText.Contains("principal_roles", StringComparison.Ordinal)
-        || command.Connection is not NpgsqlConnection connection)
+        || dbCommand.Transaction is null
+        || !dbCommand.CommandText.Contains("principal_roles", StringComparison.Ordinal)
+        || dbCommand.Connection is not NpgsqlConnection npgsqlConnection)
     {
       return;
     }
 
     Terminations++;
-    await RecoveryDatabase.TerminateBackendAsync(connection.ProcessID).ConfigureAwait(false);
+    await RecoveryDatabase.TerminateBackendAsync(npgsqlConnection.ProcessID).ConfigureAwait(false);
     await Task.Delay(200).ConfigureAwait(false);
   }
 }
@@ -173,12 +165,12 @@ internal class Connection_recovery
     if (!RecoveryDatabase.IsAvailable) return;
 
     string connectionString = RecoveryDatabase.CreateMigratedDatabase();
-    await using PostgresDbContext db = RecoveryDatabase.CreateContext(connectionString, withRetry: false);
+    await using PostgresDbContext postgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: false);
 
-    (await db.PrincipalRoleAssignments.CountAsync()).ShouldBe(0);
+    (await postgresDbContext.PrincipalRoleAssignmentsDbSet.CountAsync()).ShouldBe(0);
     (await RecoveryDatabase.TerminateBackendsAsync(connectionString)).ShouldBeGreaterThan(0);
 
-    await Should.ThrowAsync<Exception>(async () => await db.PrincipalRoleAssignments.CountAsync());
+    await Should.ThrowAsync<Exception>(async () => await postgresDbContext.PrincipalRoleAssignmentsDbSet.CountAsync());
   }
 
   public static async Task Terminated_pooled_connection_with_retry_policy_recovers_second_query()
@@ -186,15 +178,15 @@ internal class Connection_recovery
     if (!RecoveryDatabase.IsAvailable) return;
 
     string connectionString = RecoveryDatabase.CreateMigratedDatabase();
-    await using PostgresDbContext db = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
-    IPrincipalRoleStore store = new EfPrincipalRoleStore(db);
+    await using PostgresDbContext postgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
+    IPrincipalRoleStore principalRoleStore = new EfPrincipalRoleStore(postgresDbContext);
     PrincipalId principalId = PrincipalId.New();
-    await store.SetRoleIdsAsync(principalId, [RoleIds.Member]);
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member]);
 
-    (await store.GetRoleIdsAsync(principalId)).ShouldBe([RoleIds.Member]);
+    (await principalRoleStore.GetRoleIdsAsync(principalId)).ShouldBe([RoleIds.Member]);
     (await RecoveryDatabase.TerminateBackendsAsync(connectionString)).ShouldBeGreaterThan(0);
 
-    (await store.GetRoleIdsAsync(principalId)).ShouldBe([RoleIds.Member]);
+    (await principalRoleStore.GetRoleIdsAsync(principalId)).ShouldBe([RoleIds.Member]);
   }
 
   public static async Task Claim_transaction_replays_after_backend_terminated_mid_transaction()
@@ -202,16 +194,16 @@ internal class Connection_recovery
     if (!RecoveryDatabase.IsAvailable) return;
 
     string connectionString = RecoveryDatabase.CreateMigratedDatabase();
-    TerminateOnceInterceptor interceptor = new();
-    await using PostgresDbContext db = RecoveryDatabase.CreateContext(connectionString, withRetry: true, interceptor);
-    IPrincipalRoleStore store = new EfPrincipalRoleStore(db);
+    TerminateOnceInterceptor terminateOnceInterceptor = new();
+    await using PostgresDbContext postgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: true, terminateOnceInterceptor);
+    IPrincipalRoleStore principalRoleStore = new EfPrincipalRoleStore(postgresDbContext);
     PrincipalId principalId = PrincipalId.New();
 
-    (await store.TryClaimFirstAdministratorAsync(principalId)).ShouldBeTrue();
-    interceptor.Terminations.ShouldBe(1);
+    (await principalRoleStore.TryClaimFirstAdministratorAsync(principalId)).ShouldBeTrue();
+    terminateOnceInterceptor.Terminations.ShouldBe(1);
 
-    await using PostgresDbContext verify = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
-    IReadOnlyList<Guid> roles = await new EfPrincipalRoleStore(verify).GetRoleIdsAsync(principalId);
+    await using PostgresDbContext verifyPostgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
+    IReadOnlyList<Guid> roles = await new EfPrincipalRoleStore(verifyPostgresDbContext).GetRoleIdsAsync(principalId);
     roles.Order().ShouldBe(new[] { RoleIds.Administrator, RoleIds.Member }.Order());
   }
 
@@ -234,16 +226,16 @@ internal class Connection_recovery
 
       results.Count(static won => won).ShouldBe(1);
 
-      await using PostgresDbContext verify = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
-      int administrators = await verify.PrincipalRoleAssignments
+      await using PostgresDbContext verifyPostgresDbContext = RecoveryDatabase.CreateContext(connectionString, withRetry: true);
+      int administrators = await verifyPostgresDbContext.PrincipalRoleAssignmentsDbSet
         .CountAsync(row => row.RoleId == RoleIds.Administrator);
       administrators.ShouldBe(1);
     }
     finally
     {
-      foreach (PostgresDbContext context in contexts)
+      foreach (PostgresDbContext postgresDbContext in contexts)
       {
-        await context.DisposeAsync();
+        await postgresDbContext.DisposeAsync();
       }
     }
   }

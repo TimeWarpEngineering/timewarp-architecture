@@ -92,38 +92,38 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
     public async ValueTask<Unit> Handle(DeployMigrateCommand command, CancellationToken ct)
     {
       Environment.ExitCode = 0;
-      if (!AppFeatures.Require(Terminal, Verb, AppFeatures.Postgres)) return Unit.Value;
+      if (!AppFeatures.Require(Terminal, Verb, AppFeatures.PostgresAppFeature)) return Unit.Value;
 
-      DeployPreflight? preflight = await AspireDeployPreflight.RunAsync(Terminal, Verb, command.Target, PreflightScope.Migrate, ct);
-      if (preflight is null) return Unit.Value;
+      DeployPreflight? deployPreflight = await AspireDeployPreflight.RunAsync(Terminal, Verb, command.Target, PreflightScope.MigratePreflightScope, ct);
+      if (deployPreflight is null) return Unit.Value;
 
-      string artifact = MigrationArtifactPath(preflight);
+      string artifact = MigrationArtifactPath(deployPreflight);
       if (!File.Exists(artifact))
       {
-        Terminal.WriteLine(DeployOperate.MissingPublishedOutputMessage(preflight.Target, artifact));
-        int publishExit = await AspirePublish.PublishFilesAsync(Terminal, preflight.RepoRoot, preflight.Target, ct);
-        artifact = MigrationArtifactPath(preflight);
+        Terminal.WriteLine(DeployOperate.MissingPublishedOutputMessage(deployPreflight.DeployTarget, artifact));
+        int publishExit = await AspirePublish.PublishFilesAsync(Terminal, deployPreflight.RepoRoot, deployPreflight.DeployTarget, ct);
+        artifact = MigrationArtifactPath(deployPreflight);
         if (publishExit != 0 || !File.Exists(artifact))
         {
-          Fail(DeployPipeline.FailureMessage(DeployPipeline.Publish, preflight.Target, publishExit == 0 ? 1 : publishExit));
+          Fail(DeployPipeline.FailureMessage(DeployPipeline.Publish, deployPreflight.DeployTarget, publishExit == 0 ? 1 : publishExit));
           return Unit.Value;
         }
       }
 
-      string script = AspireDeploy.UsesMigrationBundle(preflight.Target)
-        ? Path.Combine(preflight.RepoRoot, DeployOperate.PublishedOutputDirectory(preflight.Target), DeployOperate.MigrationScript)
+      string script = AspireDeploy.UsesMigrationBundle(deployPreflight.DeployTarget)
+        ? Path.Combine(deployPreflight.RepoRoot, DeployOperate.PublishedOutputDirectory(deployPreflight.DeployTarget), DeployOperate.MigrationScript)
         : artifact;
-      if (!await CheckStaleAsync(command, preflight, script, ct)) return Unit.Value;
+      if (!await CheckStaleAsync(command, deployPreflight, script, ct)) return Unit.Value;
 
-      if (preflight.Target == AspireDeploy.ContainerApps)
+      if (deployPreflight.DeployTarget == AspireDeploy.ContainerAppsDeployTarget)
       {
-        await MigrateContainerAppsAsync(command, preflight, artifact, ct);
+        await MigrateContainerAppsAsync(command, deployPreflight, artifact, ct);
         return Unit.Value;
       }
 
-      if (preflight.Target == AspireDeploy.ContainerAppsNeon)
+      if (deployPreflight.DeployTarget == AspireDeploy.ContainerAppsNeonDeployTarget)
       {
-        await MigrateNeonAsync(command, preflight, artifact, ct);
+        await MigrateNeonAsync(command, deployPreflight, artifact, ct);
         return Unit.Value;
       }
 
@@ -131,84 +131,84 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
       string[] arguments;
       string[] historyArguments;
       string against;
-      if (preflight.Target == AspireDeploy.Kubernetes)
+      if (deployPreflight.DeployTarget == AspireDeploy.KubernetesDeployTarget)
       {
-        string kubernetesNamespace = preflight.Parameters.First(parameter => parameter.Name == AspireDeployParameters.KubernetesNamespaceParameter).Value;
+        string kubernetesNamespace = deployPreflight.Parameters.First(parameter => parameter.Name == AspireDeployParameters.KubernetesNamespaceParameter).Value;
         executable = "kubectl";
-        arguments = DeployKubernetes.BuildKubectlMigrateArguments(preflight.KubectlContext!, kubernetesNamespace, DeployMigrationHistory.PsqlScriptCommand(command.Verbose));
-        historyArguments = DeployKubernetes.BuildKubectlMigrateArguments(preflight.KubectlContext!, kubernetesNamespace, DeployMigrationHistory.PsqlHistoryCommand);
-        against = $"context {preflight.KubectlContext}, namespace {kubernetesNamespace}";
+        arguments = DeployKubernetes.BuildKubectlMigrateArguments(deployPreflight.KubectlContext!, kubernetesNamespace, DeployMigrationHistory.PsqlScriptCommand(command.Verbose));
+        historyArguments = DeployKubernetes.BuildKubectlMigrateArguments(deployPreflight.KubectlContext!, kubernetesNamespace, DeployMigrationHistory.PsqlHistoryCommand);
+        against = $"context {deployPreflight.KubectlContext}, namespace {kubernetesNamespace}";
       }
       else
       {
         string runtime = AspireDeploy.ContainerRuntime(Environment.GetEnvironmentVariable(AspireDeploy.ContainerRuntimeVariable));
         string[] listArguments = DeployCompose.BuildComposeListArguments();
-        CommandOutput? list = await AspireDeployPreflight.ProbeAsync(runtime, listArguments, ct);
-        if (list is not { Success: true })
+        CommandOutput? listCommandOutput = await AspireDeployPreflight.ProbeAsync(runtime, listArguments, ct);
+        if (listCommandOutput is not { Success: true })
         {
-          Fail($"`{runtime} compose ls` failed ({(list is null ? $"{runtime} is not on PATH" : AspireDeployCluster.FirstLine(list.Stderr, $"exit {list.ExitCode}"))}). "
+          Fail($"`{runtime} compose ls` failed ({(listCommandOutput is null ? $"{runtime} is not on PATH" : AspireDeployCluster.FirstLine(listCommandOutput.Stderr, $"exit {listCommandOutput.ExitCode}"))}). "
             + $"{AspireDeploy.ContainerRuntimeVariable} selects the runtime; pass the project with --project-name if your runtime has no `compose ls`.");
           return Unit.Value;
         }
 
-        ComposeProjectChoice choice = DeployCompose.ChooseComposeProject(
-          DeployCompose.ParseComposeProjects(list.Stdout), command.ProjectName, preflight.RepoRoot, runtime);
-        if (choice.Project is null)
+        ComposeProjectChoice composeProjectChoice = DeployCompose.ChooseComposeProject(
+          DeployCompose.ParseComposeProjects(listCommandOutput.Stdout), command.ProjectName, deployPreflight.RepoRoot, runtime);
+        if (composeProjectChoice.ComposeProject is null)
         {
-          Fail(choice.Refusal!);
+          Fail(composeProjectChoice.Refusal!);
           return Unit.Value;
         }
 
         executable = runtime;
-        arguments = DeployCompose.BuildComposeMigrateArguments(choice.Project, DeployMigrationHistory.PsqlScriptCommand(command.Verbose));
-        historyArguments = DeployCompose.BuildComposeMigrateArguments(choice.Project, DeployMigrationHistory.PsqlHistoryCommand);
-        against = $"Compose project {choice.Project.Name}";
+        arguments = DeployCompose.BuildComposeMigrateArguments(composeProjectChoice.ComposeProject, DeployMigrationHistory.PsqlScriptCommand(command.Verbose));
+        historyArguments = DeployCompose.BuildComposeMigrateArguments(composeProjectChoice.ComposeProject, DeployMigrationHistory.PsqlHistoryCommand);
+        against = $"Compose project {composeProjectChoice.ComposeProject.Name}";
       }
 
-      Terminal.WriteLine($"{Verb} → {preflight.Target.Name}");
-      Terminal.WriteLine($"  {preflight.Detail}");
+      Terminal.WriteLine($"{Verb} → {deployPreflight.DeployTarget.Name}");
+      Terminal.WriteLine($"  {deployPreflight.Detail}");
       Terminal.WriteLine($"  Script:  {artifact}");
       Terminal.WriteLine($"  Runs:    {DeployOperate.BuildPipedCommandDisplay(artifact, executable, arguments)}");
       if (!Confirmed(command.Yes)) return Unit.Value;
 
-      string[]? before = await ReadMigrationHistoryAsync(executable, historyArguments, preflight.RepoRoot, ct);
-      CommandOutput result = await Shell.Builder(executable)
+      string[]? before = await ReadMigrationHistoryAsync(executable, historyArguments, deployPreflight.RepoRoot, ct);
+      CommandOutput resultCommandOutput = await Shell.Builder(executable)
         .WithArguments(arguments)
         .WithStandardInput(await File.ReadAllTextAsync(artifact, ct))
-        .WithWorkingDirectory(preflight.RepoRoot)
+        .WithWorkingDirectory(deployPreflight.RepoRoot)
         .WithNoValidation()
         .PassthroughAsync(ct);
-      string[]? after = await ReadMigrationHistoryAsync(executable, historyArguments, preflight.RepoRoot, ct);
+      string[]? after = await ReadMigrationHistoryAsync(executable, historyArguments, deployPreflight.RepoRoot, ct);
 
-      Report(DeployMigrationHistory.BuildMigrationReport(before, after, result.ExitCode), result.ExitCode);
-      Summarize(preflight.Target, $"{Path.GetFileName(artifact)} with psql", against, result.ExitCode);
+      Report(DeployMigrationHistory.BuildMigrationReport(before, after, resultCommandOutput.ExitCode), resultCommandOutput.ExitCode);
+      Summarize(deployPreflight.DeployTarget, $"{Path.GetFileName(artifact)} with psql", against, resultCommandOutput.ExitCode);
       return Unit.Value;
     }
 
-    private async Task MigrateContainerAppsAsync(DeployMigrateCommand command, DeployPreflight preflight, string bundle, CancellationToken ct)
+    private async Task MigrateContainerAppsAsync(DeployMigrateCommand deployMigrateCommand, DeployPreflight deployPreflight, string bundle, CancellationToken cancellationToken)
     {
-      string subscription = preflight.AzureSubscriptionId!;
+      string subscription = deployPreflight.AzureSubscriptionId!;
       string? environmentGroup = Environment.GetEnvironmentVariable(AspireDeployAzure.AzureResourceGroupVariable);
-      ResourceGroupChoice resourceGroup = DeployAca.ChooseResourceGroup(
-        command.ResourceGroup,
+      ResourceGroupChoice resourceGroupChoice = DeployAca.ChooseResourceGroup(
+        deployMigrateCommand.ResourceGroup,
         environmentGroup,
-        string.IsNullOrWhiteSpace(command.ResourceGroup) && string.IsNullOrWhiteSpace(environmentGroup)
-          ? await AspireDeployPreflight.ReadUserSecretAsync(preflight.AppHostProject, DeployAca.AzureResourceGroupConfigurationKey, ct)
+        string.IsNullOrWhiteSpace(deployMigrateCommand.ResourceGroup) && string.IsNullOrWhiteSpace(environmentGroup)
+          ? await AspireDeployPreflight.ReadUserSecretAsync(deployPreflight.AppHostProject, DeployAca.AzureResourceGroupConfigurationKey, cancellationToken)
           : null);
-      if (resourceGroup.Name is null)
+      if (resourceGroupChoice.Name is null)
       {
-        Fail(DeployAca.NoResourceGroupMessage(Verb, preflight.AppHostProject));
+        Fail(DeployAca.NoResourceGroupMessage(Verb, deployPreflight.AppHostProject));
         return;
       }
 
-      string group = resourceGroup.Name;
-      CommandOutput? servers = await AspireDeployPreflight.ProbeAsync("az", DeployAca.BuildFlexibleServerListArguments(group, subscription), ct);
-      string[] serverNames = servers?.Success == true
-        ? servers.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+      string group = resourceGroupChoice.Name;
+      CommandOutput? serversCommandOutput = await AspireDeployPreflight.ProbeAsync("az", DeployAca.BuildFlexibleServerListArguments(group, subscription), cancellationToken);
+      string[] serverNames = serversCommandOutput?.Success == true
+        ? serversCommandOutput.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         : [];
-      if (servers is not { Success: true })
+      if (serversCommandOutput is not { Success: true })
       {
-        Fail($"`az postgres flexible-server list --resource-group {group}` failed ({AspireDeployCluster.FirstLine(servers?.Stderr ?? "", "az is not on PATH or timed out")}).");
+        Fail($"`az postgres flexible-server list --resource-group {group}` failed ({AspireDeployCluster.FirstLine(serversCommandOutput?.Stderr ?? "", "az is not on PATH or timed out")}).");
         return;
       }
 
@@ -219,98 +219,98 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
       }
 
       string server = serverNames[0];
-      CommandOutput? vaults = await AspireDeployPreflight.ProbeAsync("az", DeployAca.BuildKeyVaultListArguments(group, subscription), ct);
-      string? vault = DeployAca.ParseSingleValue(vaults?.Success == true, vaults?.Stdout ?? "");
-      CommandOutput? secret = vault is null ? null : await AspireDeployPreflight.ProbeAsync("az", DeployAca.BuildConnectionStringArguments(vault, subscription), ct);
-      string? connectionString = DeployAca.ParseSingleValue(secret?.Success == true, secret?.Stdout ?? "");
+      CommandOutput? vaultsCommandOutput = await AspireDeployPreflight.ProbeAsync("az", DeployAca.BuildKeyVaultListArguments(group, subscription), cancellationToken);
+      string? vault = DeployAca.ParseSingleValue(vaultsCommandOutput?.Success == true, vaultsCommandOutput?.Stdout ?? "");
+      CommandOutput? secretCommandOutput = vault is null ? null : await AspireDeployPreflight.ProbeAsync("az", DeployAca.BuildConnectionStringArguments(vault, subscription), cancellationToken);
+      string? connectionString = DeployAca.ParseSingleValue(secretCommandOutput?.Success == true, secretCommandOutput?.Stdout ?? "");
       if (connectionString is null)
       {
         Fail(DeployAca.ConnectionStringUnreadableMessage(group, vault));
         return;
       }
 
-      string? clientIp = DeployAca.ChooseClientIp(command.ClientIp, string.IsNullOrWhiteSpace(command.ClientIp) ? await ProbeClientIpAsync(ct) : null);
+      string? clientIp = DeployAca.ChooseClientIp(deployMigrateCommand.ClientIp, string.IsNullOrWhiteSpace(deployMigrateCommand.ClientIp) ? await ProbeClientIpAsync(cancellationToken) : null);
       if (clientIp is null)
       {
-        Fail(DeployAca.NoClientIpMessage(command.ClientIp));
+        Fail(DeployAca.NoClientIpMessage(deployMigrateCommand.ClientIp));
         return;
       }
 
-      ProcessStep create = new("az", DeployAca.BuildFirewallRuleCreateArguments(group, server, subscription, clientIp));
-      ProcessStep run = new(bundle, DeployAca.BuildBundleArguments(connectionString, command.Verbose), Capture: true);
-      ProcessStep delete = new("az", DeployAca.BuildFirewallRuleDeleteArguments(group, server, subscription));
+      ProcessStep createProcessStep = new("az", DeployAca.BuildFirewallRuleCreateArguments(group, server, subscription, clientIp));
+      ProcessStep runProcessStep = new(bundle, DeployAca.BuildBundleArguments(connectionString, deployMigrateCommand.Verbose), Capture: true);
+      ProcessStep deleteProcessStep = new("az", DeployAca.BuildFirewallRuleDeleteArguments(group, server, subscription));
 
       Terminal.WriteLine($"{Verb} → aca");
-      Terminal.WriteLine($"  {preflight.Detail}");
-      Terminal.WriteLine($"  {resourceGroup.Detail}");
+      Terminal.WriteLine($"  {deployPreflight.Detail}");
+      Terminal.WriteLine($"  {resourceGroupChoice.Detail}");
       Terminal.WriteLine($"  Server:  {server} (connection string from Key Vault {vault}, not shown)");
       Terminal.WriteLine($"  Bundle:  {bundle}");
       Terminal.WriteLine($"  Firewall rule {DeployAca.FirewallRuleName} for {clientIp} is created for the run and always deleted afterwards.");
-      if (!Confirmed(command.Yes)) return;
+      if (!Confirmed(deployMigrateCommand.Yes)) return;
 
-      AcaMigrationResult result = await DeployAca.RunAcaBundleAsync(
-        create, run, delete, (step, token) => RunStepAsync(step, token),
+      AcaMigrationResult acaMigrationResult = await DeployAca.RunAcaBundleAsync(
+        createProcessStep, runProcessStep, deleteProcessStep, (step, token) => RunStepAsync(step, token),
         reason => Terminal.WriteErrorLine(DeployAca.FirewallCleanupFailedMessage(group, server, subscription, reason).Red()),
-        ct);
+        cancellationToken);
 
-      Report(DeployMigrationHistory.BuildBundleReport(BundleOutput, result.ExitCode), result.ExitCode);
-      Summarize(AspireDeploy.ContainerApps, "the web-migrations bundle", $"server {server} in {group}", result.ExitCode);
+      Report(DeployMigrationHistory.BuildBundleReport(BundleOutput, acaMigrationResult.ExitCode), acaMigrationResult.ExitCode);
+      Summarize(AspireDeploy.ContainerAppsDeployTarget, "the web-migrations bundle", $"server {server} in {group}", acaMigrationResult.ExitCode);
     }
 
-    private async Task MigrateNeonAsync(DeployMigrateCommand command, DeployPreflight preflight, string bundle, CancellationToken ct)
+    private async Task MigrateNeonAsync(DeployMigrateCommand deployMigrateCommand, DeployPreflight deployPreflight, string bundle, CancellationToken cancellationToken)
     {
-      ResolvedDeployParameter? direct = preflight.Secrets?.FirstOrDefault(secret =>
+      ResolvedDeployParameter? directResolvedDeployParameter = deployPreflight.Secrets?.FirstOrDefault(secret =>
         string.Equals(secret.Name, AspireDeploySecrets.NeonDirectConnectionStringParameter, StringComparison.Ordinal));
-      if (direct is null)
+      if (directResolvedDeployParameter is null)
       {
         Fail($"Missing the direct Neon connection string ({AspireDeploySecrets.NeonDirectConnectionStringParameter}). "
           + "Set it in the AppHost user secrets or a Parameters__ environment variable, then re-run.");
         return;
       }
 
-      ProcessStep run = new(bundle, DeployAca.BuildBundleArguments(direct.Value, command.Verbose), Capture: true);
+      ProcessStep runProcessStep = new(bundle, DeployAca.BuildBundleArguments(directResolvedDeployParameter.Value, deployMigrateCommand.Verbose), Capture: true);
 
-      Terminal.WriteLine($"{Verb} → {AspireDeploy.ContainerAppsNeon.Name}");
-      Terminal.WriteLine($"  {preflight.Detail}");
+      Terminal.WriteLine($"{Verb} → {AspireDeploy.ContainerAppsNeonDeployTarget.Name}");
+      Terminal.WriteLine($"  {deployPreflight.Detail}");
       Terminal.WriteLine("  Connection: direct Neon connection string (not shown; no firewall rule)");
       Terminal.WriteLine($"  Bundle:  {bundle}");
-      if (!Confirmed(command.Yes)) return;
+      if (!Confirmed(deployMigrateCommand.Yes)) return;
 
-      int exitCode = await RunStepAsync(run, ct, DeployAca.NeonDirectConnectionPlaceholder);
+      int exitCode = await RunStepAsync(runProcessStep, cancellationToken, DeployAca.NeonDirectConnectionPlaceholder);
       Report(DeployMigrationHistory.BuildBundleReport(BundleOutput, exitCode), exitCode);
-      Summarize(AspireDeploy.ContainerAppsNeon, "the web-migrations bundle", "the direct Neon connection", exitCode);
+      Summarize(AspireDeploy.ContainerAppsNeonDeployTarget, "the web-migrations bundle", "the direct Neon connection", exitCode);
     }
 
-    private async Task<int> RunStepAsync(ProcessStep step, CancellationToken ct, string connectionPlaceholder = DeployAca.KeyVaultConnectionPlaceholder)
+    private async Task<int> RunStepAsync(ProcessStep processStep, CancellationToken cancellationToken, string connectionPlaceholder = DeployAca.KeyVaultConnectionPlaceholder)
     {
-      Terminal.WriteLine($"\n{step.Executable} {string.Join(' ', DeployAca.RedactConnection(step.Arguments, connectionPlaceholder).Select(DeployOperate.PwshQuote))}");
-      ShellBuilder builder = Shell.Builder(step.Executable)
-        .WithArguments([.. step.Arguments])
+      Terminal.WriteLine($"\n{processStep.Executable} {string.Join(' ', DeployAca.RedactConnection(processStep.Arguments, connectionPlaceholder).Select(DeployOperate.PwshQuote))}");
+      ShellBuilder shellBuilder = Shell.Builder(processStep.Executable)
+        .WithArguments([.. processStep.Arguments])
         .WithNoValidation();
-      if (!step.Capture)
+      if (!processStep.Capture)
       {
-        return (await builder.PassthroughAsync(ct)).ExitCode;
+        return (await shellBuilder.PassthroughAsync(cancellationToken)).ExitCode;
       }
 
-      CommandOutput output = await builder.RunAndCaptureAsync(ct);
-      BundleOutput = output.Stdout;
-      return output.ExitCode;
+      CommandOutput commandOutput = await shellBuilder.RunAndCaptureAsync(cancellationToken);
+      BundleOutput = commandOutput.Stdout;
+      return commandOutput.ExitCode;
     }
 
-    private static async Task<string[]?> ReadMigrationHistoryAsync(string executable, string[] arguments, string repoRoot, CancellationToken ct)
+    private static async Task<string[]?> ReadMigrationHistoryAsync(string executable, string[] arguments, string repoRoot, CancellationToken cancellationToken)
     {
-      CommandOutput output = await Shell.Builder(executable)
+      CommandOutput commandOutput = await Shell.Builder(executable)
         .WithArguments(arguments)
         .WithWorkingDirectory(repoRoot)
         .WithTimeout(AspireDeployCluster.ProbeTimeout)
         .WithNoValidation()
-        .CaptureAsync(ct);
-      return DeployMigrationHistory.ParseMigrationHistory(output.ExitCode, output.Stdout, output.Stderr);
+        .CaptureAsync(cancellationToken);
+      return DeployMigrationHistory.ParseMigrationHistory(commandOutput.ExitCode, commandOutput.Stdout, commandOutput.Stderr);
     }
 
-    private async Task<bool> CheckStaleAsync(DeployMigrateCommand command, DeployPreflight preflight, string script, CancellationToken ct)
+    private async Task<bool> CheckStaleAsync(DeployMigrateCommand deployMigrateCommand, DeployPreflight deployPreflight, string script, CancellationToken cancellationToken)
     {
-      string[] folders = DeployStaleScript.FindSourceMigrationFolders(preflight.AppHostProject, preflight.RepoRoot);
+      string[] folders = DeployStaleScript.FindSourceMigrationFolders(deployPreflight.AppHostProject, deployPreflight.RepoRoot);
       if (folders.Length == 0) return true;
 
       if (!File.Exists(script))
@@ -321,14 +321,14 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
 
       string[] missing = DeployStaleScript.MigrationsMissingFromScript(
         DeployStaleScript.ParseSourceMigrationIds(folders.SelectMany(Directory.EnumerateFiles)),
-        DeployStaleScript.ParseScriptMigrationIds(await File.ReadAllTextAsync(script, ct)));
+        DeployStaleScript.ParseScriptMigrationIds(await File.ReadAllTextAsync(script, cancellationToken)));
       if (missing.Length == 0) return true;
 
       Stale = true;
-      Terminal.WriteErrorLine(DeployStaleScript.StaleScriptWarning(preflight.Target, missing).Yellow());
-      if (DeployStaleScript.RefuseStaleUnattended(Stale, command.Yes, command.AllowStale))
+      Terminal.WriteErrorLine(DeployStaleScript.StaleScriptWarning(deployPreflight.DeployTarget, missing).Yellow());
+      if (DeployStaleScript.RefuseStaleUnattended(Stale, deployMigrateCommand.Yes, deployMigrateCommand.AllowStale))
       {
-        Fail(DeployStaleScript.StaleUnattendedRefusal(preflight.Target));
+        Fail(DeployStaleScript.StaleUnattendedRefusal(deployPreflight.DeployTarget));
         return false;
       }
 
@@ -346,14 +346,14 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
       }
     }
 
-    private static async Task<string?> ProbeClientIpAsync(CancellationToken ct)
+    private static async Task<string?> ProbeClientIpAsync(CancellationToken cancellationToken)
     {
-      using System.Net.Http.HttpClient client = new() { Timeout = TimeSpan.FromSeconds(10) };
+      using System.Net.Http.HttpClient httpClient = new() { Timeout = TimeSpan.FromSeconds(10) };
       try
       {
-        return await client.GetStringAsync(DeployAca.ClientIpProbe, ct);
+        return await httpClient.GetStringAsync(DeployAca.ClientIpProbeUri, cancellationToken);
       }
-      catch (Exception exception) when (exception is System.Net.Http.HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+      catch (Exception exception) when (exception is System.Net.Http.HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
       {
         return null;
       }
@@ -379,9 +379,9 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
       return false;
     }
 
-    private void Summarize(DeployTarget target, string ran, string against, int exitCode)
+    private void Summarize(DeployTarget deployTarget, string ran, string against, int exitCode)
     {
-      string line = DeployOperate.BuildMigrateSummary(target, ran, against, exitCode);
+      string line = DeployOperate.BuildMigrateSummary(deployTarget, ran, against, exitCode);
       if (exitCode == 0)
       {
         Terminal.WriteLine(line.Green());
@@ -392,11 +392,11 @@ internal sealed class DeployMigrateCommand : DeployGroup, ICommand<Unit>
       Environment.ExitCode = exitCode;
     }
 
-    private static string MigrationArtifactPath(DeployPreflight preflight)
+    private static string MigrationArtifactPath(DeployPreflight deployPreflight)
     {
       string artifact = Path.Combine(
-        preflight.RepoRoot, DeployOperate.PublishedOutputDirectory(preflight.Target), DeployOperate.MigrationArtifact(preflight.Target));
-      if (OperatingSystem.IsWindows() && AspireDeploy.IsAzureContainerApps(preflight.Target) && !File.Exists(artifact) && File.Exists(artifact + ".exe"))
+        deployPreflight.RepoRoot, DeployOperate.PublishedOutputDirectory(deployPreflight.DeployTarget), DeployOperate.MigrationArtifact(deployPreflight.DeployTarget));
+      if (OperatingSystem.IsWindows() && AspireDeploy.IsAzureContainerApps(deployPreflight.DeployTarget) && !File.Exists(artifact) && File.Exists(artifact + ".exe"))
       {
         return artifact + ".exe";
       }

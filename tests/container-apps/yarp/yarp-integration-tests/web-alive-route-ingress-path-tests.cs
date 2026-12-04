@@ -14,9 +14,6 @@
 
 namespace WebAliveRouteIngressPath_;
 
-using Microsoft.Extensions.Configuration;
-using TimeWarp.Foundation.Configuration;
-
 [TestTag("Integration")]
 internal class DevelopmentConfig_
 {
@@ -29,16 +26,16 @@ internal class DevelopmentConfig_
     string settingsPath = Path.Combine(yarpProjectDirectory, "appsettings.Development.json");
     File.Exists(settingsPath).ShouldBeTrue($"Missing {settingsPath}");
 
-    IConfigurationRoot configuration = new ConfigurationBuilder()
+    IConfigurationRoot configurationRoot = new ConfigurationBuilder()
       .AddJsonFile(settingsPath, optional: false, reloadOnChange: false)
       .Build();
 
-    IConfigurationSection aliveRoute = configuration.GetSection("ReverseProxy:Routes:WebAliveRoute");
-    aliveRoute.Exists().ShouldBeTrue("ReverseProxy:Routes:WebAliveRoute is missing from the yarp Development config.");
+    IConfigurationSection aliveRouteConfigurationSection = configurationRoot.GetSection("ReverseProxy:Routes:WebAliveRoute");
+    aliveRouteConfigurationSection.Exists().ShouldBeTrue("ReverseProxy:Routes:WebAliveRoute is missing from the yarp Development config.");
 
-    aliveRoute["ClusterId"].ShouldBe("Web.Server");
-    aliveRoute["Match:Path"].ShouldBe(IngressPaths.WebServerAlivePath);
-    aliveRoute.GetSection("Transforms").GetChildren()
+    aliveRouteConfigurationSection["ClusterId"].ShouldBe("Web.Server");
+    aliveRouteConfigurationSection["Match:Path"].ShouldBe(IngressPaths.WebServerAlivePath);
+    aliveRouteConfigurationSection.GetSection("Transforms").GetChildren()
       .Select(transform => transform["PathSet"])
       .Where(value => value is not null)
       .ShouldBe([HealthEndpointPaths.Alive]);

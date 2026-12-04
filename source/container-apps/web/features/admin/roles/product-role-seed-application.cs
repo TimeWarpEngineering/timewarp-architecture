@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 
-using TimeWarp.Architecture.Features;
-
 public static class ProductRoleSeed
 {
   public static IReadOnlyList<Entry> Roles { get; } =

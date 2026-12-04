@@ -53,8 +53,6 @@
 
 namespace TimeWarp.Identity;
 
-using System.Collections.Concurrent;
-
 public sealed class CredentialUsageRecorder
 {
   public static readonly TimeSpan DefaultCoalesceInterval = TimeSpan.FromMinutes(5);
@@ -75,21 +73,21 @@ public sealed class CredentialUsageRecorder
 
   public TimeSpan CoalesceInterval { get; }
 
-  public async Task<bool> RecordAsync(IPrincipalStore store, Credential credential, CancellationToken cancellationToken = default)
+  public async Task<bool> RecordAsync(IPrincipalStore principalStore, Credential credential, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(store);
+    ArgumentNullException.ThrowIfNull(principalStore);
     ArgumentNullException.ThrowIfNull(credential);
 
     DateTimeOffset now = TimeProvider.GetUtcNow();
     LastWrites[credential.Id] = now;
     PruneIfLarge(now);
 
-    return await WriteAsync(store, credential, now, cancellationToken).ConfigureAwait(false);
+    return await WriteAsync(principalStore, credential, now, cancellationToken).ConfigureAwait(false);
   }
 
-  public async Task<bool> RecordCoalescedAsync(IPrincipalStore store, CredentialId credentialId, CancellationToken cancellationToken = default)
+  public async Task<bool> RecordCoalescedAsync(IPrincipalStore principalStore, CredentialId credentialId, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(store);
+    ArgumentNullException.ThrowIfNull(principalStore);
 
     DateTimeOffset now = TimeProvider.GetUtcNow();
     if (!TryClaim(credentialId, now))
@@ -99,16 +97,16 @@ public sealed class CredentialUsageRecorder
 
     PruneIfLarge(now);
 
-    Credential? credential = await store.GetCredentialAsync(credentialId, cancellationToken).ConfigureAwait(false);
+    Credential? credential = await principalStore.GetCredentialAsync(credentialId, cancellationToken).ConfigureAwait(false);
     if (credential?.IsRevoked != false)
     {
       return false;
     }
 
-    return await WriteAsync(store, credential, now, cancellationToken).ConfigureAwait(false);
+    return await WriteAsync(principalStore, credential, now, cancellationToken).ConfigureAwait(false);
   }
 
-  private static async Task<bool> WriteAsync(IPrincipalStore store, Credential credential, DateTimeOffset now, CancellationToken cancellationToken)
+  private static async Task<bool> WriteAsync(IPrincipalStore principalStore, Credential credential, DateTimeOffset now, CancellationToken cancellationToken)
   {
     if (!credential.MarkUsed(now))
     {
@@ -117,7 +115,7 @@ public sealed class CredentialUsageRecorder
 
     try
     {
-      await store.UpdateCredentialAsync(credential, cancellationToken).ConfigureAwait(false);
+      await principalStore.UpdateCredentialAsync(credential, cancellationToken).ConfigureAwait(false);
       return true;
     }
     catch (ConcurrencyConflictException)
@@ -159,11 +157,11 @@ public sealed class CredentialUsageRecorder
       return;
     }
 
-    foreach (KeyValuePair<CredentialId, DateTimeOffset> pair in LastWrites)
+    foreach (KeyValuePair<CredentialId, DateTimeOffset> keyValuePair in LastWrites)
     {
-      if (now - pair.Value >= CoalesceInterval)
+      if (now - keyValuePair.Value >= CoalesceInterval)
       {
-        LastWrites.TryRemove(pair);
+        LastWrites.TryRemove(keyValuePair);
       }
     }
   }

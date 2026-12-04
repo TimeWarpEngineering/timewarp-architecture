@@ -21,21 +21,9 @@
 
 namespace OpenApiPaymentResponses_;
 
-using System.Net;
-using System.Text.Json;
-using FastEndpoints;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.MeteredCapability;
-using TimeWarp.Architecture.Features.Tip;
-using TimeWarp.Architecture.Payment;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Foundation;
-using TimeWarp.X402;
+using InvokeMeteredCapability = TimeWarp.Architecture.Features.MeteredCapability.InvokeMeteredCapability;
+using SubmitTip = TimeWarp.Architecture.Features.Tip.SubmitTip;
+using SubmitTipPost = TimeWarp.Architecture.Features.Tip.SubmitTipPost;
 using MeteredCapabilityOptions = TimeWarp.Architecture.Features.MeteredCapability.Application.MeteredCapabilityOptions;
 using TipOptions = TimeWarp.Architecture.Features.Tip.Application.TipOptions;
 
@@ -45,23 +33,23 @@ internal class Document_Given_
   private const string ProblemSchema = "#/components/schemas/TimeWarpFoundationTypesSharedProblemDetails";
   private const string ConfiguredTipResource = "/pay/configured-tip";
   private const string ConfiguredMeteredResource = "/pay/configured-meter";
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Document_Given_>();
 
   public static async Task SetupOnce()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Development,
       }
     );
-    builder.WebHost.UseTestServer();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(TipGetEndpoint).Assembly];
@@ -71,41 +59,41 @@ internal class Document_Given_
     });
     CommonServerModule.AddOpenApi
     (
-      builder.Services,
+      webApplicationBuilder.Services,
       "v1",
       "Test API",
       OpenApiAgentBearerRegistration.Create(),
       documentPublicWebRoutes: true,
       configureOpenApi: OpenApiPaymentResponses.Register
     );
-    builder.Services.Configure<TipOptions>(static options => options.Resource = ConfiguredTipResource);
-    builder.Services.Configure<MeteredCapabilityOptions>(static options => options.Resource = ConfiguredMeteredResource);
-    App = builder.Build();
-    App.UseFastEndpoints(config =>
+    webApplicationBuilder.Services.Configure<TipOptions>(static options => options.Resource = ConfiguredTipResource);
+    webApplicationBuilder.Services.Configure<MeteredCapabilityOptions>(static options => options.Resource = ConfiguredMeteredResource);
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    CommonServerModule.UseScalarApiReference(App, "v1", "Test API");
-    await App.StartAsync();
-    Client = App.GetTestClient();
+    CommonServerModule.UseScalarApiReference(WebApplication, "v1", "Test API");
+    await WebApplication.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
   public static async Task Info_Should_SayFreeRoutesNeverReturn402()
   {
-    using JsonDocument document = await DocumentAsync();
-    string description = document.RootElement.GetProperty("info").GetProperty("description").GetString()!;
+    using JsonDocument jsonDocument = await DocumentAsync();
+    string description = jsonDocument.RootElement.GetProperty("info").GetProperty("description").GetString()!;
     description.ShouldContain("never return HTTP 402");
     description.ShouldContain(TipPath);
     description.ShouldContain(MeteredPath);
@@ -115,8 +103,8 @@ internal class Document_Given_
 
   public static async Task Info_Should_PutThePaymentNoteInItsOwnParagraph()
   {
-    using JsonDocument document = await DocumentAsync();
-    string description = document.RootElement.GetProperty("info").GetProperty("description").GetString()!;
+    using JsonDocument jsonDocument = await DocumentAsync();
+    string description = jsonDocument.RootElement.GetProperty("info").GetProperty("description").GetString()!;
     description.ShouldContain("## Routes outside this document");
     int heading = description.IndexOf("\n\n## Payment\n\n", StringComparison.Ordinal);
     heading.ShouldBeGreaterThan(0);
@@ -125,20 +113,20 @@ internal class Document_Given_
 
   public static async Task Info_Should_ListExactlyTheOperationsThatDocument402()
   {
-    using JsonDocument document = await DocumentAsync();
-    JsonElement root = document.RootElement;
+    using JsonDocument jsonDocument = await DocumentAsync();
+    JsonElement root = jsonDocument.RootElement;
     string description = root.GetProperty("info").GetProperty("description").GetString()!;
     const string lead = "documented only on ";
     int start = description.IndexOf(lead, StringComparison.Ordinal) + lead.Length;
     string list = description[start..description.IndexOf(". ", start, StringComparison.Ordinal)];
 
     List<string> expected = [];
-    foreach (JsonProperty path in root.GetProperty("paths").EnumerateObject())
+    foreach (JsonProperty pathJsonProperty in root.GetProperty("paths").EnumerateObject())
     {
-      foreach (JsonProperty operation in path.Value.EnumerateObject())
+      foreach (JsonProperty operationJsonProperty in pathJsonProperty.Value.EnumerateObject())
       {
-        string name = "`" + operation.Name.ToUpperInvariant() + " " + path.Name + "`";
-        if (operation.Value.GetProperty("responses").TryGetProperty("402", out _))
+        string name = "`" + operationJsonProperty.Name.ToUpperInvariant() + " " + pathJsonProperty.Name + "`";
+        if (operationJsonProperty.Value.GetProperty("responses").TryGetProperty("402", out _))
         {
           expected.Add(name);
           list.ShouldContain(name);
@@ -159,8 +147,8 @@ internal class Document_Given_
 
   public static async Task Info_Should_SayTheHealth503IsNotPayment()
   {
-    using JsonDocument document = await DocumentAsync();
-    JsonElement root = document.RootElement;
+    using JsonDocument jsonDocument = await DocumentAsync();
+    JsonElement root = jsonDocument.RootElement;
     root.GetProperty("paths").GetProperty("/api/health").GetProperty("get").GetProperty("responses")
       .TryGetProperty("503", out _).ShouldBeTrue();
     string description = root.GetProperty("info").GetProperty("description").GetString()!;
@@ -326,15 +314,15 @@ internal class Document_Given_
 
   private static async Task<JsonElement> OperationAsync(string path, string method)
   {
-    using JsonDocument document = await DocumentAsync();
-    return document.RootElement.GetProperty("paths").GetProperty(path).GetProperty(method).Clone();
+    using JsonDocument jsonDocument = await DocumentAsync();
+    return jsonDocument.RootElement.GetProperty("paths").GetProperty(path).GetProperty(method).Clone();
   }
 
   private static async Task<JsonDocument> DocumentAsync()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/openapi/v1.json");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
     return JsonDocument.Parse(json);
   }
 
@@ -348,10 +336,10 @@ internal class Document_Given_
   private static string MeteredPath => OpenApiPath(InvokeMeteredCapability.Query.RouteTemplate);
 
   private static string TipResource() =>
-    App!.Services.GetRequiredService<IOptions<TipOptions>>().Value.Resource;
+    WebApplication!.Services.GetRequiredService<IOptions<TipOptions>>().Value.Resource;
 
   private static string MeteredResource() =>
-    App!.Services.GetRequiredService<IOptions<MeteredCapabilityOptions>>().Value.Resource;
+    WebApplication!.Services.GetRequiredService<IOptions<MeteredCapabilityOptions>>().Value.Resource;
 }
 
 internal sealed class TipGetEndpoint : EndpointWithoutRequest

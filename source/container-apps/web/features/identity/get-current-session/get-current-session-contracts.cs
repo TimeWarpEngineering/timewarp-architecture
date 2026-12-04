@@ -74,7 +74,7 @@ public static partial class GetCurrentSession
 
       IsAuthenticated = isAuthenticated;
       PrincipalId = principalId;
-      AccountFingerprint = principalId is { } id ? PrincipalFingerprint.Compute(id) : null;
+      AccountFingerprint = principalId is { } idPrincipalId ? PrincipalFingerprint.Compute(idPrincipalId) : null;
       RoleIds = roleIds ?? [];
       Permissions = permissions ?? [];
     }

@@ -38,138 +38,138 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static async Task Link_Should_SucceedOnceAndOnlyForTheOwner()
     {
-      AttachmentWorld world = new();
-      Guid attachmentId = await world.UploadAsync(world.Owner, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      FeedbackAttachmentId id = FeedbackAttachmentId.From(attachmentId);
-      (await world.Attachments.TryLinkAsync(id, Guid.NewGuid(), await world.FileItemAsync())).ShouldBeFalse();
-      (await world.Attachments.TryLinkAsync(id, world.Owner.Value, await world.FileItemAsync())).ShouldBeTrue();
-      (await world.Attachments.TryLinkAsync(id, world.Owner.Value, await world.FileItemAsync())).ShouldBeFalse();
+      AttachmentWorld attachmentWorld = new();
+      Guid attachmentId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      FeedbackAttachmentId feedbackAttachmentId = FeedbackAttachmentId.From(attachmentId);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.TryLinkAsync(feedbackAttachmentId, Guid.NewGuid(), await attachmentWorld.FileItemAsync())).ShouldBeFalse();
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.TryLinkAsync(feedbackAttachmentId, attachmentWorld.OwnerPrincipalId.Value, await attachmentWorld.FileItemAsync())).ShouldBeTrue();
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.TryLinkAsync(feedbackAttachmentId, attachmentWorld.OwnerPrincipalId.Value, await attachmentWorld.FileItemAsync())).ShouldBeFalse();
     }
 
     public static async Task Submit_Should_RollBackWhenALinkLosesARace()
     {
-      AttachmentWorld world = new();
-      Guid first = await world.UploadAsync(world.Owner, "first.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      Guid second = await world.UploadAsync(world.Owner, "second.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      FeedbackItemId elsewhere = await world.FileItemAsync();
-      RacingAttachmentStore racing = new(world.Attachments, FeedbackAttachmentId.From(second), world.Owner.Value, elsewhere);
+      AttachmentWorld attachmentWorld = new();
+      Guid first = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "first.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      Guid second = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "second.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      FeedbackItemId elsewhereFeedbackItemId = await attachmentWorld.FileItemAsync();
+      RacingAttachmentStore racingAttachmentStore = new(attachmentWorld.PostgresFeedbackAttachmentTestStore, FeedbackAttachmentId.From(second), attachmentWorld.OwnerPrincipalId.Value, elsewhereFeedbackItemId);
 
-      SharedProblemDetails problem = await world.SubmitProblemAsync(world.Owner, [first, second], racing);
-      problem.Status.ShouldBe(400);
-      (await world.Feedback.ListByOwnerAsync(world.Owner.Value)).ShouldHaveSingleItem().Id.ShouldBe(elsewhere);
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(first)))!.FeedbackItemId.ShouldBeNull();
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(second)))!.FeedbackItemId.ShouldBe(elsewhere);
-      UnavailableIds(problem).ShouldBe([second]);
+      SharedProblemDetails sharedProblemDetails = await attachmentWorld.SubmitProblemAsync(attachmentWorld.OwnerPrincipalId, [first, second], racingAttachmentStore);
+      sharedProblemDetails.Status.ShouldBe(400);
+      (await attachmentWorld.PostgresFeedbackTestStore.ListByOwnerAsync(attachmentWorld.OwnerPrincipalId.Value)).ShouldHaveSingleItem().Id.ShouldBe(elsewhereFeedbackItemId);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(first)))!.FeedbackItemId.ShouldBeNull();
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(second)))!.FeedbackItemId.ShouldBe(elsewhereFeedbackItemId);
+      UnavailableIds(sharedProblemDetails).ShouldBe([second]);
     }
 
     public static async Task Submit_Should_UndoALinkThatCommittedThenThrewAndKeepTheError()
     {
-      AttachmentWorld world = new();
-      Guid first = await world.UploadAsync(world.Owner, "first.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      Guid second = await world.UploadAsync(world.Owner, "second.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      RacingAttachmentStore throwing = new(world.Attachments, FeedbackAttachmentId.From(second), world.Owner.Value, FeedbackItemId.New())
+      AttachmentWorld attachmentWorld = new();
+      Guid first = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "first.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      Guid second = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "second.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      RacingAttachmentStore throwingRacingAttachmentStore = new(attachmentWorld.PostgresFeedbackAttachmentTestStore, FeedbackAttachmentId.From(second), attachmentWorld.OwnerPrincipalId.Value, FeedbackItemId.New())
       {
         CommitThenThrow = true,
       };
 
-      InvalidOperationException error = await Should.ThrowAsync<InvalidOperationException>(
-        () => world.SubmitThrowsAsync(world.Owner, [first, second], throwing));
-      error.Message.ShouldBe("link committed then threw");
-      (await world.Feedback.ListByOwnerAsync(world.Owner.Value)).Count.ShouldBe(0);
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(first)))!.FeedbackItemId.ShouldBeNull();
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(second)))!.FeedbackItemId.ShouldBeNull();
+      InvalidOperationException errorInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
+        () => attachmentWorld.SubmitThrowsAsync(attachmentWorld.OwnerPrincipalId, [first, second], throwingRacingAttachmentStore));
+      errorInvalidOperationException.Message.ShouldBe("link committed then threw");
+      (await attachmentWorld.PostgresFeedbackTestStore.ListByOwnerAsync(attachmentWorld.OwnerPrincipalId.Value)).Count.ShouldBe(0);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(first)))!.FeedbackItemId.ShouldBeNull();
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(second)))!.FeedbackItemId.ShouldBeNull();
     }
 
     public static async Task Submit_Should_StillRemoveTheItemWhenUnlinkFails()
     {
-      AttachmentWorld world = new();
-      Guid first = await world.UploadAsync(world.Owner, "first.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      Guid second = await world.UploadAsync(world.Owner, "second.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      RacingAttachmentStore failing = new(world.Attachments, FeedbackAttachmentId.From(second), world.Owner.Value, FeedbackItemId.New())
+      AttachmentWorld attachmentWorld = new();
+      Guid first = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "first.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      Guid second = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "second.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      RacingAttachmentStore failingRacingAttachmentStore = new(attachmentWorld.PostgresFeedbackAttachmentTestStore, FeedbackAttachmentId.From(second), attachmentWorld.OwnerPrincipalId.Value, FeedbackItemId.New())
       {
         CommitThenThrow = true,
         ThrowOnUnlink = true,
       };
 
-      InvalidOperationException error = await Should.ThrowAsync<InvalidOperationException>(
-        () => world.SubmitThrowsAsync(world.Owner, [first, second], failing));
-      error.Message.ShouldBe("link committed then threw");
-      (await world.Feedback.ListByOwnerAsync(world.Owner.Value)).Count.ShouldBe(0);
+      InvalidOperationException errorInvalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
+        () => attachmentWorld.SubmitThrowsAsync(attachmentWorld.OwnerPrincipalId, [first, second], failingRacingAttachmentStore));
+      errorInvalidOperationException.Message.ShouldBe("link committed then threw");
+      (await attachmentWorld.PostgresFeedbackTestStore.ListByOwnerAsync(attachmentWorld.OwnerPrincipalId.Value)).Count.ShouldBe(0);
     }
 
     public static async Task Submit_Should_ListEveryUnavailableAttachment()
     {
-      AttachmentWorld world = new();
-      Guid kept = await world.UploadAsync(world.Owner, "kept.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      Guid removed = await world.UploadAsync(world.Owner, "removed.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      await world.Attachments.RemoveAsync(FeedbackAttachmentId.From(removed));
+      AttachmentWorld attachmentWorld = new();
+      Guid kept = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "kept.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      Guid removed = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "removed.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      await attachmentWorld.PostgresFeedbackAttachmentTestStore.RemoveAsync(FeedbackAttachmentId.From(removed));
       Guid missing = Guid.NewGuid();
 
-      SharedProblemDetails problem = await world.SubmitProblemAsync(world.Owner, [kept, removed, missing]);
-      problem.Status.ShouldBe(400);
-      UnavailableIds(problem).ShouldBe([removed, missing]);
-      (await world.Feedback.ListByOwnerAsync(world.Owner.Value)).Count.ShouldBe(0);
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(kept)))!.FeedbackItemId.ShouldBeNull();
+      SharedProblemDetails sharedProblemDetails = await attachmentWorld.SubmitProblemAsync(attachmentWorld.OwnerPrincipalId, [kept, removed, missing]);
+      sharedProblemDetails.Status.ShouldBe(400);
+      UnavailableIds(sharedProblemDetails).ShouldBe([removed, missing]);
+      (await attachmentWorld.PostgresFeedbackTestStore.ListByOwnerAsync(attachmentWorld.OwnerPrincipalId.Value)).Count.ShouldBe(0);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(kept)))!.FeedbackItemId.ShouldBeNull();
     }
 
     public static async Task Remove_Should_RejectALinkedAttachment()
     {
-      AttachmentWorld world = new();
-      Guid attachmentId = await world.UploadAsync(world.Owner, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      (await world.Attachments.TryLinkAsync(FeedbackAttachmentId.From(attachmentId), world.Owner.Value, await world.FileItemAsync()))
+      AttachmentWorld attachmentWorld = new();
+      Guid attachmentId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.TryLinkAsync(FeedbackAttachmentId.From(attachmentId), attachmentWorld.OwnerPrincipalId.Value, await attachmentWorld.FileItemAsync()))
         .ShouldBeTrue();
-      SharedProblemDetails problem = await world.RemoveProblemAsync(world.Owner, attachmentId);
-      problem.Status.ShouldBe(409);
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(attachmentId))).ShouldNotBeNull();
+      SharedProblemDetails sharedProblemDetails = await attachmentWorld.RemoveProblemAsync(attachmentWorld.OwnerPrincipalId, attachmentId);
+      sharedProblemDetails.Status.ShouldBe(409);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(attachmentId))).ShouldNotBeNull();
     }
 
     public static async Task Submit_Should_LinkOwnedAttachmentsAndGetShouldReturnThem()
     {
-      AttachmentWorld world = new();
-      Guid textId = await world.UploadAsync(world.Owner, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      Guid imageId = await world.UploadAsync(world.Owner, "shot.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
-      SubmitFeedback.Response filed = await world.SubmitAsync(world.Owner, [textId, imageId]);
-      filed.AttachmentIds.ShouldBe([textId, imageId]);
+      AttachmentWorld attachmentWorld = new();
+      Guid textId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      Guid imageId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "shot.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
+      SubmitFeedback.Response filedResponse = await attachmentWorld.SubmitAsync(attachmentWorld.OwnerPrincipalId, [textId, imageId]);
+      filedResponse.AttachmentIds.ShouldBe([textId, imageId]);
 
-      GetFeedback.Response opened = await world.GetAsync(world.Owner, filed.FeedbackItemId);
-      opened.Attachments.Count.ShouldBe(2);
-      GetFeedback.Attachment notes = opened.Attachments.Single(attachment => attachment.FileName == "notes.txt");
-      notes.IsImage.ShouldBeFalse();
-      GetFeedback.Attachment image = opened.Attachments.Single(attachment => attachment.FileName == "shot.png");
-      image.IsImage.ShouldBeTrue();
-      image.DownloadPath.ShouldStartWith("/api/feedback/attachments/");
-      opened.Attachments.ShouldAllBe(attachment => attachment.IsFilePresent);
+      GetFeedback.Response openedResponse = await attachmentWorld.GetAsync(attachmentWorld.OwnerPrincipalId, filedResponse.FeedbackItemId);
+      openedResponse.Attachments.Count.ShouldBe(2);
+      GetFeedback.Attachment notesAttachment = openedResponse.Attachments.Single(attachment => attachment.FileName == "notes.txt");
+      notesAttachment.IsImage.ShouldBeFalse();
+      GetFeedback.Attachment imageAttachment = openedResponse.Attachments.Single(attachment => attachment.FileName == "shot.png");
+      imageAttachment.IsImage.ShouldBeTrue();
+      imageAttachment.DownloadPath.ShouldStartWith("/api/feedback/attachments/");
+      openedResponse.Attachments.ShouldAllBe(attachment => attachment.IsFilePresent);
     }
 
     public static async Task Get_Should_ReportAFileWhoseBytesAreGoneAsMissing()
     {
-      AttachmentWorld world = new();
-      Guid keptId = await world.UploadAsync(world.Owner, "kept.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
-      Guid orphanId = await world.UploadAsync(world.Owner, "pasted.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
-      SubmitFeedback.Response filed = await world.SubmitAsync(world.Owner, [keptId, orphanId]);
-      FeedbackAttachment orphan = (await world.Attachments.FindAsync(FeedbackAttachmentId.From(orphanId))).ShouldNotBeNull();
-      await world.Blobs.DeleteAsync(orphan.StorageKey);
+      AttachmentWorld attachmentWorld = new();
+      Guid keptId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "kept.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
+      Guid orphanId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "pasted.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
+      SubmitFeedback.Response filedResponse = await attachmentWorld.SubmitAsync(attachmentWorld.OwnerPrincipalId, [keptId, orphanId]);
+      FeedbackAttachment orphanFeedbackAttachment = (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(orphanId))).ShouldNotBeNull();
+      await attachmentWorld.PostgresFeedbackAttachmentBlobTestStore.DeleteAsync(orphanFeedbackAttachment.StorageKey);
 
-      GetFeedback.Response opened = await world.GetAsync(world.Owner, filed.FeedbackItemId);
-      opened.Attachments.Single(attachment => attachment.AttachmentId == keptId).IsFilePresent.ShouldBeTrue();
-      GetFeedback.Attachment missing = opened.Attachments.Single(attachment => attachment.AttachmentId == orphanId);
-      missing.IsFilePresent.ShouldBeFalse();
-      missing.FileName.ShouldBe("pasted.png");
+      GetFeedback.Response openedResponse = await attachmentWorld.GetAsync(attachmentWorld.OwnerPrincipalId, filedResponse.FeedbackItemId);
+      openedResponse.Attachments.Single(attachment => attachment.AttachmentId == keptId).IsFilePresent.ShouldBeTrue();
+      GetFeedback.Attachment missingAttachment = openedResponse.Attachments.Single(attachment => attachment.AttachmentId == orphanId);
+      missingAttachment.IsFilePresent.ShouldBeFalse();
+      missingAttachment.FileName.ShouldBe("pasted.png");
     }
 
     public static async Task Submit_Should_RejectAnotherPrincipalsPendingAttachment()
     {
-      AttachmentWorld world = new();
-      PrincipalId other = PrincipalId.New();
-      Guid foreign = await world.UploadAsync(other, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      SharedProblemDetails problem = await world.SubmitProblemAsync(world.Owner, [foreign]);
-      problem.Status.ShouldBe(400);
-      (await world.Feedback.ListByOwnerAsync(world.Owner.Value)).Count.ShouldBe(0);
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(foreign)))!.FeedbackItemId.ShouldBeNull();
+      AttachmentWorld attachmentWorld = new();
+      PrincipalId otherPrincipalId = PrincipalId.New();
+      Guid foreign = await attachmentWorld.UploadAsync(otherPrincipalId, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      SharedProblemDetails sharedProblemDetails = await attachmentWorld.SubmitProblemAsync(attachmentWorld.OwnerPrincipalId, [foreign]);
+      sharedProblemDetails.Status.ShouldBe(400);
+      (await attachmentWorld.PostgresFeedbackTestStore.ListByOwnerAsync(attachmentWorld.OwnerPrincipalId.Value)).Count.ShouldBe(0);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(foreign)))!.FeedbackItemId.ShouldBeNull();
     }
 
-    private static List<Guid> UnavailableIds(SharedProblemDetails problem) =>
-      problem.Extensions.TryGetValue(SubmitFeedback.UnavailableAttachmentIdsExtension, out object? value)
+    private static List<Guid> UnavailableIds(SharedProblemDetails sharedProblemDetails) =>
+      sharedProblemDetails.Extensions.TryGetValue(SubmitFeedback.UnavailableAttachmentIdsExtension, out object? value)
         && value is IEnumerable<Guid> ids
           ? ids.ToList()
           : [];

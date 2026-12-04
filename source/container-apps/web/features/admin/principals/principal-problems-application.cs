@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Application;
 
-using TimeWarp.Identity;
-
 internal static class PrincipalProblems
 {
   public static SharedProblemDetails NotFound(PrincipalId principalId) => new()

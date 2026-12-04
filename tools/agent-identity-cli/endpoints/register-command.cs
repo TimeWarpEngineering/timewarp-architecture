@@ -23,64 +23,64 @@ internal sealed class RegisterCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<RegisterCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private readonly PathDefaults Paths;
-    private readonly AgentHttpClient Http;
-    private readonly LocalKeyStore Store;
+    private readonly PathDefaults PathDefaults;
+    private readonly AgentHttpClient AgentHttpClient;
+    private readonly LocalKeyStore LocalKeyStore;
 
-    public Handler(ITerminal terminal, PathDefaults paths, AgentHttpClient http, LocalKeyStore store)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore)
     {
       Terminal = terminal;
-      Paths = paths;
-      Http = http;
-      Store = store;
+      PathDefaults = pathDefaults;
+      AgentHttpClient = agentHttpClient;
+      LocalKeyStore = localKeyStore;
     }
 
     public async ValueTask<Unit> Handle(RegisterCommand command, CancellationToken ct)
     {
       string server = string.IsNullOrWhiteSpace(command.Server) ? PathDefaults.DefaultServer : command.Server;
-      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? Paths.DefaultKeyFilePath : command.KeyFile;
+      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
 
       try
       {
-        using LoadedKey key = AgentSigning.LoadKey(keyFile);
+        using LoadedKey loadedKey = AgentSigning.LoadKey(keyFile);
 
         Terminal.WriteLine($"POST {server}{AgentHttpClient.RegisterOptionsPath}");
-        HttpResult<ChallengeResponse> options = await Http.PostRegisterOptionsAsync(server, ct).ConfigureAwait(false);
-        if (!options.Success || options.Value is null)
+        HttpResult<ChallengeResponse> optionsHttpResult = await AgentHttpClient.PostRegisterOptionsAsync(server, ct).ConfigureAwait(false);
+        if (!optionsHttpResult.Success || optionsHttpResult.Value is null)
         {
-          WriteHttpError(options.StatusCode, options.RawBody);
+          WriteHttpError(optionsHttpResult.StatusCode, optionsHttpResult.RawBody);
           return Unit.Value;
         }
 
-        byte[] challengeBytes = AgentSigning.FromBase64Url(options.Value.Challenge);
-        byte[] signature = AgentSigning.Sign(key.Ecdsa, AgentKeyCeremonyType.Registration, challengeBytes);
+        byte[] challengeBytes = AgentSigning.FromBase64Url(optionsHttpResult.Value.Challenge);
+        byte[] signature = AgentSigning.Sign(loadedKey.Ecdsa, AgentKeyCeremonyType.Registration, challengeBytes);
 
-        var request = new RegisterRequest
+        var registerRequest = new RegisterRequest
         {
-          PublicKey = AgentSigning.ToBase64Url(key.SpkiPublicKey),
-          Challenge = options.Value.Challenge,
+          PublicKey = AgentSigning.ToBase64Url(loadedKey.SpkiPublicKey),
+          Challenge = optionsHttpResult.Value.Challenge,
           Signature = AgentSigning.ToBase64Url(signature),
           Nickname = string.IsNullOrWhiteSpace(command.Label) ? null : command.Label
         };
 
         Terminal.WriteLine($"POST {server}{AgentHttpClient.RegisterPath} (Register.v1 signature)");
-        HttpResult<RegisterResponse> complete = await Http.PostRegisterAsync(server, request, ct).ConfigureAwait(false);
-        if (!complete.Success || complete.Value is null)
+        HttpResult<RegisterResponse> completeHttpResult = await AgentHttpClient.PostRegisterAsync(server, registerRequest, ct).ConfigureAwait(false);
+        if (!completeHttpResult.Success || completeHttpResult.Value is null)
         {
-          WriteHttpError(complete.StatusCode, complete.RawBody);
+          WriteHttpError(completeHttpResult.StatusCode, completeHttpResult.RawBody);
           return Unit.Value;
         }
 
-        Store.UpdateRegistration(keyFile, complete.Value.PrincipalId, complete.Value.KeyId);
+        LocalKeyStore.UpdateRegistration(keyFile, completeHttpResult.Value.PrincipalId, completeHttpResult.Value.KeyId);
 
         Terminal.WriteLine("Registration succeeded.".Green());
-        Terminal.WriteLine($"PrincipalId : {complete.Value.PrincipalId}");
-        Terminal.WriteLine($"KeyId       : {complete.Value.KeyId}");
+        Terminal.WriteLine($"PrincipalId : {completeHttpResult.Value.PrincipalId}");
+        Terminal.WriteLine($"KeyId       : {completeHttpResult.Value.KeyId}");
         Terminal.WriteLine($"Store       : {PathDefaults.ResolveStorePath(keyFile)}");
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
-        Terminal.WriteErrorLine(ex.Message.Red());
+        Terminal.WriteErrorLine(exception.Message.Red());
         Environment.ExitCode = 1;
       }
 

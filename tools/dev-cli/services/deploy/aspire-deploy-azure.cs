@@ -42,21 +42,21 @@ internal static class AspireDeployAzure
     "Not logged in to Azure (az is not on PATH or `az account show` failed). Run `az login` (and `az account set --subscription <id>` "
     + "to pick the subscription) first; `aspire deploy` provisions with the Azure CLI credential.";
 
-  internal static AzureSubscriptionChoice ChooseAzureSubscription(string? environmentValue, string? userSecretValue, AzureAccount account)
+  internal static AzureSubscriptionChoice ChooseAzureSubscription(string? environmentValue, string? userSecretValue, AzureAccount azureAccount)
   {
     if (!string.IsNullOrWhiteSpace(environmentValue))
     {
-      return new AzureSubscriptionChoice(environmentValue.Trim(), $"Azure subscription: {environmentValue.Trim()} from the {AzureSubscriptionIdVariable} environment variable (az CLI is logged in to {account.Name})", PassToAspire: false);
+      return new AzureSubscriptionChoice(environmentValue.Trim(), $"Azure subscription: {environmentValue.Trim()} from the {AzureSubscriptionIdVariable} environment variable (az CLI is logged in to {azureAccount.Name})", PassToAspire: false);
     }
 
     if (!string.IsNullOrWhiteSpace(userSecretValue))
     {
       return new AzureSubscriptionChoice(
         userSecretValue.Trim(),
-        $"Azure subscription: {userSecretValue.Trim()} from the AppHost user secret {AzureSubscriptionIdConfigurationKey} (copied to {AzureSubscriptionIdVariable}; aspire deploy runs as {AspireDeploy.DeployEnvironment} and does not load user secrets; az CLI is logged in to {account.Name})",
+        $"Azure subscription: {userSecretValue.Trim()} from the AppHost user secret {AzureSubscriptionIdConfigurationKey} (copied to {AzureSubscriptionIdVariable}; aspire deploy runs as {AspireDeploy.DeployEnvironment} and does not load user secrets; az CLI is logged in to {azureAccount.Name})",
         PassToAspire: true);
     }
 
-    return new AzureSubscriptionChoice(account.Id, $"Azure subscription: {account.Name} ({account.Id}) from `az account show` — neither {AzureSubscriptionIdVariable} nor the AppHost user secret {AzureSubscriptionIdConfigurationKey} is set", PassToAspire: true);
+    return new AzureSubscriptionChoice(azureAccount.Id, $"Azure subscription: {azureAccount.Name} ({azureAccount.Id}) from `az account show` — neither {AzureSubscriptionIdVariable} nor the AppHost user secret {AzureSubscriptionIdConfigurationKey} is set", PassToAspire: true);
   }
 }

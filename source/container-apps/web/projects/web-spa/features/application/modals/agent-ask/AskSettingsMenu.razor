@@ -33,7 +33,7 @@
 
   private string ButtonName => $"{AssistantName} settings";
 
-  private AgentConversationCredential? Credential => AgentSurfaceState.Conversation;
+  private AgentConversationCredential? Credential => AgentSurfaceState.AgentConversationCredential;
 
   private bool Expired => AgentConversationAuthority.IsExpired(Credential, DateTimeOffset.UtcNow);
 

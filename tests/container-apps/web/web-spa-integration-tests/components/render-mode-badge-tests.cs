@@ -10,7 +10,6 @@
 
 namespace RenderModeBadge_;
 
-using TimeWarp.Architecture.Components;
 using Icons = Microsoft.FluentUI.AspNetCore.Components.Icons;
 
 [TestTag("Unit")]
@@ -29,22 +28,22 @@ internal class RenderModeBadge_Should_
 
   public static Task Fall_Back_To_The_Name_For_An_Unknown_Mode()
   {
-    RenderModeBadge badge = RenderModeBadge.For("Hybrid");
+    RenderModeBadge renderModeBadge = RenderModeBadge.For("Hybrid");
 
-    badge.Icon.ShouldBeNull();
-    badge.Description.ShouldBeNull();
-    badge.Label.ShouldBe("Hybrid");
+    renderModeBadge.Icon.ShouldBeNull();
+    renderModeBadge.Description.ShouldBeNull();
+    renderModeBadge.Label.ShouldBe("Hybrid");
     return Task.CompletedTask;
   }
 
   private static void Expect(string name, Type iconType, string sentence)
   {
-    RenderModeBadge badge = RenderModeBadge.For(name);
+    RenderModeBadge renderModeBadge = RenderModeBadge.For(name);
 
-    badge.Name.ShouldBe(name);
-    badge.Icon.ShouldNotBeNull().ShouldBeOfType(iconType);
-    badge.Description.ShouldBe(sentence);
-    badge.Heading.ShouldBe($"Rendering: {name}");
-    badge.Label.ShouldBe($"Rendering: {name}. {sentence}");
+    renderModeBadge.Name.ShouldBe(name);
+    renderModeBadge.Icon.ShouldNotBeNull().ShouldBeOfType(iconType);
+    renderModeBadge.Description.ShouldBe(sentence);
+    renderModeBadge.Heading.ShouldBe($"Rendering: {name}");
+    renderModeBadge.Label.ShouldBe($"Rendering: {name}. {sentence}");
   }
 }

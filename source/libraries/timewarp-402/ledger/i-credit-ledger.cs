@@ -18,8 +18,6 @@
 
 namespace TimeWarp.X402;
 
-using TimeWarp.Identity;
-
 public interface ICreditLedger
 {
   Task<decimal> CreditAsync(

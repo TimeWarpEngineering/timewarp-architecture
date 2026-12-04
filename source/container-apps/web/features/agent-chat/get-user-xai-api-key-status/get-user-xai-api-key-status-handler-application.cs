@@ -9,7 +9,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using TimeWarp.Architecture.Features.AgentChats;
 using static TimeWarp.Architecture.Features.AgentChats.GetUserXaiApiKeyStatus;
 
 public sealed class GetUserXaiApiKeyStatus
@@ -17,12 +16,12 @@ public sealed class GetUserXaiApiKeyStatus
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IUserXaiApiKey Keys;
+    private readonly IUserXaiApiKey KeysUserXaiApiKey;
 
-    public Handler(ICurrentPrincipalAccessor currentPrincipalAccessor, IUserXaiApiKey keys)
+    public Handler(ICurrentPrincipalAccessor currentPrincipalAccessor, IUserXaiApiKey userXaiApiKey)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      Keys = keys;
+      KeysUserXaiApiKey = userXaiApiKey;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -39,21 +38,21 @@ public sealed class GetUserXaiApiKeyStatus
       }
 
       OneOf<UserXaiApiKeyStatus, SharedProblemDetails> status =
-        await Keys.GetStatusAsync(principalId.Value.Value, cancellationToken).ConfigureAwait(false);
+        await KeysUserXaiApiKey.GetStatusAsync(principalId.Value.Value, cancellationToken).ConfigureAwait(false);
       return status.Match<OneOf<Response, SharedProblemDetails>>(
         statusValue => ToResponse(statusValue),
         problem => problem);
     }
   }
 
-  internal static Response ToResponse(UserXaiApiKeyStatus status) =>
+  internal static Response ToResponse(UserXaiApiKeyStatus userXaiApiKeyStatus) =>
     new(
-      visible: status.Visible,
-      mode: status.Mode,
-      configured: status.Configured,
-      needsReplacement: status.NeedsReplacement,
-      canChange: status.CanChange,
-      storageAvailable: status.StorageAvailable,
-      supersededByHost: status.SupersededByHost,
-      suffix: status.Suffix);
+      visible: userXaiApiKeyStatus.Visible,
+      xaiByokMode: userXaiApiKeyStatus.XaiByokMode,
+      configured: userXaiApiKeyStatus.Configured,
+      needsReplacement: userXaiApiKeyStatus.NeedsReplacement,
+      canChange: userXaiApiKeyStatus.CanChange,
+      storageAvailable: userXaiApiKeyStatus.StorageAvailable,
+      supersededByHost: userXaiApiKeyStatus.SupersededByHost,
+      suffix: userXaiApiKeyStatus.Suffix);
 }

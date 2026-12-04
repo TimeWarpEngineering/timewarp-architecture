@@ -30,20 +30,15 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Http;
-using System.Security.Claims;
-using TimeWarp.Architecture.Configuration;
-
 internal sealed class HostedIdentitySessionAuthenticationStateProvider
   : IdentitySessionAuthenticationStateProvider
 {
   private readonly IHttpContextAccessor HttpContextAccessor;
 
   public HostedIdentitySessionAuthenticationStateProvider(
-    IWebServerApiService apiService,
+    IWebServerApiService webServerApiService,
     IHttpContextAccessor httpContextAccessor)
-    : base(apiService)
+    : base(webServerApiService)
   {
     HttpContextAccessor = httpContextAccessor
       ?? throw new ArgumentNullException(nameof(httpContextAccessor));
@@ -51,10 +46,10 @@ internal sealed class HostedIdentitySessionAuthenticationStateProvider
 
   public override Task<AuthenticationState> GetAuthenticationStateAsync()
   {
-    ClaimsPrincipal? httpUser = HttpContextAccessor.HttpContext?.User;
-    if (httpUser?.Identity?.IsAuthenticated == true)
+    ClaimsPrincipal? httpUserClaimsPrincipal = HttpContextAccessor.HttpContext?.User;
+    if (httpUserClaimsPrincipal?.Identity?.IsAuthenticated == true)
     {
-      return Task.FromResult(new AuthenticationState(WithAccountFingerprint(httpUser)));
+      return Task.FromResult(new AuthenticationState(WithAccountFingerprint(httpUserClaimsPrincipal)));
     }
 
 #pragma warning disable BL0013
@@ -62,22 +57,22 @@ internal sealed class HostedIdentitySessionAuthenticationStateProvider
 #pragma warning restore BL0013
   }
 
-  private static ClaimsPrincipal WithAccountFingerprint(ClaimsPrincipal user)
+  private static ClaimsPrincipal WithAccountFingerprint(ClaimsPrincipal userClaimsPrincipal)
   {
-    if (user.HasClaim(claim => claim.Type == AccountFingerprintClaimType))
+    if (userClaimsPrincipal.HasClaim(claim => claim.Type == AccountFingerprintClaimType))
     {
-      return user;
+      return userClaimsPrincipal;
     }
 
-    string? principalIdValue = user.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
+    string? principalIdValue = userClaimsPrincipal.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
     if (!Guid.TryParse(principalIdValue, out Guid principalGuid) || principalGuid == Guid.Empty)
     {
-      return user;
+      return userClaimsPrincipal;
     }
 
-    ClaimsPrincipal projected = user.Clone();
-    projected.AddIdentity(new ClaimsIdentity(
+    ClaimsPrincipal projectedClaimsPrincipal = userClaimsPrincipal.Clone();
+    projectedClaimsPrincipal.AddIdentity(new ClaimsIdentity(
       [new Claim(AccountFingerprintClaimType, PrincipalFingerprint.Compute(PrincipalId.From(principalGuid)))]));
-    return projected;
+    return projectedClaimsPrincipal;
   }
 }

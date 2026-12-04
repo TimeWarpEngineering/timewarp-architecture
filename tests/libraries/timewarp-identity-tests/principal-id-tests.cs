@@ -1,9 +1,5 @@
 namespace PrincipalId_;
 
-using System.ComponentModel;
-using System.Globalization;
-using System.Text.Json;
-
 internal class Mint
 {
 
@@ -12,17 +8,17 @@ internal class Mint
 
   public static Task Returns_non_empty_id()
   {
-    PrincipalId id = PrincipalId.New();
-    id.Value.ShouldNotBe(Guid.Empty);
-    id.IsEmpty.ShouldBeFalse();
+    PrincipalId principalId = PrincipalId.New();
+    principalId.Value.ShouldNotBe(Guid.Empty);
+    principalId.IsEmpty.ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Returns_distinct_ids()
   {
-    PrincipalId a = PrincipalId.New();
-    PrincipalId b = PrincipalId.New();
-    a.ShouldNotBe(b);
+    PrincipalId principalId = PrincipalId.New();
+    PrincipalId bPrincipalId = PrincipalId.New();
+    principalId.ShouldNotBe(bPrincipalId);
     return Task.CompletedTask;
   }
 }
@@ -36,8 +32,8 @@ internal class From
   public static Task Accepts_non_empty_guid()
   {
     Guid value = Guid.CreateVersion7();
-    PrincipalId id = PrincipalId.From(value);
-    id.Value.ShouldBe(value);
+    PrincipalId principalId = PrincipalId.From(value);
+    principalId.Value.ShouldBe(value);
     return Task.CompletedTask;
   }
 
@@ -56,9 +52,9 @@ internal class Json
 
   public static Task Serializes_as_plain_guid_string()
   {
-    PrincipalId id = PrincipalId.New();
-    string json = JsonSerializer.Serialize(id);
-    json.ShouldBe($"\"{id.Value}\"");
+    PrincipalId principalId = PrincipalId.New();
+    string json = JsonSerializer.Serialize(principalId);
+    json.ShouldBe($"\"{principalId.Value}\"");
     json.ShouldNotContain("Value");
     json.ShouldNotContain("IsEmpty");
     return Task.CompletedTask;
@@ -66,10 +62,10 @@ internal class Json
 
   public static Task Round_trips_new_id()
   {
-    PrincipalId original = PrincipalId.New();
-    string json = JsonSerializer.Serialize(original);
-    PrincipalId restored = JsonSerializer.Deserialize<PrincipalId>(json);
-    restored.ShouldBe(original);
+    PrincipalId originalPrincipalId = PrincipalId.New();
+    string json = JsonSerializer.Serialize(originalPrincipalId);
+    PrincipalId restoredPrincipalId = JsonSerializer.Deserialize<PrincipalId>(json);
+    restoredPrincipalId.ShouldBe(originalPrincipalId);
     return Task.CompletedTask;
   }
 
@@ -95,24 +91,24 @@ internal class Parse
 
   public static Task Parse_round_trips_string()
   {
-    PrincipalId original = PrincipalId.New();
-    PrincipalId parsed = PrincipalId.Parse(original.ToString(), provider: null);
-    parsed.ShouldBe(original);
+    PrincipalId originalPrincipalId = PrincipalId.New();
+    PrincipalId parsedPrincipalId = PrincipalId.Parse(originalPrincipalId.ToString(), provider: null);
+    parsedPrincipalId.ShouldBe(originalPrincipalId);
     return Task.CompletedTask;
   }
 
   public static Task TryParse_accepts_valid()
   {
-    PrincipalId original = PrincipalId.New();
-    PrincipalId.TryParse(original.ToString(), provider: null, out PrincipalId result).ShouldBeTrue();
-    result.ShouldBe(original);
+    PrincipalId originalPrincipalId = PrincipalId.New();
+    PrincipalId.TryParse(originalPrincipalId.ToString(), provider: null, out PrincipalId resultPrincipalId).ShouldBeTrue();
+    resultPrincipalId.ShouldBe(originalPrincipalId);
     return Task.CompletedTask;
   }
 
   public static Task TryParse_rejects_empty_guid_string()
   {
-    PrincipalId.TryParse(Guid.Empty.ToString(), provider: null, out PrincipalId result).ShouldBeFalse();
-    result.IsEmpty.ShouldBeTrue();
+    PrincipalId.TryParse(Guid.Empty.ToString(), provider: null, out PrincipalId resultPrincipalId).ShouldBeFalse();
+    resultPrincipalId.IsEmpty.ShouldBeTrue();
     return Task.CompletedTask;
   }
 
@@ -131,29 +127,29 @@ internal class TypeConversion
 
   public static Task Converts_from_and_to_string()
   {
-    PrincipalId original = PrincipalId.New();
-    TypeConverter converter = TypeDescriptor.GetConverter(typeof(PrincipalId));
-    converter.CanConvertFrom(typeof(string)).ShouldBeTrue();
-    converter.CanConvertTo(typeof(string)).ShouldBeTrue();
+    PrincipalId originalPrincipalId = PrincipalId.New();
+    TypeConverter typeConverter = TypeDescriptor.GetConverter(typeof(PrincipalId));
+    typeConverter.CanConvertFrom(typeof(string)).ShouldBeTrue();
+    typeConverter.CanConvertTo(typeof(string)).ShouldBeTrue();
 
-    object? fromString = converter.ConvertFrom(null, CultureInfo.InvariantCulture, original.ToString());
-    fromString.ShouldBe(original);
+    object? fromString = typeConverter.ConvertFrom(null, CultureInfo.InvariantCulture, originalPrincipalId.ToString());
+    fromString.ShouldBe(originalPrincipalId);
 
-    object? asString = converter.ConvertTo(null, CultureInfo.InvariantCulture, original, typeof(string));
-    asString.ShouldBe(original.ToString());
+    object? asString = typeConverter.ConvertTo(null, CultureInfo.InvariantCulture, originalPrincipalId, typeof(string));
+    asString.ShouldBe(originalPrincipalId.ToString());
     return Task.CompletedTask;
   }
 
   public static Task Converts_from_and_to_guid()
   {
-    PrincipalId original = PrincipalId.New();
-    TypeConverter converter = TypeDescriptor.GetConverter(typeof(PrincipalId));
+    PrincipalId originalPrincipalId = PrincipalId.New();
+    TypeConverter typeConverter = TypeDescriptor.GetConverter(typeof(PrincipalId));
 
-    object? fromGuid = converter.ConvertFrom(null, CultureInfo.InvariantCulture, original.Value);
-    fromGuid.ShouldBe(original);
+    object? fromGuid = typeConverter.ConvertFrom(null, CultureInfo.InvariantCulture, originalPrincipalId.Value);
+    fromGuid.ShouldBe(originalPrincipalId);
 
-    object? asGuid = converter.ConvertTo(null, CultureInfo.InvariantCulture, original, typeof(Guid));
-    asGuid.ShouldBe(original.Value);
+    object? asGuid = typeConverter.ConvertTo(null, CultureInfo.InvariantCulture, originalPrincipalId, typeof(Guid));
+    asGuid.ShouldBe(originalPrincipalId.Value);
     return Task.CompletedTask;
   }
 }
@@ -168,12 +164,12 @@ internal class Compare
   {
     Guid low = Guid.Parse("00000000-0000-0000-0000-000000000001");
     Guid high = Guid.Parse("00000000-0000-0000-0000-000000000002");
-    PrincipalId a = PrincipalId.From(low);
-    PrincipalId b = PrincipalId.From(high);
+    PrincipalId principalId = PrincipalId.From(low);
+    PrincipalId bPrincipalId = PrincipalId.From(high);
 
-    a.CompareTo(b).ShouldBeLessThan(0);
-    b.CompareTo(a).ShouldBeGreaterThan(0);
-    a.CompareTo(a).ShouldBe(0);
+    principalId.CompareTo(bPrincipalId).ShouldBeLessThan(0);
+    bPrincipalId.CompareTo(principalId).ShouldBeGreaterThan(0);
+    principalId.CompareTo(principalId).ShouldBe(0);
     return Task.CompletedTask;
   }
 }

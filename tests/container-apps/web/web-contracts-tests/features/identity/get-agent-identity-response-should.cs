@@ -4,10 +4,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-using TimeWarp.Identity;
-
 internal class GetAgentIdentity_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -18,17 +14,17 @@ internal class GetAgentIdentity_Response_Should
     GetAgentIdentity.Response response = new
     (
       principalId: PrincipalId.New(),
-      kind: PrincipalKind.Agent,
+      principalKind: PrincipalKind.Agent,
       trustTier: TrustTier.Keyed,
       scopes: [AgentScopes.IdentityRead]
     );
 
-    GetAgentIdentity.Response parsed = ContractSerialization.RoundTrip(response);
+    GetAgentIdentity.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.PrincipalId.ShouldBe(response.PrincipalId);
-    parsed.Kind.ShouldBe(PrincipalKind.Agent);
-    parsed.TrustTier.ShouldBe(TrustTier.Keyed);
-    parsed.Scopes.ShouldBe(response.Scopes);
+    parsedResponse.PrincipalId.ShouldBe(response.PrincipalId);
+    parsedResponse.PrincipalKind.ShouldBe(PrincipalKind.Agent);
+    parsedResponse.TrustTier.ShouldBe(TrustTier.Keyed);
+    parsedResponse.Scopes.ShouldBe(response.Scopes);
     return Task.CompletedTask;
   }
 
@@ -37,16 +33,16 @@ internal class GetAgentIdentity_Response_Should
     GetAgentIdentity.Response response = new
     (
       principalId: PrincipalId.New(),
-      kind: PrincipalKind.Agent,
+      principalKind: PrincipalKind.Agent,
       trustTier: TrustTier.Keyed,
       scopes: [AgentScopes.IdentityRead]
     );
 
-    string json = JsonSerializer.Serialize(response, ContractSerialization.Options);
+    string json = JsonSerializer.Serialize(response, ContractSerialization.JsonSerializerOptions);
 
-    json.ShouldContain("\"kind\":\"Agent\"");
+    json.ShouldContain("\"principalKind\":\"Agent\"");
     json.ShouldContain("\"trustTier\":\"Keyed\"");
-    json.ShouldNotContain("\"kind\":2");
+    json.ShouldNotContain("\"principalKind\":2");
     json.ShouldNotContain("\"trustTier\":2");
     return Task.CompletedTask;
   }
@@ -54,33 +50,33 @@ internal class GetAgentIdentity_Response_Should
   public static Task Reject_Unknown_Kind_String()
   {
     const string json =
-      """{"principalId":"019f6a8b-0000-7000-8000-000000000001","kind":"NotAKind","trustTier":"Keyed","scopes":[]}""";
+      """{"principalId":"019f6a8b-0000-7000-8000-000000000001","principalKind":"NotAKind","trustTier":"Keyed","scopes":[]}""";
 
     Should.Throw<JsonException>(() =>
-      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.Options));
+      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.JsonSerializerOptions));
     return Task.CompletedTask;
   }
 
   public static Task Reject_Integer_Kind()
   {
     const string json =
-      """{"principalId":"019f6a8b-0000-7000-8000-000000000001","kind":2,"trustTier":"Keyed","scopes":[]}""";
+      """{"principalId":"019f6a8b-0000-7000-8000-000000000001","principalKind":2,"trustTier":"Keyed","scopes":[]}""";
 
     Should.Throw<JsonException>(() =>
-      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.Options));
+      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.JsonSerializerOptions));
     return Task.CompletedTask;
   }
 
   public static Task Accepts_Lowercase_Kind_String_Case_Insensitive_Read()
   {
     const string json =
-      """{"principalId":"019f6a8b-0000-7000-8000-000000000001","kind":"agent","trustTier":"Keyed","scopes":[]}""";
+      """{"principalId":"019f6a8b-0000-7000-8000-000000000001","principalKind":"agent","trustTier":"Keyed","scopes":[]}""";
 
-    GetAgentIdentity.Response? parsed =
-      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.Options);
+    GetAgentIdentity.Response? parsedResponse =
+      JsonSerializer.Deserialize<GetAgentIdentity.Response>(json, ContractSerialization.JsonSerializerOptions);
 
-    parsed.ShouldNotBeNull();
-    parsed.Kind.ShouldBe(PrincipalKind.Agent);
+    parsedResponse.ShouldNotBeNull();
+    parsedResponse.PrincipalKind.ShouldBe(PrincipalKind.Agent);
     return Task.CompletedTask;
   }
 }

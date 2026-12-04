@@ -33,8 +33,6 @@
 
 namespace Aspire.Tests;
 
-using YamlDotNet.RepresentationModel;
-
 [TestTag("Integration")]
 internal partial class KubernetesPublish_Given_
 {
@@ -49,7 +47,7 @@ internal partial class KubernetesPublish_Given_
   private static string OutputDirectory = null!;
   private static bool OwnsOutputDirectory;
   private static List<YamlMappingNode> Manifests = null!;
-  private static YamlMappingNode Values = null!;
+  private static YamlMappingNode ValuesYamlMappingNode = null!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<KubernetesPublish_Given_>();
@@ -69,7 +67,7 @@ internal partial class KubernetesPublish_Given_
     }
 
     File.Exists(Path.Combine(OutputDirectory, "Chart.yaml")).ShouldBeTrue($"publish produced no Chart.yaml in {OutputDirectory}");
-    Values = LoadDocuments(Path.Combine(OutputDirectory, "values.yaml")).Single();
+    ValuesYamlMappingNode = LoadDocuments(Path.Combine(OutputDirectory, "values.yaml")).Single();
     Manifests = [.. Directory.EnumerateFiles(Path.Combine(OutputDirectory, "templates"), "*.yaml", SearchOption.AllDirectories)
       .Order(StringComparer.Ordinal)
       .SelectMany(LoadDocuments)];
@@ -88,18 +86,18 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_OnlyExposeTheIngressOutsideTheCluster()
   {
-    foreach (YamlMappingNode service in OfKind("Service"))
+    foreach (YamlMappingNode serviceYamlMappingNode in OfKind("Service"))
     {
-      (Scalar(Mapping(service, "spec"), "type") ?? "ClusterIP").ShouldBe("ClusterIP", $"Service '{Name(service)}' is externally reachable");
+      (Scalar(Mapping(serviceYamlMappingNode, "spec"), "type") ?? "ClusterIP").ShouldBe("ClusterIP", $"Service '{Name(serviceYamlMappingNode)}' is externally reachable");
     }
 
-    foreach (YamlMappingNode workload in Workloads())
+    foreach (YamlMappingNode workloadYamlMappingNode in Workloads())
     {
-      foreach (YamlMappingNode container in Containers(workload))
+      foreach (YamlMappingNode containerYamlMappingNode in Containers(workloadYamlMappingNode))
       {
-        foreach (YamlMappingNode port in Items(container, "ports"))
+        foreach (YamlMappingNode portYamlMappingNode in Items(containerYamlMappingNode, "ports"))
         {
-          Scalar(port, "hostPort").ShouldBeNull($"workload '{Name(workload)}' binds a host port");
+          Scalar(portYamlMappingNode, "hostPort").ShouldBeNull($"workload '{Name(workloadYamlMappingNode)}' binds a host port");
         }
       }
     }
@@ -115,8 +113,8 @@ internal partial class KubernetesPublish_Given_
     }
 
     string ingressService = Name(OfKind("Service").Single(service => Component(service) == IngressComponent));
-    YamlMappingNode ingress = ingresses.ShouldHaveSingleItem();
-    List<string> backends = [.. BackendServices(ingress)];
+    YamlMappingNode ingressYamlMappingNode = ingresses.ShouldHaveSingleItem();
+    List<string> backends = [.. BackendServices(ingressYamlMappingNode)];
     backends.ShouldNotBeEmpty();
     backends.ShouldAllBe(backend => backend == ingressService);
 
@@ -135,12 +133,12 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_HaveNoDashboard()
   {
-    foreach (YamlMappingNode workload in Workloads())
+    foreach (YamlMappingNode workloadYamlMappingNode in Workloads())
     {
-      Name(workload).ShouldNotContain("dashboard");
-      foreach (YamlMappingNode container in Containers(workload))
+      Name(workloadYamlMappingNode).ShouldNotContain("dashboard");
+      foreach (YamlMappingNode containerYamlMappingNode in Containers(workloadYamlMappingNode))
       {
-        Scalar(container, "image")?.ShouldNotContain("aspire-dashboard");
+        Scalar(containerYamlMappingNode, "image")?.ShouldNotContain("aspire-dashboard");
       }
     }
 
@@ -149,9 +147,9 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_HaveNoStateDevTools()
   {
-    foreach (YamlMappingNode manifest in Manifests)
+    foreach (YamlMappingNode manifestYamlMappingNode in Manifests)
     {
-      Name(manifest).ShouldNotContain("timewarp-devtools");
+      Name(manifestYamlMappingNode).ShouldNotContain("timewarp-devtools");
     }
 
     foreach ((string owner, string key, string _) in EnvironmentEntries())
@@ -165,9 +163,9 @@ internal partial class KubernetesPublish_Given_
 
   public static async Task Publish_Should_HaveNoSigNoz()
   {
-    foreach (YamlMappingNode manifest in Manifests)
+    foreach (YamlMappingNode manifestYamlMappingNode in Manifests)
     {
-      Name(manifest).ShouldNotContain("signoz");
+      Name(manifestYamlMappingNode).ShouldNotContain("signoz");
     }
 
     foreach ((string owner, string key, string value) in EnvironmentEntries())

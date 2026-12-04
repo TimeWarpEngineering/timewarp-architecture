@@ -79,7 +79,7 @@
 // IAggregateRoot: deliberately NOT implemented here, for the same reason as Principal — see
 // principal.cs's Design region. Identity's own guard clauses (Create, Revoke, Restore) are the invariant
 // enforcement; aligning with the nested-Invariants/IAggregateRoot pattern is a later task.
-// RegisteredAttachment: Private scalar projections of RegisteredWith so the EF mapping (private
+// RegisteredAuthenticatorAttachment: Private scalar projections of RegisteredWith so the EF mapping (private
 // properties mapped by name, see CredentialEntityTypeConfiguration) can persist three columns
 // without an owned/complex type. Never read by domain code — RegisteredWith is the public surface.
 // IDE0052 cannot see EF.
@@ -107,22 +107,22 @@ public sealed class Credential : Entity<CredentialId>
   private readonly byte[] PublicMaterialField;
 
 #pragma warning disable IDE0052
-  private AuthenticatorAttachment RegisteredAttachment { get; }
+  private AuthenticatorAttachment RegisteredAuthenticatorAttachment { get; }
   private string? RegisteredBrowser { get; }
   private string? RegisteredOs { get; }
 #pragma warning restore IDE0052
 
   private Credential(
-    CredentialId id,
+    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] CredentialId id,
     PrincipalId principalId,
-    CredentialType type,
+    CredentialType credentialType,
     byte[] handle,
     byte[] publicMaterial,
     DateTimeOffset createdAt,
     DateTimeOffset? revokedAt,
     string? label,
     string? nickname,
-    AuthenticatorAttachment registeredAttachment,
+    AuthenticatorAttachment registeredAuthenticatorAttachment,
     string? registeredBrowser,
     string? registeredOs,
     DateTimeOffset? lastUsedAt,
@@ -131,15 +131,15 @@ public sealed class Credential : Entity<CredentialId>
     : base(id, version)
   {
     PrincipalId = principalId;
-    Type = type;
+    CredentialType = credentialType;
     HandleField = handle;
     PublicMaterialField = publicMaterial;
     CreatedAt = createdAt;
     RevokedAt = revokedAt;
     Label = label;
     Nickname = nickname;
-    RegisteredWith = new RegisteredWith(registeredAttachment, registeredBrowser, registeredOs);
-    RegisteredAttachment = RegisteredWith.Attachment;
+    RegisteredWith = new RegisteredWith(registeredAuthenticatorAttachment, registeredBrowser, registeredOs);
+    RegisteredAuthenticatorAttachment = RegisteredWith.AuthenticatorAttachment;
     RegisteredBrowser = RegisteredWith.Browser;
     RegisteredOs = RegisteredWith.Os;
     LastUsedAt = lastUsedAt;
@@ -148,7 +148,7 @@ public sealed class Credential : Entity<CredentialId>
 
   public PrincipalId PrincipalId { get; private set; }
 
-  public CredentialType Type { get; }
+  public CredentialType CredentialType { get; }
 
 #pragma warning disable CA1819 // Binary material is intentionally exposed as byte[] copies
   public byte[] Handle => HandleField.ToArray();
@@ -176,7 +176,7 @@ public sealed class Credential : Entity<CredentialId>
 
   public static Credential Create(
     PrincipalId principalId,
-    CredentialType type,
+    CredentialType credentialType,
     byte[] handle,
     byte[] publicMaterial,
     string? label = null,
@@ -192,9 +192,9 @@ public sealed class Credential : Entity<CredentialId>
       throw new ArgumentException("PrincipalId cannot be empty.", nameof(principalId));
     }
 
-    if (!Enum.IsDefined(type) || type == CredentialType.None)
+    if (!Enum.IsDefined(credentialType) || credentialType == CredentialType.None)
     {
-      throw new ArgumentOutOfRangeException(nameof(type), type, "CredentialType must be a defined non-None value.");
+      throw new ArgumentOutOfRangeException(nameof(credentialType), credentialType, "CredentialType must be a defined non-None value.");
     }
 
     if (handle.Length == 0)
@@ -209,21 +209,21 @@ public sealed class Credential : Entity<CredentialId>
 
     string? normalizedLabel = NormalizeLabel(label);
     string? normalizedNickname = NormalizeNickname(nickname);
-    RegisteredWith context = registeredWith ?? RegisteredWith.Unknown;
+    RegisteredWith contextRegisteredWith = registeredWith ?? RegisteredWith.UnknownRegisteredWith;
 
     return new Credential(
       CredentialId.New(),
       principalId,
-      type,
+      credentialType,
       handle.ToArray(),
       publicMaterial.ToArray(),
       DateTimeOffset.UtcNow,
       revokedAt: null,
       normalizedLabel,
       normalizedNickname,
-      context.Attachment,
-      context.Browser,
-      context.Os,
+      contextRegisteredWith.AuthenticatorAttachment,
+      contextRegisteredWith.Browser,
+      contextRegisteredWith.Os,
       lastUsedAt: null,
       NormalizeAccountHint(accountHint),
       version: 0);
@@ -233,14 +233,14 @@ public sealed class Credential : Entity<CredentialId>
     new(
       Id,
       PrincipalId,
-      Type,
+      CredentialType,
       HandleField.ToArray(),
       PublicMaterialField.ToArray(),
       CreatedAt,
       RevokedAt,
       Label,
       Nickname,
-      RegisteredWith.Attachment,
+      RegisteredWith.AuthenticatorAttachment,
       RegisteredWith.Browser,
       RegisteredWith.Os,
       LastUsedAt,
@@ -303,19 +303,19 @@ public sealed class Credential : Entity<CredentialId>
     RevokedAt = null;
   }
 
-  public void ReparentTo(PrincipalId target)
+  public void ReparentTo(PrincipalId targetPrincipalId)
   {
-    if (target.IsEmpty)
+    if (targetPrincipalId.IsEmpty)
     {
-      throw new ArgumentException("Target PrincipalId cannot be empty.", nameof(target));
+      throw new ArgumentException("Target PrincipalId cannot be empty.", nameof(targetPrincipalId));
     }
 
-    if (target == PrincipalId)
+    if (targetPrincipalId == PrincipalId)
     {
       throw new InvalidOperationException("Credential is already on this principal.");
     }
 
-    PrincipalId = target;
+    PrincipalId = targetPrincipalId;
   }
 
   private static string? NormalizeNickname(string? nickname)

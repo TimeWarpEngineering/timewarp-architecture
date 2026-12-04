@@ -22,37 +22,37 @@ internal class Issue_And_TryConsume
 
   public static Task Consume_is_one_time()
   {
-    var store = new InMemoryWebAuthnChallengeStore();
-    byte[] challenge = store.Issue(WebAuthnCeremonyType.Registration);
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore();
+    byte[] challenge = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration);
 
-    store.TryConsume(WebAuthnCeremonyType.Registration, challenge).ShouldBeTrue();
-    store.TryConsume(WebAuthnCeremonyType.Registration, challenge).ShouldBeFalse();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, challenge).ShouldBeTrue();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, challenge).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Unknown_challenge_returns_false()
   {
-    var store = new InMemoryWebAuthnChallengeStore();
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore();
     byte[] neverIssued = RandomNumberGenerator.GetBytes(32);
 
-    store.TryConsume(WebAuthnCeremonyType.Registration, neverIssued).ShouldBeFalse();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, neverIssued).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Wrong_ceremony_type_returns_false()
   {
-    var store = new InMemoryWebAuthnChallengeStore();
-    byte[] challenge = store.Issue(WebAuthnCeremonyType.Registration);
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore();
+    byte[] challenge = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration);
 
-    store.TryConsume(WebAuthnCeremonyType.Authentication, challenge).ShouldBeFalse();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Authentication, challenge).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Distinct_issues_return_distinct_challenges()
   {
-    var store = new InMemoryWebAuthnChallengeStore();
-    byte[] a = store.Issue(WebAuthnCeremonyType.Registration);
-    byte[] b = store.Issue(WebAuthnCeremonyType.Registration);
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore();
+    byte[] a = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration);
+    byte[] b = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration);
 
     a.ShouldNotBe(b);
     return Task.CompletedTask;
@@ -67,25 +67,25 @@ internal class Expiry
 
   public static Task Expired_challenge_is_not_consumable()
   {
-    var timeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
-    var store = new InMemoryWebAuthnChallengeStore(timeProvider, TimeSpan.FromMinutes(5));
+    var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore(manualTimeProvider, TimeSpan.FromMinutes(5));
 
-    byte[] challenge = store.Issue(WebAuthnCeremonyType.Authentication);
-    timeProvider.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
+    byte[] challenge = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Authentication);
+    manualTimeProvider.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
 
-    store.TryConsume(WebAuthnCeremonyType.Authentication, challenge).ShouldBeFalse();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Authentication, challenge).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
   public static Task Not_yet_expired_challenge_is_consumable()
   {
-    var timeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
-    var store = new InMemoryWebAuthnChallengeStore(timeProvider, TimeSpan.FromMinutes(5));
+    var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore(manualTimeProvider, TimeSpan.FromMinutes(5));
 
-    byte[] challenge = store.Issue(WebAuthnCeremonyType.Authentication);
-    timeProvider.Advance(TimeSpan.FromMinutes(4));
+    byte[] challenge = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Authentication);
+    manualTimeProvider.Advance(TimeSpan.FromMinutes(4));
 
-    store.TryConsume(WebAuthnCeremonyType.Authentication, challenge).ShouldBeTrue();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Authentication, challenge).ShouldBeTrue();
     return Task.CompletedTask;
   }
 }
@@ -98,18 +98,18 @@ internal class CapEviction
 
   public static Task Oldest_entry_is_evicted_when_at_capacity()
   {
-    var timeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
-    var store = new InMemoryWebAuthnChallengeStore(timeProvider, TimeSpan.FromMinutes(5), maxEntries: 2);
+    var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore(manualTimeProvider, TimeSpan.FromMinutes(5), maxEntries: 2);
 
-    byte[] first = store.Issue(WebAuthnCeremonyType.Registration);
-    timeProvider.Advance(TimeSpan.FromSeconds(1));
-    byte[] second = store.Issue(WebAuthnCeremonyType.Registration);
-    timeProvider.Advance(TimeSpan.FromSeconds(1));
-    byte[] third = store.Issue(WebAuthnCeremonyType.Registration);
+    byte[] first = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration);
+    manualTimeProvider.Advance(TimeSpan.FromSeconds(1));
+    byte[] second = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration);
+    manualTimeProvider.Advance(TimeSpan.FromSeconds(1));
+    byte[] third = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration);
 
-    store.TryConsume(WebAuthnCeremonyType.Registration, first).ShouldBeFalse();
-    store.TryConsume(WebAuthnCeremonyType.Registration, second).ShouldBeTrue();
-    store.TryConsume(WebAuthnCeremonyType.Registration, third).ShouldBeTrue();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, first).ShouldBeFalse();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, second).ShouldBeTrue();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, third).ShouldBeTrue();
     return Task.CompletedTask;
   }
 }
@@ -122,56 +122,56 @@ internal class Pending_Principal_Id
 
   public static Task Consume_returns_the_id_recorded_at_issue()
   {
-    var store = new InMemoryWebAuthnChallengeStore();
-    PrincipalId pending = PrincipalId.New();
-    byte[] challenge = store.Issue(WebAuthnCeremonyType.Registration, pending);
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore();
+    PrincipalId pendingPrincipalId = PrincipalId.New();
+    byte[] challenge = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration, pendingPrincipalId);
 
-    store.TryConsume(WebAuthnCeremonyType.Registration, challenge, out PrincipalId? consumed).ShouldBeTrue();
-    consumed.ShouldBe(pending);
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, challenge, out PrincipalId? consumedPrincipalId).ShouldBeTrue();
+    consumedPrincipalId.ShouldBe(pendingPrincipalId);
     return Task.CompletedTask;
   }
 
   public static Task Issue_without_id_consumes_with_null()
   {
-    var store = new InMemoryWebAuthnChallengeStore();
-    byte[] challenge = store.Issue(WebAuthnCeremonyType.Registration);
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore();
+    byte[] challenge = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration);
 
-    store.TryConsume(WebAuthnCeremonyType.Registration, challenge, out PrincipalId? consumed).ShouldBeTrue();
-    consumed.ShouldBeNull();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, challenge, out PrincipalId? consumedPrincipalId).ShouldBeTrue();
+    consumedPrincipalId.ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Is_one_time_and_gone_after_consume()
   {
-    var store = new InMemoryWebAuthnChallengeStore();
-    byte[] challenge = store.Issue(WebAuthnCeremonyType.Registration, PrincipalId.New());
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore();
+    byte[] challenge = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration, PrincipalId.New());
 
-    store.TryConsume(WebAuthnCeremonyType.Registration, challenge, out _).ShouldBeTrue();
-    store.TryConsume(WebAuthnCeremonyType.Registration, challenge, out PrincipalId? replayed).ShouldBeFalse();
-    replayed.ShouldBeNull();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, challenge, out _).ShouldBeTrue();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, challenge, out PrincipalId? replayedPrincipalId).ShouldBeFalse();
+    replayedPrincipalId.ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Expired_challenge_yields_no_id()
   {
-    var timeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
-    var store = new InMemoryWebAuthnChallengeStore(timeProvider, TimeSpan.FromMinutes(5));
-    byte[] challenge = store.Issue(WebAuthnCeremonyType.Registration, PrincipalId.New());
+    var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore(manualTimeProvider, TimeSpan.FromMinutes(5));
+    byte[] challenge = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration, PrincipalId.New());
 
-    timeProvider.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
+    manualTimeProvider.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
 
-    store.TryConsume(WebAuthnCeremonyType.Registration, challenge, out PrincipalId? consumed).ShouldBeFalse();
-    consumed.ShouldBeNull();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Registration, challenge, out PrincipalId? consumedPrincipalId).ShouldBeFalse();
+    consumedPrincipalId.ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Wrong_ceremony_type_yields_no_id()
   {
-    var store = new InMemoryWebAuthnChallengeStore();
-    byte[] challenge = store.Issue(WebAuthnCeremonyType.Registration, PrincipalId.New());
+    var inMemoryWebAuthnChallengeStore = new InMemoryWebAuthnChallengeStore();
+    byte[] challenge = inMemoryWebAuthnChallengeStore.Issue(WebAuthnCeremonyType.Registration, PrincipalId.New());
 
-    store.TryConsume(WebAuthnCeremonyType.Authentication, challenge, out PrincipalId? consumed).ShouldBeFalse();
-    consumed.ShouldBeNull();
+    inMemoryWebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Authentication, challenge, out PrincipalId? consumedPrincipalId).ShouldBeFalse();
+    consumedPrincipalId.ShouldBeNull();
     return Task.CompletedTask;
   }
 }

@@ -14,8 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Domain;
 
-using FluentValidation;
-
 public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
 {
   public const int MaxBytes = 5 * 1024 * 1024;
@@ -37,7 +35,7 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
   ];
 
   private FeedbackAttachment(
-    FeedbackAttachmentId id,
+    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] FeedbackAttachmentId id,
     Guid ownerPrincipalId,
     string fileName,
     string contentType,
@@ -97,9 +95,9 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
       throw new ArgumentOutOfRangeException(nameof(size), "Size must be between 1 and MaxBytes.");
     }
 
-    var id = FeedbackAttachmentId.New();
-    string storageKey = $"{ownerPrincipalId:N}/{id.Value:N}";
-    return new FeedbackAttachment(id, ownerPrincipalId, normalized, contentType, size, storageKey, uploadedAt);
+    var feedbackAttachmentId = FeedbackAttachmentId.New();
+    string storageKey = $"{ownerPrincipalId:N}/{feedbackAttachmentId.Value:N}";
+    return new FeedbackAttachment(feedbackAttachmentId, ownerPrincipalId, normalized, contentType, size, storageKey, uploadedAt);
   }
 
   public void Link(FeedbackItemId feedbackItemId)

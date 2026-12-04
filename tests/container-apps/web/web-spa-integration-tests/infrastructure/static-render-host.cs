@@ -16,32 +16,19 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
-using System.Security.Claims;
-using System.Text.Json.Serialization.Metadata;
-using Blazored.SessionStorage;
-using FakeItEasy;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.Options;
-using Microsoft.JSInterop;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.State.Plus;
+using AssemblyMarker = TimeWarp.State.Plus.AssemblyMarker;
 
 internal static class StaticRenderHost
 {
-  public static ServiceCollection CreateServices(BrandOptions? brand = null, ClaimsPrincipal? user = null)
+  public static ServiceCollection CreateServices(BrandOptions? brandBrandOptions = null, ClaimsPrincipal? userClaimsPrincipal = null)
   {
-    BrandOptions brandOptions = brand ?? new BrandOptions();
+    BrandOptions brandOptions = brandBrandOptions ?? new BrandOptions();
     ServiceCollection serviceCollection = new();
     serviceCollection.AddLogging();
     serviceCollection.AddSingleton(System.TimeProvider.System);
     serviceCollection.AddFluentUIComponents();
     serviceCollection.AddAuthorizationCore(TimeWarp.Architecture.PolicyRegistration.AddPolicies);
-    serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(user));
+    serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(userClaimsPrincipal));
     serviceCollection.AddScoped<IJSRuntime, HeadlessJsRuntime>();
     serviceCollection.AddScoped(_ => A.Fake<ISessionStorageService>());
     serviceCollection.AddSingleton<IOptions<BrandOptions>>(Options.Create(brandOptions));
@@ -107,15 +94,15 @@ internal static class StaticRenderHost
 
   private sealed class FixedAuthenticationStateProvider : AuthenticationStateProvider
   {
-    private readonly ClaimsPrincipal User;
+    private readonly ClaimsPrincipal UserClaimsPrincipal;
 
-    public FixedAuthenticationStateProvider(ClaimsPrincipal? user = null)
+    public FixedAuthenticationStateProvider(ClaimsPrincipal? userClaimsPrincipal = null)
     {
-      User = user ?? new ClaimsPrincipal(new ClaimsIdentity());
+      UserClaimsPrincipal = userClaimsPrincipal ?? new ClaimsPrincipal(new ClaimsIdentity());
     }
 
     public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-      Task.FromResult(new AuthenticationState(User));
+      Task.FromResult(new AuthenticationState(UserClaimsPrincipal));
   }
 
   private sealed class HeadlessJsRuntime : IJSRuntime

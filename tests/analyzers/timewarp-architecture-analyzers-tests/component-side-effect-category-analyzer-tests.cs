@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
 using static TimeWarp.Architecture.Analyzers.Tests.ComponentSideEffectTestFixture;
 
 internal class Should_Ban_Direct_Side_Effects_In_Components_By_Category
@@ -47,11 +46,11 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_By_Category
       }
       """;
 
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "NavigationManager.NavigateTo"));
-    test.ExpectedDiagnostics.Add(Flag(1, "NavigationManager.Refresh"));
-    test.ExpectedDiagnostics.Add(Flag(2, "NavigationManager.NavigateToLogin"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "NavigationManager.NavigateTo"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(1, "NavigationManager.Refresh"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(2, "NavigationManager.NavigateToLogin"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_JsInterop_In_Handler_And_Lifecycle_Flags()
@@ -81,11 +80,11 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_By_Category
       }
       """;
 
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "IJSRuntime.InvokeAsync"));
-    test.ExpectedDiagnostics.Add(Flag(1, "IJSObjectReference.InvokeVoidAsync"));
-    test.ExpectedDiagnostics.Add(Flag(2, "IJSRuntime.InvokeVoidAsync"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "IJSRuntime.InvokeAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(1, "IJSObjectReference.InvokeVoidAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(2, "IJSRuntime.InvokeVoidAsync"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_ApiService_And_Subtype_In_Handler_And_Lifecycle_Flags()
@@ -111,10 +110,10 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_By_Category
       }
       """;
 
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "IApiService.GetResponse"));
-    test.ExpectedDiagnostics.Add(Flag(1, "IApiService.GetResponse"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "IApiService.GetResponse"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(1, "IApiService.GetResponse"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_HttpClient_In_Handler_And_Lifecycle_Flags()
@@ -144,14 +143,14 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_By_Category
       }
       """;
 
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "HttpClient.GetStringAsync"));
-    test.ExpectedDiagnostics.Add(Flag(1, "HttpClient.DeleteAsync"));
-    test.ExpectedDiagnostics.Add(Flag(2, "HttpClient.PostAsync"));
-    test.ExpectedDiagnostics.Add(Flag(3, "HttpClient.PutAsync"));
-    test.ExpectedDiagnostics.Add(Flag(4, "HttpClient.PatchAsync"));
-    test.ExpectedDiagnostics.Add(Flag(5, "HttpClient.SendAsync"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "HttpClient.GetStringAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(1, "HttpClient.DeleteAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(2, "HttpClient.PostAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(3, "HttpClient.PutAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(4, "HttpClient.PatchAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(5, "HttpClient.SendAsync"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Storage_Writes_Flag_And_Reads_Do_Not()
@@ -186,13 +185,13 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_By_Category
       }
       """;
 
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "ISessionStorageService.RemoveItemAsync"));
-    test.ExpectedDiagnostics.Add(Flag(1, "ISessionStorageService.SetItemAsync"));
-    test.ExpectedDiagnostics.Add(Flag(2, "ISessionStorageService.ClearAsync"));
-    test.ExpectedDiagnostics.Add(Flag(3, "ILocalStorageService.SetItemAsStringAsync"));
-    test.ExpectedDiagnostics.Add(Flag(4, "ILocalStorageService.RemoveItemAsync"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "ISessionStorageService.RemoveItemAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(1, "ISessionStorageService.SetItemAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(2, "ISessionStorageService.ClearAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(3, "ILocalStorageService.SetItemAsStringAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(4, "ILocalStorageService.RemoveItemAsync"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_SideEffectService_In_Handler_And_Lifecycle_Flags()
@@ -220,10 +219,10 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_By_Category
       }
       """;
 
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "PasskeyCeremonyClient.AuthenticateAsync"));
-    test.ExpectedDiagnostics.Add(Flag(1, "PasskeyCeremonyClient.AuthenticateAsync"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "PasskeyCeremonyClient.AuthenticateAsync"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(1, "PasskeyCeremonyClient.AuthenticateAsync"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Method_Group_And_Lambda_In_Component_Flags()
@@ -242,9 +241,9 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_By_Category
       }
       """;
 
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "NavigationManager.Refresh"));
-    test.ExpectedDiagnostics.Add(Flag(1, "NavigationManager.NavigateTo"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "NavigationManager.Refresh"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(1, "NavigationManager.NavigateTo"));
+    await csharpAnalyzerTest.RunAsync();
   }
 }

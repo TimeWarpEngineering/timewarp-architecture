@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-using TimeWarp.Architecture.Features.Profiles.Domain;
-
 public sealed class ProfileDirectory : IProfileDirectory
 {
   private readonly IProfileStore ProfileStore;

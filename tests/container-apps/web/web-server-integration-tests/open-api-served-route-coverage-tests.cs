@@ -16,14 +16,6 @@
 
 namespace OpenApiDiscoveryCoverage_;
 
-using System.Net;
-using System.Text.Json;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Foundation.Configuration;
-
 [TestTag("OpenApi")]
 internal class WebServer_Given_
 {
@@ -54,7 +46,7 @@ internal class WebServer_Given_
     "query",
   ];
 
-  private static HostGraph? Graph;
+  private static HostGraph? HostGraph;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<WebServer_Given_>();
@@ -62,28 +54,28 @@ internal class WebServer_Given_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Every_Served_Route_Should_Be_An_Operation_Or_Listed()
   {
-    WebTestServerApplication web = Graph!.Web!;
-    Coverage coverage = await CoverageAsync(web);
-    EndpointDataSource dataSource = web.WebApplicationHost.ServiceProvider.GetRequiredService<EndpointDataSource>();
+    WebTestServerApplication webTestServerApplication = HostGraph!.WebTestServerApplication!;
+    Coverage coverage = await CoverageAsync(webTestServerApplication);
+    EndpointDataSource endpointDataSource = webTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<EndpointDataSource>();
 
-    List<string> unlisted = Unlisted(dataSource.Endpoints, coverage, out int checkedRoutes);
+    List<string> unlisted = Unlisted(endpointDataSource.Endpoints, coverage, out int checkedRoutes);
 
     checkedRoutes.ShouldBeGreaterThan(0);
     unlisted.ShouldBeEmpty
@@ -94,18 +86,18 @@ internal class WebServer_Given_
 
   public static async Task Default_Endpoints_Should_Be_Listed()
   {
-    Coverage coverage = await CoverageAsync(Graph!.Web!);
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    Coverage coverage = await CoverageAsync(HostGraph!.WebTestServerApplication!);
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Production,
       }
     );
-    builder.Services.AddHealthChecks();
-    await using WebApplication app = builder.Build();
-    app.MapDefaultEndpoints();
-    Microsoft.AspNetCore.Http.Endpoint[] endpoints = [.. ((IEndpointRouteBuilder)app).DataSources.SelectMany(static source => source.Endpoints)];
+    webApplicationBuilder.Services.AddHealthChecks();
+    await using WebApplication webApplication = webApplicationBuilder.Build();
+    webApplication.MapDefaultEndpoints();
+    Microsoft.AspNetCore.Http.Endpoint[] endpoints = [.. ((IEndpointRouteBuilder)webApplication).DataSources.SelectMany(static source => source.Endpoints)];
 
     List<string> unlisted = Unlisted(endpoints, coverage, out int checkedRoutes);
 
@@ -119,7 +111,7 @@ internal class WebServer_Given_
 
   public static async Task Dictation_Should_List_Every_Mapped_Method()
   {
-    Coverage coverage = await CoverageAsync(Graph!.Web!);
+    Coverage coverage = await CoverageAsync(HostGraph!.WebTestServerApplication!);
     const string path = TimeWarp.Architecture.Features.AgentChats.TranscribeAgentAudio.StreamPath;
 
     coverage.Methods.ShouldContain("GET " + path);
@@ -130,21 +122,21 @@ internal class WebServer_Given_
   {
     List<string> unlisted = [];
     checkedRoutes = 0;
-    foreach (RouteEndpoint endpoint in endpoints.OfType<RouteEndpoint>())
+    foreach (RouteEndpoint routeEndpoint in endpoints.OfType<RouteEndpoint>())
     {
-      string path = Normalize(endpoint.RoutePattern.RawText ?? string.Empty);
-      if (IsUnlistedFamily(endpoint, path))
+      string path = Normalize(routeEndpoint.RoutePattern.RawText ?? string.Empty);
+      if (IsUnlistedFamily(routeEndpoint, path))
       {
         continue;
       }
 
       checkedRoutes++;
-      IReadOnlyList<string> methods = endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [];
+      IReadOnlyList<string> methods = routeEndpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [];
       if (methods.Count == 0)
       {
         if (!coverage.Paths.Contains(path))
         {
-          unlisted.Add(path + " (" + endpoint.DisplayName + ")");
+          unlisted.Add(path + " (" + routeEndpoint.DisplayName + ")");
         }
 
         continue;
@@ -154,7 +146,7 @@ internal class WebServer_Given_
       {
         if (!coverage.Methods.Contains(method + " " + path))
         {
-          unlisted.Add(method + " " + path + " (" + endpoint.DisplayName + ")");
+          unlisted.Add(method + " " + path + " (" + routeEndpoint.DisplayName + ")");
         }
       }
     }
@@ -162,26 +154,26 @@ internal class WebServer_Given_
     return unlisted;
   }
 
-  private static async Task<Coverage> CoverageAsync(WebTestServerApplication web)
+  private static async Task<Coverage> CoverageAsync(WebTestServerApplication webTestServerApplication)
   {
-    using HttpResponseMessage response = await web.HttpClient.GetAsync("/openapi/v1.json");
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-    JsonElement root = document.RootElement;
+    using HttpResponseMessage httpResponseMessage = await webTestServerApplication.HttpClient.GetAsync("/openapi/v1.json");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+    JsonElement root = jsonDocument.RootElement;
 
     Coverage coverage = new
     (
       new HashSet<string>(StringComparer.OrdinalIgnoreCase),
       new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     );
-    foreach (JsonProperty path in root.GetProperty("paths").EnumerateObject())
+    foreach (JsonProperty pathJsonProperty in root.GetProperty("paths").EnumerateObject())
     {
-      coverage.Paths.Add(path.Name);
-      foreach (JsonProperty operation in path.Value.EnumerateObject())
+      coverage.Paths.Add(pathJsonProperty.Name);
+      foreach (JsonProperty operationJsonProperty in pathJsonProperty.Value.EnumerateObject())
       {
-        if (OperationKeys.Contains(operation.Name, StringComparer.Ordinal))
+        if (OperationKeys.Contains(operationJsonProperty.Name, StringComparer.Ordinal))
         {
-          coverage.Methods.Add(operation.Name + " " + path.Name);
+          coverage.Methods.Add(operationJsonProperty.Name + " " + pathJsonProperty.Name);
         }
       }
     }
@@ -196,18 +188,18 @@ internal class WebServer_Given_
     return coverage;
   }
 
-  private static bool IsUnlistedFamily(RouteEndpoint endpoint, string path)
+  private static bool IsUnlistedFamily(RouteEndpoint routeEndpoint, string path)
   {
-    return endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Components.Endpoints.ComponentTypeMetadata>() is not null
-      || endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.StaticAssets.StaticAssetDescriptor>() is not null
-      || endpoint.RoutePattern.Parameters.Any(IsFileParameter)
+    return routeEndpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Components.Endpoints.ComponentTypeMetadata>() is not null
+      || routeEndpoint.Metadata.GetMetadata<Microsoft.AspNetCore.StaticAssets.StaticAssetDescriptor>() is not null
+      || routeEndpoint.RoutePattern.Parameters.Any(IsFileParameter)
       || UnlistedPrefixes.Any(prefix => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
       || DevelopmentOnlyPaths.Contains(path, StringComparer.OrdinalIgnoreCase);
   }
 
-  private static bool IsFileParameter(Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart parameter)
+  private static bool IsFileParameter(Microsoft.AspNetCore.Routing.Patterns.RoutePatternParameterPart routePatternParameterPart)
   {
-    return parameter.ParameterPolicies.Any(static policy => string.Equals(policy.Content, "file", StringComparison.Ordinal));
+    return routePatternParameterPart.ParameterPolicies.Any(static policy => string.Equals(policy.Content, "file", StringComparison.Ordinal));
   }
 
   private static string Normalize(string rawText)

@@ -20,13 +20,13 @@ namespace TimeWarp.Architecture.Features.Feedback;
 [StateAccess]
 public sealed partial class FeedbackState : State<FeedbackState>
 {
-  public SubmitFeedback.Response? LastReceipt { get; private set; }
+  public SubmitFeedback.Response? LastReceiptResponse { get; private set; }
   public IReadOnlyList<ListMyFeedback.Item> Items { get; private set; } = [];
   public bool FilingsLoaded { get; private set; }
   public bool EmailCopyAvailable { get; private set; }
-  public GetFeedback.Response? Current { get; private set; }
+  public GetFeedback.Response? CurrentResponse { get; private set; }
   public string? LoadError { get; private set; }
-  public FeedbackStatus CurrentStatus { get; private set; } = FeedbackStatus.New;
+  public FeedbackStatus CurrentFeedbackStatus { get; private set; } = FeedbackStatus.New;
   public IReadOnlyList<FeedbackActivityEntry> CurrentActivity { get; private set; } = [];
   public bool LastReplySucceeded { get; private set; }
   public IReadOnlyList<DraftAttachment> DraftAttachments { get; private set; } = [];
@@ -39,13 +39,13 @@ public sealed partial class FeedbackState : State<FeedbackState>
 
   public override void Initialize()
   {
-    LastReceipt = null;
+    LastReceiptResponse = null;
     Items = [];
     FilingsLoaded = false;
     EmailCopyAvailable = false;
-    Current = null;
+    CurrentResponse = null;
     LoadError = null;
-    CurrentStatus = FeedbackStatus.New;
+    CurrentFeedbackStatus = FeedbackStatus.New;
     CurrentActivity = [];
     LastReplySucceeded = false;
     DraftAttachments = [];

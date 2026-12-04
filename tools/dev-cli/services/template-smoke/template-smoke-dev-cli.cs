@@ -21,10 +21,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-using TimeWarp.Amuru;
-using TimeWarp.Terminal;
-
 internal sealed class TemplateSmokeDevCli
 {
   internal const string DevCliRunfile = BuildOutput.DevCliRunfile;
@@ -124,30 +120,30 @@ internal sealed class TemplateSmokeDevCli
     return ok;
   }
 
-  public async Task<bool> RunGeneratedCliAsync(string outputDir, bool dbExpected, CancellationToken ct)
+  public async Task<bool> RunGeneratedCliAsync(string outputDir, bool dbExpected, CancellationToken cancellationToken)
   {
     if (!Directory.Exists(Path.Combine(outputDir, ".git")))
     {
-      CommandOutput init = await Shell.Builder("git")
+      CommandOutput initCommandOutput = await Shell.Builder("git")
         .WithArguments("init", "--quiet")
         .WithWorkingDirectory(outputDir)
         .WithNoValidation()
-        .CaptureAsync(ct);
-      if (!init.Success)
+        .CaptureAsync(cancellationToken);
+      if (!initCommandOutput.Success)
       {
-        Terminal.WriteErrorLine(init.Combined);
+        Terminal.WriteErrorLine(initCommandOutput.Combined);
         Terminal.WriteErrorLine("git init failed in the generated app.".Red());
         return false;
       }
     }
 
     Terminal.WriteLine($"Running the generated dev CLI: dotnet run {DevCliRunfile} -- --capabilities...");
-    CommandOutput capabilities = await DevCli(outputDir, "--capabilities").CaptureAsync(ct);
-    HashSet<string>? listed = capabilities.Success ? ListedCommands(capabilities.Stdout) : null;
+    CommandOutput capabilitiesCommandOutput = await DevCli(outputDir, "--capabilities").CaptureAsync(cancellationToken);
+    HashSet<string>? listed = capabilitiesCommandOutput.Success ? ListedCommands(capabilitiesCommandOutput.Stdout) : null;
     if (listed is null)
     {
-      Terminal.WriteErrorLine(capabilities.Combined);
-      Terminal.WriteErrorLine($"Generated dev CLI did not build, run, or print its capabilities (exit {capabilities.ExitCode}).".Red());
+      Terminal.WriteErrorLine(capabilitiesCommandOutput.Combined);
+      Terminal.WriteErrorLine($"Generated dev CLI did not build, run, or print its capabilities (exit {capabilitiesCommandOutput.ExitCode}).".Red());
       return false;
     }
 
@@ -167,11 +163,11 @@ internal sealed class TemplateSmokeDevCli
     }
 
     Terminal.WriteLine("Running the generated dev CLI: dev build...");
-    CommandOutput build = await DevCli(outputDir, "build").CaptureAsync(ct);
-    if (!build.Success)
+    CommandOutput buildCommandOutput = await DevCli(outputDir, "build").CaptureAsync(cancellationToken);
+    if (!buildCommandOutput.Success)
     {
-      Terminal.WriteErrorLine(build.Combined);
-      Terminal.WriteErrorLine($"Generated `dev build` failed (exit {build.ExitCode}).".Red());
+      Terminal.WriteErrorLine(buildCommandOutput.Combined);
+      Terminal.WriteErrorLine($"Generated `dev build` failed (exit {buildCommandOutput.ExitCode}).".Red());
       return false;
     }
 
@@ -186,10 +182,10 @@ internal sealed class TemplateSmokeDevCli
 
     try
     {
-      using var document = JsonDocument.Parse(stdout[start..]);
+      using var jsonDocument = JsonDocument.Parse(stdout[start..]);
       return
       [
-        .. document.RootElement.GetProperty("endpoints").EnumerateArray()
+        .. jsonDocument.RootElement.GetProperty("endpoints").EnumerateArray()
           .Select(endpoint => (endpoint.GetProperty("pattern").GetString() ?? "").Trim())
           .Select(pattern => pattern.Split(' ', 2)[0])
           .Where(command => command.Length > 0),
@@ -243,10 +239,10 @@ internal sealed class TemplateSmokeDevCli
     string path = Path.Combine(RepoRoot, ".template.config", "template.json");
     try
     {
-      using var document = JsonDocument.Parse(File.ReadAllText(path));
+      using var jsonDocument = JsonDocument.Parse(File.ReadAllText(path));
       return
       [
-        .. document.RootElement.GetProperty("sources").EnumerateArray()
+        .. jsonDocument.RootElement.GetProperty("sources").EnumerateArray()
           .SelectMany(source => source.GetProperty("modifiers").EnumerateArray())
           .Where(modifier => modifier.GetProperty("condition").GetString() == "(true)")
           .SelectMany(modifier => modifier.GetProperty("exclude").EnumerateArray())

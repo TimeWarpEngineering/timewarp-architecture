@@ -13,11 +13,6 @@
 
 namespace XaiChatUpstream_;
 
-using System.Text.Json;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentChats.Application;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 using static XaiChatUpstream_.XaiChatUpstreamFixture;
 
@@ -28,23 +23,23 @@ internal class XaiChatUpstream_Fake_Given_
 
   public static async Task Development_Fake_Returns_Page_Context_Then_The_Result()
   {
-    await using ServiceProvider provider = Build("Development", useFake: true, apiKey: "should-not-be-sent");
-    IAgentChatUpstream upstream = provider.GetRequiredService<IAgentChatUpstream>();
-    (await upstream.IsConfiguredAsync(CancellationToken.None)).ShouldBeTrue();
-    upstream.Model.ShouldBe(XaiChatDefaults.DefaultModel);
+    await using ServiceProvider serviceProvider = Build("Development", useFake: true, apiKey: "should-not-be-sent");
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
+    (await agentChatUpstream.IsConfiguredAsync(CancellationToken.None)).ShouldBeTrue();
+    agentChatUpstream.Model.ShouldBe(XaiChatDefaults.DefaultModel);
 
-    OneOf<Response, SharedProblemDetails> first = await upstream.CompleteAsync(UserTurn(), CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> first = await agentChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
     first.IsT0.ShouldBeTrue();
     first.AsT0.ToolCalls.Single().Name.ShouldBe("page_context");
 
-    Command second = UserTurn();
-    second.Messages.Add(new Turn
+    Command secondCommand = UserTurn();
+    secondCommand.Messages.Add(new Turn
     {
       Role = "tool",
       ToolCallId = "call-1",
       ToolResult = "route=/Counter"
     });
-    OneOf<Response, SharedProblemDetails> answered = await upstream.CompleteAsync(second, CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> answered = await agentChatUpstream.CompleteAsync(secondCommand, CancellationToken.None);
     answered.IsT0.ShouldBeTrue();
     answered.AsT0.Text.ShouldNotBeNull();
     answered.AsT0.Text!.ShouldContain("route=/Counter");
@@ -52,11 +47,11 @@ internal class XaiChatUpstream_Fake_Given_
 
   public static async Task Where_With_Site_Map_Offered_Calls_Site_Map()
   {
-    await using ServiceProvider provider = Build("Development", useFake: true, apiKey: null);
-    IAgentChatUpstream upstream = provider.GetRequiredService<IAgentChatUpstream>();
+    await using ServiceProvider serviceProvider = Build("Development", useFake: true, apiKey: null);
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
     Command command = UserTurn("Where can I add a passkey?", "page_context", "site_map", "navigate");
 
-    OneOf<Response, SharedProblemDetails> response = await upstream.CompleteAsync(command, CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> response = await agentChatUpstream.CompleteAsync(command, CancellationToken.None);
 
     response.IsT0.ShouldBeTrue();
     response.AsT0.ToolCalls.Single().Name.ShouldBe("site_map");
@@ -64,11 +59,11 @@ internal class XaiChatUpstream_Fake_Given_
 
   public static async Task Where_Without_Site_Map_Still_Calls_Page_Context()
   {
-    await using ServiceProvider provider = Build("Development", useFake: true, apiKey: null);
-    IAgentChatUpstream upstream = provider.GetRequiredService<IAgentChatUpstream>();
+    await using ServiceProvider serviceProvider = Build("Development", useFake: true, apiKey: null);
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
     Command command = UserTurn("Where can I add a passkey?", "page_context");
 
-    OneOf<Response, SharedProblemDetails> response = await upstream.CompleteAsync(command, CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> response = await agentChatUpstream.CompleteAsync(command, CancellationToken.None);
 
     response.IsT0.ShouldBeTrue();
     response.AsT0.ToolCalls.Single().Name.ShouldBe("page_context");
@@ -76,13 +71,13 @@ internal class XaiChatUpstream_Fake_Given_
 
   public static async Task Site_Map_Result_Is_Answered_With_A_Link()
   {
-    await using ServiceProvider provider = Build("Development", useFake: true, apiKey: null);
-    IAgentChatUpstream upstream = provider.GetRequiredService<IAgentChatUpstream>();
+    await using ServiceProvider serviceProvider = Build("Development", useFake: true, apiKey: null);
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
     Command command = UserTurn("Where can I add a passkey?", "site_map", "navigate");
     command.Messages.Add(SiteMapCall());
     command.Messages.Add(SiteMapResult());
 
-    OneOf<Response, SharedProblemDetails> response = await upstream.CompleteAsync(command, CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> response = await agentChatUpstream.CompleteAsync(command, CancellationToken.None);
 
     response.IsT0.ShouldBeTrue();
     response.AsT0.Text.ShouldNotBeNull();
@@ -91,8 +86,8 @@ internal class XaiChatUpstream_Fake_Given_
 
   public static async Task Take_Me_There_Calls_Navigate_With_The_Linked_Url()
   {
-    await using ServiceProvider provider = Build("Development", useFake: true, apiKey: null);
-    IAgentChatUpstream upstream = provider.GetRequiredService<IAgentChatUpstream>();
+    await using ServiceProvider serviceProvider = Build("Development", useFake: true, apiKey: null);
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
     Command command = UserTurn("Where can I add a passkey?", "site_map", "navigate");
     command.Messages.Add(new Turn
     {
@@ -101,19 +96,19 @@ internal class XaiChatUpstream_Fake_Given_
     });
     command.Messages.Add(new Turn { Role = "user", Text = "Take me there" });
 
-    OneOf<Response, SharedProblemDetails> response = await upstream.CompleteAsync(command, CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> response = await agentChatUpstream.CompleteAsync(command, CancellationToken.None);
 
     response.IsT0.ShouldBeTrue();
-    ToolCall call = response.AsT0.ToolCalls.Single();
-    call.Name.ShouldBe("navigate");
-    using JsonDocument arguments = JsonDocument.Parse(call.ArgumentsJson);
-    arguments.RootElement.GetProperty("url").GetString().ShouldBe("/Settings");
+    ToolCall toolCall = response.AsT0.ToolCalls.Single();
+    toolCall.Name.ShouldBe("navigate");
+    using JsonDocument argumentsJsonDocument = JsonDocument.Parse(toolCall.ArgumentsJson);
+    argumentsJsonDocument.RootElement.GetProperty("url").GetString().ShouldBe("/Settings");
   }
 
   public static async Task Navigate_Result_Is_Echoed_With_The_Tool_Name()
   {
-    await using ServiceProvider provider = Build("Development", useFake: true, apiKey: null);
-    IAgentChatUpstream upstream = provider.GetRequiredService<IAgentChatUpstream>();
+    await using ServiceProvider serviceProvider = Build("Development", useFake: true, apiKey: null);
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
     Command command = UserTurn("Take me there", "site_map", "navigate");
     command.Messages.Add(new Turn
     {
@@ -122,7 +117,7 @@ internal class XaiChatUpstream_Fake_Given_
     });
     command.Messages.Add(new Turn { Role = "tool", ToolCallId = "call-navigate", ToolResult = "navigated" });
 
-    OneOf<Response, SharedProblemDetails> response = await upstream.CompleteAsync(command, CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> response = await agentChatUpstream.CompleteAsync(command, CancellationToken.None);
 
     response.IsT0.ShouldBeTrue();
     response.AsT0.Text.ShouldNotBeNull();
@@ -131,10 +126,10 @@ internal class XaiChatUpstream_Fake_Given_
 
   public static async Task Production_Ignores_The_Fake_And_A_Missing_Key()
   {
-    await using ServiceProvider provider = Build("Production", useFake: true, apiKey: null);
-    IAgentChatUpstream upstream = provider.GetRequiredService<IAgentChatUpstream>();
-    (await upstream.IsConfiguredAsync(CancellationToken.None)).ShouldBeFalse();
-    upstream.Model.ShouldBeNull();
+    await using ServiceProvider serviceProvider = Build("Production", useFake: true, apiKey: null);
+    IAgentChatUpstream agentChatUpstream = serviceProvider.GetRequiredService<IAgentChatUpstream>();
+    (await agentChatUpstream.IsConfiguredAsync(CancellationToken.None)).ShouldBeFalse();
+    agentChatUpstream.Model.ShouldBeNull();
   }
 
   public static Task Tool_Declarations_Are_Not_Invocable()
@@ -151,11 +146,11 @@ internal class XaiChatUpstream_Fake_Given_
       ]
     );
 
-    AITool tool = tools.Single();
-    AIFunctionDeclaration declaration = tool.ShouldBeAssignableTo<AIFunctionDeclaration>();
-    declaration.ShouldNotBeAssignableTo<AIFunction>();
-    declaration.Name.ShouldBe("page_context");
-    declaration.JsonSchema.ValueKind.ShouldBe(JsonValueKind.Object);
+    AITool aiTool = tools.Single();
+    AIFunctionDeclaration aiFunctionDeclaration = aiTool.ShouldBeAssignableTo<AIFunctionDeclaration>();
+    aiFunctionDeclaration.ShouldNotBeAssignableTo<AIFunction>();
+    aiFunctionDeclaration.Name.ShouldBe("page_context");
+    aiFunctionDeclaration.JsonSchema.ValueKind.ShouldBe(JsonValueKind.Object);
     return Task.CompletedTask;
   }
 }

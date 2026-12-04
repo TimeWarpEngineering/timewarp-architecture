@@ -29,9 +29,9 @@ public static class TrustedProxyForwardedHeaders
 
   public static void UseTrustedProxyForwardedHeaders(this WebApplication webApplication)
   {
-    IConfiguration section = webApplication.Configuration.GetSection(SectionName);
-    string[]? configuredProxies = ReadList(section, "KnownProxies");
-    string[]? configuredNetworks = ReadList(section, "KnownNetworks");
+    IConfiguration sectionConfiguration = webApplication.Configuration.GetSection(SectionName);
+    string[]? configuredProxies = ReadList(sectionConfiguration, "KnownProxies");
+    string[]? configuredNetworks = ReadList(sectionConfiguration, "KnownNetworks");
 
     List<IPAddress> proxies = [];
     List<System.Net.IPNetwork> networks = [];
@@ -59,62 +59,62 @@ public static class TrustedProxyForwardedHeaders
       return;
     }
 
-    ForwardedHeadersOptions options = new()
+    ForwardedHeadersOptions forwardedHeadersOptions = new()
     {
       ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
       ForwardLimit = 1,
     };
-    options.KnownProxies.Clear();
-    options.KnownIPNetworks.Clear();
-    foreach (IPAddress proxy in proxies)
+    forwardedHeadersOptions.KnownProxies.Clear();
+    forwardedHeadersOptions.KnownIPNetworks.Clear();
+    foreach (IPAddress proxyIPAddress in proxies)
     {
-      options.KnownProxies.Add(proxy);
+      forwardedHeadersOptions.KnownProxies.Add(proxyIPAddress);
     }
 
-    foreach (System.Net.IPNetwork network in networks)
+    foreach (System.Net.IPNetwork ipNetwork in networks)
     {
-      options.KnownIPNetworks.Add(network);
+      forwardedHeadersOptions.KnownIPNetworks.Add(ipNetwork);
     }
 
-    webApplication.UseForwardedHeaders(options);
+    webApplication.UseForwardedHeaders(forwardedHeadersOptions);
   }
 
-  private static string[]? ReadList(IConfiguration section, string key)
+  private static string[]? ReadList(IConfiguration sectionConfiguration, string key)
   {
-    IConfigurationSection? list = section.GetChildren()
+    IConfigurationSection? listConfigurationSection = sectionConfiguration.GetChildren()
       .FirstOrDefault(child => string.Equals(child.Key, key, StringComparison.OrdinalIgnoreCase));
-    if (list is null)
+    if (listConfigurationSection is null)
     {
       return null;
     }
 
-    if (!string.IsNullOrEmpty(list.Value))
+    if (!string.IsNullOrEmpty(listConfigurationSection.Value))
     {
       throw new InvalidOperationException($"TrustedProxy:{key} must be an array, not a single value.");
     }
 
-    return [.. list.GetChildren().Select(child => child.Value ?? string.Empty)];
+    return [.. listConfigurationSection.GetChildren().Select(child => child.Value ?? string.Empty)];
   }
 
   private static IPAddress ParseProxy(string value)
   {
-    if (string.IsNullOrWhiteSpace(value) || !IPAddress.TryParse(value.Trim(), out IPAddress? address))
+    if (string.IsNullOrWhiteSpace(value) || !IPAddress.TryParse(value.Trim(), out IPAddress? ipAddress))
     {
       throw new InvalidOperationException(
         $"TrustedProxy:KnownProxies value '{value}' is not an IP address.");
     }
 
-    return address;
+    return ipAddress;
   }
 
   private static System.Net.IPNetwork ParseNetwork(string value)
   {
-    if (string.IsNullOrWhiteSpace(value) || !System.Net.IPNetwork.TryParse(value.Trim(), out System.Net.IPNetwork network))
+    if (string.IsNullOrWhiteSpace(value) || !System.Net.IPNetwork.TryParse(value.Trim(), out System.Net.IPNetwork ipNetwork))
     {
       throw new InvalidOperationException(
         $"TrustedProxy:KnownNetworks value '{value}' is not a CIDR network.");
     }
 
-    return network;
+    return ipNetwork;
   }
 }

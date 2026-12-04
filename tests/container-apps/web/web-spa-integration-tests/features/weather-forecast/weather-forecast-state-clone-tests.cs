@@ -13,29 +13,29 @@ using static TimeWarp.Architecture.Features.WeatherForecasts.GetWeatherForecasts
 [TestTag("Integration")]
 internal class Clone_Should
 {
-  private static SpaSessionFixture? Session;
-  private static AspireSpaTestApplication? Spa;
+  private static SpaSessionFixture? SpaSessionFixture;
+  private static AspireSpaTestApplication? AspireSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Clone_Should>();
 
   public static async Task SetupOnce()
   {
-    Session = await SessionFixture.GetAsync<SpaSessionFixture>();
-    Spa = new AspireSpaTestApplication(Session.Inner);
+    SpaSessionFixture = await SessionFixture.GetAsync<SpaSessionFixture>();
+    AspireSpaTestApplication = new AspireSpaTestApplication(SpaSessionFixture.Inner);
   }
 
   public static Task CleanUpOnce()
   {
-    Session = null;
-    Spa = null;
+    SpaSessionFixture = null;
+    AspireSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
   public static Task Clone()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    WeatherForecastsState weatherForecastsState = scope.Store.GetState<WeatherForecastsState>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    WeatherForecastsState weatherForecastsState = spaTestScope.Store.GetState<WeatherForecastsState>();
 
     var weatherForecasts = new List<TWeatherForecast>
     {
@@ -54,13 +54,13 @@ internal class Clone_Should
     };
     weatherForecastsState.Initialize(weatherForecasts);
 
-    WeatherForecastsState clone = weatherForecastsState.Clone()!;
+    WeatherForecastsState cloneWeatherForecastsState = weatherForecastsState.Clone()!;
 
-    weatherForecastsState.ShouldNotBeSameAs(clone);
-    weatherForecastsState.WeatherForecasts!.Count.ShouldBe(clone.WeatherForecasts!.Count);
-    weatherForecastsState.Guid.ShouldNotBe(clone.Guid);
-    weatherForecastsState.WeatherForecasts[0].TemperatureC.ShouldBe(clone.WeatherForecasts[0].TemperatureC);
-    weatherForecastsState.WeatherForecasts.ShouldNotBeSameAs(clone.WeatherForecasts);
+    weatherForecastsState.ShouldNotBeSameAs(cloneWeatherForecastsState);
+    weatherForecastsState.WeatherForecasts!.Count.ShouldBe(cloneWeatherForecastsState.WeatherForecasts!.Count);
+    weatherForecastsState.Guid.ShouldNotBe(cloneWeatherForecastsState.Guid);
+    weatherForecastsState.WeatherForecasts[0].TemperatureC.ShouldBe(cloneWeatherForecastsState.WeatherForecasts[0].TemperatureC);
+    weatherForecastsState.WeatherForecasts.ShouldNotBeSameAs(cloneWeatherForecastsState.WeatherForecasts);
     return Task.CompletedTask;
   }
 }

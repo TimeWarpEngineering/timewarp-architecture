@@ -16,41 +16,39 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text.Json.Nodes;
-
 public static class CatalogAgentArguments
 {
-  private static readonly JsonSerializerOptions SerializerOptions =
-    new(ContractSerializationDefaults.Options) { PropertyNameCaseInsensitive = true };
+  private static readonly JsonSerializerOptions JsonSerializerOptions =
+    new(ContractSerializationDefaults.JsonSerializerOptions) { PropertyNameCaseInsensitive = true };
 
-  private static readonly JsonSerializerOptions RenderOptions =
-    new(ContractSerializationDefaults.Options) { WriteIndented = true };
+  private static readonly JsonSerializerOptions RenderJsonSerializerOptions =
+    new(ContractSerializationDefaults.JsonSerializerOptions) { WriteIndented = true };
 
-  public static object?[] Bind(ActionCatalogEntry entry, IReadOnlyDictionary<string, object?>? arguments)
+  public static object?[] Bind(ActionCatalogEntry actionCatalogEntry, IReadOnlyDictionary<string, object?>? arguments)
   {
-    ArgumentNullException.ThrowIfNull(entry);
+    ArgumentNullException.ThrowIfNull(actionCatalogEntry);
     IReadOnlyDictionary<string, object?> values = arguments ?? new Dictionary<string, object?>();
-    object?[] bound = new object?[entry.Parameters.Count];
+    object?[] bound = new object?[actionCatalogEntry.Parameters.Count];
     int lastProvided = -1;
 
-    for (int index = 0; index < entry.Parameters.Count; index++)
+    for (int index = 0; index < actionCatalogEntry.Parameters.Count; index++)
     {
-      ActionCatalogParameter parameter = entry.Parameters[index];
-      if (!TryGet(values, parameter.Name, out object? raw))
+      ActionCatalogParameter actionCatalogParameter = actionCatalogEntry.Parameters[index];
+      if (!TryGet(values, actionCatalogParameter.Name, out object? raw))
       {
-        if (parameter.IsRequired)
+        if (actionCatalogParameter.IsRequired)
         {
-          throw new ArgumentException($"Action '{entry.Name}' is missing argument '{parameter.Name}'.");
+          throw new ArgumentException($"Action '{actionCatalogEntry.Name}' is missing argument '{actionCatalogParameter.Name}'.");
         }
 
         continue;
       }
 
-      bound[index] = ConvertValue(raw, parameter.ClrType);
+      bound[index] = ConvertValue(raw, actionCatalogParameter.ClrType);
       lastProvided = index;
     }
 
-    if (lastProvided < entry.Parameters.Count - 1)
+    if (lastProvided < actionCatalogEntry.Parameters.Count - 1)
     {
       object?[] trimmed = new object?[lastProvided + 1];
       Array.Copy(bound, trimmed, trimmed.Length);
@@ -60,20 +58,20 @@ public static class CatalogAgentArguments
     return bound;
   }
 
-  public static string Render(ActionCatalogEntry entry, object?[] bound)
+  public static string Render(ActionCatalogEntry actionCatalogEntry, object?[] bound)
   {
-    ArgumentNullException.ThrowIfNull(entry);
+    ArgumentNullException.ThrowIfNull(actionCatalogEntry);
     ArgumentNullException.ThrowIfNull(bound);
-    JsonObject rendered = [];
-    for (int index = 0; index < bound.Length && index < entry.Parameters.Count; index++)
+    JsonObject renderedJsonObject = [];
+    for (int index = 0; index < bound.Length && index < actionCatalogEntry.Parameters.Count; index++)
     {
-      ActionCatalogParameter parameter = entry.Parameters[index];
-      rendered[parameter.Name] = bound[index] is null
+      ActionCatalogParameter actionCatalogParameter = actionCatalogEntry.Parameters[index];
+      renderedJsonObject[actionCatalogParameter.Name] = bound[index] is null
         ? null
-        : JsonSerializer.SerializeToNode(bound[index], parameter.ClrType, RenderOptions);
+        : JsonSerializer.SerializeToNode(bound[index], actionCatalogParameter.ClrType, RenderJsonSerializerOptions);
     }
 
-    return rendered.ToJsonString(RenderOptions);
+    return renderedJsonObject.ToJsonString(RenderJsonSerializerOptions);
   }
 
   private static bool TryGet(IReadOnlyDictionary<string, object?> arguments, string name, out object? value)
@@ -83,11 +81,11 @@ public static class CatalogAgentArguments
       return true;
     }
 
-    foreach (KeyValuePair<string, object?> pair in arguments)
+    foreach (KeyValuePair<string, object?> keyValuePair in arguments)
     {
-      if (string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase))
+      if (string.Equals(keyValuePair.Key, name, StringComparison.OrdinalIgnoreCase))
       {
-        value = pair.Value;
+        value = keyValuePair.Value;
         return true;
       }
     }
@@ -103,8 +101,8 @@ public static class CatalogAgentArguments
       return null;
     }
 
-    Type target = Nullable.GetUnderlyingType(clrType) ?? clrType;
-    if (target.IsInstanceOfType(raw))
+    Type targetType = Nullable.GetUnderlyingType(clrType) ?? clrType;
+    if (targetType.IsInstanceOfType(raw))
     {
       return raw;
     }
@@ -116,10 +114,10 @@ public static class CatalogAgentArguments
         return null;
       }
 
-      return element.Deserialize(clrType, SerializerOptions);
+      return element.Deserialize(clrType, JsonSerializerOptions);
     }
 
-    string json = JsonSerializer.Serialize(raw, SerializerOptions);
-    return JsonSerializer.Deserialize(json, clrType, SerializerOptions);
+    string json = JsonSerializer.Serialize(raw, JsonSerializerOptions);
+    return JsonSerializer.Deserialize(json, clrType, JsonSerializerOptions);
   }
 }

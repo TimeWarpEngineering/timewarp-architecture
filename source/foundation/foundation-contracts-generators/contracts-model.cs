@@ -11,9 +11,6 @@
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
-using System.Collections.Immutable;
-using System.Linq;
-
 internal readonly record struct ContractPart(string Kind, string? BaseType, string Body);
 
 internal readonly record struct ContractTarget(
@@ -38,8 +35,8 @@ internal readonly record struct ContractTarget(
     hashCode.Add(HintBase);
     foreach (string container in Containers)
       hashCode.Add(container);
-    foreach (ContractPart part in Parts)
-      hashCode.Add(part);
+    foreach (ContractPart contractPart in Parts)
+      hashCode.Add(contractPart);
     return hashCode.ToHashCode();
   }
 }

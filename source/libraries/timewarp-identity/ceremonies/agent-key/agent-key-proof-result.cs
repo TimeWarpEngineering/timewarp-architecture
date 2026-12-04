@@ -15,17 +15,17 @@ namespace TimeWarp.Identity;
 
 public sealed class AgentKeyProofResult
 {
-  private AgentKeyProofResult(bool isValid, AgentKeyFailureReason failureReason)
+  private AgentKeyProofResult(bool isValid, AgentKeyFailureReason agentKeyFailureReason)
   {
     IsValid = isValid;
-    FailureReason = failureReason;
+    AgentKeyFailureReason = agentKeyFailureReason;
   }
 
   public bool IsValid { get; }
 
-  public AgentKeyFailureReason FailureReason { get; }
+  public AgentKeyFailureReason AgentKeyFailureReason { get; }
 
   internal static AgentKeyProofResult Success() => new(true, AgentKeyFailureReason.None);
 
-  internal static AgentKeyProofResult Failure(AgentKeyFailureReason reason) => new(false, reason);
+  internal static AgentKeyProofResult Failure(AgentKeyFailureReason agentKeyFailureReason) => new(false, agentKeyFailureReason);
 }

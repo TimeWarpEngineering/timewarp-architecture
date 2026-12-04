@@ -17,11 +17,6 @@
 
 namespace TimeWarp.Architecture.Infrastructure;
 
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using TimeWarp.Identity;
-using TimeWarp.Modules;
-
 public class AgentBearerStoresModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)

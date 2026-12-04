@@ -11,19 +11,17 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using TimeWarp.Architecture.Features.Applications;
-
 [SideEffectService]
 public sealed class JsWebMcpModelContext : IWebMcpModelContext, IAsyncDisposable
 {
   private readonly IJSRuntime JsRuntime;
-  private readonly WebMcpDispatcher Dispatcher;
-  private DotNetObjectReference<WebMcpDispatcher>? Host;
+  private readonly WebMcpDispatcher WebMcpDispatcher;
+  private DotNetObjectReference<WebMcpDispatcher>? HostDotNetObjectReference;
 
-  public JsWebMcpModelContext(IJSRuntime jsRuntime, WebMcpDispatcher dispatcher)
+  public JsWebMcpModelContext(IJSRuntime jsRuntime, WebMcpDispatcher webMcpDispatcher)
   {
     JsRuntime = jsRuntime;
-    Dispatcher = dispatcher;
+    WebMcpDispatcher = webMcpDispatcher;
   }
 
   public async ValueTask<WebMcpApplyResult> ReplaceAsync
@@ -33,16 +31,16 @@ public sealed class JsWebMcpModelContext : IWebMcpModelContext, IAsyncDisposable
   )
   {
     ArgumentNullException.ThrowIfNull(tools);
-    Host ??= DotNetObjectReference.Create(Dispatcher);
-    IJSObjectReference? module = null;
+    HostDotNetObjectReference ??= DotNetObjectReference.Create(WebMcpDispatcher);
+    IJSObjectReference? moduleJSObjectReference = null;
     try
     {
-      module = await JsRuntime.InvokeAsync<IJSObjectReference>("import", cancellationToken, WebMcpJsModule.Specifier);
-      return await module.InvokeAsync<WebMcpApplyResult>
+      moduleJSObjectReference = await JsRuntime.InvokeAsync<IJSObjectReference>("import", cancellationToken, WebMcpJsModule.Specifier);
+      return await moduleJSObjectReference.InvokeAsync<WebMcpApplyResult>
       (
         WebMcpJsModule.ReplaceExport,
         cancellationToken,
-        Host,
+        HostDotNetObjectReference,
         tools
       );
     }
@@ -55,11 +53,11 @@ public sealed class JsWebMcpModelContext : IWebMcpModelContext, IAsyncDisposable
     }
     finally
     {
-      if (module is not null)
+      if (moduleJSObjectReference is not null)
       {
         try
         {
-          await module.DisposeAsync();
+          await moduleJSObjectReference.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {
@@ -70,8 +68,8 @@ public sealed class JsWebMcpModelContext : IWebMcpModelContext, IAsyncDisposable
 
   public ValueTask DisposeAsync()
   {
-    Host?.Dispose();
-    Host = null;
+    HostDotNetObjectReference?.Dispose();
+    HostDotNetObjectReference = null;
     return ValueTask.CompletedTask;
   }
 }

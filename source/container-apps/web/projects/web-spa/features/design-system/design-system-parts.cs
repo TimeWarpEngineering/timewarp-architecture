@@ -36,13 +36,13 @@ internal static class DesignSystemParts
     Unknown,
   }
 
-  internal sealed record Part(string Slug, string Title, Group Group, string Usage, Type Sample);
+  internal sealed record Part(string Slug, string Title, Group Group, string Usage, Type SampleType);
 
   internal static string PaletteName(Part part) => DesignSystemPage.Title + ": " + part.Title;
 
   internal static string Description(Part part) => $"Live {part.Title} sample and its usage snippet ({part.Group}).";
 
-  internal readonly record struct Selection(SelectionKind Kind, Part? Part);
+  internal readonly record struct Selection(SelectionKind SelectionKind, Part? Part);
 
   internal static readonly Part[] PageOrder =
   [

@@ -44,9 +44,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.RegularExpressions;
-using TimeWarp.Architecture.Testing;
-
 internal static partial class TestParallelism
 {
   internal const int DefaultIntegrationMaxParallel = 3;
@@ -56,24 +53,24 @@ internal static partial class TestParallelism
   internal static int DefaultMaxParallel(int processorCount, int slotLimit) =>
     Math.Clamp(processorCount, 1, Math.Max(1, slotLimit));
 
-  internal static int SlotLimit(int basePort, InProcTestPorts.BaseSource source) =>
-    source == InProcTestPorts.BaseSource.Derived
+  internal static int SlotLimit(int basePort, InProcTestPorts.BaseSource baseSource) =>
+    baseSource == InProcTestPorts.BaseSource.Derived
       ? InProcTestPorts.DerivedSlotCount
       : ((65535 - InProcTestPorts.PortSpan - basePort) / InProcTestPorts.DerivedStep) + 1;
 
-  internal static int[] PortBases(int basePort, InProcTestPorts.BaseSource source, int count)
+  internal static int[] PortBases(int basePort, InProcTestPorts.BaseSource baseSource, int count)
   {
-    if (count < 1 || count > SlotLimit(basePort, source))
+    if (count < 1 || count > SlotLimit(basePort, baseSource))
     {
       throw new ArgumentOutOfRangeException(
-        nameof(count), count, $"Need 1..{SlotLimit(basePort, source)} port bases from base {basePort}.");
+        nameof(count), count, $"Need 1..{SlotLimit(basePort, baseSource)} port bases from base {basePort}.");
     }
 
     int[] bases = new int[count];
     bases[0] = basePort;
     for (int i = 1; i < count; i++)
     {
-      bases[i] = source == InProcTestPorts.BaseSource.Derived
+      bases[i] = baseSource == InProcTestPorts.BaseSource.Derived
         ? InProcTestPorts.NextDerivedBase(bases[i - 1])
         : bases[i - 1] + InProcTestPorts.DerivedStep;
     }
@@ -103,9 +100,9 @@ internal static partial class TestParallelism
       if (AppHostTestingPackage().IsMatch(text) || ClosedBoxAppHostCompile().IsMatch(text)) return true;
 
       string directory = Path.GetDirectoryName(current) ?? string.Empty;
-      foreach (Match reference in ProjectReference().Matches(text))
+      foreach (Match referenceMatch in ProjectReference().Matches(text))
       {
-        string include = reference.Groups["path"].Value.Replace('\\', Path.DirectorySeparatorChar);
+        string include = referenceMatch.Groups["path"].Value.Replace('\\', Path.DirectorySeparatorChar);
         toVisit.Push(Path.GetFullPath(Path.Combine(directory, include)));
       }
     }

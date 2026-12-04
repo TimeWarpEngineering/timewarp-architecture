@@ -11,11 +11,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using System.Reflection;
-using System.Runtime.CompilerServices;
-using System.Runtime.Loader;
-using TimeWarp.Foundation.Contracts.Generators;
-
 internal class DetailsCopyGenerator_Tests
 {
   [ModuleInitializer]
@@ -93,24 +88,24 @@ internal class DetailsCopyGenerator_Tests
 
   public static async Task From_Copies_Values_And_Clone_Keeps_GetOnly_Members()
   {
-    CSharpParseOptions parse = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpParseOptions csharpParseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create(
       "DetailsCopy.Execute",
-      [CSharpSyntaxTree.ParseText(Source, parse)],
+      [CSharpSyntaxTree.ParseText(Source, csharpParseOptions)],
       References(),
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         .WithNullableContextOptions(NullableContextOptions.Enable));
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       [new DetailsCopyGenerator().AsSourceGenerator()],
-      parseOptions: parse);
-    driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation output, out ImmutableArray<Diagnostic> generatorDiagnostics);
+      parseOptions: csharpParseOptions);
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(csharpCompilation, out Compilation outputCompilation, out ImmutableArray<Diagnostic> generatorDiagnostics);
     generatorDiagnostics.ShouldBeEmpty();
 
     string generated = "";
-    foreach (GeneratedSourceResult source in driver.GetRunResult().Results[0].GeneratedSources)
+    foreach (GeneratedSourceResult generatedSourceResult in generatorDriver.GetRunResult().Results[0].GeneratedSources)
     {
-      generated += source.SourceText.ToString();
+      generated += generatedSourceResult.SourceText.ToString();
     }
 
     generated.ShouldContain("public static Command From(");
@@ -121,13 +116,13 @@ internal class DetailsCopyGenerator_Tests
     generated.ShouldContain("<Permissions>k__BackingField");
     generated.ShouldContain("<Badge>k__BackingField");
 
-    await using MemoryStream stream = new();
-    Microsoft.CodeAnalysis.Emit.EmitResult emit = output.Emit(stream);
-    emit.Success.ShouldBeTrue(string.Join('\n', emit.Diagnostics));
-    stream.Position = 0;
+    await using MemoryStream memoryStream = new();
+    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = outputCompilation.Emit(memoryStream);
+    emitResult.Success.ShouldBeTrue(string.Join('\n', emitResult.Diagnostics));
+    memoryStream.Position = 0;
 
-    DetailsCopyLoadContext loadContext = new();
-    Assembly assembly = loadContext.LoadFromStream(stream);
+    DetailsCopyLoadContext detailsCopyLoadContext = new();
+    Assembly assembly = detailsCopyLoadContext.LoadFromStream(memoryStream);
     Type responseType = assembly.GetType("App.GetProfile+Response")!;
     Type commandType = assembly.GetType("App.UpdateProfile+Command")!;
     Type widgetType = assembly.GetType("App.Widget")!;
@@ -167,8 +162,8 @@ internal class DetailsCopyGenerator_Tests
     cloneBadgeElement.ShouldNotBeSameAs(badge);
     widgetType.GetProperty("Name")!.GetValue(cloneBadgeElement).ShouldBe("gold");
 
-    MethodInfo from = commandType.GetMethod("From")!;
-    object command = from.Invoke(null, [response])!;
+    MethodInfo fromMethodInfo = commandType.GetMethod("From")!;
+    object command = fromMethodInfo.Invoke(null, [response])!;
     commandType.GetProperty("DisplayName")!.GetValue(command).ShouldBe("Ada");
     commandType.GetProperty("Version")!.GetValue(command).ShouldBe(7L);
     commandType.GetProperty("Tags")!.GetValue(command).ShouldNotBeSameAs(tags);
@@ -177,7 +172,7 @@ internal class DetailsCopyGenerator_Tests
     object commandBadge = commandBadges.GetType().GetProperty("Item")!.GetValue(commandBadges, [0])!;
     commandBadge.ShouldNotBeSameAs(badge);
 
-    Should.Throw<TargetInvocationException>(() => from.Invoke(null, [null!]))
+    Should.Throw<TargetInvocationException>(() => fromMethodInfo.Invoke(null, [null!]))
       .InnerException.ShouldBeOfType<ArgumentNullException>();
   }
 
@@ -199,27 +194,27 @@ internal class DetailsCopyGenerator_Tests
       }
       """;
 
-    CSharpParseOptions parse = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpParseOptions csharpParseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create(
       "DetailsCopy.ExplicitClone",
-      [CSharpSyntaxTree.ParseText(source, parse)],
+      [CSharpSyntaxTree.ParseText(source, csharpParseOptions)],
       References(),
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
         .WithNullableContextOptions(NullableContextOptions.Enable));
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       [new DetailsCopyGenerator().AsSourceGenerator()],
-      parseOptions: parse);
-    driver = driver.RunGeneratorsAndUpdateCompilation(
-      compilation,
+      parseOptions: csharpParseOptions);
+    generatorDriver = generatorDriver.RunGeneratorsAndUpdateCompilation(
+      csharpCompilation,
       out Compilation _,
       out ImmutableArray<Diagnostic> generatorDiagnostics);
     generatorDiagnostics.ShouldBeEmpty();
 
     string generated = "";
-    foreach (GeneratedSourceResult sourceResult in driver.GetRunResult().Results[0].GeneratedSources)
+    foreach (GeneratedSourceResult generatedSourceResult in generatorDriver.GetRunResult().Results[0].GeneratedSources)
     {
-      generated += sourceResult.SourceText.ToString();
+      generated += generatedSourceResult.SourceText.ToString();
     }
 
     generated.ShouldNotContain("object Clone()");

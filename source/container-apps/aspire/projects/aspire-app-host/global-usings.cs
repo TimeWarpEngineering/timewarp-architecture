@@ -10,7 +10,6 @@
 // Postgres is declared only inside the web block, so that using is nested the same way and stays
 // IDE0005-clean in every combination.
 #endregion
-
 #if(api)
 global using Aspire.Customization.AppHost;
 #endif
@@ -30,3 +29,5 @@ global using Aspire.Hosting.Azure.AppContainers;
 global using Microsoft.Extensions.Diagnostics.HealthChecks;
 global using System.Diagnostics;
 global using static TimeWarp.Architecture.Aspire.Constants;
+global using Azure.Provisioning.AppContainers;
+global using TimeWarp.Foundation.Configuration;

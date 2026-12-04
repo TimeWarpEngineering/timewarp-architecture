@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using System.Text.Json;
-using Microsoft.Extensions.AI;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
 internal static class XaiChatMapping
@@ -22,7 +20,7 @@ internal static class XaiChatMapping
     List<ChatMessage> messages = [];
     foreach (Turn turn in command.Messages)
     {
-      ChatRole role = turn.Role.ToLowerInvariant() switch
+      ChatRole chatRole = turn.Role.ToLowerInvariant() switch
       {
         "system" => ChatRole.System,
         "user" => ChatRole.User,
@@ -37,9 +35,9 @@ internal static class XaiChatMapping
         contents.Add(new TextContent(turn.Text));
       }
 
-      foreach (ToolCall call in turn.ToolCalls)
+      foreach (ToolCall toolCall in turn.ToolCalls)
       {
-        contents.Add(new FunctionCallContent(call.CallId, call.Name, ParseArguments(call.ArgumentsJson)));
+        contents.Add(new FunctionCallContent(toolCall.CallId, toolCall.Name, ParseArguments(toolCall.ArgumentsJson)));
       }
 
       if (!string.IsNullOrWhiteSpace(turn.ToolCallId))
@@ -47,9 +45,9 @@ internal static class XaiChatMapping
         contents.Add(new FunctionResultContent(turn.ToolCallId, turn.ToolResult ?? ""));
       }
 
-      foreach (TurnImage image in turn.Images)
+      foreach (TurnImage turnImage in turn.Images)
       {
-        contents.Add(new DataContent(Convert.FromBase64String(image.Data), image.MediaType));
+        contents.Add(new DataContent(Convert.FromBase64String(turnImage.Data), turnImage.MediaType));
       }
 
       if (contents.Count == 0)
@@ -57,7 +55,7 @@ internal static class XaiChatMapping
         contents.Add(new TextContent(string.Empty));
       }
 
-      messages.Add(new ChatMessage(role, contents));
+      messages.Add(new ChatMessage(chatRole, contents));
     }
 
     return messages;
@@ -65,33 +63,33 @@ internal static class XaiChatMapping
 
   public static ChatOptions ToChatOptions(Command command)
   {
-    ChatOptions options = new();
+    ChatOptions chatOptions = new();
     if (!string.IsNullOrWhiteSpace(command.Instructions))
     {
-      options.Instructions = command.Instructions;
+      chatOptions.Instructions = command.Instructions;
     }
 
     if (command.Tools.Count > 0)
     {
-      options.Tools = ToTools(command.Tools);
+      chatOptions.Tools = ToTools(command.Tools);
     }
 
-    return options;
+    return chatOptions;
   }
 
   public static List<AITool> ToTools(IReadOnlyList<ToolDefinition> tools)
   {
     List<AITool> mapped = [];
-    foreach (ToolDefinition tool in tools)
+    foreach (ToolDefinition toolDefinition in tools)
     {
-      using var document = JsonDocument.Parse(tool.ParametersJson);
+      using var jsonDocument = JsonDocument.Parse(toolDefinition.ParametersJson);
       mapped.Add
       (
         AIFunctionFactory.CreateDeclaration
         (
-          tool.Name,
-          tool.Description ?? "",
-          document.RootElement.Clone()
+          toolDefinition.Name,
+          toolDefinition.Description ?? "",
+          jsonDocument.RootElement.Clone()
         )
       );
     }
@@ -102,25 +100,25 @@ internal static class XaiChatMapping
   public static Response ToResponse(ChatResponse chatResponse)
   {
     Response response = new();
-    foreach (ChatMessage message in chatResponse.Messages)
+    foreach (ChatMessage chatMessage in chatResponse.Messages)
     {
-      foreach (AIContent content in message.Contents)
+      foreach (AIContent aiContent in chatMessage.Contents)
       {
-        if (content is TextContent text && !string.IsNullOrEmpty(text.Text))
+        if (aiContent is TextContent textContent && !string.IsNullOrEmpty(textContent.Text))
         {
-          response.Text = string.IsNullOrEmpty(response.Text) ? text.Text : response.Text + text.Text;
+          response.Text = string.IsNullOrEmpty(response.Text) ? textContent.Text : response.Text + textContent.Text;
         }
-        else if (content is FunctionCallContent call)
+        else if (aiContent is FunctionCallContent functionCallContent)
         {
           response.ToolCalls.Add
           (
             new ToolCall
             {
-              Name = call.Name,
-              CallId = call.CallId,
-              ArgumentsJson = call.Arguments is null
+              Name = functionCallContent.Name,
+              CallId = functionCallContent.CallId,
+              ArgumentsJson = functionCallContent.Arguments is null
                 ? "{}"
-                : JsonSerializer.Serialize(call.Arguments)
+                : JsonSerializer.Serialize(functionCallContent.Arguments)
             }
           );
         }

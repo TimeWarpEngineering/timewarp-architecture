@@ -81,8 +81,8 @@ internal class ContainerApps_Given_
     DeployAca.BuildBundleArguments("Host=h;Password=p").ShouldBe(["--connection", "Host=h;Password=p"]);
     DeployAca.BuildKeyVaultListArguments("rg", Subscription).ShouldContain("[?tags.\"aspire-resource-name\"=='postgres-kv'].name");
     DeployAca.BuildConnectionStringArguments("kv1", Subscription).ShouldContain("connectionstrings--postgres-db");
-    DeployOperate.MigrationArtifact(AspireDeploy.ContainerApps).ShouldBe("efmigrations/web-migrations");
-    DeployOperate.MigrationArtifact(AspireDeploy.ContainerAppsNeon).ShouldBe("efmigrations/web-migrations");
+    DeployOperate.MigrationArtifact(AspireDeploy.ContainerAppsDeployTarget).ShouldBe("efmigrations/web-migrations");
+    DeployOperate.MigrationArtifact(AspireDeploy.ContainerAppsNeonDeployTarget).ShouldBe("efmigrations/web-migrations");
     return Task.CompletedTask;
   }
 

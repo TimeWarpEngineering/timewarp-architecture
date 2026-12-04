@@ -4,9 +4,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-
 internal class AddPasskey_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -24,14 +21,14 @@ internal class AddPasskey_Command_Should
       Transports = ["internal", "hybrid"]
     };
 
-    AddPasskey.Command parsed = ContractSerialization.RoundTrip(command);
+    AddPasskey.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.CredentialId.ShouldBe(command.CredentialId);
-    parsed.ClientDataJson.ShouldBe(command.ClientDataJson);
-    parsed.AttestationObject.ShouldBe(command.AttestationObject);
-    parsed.Nickname.ShouldBe("MacBook");
-    parsed.AuthenticatorAttachment.ShouldBe("platform");
-    parsed.Transports.ShouldBe(["internal", "hybrid"]);
+    parsedCommand.CredentialId.ShouldBe(command.CredentialId);
+    parsedCommand.ClientDataJson.ShouldBe(command.ClientDataJson);
+    parsedCommand.AttestationObject.ShouldBe(command.AttestationObject);
+    parsedCommand.Nickname.ShouldBe("MacBook");
+    parsedCommand.AuthenticatorAttachment.ShouldBe("platform");
+    parsedCommand.Transports.ShouldBe(["internal", "hybrid"]);
     return Task.CompletedTask;
   }
 
@@ -44,9 +41,9 @@ internal class AddPasskey_Command_Should
       AttestationObject = "o2NmbXRkbm9uZQ"
     };
 
-    AddPasskey.Command parsed = ContractSerialization.RoundTrip(command);
+    AddPasskey.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.Nickname.ShouldBeNull();
+    parsedCommand.Nickname.ShouldBeNull();
     return Task.CompletedTask;
   }
 }

@@ -13,70 +13,65 @@
 
 namespace CatalogAgent_;
 
-using System.Runtime.CompilerServices;
-using Microsoft.AspNetCore.Components.AI;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Features.Applications;
-
 internal partial class CatalogAgent_Should
 {
   public static async Task Rebuilt_Agent_Restores_Turns_And_Sends_The_History()
   {
-    AskConversationThreads threads = new();
-    AskConversationThread thread = threads.For(0);
-    threads.For(0).ShouldBeSameAs(thread);
+    AskConversationThreads askConversationThreads = new();
+    AskConversationThread askConversationThread = askConversationThreads.For(0);
+    askConversationThreads.For(0).ShouldBeSameAs(askConversationThread);
 
-    using EchoChatClient first = new();
-    using (UIAgent agent = new(first, options => options.Thread = thread))
-    using (AgentContext context = new(agent))
+    using EchoChatClient firstEchoChatClient = new();
+    using (UIAgent uiAgent = new(firstEchoChatClient, options => options.Thread = askConversationThread))
+    using (AgentContext agentContext = new(uiAgent))
     {
-      await context.SendMessageAsync("first question");
-      context.Status.ShouldBe(ConversationStatus.Idle);
+      await agentContext.SendMessageAsync("first question");
+      agentContext.Status.ShouldBe(ConversationStatus.Idle);
     }
 
-    thread.TurnCount.ShouldBe(1);
+    askConversationThread.TurnCount.ShouldBe(1);
 
-    using EchoChatClient second = new();
-    using UIAgent rebuilt = new(second, options => options.Thread = threads.For(0));
-    using AgentContext restored = new(rebuilt);
-    await restored.RestoreAsync();
-    restored.Turns.Count.ShouldBe(1);
+    using EchoChatClient secondEchoChatClient = new();
+    using UIAgent rebuiltUIAgent = new(secondEchoChatClient, options => options.Thread = askConversationThreads.For(0));
+    using AgentContext restoredAgentContext = new(rebuiltUIAgent);
+    await restoredAgentContext.RestoreAsync();
+    restoredAgentContext.Turns.Count.ShouldBe(1);
 
-    await restored.SendMessageAsync("second question");
-    string sent = string.Join("|", second.LastMessages.Select(message => $"{message.Role}:{message.Text}"));
+    await restoredAgentContext.SendMessageAsync("second question");
+    string sent = string.Join("|", secondEchoChatClient.LastMessages.Select(message => $"{message.Role}:{message.Text}"));
     sent.ShouldContain("user:first question");
     sent.ShouldContain("assistant:echo first question");
     sent.ShouldContain("user:second question");
-    thread.TurnCount.ShouldBe(2);
+    askConversationThread.TurnCount.ShouldBe(2);
 
-    AskConversationThread next = threads.For(1);
-    next.ShouldNotBeSameAs(thread);
-    next.GetUpdates().ShouldBeEmpty();
+    AskConversationThread nextAskConversationThread = askConversationThreads.For(1);
+    nextAskConversationThread.ShouldNotBeSameAs(askConversationThread);
+    nextAskConversationThread.GetUpdates().ShouldBeEmpty();
   }
 
   public static Task Unanswered_Approval_Is_Not_Replayed_And_Answered_One_Reports_Its_Decision()
   {
-    AskConversationThread thread = new();
-    thread.AppendUserMessage(new ChatMessage(ChatRole.User, "change it"));
-    thread.AppendUpdate(new ChatResponseUpdate(ChatRole.Assistant, "Let me ask."));
-    thread.AppendUpdate(new ChatResponseUpdate
+    AskConversationThread askConversationThread = new();
+    askConversationThread.AppendUserMessage(new ChatMessage(ChatRole.User, "change it"));
+    askConversationThread.AppendUpdate(new ChatResponseUpdate(ChatRole.Assistant, "Let me ask."));
+    askConversationThread.AppendUpdate(new ChatResponseUpdate
     {
       Role = ChatRole.Assistant,
       Contents = [new ToolApprovalRequestContent("req-1", new FunctionCallContent("call-1", "Counter.IncrementCounter"))],
     });
-    thread.CompleteTurn();
+    askConversationThread.CompleteTurn();
 
-    thread.ApprovalAnswer("req-1").ShouldBeNull();
-    IReadOnlyList<ChatResponseUpdate> replay = thread.GetUpdates();
+    askConversationThread.ApprovalAnswer("req-1").ShouldBeNull();
+    IReadOnlyList<ChatResponseUpdate> replay = askConversationThread.GetUpdates();
     replay.Count.ShouldBe(2);
     replay.SelectMany(update => update.Contents).OfType<ToolApprovalRequestContent>().ShouldBeEmpty();
 
-    thread.AppendUserMessage(new ChatMessage(ChatRole.User, [new ToolApprovalResponseContent("req-1", approved: true, new FunctionCallContent("call-1", "Counter.IncrementCounter"))]));
-    thread.AppendUpdate(new ChatResponseUpdate(ChatRole.Assistant, "Done."));
-    thread.CompleteTurn();
+    askConversationThread.AppendUserMessage(new ChatMessage(ChatRole.User, [new ToolApprovalResponseContent("req-1", approved: true, new FunctionCallContent("call-1", "Counter.IncrementCounter"))]));
+    askConversationThread.AppendUpdate(new ChatResponseUpdate(ChatRole.Assistant, "Done."));
+    askConversationThread.CompleteTurn();
 
-    thread.ApprovalAnswer("req-1").ShouldBe(true);
-    thread.GetUpdates().SelectMany(update => update.Contents).OfType<ToolApprovalRequestContent>().Count().ShouldBe(1);
+    askConversationThread.ApprovalAnswer("req-1").ShouldBe(true);
+    askConversationThread.GetUpdates().SelectMany(update => update.Contents).OfType<ToolApprovalRequestContent>().Count().ShouldBe(1);
     return Task.CompletedTask;
   }
 
@@ -104,10 +99,10 @@ internal partial class CatalogAgent_Should
       [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
-      ChatResponse response = await GetResponseAsync(messages, options, cancellationToken);
-      foreach (ChatResponseUpdate update in response.ToChatResponseUpdates())
+      ChatResponse chatResponse = await GetResponseAsync(messages, options, cancellationToken);
+      foreach (ChatResponseUpdate chatResponseUpdate in chatResponse.ToChatResponseUpdates())
       {
-        yield return update;
+        yield return chatResponseUpdate;
       }
     }
 

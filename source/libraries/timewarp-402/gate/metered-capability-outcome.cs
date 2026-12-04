@@ -18,7 +18,7 @@ namespace TimeWarp.X402;
 public abstract record MeteredCapabilityOutcome;
 
 public sealed record MeteredCapabilityUnavailable(
-  PaymentConfigStatus Status,
+  PaymentConfigStatus PaymentConfigStatus,
   string ErrorCode,
   string Message) : MeteredCapabilityOutcome
 {
@@ -30,12 +30,12 @@ public sealed record MeteredCapabilityUnavailable(
 }
 
 public sealed record MeteredCapabilityChallenge(
-  PaymentRequiredPayload Payload,
+  PaymentRequiredPayload PaymentRequiredPayload,
   string PaymentRequiredHeader) : MeteredCapabilityOutcome;
 
 public sealed record MeteredCapabilityRejected(
   string? Reason,
-  PaymentRequiredPayload Payload,
+  PaymentRequiredPayload PaymentRequiredPayload,
   string PaymentRequiredHeader) : MeteredCapabilityOutcome;
 
 public sealed record MeteredCapabilityGranted(

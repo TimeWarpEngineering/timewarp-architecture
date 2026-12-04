@@ -17,24 +17,23 @@
 
 namespace TimeWarp.Architecture;
 
-using TimeWarp.Architecture.Features;
 using static AuthorizationConstants.Policies;
 
 internal static class PolicyRegistration
 {
-  public static void AddPolicies(AuthorizationOptions options)
+  public static void AddPolicies(AuthorizationOptions authorizationOptions)
   {
-    options.AddPolicy(
+    authorizationOptions.AddPolicy(
       Anonymous,
       policy => policy.RequireAssertion(static _ => true));
 
-    options.AddPolicy(
+    authorizationOptions.AddPolicy(
       Authenticated,
       policy => policy.RequireAuthenticatedUser());
 
-    if (options.GetPolicy(PermissionIds.AdminAccess) is null)
+    if (authorizationOptions.GetPolicy(PermissionIds.AdminAccess) is null)
     {
-      PermissionPolicyRegistration.AddPermissionClaimPolicies(options);
+      PermissionPolicyRegistration.AddPermissionClaimPolicies(authorizationOptions);
     }
   }
 }

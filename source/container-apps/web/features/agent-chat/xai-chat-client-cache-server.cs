@@ -17,84 +17,82 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using Microsoft.Extensions.AI;
-
 internal sealed class XaiChatClientCache : IDisposable
 {
   internal const int MaxCachedClients = 8;
 
-  private readonly IXaiChatClientFactory Clients;
-  private readonly Lock Gate = new();
+  private readonly IXaiChatClientFactory XaiChatClientFactory;
+  private readonly Lock GateLock = new();
   private readonly Dictionary<ClientCacheKey, CachedChatClient> LiveClients = [];
   private readonly List<CachedChatClient> IdleEvicted = [];
   private long ClientClock;
 
-  public XaiChatClientCache(IXaiChatClientFactory clients)
+  public XaiChatClientCache(IXaiChatClientFactory xaiChatClientFactory)
   {
-    Clients = clients;
+    XaiChatClientFactory = xaiChatClientFactory;
   }
 
   public IChatClient Rent(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
   {
-    lock (Gate)
+    lock (GateLock)
     {
       ClientClock++;
-      ClientCacheKey key = new(apiKey, enableSensitiveTelemetry);
-      if (LiveClients.TryGetValue(key, out CachedChatClient? existing))
+      ClientCacheKey clientCacheKey = new(apiKey, enableSensitiveTelemetry);
+      if (LiveClients.TryGetValue(clientCacheKey, out CachedChatClient? existingCachedChatClient))
       {
-        existing.Uses++;
-        existing.LastUsed = ClientClock;
-        return existing.Client;
+        existingCachedChatClient.Uses++;
+        existingCachedChatClient.LastUsed = ClientClock;
+        return existingCachedChatClient.ChatClient;
       }
 
       while (LiveClients.Count >= MaxCachedClients)
       {
-        CachedChatClient oldest = OldestLive();
-        LiveClients.Remove(oldest.Key);
-        oldest.Evicted = true;
-        if (oldest.Uses == 0)
+        CachedChatClient oldestCachedChatClient = OldestLive();
+        LiveClients.Remove(oldestCachedChatClient.ClientCacheKey);
+        oldestCachedChatClient.Evicted = true;
+        if (oldestCachedChatClient.Uses == 0)
         {
-          oldest.Client.Dispose();
+          oldestCachedChatClient.ChatClient.Dispose();
         }
         else
         {
-          IdleEvicted.Add(oldest);
+          IdleEvicted.Add(oldestCachedChatClient);
         }
       }
 
-      IChatClient created = Clients.Create(apiKey, endpoint, model, enableSensitiveTelemetry);
+      IChatClient createdChatClient = XaiChatClientFactory.Create(apiKey, endpoint, model, enableSensitiveTelemetry);
       LiveClients.Add(
-        key,
+        clientCacheKey,
         new CachedChatClient
         {
-          Key = key,
-          Client = created,
+          ClientCacheKey = clientCacheKey,
+          ChatClient = createdChatClient,
           Uses = 1,
           LastUsed = ClientClock
         });
-      return created;
+      return createdChatClient;
     }
   }
 
-  public void Release(IChatClient client)
+  public void Release(IChatClient chatClient)
   {
-    lock (Gate)
+    lock (GateLock)
     {
-      CachedChatClient? entry = FindCached(client);
-      if (entry is null)
+      CachedChatClient? entryCachedChatClient = FindCached(chatClient);
+      if (entryCachedChatClient is null)
       {
         return;
       }
 
-      if (entry.Uses > 0)
+      if (entryCachedChatClient.Uses > 0)
       {
-        entry.Uses--;
+        entryCachedChatClient.Uses--;
       }
 
-      if (entry.Evicted && entry.Uses == 0)
+      if (entryCachedChatClient.Evicted && entryCachedChatClient.Uses == 0)
       {
-        IdleEvicted.Remove(entry);
-        entry.Client.Dispose();
+        IdleEvicted.Remove(entryCachedChatClient);
+        entryCachedChatClient.ChatClient.Dispose();
       }
     }
   }
@@ -102,17 +100,17 @@ internal sealed class XaiChatClientCache : IDisposable
   public void Dispose()
   {
     IChatClient[] clients;
-    lock (Gate)
+    lock (GateLock)
     {
       List<IChatClient> pending = [];
-      foreach (CachedChatClient entry in LiveClients.Values)
+      foreach (CachedChatClient entryCachedChatClient in LiveClients.Values)
       {
-        pending.Add(entry.Client);
+        pending.Add(entryCachedChatClient.ChatClient);
       }
 
-      foreach (CachedChatClient entry in IdleEvicted)
+      foreach (CachedChatClient cachedChatClient in IdleEvicted)
       {
-        pending.Add(entry.Client);
+        pending.Add(cachedChatClient.ChatClient);
       }
 
       clients = [.. pending];
@@ -120,41 +118,41 @@ internal sealed class XaiChatClientCache : IDisposable
       IdleEvicted.Clear();
     }
 
-    foreach (IChatClient client in clients)
+    foreach (IChatClient chatClient in clients)
     {
-      client.Dispose();
+      chatClient.Dispose();
     }
   }
 
   private CachedChatClient OldestLive()
   {
-    CachedChatClient? oldest = null;
-    foreach (CachedChatClient candidate in LiveClients.Values)
+    CachedChatClient? oldestCachedChatClient = null;
+    foreach (CachedChatClient candidateCachedChatClient in LiveClients.Values)
     {
-      if (oldest is null || candidate.LastUsed < oldest.LastUsed)
+      if (oldestCachedChatClient is null || candidateCachedChatClient.LastUsed < oldestCachedChatClient.LastUsed)
       {
-        oldest = candidate;
+        oldestCachedChatClient = candidateCachedChatClient;
       }
     }
 
-    return oldest ?? throw new InvalidOperationException("The chat client cache was empty.");
+    return oldestCachedChatClient ?? throw new InvalidOperationException("The chat client cache was empty.");
   }
 
-  private CachedChatClient? FindCached(IChatClient client)
+  private CachedChatClient? FindCached(IChatClient chatClient)
   {
-    foreach (CachedChatClient entry in LiveClients.Values)
+    foreach (CachedChatClient entryCachedChatClient in LiveClients.Values)
     {
-      if (ReferenceEquals(entry.Client, client))
+      if (ReferenceEquals(entryCachedChatClient.ChatClient, chatClient))
       {
-        return entry;
+        return entryCachedChatClient;
       }
     }
 
-    foreach (CachedChatClient entry in IdleEvicted)
+    foreach (CachedChatClient cachedChatClient in IdleEvicted)
     {
-      if (ReferenceEquals(entry.Client, client))
+      if (ReferenceEquals(cachedChatClient.ChatClient, chatClient))
       {
-        return entry;
+        return cachedChatClient;
       }
     }
 
@@ -163,9 +161,9 @@ internal sealed class XaiChatClientCache : IDisposable
 
   private sealed class CachedChatClient
   {
-    public required ClientCacheKey Key { get; init; }
+    public required ClientCacheKey ClientCacheKey { get; init; }
 
-    public required IChatClient Client { get; init; }
+    public required IChatClient ChatClient { get; init; }
 
     public int Uses { get; set; }
 

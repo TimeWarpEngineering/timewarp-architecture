@@ -7,36 +7,36 @@ internal class FormatTenantLine_Given_
 
   public static Task ResolvedWithDomain_Should_IncludeNameDomainAndId()
   {
-    EntraTenant tenant = new(
+    EntraTenant entraTenant = new(
       "00000000-0000-0000-0000-000000000001",
       "Contoso, Ltd",
       "contoso.com",
       NameResolved: true);
-    EntraTenants.FormatTenantLine(tenant)
+    EntraTenants.FormatTenantLine(entraTenant)
       .ShouldBe("Contoso, Ltd (contoso.com) — 00000000-0000-0000-0000-000000000001");
     return Task.CompletedTask;
   }
 
   public static Task Unresolved_Should_ShowGuidAndNameUnavailable()
   {
-    EntraTenant tenant = new(
+    EntraTenant entraTenant = new(
       "74ca6706-93ef-4a23-b05a-e9ab17b7f86f",
       null,
       null,
       NameResolved: false);
-    EntraTenants.FormatTenantLine(tenant)
+    EntraTenants.FormatTenantLine(entraTenant)
       .ShouldBe("74ca6706-93ef-4a23-b05a-e9ab17b7f86f (name unavailable)");
     return Task.CompletedTask;
   }
 
   public static Task DomainOnlyResolved_Should_IncludeDomainAndId()
   {
-    EntraTenant tenant = new(
+    EntraTenant entraTenant = new(
       "74ca6706-93ef-4a23-b05a-e9ab17b7f86f",
       null,
       "gkenastongmail932.onmicrosoft.com",
       NameResolved: true);
-    EntraTenants.FormatTenantLine(tenant)
+    EntraTenants.FormatTenantLine(entraTenant)
       .ShouldBe("gkenastongmail932.onmicrosoft.com — 74ca6706-93ef-4a23-b05a-e9ab17b7f86f");
     return Task.CompletedTask;
   }
@@ -113,16 +113,16 @@ internal class MergeTenant_Given_
 
   public static Task ResolvedIncoming_Should_FillUnresolvedExisting()
   {
-    EntraTenant existing = new("00000000-0000-0000-0000-000000000001", null, null, NameResolved: false);
-    EntraTenant incoming = new(
+    EntraTenant existingEntraTenant = new("00000000-0000-0000-0000-000000000001", null, null, NameResolved: false);
+    EntraTenant incomingEntraTenant = new(
       "00000000-0000-0000-0000-000000000001",
       "Contoso, Ltd",
       "contoso.com",
       NameResolved: true);
-    EntraTenant merged = EntraTenants.MergeTenant(existing, incoming);
-    merged.DisplayName.ShouldBe("Contoso, Ltd");
-    merged.DefaultDomain.ShouldBe("contoso.com");
-    merged.NameResolved.ShouldBeTrue();
+    EntraTenant mergedEntraTenant = EntraTenants.MergeTenant(existingEntraTenant, incomingEntraTenant);
+    mergedEntraTenant.DisplayName.ShouldBe("Contoso, Ltd");
+    mergedEntraTenant.DefaultDomain.ShouldBe("contoso.com");
+    mergedEntraTenant.NameResolved.ShouldBeTrue();
     return Task.CompletedTask;
   }
 }
@@ -132,13 +132,13 @@ internal class SelectTenant_Given_
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<SelectTenant_Given_>();
 
-  private static readonly EntraTenant Contoso = new(
+  private static readonly EntraTenant ContosoEntraTenant = new(
     "00000000-0000-0000-0000-000000000001",
     "Contoso, Ltd",
     "contoso.com",
     NameResolved: true);
 
-  private static readonly EntraTenant Other = new(
+  private static readonly EntraTenant OtherEntraTenant = new(
     "74ca6706-93ef-4a23-b05a-e9ab17b7f86f",
     "Other Org",
     "other.example",
@@ -146,78 +146,78 @@ internal class SelectTenant_Given_
 
   public static Task MatchById_DifferentGuidCasing_Should_Select()
   {
-    EntraTenant tenant = new(
+    EntraTenant entraTenant = new(
       "aaaaaaaa-0000-0000-0000-000000000001",
       "Contoso, Ltd",
       "contoso.com",
       NameResolved: true);
-    TenantSelection selection = EntraTenants.SelectTenant(
-      [tenant, Other],
+    TenantSelection tenantSelection = EntraTenants.SelectTenant(
+      [entraTenant, OtherEntraTenant],
       "AAAAAAAA-0000-0000-0000-000000000001");
-    selection.Status.ShouldBe(TenantSelectionStatus.Selected);
-    selection.Selected.ShouldBe(tenant);
+    tenantSelection.TenantSelectionStatus.ShouldBe(TenantSelectionStatus.Selected);
+    tenantSelection.SelectedEntraTenant.ShouldBe(entraTenant);
     return Task.CompletedTask;
   }
 
   public static Task MatchByDomain_Should_Select()
   {
-    TenantSelection selection = EntraTenants.SelectTenant([Contoso, Other], "contoso.com");
-    selection.Status.ShouldBe(TenantSelectionStatus.Selected);
-    selection.Selected.ShouldBe(Contoso);
+    TenantSelection tenantSelection = EntraTenants.SelectTenant([ContosoEntraTenant, OtherEntraTenant], "contoso.com");
+    tenantSelection.TenantSelectionStatus.ShouldBe(TenantSelectionStatus.Selected);
+    tenantSelection.SelectedEntraTenant.ShouldBe(ContosoEntraTenant);
     return Task.CompletedTask;
   }
 
   public static Task MatchByDisplayName_CaseInsensitive_Should_Select()
   {
-    TenantSelection selection = EntraTenants.SelectTenant([Contoso, Other], "contoso, ltd");
-    selection.Status.ShouldBe(TenantSelectionStatus.Selected);
-    selection.Selected.ShouldBe(Contoso);
+    TenantSelection tenantSelection = EntraTenants.SelectTenant([ContosoEntraTenant, OtherEntraTenant], "contoso, ltd");
+    tenantSelection.TenantSelectionStatus.ShouldBe(TenantSelectionStatus.Selected);
+    tenantSelection.SelectedEntraTenant.ShouldBe(ContosoEntraTenant);
     return Task.CompletedTask;
   }
 
   public static Task OmittedWithOneTenant_Should_Select()
   {
-    TenantSelection selection = EntraTenants.SelectTenant([Contoso], null);
-    selection.Status.ShouldBe(TenantSelectionStatus.Selected);
-    selection.Selected.ShouldBe(Contoso);
+    TenantSelection tenantSelection = EntraTenants.SelectTenant([ContosoEntraTenant], null);
+    tenantSelection.TenantSelectionStatus.ShouldBe(TenantSelectionStatus.Selected);
+    tenantSelection.SelectedEntraTenant.ShouldBe(ContosoEntraTenant);
     return Task.CompletedTask;
   }
 
   public static Task OmittedWithTwoTenants_Should_BeAmbiguous()
   {
-    TenantSelection selection = EntraTenants.SelectTenant([Contoso, Other], "  ");
-    selection.Status.ShouldBe(TenantSelectionStatus.Ambiguous);
-    selection.Selected.ShouldBeNull();
-    selection.Candidates.Count.ShouldBe(2);
+    TenantSelection tenantSelection = EntraTenants.SelectTenant([ContosoEntraTenant, OtherEntraTenant], "  ");
+    tenantSelection.TenantSelectionStatus.ShouldBe(TenantSelectionStatus.Ambiguous);
+    tenantSelection.SelectedEntraTenant.ShouldBeNull();
+    tenantSelection.Candidates.Count.ShouldBe(2);
     return Task.CompletedTask;
   }
 
   public static Task ProvidedValueMatchesNothing_Should_BeNotFound()
   {
-    TenantSelection selection = EntraTenants.SelectTenant([Contoso, Other], "missing.example");
-    selection.Status.ShouldBe(TenantSelectionStatus.NotFound);
-    selection.Candidates.Count.ShouldBe(2);
+    TenantSelection tenantSelection = EntraTenants.SelectTenant([ContosoEntraTenant, OtherEntraTenant], "missing.example");
+    tenantSelection.TenantSelectionStatus.ShouldBe(TenantSelectionStatus.NotFound);
+    tenantSelection.Candidates.Count.ShouldBe(2);
     return Task.CompletedTask;
   }
 
   public static Task ProvidedDisplayNameMatchesTwo_Should_BeAmbiguous()
   {
-    EntraTenant firstDefault = new(
+    EntraTenant firstDefaultEntraTenant = new(
       "74ca6706-93ef-4a23-b05a-e9ab17b7f86f",
       "Default Directory",
       "one.onmicrosoft.com",
       NameResolved: true);
-    EntraTenant secondDefault = new(
+    EntraTenant secondDefaultEntraTenant = new(
       "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
       "Default Directory",
       "two.onmicrosoft.com",
       NameResolved: true);
-    TenantSelection selection = EntraTenants.SelectTenant(
-      [Contoso, firstDefault, secondDefault],
+    TenantSelection tenantSelection = EntraTenants.SelectTenant(
+      [ContosoEntraTenant, firstDefaultEntraTenant, secondDefaultEntraTenant],
       "Default Directory");
-    selection.Status.ShouldBe(TenantSelectionStatus.Ambiguous);
-    selection.Selected.ShouldBeNull();
-    selection.Candidates.Count.ShouldBe(2);
+    tenantSelection.TenantSelectionStatus.ShouldBe(TenantSelectionStatus.Ambiguous);
+    tenantSelection.SelectedEntraTenant.ShouldBeNull();
+    tenantSelection.Candidates.Count.ShouldBe(2);
     return Task.CompletedTask;
   }
 }

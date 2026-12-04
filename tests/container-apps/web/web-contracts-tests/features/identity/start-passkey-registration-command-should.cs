@@ -12,10 +12,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-using TimeWarp.Identity;
-
 internal class StartPasskeyRegistration_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -41,9 +37,9 @@ internal class StartPasskeyRegistration_Command_Should
   {
     StartPasskeyRegistration.Command command = new() { ForCurrentAccount = true };
 
-    StartPasskeyRegistration.Command parsed = ContractSerialization.RoundTrip(command);
+    StartPasskeyRegistration.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.ForCurrentAccount.ShouldBeTrue();
+    parsedCommand.ForCurrentAccount.ShouldBeTrue();
     return Task.CompletedTask;
   }
 }

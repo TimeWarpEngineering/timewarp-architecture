@@ -39,8 +39,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-
 internal static class WorkflowPathClasses
 {
   internal static readonly string[] CiRoots = [".github/workflows/", ".github/actions/"];
@@ -122,7 +120,7 @@ internal static class WorkflowPathClasses
   internal static CiLegs ClassifyCiLegs(IReadOnlyList<string>? changed, bool pullRequest, Func<IReadOnlyList<string>, bool> requiresBuild)
   {
     ArgumentNullException.ThrowIfNull(requiresBuild);
-    if (changed is null || !pullRequest) return CiLegs.All;
+    if (changed is null || !pullRequest) return CiLegs.AllCiLegs;
 
     string[] normalized = [.. changed.Select(Normalize)];
     string[] rest = [.. normalized.Where(path => !StartsWithAny(path, FastOnlyRoots))];
@@ -141,8 +139,8 @@ internal static class WorkflowPathClasses
 
     try
     {
-      using var document = JsonDocument.Parse(json);
-      JsonElement root = document.RootElement;
+      using var jsonDocument = JsonDocument.Parse(json);
+      JsonElement root = jsonDocument.RootElement;
       if (root.ValueKind != JsonValueKind.Object
         || !TryReadSha(root, "before", out string baseSha)
         || !TryReadSha(root, "after", out string headSha)
@@ -192,7 +190,7 @@ internal readonly record struct CiLegs(bool Integration, bool Publish)
 
   internal const string MarkerOutputName = "ci_marker";
 
-  internal static CiLegs All { get; } = new(Integration: true, Publish: true);
+  internal static CiLegs AllCiLegs { get; } = new(Integration: true, Publish: true);
 
   internal bool Full => Integration && Publish;
 

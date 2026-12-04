@@ -29,33 +29,33 @@ internal static class DeployBrowser
       candidates = DeployBrowserChoice.BrowserLaunchers(OperatingSystem.IsWindows(), OperatingSystem.IsMacOS(), wsl);
     }
 
-    BrowserOpenChoice choice = DeployBrowserChoice.ChooseBrowserOpen(
+    BrowserOpenChoice browserOpenChoice = DeployBrowserChoice.ChooseBrowserOpen(
       noBrowser,
       hasTerminal,
       candidates,
       executable => PathResolver.ResolveExecutable(executable) is not null,
       url);
-    if (choice.Fallback is not null)
+    if (browserOpenChoice.Fallback is not null)
     {
-      terminal.WriteLine(choice.Fallback.Yellow());
+      terminal.WriteLine(browserOpenChoice.Fallback.Yellow());
       return;
     }
 
-    foreach (BrowserLauncher launcher in choice.Launchers)
+    foreach (BrowserLauncher browserLauncher in browserOpenChoice.Launchers)
     {
-      CommandOutput opened = await Shell.Builder(launcher.Executable)
-        .WithArguments([.. launcher.Arguments, url])
+      CommandOutput openedCommandOutput = await Shell.Builder(browserLauncher.Executable)
+        .WithArguments([.. browserLauncher.Arguments, url])
         .WithTimeout(TimeSpan.FromSeconds(15))
         .WithNoValidation()
         .CaptureAsync(cancellationToken);
 
-      if (DeployBrowserChoice.BrowserLaunchSucceeded(launcher.Executable, opened.Success, opened.TimedOut))
+      if (DeployBrowserChoice.BrowserLaunchSucceeded(browserLauncher.Executable, openedCommandOutput.Success, openedCommandOutput.TimedOut))
       {
         return;
       }
     }
 
-    if (choice.Launchers.Count > 0)
+    if (browserOpenChoice.Launchers.Count > 0)
     {
       terminal.WriteLine(DeployBrowserChoice.NoBrowserMessage(url).Yellow());
     }

@@ -22,7 +22,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-using System.Text.Json;
 using static SubmitFeedback;
 
 partial class FeedbackState
@@ -39,20 +38,20 @@ partial class FeedbackState
     public sealed class Action : IBaseAction
     {
       public Action(
-        FeedbackKind kind,
+        FeedbackKind feedbackKind,
         string title,
         string body,
         bool emailCopy = false,
         bool includeDraftAttachments = false)
       {
-        Kind = kind;
+        FeedbackKind = feedbackKind;
         Title = title;
         Body = body;
         EmailCopy = emailCopy;
         IncludeDraftAttachments = includeDraftAttachments;
       }
 
-      public FeedbackKind Kind { get; }
+      public FeedbackKind FeedbackKind { get; }
       public string Title { get; }
       public string Body { get; }
       public bool EmailCopy { get; }
@@ -90,7 +89,7 @@ partial class FeedbackState
           : [];
         return Task.FromResult<Command?>(new Command
         {
-          Kind = action.Kind,
+          FeedbackKind = action.FeedbackKind,
           Title = action.Title,
           Body = action.Body,
           EmailCopy = action.EmailCopy,
@@ -104,29 +103,29 @@ partial class FeedbackState
 
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        FeedbackState.LastReceipt = response;
+        FeedbackState.LastReceiptResponse = response;
         var linked = response.AttachmentIds.ToHashSet();
         FeedbackState.DraftAttachments = FeedbackState.DraftAttachments
           .Where(draft => !linked.Contains(draft.AttachmentId))
           .ToList();
-        ListMyFeedback.Item filed = new(
+        ListMyFeedback.Item filedItem = new(
           response.FeedbackItemId,
           response.Permalink,
-          response.Kind,
+          response.FeedbackKind,
           response.Title,
           DateTimeOffset.UtcNow);
         FeedbackState.Items =
         [
-          filed,
+          filedItem,
           .. FeedbackState.Items.Where(item => item.FeedbackItemId != response.FeedbackItemId),
         ];
         AgentCallOutcome.Set(response);
         return Task.CompletedTask;
       }
 
-      protected override Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken)
+      protected override Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        HashSet<Guid> unavailable = UnavailableIds(problemDetails);
+        HashSet<Guid> unavailable = UnavailableIds(sharedProblemDetails);
         if (unavailable.Count > 0)
         {
           FeedbackState.DraftAttachments = FeedbackState.DraftAttachments
@@ -134,13 +133,13 @@ partial class FeedbackState
             .ToList();
         }
 
-        return base.HandleError(problemDetails, cancellationToken);
+        return base.HandleError(sharedProblemDetails, cancellationToken);
       }
 
-      internal static HashSet<Guid> UnavailableIds(SharedProblemDetails problemDetails)
+      internal static HashSet<Guid> UnavailableIds(SharedProblemDetails sharedProblemDetails)
       {
         HashSet<Guid> ids = [];
-        if (!problemDetails.Extensions.TryGetValue(UnavailableAttachmentIdsExtension, out object? value))
+        if (!sharedProblemDetails.Extensions.TryGetValue(UnavailableAttachmentIdsExtension, out object? value))
         {
           return ids;
         }

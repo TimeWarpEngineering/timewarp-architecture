@@ -23,7 +23,7 @@ public interface IFeedbackItemDetails
   public const int MaxBodyLength = 8000;
 
   [Description("What kind of feedback this is.")]
-  public FeedbackKind Kind { get; set; }
+  public FeedbackKind FeedbackKind { get; set; }
   [Description("A short title for the item.")]
   public string Title { get; set; }
   [Description("The item's body text.")]
@@ -34,7 +34,7 @@ public sealed class FeedbackItemDetailsValidator : AbstractValidator<IFeedbackIt
 {
   public FeedbackItemDetailsValidator()
   {
-    RuleFor(details => details.Kind).IsInEnum();
+    RuleFor(details => details.FeedbackKind).IsInEnum();
     RuleFor(details => details.Title).NotEmpty().MaximumLength(IFeedbackItemDetails.MaxTitleLength);
     RuleFor(details => details.Body).NotEmpty().MaximumLength(IFeedbackItemDetails.MaxBodyLength);
   }

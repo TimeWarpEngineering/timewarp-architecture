@@ -27,7 +27,7 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
 
   private const string Category = "Design";
 
-  private static readonly DiagnosticDescriptor IdentityCloneRule = new(
+  private static readonly DiagnosticDescriptor IdentityCloneRuleDiagnosticDescriptor = new(
     IdentityCloneId,
     title: "Mutable details response must not clone as itself",
     messageFormat: "'{0}' implements {1} with setters and Clone returns this, so a TimeWarp.State snapshot shares the instance; delete the identity Clone and mark the class partial so a deep Clone is generated",
@@ -36,7 +36,7 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
     isEnabledByDefault: true,
     description: "TimeWarp.State calls ICloneable.Clone when the response implements it. Clone() => this shares the mutable instance with the snapshot.");
 
-  private static readonly DiagnosticDescriptor PartialRule = new(
+  private static readonly DiagnosticDescriptor PartialRuleDiagnosticDescriptor = new(
     PartialId,
     title: "Details command or response must be partial",
     messageFormat: "'{0}' must be partial so {1} can be generated for '{2}'",
@@ -45,7 +45,7 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
     isEnabledByDefault: true,
     description: "From and Clone are generated into a partial class. A non-partial command, response, or containing type blocks that copy.");
 
-  private static readonly DiagnosticDescriptor ConstructorRule = new(
+  private static readonly DiagnosticDescriptor ConstructorRuleDiagnosticDescriptor = new(
     ConstructorId,
     title: "Details command needs a parameterless constructor",
     messageFormat: "'{0}' has no parameterless constructor, so From({1}) is not generated",
@@ -55,7 +55,7 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
     description: "From constructs the command with new() before copying interface members. A command that only has parameterized constructors is left unchanged.");
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
-    ImmutableArray.Create(IdentityCloneRule, PartialRule, ConstructorRule);
+    ImmutableArray.Create(IdentityCloneRuleDiagnosticDescriptor, PartialRuleDiagnosticDescriptor, ConstructorRuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -64,48 +64,48 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
     context.RegisterSymbolAction(AnalyzeNamedType, SymbolKind.NamedType);
   }
 
-  private static void AnalyzeNamedType(SymbolAnalysisContext context)
+  private static void AnalyzeNamedType(SymbolAnalysisContext symbolAnalysisContext)
   {
-    if (context.Symbol is not INamedTypeSymbol type)
+    if (symbolAnalysisContext.Symbol is not INamedTypeSymbol namedTypeSymbol)
     {
       return;
     }
 
-    if (type.TypeKind != TypeKind.Class || type.IsStatic || type.IsAbstract || type.IsGenericType)
+    if (namedTypeSymbol.TypeKind != TypeKind.Class || namedTypeSymbol.IsStatic || namedTypeSymbol.IsAbstract || namedTypeSymbol.IsGenericType)
     {
       return;
     }
 
-    if (type.Name is not ("Command" or "Response"))
+    if (namedTypeSymbol.Name is not ("Command" or "Response"))
     {
       return;
     }
 
-    List<INamedTypeSymbol> details = DetailsCopyClassification.DetailsInterfaces(type);
+    List<INamedTypeSymbol> details = DetailsCopyClassification.DetailsInterfaces(namedTypeSymbol);
     if (details.Count == 0)
     {
       return;
     }
 
-    if (type.Name == "Command")
+    if (namedTypeSymbol.Name == "Command")
     {
-      AnalyzeCommand(context, type, details);
+      AnalyzeCommand(symbolAnalysisContext, namedTypeSymbol, details);
     }
 
-    if (type.Name == "Response")
+    if (namedTypeSymbol.Name == "Response")
     {
-      AnalyzeResponse(context, type, details);
+      AnalyzeResponse(symbolAnalysisContext, namedTypeSymbol, details);
     }
   }
 
-  private static void AnalyzeCommand(SymbolAnalysisContext context, INamedTypeSymbol type, List<INamedTypeSymbol> details)
+  private static void AnalyzeCommand(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol namedTypeSymbol, List<INamedTypeSymbol> details)
   {
     List<INamedTypeSymbol> missing = [];
-    foreach (INamedTypeSymbol iface in details)
+    foreach (INamedTypeSymbol ifaceNamedTypeSymbol in details)
     {
-      if (!DetailsCopyClassification.HasFrom(type, iface))
+      if (!DetailsCopyClassification.HasFrom(namedTypeSymbol, ifaceNamedTypeSymbol))
       {
-        missing.Add(iface);
+        missing.Add(ifaceNamedTypeSymbol);
       }
     }
 
@@ -114,86 +114,86 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
       return;
     }
 
-    if (!DetailsCopyClassification.IsPartialChain(type, context.CancellationToken))
+    if (!DetailsCopyClassification.IsPartialChain(namedTypeSymbol, symbolAnalysisContext.CancellationToken))
     {
-      ReportNonPartial(context, type, "From");
+      ReportNonPartial(symbolAnalysisContext, namedTypeSymbol, "From");
       return;
     }
 
-    if (!DetailsCopyClassification.HasParameterlessConstructor(type))
+    if (!DetailsCopyClassification.HasParameterlessConstructor(namedTypeSymbol))
     {
       string names = string.Join(", ", missing.Select(static iface => iface.Name));
-      Location location = type.Locations.FirstOrDefault() ?? Location.None;
-      context.ReportDiagnostic(Diagnostic.Create(ConstructorRule, location, type.Name, names));
+      Location location = namedTypeSymbol.Locations.FirstOrDefault() ?? Location.None;
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(ConstructorRuleDiagnosticDescriptor, location, namedTypeSymbol.Name, names));
     }
   }
 
-  private static void AnalyzeResponse(SymbolAnalysisContext context, INamedTypeSymbol type, List<INamedTypeSymbol> details)
+  private static void AnalyzeResponse(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol namedTypeSymbol, List<INamedTypeSymbol> details)
   {
-    INamedTypeSymbol? mutable = null;
-    foreach (INamedTypeSymbol iface in details)
+    INamedTypeSymbol? mutableNamedTypeSymbol = null;
+    foreach (INamedTypeSymbol ifaceNamedTypeSymbol in details)
     {
-      if (DetailsCopyClassification.IsMutable(iface))
+      if (DetailsCopyClassification.IsMutable(ifaceNamedTypeSymbol))
       {
-        mutable = iface;
+        mutableNamedTypeSymbol = ifaceNamedTypeSymbol;
         break;
       }
     }
 
-    if (mutable is null)
+    if (mutableNamedTypeSymbol is null)
     {
       return;
     }
 
-    bool identity = CloneReturnsThis(type, context.CancellationToken);
+    bool identity = CloneReturnsThis(namedTypeSymbol, symbolAnalysisContext.CancellationToken);
     if (identity)
     {
-      foreach (Location location in IdentityCloneLocations(type, context.CancellationToken))
+      foreach (Location location in IdentityCloneLocations(namedTypeSymbol, symbolAnalysisContext.CancellationToken))
       {
-        context.ReportDiagnostic(Diagnostic.Create(IdentityCloneRule, location, type.Name, mutable.Name));
+        symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(IdentityCloneRuleDiagnosticDescriptor, location, namedTypeSymbol.Name, mutableNamedTypeSymbol.Name));
       }
     }
 
-    if (!DetailsCopyClassification.IsPartialChain(type, context.CancellationToken)
-      && (!DetailsCopyClassification.HasClone(type) || identity))
+    if (!DetailsCopyClassification.IsPartialChain(namedTypeSymbol, symbolAnalysisContext.CancellationToken)
+      && (!DetailsCopyClassification.HasClone(namedTypeSymbol) || identity))
     {
-      ReportNonPartial(context, type, "Clone");
+      ReportNonPartial(symbolAnalysisContext, namedTypeSymbol, "Clone");
     }
   }
 
-  private static void ReportNonPartial(SymbolAnalysisContext context, INamedTypeSymbol type, string generatedMember)
+  private static void ReportNonPartial(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol namedTypeSymbol, string generatedMember)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      foreach (SyntaxReference reference in current.DeclaringSyntaxReferences)
+      foreach (SyntaxReference syntaxReference in currentNamedTypeSymbol.DeclaringSyntaxReferences)
       {
-        if (reference.GetSyntax(context.CancellationToken) is not TypeDeclarationSyntax declaration)
+        if (syntaxReference.GetSyntax(symbolAnalysisContext.CancellationToken) is not TypeDeclarationSyntax typeDeclarationSyntax)
         {
           continue;
         }
 
-        if (declaration.Modifiers.Any(static token => token.IsKind(SyntaxKind.PartialKeyword)))
+        if (typeDeclarationSyntax.Modifiers.Any(static token => token.IsKind(SyntaxKind.PartialKeyword)))
         {
           continue;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(
-          PartialRule,
-          declaration.Identifier.GetLocation(),
-          current.Name,
+        symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(
+          PartialRuleDiagnosticDescriptor,
+          typeDeclarationSyntax.Identifier.GetLocation(),
+          currentNamedTypeSymbol.Name,
           generatedMember,
-          type.Name));
+          namedTypeSymbol.Name));
       }
     }
   }
 
-  private static bool CloneReturnsThis(INamedTypeSymbol type, CancellationToken cancellationToken)
+  private static bool CloneReturnsThis(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
-    foreach (IMethodSymbol method in DetailsCopyClassification.CloneMethods(type))
+    foreach (IMethodSymbol methodSymbol in DetailsCopyClassification.CloneMethods(namedTypeSymbol))
     {
-      foreach (SyntaxReference reference in method.DeclaringSyntaxReferences)
+      foreach (SyntaxReference syntaxReference in methodSymbol.DeclaringSyntaxReferences)
       {
-        if (reference.GetSyntax(cancellationToken) is MethodDeclarationSyntax syntax && ReturnsThis(syntax))
+        if (syntaxReference.GetSyntax(cancellationToken) is MethodDeclarationSyntax methodDeclarationSyntax && ReturnsThis(methodDeclarationSyntax))
         {
           return true;
         }
@@ -203,42 +203,42 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
-  private static IEnumerable<Location> IdentityCloneLocations(INamedTypeSymbol type, CancellationToken cancellationToken)
+  private static IEnumerable<Location> IdentityCloneLocations(INamedTypeSymbol namedTypeSymbol, CancellationToken cancellationToken)
   {
-    foreach (IMethodSymbol method in DetailsCopyClassification.CloneMethods(type))
+    foreach (IMethodSymbol methodSymbol in DetailsCopyClassification.CloneMethods(namedTypeSymbol))
     {
-      foreach (SyntaxReference reference in method.DeclaringSyntaxReferences)
+      foreach (SyntaxReference syntaxReference in methodSymbol.DeclaringSyntaxReferences)
       {
-        if (reference.GetSyntax(cancellationToken) is MethodDeclarationSyntax syntax && ReturnsThis(syntax))
+        if (syntaxReference.GetSyntax(cancellationToken) is MethodDeclarationSyntax methodDeclarationSyntax && ReturnsThis(methodDeclarationSyntax))
         {
-          yield return syntax.Identifier.GetLocation();
+          yield return methodDeclarationSyntax.Identifier.GetLocation();
         }
       }
     }
   }
 
-  private static bool ReturnsThis(MethodDeclarationSyntax method)
+  private static bool ReturnsThis(MethodDeclarationSyntax methodDeclarationSyntax)
   {
-    if (method.ExpressionBody is not null)
+    if (methodDeclarationSyntax.ExpressionBody is not null)
     {
-      return IsThis(method.ExpressionBody.Expression);
+      return IsThis(methodDeclarationSyntax.ExpressionBody.Expression);
     }
 
-    if (method.Body is null)
+    if (methodDeclarationSyntax.Body is null)
     {
       return false;
     }
 
     bool sawReturn = false;
-    foreach (ReturnStatementSyntax statement in method.Body.DescendantNodes().OfType<ReturnStatementSyntax>())
+    foreach (ReturnStatementSyntax returnStatementSyntax in methodDeclarationSyntax.Body.DescendantNodes().OfType<ReturnStatementSyntax>())
     {
-      if (!IsMethodReturn(statement, method))
+      if (!IsMethodReturn(returnStatementSyntax, methodDeclarationSyntax))
       {
         continue;
       }
 
       sawReturn = true;
-      if (!IsThis(statement.Expression))
+      if (!IsThis(returnStatementSyntax.Expression))
       {
         return false;
       }
@@ -247,11 +247,11 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
     return sawReturn;
   }
 
-  private static bool IsMethodReturn(ReturnStatementSyntax statement, MethodDeclarationSyntax method)
+  private static bool IsMethodReturn(ReturnStatementSyntax returnStatementSyntax, MethodDeclarationSyntax methodDeclarationSyntax)
   {
-    for (SyntaxNode? current = statement.Parent; current is not null && current != method; current = current.Parent)
+    for (SyntaxNode? currentSyntaxNode = returnStatementSyntax.Parent; currentSyntaxNode is not null && currentSyntaxNode != methodDeclarationSyntax; currentSyntaxNode = currentSyntaxNode.Parent)
     {
-      if (current is LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax)
+      if (currentSyntaxNode is LocalFunctionStatementSyntax or AnonymousFunctionExpressionSyntax)
       {
         return false;
       }
@@ -260,14 +260,14 @@ public sealed class DetailsCopyAnalyzer : DiagnosticAnalyzer
     return true;
   }
 
-  private static bool IsThis(ExpressionSyntax? expression)
+  private static bool IsThis(ExpressionSyntax? expressionSyntax)
   {
-    return expression switch
+    return expressionSyntax switch
     {
       ThisExpressionSyntax => true,
-      CastExpressionSyntax cast => IsThis(cast.Expression),
-      ParenthesizedExpressionSyntax parenthesized => IsThis(parenthesized.Expression),
-      BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AsExpression } binary => IsThis(binary.Left),
+      CastExpressionSyntax castExpressionSyntax => IsThis(castExpressionSyntax.Expression),
+      ParenthesizedExpressionSyntax parenthesizedExpressionSyntax => IsThis(parenthesizedExpressionSyntax.Expression),
+      BinaryExpressionSyntax { RawKind: (int)SyntaxKind.AsExpression } binaryExpressionSyntax => IsThis(binaryExpressionSyntax.Left),
       _ => false
     };
   }

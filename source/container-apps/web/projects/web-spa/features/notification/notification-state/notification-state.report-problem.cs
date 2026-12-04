@@ -18,11 +18,11 @@ partial class NotificationState
   {
     public sealed class Action : IBaseAction
     {
-      public SharedProblemDetails Problem { get; }
+      public SharedProblemDetails SharedProblemDetails { get; }
 
-      public Action(SharedProblemDetails problem)
+      public Action(SharedProblemDetails sharedProblemDetails)
       {
-        Problem = problem;
+        SharedProblemDetails = sharedProblemDetails;
       }
     }
 
@@ -38,12 +38,12 @@ partial class NotificationState
       )
       {
         _ = cancellationToken;
-        if (action.Problem.Status == Constants.OperationCancelled)
+        if (action.SharedProblemDetails.Status == Constants.OperationCancelled)
         {
           return ValueTask.CompletedTask;
         }
 
-        (string title, string? body) = FromProblem(action.Problem);
+        (string title, string? body) = FromProblem(action.SharedProblemDetails);
         NotificationState.AddMessage(MessageBarIntent.Error, title, body, DateTimeOffset.UtcNow);
         return ValueTask.CompletedTask;
       }

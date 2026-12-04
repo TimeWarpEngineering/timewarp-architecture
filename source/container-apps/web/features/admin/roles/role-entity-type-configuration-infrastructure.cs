@@ -22,8 +22,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
 
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-
 public sealed class RoleEntityTypeConfiguration : IEntityTypeConfiguration<Role>
 {
   public const string SchemaName = "identity";

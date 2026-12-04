@@ -57,130 +57,130 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static Task File_Should_StartNewWithAnEmptyThread()
     {
-      FeedbackItem item = TriageWorld.Filed(Guid.NewGuid(), At);
-      item.Status.ShouldBe(DomainStatus.New);
-      item.Severity.ShouldBe(DomainSeverity.Unset);
-      item.Activity.ShouldBeEmpty();
+      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
+      feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.New);
+      feedbackItem.FeedbackSeverity.ShouldBe(DomainSeverity.Unset);
+      feedbackItem.Activity.ShouldBeEmpty();
       return Task.CompletedTask;
     }
 
     public static Task ChangeStatus_Should_RecordFromToWhoAndWhen()
     {
-      FeedbackItem item = TriageWorld.Filed(Guid.NewGuid(), At);
+      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
       var admin = Guid.NewGuid();
-      FeedbackActivity entry = item.ChangeStatus(DomainStatus.UnderReview, admin, At);
-      item.Status.ShouldBe(DomainStatus.UnderReview);
-      entry.Kind.ShouldBe(DomainActivityKind.StatusChange);
-      entry.FromStatus.ShouldBe(DomainStatus.New);
-      entry.ToStatus.ShouldBe(DomainStatus.UnderReview);
-      entry.AuthorPrincipalId.ShouldBe(admin);
-      entry.At.ShouldBe(At);
-      entry.Sequence.ShouldBe(1);
-      entry.Body.ShouldBeNull();
-      entry.FromSeverity.ShouldBeNull();
-      entry.ToSeverity.ShouldBeNull();
-      item.Severity.ShouldBe(DomainSeverity.Unset);
+      FeedbackActivity entryFeedbackActivity = feedbackItem.ChangeStatus(DomainStatus.UnderReview, admin, At);
+      feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.UnderReview);
+      entryFeedbackActivity.FeedbackActivityKind.ShouldBe(DomainActivityKind.StatusChange);
+      entryFeedbackActivity.FromFeedbackStatus.ShouldBe(DomainStatus.New);
+      entryFeedbackActivity.ToFeedbackStatus.ShouldBe(DomainStatus.UnderReview);
+      entryFeedbackActivity.AuthorPrincipalId.ShouldBe(admin);
+      entryFeedbackActivity.At.ShouldBe(At);
+      entryFeedbackActivity.Sequence.ShouldBe(1);
+      entryFeedbackActivity.Body.ShouldBeNull();
+      entryFeedbackActivity.FromFeedbackSeverity.ShouldBeNull();
+      entryFeedbackActivity.ToFeedbackSeverity.ShouldBeNull();
+      feedbackItem.FeedbackSeverity.ShouldBe(DomainSeverity.Unset);
       return Task.CompletedTask;
     }
 
     public static Task SetSeverity_Should_RecordFromToWhoAndWhenWithoutMovingStatus()
     {
-      FeedbackItem item = TriageWorld.Filed(Guid.NewGuid(), At);
+      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
       var reviewer = Guid.NewGuid();
-      FeedbackActivity entry = item.SetSeverity(DomainSeverity.High, reviewer, At);
-      item.Status.ShouldBe(DomainStatus.New);
-      item.Severity.ShouldBe(DomainSeverity.High);
-      entry.Kind.ShouldBe(DomainActivityKind.SeverityChange);
-      entry.FromSeverity.ShouldBe(DomainSeverity.Unset);
-      entry.ToSeverity.ShouldBe(DomainSeverity.High);
-      entry.FromStatus.ShouldBeNull();
-      entry.ToStatus.ShouldBeNull();
-      entry.Body.ShouldBeNull();
-      entry.AuthorPrincipalId.ShouldBe(reviewer);
-      entry.At.ShouldBe(At);
-      entry.Sequence.ShouldBe(1);
-      entry.IsVisibleToFiler.ShouldBeFalse();
+      FeedbackActivity entryFeedbackActivity = feedbackItem.SetSeverity(DomainSeverity.High, reviewer, At);
+      feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.New);
+      feedbackItem.FeedbackSeverity.ShouldBe(DomainSeverity.High);
+      entryFeedbackActivity.FeedbackActivityKind.ShouldBe(DomainActivityKind.SeverityChange);
+      entryFeedbackActivity.FromFeedbackSeverity.ShouldBe(DomainSeverity.Unset);
+      entryFeedbackActivity.ToFeedbackSeverity.ShouldBe(DomainSeverity.High);
+      entryFeedbackActivity.FromFeedbackStatus.ShouldBeNull();
+      entryFeedbackActivity.ToFeedbackStatus.ShouldBeNull();
+      entryFeedbackActivity.Body.ShouldBeNull();
+      entryFeedbackActivity.AuthorPrincipalId.ShouldBe(reviewer);
+      entryFeedbackActivity.At.ShouldBe(At);
+      entryFeedbackActivity.Sequence.ShouldBe(1);
+      entryFeedbackActivity.IsVisibleToFiler.ShouldBeFalse();
 
-      item.ChangeStatus(DomainStatus.Planned, reviewer, At.AddMinutes(1));
-      item.Severity.ShouldBe(DomainSeverity.High);
-      item.SetSeverity(DomainSeverity.Critical, reviewer, At.AddMinutes(2));
-      item.Status.ShouldBe(DomainStatus.Planned);
-      item.Severity.ShouldBe(DomainSeverity.Critical);
-      item.Activity.Count.ShouldBe(3);
-      item.Activity.Count(candidate => candidate.Kind == DomainActivityKind.SeverityChange).ShouldBe(2);
+      feedbackItem.ChangeStatus(DomainStatus.Planned, reviewer, At.AddMinutes(1));
+      feedbackItem.FeedbackSeverity.ShouldBe(DomainSeverity.High);
+      feedbackItem.SetSeverity(DomainSeverity.Critical, reviewer, At.AddMinutes(2));
+      feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.Planned);
+      feedbackItem.FeedbackSeverity.ShouldBe(DomainSeverity.Critical);
+      feedbackItem.Activity.Count.ShouldBe(3);
+      feedbackItem.Activity.Count(candidate => candidate.FeedbackActivityKind == DomainActivityKind.SeverityChange).ShouldBe(2);
       return Task.CompletedTask;
     }
 
     public static Task SetSeverity_Should_RefuseUnsetAndTheCurrentValue()
     {
-      FeedbackItem item = TriageWorld.Filed(Guid.NewGuid(), At);
+      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
       var reviewer = Guid.NewGuid();
-      Should.Throw<InvalidOperationException>(() => item.SetSeverity(DomainSeverity.Unset, reviewer, At));
-      item.SetSeverity(DomainSeverity.Low, reviewer, At);
-      Should.Throw<InvalidOperationException>(() => item.SetSeverity(DomainSeverity.Low, reviewer, At));
-      Should.Throw<InvalidOperationException>(() => item.SetSeverity(DomainSeverity.Unset, reviewer, At));
-      Should.Throw<ArgumentException>(() => item.SetSeverity((DomainSeverity)99, reviewer, At));
-      Should.Throw<ArgumentException>(() => item.SetSeverity(DomainSeverity.Medium, Guid.Empty, At));
-      item.CanSetSeverityTo(DomainSeverity.Low).ShouldBeFalse();
-      item.CanSetSeverityTo(DomainSeverity.Unset).ShouldBeFalse();
-      item.CanSetSeverityTo(DomainSeverity.High).ShouldBeTrue();
-      item.Status.ShouldBe(DomainStatus.New);
-      item.Activity.Count.ShouldBe(1);
+      Should.Throw<InvalidOperationException>(() => feedbackItem.SetSeverity(DomainSeverity.Unset, reviewer, At));
+      feedbackItem.SetSeverity(DomainSeverity.Low, reviewer, At);
+      Should.Throw<InvalidOperationException>(() => feedbackItem.SetSeverity(DomainSeverity.Low, reviewer, At));
+      Should.Throw<InvalidOperationException>(() => feedbackItem.SetSeverity(DomainSeverity.Unset, reviewer, At));
+      Should.Throw<ArgumentException>(() => feedbackItem.SetSeverity((DomainSeverity)99, reviewer, At));
+      Should.Throw<ArgumentException>(() => feedbackItem.SetSeverity(DomainSeverity.Medium, Guid.Empty, At));
+      feedbackItem.CanSetSeverityTo(DomainSeverity.Low).ShouldBeFalse();
+      feedbackItem.CanSetSeverityTo(DomainSeverity.Unset).ShouldBeFalse();
+      feedbackItem.CanSetSeverityTo(DomainSeverity.High).ShouldBeTrue();
+      feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.New);
+      feedbackItem.Activity.Count.ShouldBe(1);
       return Task.CompletedTask;
     }
 
     public static Task ChangeStatus_Should_RefuseNewAndTheCurrentStatus()
     {
-      FeedbackItem item = TriageWorld.Filed(Guid.NewGuid(), At);
+      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
       var admin = Guid.NewGuid();
-      Should.Throw<InvalidOperationException>(() => item.ChangeStatus(DomainStatus.New, admin, At));
-      item.ChangeStatus(DomainStatus.Planned, admin, At);
-      Should.Throw<InvalidOperationException>(() => item.ChangeStatus(DomainStatus.Planned, admin, At));
-      Should.Throw<InvalidOperationException>(() => item.ChangeStatus(DomainStatus.New, admin, At));
-      Should.Throw<ArgumentException>(() => item.ChangeStatus((DomainStatus)99, admin, At));
-      Should.Throw<ArgumentException>(() => item.ChangeStatus(DomainStatus.Declined, Guid.Empty, At));
-      item.CanChangeStatusTo(DomainStatus.Planned).ShouldBeFalse();
-      item.CanChangeStatusTo(DomainStatus.New).ShouldBeFalse();
-      item.CanChangeStatusTo(DomainStatus.Completed).ShouldBeTrue();
-      item.Activity.Count.ShouldBe(1);
+      Should.Throw<InvalidOperationException>(() => feedbackItem.ChangeStatus(DomainStatus.New, admin, At));
+      feedbackItem.ChangeStatus(DomainStatus.Planned, admin, At);
+      Should.Throw<InvalidOperationException>(() => feedbackItem.ChangeStatus(DomainStatus.Planned, admin, At));
+      Should.Throw<InvalidOperationException>(() => feedbackItem.ChangeStatus(DomainStatus.New, admin, At));
+      Should.Throw<ArgumentException>(() => feedbackItem.ChangeStatus((DomainStatus)99, admin, At));
+      Should.Throw<ArgumentException>(() => feedbackItem.ChangeStatus(DomainStatus.Declined, Guid.Empty, At));
+      feedbackItem.CanChangeStatusTo(DomainStatus.Planned).ShouldBeFalse();
+      feedbackItem.CanChangeStatusTo(DomainStatus.New).ShouldBeFalse();
+      feedbackItem.CanChangeStatusTo(DomainStatus.Completed).ShouldBeTrue();
+      feedbackItem.Activity.Count.ShouldBe(1);
       return Task.CompletedTask;
     }
 
     public static Task ClosedItem_Should_ReopenToUnderReview()
     {
-      FeedbackItem item = TriageWorld.Filed(Guid.NewGuid(), At);
+      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
       var admin = Guid.NewGuid();
-      item.ChangeStatus(DomainStatus.Declined, admin, At);
-      item.ChangeStatus(DomainStatus.UnderReview, admin, At.AddMinutes(1));
-      item.Status.ShouldBe(DomainStatus.UnderReview);
-      item.Activity.Select(entry => entry.Sequence).ShouldBe([1, 2]);
+      feedbackItem.ChangeStatus(DomainStatus.Declined, admin, At);
+      feedbackItem.ChangeStatus(DomainStatus.UnderReview, admin, At.AddMinutes(1));
+      feedbackItem.FeedbackStatus.ShouldBe(DomainStatus.UnderReview);
+      feedbackItem.Activity.Select(entry => entry.Sequence).ShouldBe([1, 2]);
       return Task.CompletedTask;
     }
 
     public static Task Replies_Should_TrimAndOnlyTheOwnerMayFileAFilerReply()
     {
       var owner = Guid.NewGuid();
-      FeedbackItem item = TriageWorld.Filed(owner, At);
-      FeedbackActivity admin = item.AddAdminReply(Guid.NewGuid(), "  Thanks  ", At);
-      FeedbackActivity filer = item.AddFilerReply(owner, "More detail", At.AddMinutes(1));
-      admin.Body.ShouldBe("Thanks");
-      admin.Kind.ShouldBe(DomainActivityKind.AdminReply);
-      filer.Kind.ShouldBe(DomainActivityKind.FilerReply);
-      Should.Throw<InvalidOperationException>(() => item.AddFilerReply(Guid.NewGuid(), "Not mine", At));
-      Should.Throw<ArgumentException>(() => item.AddAdminReply(Guid.NewGuid(), "   ", At));
+      FeedbackItem feedbackItem = TriageWorld.Filed(owner, At);
+      FeedbackActivity adminFeedbackActivity = feedbackItem.AddAdminReply(Guid.NewGuid(), "  Thanks  ", At);
+      FeedbackActivity filerFeedbackActivity = feedbackItem.AddFilerReply(owner, "More detail", At.AddMinutes(1));
+      adminFeedbackActivity.Body.ShouldBe("Thanks");
+      adminFeedbackActivity.FeedbackActivityKind.ShouldBe(DomainActivityKind.AdminReply);
+      filerFeedbackActivity.FeedbackActivityKind.ShouldBe(DomainActivityKind.FilerReply);
+      Should.Throw<InvalidOperationException>(() => feedbackItem.AddFilerReply(Guid.NewGuid(), "Not mine", At));
+      Should.Throw<ArgumentException>(() => feedbackItem.AddAdminReply(Guid.NewGuid(), "   ", At));
       Should.Throw<ArgumentOutOfRangeException>(() =>
-        item.AddAdminReply(Guid.NewGuid(), new string('x', FeedbackItem.MaxMessageLength + 1), At));
-      item.Activity.Count.ShouldBe(2);
+        feedbackItem.AddAdminReply(Guid.NewGuid(), new string('x', FeedbackItem.MaxMessageLength + 1), At));
+      feedbackItem.Activity.Count.ShouldBe(2);
       return Task.CompletedTask;
     }
 
     public static Task InternalNote_Should_BeHiddenFromTheFiler()
     {
-      FeedbackItem item = TriageWorld.Filed(Guid.NewGuid(), At);
-      FeedbackActivity note = item.AddInternalNote(Guid.NewGuid(), "Duplicate of an older bug", At);
-      note.Kind.ShouldBe(DomainActivityKind.InternalNote);
-      note.IsVisibleToFiler.ShouldBeFalse();
-      item.AddAdminReply(Guid.NewGuid(), "Looking", At).IsVisibleToFiler.ShouldBeTrue();
+      FeedbackItem feedbackItem = TriageWorld.Filed(Guid.NewGuid(), At);
+      FeedbackActivity noteFeedbackActivity = feedbackItem.AddInternalNote(Guid.NewGuid(), "Duplicate of an older bug", At);
+      noteFeedbackActivity.FeedbackActivityKind.ShouldBe(DomainActivityKind.InternalNote);
+      noteFeedbackActivity.IsVisibleToFiler.ShouldBeFalse();
+      feedbackItem.AddAdminReply(Guid.NewGuid(), "Looking", At).IsVisibleToFiler.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -188,25 +188,25 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       var owner = Guid.NewGuid();
       var admin = Guid.NewGuid();
-      FeedbackItem item = TriageWorld.Filed(owner, At);
-      item.LastActivityAt.ShouldBe(At);
+      FeedbackItem feedbackItem = TriageWorld.Filed(owner, At);
+      feedbackItem.LastActivityAt.ShouldBe(At);
 
       (string Name, Func<DateTimeOffset, FeedbackActivity> Mutate)[] mutations =
       [
-        ("filer reply", at => item.AddFilerReply(owner, "More detail", at)),
-        ("admin reply", at => item.AddAdminReply(admin, "Looking", at)),
-        ("internal note", at => item.AddInternalNote(admin, "Reproduced", at)),
-        ("status change", at => item.ChangeStatus(DomainStatus.UnderReview, admin, at)),
-        ("severity change", at => item.SetSeverity(DomainSeverity.High, admin, at)),
+        ("filer reply", at => feedbackItem.AddFilerReply(owner, "More detail", at)),
+        ("admin reply", at => feedbackItem.AddAdminReply(admin, "Looking", at)),
+        ("internal note", at => feedbackItem.AddInternalNote(admin, "Reproduced", at)),
+        ("status change", at => feedbackItem.ChangeStatus(DomainStatus.UnderReview, admin, at)),
+        ("severity change", at => feedbackItem.SetSeverity(DomainSeverity.High, admin, at)),
       ];
       for (int index = 0; index < mutations.Length; index++)
       {
         DateTimeOffset at = At.AddMinutes(index + 1);
         mutations[index].Mutate(at).At.ShouldBe(at);
-        item.LastActivityAt.ShouldBe(at, mutations[index].Name);
+        feedbackItem.LastActivityAt.ShouldBe(at, mutations[index].Name);
       }
 
-      item.Activity.Count.ShouldBe(mutations.Length);
+      feedbackItem.Activity.Count.ShouldBe(mutations.Length);
       return Task.CompletedTask;
     }
 
@@ -254,7 +254,7 @@ namespace TimeWarp.Architecture.Features.Feedback
       PolicyOf(typeof(ReplyContract)).ShouldBe(PermissionIds.AdminFeedbackManage);
       PolicyOf(typeof(FilerReplyContract)).ShouldBe(PermissionIds.FeedbackFileSelf);
 
-      foreach (Type agentContract in new[]
+      foreach (Type agentContractType in new[]
       {
         typeof(AdminListContract),
         typeof(AdminGetContract),
@@ -264,7 +264,7 @@ namespace TimeWarp.Architecture.Features.Feedback
         typeof(DownloadFeedbackAttachment),
       })
       {
-        SchemesOf(agentContract).Split(',').ShouldContain(AuthenticationSchemeNames.AgentToken);
+        SchemesOf(agentContractType).Split(',').ShouldContain(AuthenticationSchemeNames.AgentToken);
       }
 
       SchemesOf(typeof(ReplyContract)).Split(',').ShouldNotContain(AuthenticationSchemeNames.AgentToken);
@@ -338,16 +338,16 @@ namespace TimeWarp.Architecture.Features.Feedback
       return Task.CompletedTask;
     }
 
-    private static string? PolicyOf(Type contract)
+    private static string? PolicyOf(Type contractType)
     {
-      Attribute attribute = contract.GetCustomAttributes()
+      Attribute attribute = contractType.GetCustomAttributes()
         .Single(candidate => candidate.GetType().Name == "EndpointAuthorizeAttribute");
       return (string?)attribute.GetType().GetProperty("Policy")!.GetValue(attribute);
     }
 
-    private static string SchemesOf(Type contract)
+    private static string SchemesOf(Type contractType)
     {
-      Attribute attribute = contract.GetCustomAttributes()
+      Attribute attribute = contractType.GetCustomAttributes()
         .Single(candidate => candidate.GetType().Name == "EndpointAuthorizeAttribute");
       return ((string?)attribute.GetType().GetProperty("AuthenticationSchemes")!.GetValue(attribute))!;
     }

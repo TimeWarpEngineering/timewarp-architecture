@@ -73,88 +73,88 @@ internal static class WebServerResource
 {
   internal static IResourceBuilder<ExecutableResource>? Configure
   (
-    IDistributedApplicationBuilder builder,
-    IResourceBuilder<DotnetProjectResource> webServer
+    IDistributedApplicationBuilder distributedApplicationBuilder,
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder
   )
   {
-    IResourceBuilder<ExecutableResource>? stateDevTools = AddRunModeTooling(builder, webServer);
-    AddPublishedEntraSettings(builder, webServer);
-    ForwardMockAuthenticationOptIn(builder, webServer);
-    return stateDevTools;
+    IResourceBuilder<ExecutableResource>? stateDevToolsResourceBuilder = AddRunModeTooling(distributedApplicationBuilder, webServerResourceBuilder);
+    AddPublishedEntraSettings(distributedApplicationBuilder, webServerResourceBuilder);
+    ForwardMockAuthenticationOptIn(distributedApplicationBuilder, webServerResourceBuilder);
+    return stateDevToolsResourceBuilder;
   }
 
   private static IResourceBuilder<ExecutableResource>? AddRunModeTooling
   (
-    IDistributedApplicationBuilder builder,
-    IResourceBuilder<DotnetProjectResource> webServer
+    IDistributedApplicationBuilder distributedApplicationBuilder,
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder
   )
   {
-    if (!builder.ExecutionContext.IsRunMode)
+    if (!distributedApplicationBuilder.ExecutionContext.IsRunMode)
     {
       return null;
     }
 
-    webServer.WithExternalHttpEndpoints();
+    webServerResourceBuilder.WithExternalHttpEndpoints();
 
-    IResourceBuilder<ExecutableResource> stateDevTools = builder.AddTimeWarpStateDevTools();
-    webServer.WithTimeWarpStateDevTools(stateDevTools);
-    return stateDevTools;
+    IResourceBuilder<ExecutableResource> stateDevToolsResourceBuilder = distributedApplicationBuilder.AddTimeWarpStateDevTools();
+    webServerResourceBuilder.WithTimeWarpStateDevTools(stateDevToolsResourceBuilder);
+    return stateDevToolsResourceBuilder;
   }
 
   internal static void PublishAsContainerAppsEdge
   (
     PublishTarget publishTarget,
-    IResourceBuilder<DotnetProjectResource> webServer
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder
   )
   {
-    if (publishTarget.ContainerAppPublicHost(WebServerProjectResourceName) is not { } webServerHost)
+    if (publishTarget.ContainerAppPublicHost(WebServerProjectResourceName) is not { } webServerHostReferenceExpression)
     {
       return;
     }
 
-    webServer
+    webServerResourceBuilder
       .WithExternalHttpEndpoints()
-      .WithEnvironment("WebAuthnOptions__AllowedRpIds__0", webServerHost);
+      .WithEnvironment("WebAuthnOptions__AllowedRpIds__0", webServerHostReferenceExpression);
   }
 
   private static void AddPublishedEntraSettings
   (
-    IDistributedApplicationBuilder builder,
-    IResourceBuilder<DotnetProjectResource> webServer
+    IDistributedApplicationBuilder distributedApplicationBuilder,
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder
   )
   {
-    if (!builder.ExecutionContext.IsPublishMode)
+    if (!distributedApplicationBuilder.ExecutionContext.IsPublishMode)
     {
       return;
     }
 
     const string unsetEntraClientSecret = "unused";
-    string? configuredEntraClientSecret = builder.Configuration[$"Parameters:{EntraClientSecretParameterName}"];
+    string? configuredEntraClientSecret = distributedApplicationBuilder.Configuration[$"Parameters:{EntraClientSecretParameterName}"];
     string entraClientSecret = string.IsNullOrWhiteSpace(configuredEntraClientSecret)
       ? unsetEntraClientSecret
       : configuredEntraClientSecret;
-    IResourceBuilder<ParameterResource> entraEnabledParameter =
-      builder.AddParameter(EntraEnabledParameterName, "false", publishValueAsDefault: true);
-    webServer
-      .WithEnvironment("SignInOptions__IncludeMicrosoft365", entraEnabledParameter)
-      .WithEnvironment("Authentication__Entra__TenantId", builder.AddParameter(EntraTenantIdParameterName, "organizations", publishValueAsDefault: true))
-      .WithEnvironment("Authentication__Entra__ClientId", builder.AddParameter(EntraClientIdParameterName, "", publishValueAsDefault: true).AsOptional())
-      .WithEnvironment("Authentication__Entra__ClientSecret", builder.AddParameter(EntraClientSecretParameterName, entraClientSecret, secret: true))
-      .WithEnvironment("Authentication__Entra__PublicOrigin", builder.AddParameter(EntraPublicOriginParameterName, "", publishValueAsDefault: true).AsOptional());
+    IResourceBuilder<ParameterResource> entraEnabledParameterResourceBuilder =
+      distributedApplicationBuilder.AddParameter(EntraEnabledParameterName, "false", publishValueAsDefault: true);
+    webServerResourceBuilder
+      .WithEnvironment("SignInOptions__IncludeMicrosoft365", entraEnabledParameterResourceBuilder)
+      .WithEnvironment("Authentication__Entra__TenantId", distributedApplicationBuilder.AddParameter(EntraTenantIdParameterName, "organizations", publishValueAsDefault: true))
+      .WithEnvironment("Authentication__Entra__ClientId", distributedApplicationBuilder.AddParameter(EntraClientIdParameterName, "", publishValueAsDefault: true).AsOptional())
+      .WithEnvironment("Authentication__Entra__ClientSecret", distributedApplicationBuilder.AddParameter(EntraClientSecretParameterName, entraClientSecret, secret: true))
+      .WithEnvironment("Authentication__Entra__PublicOrigin", distributedApplicationBuilder.AddParameter(EntraPublicOriginParameterName, "", publishValueAsDefault: true).AsOptional());
   }
 
   private static void ForwardMockAuthenticationOptIn
   (
-    IDistributedApplicationBuilder builder,
-    IResourceBuilder<DotnetProjectResource> webServer
+    IDistributedApplicationBuilder distributedApplicationBuilder,
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder
   )
   {
-    string? useMock = builder.Configuration["Authentication:UseMock"];
-    if (builder.ExecutionContext.IsRunMode
+    string? useMock = distributedApplicationBuilder.Configuration["Authentication:UseMock"];
+    if (distributedApplicationBuilder.ExecutionContext.IsRunMode
       && (string.Equals(useMock, "true", StringComparison.OrdinalIgnoreCase)
         || string.Equals(useMock, "1", StringComparison.OrdinalIgnoreCase)))
     {
-      webServer.WithEnvironment("Authentication__UseMock", "true");
+      webServerResourceBuilder.WithEnvironment("Authentication__UseMock", "true");
     }
   }
 }

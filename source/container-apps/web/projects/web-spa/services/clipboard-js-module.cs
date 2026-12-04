@@ -56,7 +56,7 @@ internal static class ClipboardJsModule
     ArgumentNullException.ThrowIfNull(text);
     try
     {
-      IJSObjectReference module = await jsRuntime.InvokeAsync<IJSObjectReference>
+      IJSObjectReference moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>
       (
         "import",
         cancellationToken,
@@ -64,13 +64,13 @@ internal static class ClipboardJsModule
       );
       try
       {
-        await module.InvokeVoidAsync(WriteTextExport, cancellationToken, text);
+        await moduleJSObjectReference.InvokeVoidAsync(WriteTextExport, cancellationToken, text);
       }
       finally
       {
         try
         {
-          await module.DisposeAsync();
+          await moduleJSObjectReference.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {

@@ -9,49 +9,48 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using TimeWarp.Architecture.Abstractions;
 using static TimeWarp.Architecture.Features.Identity.CompleteEntraBootstrapCreate;
 
 public sealed partial class CompleteEntraBootstrapCreate
 {
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly IParkedEntraClaimsStore ParkedStore;
-    private readonly EntraTicketProcessor Processor;
+    private readonly IParkedEntraClaimsStore ParkedEntraClaimsStore;
+    private readonly EntraTicketProcessor EntraTicketProcessor;
     private readonly IBrowserSessionService BrowserSessionService;
-    private readonly IEntraChoiceTicketAccessor ChoiceTicketAccessor;
+    private readonly IEntraChoiceTicketAccessor EntraChoiceTicketAccessor;
 
     public Handler(
-      IParkedEntraClaimsStore parkedStore,
-      EntraTicketProcessor processor,
+      IParkedEntraClaimsStore parkedEntraClaimsStore,
+      EntraTicketProcessor entraTicketProcessor,
       IBrowserSessionService browserSessionService,
-      IEntraChoiceTicketAccessor choiceTicketAccessor)
+      IEntraChoiceTicketAccessor entraChoiceTicketAccessor)
     {
-      ParkedStore = parkedStore;
-      Processor = processor;
+      ParkedEntraClaimsStore = parkedEntraClaimsStore;
+      EntraTicketProcessor = entraTicketProcessor;
       BrowserSessionService = browserSessionService;
-      ChoiceTicketAccessor = choiceTicketAccessor;
+      EntraChoiceTicketAccessor = entraChoiceTicketAccessor;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      if (!ChoiceTicketAccessor.TryReadParkId(out string parkId)
-        || !ParkedStore.TryConsume(parkId, out ParkedEntraClaims? parked)
-        || parked is null)
+      if (!EntraChoiceTicketAccessor.TryReadParkId(out string parkId)
+        || !ParkedEntraClaimsStore.TryConsume(parkId, out ParkedEntraClaims? parkedEntraClaims)
+        || parkedEntraClaims is null)
       {
         return IdentityProblems.EntraChoiceExpired();
       }
 
-      ChoiceTicketAccessor.Clear();
+      EntraChoiceTicketAccessor.Clear();
       OneOf<PrincipalId, SharedProblemDetails> created =
-        await Processor.CompleteBootstrapCreateAsync(parked.Claims, cancellationToken);
+        await EntraTicketProcessor.CompleteBootstrapCreateAsync(parkedEntraClaims.EntraIdTokenClaims, cancellationToken);
       if (created.IsT1)
       {
         return created.AsT1;
       }
 
-      await BrowserSessionService.IssueAsync(created.AsT0, parked.Claims.DisplayName, cancellationToken);
-      return new Response(created.AsT0, parked.Destination);
+      await BrowserSessionService.IssueAsync(created.AsT0, parkedEntraClaims.EntraIdTokenClaims.DisplayName, cancellationToken);
+      return new Response(created.AsT0, parkedEntraClaims.Destination);
     }
   }
 }

@@ -49,55 +49,55 @@ internal class Program
 {
   private static void Main(string[] args)
   {
-    IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(args);
-    SigNozDashboardLink.Add(builder);
-    var publishTarget = PublishTarget.Declare(builder);
+    IDistributedApplicationBuilder distributedApplicationBuilder = DistributedApplication.CreateBuilder(args);
+    SigNozDashboardLink.Add(distributedApplicationBuilder);
+    var publishTarget = PublishTarget.Declare(distributedApplicationBuilder);
 
 #if api
-    IResourceBuilder<DotnetProjectResource> apiServer = builder
+    IResourceBuilder<DotnetProjectResource> apiServerResourceBuilder = distributedApplicationBuilder
       .AddDotnetProject(ApiServerProjectResourceName, ApiServerProjectPath, options => options.LaunchProfileName = "Api.Server")
       .WithScalar();
 #endif
 #if grpc
-    IResourceBuilder<DotnetProjectResource> grpcServer = builder.AddDotnetProject(GrpcServerProjectResourceName, GrpcServerProjectPath, options => options.LaunchProfileName = "Grpc.Server");
+    IResourceBuilder<DotnetProjectResource> grpcServerResourceBuilder = distributedApplicationBuilder.AddDotnetProject(GrpcServerProjectResourceName, GrpcServerProjectPath, options => options.LaunchProfileName = "Grpc.Server");
 #endif
 #if web
-    IResourceBuilder<DotnetProjectResource> webServer = builder.AddDotnetProject(WebServerProjectResourceName, WebServerProjectPath, options => options.LaunchProfileName = "Web.Server");
-    IResourceBuilder<ExecutableResource>? stateDevTools = WebServerResource.Configure(builder, webServer);
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder = distributedApplicationBuilder.AddDotnetProject(WebServerProjectResourceName, WebServerProjectPath, options => options.LaunchProfileName = "Web.Server");
+    IResourceBuilder<ExecutableResource>? stateDevToolsResourceBuilder = WebServerResource.Configure(distributedApplicationBuilder, webServerResourceBuilder);
 
 #if api
-    webServer.WithReference(apiServer);
+    webServerResourceBuilder.WithReference(apiServerResourceBuilder);
 #endif
 #if grpc
-    webServer.WithReference(grpcServer);
+    webServerResourceBuilder.WithReference(grpcServerResourceBuilder);
 #endif
 #if postgres
-    PostgresResources.AddTo(builder, publishTarget, webServer);
+    PostgresResources.AddTo(distributedApplicationBuilder, publishTarget, webServerResourceBuilder);
 #endif
-    webServer.WithReference(webServer);
+    webServerResourceBuilder.WithReference(webServerResourceBuilder);
 #endif
-    AppHostProjects projects = new()
+    AppHostProjects appHostProjects = new()
     {
 #if api
-      ApiServer = apiServer,
+      ApiServerResourceBuilder = apiServerResourceBuilder,
 #endif
 #if grpc
-      GrpcServer = grpcServer,
+      GrpcServerResourceBuilder = grpcServerResourceBuilder,
 #endif
 #if web
-      WebServer = webServer,
-      StateDevTools = stateDevTools,
+      WebServerResourceBuilder = webServerResourceBuilder,
+      StateDevToolsResourceBuilder = stateDevToolsResourceBuilder,
 #endif
     };
 #if yarp
-    IngressResource.Add(builder, publishTarget, projects);
+    IngressResource.Add(distributedApplicationBuilder, publishTarget, appHostProjects);
 #else
 #if web
-    WebServerResource.PublishAsContainerAppsEdge(publishTarget, webServer);
+    WebServerResource.PublishAsContainerAppsEdge(publishTarget, webServerResourceBuilder);
 #endif
 #endif
-    AcaNeonCompute.ApplyTo(publishTarget, projects);
-    SecondaryOtlpExport.Forward(builder);
-    builder.Build().Run();
+    AcaNeonCompute.ApplyTo(publishTarget, appHostProjects);
+    SecondaryOtlpExport.Forward(distributedApplicationBuilder);
+    distributedApplicationBuilder.Build().Run();
   }
 }

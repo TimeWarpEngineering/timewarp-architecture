@@ -12,27 +12,22 @@
 
 namespace TimeWarp.Architecture.Features.Settings.Infrastructure;
 
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using TimeWarp.Architecture.Persistence;
-using TimeWarp.Foundation.Entities;
-using TimeWarp.Identity;
-
 public sealed class EfSiteSettingsStore : ISiteSettingsStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfSiteSettingsStore(PostgresDbContext db)
+  public EfSiteSettingsStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
   public async Task<SiteSettings?> GetAsync(CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    SiteSettings? stored = await Db.SiteSettings.AsNoTracking()
-      .FirstOrDefaultAsync(settings => settings.Id == SiteSettings.SingletonId, cancellationToken)
+    SiteSettings? storedSiteSettings = await PostgresDbContext.SiteSettingsDbSet.AsNoTracking()
+      .FirstOrDefaultAsync(settings => settings.Id == SiteSettings.SingletonSiteSettingsId, cancellationToken)
       .ConfigureAwait(false);
-    return stored?.Snapshot(stored.Version);
+    return storedSiteSettings?.Snapshot(storedSiteSettings.Version);
   }
 
   public async Task AddAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default)
@@ -41,8 +36,8 @@ public sealed class EfSiteSettingsStore : ISiteSettingsStore
     cancellationToken.ThrowIfCancellationRequested();
     EnsureSingleton(siteSettings);
 
-    SiteSettings stored = siteSettings.Snapshot(siteSettings.Version);
-    bool exists = await Db.SiteSettings.AsNoTracking()
+    SiteSettings storedSiteSettings = siteSettings.Snapshot(siteSettings.Version);
+    bool exists = await PostgresDbContext.SiteSettingsDbSet.AsNoTracking()
       .AnyAsync(row => row.Id == siteSettings.Id, cancellationToken)
       .ConfigureAwait(false);
     if (exists)
@@ -50,15 +45,15 @@ public sealed class EfSiteSettingsStore : ISiteSettingsStore
       throw new InvalidOperationException("Site settings already exist.");
     }
 
-    Db.SiteSettings.Add(stored);
+    PostgresDbContext.SiteSettingsDbSet.Add(storedSiteSettings);
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+    catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
-      Db.Entry(stored).State = EntityState.Detached;
-      throw new InvalidOperationException("Site settings already exist.", exception);
+      PostgresDbContext.Entry(storedSiteSettings).State = EntityState.Detached;
+      throw new InvalidOperationException("Site settings already exist.", dbUpdateException);
     }
   }
 
@@ -68,44 +63,44 @@ public sealed class EfSiteSettingsStore : ISiteSettingsStore
     cancellationToken.ThrowIfCancellationRequested();
     EnsureSingleton(siteSettings);
 
-    SiteSettings? stored = await Db.SiteSettings
+    SiteSettings? storedSiteSettings = await PostgresDbContext.SiteSettingsDbSet
       .FirstOrDefaultAsync(row => row.Id == siteSettings.Id, cancellationToken)
       .ConfigureAwait(false);
-    if (stored is null)
+    if (storedSiteSettings is null)
     {
       throw new InvalidOperationException("Site settings do not exist.");
     }
 
-    if (siteSettings.Version != stored.Version)
+    if (siteSettings.Version != storedSiteSettings.Version)
     {
-      Db.Entry(stored).State = EntityState.Detached;
+      PostgresDbContext.Entry(storedSiteSettings).State = EntityState.Detached;
       throw new ConcurrencyConflictException(
         typeof(SiteSettings),
         siteSettings.Id.ToString(),
         siteSettings.Version,
-        stored.Version);
+        storedSiteSettings.Version);
     }
 
-    long storedVersion = stored.Version;
-    SiteSettings next = siteSettings.Snapshot(EntityVersion.Next(storedVersion));
-    Db.Entry(stored).State = EntityState.Detached;
-    Db.SiteSettings.Attach(next);
-    EntityEntry<SiteSettings> entry = Db.Entry(next);
-    entry.State = EntityState.Modified;
-    entry.Property(settings => settings.Version).OriginalValue = storedVersion;
+    long storedVersion = storedSiteSettings.Version;
+    SiteSettings nextSiteSettings = siteSettings.Snapshot(EntityVersion.Next(storedVersion));
+    PostgresDbContext.Entry(storedSiteSettings).State = EntityState.Detached;
+    PostgresDbContext.SiteSettingsDbSet.Attach(nextSiteSettings);
+    EntityEntry<SiteSettings> entityEntry = PostgresDbContext.Entry(nextSiteSettings);
+    entityEntry.State = EntityState.Modified;
+    entityEntry.Property(settings => settings.Version).OriginalValue = storedVersion;
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateConcurrencyException exception)
+    catch (DbUpdateConcurrencyException dbUpdateConcurrencyException)
     {
-      EntityEntry tracked = Db.Entry(next);
-      if (tracked.State != EntityState.Detached)
+      EntityEntry trackedEntityEntry = PostgresDbContext.Entry(nextSiteSettings);
+      if (trackedEntityEntry.State != EntityState.Detached)
       {
-        tracked.State = EntityState.Detached;
+        trackedEntityEntry.State = EntityState.Detached;
       }
 
-      _ = exception;
+      _ = dbUpdateConcurrencyException;
       throw new ConcurrencyConflictException(
         typeof(SiteSettings),
         siteSettings.Id.ToString(),
@@ -116,26 +111,26 @@ public sealed class EfSiteSettingsStore : ISiteSettingsStore
 
   private static void EnsureSingleton(SiteSettings siteSettings)
   {
-    if (siteSettings.Id != SiteSettings.SingletonId)
+    if (siteSettings.Id != SiteSettings.SingletonSiteSettingsId)
     {
       throw new InvalidOperationException(
-        $"Site settings id must be the singleton '{SiteSettings.SingletonId}'.");
+        $"Site settings id must be the singleton '{SiteSettings.SingletonSiteSettingsId}'.");
     }
   }
 
-  private static bool IsUniqueViolation(DbUpdateException exception)
+  private static bool IsUniqueViolation(DbUpdateException dbUpdateException)
   {
-    Exception? current = exception;
-    while (current is not null)
+    Exception? currentException = dbUpdateException;
+    while (currentException is not null)
     {
-      string text = current.GetType().FullName + " " + current.Message;
+      string text = currentException.GetType().FullName + " " + currentException.Message;
       if (text.Contains("23505", StringComparison.Ordinal)
         || text.Contains("unique", StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }
 
-      current = current.InnerException;
+      currentException = currentException.InnerException;
     }
 
     return false;

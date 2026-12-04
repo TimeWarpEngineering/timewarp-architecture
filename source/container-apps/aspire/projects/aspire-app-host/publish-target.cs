@@ -177,8 +177,8 @@ namespace TimeWarp.Architecture.Aspire;
 internal sealed record PublishTarget
 (
   string Name,
-  IResourceBuilder<KubernetesEnvironmentResource>? Kubernetes,
-  IResourceBuilder<AzureContainerAppEnvironmentResource>? ContainerApps
+  IResourceBuilder<KubernetesEnvironmentResource>? KubernetesResourceBuilder,
+  IResourceBuilder<AzureContainerAppEnvironmentResource>? ContainerAppsResourceBuilder
 )
 {
   internal bool IsContainerAppsNeon =>
@@ -186,52 +186,52 @@ internal sealed record PublishTarget
 
   internal ReferenceExpression? ContainerAppPublicHost(string appName)
   {
-    if (ContainerApps is null)
+    if (ContainerAppsResourceBuilder is null)
     {
       return null;
     }
 
-    global::Aspire.Hosting.Azure.BicepOutputReference defaultDomain = ContainerApps.GetOutput(
+    global::Aspire.Hosting.Azure.BicepOutputReference defaultDomainBicepOutputReference = ContainerAppsResourceBuilder.GetOutput(
       "AZURE_CONTAINER_APPS_ENVIRONMENT_DEFAULT_DOMAIN");
-    return ReferenceExpression.Create($"{appName}.{defaultDomain}");
+    return ReferenceExpression.Create($"{appName}.{defaultDomainBicepOutputReference}");
   }
 
-  internal static PublishTarget Declare(IDistributedApplicationBuilder builder)
+  internal static PublishTarget Declare(IDistributedApplicationBuilder distributedApplicationBuilder)
   {
-    string publishTarget = builder.ExecutionContext.IsPublishMode
-      ? builder.Configuration[PublishTargetConfigurationKey] ?? ComposePublishTarget
+    string publishTarget = distributedApplicationBuilder.ExecutionContext.IsPublishMode
+      ? distributedApplicationBuilder.Configuration[PublishTargetConfigurationKey] ?? ComposePublishTarget
       : ComposePublishTarget;
-    IResourceBuilder<KubernetesEnvironmentResource>? kubernetes = null;
-    IResourceBuilder<AzureContainerAppEnvironmentResource>? containerApps = null;
+    IResourceBuilder<KubernetesEnvironmentResource>? kubernetesResourceBuilder = null;
+    IResourceBuilder<AzureContainerAppEnvironmentResource>? containerAppsResourceBuilder = null;
 
     if (string.Equals(publishTarget, KubernetesPublishTarget, StringComparison.OrdinalIgnoreCase))
     {
-      kubernetes = builder.AddKubernetesEnvironment(KubernetesEnvironmentResourceName)
+      kubernetesResourceBuilder = distributedApplicationBuilder.AddKubernetesEnvironment(KubernetesEnvironmentResourceName)
         .WithHelm(helm => helm
-          .WithNamespace(builder.AddParameter(KubernetesNamespaceParameterName))
-          .WithReleaseName(builder.AddParameter(HelmReleaseNameParameterName))
-          .WithChartVersion(builder.AddParameter(HelmChartVersionParameterName, "1.0.0", publishValueAsDefault: true)))
+          .WithNamespace(distributedApplicationBuilder.AddParameter(KubernetesNamespaceParameterName))
+          .WithReleaseName(distributedApplicationBuilder.AddParameter(HelmReleaseNameParameterName))
+          .WithChartVersion(distributedApplicationBuilder.AddParameter(HelmChartVersionParameterName, "1.0.0", publishValueAsDefault: true)))
         .WithDashboard(enabled: false);
 
 #pragma warning disable ASPIRECOMPUTE003 // Preview API: AddContainerRegistry / WithContainerRegistry (Aspire 13.6).
-      IResourceBuilder<ContainerRegistryResource> registry = builder.AddContainerRegistry(
+      IResourceBuilder<ContainerRegistryResource> registryResourceBuilder = distributedApplicationBuilder.AddContainerRegistry(
         ContainerRegistryResourceName,
-        builder.AddParameter(RegistryEndpointParameterName),
-        builder.AddParameter(RegistryRepositoryParameterName));
-      kubernetes = kubernetes.WithContainerRegistry(registry);
+        distributedApplicationBuilder.AddParameter(RegistryEndpointParameterName),
+        distributedApplicationBuilder.AddParameter(RegistryRepositoryParameterName));
+      kubernetesResourceBuilder = kubernetesResourceBuilder.WithContainerRegistry(registryResourceBuilder);
 #pragma warning restore ASPIRECOMPUTE003
     }
     else if (string.Equals(publishTarget, ContainerAppsPublishTarget, StringComparison.OrdinalIgnoreCase))
     {
-      containerApps = builder.AddAzureContainerAppEnvironment(ContainerAppsEnvironmentResourceName).WithDashboard(enable: false);
+      containerAppsResourceBuilder = distributedApplicationBuilder.AddAzureContainerAppEnvironment(ContainerAppsEnvironmentResourceName).WithDashboard(enable: false);
     }
     else if (string.Equals(publishTarget, ContainerAppsNeonPublishTarget, StringComparison.OrdinalIgnoreCase))
     {
-      containerApps = builder.AddAzureContainerAppEnvironment(ContainerAppsEnvironmentResourceName).WithDashboard(enable: false);
+      containerAppsResourceBuilder = distributedApplicationBuilder.AddAzureContainerAppEnvironment(ContainerAppsEnvironmentResourceName).WithDashboard(enable: false);
     }
     else if (string.Equals(publishTarget, ComposePublishTarget, StringComparison.OrdinalIgnoreCase))
     {
-      builder.AddDockerComposeEnvironment(ComposeEnvironmentResourceName).WithDashboard(enabled: false);
+      distributedApplicationBuilder.AddDockerComposeEnvironment(ComposeEnvironmentResourceName).WithDashboard(enabled: false);
     }
     else
     {
@@ -239,6 +239,6 @@ internal sealed record PublishTarget
         $"{PublishTargetConfigurationKey} '{publishTarget}' is not a publish target; use '{ComposePublishTarget}', '{KubernetesPublishTarget}', '{ContainerAppsPublishTarget}' or '{ContainerAppsNeonPublishTarget}'.");
     }
 
-    return new PublishTarget(publishTarget, kubernetes, containerApps);
+    return new PublishTarget(publishTarget, kubernetesResourceBuilder, containerAppsResourceBuilder);
   }
 }

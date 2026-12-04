@@ -14,14 +14,14 @@ namespace TimeWarp.Architecture.Aspire;
 internal sealed class AppHostProjects
 {
 #if api
-  internal required IResourceBuilder<DotnetProjectResource> ApiServer { get; init; }
+  internal required IResourceBuilder<DotnetProjectResource> ApiServerResourceBuilder { get; init; }
 #endif
 #if grpc
-  internal required IResourceBuilder<DotnetProjectResource> GrpcServer { get; init; }
+  internal required IResourceBuilder<DotnetProjectResource> GrpcServerResourceBuilder { get; init; }
 #endif
 #if web
-  internal required IResourceBuilder<DotnetProjectResource> WebServer { get; init; }
+  internal required IResourceBuilder<DotnetProjectResource> WebServerResourceBuilder { get; init; }
 
-  internal IResourceBuilder<ExecutableResource>? StateDevTools { get; init; }
+  internal IResourceBuilder<ExecutableResource>? StateDevToolsResourceBuilder { get; init; }
 #endif
 }

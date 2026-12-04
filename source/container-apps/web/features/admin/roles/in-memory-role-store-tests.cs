@@ -35,90 +35,90 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
     public static async Task NewStore_Should_HoldTheProductRolesWithSeedGrants()
     {
-      InMemoryRoleStore store = new();
-      IReadOnlyList<Role> roles = await store.ListAsync();
+      InMemoryRoleStore inMemoryRoleStore = new();
+      IReadOnlyList<Role> roles = await inMemoryRoleStore.ListAsync();
 
       roles.Select(static role => role.Id.Value).ShouldBe(RoleIds.All, ignoreOrder: true);
-      foreach (ProductRoleSeed.Entry seed in ProductRoleSeed.Roles)
+      foreach (ProductRoleSeed.Entry seedEntry in ProductRoleSeed.Roles)
       {
-        Role role = roles.Single(role => role.Id.Value == seed.Id);
-        role.Name.ShouldBe(seed.Name);
-        role.Description.ShouldBe(seed.Description);
+        Role role = roles.Single(role => role.Id.Value == seedEntry.Id);
+        role.Name.ShouldBe(seedEntry.Name);
+        role.Description.ShouldBe(seedEntry.Description);
         role.Permissions.Select(static permission => permission.PermissionId)
-          .ShouldBe(RolePermissionSeed.DefaultGrants[seed.Id].Distinct(StringComparer.Ordinal));
+          .ShouldBe(RolePermissionSeed.DefaultGrants[seedEntry.Id].Distinct(StringComparer.Ordinal));
         role.AgentScopes.ShouldBeEmpty();
       }
     }
 
     public static async Task Reads_Should_BeSnapshotsUntilUpdate()
     {
-      InMemoryRoleStore store = new();
-      var memberId = RoleId.From(RoleIds.Member);
-      Role first = (await store.FindAsync(memberId)).ShouldNotBeNull();
-      first.UpdateDetails("Renamed", "Changed in memory only.");
-      first.SetAgentScopes(["identity:read"]);
+      InMemoryRoleStore inMemoryRoleStore = new();
+      var memberRoleId = RoleId.From(RoleIds.Member);
+      Role firstRole = (await inMemoryRoleStore.FindAsync(memberRoleId)).ShouldNotBeNull();
+      firstRole.UpdateDetails("Renamed", "Changed in memory only.");
+      firstRole.SetAgentScopes(["identity:read"]);
 
-      Role unchanged = (await store.FindAsync(memberId)).ShouldNotBeNull();
-      unchanged.Name.ShouldBe("Member");
-      unchanged.AgentScopes.ShouldBeEmpty();
+      Role unchangedRole = (await inMemoryRoleStore.FindAsync(memberRoleId)).ShouldNotBeNull();
+      unchangedRole.Name.ShouldBe("Member");
+      unchangedRole.AgentScopes.ShouldBeEmpty();
 
-      await store.UpdateAsync(first);
-      first.SetAgentScopes([]);
-      Role saved = (await store.FindAsync(memberId)).ShouldNotBeNull();
-      saved.Name.ShouldBe("Renamed");
-      saved.AgentScopes.Select(static scope => scope.Scope).ShouldBe(["identity:read"]);
+      await inMemoryRoleStore.UpdateAsync(firstRole);
+      firstRole.SetAgentScopes([]);
+      Role savedRole = (await inMemoryRoleStore.FindAsync(memberRoleId)).ShouldNotBeNull();
+      savedRole.Name.ShouldBe("Renamed");
+      savedRole.AgentScopes.Select(static scope => scope.Scope).ShouldBe(["identity:read"]);
     }
 
     public static async Task Add_Should_RejectDuplicatesAndFindMany_Should_SkipMissing()
     {
-      InMemoryRoleStore store = new();
+      InMemoryRoleStore inMemoryRoleStore = new();
       var role = Role.Create("Auditor", "Read-only access.");
-      await store.AddAsync(role);
+      await inMemoryRoleStore.AddAsync(role);
 
-      await Should.ThrowAsync<InvalidOperationException>(() => store.AddAsync(Role.Create(role.Id, "Again", "Duplicate.")));
-      (await store.FindManyAsync([role.Id, RoleId.New(), role.Id])).Select(static found => found.Id).ShouldBe([role.Id]);
-      (await store.FindAsync(RoleId.New())).ShouldBeNull();
+      await Should.ThrowAsync<InvalidOperationException>(() => inMemoryRoleStore.AddAsync(Role.Create(role.Id, "Again", "Duplicate.")));
+      (await inMemoryRoleStore.FindManyAsync([role.Id, RoleId.New(), role.Id])).Select(static found => found.Id).ShouldBe([role.Id]);
+      (await inMemoryRoleStore.FindAsync(RoleId.New())).ShouldBeNull();
     }
 
     public static async Task UpdateAndRemove_Should_RejectUnknownIds()
     {
-      InMemoryRoleStore store = new();
-      await Should.ThrowAsync<InvalidOperationException>(() => store.UpdateAsync(Role.Create("Ghost", "Not stored.")));
-      await Should.ThrowAsync<InvalidOperationException>(() => store.RemoveAsync(RoleId.New()));
+      InMemoryRoleStore inMemoryRoleStore = new();
+      await Should.ThrowAsync<InvalidOperationException>(() => inMemoryRoleStore.UpdateAsync(Role.Create("Ghost", "Not stored.")));
+      await Should.ThrowAsync<InvalidOperationException>(() => inMemoryRoleStore.RemoveAsync(RoleId.New()));
     }
 
     public static async Task Remove_Should_DeleteCustomRolesAndRefuseProductRoles()
     {
-      InMemoryRoleStore store = new();
+      InMemoryRoleStore inMemoryRoleStore = new();
       var role = Role.Create("Auditor", "Read-only access.");
-      await store.AddAsync(role);
+      await inMemoryRoleStore.AddAsync(role);
 
-      await store.RemoveAsync(role.Id);
-      (await store.FindAsync(role.Id)).ShouldBeNull();
+      await inMemoryRoleStore.RemoveAsync(role.Id);
+      (await inMemoryRoleStore.FindAsync(role.Id)).ShouldBeNull();
 
       foreach (Guid productRoleId in RoleIds.All)
       {
-        await Should.ThrowAsync<InvalidOperationException>(() => store.RemoveAsync(RoleId.From(productRoleId)));
-        (await store.FindAsync(RoleId.From(productRoleId))).ShouldNotBeNull();
+        await Should.ThrowAsync<InvalidOperationException>(() => inMemoryRoleStore.RemoveAsync(RoleId.From(productRoleId)));
+        (await inMemoryRoleStore.FindAsync(RoleId.From(productRoleId))).ShouldNotBeNull();
       }
     }
 
     public static async Task ReadPorts_Should_SeeAggregateWrites()
     {
-      InMemoryRoleStore store = new();
-      InMemoryRolePermissionStore permissions = new(store);
-      InMemoryRoleAgentScopeStore scopes = new(store);
+      InMemoryRoleStore inMemoryRoleStore = new();
+      InMemoryRolePermissionStore inMemoryRolePermissionStore = new(inMemoryRoleStore);
+      InMemoryRoleAgentScopeStore inMemoryRoleAgentScopeStore = new(inMemoryRoleStore);
 
-      Role developer = (await store.FindAsync(RoleId.From(RoleIds.Developer))).ShouldNotBeNull();
-      developer.SetPermissions([PermissionIds.DeveloperAccess]);
-      developer.SetAgentScopes(["feedback:read"]);
-      await store.UpdateAsync(developer);
+      Role developerRole = (await inMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Developer))).ShouldNotBeNull();
+      developerRole.SetPermissions([PermissionIds.DeveloperAccess]);
+      developerRole.SetAgentScopes(["feedback:read"]);
+      await inMemoryRoleStore.UpdateAsync(developerRole);
 
-      (await permissions.GetPermissionIdsForRoleAsync(RoleIds.Developer)).ShouldBe([PermissionIds.DeveloperAccess]);
-      (await permissions.GetPermissionIdsForRoleAsync(Guid.NewGuid())).ShouldBeEmpty();
-      (await scopes.GetScopesForRoleAsync(RoleIds.Developer)).ShouldBe(["feedback:read"]);
+      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Developer)).ShouldBe([PermissionIds.DeveloperAccess]);
+      (await inMemoryRolePermissionStore.GetPermissionIdsForRoleAsync(Guid.NewGuid())).ShouldBeEmpty();
+      (await inMemoryRoleAgentScopeStore.GetScopesForRoleAsync(RoleIds.Developer)).ShouldBe(["feedback:read"]);
       IReadOnlyDictionary<Guid, IReadOnlyList<string>> batch =
-        await scopes.GetScopesForRolesAsync([RoleIds.Developer, RoleIds.Member, Guid.NewGuid()]);
+        await inMemoryRoleAgentScopeStore.GetScopesForRolesAsync([RoleIds.Developer, RoleIds.Member, Guid.NewGuid()]);
       batch.Keys.ShouldBe([RoleIds.Developer]);
     }
   }

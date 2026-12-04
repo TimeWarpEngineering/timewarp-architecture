@@ -43,23 +43,23 @@ internal class FeedbackAttachmentAdmin_Given_Wasm
 
   public static async Task AdminListHeaderClick_Should_ReorderRows_And_ToggleDirection()
   {
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync();
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
 
-    await SignInWithNewPasskeyAsync(page, context);
+    await SignInWithNewPasskeyAsync(page, browserContext);
     foreach (string title in new[] { "Alpha sort", "Zulu sort" })
     {
-      await OpenFeedbackAsync(page, console);
+      await OpenFeedbackAsync(page, consoleConcurrentQueue);
       await page.Locator("[data-qa=FeedbackTitle]").Locator("input").FillAsync(title);
       await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").FillAsync("Sort me.");
       await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").PressAsync("Tab");
@@ -71,102 +71,102 @@ internal class FeedbackAttachmentAdmin_Given_Wasm
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
-    ILocator rows = page.Locator("[data-qa=AdminFeedbackRow]");
+    ILocator rowsLocator = page.Locator("[data-qa=AdminFeedbackRow]");
     try
     {
-      await Assertions.Expect(rows).ToHaveTextAsync(["Zulu sort", "Alpha sort"], new LocatorAssertionsToHaveTextOptions { Timeout = 120_000 });
+      await Assertions.Expect(rowsLocator).ToHaveTextAsync(["Zulu sort", "Alpha sort"], new LocatorAssertionsToHaveTextOptions { Timeout = 120_000 });
     }
-    catch (PlaywrightException exception)
+    catch (PlaywrightException playwrightException)
     {
       await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-feedback-sort-failed.png"), FullPage = true });
       string text = await page.Locator("body").InnerTextAsync();
-      string log = string.Join('\n', console);
-      throw new TimeoutException($"Admin feedback list did not render newest first at {page.Url}. Page:\n{text}\nConsole:\n{log}", exception);
+      string log = string.Join('\n', consoleConcurrentQueue);
+      throw new TimeoutException($"Admin feedback list did not render newest first at {page.Url}. Page:\n{text}\nConsole:\n{log}", playwrightException);
     }
 
-    ILocator grid = page.Locator("[data-qa=AdminFeedbackTable]");
-    ILocator titleHeader = grid.GetByRole(AriaRole.Columnheader).Filter(new LocatorFilterOptions { HasText = "Title" });
-    ILocator filedHeader = grid.GetByRole(AriaRole.Columnheader).Filter(new LocatorFilterOptions { HasText = "Filed" });
-    await Assertions.Expect(filedHeader).ToHaveAttributeAsync("aria-sort", "descending");
+    ILocator gridLocator = page.Locator("[data-qa=AdminFeedbackTable]");
+    ILocator titleHeaderLocator = gridLocator.GetByRole(AriaRole.Columnheader).Filter(new LocatorFilterOptions { HasText = "Title" });
+    ILocator filedHeaderLocator = gridLocator.GetByRole(AriaRole.Columnheader).Filter(new LocatorFilterOptions { HasText = "Filed" });
+    await Assertions.Expect(filedHeaderLocator).ToHaveAttributeAsync("aria-sort", "descending");
 
-    await titleHeader.Locator("[col-sort-button]").ClickAsync();
-    await Assertions.Expect(rows).ToHaveTextAsync(["Alpha sort", "Zulu sort"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
-    await Assertions.Expect(titleHeader).ToHaveAttributeAsync("aria-sort", "ascending");
-    await Assertions.Expect(filedHeader).Not.ToHaveAttributeAsync("aria-sort", "descending");
+    await titleHeaderLocator.Locator("[col-sort-button]").ClickAsync();
+    await Assertions.Expect(rowsLocator).ToHaveTextAsync(["Alpha sort", "Zulu sort"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
+    await Assertions.Expect(titleHeaderLocator).ToHaveAttributeAsync("aria-sort", "ascending");
+    await Assertions.Expect(filedHeaderLocator).Not.ToHaveAttributeAsync("aria-sort", "descending");
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-feedback-sort-title-ascending.png"), FullPage = true });
 
-    await titleHeader.Locator("[col-sort-button]").ClickAsync();
-    await Assertions.Expect(titleHeader).ToHaveAttributeAsync("aria-sort", "descending", new LocatorAssertionsToHaveAttributeOptions { Timeout = 30_000 });
-    await Assertions.Expect(rows).ToHaveTextAsync(["Zulu sort", "Alpha sort"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
+    await titleHeaderLocator.Locator("[col-sort-button]").ClickAsync();
+    await Assertions.Expect(titleHeaderLocator).ToHaveAttributeAsync("aria-sort", "descending", new LocatorAssertionsToHaveAttributeOptions { Timeout = 30_000 });
+    await Assertions.Expect(rowsLocator).ToHaveTextAsync(["Zulu sort", "Alpha sort"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-feedback-sort-title-descending.png"), FullPage = true });
   }
 
   public static async Task AdminListFilters_Should_NarrowTheRows()
   {
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync();
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
 
-    await SignInWithNewPasskeyAsync(page, context);
-    await FileFeedbackAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, console, "Filter bug", kindLabel: null);
-    await FileFeedbackAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, console, "Filter feature", kindLabel: "Feature request");
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await FileFeedbackAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, consoleConcurrentQueue, "Filter bug", kindLabel: null);
+    await FileFeedbackAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, consoleConcurrentQueue, "Filter feature", kindLabel: "Feature request");
 
     await page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/Admin/Feedback", new PageGotoOptions
     {
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
-    ILocator rows = page.Locator("[data-qa=AdminFeedbackRow]");
+    ILocator rowsLocator = page.Locator("[data-qa=AdminFeedbackRow]");
     try
     {
-      await Assertions.Expect(rows).ToHaveTextAsync(["Filter feature", "Filter bug"], new LocatorAssertionsToHaveTextOptions { Timeout = 120_000 });
+      await Assertions.Expect(rowsLocator).ToHaveTextAsync(["Filter feature", "Filter bug"], new LocatorAssertionsToHaveTextOptions { Timeout = 120_000 });
     }
-    catch (PlaywrightException exception)
+    catch (PlaywrightException playwrightException)
     {
       await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-feedback-filter-failed.png"), FullPage = true });
       string text = await page.Locator("body").InnerTextAsync();
-      string log = string.Join('\n', console);
-      throw new TimeoutException($"Admin feedback list did not render both filings at {page.Url}. Page:\n{text}\nConsole:\n{log}", exception);
+      string log = string.Join('\n', consoleConcurrentQueue);
+      throw new TimeoutException($"Admin feedback list did not render both filings at {page.Url}. Page:\n{text}\nConsole:\n{log}", playwrightException);
     }
 
     await ChooseOptionAsync(page, "AdminFeedbackKind", "FeatureRequest");
-    await Assertions.Expect(rows).ToHaveTextAsync(["Filter feature"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
+    await Assertions.Expect(rowsLocator).ToHaveTextAsync(["Filter feature"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-feedback-filter-kind.png"), FullPage = true });
 
     await ChooseOptionAsync(page, "AdminFeedbackKind", "All kinds");
-    await Assertions.Expect(rows).ToHaveTextAsync(["Filter feature", "Filter bug"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
+    await Assertions.Expect(rowsLocator).ToHaveTextAsync(["Filter feature", "Filter bug"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
 
     await page.Locator(".twe-filter-bar input").FillAsync("bug");
-    await Assertions.Expect(rows).ToHaveTextAsync(["Filter bug"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
+    await Assertions.Expect(rowsLocator).ToHaveTextAsync(["Filter bug"], new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-feedback-filter-search.png"), FullPage = true });
   }
 
   public static async Task AdminListOwnerCell_Should_ShowTheDisplayName_And_LinkToThePrincipal()
   {
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync();
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
 
-    await SignInWithNewPasskeyAsync(page, context);
-    await OpenFeedbackAsync(page, console);
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await OpenFeedbackAsync(page, consoleConcurrentQueue);
     await page.Locator("[data-qa=FeedbackTitle]").Locator("input").FillAsync("Owner name");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").FillAsync("Who filed me?");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").PressAsync("Tab");
@@ -177,75 +177,75 @@ internal class FeedbackAttachmentAdmin_Given_Wasm
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
-    ILocator owner = page.Locator("[data-qa=AdminFeedbackOwner]").First;
+    ILocator ownerLocator = page.Locator("[data-qa=AdminFeedbackOwner]").First;
     try
     {
-      await owner.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+      await ownerLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
       await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-feedback-owner-failed.png"), FullPage = true });
       string text = await page.Locator("body").InnerTextAsync();
-      string log = string.Join('\n', console);
-      throw new TimeoutException($"Admin feedback list showed no owner cell at {page.Url}. Page:\n{text}\nConsole:\n{log}", exception);
+      string log = string.Join('\n', consoleConcurrentQueue);
+      throw new TimeoutException($"Admin feedback list showed no owner cell at {page.Url}. Page:\n{text}\nConsole:\n{log}", timeoutException);
     }
 
-    string href = (await owner.GetAttributeAsync("href")).ShouldNotBeNull();
+    string href = (await ownerLocator.GetAttributeAsync("href")).ShouldNotBeNull();
     href.ShouldStartWith("/Admin/Principals/");
     Guid ownerId = Guid.Parse(href["/Admin/Principals/".Length..]);
 
-    await using AsyncServiceScope scope = graph.Web!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IReadOnlyDictionary<Guid, TimeWarp.Architecture.Abstractions.ProfileDirectoryEntry> profiles = await scope.ServiceProvider
+    await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IReadOnlyDictionary<Guid, TimeWarp.Architecture.Abstractions.ProfileDirectoryEntry> profiles = await asyncServiceScope.ServiceProvider
       .GetRequiredService<TimeWarp.Architecture.Abstractions.IProfileDirectory>()
       .FindManyAsync([ownerId]);
     profiles.ShouldContainKey(ownerId, "signing in opens Settings, which creates the profile");
     string displayName = profiles[ownerId].DisplayName;
 
-    await Assertions.Expect(owner).ToHaveTextAsync(displayName, new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
-    (await owner.InnerTextAsync()).ShouldNotContain(ownerId.ToString());
+    await Assertions.Expect(ownerLocator).ToHaveTextAsync(displayName, new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 });
+    (await ownerLocator.InnerTextAsync()).ShouldNotContain(ownerId.ToString());
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-feedback-owner-name.png"), FullPage = true });
 
-    await owner.ClickAsync();
+    await ownerLocator.ClickAsync();
     await page.WaitForURLAsync($"**/Admin/Principals/{ownerId}", new PageWaitForURLOptions { Timeout = 30_000 });
     await page.Locator("[data-qa=AdminPrincipalStatus]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
   }
 
   public static async Task AdminGrids_Should_KeepThePrimaryColumn_WhenNarrow_Or_AskIsOpen()
   {
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync();
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
 
-    await SignInWithNewPasskeyAsync(page, context);
-    await OpenFeedbackAsync(page, console);
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await OpenFeedbackAsync(page, consoleConcurrentQueue);
     await page.Locator("[data-qa=FeedbackTitle]").Locator("input").FillAsync("A long feedback title that must stay visible beside the Ask panel");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").FillAsync("Narrow grid.");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").PressAsync("Tab");
     await SubmitFeedbackAsync<FeedbackAttachmentAdmin_Given_Wasm>(page);
 
-    await OpenAdminGridAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, console, "/Admin/Feedback", "AdminFeedbackRow");
+    await OpenAdminGridAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, consoleConcurrentQueue, "/Admin/Feedback", "AdminFeedbackRow");
     await OpenAskPanelAsync(page);
     await AssertGridLayoutAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, "AdminFeedbackTable", "AdminFeedbackRow", "feedback-ask-open-1280");
     await page.Locator("[data-qa=AdminFeedbackRow]").First.ClickAsync();
     await page.WaitForURLAsync("**/Admin/Feedback/*", new PageWaitForURLOptions { Timeout = 30_000 });
 
     await page.SetViewportSizeAsync(640, 900);
-    await OpenAdminGridAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, console, "/Admin/Feedback", "AdminFeedbackRow");
+    await OpenAdminGridAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, consoleConcurrentQueue, "/Admin/Feedback", "AdminFeedbackRow");
     await AssertGridLayoutAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, "AdminFeedbackTable", "AdminFeedbackRow", "feedback-640");
     await AssertGridScrollsAsync(page, "AdminFeedbackTable");
     await page.Locator("[data-qa=AdminFeedbackRow]").First.ClickAsync();
     await page.WaitForURLAsync("**/Admin/Feedback/*", new PageWaitForURLOptions { Timeout = 30_000 });
 
-    await OpenAdminGridAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, console, "/Admin/Principals", "AdminPrincipalRow");
+    await OpenAdminGridAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, consoleConcurrentQueue, "/Admin/Principals", "AdminPrincipalRow");
     await AssertGridLayoutAsync<FeedbackAttachmentAdmin_Given_Wasm>(page, "PrincipalsTable", "AdminPrincipalRow", "principals-640");
     await AssertGridScrollsAsync(page, "PrincipalsTable");
     await page.Locator("[data-qa=AdminPrincipalRow]").First.ClickAsync();

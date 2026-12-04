@@ -28,13 +28,13 @@ partial class NotificationState
     )
     {
       _ = cancellationToken;
-      SharedProblemDetails problem = problemDetailsNotification.SharedProblemDetails;
-      if (problem.Status == Constants.OperationCancelled)
+      SharedProblemDetails sharedProblemDetails = problemDetailsNotification.SharedProblemDetails;
+      if (sharedProblemDetails.Status == Constants.OperationCancelled)
       {
         return ValueTask.CompletedTask;
       }
 
-      (string title, string? body) = FromProblem(problem);
+      (string title, string? body) = FromProblem(sharedProblemDetails);
       store.GetState<NotificationState>().AddMessage(MessageBarIntent.Error, title, body, DateTimeOffset.UtcNow);
       subscriptions.ReRenderSubscribers<NotificationState>();
       return ValueTask.CompletedTask;

@@ -16,10 +16,6 @@
 
 namespace FeatureFilenameGrammarAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Enforce_Feature_Filename_Grammar
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -79,17 +75,17 @@ internal class Should_Enforce_Feature_Filename_Grammar
   public static async Task Given_Handler_On_Contracts_Flags_TWA0015_ProjectRelativePath()
   {
     const string path = "../features/hello/hello-handler-contracts.cs";
-    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> analyzerTest = Test(path);
-    analyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "hello-handler-contracts.cs", "handler", "application"));
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(path);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "hello-handler-contracts.cs", "handler", "application"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Handler_On_Contracts_Flags_TWA0015_CollapsedTraversalPath()
   {
     const string path = "web-server/../features/hello/hello-handler-contracts.cs";
-    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> analyzerTest = Test(path);
-    analyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "hello-handler-contracts.cs", "handler", "application"));
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(path);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "hello-handler-contracts.cs", "handler", "application"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Endpoint_On_Server_IsClean()
@@ -100,12 +96,12 @@ internal class Should_Enforce_Feature_Filename_Grammar
   public static async Task Given_Endpoint_On_Application_Flags_TWA0015()
   {
     const string path = "../features/hello/hello-endpoint-application.cs";
-    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> analyzerTest = Test(path);
-    analyzerTest.ExpectedDiagnostics.Add
+    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(path);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add
     (
       Twa0015(path, "hello-endpoint-application.cs", "endpoint", "server")
     );
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Contracts_Escape_Form_IsClean()
@@ -122,9 +118,9 @@ internal class Should_Enforce_Feature_Filename_Grammar
   public static async Task Given_Wrong_Case_Function_Flags_TWA0016()
   {
     const string path = "../features/hello/hello-Handler-application.cs";
-    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> analyzerTest = Test(path);
-    analyzerTest.ExpectedDiagnostics.Add(Twa0016(path, "hello-Handler-application.cs", "Handler"));
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(path);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Twa0016(path, "hello-Handler-application.cs", "Handler"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Layer_Project_Features_Path_IsSilent()
@@ -167,21 +163,21 @@ internal class Should_Enforce_Feature_Filename_Grammar
   {
     const string path =
       "/home/dev/source/container-apps/web/features/hello/hello-handler-contracts.cs";
-    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> analyzerTest = Test(path);
-    analyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "hello-handler-contracts.cs", "handler", "application"));
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(path);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "hello-handler-contracts.cs", "handler", "application"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Absolute_Api_Family_Cohesive_Path_Flags_TWA0015()
   {
     const string path =
       "/home/dev/source/container-apps/api/features/weather-forecast/weather-forecast-handler-contracts.cs";
-    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> analyzerTest = Test(path);
-    analyzerTest.ExpectedDiagnostics.Add
+    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(path);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add
     (
       Twa0015(path, "weather-forecast-handler-contracts.cs", "handler", "application")
     );
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Api_Family_Relative_Cohesive_Path_IsClean()
@@ -199,17 +195,17 @@ internal class Should_Enforce_Feature_Filename_Grammar
   public static async Task Given_Handler_On_Tests_Flags_TWA0015()
   {
     const string path = "../features/hello/hello-handler-tests.cs";
-    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> analyzerTest = Test(path);
-    analyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "hello-handler-tests.cs", "handler", "application"));
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(path);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "hello-handler-tests.cs", "handler", "application"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Endpoint_On_Tests_Flags_TWA0015()
   {
     const string path = "../features/hello/hello-endpoint-tests.cs";
-    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> analyzerTest = Test(path);
-    analyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "hello-endpoint-tests.cs", "endpoint", "server"));
-    await analyzerTest.RunAsync();
+    CSharpAnalyzerTest<FeatureFilenameGrammarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(path);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Twa0015(path, "hello-endpoint-tests.cs", "endpoint", "server"));
+    await csharpAnalyzerTest.RunAsync();
   }
 }
 
@@ -242,9 +238,9 @@ internal class Should_Keep_Grammar_Registry_In_Sync
     File.Exists(jsonPath).ShouldBeTrue($"Missing {jsonPath}");
     File.Exists(csPath).ShouldBeTrue($"Missing {csPath}");
 
-    using System.Text.Json.JsonDocument document =
+    using System.Text.Json.JsonDocument jsonDocument =
       System.Text.Json.JsonDocument.Parse(File.ReadAllText(jsonPath));
-    System.Text.Json.JsonElement root = document.RootElement;
+    System.Text.Json.JsonElement root = jsonDocument.RootElement;
 
     string[] layers = root.GetProperty("layers").EnumerateArray()
       .Select(static e => e.GetString()!)
@@ -258,12 +254,12 @@ internal class Should_Keep_Grammar_Registry_In_Sync
     FeatureFilenameGrammar.Layers.Order()
       .ShouldBe(layers.Concat(unroutedLayers).Distinct().Order());
     FeatureFilenameGrammar.FunctionToLayer.Count.ShouldBe(functions.Count);
-    foreach (KeyValuePair<string, string> pair in functions)
+    foreach (KeyValuePair<string, string> keyValuePair in functions)
     {
-      FeatureFilenameGrammar.FunctionToLayer.ContainsKey(pair.Key).ShouldBeTrue();
-      FeatureFilenameGrammar.FunctionToLayer[pair.Key].ShouldBe(pair.Value);
+      FeatureFilenameGrammar.FunctionToLayer.ContainsKey(keyValuePair.Key).ShouldBeTrue();
+      FeatureFilenameGrammar.FunctionToLayer[keyValuePair.Key].ShouldBe(keyValuePair.Value);
 
-      unroutedLayers.ShouldNotContain(pair.Value);
+      unroutedLayers.ShouldNotContain(keyValuePair.Value);
     }
 
     FeatureFilenameGrammar.Families.OrderBy(static f => f, StringComparer.Ordinal)
@@ -300,11 +296,11 @@ internal class Should_Keep_Grammar_Registry_In_Sync
       props.ShouldContain($"{prefix}PlatformTreeRoot");
       props.ShouldContain("Link=\"platform\\%(RecursiveDir)%(Filename)%(Extension)\"");
 
-      foreach (KeyValuePair<string, string> pair in functions)
+      foreach (KeyValuePair<string, string> pairKeyValuePair in functions)
       {
         props.ShouldContain
         (
-          $"FeatureFilenameGrammarFunction Include=\"{pair.Key}\" Layer=\"{pair.Value}\""
+          $"FeatureFilenameGrammarFunction Include=\"{pairKeyValuePair.Key}\" Layer=\"{pairKeyValuePair.Value}\""
         );
       }
 
@@ -328,15 +324,15 @@ internal class Should_Keep_Grammar_Registry_In_Sync
 
   private static string FindRepoRoot()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(dir.FullName, "source/Directory.Build.props")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source/Directory.Build.props")))
       {
-        return dir.FullName;
+        return directoryInfo.FullName;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate repo root from " + AppContext.BaseDirectory);

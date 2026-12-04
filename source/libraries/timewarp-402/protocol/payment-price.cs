@@ -11,8 +11,6 @@
 
 namespace TimeWarp.X402;
 
-using System.Globalization;
-
 public static class PaymentPrice
 {
   public static bool TryParseMajorUnits(string? price, out decimal amount)

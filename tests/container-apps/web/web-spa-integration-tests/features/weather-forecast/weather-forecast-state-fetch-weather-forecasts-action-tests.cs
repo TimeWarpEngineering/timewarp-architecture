@@ -17,36 +17,36 @@ using static TimeWarp.Architecture.Features.WeatherForecasts.WeatherForecastsSta
 [TestTag("Integration")]
 internal class FetchWeatherForecasts_Action_Should
 {
-  private static SpaSessionFixture? Session;
-  private static AspireSpaTestApplication? Spa;
+  private static SpaSessionFixture? SpaSessionFixture;
+  private static AspireSpaTestApplication? AspireSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FetchWeatherForecasts_Action_Should>();
 
   public static async Task SetupOnce()
   {
-    Session = await SessionFixture.GetAsync<SpaSessionFixture>();
-    Spa = new AspireSpaTestApplication(Session.Inner);
+    SpaSessionFixture = await SessionFixture.GetAsync<SpaSessionFixture>();
+    AspireSpaTestApplication = new AspireSpaTestApplication(SpaSessionFixture.Inner);
   }
 
   public static Task CleanUpOnce()
   {
-    Session = null;
-    Spa = null;
+    SpaSessionFixture = null;
+    AspireSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
   public static async Task Update_WeatherForecastState_With_WeatherForecasts_From_Server()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
-    await scope.Send(new FetchWeatherForecastsActionSet.Action(days: 5));
+    await spaTestScope.Send(new FetchWeatherForecastsActionSet.Action(days: 5));
 
     IReadOnlyList<TWeatherForecast>? forecasts =
-      scope.Store.GetState<WeatherForecastsState>().WeatherForecasts;
-    TimeWarp.Architecture.Features.NotificationState toast =
-      scope.Store.GetState<TimeWarp.Architecture.Features.NotificationState>();
-    string bars = string.Join(" | ", toast.Messages.Select(message => $"{message.Intent}:{message.Title}"));
+      spaTestScope.Store.GetState<WeatherForecastsState>().WeatherForecasts;
+    TimeWarp.Architecture.Features.NotificationState toastNotificationState =
+      spaTestScope.Store.GetState<TimeWarp.Architecture.Features.NotificationState>();
+    string bars = string.Join(" | ", toastNotificationState.Messages.Select(message => $"{message.MessageBarIntent}:{message.Title}"));
     forecasts.ShouldNotBeNull(bars);
     forecasts.Count.ShouldBe(5);
   }

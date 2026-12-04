@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features;
 
-using TimeWarp.Identity;
-
 public sealed class PrincipalRoleAssignment
 {
   public PrincipalId PrincipalId { get; set; }

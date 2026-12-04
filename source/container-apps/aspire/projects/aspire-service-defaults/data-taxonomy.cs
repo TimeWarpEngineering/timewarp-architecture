@@ -15,13 +15,11 @@
 
 namespace TimeWarp.Architecture.Compliance;
 
-using Microsoft.Extensions.Compliance.Classification;
-
 public static class DataTaxonomy
 {
   public static string TaxonomyName { get; } = typeof(DataTaxonomy).FullName!;
 
-  public static DataClassification PersonalData { get; } = new(TaxonomyName, nameof(PersonalData));
+  public static DataClassification PersonalDataClassification { get; } = new(TaxonomyName, nameof(PersonalDataClassification));
 
-  public static DataClassification SensitiveData { get; } = new(TaxonomyName, nameof(SensitiveData));
+  public static DataClassification SensitiveDataClassification { get; } = new(TaxonomyName, nameof(SensitiveDataClassification));
 }

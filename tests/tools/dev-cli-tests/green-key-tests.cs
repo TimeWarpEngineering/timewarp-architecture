@@ -192,10 +192,10 @@ internal class SelectMarker_Given_
       "",
     ];
 
-    GreenKeyMarker marker = GreenKey.SelectMarker(rows).ShouldNotBeNull();
-    marker.ArtifactId.ShouldBe(2);
-    marker.RunId.ShouldBe(20);
-    marker.Commit.ShouldBe("c2");
+    GreenKeyMarker greenKeyMarker = GreenKey.SelectMarker(rows).ShouldNotBeNull();
+    greenKeyMarker.ArtifactId.ShouldBe(2);
+    greenKeyMarker.RunId.ShouldBe(20);
+    greenKeyMarker.Commit.ShouldBe("c2");
     return Task.CompletedTask;
   }
 
@@ -208,25 +208,25 @@ internal class SelectMarker_Given_
 
   public static Task Hits_Should_TurnOffOnlyTheirGates()
   {
-    WorkflowJobs jobs = new(Ci: true, Skill: true, Template: false);
+    WorkflowJobs workflowJobs = new(Ci: true, Skill: true, Template: false);
 
-    GreenKey.ApplyHits(jobs, [GreenKey.GateCi]).ShouldBe(new WorkflowJobs(false, true, false));
-    GreenKey.ApplyHits(jobs, [GreenKey.GateTemplate]).ShouldBe(jobs);
-        GreenKey.ApplyHits(jobs, []).ShouldBe(jobs);
+    GreenKey.ApplyHits(workflowJobs, [GreenKey.GateCi]).ShouldBe(new WorkflowJobs(false, true, false));
+    GreenKey.ApplyHits(workflowJobs, [GreenKey.GateTemplate]).ShouldBe(workflowJobs);
+        GreenKey.ApplyHits(workflowJobs, []).ShouldBe(workflowJobs);
     return Task.CompletedTask;
   }
 
   public static Task Writer_Should_NeedACandidateAKeyAndAGateLeftOn()
   {
     string key = new('a', 64);
-    var candidate = new GreenKeyObservation(key, Writer: true, HitGates: []);
-    var ciOnly = new WorkflowJobs(Ci: true, Skill: false, Template: false);
-    var none = new WorkflowJobs(Ci: false, Skill: false, Template: false);
+    var candidateGreenKeyObservation = new GreenKeyObservation(key, Writer: true, HitGates: []);
+    var ciOnlyWorkflowJobs = new WorkflowJobs(Ci: true, Skill: false, Template: false);
+    var noneWorkflowJobs = new WorkflowJobs(Ci: false, Skill: false, Template: false);
 
-    GreenKey.OutputLines(candidate, ciOnly).ShouldBe([$"green_key={key}", "green_key_writer=true"]);
-    GreenKey.OutputLines(candidate, none).ShouldBe([$"green_key={key}", "green_key_writer=false"]);
-    GreenKey.OutputLines(candidate with { Writer = false }, ciOnly)[1].ShouldBe("green_key_writer=false");
-    GreenKey.OutputLines(GreenKeyObservation.None, ciOnly).ShouldBe(["green_key=", "green_key_writer=false"]);
+    GreenKey.OutputLines(candidateGreenKeyObservation, ciOnlyWorkflowJobs).ShouldBe([$"green_key={key}", "green_key_writer=true"]);
+    GreenKey.OutputLines(candidateGreenKeyObservation, noneWorkflowJobs).ShouldBe([$"green_key={key}", "green_key_writer=false"]);
+    GreenKey.OutputLines(candidateGreenKeyObservation with { Writer = false }, ciOnlyWorkflowJobs)[1].ShouldBe("green_key_writer=false");
+    GreenKey.OutputLines(GreenKeyObservation.NoneGreenKeyObservation, ciOnlyWorkflowJobs).ShouldBe(["green_key=", "green_key_writer=false"]);
     return Task.CompletedTask;
   }
 }

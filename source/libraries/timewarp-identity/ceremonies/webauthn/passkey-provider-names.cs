@@ -16,13 +16,9 @@
 
 namespace TimeWarp.Identity;
 
-using System.Collections.Frozen;
-using System.Reflection;
-using System.Text.Json;
-
 public static class PasskeyProviderNames
 {
-  private static readonly Lazy<FrozenDictionary<string, string>> Map = new(LoadMap);
+  private static readonly Lazy<FrozenDictionary<string, string>> MapLazy = new(LoadMap);
 
   public static string? TryResolve(ReadOnlySpan<byte> aaguid)
   {
@@ -32,7 +28,7 @@ public static class PasskeyProviderNames
     }
 
     string key = FormatAaguid(aaguid);
-    return Map.Value.TryGetValue(key, out string? name) ? name : null;
+    return MapLazy.Value.TryGetValue(key, out string? name) ? name : null;
   }
 
   public static string? TryResolve(byte[]? aaguid) =>

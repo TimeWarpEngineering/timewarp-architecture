@@ -125,31 +125,31 @@ internal class EnsureValid_Single
 
   public static Task Passes_when_valid()
   {
-    WidgetWithValidator widget = new("ok");
-    Should.NotThrow(() => DomainInvariantsGuard.EnsureValid(widget));
+    WidgetWithValidator widgetWithValidator = new("ok");
+    Should.NotThrow(() => DomainInvariantsGuard.EnsureValid(widgetWithValidator));
     return Task.CompletedTask;
   }
 
   public static Task Throws_DomainInvariantViolationException_with_failed_rule_visible()
   {
-    WidgetWithValidator widget = new("");
+    WidgetWithValidator widgetWithValidator = new("");
 
-    DomainInvariantViolationException exception =
-      Should.Throw<DomainInvariantViolationException>(() => DomainInvariantsGuard.EnsureValid(widget));
+    DomainInvariantViolationException domainInvariantViolationException =
+      Should.Throw<DomainInvariantViolationException>(() => DomainInvariantsGuard.EnsureValid(widgetWithValidator));
 
-    exception.AggregateType.ShouldBe(typeof(WidgetWithValidator));
-    exception.FailedRules.ShouldNotBeEmpty();
+    domainInvariantViolationException.AggregateType.ShouldBe(typeof(WidgetWithValidator));
+    domainInvariantViolationException.FailedRules.ShouldNotBeEmpty();
     return Task.CompletedTask;
   }
 
   public static Task Throws_MissingInvariantsValidatorException_when_no_nested_validator()
   {
-    WidgetWithoutValidator widget = new();
+    WidgetWithoutValidator widgetWithoutValidator = new();
 
-    MissingInvariantsValidatorException exception =
-      Should.Throw<MissingInvariantsValidatorException>(() => DomainInvariantsGuard.EnsureValid(widget));
+    MissingInvariantsValidatorException missingInvariantsValidatorException =
+      Should.Throw<MissingInvariantsValidatorException>(() => DomainInvariantsGuard.EnsureValid(widgetWithoutValidator));
 
-    exception.AggregateType.ShouldBe(typeof(WidgetWithoutValidator));
+    missingInvariantsValidatorException.AggregateType.ShouldBe(typeof(WidgetWithoutValidator));
     return Task.CompletedTask;
   }
 
@@ -161,20 +161,20 @@ internal class EnsureValid_Single
 
   public static Task Throws_MissingInvariantsValidatorException_when_nested_validator_targets_a_different_type()
   {
-    WidgetWithWrongTypeValidator widget = new();
-    Should.Throw<MissingInvariantsValidatorException>(() => DomainInvariantsGuard.EnsureValid(widget));
+    WidgetWithWrongTypeValidator widgetWithWrongTypeValidator = new();
+    Should.Throw<MissingInvariantsValidatorException>(() => DomainInvariantsGuard.EnsureValid(widgetWithWrongTypeValidator));
     return Task.CompletedTask;
   }
 
   public static Task Wraps_constructor_failure_as_MissingInvariantsValidatorException()
   {
-    WidgetWithCtorlessValidator widget = new();
+    WidgetWithCtorlessValidator widgetWithCtorlessValidator = new();
 
-    MissingInvariantsValidatorException exception =
-      Should.Throw<MissingInvariantsValidatorException>(() => DomainInvariantsGuard.EnsureValid(widget));
+    MissingInvariantsValidatorException missingInvariantsValidatorException =
+      Should.Throw<MissingInvariantsValidatorException>(() => DomainInvariantsGuard.EnsureValid(widgetWithCtorlessValidator));
 
-    exception.AggregateType.ShouldBe(typeof(WidgetWithCtorlessValidator));
-    exception.InnerException.ShouldNotBeNull();
+    missingInvariantsValidatorException.AggregateType.ShouldBe(typeof(WidgetWithCtorlessValidator));
+    missingInvariantsValidatorException.InnerException.ShouldNotBeNull();
     return Task.CompletedTask;
   }
 }
@@ -220,26 +220,26 @@ internal class Discovery
 
   public static Task Finds_a_validator_declared_on_a_base_type()
   {
-    WidgetSubclassWithoutOwnValidator widget = new("ok");
-    Should.NotThrow(() => DomainInvariantsGuard.EnsureValid(widget));
+    WidgetSubclassWithoutOwnValidator widgetSubclassWithoutOwnValidator = new("ok");
+    Should.NotThrow(() => DomainInvariantsGuard.EnsureValid(widgetSubclassWithoutOwnValidator));
     return Task.CompletedTask;
   }
 
   public static Task Runs_the_base_type_validator_against_the_subclass_instance()
   {
-    WidgetSubclassWithoutOwnValidator widget = new("");
-    Should.Throw<DomainInvariantViolationException>(() => DomainInvariantsGuard.EnsureValid(widget));
+    WidgetSubclassWithoutOwnValidator widgetSubclassWithoutOwnValidator = new("");
+    Should.Throw<DomainInvariantViolationException>(() => DomainInvariantsGuard.EnsureValid(widgetSubclassWithoutOwnValidator));
     return Task.CompletedTask;
   }
 
   public static Task Prefers_the_private_candidate_when_multiple_nested_validators_qualify()
   {
-    WidgetWithTwoValidators widget = new(name: "", nickname: "present");
+    WidgetWithTwoValidators widgetWithTwoValidators = new(name: "", nickname: "present");
 
-    DomainInvariantViolationException exception =
-      Should.Throw<DomainInvariantViolationException>(() => DomainInvariantsGuard.EnsureValid(widget));
+    DomainInvariantViolationException domainInvariantViolationException =
+      Should.Throw<DomainInvariantViolationException>(() => DomainInvariantsGuard.EnsureValid(widgetWithTwoValidators));
 
-    exception.FailedRules.Any(rule => rule.Contains("Name", StringComparison.Ordinal)).ShouldBeTrue();
+    domainInvariantViolationException.FailedRules.Any(rule => rule.Contains("Name", StringComparison.Ordinal)).ShouldBeTrue();
     return Task.CompletedTask;
   }
 }

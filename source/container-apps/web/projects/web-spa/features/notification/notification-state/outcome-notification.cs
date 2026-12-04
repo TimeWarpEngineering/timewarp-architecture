@@ -13,14 +13,14 @@ namespace TimeWarp.Architecture.Features;
 
 internal sealed class OutcomeNotification : INotification
 {
-  public OutcomeNotification(MessageBarIntent intent, string title, string? body = null)
+  public OutcomeNotification(MessageBarIntent messageBarIntent, string title, string? body = null)
   {
-    Intent = intent;
+    MessageBarIntent = messageBarIntent;
     Title = title;
     Body = body;
   }
 
-  public MessageBarIntent Intent { get; }
+  public MessageBarIntent MessageBarIntent { get; }
   public string Title { get; }
   public string? Body { get; }
 }

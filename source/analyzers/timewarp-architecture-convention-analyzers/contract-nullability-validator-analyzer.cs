@@ -27,7 +27,7 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
 
   private const string Category = "Design";
 
-  private static readonly DiagnosticDescriptor NullableWithPresenceRule =
+  private static readonly DiagnosticDescriptor NullableWithPresenceRuleDiagnosticDescriptor =
     new
     (
       NullableWithPresenceRuleId,
@@ -39,7 +39,7 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
       description: "A property with an unconditional NotEmpty()/NotNull() rule is required, so its type must not be nullable. The type annotation is the contract; the validator must agree."
     );
 
-  private static readonly DiagnosticDescriptor EmptyDefaultWithPresenceRule =
+  private static readonly DiagnosticDescriptor EmptyDefaultWithPresenceRuleDiagnosticDescriptor =
     new
     (
       EmptyDefaultWithPresenceRuleId,
@@ -52,7 +52,7 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(NullableWithPresenceRule, EmptyDefaultWithPresenceRule);
+    ImmutableArray.Create(NullableWithPresenceRuleDiagnosticDescriptor, EmptyDefaultWithPresenceRuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -61,102 +61,102 @@ public class ContractNullabilityValidatorAnalyzer : DiagnosticAnalyzer
     context.RegisterSyntaxNodeAction(AnalyzeRuleFor, SyntaxKind.InvocationExpression);
   }
 
-  private static void AnalyzeRuleFor(SyntaxNodeAnalysisContext context)
+  private static void AnalyzeRuleFor(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext)
   {
-    var invocation = (InvocationExpressionSyntax)context.Node;
+    var invocationExpressionSyntax = (InvocationExpressionSyntax)syntaxNodeAnalysisContext.Node;
 
-    if (!IsNamed(invocation.Expression, "RuleFor"))
+    if (!IsNamed(invocationExpressionSyntax.Expression, "RuleFor"))
       return;
 
-    if (invocation.ArgumentList.Arguments.Count != 1)
+    if (invocationExpressionSyntax.ArgumentList.Arguments.Count != 1)
       return;
 
-    if (invocation.ArgumentList.Arguments[0].Expression is not SimpleLambdaExpressionSyntax lambda)
+    if (invocationExpressionSyntax.ArgumentList.Arguments[0].Expression is not SimpleLambdaExpressionSyntax simpleLambdaExpressionSyntax)
       return;
 
-    if (lambda.Body is not MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax parameterRef } memberAccess)
+    if (simpleLambdaExpressionSyntax.Body is not MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax parameterRefIdentifierNameSyntax } memberAccessExpressionSyntax)
       return;
 
-    if (parameterRef.Identifier.ValueText != lambda.Parameter.Identifier.ValueText)
+    if (parameterRefIdentifierNameSyntax.Identifier.ValueText != simpleLambdaExpressionSyntax.Parameter.Identifier.ValueText)
       return;
 
-    if (!ChainHasPresenceRule(invocation))
+    if (!ChainHasPresenceRule(invocationExpressionSyntax))
       return;
 
-    if (invocation.FirstAncestorOrSelf<TypeDeclarationSyntax>() is not { } typeDeclaration)
+    if (invocationExpressionSyntax.FirstAncestorOrSelf<TypeDeclarationSyntax>() is not { } typeDeclarationSyntax)
       return;
 
-    if (context.SemanticModel.GetDeclaredSymbol(typeDeclaration) is not INamedTypeSymbol validatorType)
+    if (syntaxNodeAnalysisContext.SemanticModel.GetDeclaredSymbol(typeDeclarationSyntax) is not INamedTypeSymbol validatorNamedTypeSymbol)
       return;
 
-    INamedTypeSymbol? validatedType = GetValidatedType(validatorType);
-    if (validatedType is null)
+    INamedTypeSymbol? validatedNamedTypeSymbol = GetValidatedType(validatorNamedTypeSymbol);
+    if (validatedNamedTypeSymbol is null)
       return;
 
-    string propertyName = memberAccess.Name.Identifier.ValueText;
-    IPropertySymbol? property = validatedType.GetMembers(propertyName).OfType<IPropertySymbol>().FirstOrDefault();
-    if (property?.Type.IsReferenceType != true)
+    string propertyName = memberAccessExpressionSyntax.Name.Identifier.ValueText;
+    IPropertySymbol? propertySymbol = validatedNamedTypeSymbol.GetMembers(propertyName).OfType<IPropertySymbol>().FirstOrDefault();
+    if (propertySymbol?.Type.IsReferenceType != true)
       return;
 
-    if (property.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not PropertyDeclarationSyntax propertyDeclaration)
+    if (propertySymbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not PropertyDeclarationSyntax propertyDeclarationSyntax)
       return;
 
-    Location location = propertyDeclaration.Identifier.GetLocation();
+    Location location = propertyDeclarationSyntax.Identifier.GetLocation();
 
-    if (propertyDeclaration.Type is NullableTypeSyntax)
+    if (propertyDeclarationSyntax.Type is NullableTypeSyntax)
     {
-      context.ReportDiagnostic(Diagnostic.Create(NullableWithPresenceRule, location, propertyName));
+      syntaxNodeAnalysisContext.ReportDiagnostic(Diagnostic.Create(NullableWithPresenceRuleDiagnosticDescriptor, location, propertyName));
       return;
     }
 
-    if (IsEmptyStringInitializer(propertyDeclaration.Initializer?.Value))
+    if (IsEmptyStringInitializer(propertyDeclarationSyntax.Initializer?.Value))
     {
-      context.ReportDiagnostic(Diagnostic.Create(EmptyDefaultWithPresenceRule, location, propertyName));
+      syntaxNodeAnalysisContext.ReportDiagnostic(Diagnostic.Create(EmptyDefaultWithPresenceRuleDiagnosticDescriptor, location, propertyName));
     }
   }
 
-  private static bool IsNamed(ExpressionSyntax expression, string name) =>
-    expression switch
+  private static bool IsNamed(ExpressionSyntax expressionSyntax, string name) =>
+    expressionSyntax switch
     {
-      IdentifierNameSyntax identifier => identifier.Identifier.ValueText == name,
-      MemberAccessExpressionSyntax memberAccess => memberAccess.Name.Identifier.ValueText == name,
+      IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.ValueText == name,
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name.Identifier.ValueText == name,
       _ => false
     };
 
-  private static bool ChainHasPresenceRule(InvocationExpressionSyntax ruleForInvocation)
+  private static bool ChainHasPresenceRule(InvocationExpressionSyntax ruleForInvocationExpressionSyntax)
   {
-    SyntaxNode node = ruleForInvocation;
-    while (node.Parent is MemberAccessExpressionSyntax memberAccess
-      && memberAccess.Parent is InvocationExpressionSyntax outerInvocation)
+    SyntaxNode syntaxNode = ruleForInvocationExpressionSyntax;
+    while (syntaxNode.Parent is MemberAccessExpressionSyntax memberAccessExpressionSyntax
+      && memberAccessExpressionSyntax.Parent is InvocationExpressionSyntax outerInvocationExpressionSyntax)
     {
-      string methodName = memberAccess.Name.Identifier.ValueText;
+      string methodName = memberAccessExpressionSyntax.Name.Identifier.ValueText;
       if (methodName is "NotEmpty" or "NotNull")
         return true;
 
-      node = outerInvocation;
+      syntaxNode = outerInvocationExpressionSyntax;
     }
 
     return false;
   }
 
-  private static INamedTypeSymbol? GetValidatedType(INamedTypeSymbol validatorType)
+  private static INamedTypeSymbol? GetValidatedType(INamedTypeSymbol validatorNamedTypeSymbol)
   {
-    for (INamedTypeSymbol? baseType = validatorType.BaseType; baseType is not null; baseType = baseType.BaseType)
+    for (INamedTypeSymbol? baseNamedTypeSymbol = validatorNamedTypeSymbol.BaseType; baseNamedTypeSymbol is not null; baseNamedTypeSymbol = baseNamedTypeSymbol.BaseType)
     {
-      if (baseType.Name == "AbstractValidator" && baseType.TypeArguments.Length == 1)
-        return baseType.TypeArguments[0] as INamedTypeSymbol;
+      if (baseNamedTypeSymbol.Name == "AbstractValidator" && baseNamedTypeSymbol.TypeArguments.Length == 1)
+        return baseNamedTypeSymbol.TypeArguments[0] as INamedTypeSymbol;
     }
 
     return null;
   }
 
-  private static bool IsEmptyStringInitializer(ExpressionSyntax? value) =>
-    value switch
+  private static bool IsEmptyStringInitializer(ExpressionSyntax? valueExpressionSyntax) =>
+    valueExpressionSyntax switch
     {
-      LiteralExpressionSyntax literal =>
-        literal.IsKind(SyntaxKind.StringLiteralExpression) && literal.Token.ValueText.Length == 0,
-      MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Empty", Expression: var receiver } =>
-        receiver is PredefinedTypeSyntax { Keyword.RawKind: (int)SyntaxKind.StringKeyword }
+      LiteralExpressionSyntax literalExpressionSyntax =>
+        literalExpressionSyntax.IsKind(SyntaxKind.StringLiteralExpression) && literalExpressionSyntax.Token.ValueText.Length == 0,
+      MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Empty", Expression: var receiverExpressionSyntax } =>
+        receiverExpressionSyntax is PredefinedTypeSyntax { Keyword.RawKind: (int)SyntaxKind.StringKeyword }
           or IdentifierNameSyntax { Identifier.ValueText: "String" or "string" },
       _ => false
     };

@@ -20,13 +20,13 @@ internal sealed class SiteMetadataValidator : AbstractValidator<SiteMetadata>
     RuleFor(metadata => metadata.ImageType).NotEmpty();
     RuleFor(metadata => metadata.ImageWidth).GreaterThan(0);
     RuleFor(metadata => metadata.ImageHeight).GreaterThan(0);
-    RuleFor(metadata => metadata.BaseUrl)
+    RuleFor(metadata => metadata.BaseUrlUri)
       .Must(static url => url is null || IsPublicOrigin(url))
       .WithMessage("BaseUrl must be an absolute http or https URL without user info.");
   }
 
-  private static bool IsPublicOrigin(Uri url) =>
-    url.IsAbsoluteUri && IsHttpScheme(url.Scheme) && string.IsNullOrEmpty(url.UserInfo);
+  private static bool IsPublicOrigin(Uri urlUri) =>
+    urlUri.IsAbsoluteUri && IsHttpScheme(urlUri.Scheme) && string.IsNullOrEmpty(urlUri.UserInfo);
 
   private static bool IsHttpScheme(string scheme) =>
     string.Equals(scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)

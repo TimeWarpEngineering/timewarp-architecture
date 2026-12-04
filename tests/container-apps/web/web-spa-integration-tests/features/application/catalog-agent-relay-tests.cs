@@ -4,17 +4,6 @@
 
 namespace CatalogAgent_;
 
-#if postgres
-using Microsoft.AspNetCore.Components;
-#endif
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features.AgentChats;
-#if postgres
-using TimeWarp.Architecture.Features.Feedback;
-#endif
-using TimeWarp.Architecture.Features.Settings;
-
 [TestTag("Integration")]
 internal partial class CatalogAgent_Should
 {
@@ -40,29 +29,29 @@ internal partial class CatalogAgent_Should
 
   public static Task Page_Context_Carries_Profile_And_Site_Settings_Records()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
-    using JsonDocument profile = JsonDocument.Parse(PageAgentContext.Describe(scope.Store, "/Profile"));
-    JsonElement profileRecord = profile.RootElement.GetProperty("profile");
+    using JsonDocument profileJsonDocument = JsonDocument.Parse(PageAgentContext.Describe(spaTestScope.Store, "/Profile"));
+    JsonElement profileRecord = profileJsonDocument.RootElement.GetProperty("profile");
     foreach (string field in new[] { "displayName", "email", "language", "region", "theme", "notifications" })
     {
       profileRecord.TryGetProperty(field, out _).ShouldBeTrue(field);
     }
 
-    GetSiteSettings.Response? stored = scope.Store.GetState<SiteSettingsState>().SiteSettings;
-    using JsonDocument settings = JsonDocument.Parse(PageAgentContext.Describe(scope.Store, "/Admin/Authentication"));
-    AssertSiteSettingsFacts(settings.RootElement.GetProperty("siteSettings"), stored);
+    GetSiteSettings.Response? storedResponse = spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse;
+    using JsonDocument settingsJsonDocument = JsonDocument.Parse(PageAgentContext.Describe(spaTestScope.Store, "/Admin/Authentication"));
+    AssertSiteSettingsFacts(settingsJsonDocument.RootElement.GetProperty("siteSettings"), storedResponse);
 
-    using JsonDocument ai = JsonDocument.Parse(PageAgentContext.Describe(scope.Store, "/Admin/AI"));
-    AssertSiteSettingsFacts(ai.RootElement.GetProperty("siteSettings"), stored);
+    using JsonDocument aiJsonDocument = JsonDocument.Parse(PageAgentContext.Describe(spaTestScope.Store, "/Admin/AI"));
+    AssertSiteSettingsFacts(aiJsonDocument.RootElement.GetProperty("siteSettings"), storedResponse);
     return Task.CompletedTask;
   }
 
-  private static void AssertSiteSettingsFacts(JsonElement record, GetSiteSettings.Response? stored)
+  private static void AssertSiteSettingsFacts(JsonElement record, GetSiteSettings.Response? storedResponse)
   {
     record.TryGetProperty("entraSignInEnabled", out _).ShouldBeTrue();
     record.TryGetProperty("entraAcceptedTenants", out _).ShouldBeTrue();
-    if (stored is null)
+    if (storedResponse is null)
     {
       record.GetProperty("version").ValueKind.ShouldBe(JsonValueKind.Null);
       record.GetProperty("passkeyPromptMode").ValueKind.ShouldBe(JsonValueKind.Null);
@@ -72,12 +61,12 @@ internal partial class CatalogAgent_Should
       return;
     }
 
-    record.GetProperty("version").GetInt64().ShouldBe(stored.Version);
-    record.GetProperty("passkeyPromptMode").GetString().ShouldBe(stored.PasskeyPromptMode.ToString());
-    record.GetProperty("entraTenantAcceptanceMode").GetString().ShouldBe(stored.EntraTenantAcceptanceMode.ToString());
-    record.GetProperty("assistantName").GetString().ShouldBe(stored.AssistantName);
-    record.GetProperty("xaiByokMode").GetString().ShouldBe(stored.XaiByokMode.ToString());
-    record.GetProperty("allowNewPasskeyAccounts").GetBoolean().ShouldBe(stored.AllowNewPasskeyAccounts);
+    record.GetProperty("version").GetInt64().ShouldBe(storedResponse.Version);
+    record.GetProperty("passkeyPromptMode").GetString().ShouldBe(storedResponse.PasskeyPromptMode.ToString());
+    record.GetProperty("entraTenantAcceptanceMode").GetString().ShouldBe(storedResponse.EntraTenantAcceptanceMode.ToString());
+    record.GetProperty("assistantName").GetString().ShouldBe(storedResponse.AssistantName);
+    record.GetProperty("xaiByokMode").GetString().ShouldBe(storedResponse.XaiByokMode.ToString());
+    record.GetProperty("allowNewPasskeyAccounts").GetBoolean().ShouldBe(storedResponse.AllowNewPasskeyAccounts);
   }
 
   public static Task Arguments_Render_As_Json_And_Empty_Payloads_Are_Omitted()
@@ -89,8 +78,8 @@ internal partial class CatalogAgent_Should
       JsonSerializer.Deserialize<Dictionary<string, object?>>("""{"path":"/Feedback"}""");
     string formatted = AgentArgumentText.Format(deserialized).ShouldNotBeNull();
     formatted.ShouldNotContain("System.Collections.Generic");
-    using JsonDocument document = JsonDocument.Parse(formatted);
-    document.RootElement.GetProperty("path").GetString().ShouldBe("/Feedback");
+    using JsonDocument jsonDocument = JsonDocument.Parse(formatted);
+    jsonDocument.RootElement.GetProperty("path").GetString().ShouldBe("/Feedback");
 
     string razor = File.ReadAllText(RepoFile(
       "source",
@@ -112,24 +101,24 @@ internal partial class CatalogAgent_Should
 
   public static async Task Relay_Sends_Tool_Arguments_And_Page_Context_As_Json()
   {
-    CapturingChatApi api = new();
-    RelayChatClient client = new(api);
+    CapturingChatApi capturingChatApi = new();
+    RelayChatClient relayChatClient = new(capturingChatApi);
     Dictionary<string, object?> arguments = JsonSerializer.Deserialize<Dictionary<string, object?>>
     (
       """{"title":"Export failed"}"""
     ).ShouldNotBeNull();
-    ChatMessage user = new(ChatRole.User, "Explain this page");
-    ChatMessage call = new
+    ChatMessage userChatMessage = new(ChatRole.User, "Explain this page");
+    ChatMessage callChatMessage = new
     (
       ChatRole.Assistant,
       [new FunctionCallContent("call-page", "page_context", arguments)]
     );
-    ChatMessage pageResult = new
+    ChatMessage pageResultChatMessage = new
     (
       ChatRole.Tool,
       [new FunctionResultContent("call-page", """{"path":"/Feedback","page":"Feedback"}""")]
     );
-    ChatMessage dictionaryResult = new
+    ChatMessage dictionaryResultChatMessage = new
     (
       ChatRole.Tool,
       [
@@ -141,47 +130,47 @@ internal partial class CatalogAgent_Should
       ]
     );
 
-    await client.GetResponseAsync([user, call, pageResult, dictionaryResult]);
+    await relayChatClient.GetResponseAsync([userChatMessage, callChatMessage, pageResultChatMessage, dictionaryResultChatMessage]);
 
-    CompleteAgentChat.Command command = api.Command.ShouldNotBeNull();
+    CompleteAgentChat.Command command = capturingChatApi.Command.ShouldNotBeNull();
     string payload = JsonSerializer.Serialize(command);
     payload.ShouldNotContain("System.Collections.Generic");
 
     CompleteAgentChat.Turn callTurn = command.Messages.Single(turn => turn.ToolCalls.Count > 0);
     string argumentsJson = callTurn.ToolCalls.Single().ArgumentsJson;
     argumentsJson.ShouldNotContain("System.Collections.Generic");
-    using (JsonDocument parsedArguments = JsonDocument.Parse(argumentsJson))
+    using (JsonDocument parsedArgumentsJsonDocument = JsonDocument.Parse(argumentsJson))
     {
-      parsedArguments.RootElement.GetProperty("title").GetString().ShouldBe("Export failed");
+      parsedArgumentsJsonDocument.RootElement.GetProperty("title").GetString().ShouldBe("Export failed");
     }
 
     CompleteAgentChat.Turn pageTurn = command.Messages.Single(turn => turn.ToolCallId == "call-page");
     pageTurn.ToolResult.ShouldBe("""{"path":"/Feedback","page":"Feedback"}""");
-    using JsonDocument parsedPage = JsonDocument.Parse(pageTurn.ToolResult.ShouldNotBeNull());
-    parsedPage.RootElement.GetProperty("path").GetString().ShouldBe("/Feedback");
+    using JsonDocument parsedPageJsonDocument = JsonDocument.Parse(pageTurn.ToolResult.ShouldNotBeNull());
+    parsedPageJsonDocument.RootElement.GetProperty("path").GetString().ShouldBe("/Feedback");
 
     CompleteAgentChat.Turn dictionaryTurn = command.Messages.Single(turn => turn.ToolCallId == "call-dict");
     string dictionaryJson = dictionaryTurn.ToolResult.ShouldNotBeNull();
     dictionaryJson.ShouldNotContain("System.Collections.Generic");
-    using JsonDocument parsedDictionary = JsonDocument.Parse(dictionaryJson);
-    parsedDictionary.RootElement.GetProperty("path").GetString().ShouldBe("/Feedback");
+    using JsonDocument parsedDictionaryJsonDocument = JsonDocument.Parse(dictionaryJson);
+    parsedDictionaryJsonDocument.RootElement.GetProperty("path").GetString().ShouldBe("/Feedback");
   }
 
   public static async Task Route_Follows_The_Observed_Manager_And_Keeps_The_Path_For_A_Stuck_One()
   {
-    TestNavigationManager shell = new();
-    TestNavigationManager stuck = new();
-    PageAgentRoute route = new();
-    route.PathOr(shell).ShouldBe("/");
+    TestNavigationManager shellTestNavigationManager = new();
+    TestNavigationManager stuckTestNavigationManager = new();
+    PageAgentRoute pageAgentRoute = new();
+    pageAgentRoute.PathOr(shellTestNavigationManager).ShouldBe("/");
 
-    shell.NavigateTo("/Feedback");
-    route.Observe(shell, jsRuntime: null);
-    route.PathOr(shell).ShouldBe("/Feedback");
-    route.PathOr(stuck).ShouldBe("/Feedback");
+    shellTestNavigationManager.NavigateTo("/Feedback");
+    pageAgentRoute.Observe(shellTestNavigationManager, jsRuntime: null);
+    pageAgentRoute.PathOr(shellTestNavigationManager).ShouldBe("/Feedback");
+    pageAgentRoute.PathOr(stuckTestNavigationManager).ShouldBe("/Feedback");
 
-    shell.NavigateTo("/Settings");
-    route.PathOr(shell).ShouldBe("/Settings");
-    route.PathOr(stuck).ShouldBe("/Settings");
+    shellTestNavigationManager.NavigateTo("/Settings");
+    pageAgentRoute.PathOr(shellTestNavigationManager).ShouldBe("/Settings");
+    pageAgentRoute.PathOr(stuckTestNavigationManager).ShouldBe("/Settings");
     await Task.CompletedTask;
   }
 #if postgres
@@ -189,33 +178,33 @@ internal partial class CatalogAgent_Should
   public static async Task Page_Context_On_Feedback_Uses_The_Ask_Scope_Not_A_Stuck_Manager()
   {
     const string secretBody = "secret body that must not reach the model";
-    using FeedbackSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    NavigationManager shellNavigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
-    shellNavigation.NavigateTo("/Feedback");
-    StuckNavigationProvider stuck = new(scope.ServiceProvider);
+    using FeedbackSpa feedbackSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(feedbackSpa);
+    NavigationManager shellNavigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    shellNavigationManager.NavigateTo("/Feedback");
+    StuckNavigationProvider stuckNavigationProvider = new(spaTestScope.ServiceProvider);
 
-    string stuckAtRoot = await InvokePageContextAsync(stuck);
+    string stuckAtRoot = await InvokePageContextAsync(stuckNavigationProvider);
     stuckAtRoot.ShouldNotContain("System.Collections.Generic");
-    using (JsonDocument root = JsonDocument.Parse(stuckAtRoot))
+    using (JsonDocument rootJsonDocument = JsonDocument.Parse(stuckAtRoot))
     {
-      root.RootElement.GetProperty("path").GetString().ShouldBe("/");
+      rootJsonDocument.RootElement.GetProperty("path").GetString().ShouldBe("/");
     }
 
-    scope.ServiceProvider.GetRequiredService<PageAgentRoute>().Observe
+    spaTestScope.ServiceProvider.GetRequiredService<PageAgentRoute>().Observe
     (
-      shellNavigation,
-      scope.ServiceProvider.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()
+      shellNavigationManager,
+      spaTestScope.ServiceProvider.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()
     );
-    await scope.Send(new FeedbackState.ListMyFeedbackActionSet.Action());
-    await scope.Send(new FeedbackState.NoteComposerActionSet.Action(true, "Complaint", false, true));
+    await spaTestScope.Send(new FeedbackState.ListMyFeedbackActionSet.Action());
+    await spaTestScope.Send(new FeedbackState.NoteComposerActionSet.Action(true, "Complaint", false, true));
 
-    string feedback = await InvokePageContextAsync(stuck);
+    string feedback = await InvokePageContextAsync(stuckNavigationProvider);
     feedback.ShouldNotContain("System.Collections.Generic");
     feedback.ShouldNotContain(secretBody);
-    using (JsonDocument document = JsonDocument.Parse(feedback))
+    using (JsonDocument jsonDocument = JsonDocument.Parse(feedback))
     {
-      JsonElement element = document.RootElement;
+      JsonElement element = jsonDocument.RootElement;
       element.GetProperty("path").GetString().ShouldBe("/Feedback");
       element.GetProperty("page").GetString().ShouldBe("Feedback");
       element.GetProperty("filingsLoaded").GetBoolean().ShouldBeTrue();
@@ -234,22 +223,22 @@ internal partial class CatalogAgent_Should
 
     Guid openId = Guid.Parse("00000000-0000-0000-0000-000000000001");
     string permalink = $"/Feedback/{openId:D}";
-    shellNavigation.NavigateTo(permalink);
-    scope.ServiceProvider.GetRequiredService<PageAgentRoute>().Observe
+    shellNavigationManager.NavigateTo(permalink);
+    spaTestScope.ServiceProvider.GetRequiredService<PageAgentRoute>().Observe
     (
-      shellNavigation,
-      scope.ServiceProvider.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()
+      shellNavigationManager,
+      spaTestScope.ServiceProvider.GetRequiredService<Microsoft.JSInterop.IJSRuntime>()
     );
-    await scope.Send(new FeedbackState.OpenFeedbackActionSet.Action(openId));
+    await spaTestScope.Send(new FeedbackState.OpenFeedbackActionSet.Action(openId));
 
-    string item = await InvokePageContextAsync(stuck);
+    string item = await InvokePageContextAsync(stuckNavigationProvider);
     item.ShouldNotContain("System.Collections.Generic");
     item.ShouldNotContain(secretBody);
-    using JsonDocument itemDocument = JsonDocument.Parse(item);
-    itemDocument.RootElement.GetProperty("path").GetString().ShouldBe(permalink);
-    itemDocument.RootElement.GetProperty("openFeedbackId").GetString().ShouldBe(openId.ToString("D"));
-    itemDocument.RootElement.GetProperty("openItem").GetProperty("title").GetString().ShouldBe("Filing 0");
-    itemDocument.RootElement.GetProperty("openItem").TryGetProperty("body", out _).ShouldBeFalse();
+    using JsonDocument itemJsonDocument = JsonDocument.Parse(item);
+    itemJsonDocument.RootElement.GetProperty("path").GetString().ShouldBe(permalink);
+    itemJsonDocument.RootElement.GetProperty("openFeedbackId").GetString().ShouldBe(openId.ToString("D"));
+    itemJsonDocument.RootElement.GetProperty("openItem").GetProperty("title").GetString().ShouldBe("Filing 0");
+    itemJsonDocument.RootElement.GetProperty("openItem").TryGetProperty("body", out _).ShouldBeFalse();
   }
 #endif
 }

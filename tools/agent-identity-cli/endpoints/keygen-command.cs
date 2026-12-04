@@ -20,32 +20,32 @@ internal sealed class KeygenCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<KeygenCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private readonly PathDefaults Paths;
+    private readonly PathDefaults PathDefaults;
 
-    public Handler(ITerminal terminal, PathDefaults paths)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults)
     {
       Terminal = terminal;
-      Paths = paths;
+      PathDefaults = pathDefaults;
     }
 
     public ValueTask<Unit> Handle(KeygenCommand command, CancellationToken ct)
     {
-      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? Paths.DefaultKeyFilePath : command.KeyFile;
+      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
 
       try
       {
-        GeneratedKey generated = AgentSigning.GenerateKey();
-        AgentSigning.WriteKeyFile(keyFile, generated.Pem, command.Force);
+        GeneratedKey generatedKey = AgentSigning.GenerateKey();
+        AgentSigning.WriteKeyFile(keyFile, generatedKey.Pem, command.Force);
 
         Terminal.WriteLine("Generated ECDSA P-256 agent key.".Green());
         Terminal.WriteLine($"Key file : {Path.GetFullPath(keyFile)}");
-        Terminal.WriteLine($"SPKI     : {AgentSigning.ToBase64Url(generated.SpkiPublicKey)}");
-        Terminal.WriteLine($"KeyId    : {AgentSigning.ToBase64Url(generated.KeyId)}");
+        Terminal.WriteLine($"SPKI     : {AgentSigning.ToBase64Url(generatedKey.SpkiPublicKey)}");
+        Terminal.WriteLine($"KeyId    : {AgentSigning.ToBase64Url(generatedKey.KeyId)}");
         Terminal.WriteLine($"Store    : {PathDefaults.ResolveStorePath(keyFile)} (created on register/token)");
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
-        Terminal.WriteErrorLine(ex.Message.Red());
+        Terminal.WriteErrorLine(exception.Message.Red());
         Environment.ExitCode = 1;
       }
 

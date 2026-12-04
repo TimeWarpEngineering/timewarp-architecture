@@ -19,10 +19,6 @@
 
 namespace FormPrefillConvention_;
 
-using System.Reflection;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features.Applications;
-
 [TestTag("Unit")]
 internal class FormPrefillConvention_Should_
 {
@@ -48,13 +44,13 @@ internal class FormPrefillConvention_Should_
     scoped.ShouldNotBeEmpty();
 
     List<string> derived = [];
-    foreach (PageActionScope page in PageRegistry.ActionScopes)
+    foreach (PageActionScope pageActionScope in PageRegistry.ActionScopes)
     {
-      foreach (Type action in page.ActionTypes)
+      foreach (Type actionType in pageActionScope.ActionTypes)
       {
-        if (FormPrefill.DetailsType(action) is not null)
+        if (FormPrefill.DetailsType(actionType) is not null)
         {
-          derived.Add(page.PageType.Name + ": " + ShortName(action));
+          derived.Add(pageActionScope.PageType.Name + ": " + ShortName(actionType));
         }
       }
     }
@@ -67,10 +63,10 @@ internal class FormPrefillConvention_Should_
 
   public static Task Report_A_Derived_Submit_With_No_Scope()
   {
-    PageActionScope fake = new(typeof(FakeEditPage), ["/Fake"], [typeof(FakeSubmit), typeof(FakeNoCommand)]);
+    PageActionScope fakePageActionScope = new(typeof(FakeEditPage), ["/Fake"], [typeof(FakeSubmit), typeof(FakeNoCommand)]);
 
-    Unwired([fake], []).ShouldBe(["FakeEditPage: FormPrefillConvention_Should_+FakeSubmit"]);
-    Unwired([fake], [typeof(FakeSubmit)]).ShouldBeEmpty();
+    Unwired([fakePageActionScope], []).ShouldBe(["FakeEditPage: FormPrefillConvention_Should_+FakeSubmit"]);
+    Unwired([fakePageActionScope], [typeof(FakeSubmit)]).ShouldBeEmpty();
     FormPrefill.DetailsType(typeof(FakeSubmit)).ShouldBe(typeof(IFakeDetails));
     FormPrefill.DetailsType(typeof(FakeNoCommand)).ShouldBeNull();
     return Task.CompletedTask;
@@ -79,13 +75,13 @@ internal class FormPrefillConvention_Should_
   private static List<string> Unwired(IEnumerable<PageActionScope> pages, HashSet<Type> scoped)
   {
     List<string> missing = [];
-    foreach (PageActionScope page in pages)
+    foreach (PageActionScope pageActionScope in pages)
     {
-      foreach (Type action in page.ActionTypes)
+      foreach (Type actionType in pageActionScope.ActionTypes)
       {
-        if (FormPrefill.DetailsType(action) is not null && !scoped.Contains(action))
+        if (FormPrefill.DetailsType(actionType) is not null && !scoped.Contains(actionType))
         {
-          missing.Add(page.PageType.Name + ": " + ShortName(action));
+          missing.Add(pageActionScope.PageType.Name + ": " + ShortName(actionType));
         }
       }
     }
@@ -98,10 +94,10 @@ internal class FormPrefillConvention_Should_
     HashSet<Type> submits = [];
     for (int row = 1; ; row++)
     {
-      MethodBase? method;
+      MethodBase? methodBase;
       try
       {
-        method = module.ResolveMethod(MethodSpecTable | row);
+        methodBase = module.ResolveMethod(MethodSpecTable | row);
       }
       catch (ArgumentOutOfRangeException)
       {
@@ -112,11 +108,11 @@ internal class FormPrefillConvention_Should_
         continue;
       }
 
-      if (method is { IsGenericMethod: true })
+      if (methodBase is { IsGenericMethod: true })
       {
-        foreach (Type argument in method.GetGenericArguments())
+        foreach (Type argumentType in methodBase.GetGenericArguments())
         {
-          AddIfScope(argument, submits);
+          AddIfScope(argumentType, submits);
         }
       }
     }
@@ -173,6 +169,7 @@ internal class FormPrefillConvention_Should_
 
   private sealed class FakeSubmit
   {
+    [TypeStemIdentifier("FormPrefill.DetailsType reads the action property named Command by reflection, as on the real edit-form actions")]
     public FakeCommand Command { get; } = new();
   }
 

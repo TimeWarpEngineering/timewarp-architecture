@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Identity;
-
 public sealed class PrincipalAgentScopeGrant
 {
   public PrincipalId PrincipalId { get; set; }

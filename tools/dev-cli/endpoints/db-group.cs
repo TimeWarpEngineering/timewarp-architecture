@@ -13,7 +13,5 @@
 
 namespace DevCli.Commands;
 
-using TimeWarp.Nuru;
-
 [NuruRouteGroup("db", Description = "Database: scaffold migrations, apply/drop/reset/status via the running AppHost, nuke volumes")]
 internal abstract class DbGroup;

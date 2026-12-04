@@ -5,9 +5,6 @@
 
 namespace WebAuthnRelyingPartySelection_;
 
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Identity;
-
 internal class Select_Should
 {
 
@@ -17,14 +14,14 @@ internal class Select_Should
   public static Task Return_Canonical_Allowlist_Entry_Given_Case_Insensitive_Match()
 
   {
-    var options = new WebAuthnOptions
+    var webAuthnOptions = new WebAuthnOptions
     {
       AllowedRpIds = ["localhost", "WebAuthn-Second.Test"],
       RpName = "Test RP",
       AllowedOrigins = ["https://webauthn-second.test"]
     };
 
-    OneOf<WebAuthnRelyingParty, SharedProblemDetails> result = WebAuthnRelyingPartySelection.Select("webauthn-second.test", options);
+    OneOf<WebAuthnRelyingParty, SharedProblemDetails> result = WebAuthnRelyingPartySelection.Select("webauthn-second.test", webAuthnOptions);
 
     result.IsT0.ShouldBeTrue();
     result.AsT0.Id.ShouldBe("WebAuthn-Second.Test");
@@ -38,9 +35,9 @@ internal class Select_Should
   public static Task Return_Problem_Given_Null_Host()
 
   {
-    var options = new WebAuthnOptions { AllowedRpIds = ["localhost"] };
+    var webAuthnOptions = new WebAuthnOptions { AllowedRpIds = ["localhost"] };
 
-    OneOf<WebAuthnRelyingParty, SharedProblemDetails> result = WebAuthnRelyingPartySelection.Select(null, options);
+    OneOf<WebAuthnRelyingParty, SharedProblemDetails> result = WebAuthnRelyingPartySelection.Select(null, webAuthnOptions);
 
     result.IsT1.ShouldBeTrue();
     result.AsT1.Status.ShouldBe(400);
@@ -53,9 +50,9 @@ internal class Select_Should
   public static Task Return_Problem_Given_Unlisted_Host()
 
   {
-    var options = new WebAuthnOptions { AllowedRpIds = ["localhost"] };
+    var webAuthnOptions = new WebAuthnOptions { AllowedRpIds = ["localhost"] };
 
-    OneOf<WebAuthnRelyingParty, SharedProblemDetails> result = WebAuthnRelyingPartySelection.Select("not-allowed.example", options);
+    OneOf<WebAuthnRelyingParty, SharedProblemDetails> result = WebAuthnRelyingPartySelection.Select("not-allowed.example", webAuthnOptions);
 
     result.IsT1.ShouldBeTrue();
     result.AsT1.Status.ShouldBe(400);

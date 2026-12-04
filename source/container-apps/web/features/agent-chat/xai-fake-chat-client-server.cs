@@ -22,10 +22,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using System.Runtime.CompilerServices;
-using System.Text.Json;
-using Microsoft.Extensions.AI;
-
 internal sealed class XaiFakeChatClient : IChatClient
 {
   public Task<ChatResponse> GetResponseAsync
@@ -38,26 +34,26 @@ internal sealed class XaiFakeChatClient : IChatClient
     var all = messages.ToList();
     int lastUser = all.FindLastIndex(message => message.Role == ChatRole.User);
     string userText = lastUser < 0 ? string.Empty : all[lastUser].Text ?? string.Empty;
-    FunctionResultContent? result = all
+    FunctionResultContent? functionResultContent = all
       .Skip(lastUser + 1)
       .SelectMany(message => message.Contents)
       .OfType<FunctionResultContent>()
       .LastOrDefault();
-    DataContent? picture = lastUser < 0
+    DataContent? pictureDataContent = lastUser < 0
       ? null
       : all[lastUser].Contents.OfType<DataContent>().FirstOrDefault(content => content.HasTopLevelMediaType("image"));
-    if (picture is not null && result is null)
+    if (pictureDataContent is not null && functionResultContent is null)
     {
-      return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, DescribeImage(picture))));
+      return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, DescribeImage(pictureDataContent))));
     }
 
-    if (result is not null)
+    if (functionResultContent is not null)
     {
-      string rendered = result.Result as string ?? JsonSerializer.Serialize(result.Result);
+      string rendered = functionResultContent.Result as string ?? JsonSerializer.Serialize(functionResultContent.Result);
       string name = all
         .SelectMany(message => message.Contents)
         .OfType<FunctionCallContent>()
-        .FirstOrDefault(call => call.CallId == result.CallId)?.Name ?? "page_context";
+        .FirstOrDefault(call => call.CallId == functionResultContent.CallId)?.Name ?? "page_context";
       string text = name == "site_map"
         ? AnswerSiteMap(userText, rendered)
         : $"{name}: {rendered}";
@@ -104,13 +100,13 @@ internal sealed class XaiFakeChatClient : IChatClient
     "Open [Sign in](/Login) or [Example](https://example.com).\n\n" +
     "<b data-qa=\"AskRawHtml\">raw</b>";
 
-  public static string DescribeImage(DataContent picture)
+  public static string DescribeImage(DataContent pictureDataContent)
   {
-    ReadOnlySpan<byte> data = picture.Data.Span;
+    ReadOnlySpan<byte> data = pictureDataContent.Data.Span;
     string size = data.Length >= 24 && data[12..16].SequenceEqual("IHDR"u8)
       ? $"{System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(data[16..20])}x{System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(data[20..24])}"
       : "unknown-size";
-    return $"image: {picture.MediaType} {size} {data.Length} bytes";
+    return $"image: {pictureDataContent.MediaType} {size} {data.Length} bytes";
   }
 
   private static ChatResponse ToolTurn(string callId, string name, Dictionary<string, object?> arguments) =>
@@ -135,8 +131,8 @@ internal sealed class XaiFakeChatClient : IChatClient
 
     try
     {
-      using var document = JsonDocument.Parse(rendered);
-      if (document.RootElement.TryGetProperty("destinations", out JsonElement destinations) &&
+      using var jsonDocument = JsonDocument.Parse(rendered);
+      if (jsonDocument.RootElement.TryGetProperty("destinations", out JsonElement destinations) &&
           destinations.ValueKind == JsonValueKind.Array)
       {
         foreach (JsonElement destination in destinations.EnumerateArray())
@@ -179,25 +175,25 @@ internal sealed class XaiFakeChatClient : IChatClient
 
   private static IEnumerable<string> Words(string text)
   {
-    var word = new System.Text.StringBuilder();
+    var wordStringBuilder = new System.Text.StringBuilder();
     foreach (char character in text.ToLowerInvariant())
     {
       if (character is >= 'a' and <= 'z')
       {
-        word.Append(character);
+        wordStringBuilder.Append(character);
         continue;
       }
 
-      if (word.Length > 0)
+      if (wordStringBuilder.Length > 0)
       {
-        yield return word.ToString();
-        word.Clear();
+        yield return wordStringBuilder.ToString();
+        wordStringBuilder.Clear();
       }
     }
 
-    if (word.Length > 0)
+    if (wordStringBuilder.Length > 0)
     {
-      yield return word.ToString();
+      yield return wordStringBuilder.ToString();
     }
   }
 
@@ -215,11 +211,11 @@ internal sealed class XaiFakeChatClient : IChatClient
     [EnumeratorCancellation] CancellationToken cancellationToken = default
   )
   {
-    ChatResponse response = await GetResponseAsync(messages, options, cancellationToken)
+    ChatResponse chatResponse = await GetResponseAsync(messages, options, cancellationToken)
       .ConfigureAwait(false);
-    foreach (ChatResponseUpdate update in response.ToChatResponseUpdates())
+    foreach (ChatResponseUpdate chatResponseUpdate in chatResponse.ToChatResponseUpdates())
     {
-      yield return update;
+      yield return chatResponseUpdate;
     }
   }
 

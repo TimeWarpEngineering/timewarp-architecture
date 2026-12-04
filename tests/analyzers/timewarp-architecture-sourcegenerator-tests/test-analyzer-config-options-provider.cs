@@ -2,17 +2,17 @@ namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
 internal sealed class TestAnalyzerConfigOptionsProvider : AnalyzerConfigOptionsProvider
 {
-  private readonly TestAnalyzerConfigOptions _globalOptions;
+  private readonly TestAnalyzerConfigOptions globalTestAnalyzerConfigOptions;
 
   public TestAnalyzerConfigOptionsProvider(Dictionary<string, string> options)
   {
-    _globalOptions = new TestAnalyzerConfigOptions(options);
+    globalTestAnalyzerConfigOptions = new TestAnalyzerConfigOptions(options);
   }
 
-  public override AnalyzerConfigOptions GlobalOptions => _globalOptions;
+  public override AnalyzerConfigOptions GlobalOptions => globalTestAnalyzerConfigOptions;
 
-  public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => _globalOptions;
-  public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => _globalOptions;
+  public override AnalyzerConfigOptions GetOptions(SyntaxTree tree) => globalTestAnalyzerConfigOptions;
+  public override AnalyzerConfigOptions GetOptions(AdditionalText textFile) => globalTestAnalyzerConfigOptions;
 }
 
 internal sealed class TestAnalyzerConfigOptions : AnalyzerConfigOptions

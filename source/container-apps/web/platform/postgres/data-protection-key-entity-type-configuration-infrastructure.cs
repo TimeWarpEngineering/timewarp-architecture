@@ -10,10 +10,6 @@
 
 namespace TimeWarp.Architecture.Persistence;
 
-using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
 public sealed class DataProtectionKeyEntityTypeConfiguration : IEntityTypeConfiguration<DataProtectionKey>
 {
   public const string SchemaName = "data_protection";

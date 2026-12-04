@@ -61,18 +61,18 @@ public static class IdentityProblems
     Detail = "This account already has a Microsoft 365 identity linked. Unlink it first to switch."
   };
 
-  public static SharedProblemDetails PasskeyRegistrationVerificationFailed(WebAuthnFailureReason reason) => new()
+  public static SharedProblemDetails PasskeyRegistrationVerificationFailed(WebAuthnFailureReason webAuthnFailureReason) => new()
   {
     Title = "Passkey registration verification failed",
     Status = 400,
-    Detail = $"Verification failed: {reason}."
+    Detail = $"Verification failed: {webAuthnFailureReason}."
   };
 
-  public static SharedProblemDetails AgentKeyRegistrationVerificationFailed(AgentKeyFailureReason reason) => new()
+  public static SharedProblemDetails AgentKeyRegistrationVerificationFailed(AgentKeyFailureReason agentKeyFailureReason) => new()
   {
     Title = "Agent key registration verification failed",
     Status = 400,
-    Detail = $"Verification failed: {reason}."
+    Detail = $"Verification failed: {agentKeyFailureReason}."
   };
 
   public static SharedProblemDetails InvalidPublicKey() => new()
@@ -145,8 +145,8 @@ public static class IdentityProblems
     Detail = "The credential could not be revoked due to concurrent updates. Try again."
   };
 
-  public static SharedProblemDetails InvalidEntraToken(EntraIdTokenClaimReadFailure failure) =>
-    failure switch
+  public static SharedProblemDetails InvalidEntraToken(EntraIdTokenClaimReadFailure entraIdTokenClaimReadFailure) =>
+    entraIdTokenClaimReadFailure switch
     {
       EntraIdTokenClaimReadFailure.MissingTenantId =>
         CreateInvalidEntraToken("The Entra ID token is missing the tid claim."),
@@ -159,9 +159,9 @@ public static class IdentityProblems
       EntraIdTokenClaimReadFailure.MissingIssuer =>
         CreateInvalidEntraToken("The Entra ID token is missing the iss claim."),
       EntraIdTokenClaimReadFailure.None =>
-        throw new ArgumentOutOfRangeException(nameof(failure), failure, "A successful read has no invalid-token problem."),
+        throw new ArgumentOutOfRangeException(nameof(entraIdTokenClaimReadFailure), entraIdTokenClaimReadFailure, "A successful read has no invalid-token problem."),
       _ =>
-        throw new ArgumentOutOfRangeException(nameof(failure), failure, "Unknown Entra claim-read failure.")
+        throw new ArgumentOutOfRangeException(nameof(entraIdTokenClaimReadFailure), entraIdTokenClaimReadFailure, "Unknown Entra claim-read failure.")
     };
 
   public static SharedProblemDetails InvalidEntraTokenMissingPrincipal() =>

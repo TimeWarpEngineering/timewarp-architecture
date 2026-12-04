@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Architecture.Features.AgentChats;
 using static TimeWarp.Architecture.Features.AgentChats.GetXaiApiKeyStatus;
 
 public sealed class GetXaiApiKeyStatus
@@ -19,17 +17,17 @@ public sealed class GetXaiApiKeyStatus
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly ISiteXaiApiKey Keys;
-    private readonly IHostEnvironment Environment;
+    private readonly ISiteXaiApiKey KeysSiteXaiApiKey;
+    private readonly IHostEnvironment HostEnvironment;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      ISiteXaiApiKey keys,
-      IHostEnvironment environment)
+      ISiteXaiApiKey siteXaiApiKey,
+      IHostEnvironment hostEnvironment)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      Keys = keys;
-      Environment = environment;
+      KeysSiteXaiApiKey = siteXaiApiKey;
+      HostEnvironment = hostEnvironment;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -43,22 +41,22 @@ public sealed class GetXaiApiKeyStatus
       }
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> status =
-        await Keys.GetStatusAsync(cancellationToken).ConfigureAwait(false);
+        await KeysSiteXaiApiKey.GetStatusAsync(cancellationToken).ConfigureAwait(false);
       return status.Match<OneOf<Response, SharedProblemDetails>>(
-        value => ToResponse(value, Environment.IsDevelopment()),
+        value => ToResponse(value, HostEnvironment.IsDevelopment()),
         problem => problem);
     }
   }
 
-  internal static Response ToResponse(SiteXaiApiKeyStatus status, bool development) =>
+  internal static Response ToResponse(SiteXaiApiKeyStatus siteXaiApiKeyStatus, bool development) =>
     new(
-      managedByHost: status.ManagedByHost,
-      configured: status.Configured,
-      storageAvailable: status.StorageAvailable,
-      canChange: status.CanChange,
-      needsReplacement: status.NeedsReplacement,
-      suffix: status.Suffix,
-      setAt: status.SetAt,
-      setByPrincipalId: status.SetByPrincipalId,
+      managedByHost: siteXaiApiKeyStatus.ManagedByHost,
+      configured: siteXaiApiKeyStatus.Configured,
+      storageAvailable: siteXaiApiKeyStatus.StorageAvailable,
+      canChange: siteXaiApiKeyStatus.CanChange,
+      needsReplacement: siteXaiApiKeyStatus.NeedsReplacement,
+      suffix: siteXaiApiKeyStatus.Suffix,
+      setAt: siteXaiApiKeyStatus.SetAt,
+      setByPrincipalId: siteXaiApiKeyStatus.SetByPrincipalId,
       setupHint: XaiChatDefaults.HostSetupText(development));
 }

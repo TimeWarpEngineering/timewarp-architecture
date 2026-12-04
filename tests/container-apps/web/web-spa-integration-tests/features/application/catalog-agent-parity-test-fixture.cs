@@ -4,108 +4,100 @@
 
 namespace CatalogAgent_;
 
-using System.Security.Claims;
-using System.Text.Json;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Features.Applications;
-
 internal partial class CatalogAgent_Should
 {
 
   private static async Task AssertSameSurfaceAsync
   (
-    ClaimsPrincipal principal,
-    IAuthorizationService authorization,
-    IActionCatalog catalog,
+    ClaimsPrincipal claimsPrincipal,
+    IAuthorizationService authorizationService,
+    IActionCatalog actionCatalog,
     string route,
-    AgentEditMode mode
+    AgentEditMode agentEditMode
   )
   {
     IReadOnlyList<CatalogAgentTool> selected = await CatalogAgentToolSet.SelectAsync
     (
-      principal,
-      authorization,
-      catalog.Entries,
+      claimsPrincipal,
+      authorizationService,
+      actionCatalog.Entries,
       route,
-      mode,
+      agentEditMode,
       CancellationToken.None
     );
-    using CatalogAgentFunctions functions = CatalogAgentFunctions.Create(selected);
+    using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(selected);
     IReadOnlyList<WebMcpToolDescriptor> web = await WebMcpPublisher.DescribeAsync
     (
-      principal,
-      authorization,
-      catalog,
+      claimsPrincipal,
+      authorizationService,
+      actionCatalog,
       route,
-      mode,
+      agentEditMode,
       CancellationToken.None
     );
-    string because = $"{route} {mode}";
-    functions.Tools.Count.ShouldBe(web.Count, because);
+    string because = $"{route} {agentEditMode}";
+    catalogAgentFunctions.Tools.Count.ShouldBe(web.Count, because);
     for (int index = 0; index < web.Count; index++)
     {
-      AITool aiTool = functions.Tools[index];
-      WebMcpToolDescriptor mcp = web[index];
-      aiTool.Name.ShouldBe(mcp.Name, because);
-      aiTool.Description.ShouldBe(mcp.Description, because);
-      (aiTool is ApprovalRequiredAIFunction).ShouldBe(mcp.RequiresApproval, $"{because} {mcp.Name}");
-      AIFunction function = aiTool.ShouldBeAssignableTo<AIFunction>();
-      using JsonDocument aiSchema = JsonDocument.Parse(function.JsonSchema.GetRawText());
-      using JsonDocument mcpSchema = JsonDocument.Parse(mcp.InputSchemaJson);
-      JsonElement.DeepEquals(aiSchema.RootElement, mcpSchema.RootElement)
-        .ShouldBeTrue($"{because} {mcp.Name}");
+      AITool aiTool = catalogAgentFunctions.Tools[index];
+      WebMcpToolDescriptor webMcpToolDescriptor = web[index];
+      aiTool.Name.ShouldBe(webMcpToolDescriptor.Name, because);
+      aiTool.Description.ShouldBe(webMcpToolDescriptor.Description, because);
+      (aiTool is ApprovalRequiredAIFunction).ShouldBe(webMcpToolDescriptor.RequiresApproval, $"{because} {webMcpToolDescriptor.Name}");
+      AIFunction aiFunction = aiTool.ShouldBeAssignableTo<AIFunction>();
+      using JsonDocument aiSchemaJsonDocument = JsonDocument.Parse(aiFunction.JsonSchema.GetRawText());
+      using JsonDocument mcpSchemaJsonDocument = JsonDocument.Parse(webMcpToolDescriptor.InputSchemaJson);
+      JsonElement.DeepEquals(aiSchemaJsonDocument.RootElement, mcpSchemaJsonDocument.RootElement)
+        .ShouldBeTrue($"{because} {webMcpToolDescriptor.Name}");
     }
   }
 
   private static async Task RememberConversationAsync
   (
-    SpaTestScope scope,
-    AgentSurfaceState surface,
+    SpaTestScope spaTestScope,
+    AgentSurfaceState agentSurfaceState,
     IReadOnlyList<string> scopes,
     bool expired
   )
   {
-    AuthenticationState authentication = await scope.ServiceProvider
+    AuthenticationState authenticationState = await spaTestScope.ServiceProvider
       .GetRequiredService<AuthenticationStateProvider>()
       .GetAuthenticationStateAsync();
-    Guid principalId = Guid.Parse(authentication.User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    Guid principalId = Guid.Parse(authenticationState.User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
     DateTimeOffset utcNow = expired ? FutureNoon().AddDays(-3) : FutureNoon();
-    AgentConversationCredential credential = AgentConversationCredentialIssuer.Issue
+    AgentConversationCredential agentConversationCredential = AgentConversationCredentialIssuer.Issue
     (
       principalId,
       scopes,
       utcNow,
       TimeSpan.FromHours(1)
     );
-    await surface.SetConversation
+    await agentSurfaceState.SetConversation
     (
-      credential.Id,
-      credential.PrincipalId,
-      [.. credential.Scopes],
-      credential.ExpiresAt,
-      credential.DisplayName
+      agentConversationCredential.Id,
+      agentConversationCredential.PrincipalId,
+      [.. agentConversationCredential.Scopes],
+      agentConversationCredential.ExpiresAt,
+      agentConversationCredential.DisplayName
     );
   }
 
   private static async Task<IReadOnlyList<CatalogAgentTool>> SelectForSessionAsync
   (
-    SpaTestScope scope,
-    AgentEditMode mode
+    SpaTestScope spaTestScope,
+    AgentEditMode agentEditMode
   )
   {
-    AuthenticationState authentication = await scope.ServiceProvider
+    AuthenticationState authenticationState = await spaTestScope.ServiceProvider
       .GetRequiredService<AuthenticationStateProvider>()
       .GetAuthenticationStateAsync();
     return await CatalogAgentToolSet.SelectAsync
     (
-      authentication.User,
-      scope.ServiceProvider.GetRequiredService<IAuthorizationService>(),
-      scope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries,
-      PageAgentScope.FromNavigation(scope.ServiceProvider.GetRequiredService<NavigationManager>()),
-      mode,
+      authenticationState.User,
+      spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>(),
+      spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries,
+      PageAgentScope.FromNavigation(spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>()),
+      agentEditMode,
       CancellationToken.None
     );
   }
@@ -113,21 +105,21 @@ internal partial class CatalogAgent_Should
   private static DateTimeOffset FutureNoon() =>
     new(DateTimeOffset.UtcNow.UtcDateTime.Date.AddDays(1).AddHours(12), TimeSpan.Zero);
 
-  private static AIFunctionArguments Arguments(SpaTestScope scope, string json)
+  private static AIFunctionArguments Arguments(SpaTestScope spaTestScope, string json)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
     Dictionary<string, object?> values = [];
-    foreach (JsonProperty property in document.RootElement.EnumerateObject())
+    foreach (JsonProperty jsonProperty in jsonDocument.RootElement.EnumerateObject())
     {
-      values[property.Name] = property.Value.Clone();
+      values[jsonProperty.Name] = jsonProperty.Value.Clone();
     }
 
-    return new AIFunctionArguments(values) { Services = scope.ServiceProvider };
+    return new AIFunctionArguments(values) { Services = spaTestScope.ServiceProvider };
   }
 
   private static void ShouldReport(string json, string message)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    document.RootElement.GetProperty("error").GetString().ShouldBe(message);
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    jsonDocument.RootElement.GetProperty("error").GetString().ShouldBe(message);
   }
 }

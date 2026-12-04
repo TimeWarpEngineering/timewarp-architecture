@@ -9,10 +9,6 @@
 
 namespace EndpointCoverageAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Enforce_Endpoint_Coverage
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -117,12 +113,12 @@ internal class Should_Enforce_Endpoint_Coverage
       }
       """;
 
-    CSharpAnalyzerTest<EndpointCoverageAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(
+    CSharpAnalyzerTest<EndpointCoverageAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(
       new DiagnosticResult(EndpointCoverageAnalyzer.MissingEndpointId, DiagnosticSeverity.Warning)
         .WithArguments("App.Contracts.OrphanedContract.Command", "api/Orphans", "Delete"));
 
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_ClientOnlyContract_OptOut_IsClean()

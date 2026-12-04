@@ -17,38 +17,35 @@
 
 namespace TimeWarp.Architecture.Features.MeteredCapability.Application;
 
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.X402;
 using static TimeWarp.Architecture.Features.MeteredCapability.InvokeMeteredCapability;
 
 public sealed partial class InvokeMeteredCapability
 {
   public class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly IAgentCallerContext CallerContext;
-    private readonly MeteredCapabilityGate Gate;
+    private readonly IAgentCallerContext AgentCallerContext;
+    private readonly MeteredCapabilityGate MeteredCapabilityGate;
     private readonly IOptions<MeteredCapabilityOptions> Options;
-    private readonly IPaymentHttpContext PaymentHttp;
+    private readonly IPaymentHttpContext PaymentHttpContext;
 
     public Handler(
-      IAgentCallerContext callerContext,
-      MeteredCapabilityGate gate,
+      IAgentCallerContext agentCallerContext,
+      MeteredCapabilityGate meteredCapabilityGate,
       IOptions<MeteredCapabilityOptions> options,
-      IPaymentHttpContext paymentHttp)
+      IPaymentHttpContext paymentHttpContext)
     {
-      CallerContext = callerContext;
-      Gate = gate;
+      AgentCallerContext = agentCallerContext;
+      MeteredCapabilityGate = meteredCapabilityGate;
       Options = options;
-      PaymentHttp = paymentHttp;
+      PaymentHttpContext = paymentHttpContext;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Query query,
       CancellationToken cancellationToken)
     {
-      AgentCaller? caller = CallerContext.GetCurrentCaller();
-      if (caller is null)
+      AgentCaller? agentCaller = AgentCallerContext.GetCurrentCaller();
+      if (agentCaller is null)
       {
         return new SharedProblemDetails
         {
@@ -59,49 +56,49 @@ public sealed partial class InvokeMeteredCapability
       }
 
       var paymentOptions = Options.Value.ToPaymentOptions();
-      MeteredCapabilityOutcome outcome = await Gate
+      MeteredCapabilityOutcome meteredCapabilityOutcome = await MeteredCapabilityGate
         .EvaluateAsync(
-          caller.PrincipalId,
+          agentCaller.PrincipalId,
           paymentOptions,
-          PaymentHttp.PaymentSignatureHeader,
+          PaymentHttpContext.PaymentSignatureHeader,
           cancellationToken)
         .ConfigureAwait(false);
 
-      return outcome switch
+      return meteredCapabilityOutcome switch
       {
-        MeteredCapabilityGranted granted => MapGranted(granted),
-        MeteredCapabilityChallenge challenge => MapChallenge(challenge, invalidReason: null),
-        MeteredCapabilityRejected rejected => MapChallenge(
-          new MeteredCapabilityChallenge(rejected.Payload, rejected.PaymentRequiredHeader),
-          rejected.Reason),
-        MeteredCapabilityUnavailable unavailable => MapUnavailable(unavailable),
+        MeteredCapabilityGranted meteredCapabilityGranted => MapGranted(meteredCapabilityGranted),
+        MeteredCapabilityChallenge meteredCapabilityChallenge => MapChallenge(meteredCapabilityChallenge, invalidReason: null),
+        MeteredCapabilityRejected meteredCapabilityRejected => MapChallenge(
+          new MeteredCapabilityChallenge(meteredCapabilityRejected.PaymentRequiredPayload, meteredCapabilityRejected.PaymentRequiredHeader),
+          meteredCapabilityRejected.Reason),
+        MeteredCapabilityUnavailable meteredCapabilityUnavailable => MapUnavailable(meteredCapabilityUnavailable),
         _ => new SharedProblemDetails
         {
           Title = "Unexpected payment outcome",
           Status = 500,
-          Detail = $"Unhandled outcome type: {outcome.GetType().Name}",
+          Detail = $"Unhandled outcome type: {meteredCapabilityOutcome.GetType().Name}",
         },
       };
     }
 
-    private Response MapGranted(MeteredCapabilityGranted granted)
+    private Response MapGranted(MeteredCapabilityGranted meteredCapabilityGranted)
     {
-      if (!string.IsNullOrWhiteSpace(granted.PaymentResponseHeader))
+      if (!string.IsNullOrWhiteSpace(meteredCapabilityGranted.PaymentResponseHeader))
       {
-        PaymentHttp.SetPaymentResponseHeader(granted.PaymentResponseHeader);
+        PaymentHttpContext.SetPaymentResponseHeader(meteredCapabilityGranted.PaymentResponseHeader);
       }
 
       return new Response(
         "Metered capability delivered.",
-        granted.BalanceAfterDebit,
-        granted.FundingSource);
+        meteredCapabilityGranted.BalanceAfterDebit,
+        meteredCapabilityGranted.FundingSource);
     }
 
-    private SharedProblemDetails MapChallenge(MeteredCapabilityChallenge challenge, string? invalidReason)
+    private SharedProblemDetails MapChallenge(MeteredCapabilityChallenge meteredCapabilityChallenge, string? invalidReason)
     {
-      PaymentHttp.SetPaymentRequiredHeader(challenge.PaymentRequiredHeader);
+      PaymentHttpContext.SetPaymentRequiredHeader(meteredCapabilityChallenge.PaymentRequiredHeader);
 
-      SharedProblemDetails problem = new()
+      SharedProblemDetails sharedProblemDetails = new()
       {
         Title = "Payment required",
         Status = 402,
@@ -109,28 +106,28 @@ public sealed partial class InvokeMeteredCapability
           ? "This capability requires prepaid credit or a valid x402 payment."
           : $"Payment rejected: {invalidReason}. Present a valid PAYMENT-SIGNATURE or fund credit.",
       };
-      problem.Extensions["payment"] = true;
+      sharedProblemDetails.Extensions["payment"] = true;
       if (!string.IsNullOrWhiteSpace(invalidReason))
       {
-        problem.Extensions["reason"] = invalidReason;
+        sharedProblemDetails.Extensions["reason"] = invalidReason;
       }
 
-      return problem;
+      return sharedProblemDetails;
     }
 
-    private static SharedProblemDetails MapUnavailable(MeteredCapabilityUnavailable unavailable)
+    private static SharedProblemDetails MapUnavailable(MeteredCapabilityUnavailable meteredCapabilityUnavailable)
     {
-      PaymentErrorPayload payload = unavailable.ToErrorPayload();
-      SharedProblemDetails problem = new()
+      PaymentErrorPayload paymentErrorPayload = meteredCapabilityUnavailable.ToErrorPayload();
+      SharedProblemDetails sharedProblemDetails = new()
       {
         Title = "Payment unavailable",
         Status = 503,
-        Detail = payload.Message,
+        Detail = paymentErrorPayload.Message,
       };
-      problem.Extensions["payment"] = payload.Payment;
-      problem.Extensions["error"] = payload.Error;
-      problem.Extensions["ok"] = payload.Ok;
-      return problem;
+      sharedProblemDetails.Extensions["payment"] = paymentErrorPayload.Payment;
+      sharedProblemDetails.Extensions["error"] = paymentErrorPayload.Error;
+      sharedProblemDetails.Extensions["ok"] = paymentErrorPayload.Ok;
+      return sharedProblemDetails;
     }
   }
 }

@@ -5,11 +5,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using Microsoft.CodeAnalysis.CSharp;
-using System;
-using System.Linq;
-using TimeWarp.Foundation.Contracts.Generators;
-
 internal static class ContractsGeneratorTestFixture
 {
   internal const string HttpVerbStub = """
@@ -51,9 +46,9 @@ internal static class ContractsGeneratorTestFixture
     ];
   }
 
-  internal static bool IsRealOperation(AttributeData attribute) =>
-    attribute.AttributeClass is { TypeKind: not TypeKind.Error } symbol
-    && symbol.ToDisplayString() == "TimeWarp.Contracts.OperationAttribute";
+  internal static bool IsRealOperation(AttributeData attributeData) =>
+    attributeData.AttributeClass is { TypeKind: not TypeKind.Error } namedTypeSymbol
+    && namedTypeSymbol.ToDisplayString() == "TimeWarp.Contracts.OperationAttribute";
 
   internal static CSharpCompilation CreateCompilation(string source, MetadataReference[]? extraReferences = null)
   {
@@ -96,8 +91,8 @@ internal static class ContractsGeneratorTestFixture
     MetadataReference[]? extraReferences = null
   )
   {
-    GeneratorDriver driver = CreateDriver(rootNamespace);
-    return driver.RunGenerators(CreateCompilation(source, extraReferences)).GetRunResult();
+    GeneratorDriver generatorDriver = CreateDriver(rootNamespace);
+    return generatorDriver.RunGenerators(CreateCompilation(source, extraReferences)).GetRunResult();
   }
 
   internal static string Run
@@ -107,23 +102,23 @@ internal static class ContractsGeneratorTestFixture
     MetadataReference[]? extraReferences = null
   )
   {
-    GeneratorDriverRunResult result = RunResult(source, rootNamespace, extraReferences);
+    GeneratorDriverRunResult generatorDriverRunResult = RunResult(source, rootNamespace, extraReferences);
     return string.Join(
       Environment.NewLine,
-      result.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
+      generatorDriverRunResult.Results.SelectMany(static r => r.GeneratedSources).Select(static s => s.SourceText.ToString()));
   }
 
-  internal static ImmutableArray<string> HintNames(GeneratorDriverRunResult result) =>
+  internal static ImmutableArray<string> HintNames(GeneratorDriverRunResult generatorDriverRunResult) =>
   [
-    .. result.Results
+    .. generatorDriverRunResult.Results
       .SelectMany(static r => r.GeneratedSources)
       .Select(static s => s.HintName)
       .Where(static name => name != "ContractsGeneratorAttributes.g.cs")
   ];
 
-  internal static ImmutableArray<IncrementalStepRunReason> OutputReasons(GeneratorDriverRunResult result) =>
+  internal static ImmutableArray<IncrementalStepRunReason> OutputReasons(GeneratorDriverRunResult generatorDriverRunResult) =>
   [
-    .. result.Results
+    .. generatorDriverRunResult.Results
       .SelectMany(static r => r.TrackedOutputSteps)
       .SelectMany(static pair => pair.Value)
       .SelectMany(static step => step.Outputs)
@@ -132,12 +127,12 @@ internal static class ContractsGeneratorTestFixture
 
   internal static void AssertGeneratedCompilesWithoutErrors(string source)
   {
-    CSharpCompilation compilation = CreateCompilation(source);
-    GeneratorDriver driver = CreateDriver();
-    _ = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation updated, out _);
+    CSharpCompilation csharpCompilation = CreateCompilation(source);
+    GeneratorDriver generatorDriver = CreateDriver();
+    _ = generatorDriver.RunGeneratorsAndUpdateCompilation(csharpCompilation, out Compilation updatedCompilation, out _);
     ImmutableArray<Diagnostic> errors =
     [
-      .. updated.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)
+      .. updatedCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)
     ];
     errors.ShouldBeEmpty(
       string.Join(Environment.NewLine, errors.Select(static d => d.ToString())));

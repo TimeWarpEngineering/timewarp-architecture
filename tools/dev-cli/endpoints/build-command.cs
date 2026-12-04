@@ -30,8 +30,6 @@
 
 namespace DevCli.Commands;
 
-using System.Diagnostics;
-
 [NuruRoute("build", Description = "Build all projects in the repository")]
 internal sealed class BuildCommand : ICommand<Unit>
 {
@@ -47,10 +45,10 @@ internal sealed class BuildCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<BuildCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private BuildCommand Command = null!;
-    private CancellationToken Ct;
+    private BuildCommand BuildCommand = null!;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
-    private BuildOutputMode Mode;
+    private BuildOutputMode BuildOutputMode;
 
     public Handler(ITerminal terminal)
     {
@@ -59,9 +57,9 @@ internal sealed class BuildCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(BuildCommand command, CancellationToken ct)
     {
-      Command = command;
-      Ct = ct;
-      Mode = BuildOutput.Select(command.Verbose, command.Quiet);
+      BuildCommand = command;
+      CancellationToken = ct;
+      BuildOutputMode = BuildOutput.Select(command.Verbose, command.Quiet);
       var stopwatch = Stopwatch.StartNew();
 
       if (!FindRepoRoot()) return Unit.Value;
@@ -70,7 +68,7 @@ internal sealed class BuildCommand : ICommand<Unit>
             RepoRoot,
             message => Terminal.WriteLine(message),
             message => Terminal.WriteErrorLine(message.Red()),
-            Ct))
+            CancellationToken))
       {
         return Unit.Value;
       }
@@ -79,7 +77,7 @@ internal sealed class BuildCommand : ICommand<Unit>
       if (!await CleanAsync()) return Unit.Value;
       if (!await BuildAsync()) return Unit.Value;
 
-      Terminal.WriteLine(Mode == BuildOutputMode.Stream
+      Terminal.WriteLine(BuildOutputMode == BuildOutputMode.Stream
         ? $"\n{BuildOutput.SuccessText}".Green()
         : BuildOutput.SuccessSummary(RepoRoot, stopwatch.Elapsed).Green());
       return Unit.Value;
@@ -106,85 +104,85 @@ internal sealed class BuildCommand : ICommand<Unit>
 
     private async Task<bool> CleanAsync()
     {
-      if (!Command.Clean) return true;
+      if (!BuildCommand.Clean) return true;
 
       WriteStepLine($"Cleaning {SolutionFile}...");
-      CommandResult command = DotNet.Clean()
+      CommandResult commandResult = DotNet.Clean()
         .WithProject(SolutionFile)
         .WithNoValidation()
         .Build();
 
-      if (!await ExecuteAsync(command, "Clean failed!")) return false;
+      if (!await ExecuteAsync(commandResult, "Clean failed!")) return false;
 
       foreach (string project in await UnlistedProjectsAsync())
       {
         WriteStepLine($"Cleaning {Path.GetFileNameWithoutExtension(project)} (not in the solution)...");
-        CommandResult clean = DotNet.Clean()
+        CommandResult cleanCommandResult = DotNet.Clean()
           .WithProject(project)
           .WithNoValidation()
           .Build();
-        if (!await ExecuteAsync(clean, $"Clean failed: {Path.GetFileNameWithoutExtension(project)}")) return false;
+        if (!await ExecuteAsync(cleanCommandResult, $"Clean failed: {Path.GetFileNameWithoutExtension(project)}")) return false;
       }
 
       WriteStepLine($"Cleaning {BuildOutput.DevCliRunfile} (dev CLI runfile)...");
-      CommandResult cleanDevCli = DotNet.Clean()
+      CommandResult cleanDevCliCommandResult = DotNet.Clean()
         .WithProject(DevCliRunfile)
         .WithConfiguration("Release")
         .WithNoValidation()
         .Build();
-      return await ExecuteAsync(cleanDevCli, $"Clean failed: {BuildOutput.DevCliRunfile}");
+      return await ExecuteAsync(cleanDevCliCommandResult, $"Clean failed: {BuildOutput.DevCliRunfile}");
     }
 
     private async Task<bool> BuildAsync()
     {
       WriteStepLine($"Building {SolutionFile}...");
-      CommandResult command = DotNet.Build()
+      CommandResult commandResult = DotNet.Build()
         .WithProject(SolutionFile)
         .WithConfiguration("Release")
         .WithNoValidation()
         .Build();
 
-      if (!await ExecuteAsync(command, "Build failed!")) return false;
+      if (!await ExecuteAsync(commandResult, "Build failed!")) return false;
 
       foreach (string project in await UnlistedProjectsAsync())
       {
         WriteStepLine($"Building {Path.GetFileNameWithoutExtension(project)} (not in the solution, Release)...");
-        CommandResult build = DotNet.Build()
+        CommandResult buildCommandResult = DotNet.Build()
           .WithConfiguration("Release")
           .WithWorkingDirectory(Path.GetDirectoryName(project)!)
           .WithNoValidation()
           .Build();
-        if (!await ExecuteAsync(build, $"Build failed: {Path.GetFileNameWithoutExtension(project)}")) return false;
+        if (!await ExecuteAsync(buildCommandResult, $"Build failed: {Path.GetFileNameWithoutExtension(project)}")) return false;
       }
 
       WriteStepLine(BuildOutput.DevCliStepText);
-      CommandResult devCli = DotNet.Build()
+      CommandResult devCliCommandResult = DotNet.Build()
         .WithProject(DevCliRunfile)
         .WithConfiguration("Release")
         .WithNoValidation()
         .Build();
-      return await ExecuteAsync(devCli, $"Build failed: {BuildOutput.DevCliRunfile}");
+      return await ExecuteAsync(devCliCommandResult, $"Build failed: {BuildOutput.DevCliRunfile}");
     }
 
     private async Task<string[]> UnlistedProjectsAsync()
     {
       HashSet<string> solutionProjects =
-        DotNetTestArguments.SolutionProjects(await File.ReadAllTextAsync(SolutionFile, Ct), RepoRoot);
+        DotNetTestArguments.SolutionProjects(await File.ReadAllTextAsync(SolutionFile, CancellationToken), RepoRoot);
       return DotNetTestArguments.UnlistedProjects(
         DotNetTestArguments.TestProjects(Path.Combine(RepoRoot, "tests")), solutionProjects);
     }
 
     private void WriteStepLine(string message) =>
-      Terminal.WriteLine(Mode == BuildOutputMode.Stream ? "\n" + message : message);
+      Terminal.WriteLine(BuildOutputMode == BuildOutputMode.Stream ? "\n" + message : message);
 
-    private async Task<bool> ExecuteAsync(CommandResult command, string failureMessage)
+    private async Task<bool> ExecuteAsync(CommandResult commandResult, string failureMessage)
     {
-      if (Mode == BuildOutputMode.Capture)
+      if (BuildOutputMode == BuildOutputMode.Capture)
       {
-        CommandOutput result = await command.CaptureAsync(Ct);
-        if (!result.Success)
+        CommandOutput resultCommandOutput = await commandResult.CaptureAsync(CancellationToken);
+        if (!resultCommandOutput.Success)
         {
-          Terminal.WriteErrorLine(result.Combined);
+          Terminal.WriteErrorLine(resultCommandOutput.Combined);
           Terminal.WriteErrorLine(failureMessage.Red());
           Environment.ExitCode = 1;
           return false;
@@ -193,7 +191,7 @@ internal sealed class BuildCommand : ICommand<Unit>
         return true;
       }
 
-      int exitCode = await command.RunAsync(Ct);
+      int exitCode = await commandResult.RunAsync(CancellationToken);
       if (exitCode != 0)
       {
         Terminal.WriteErrorLine(failureMessage.Red());

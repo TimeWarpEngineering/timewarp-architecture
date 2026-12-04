@@ -14,12 +14,12 @@ namespace TimeWarp.Architecture.Attributes;
 [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
 public sealed class NavGroupInAttribute : Attribute
 {
-  public NavPlacement Placement { get; }
+  public NavPlacement NavPlacement { get; }
 
   public string? Title { get; set; }
 
-  public NavGroupInAttribute(NavPlacement placement)
+  public NavGroupInAttribute(NavPlacement navPlacement)
   {
-    Placement = placement;
+    NavPlacement = navPlacement;
   }
 }

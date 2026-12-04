@@ -90,45 +90,45 @@ public sealed class PageSourceGenerator : IIncrementalGenerator
 {
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValueProvider<string> rootNamespace = context.AnalyzerConfigOptionsProvider.Select(
+    IncrementalValueProvider<string> rootNamespaceIncrementalValueProvider = context.AnalyzerConfigOptionsProvider.Select(
       static (p, _) => Sanitize(p.GlobalOptions.TryGetValue("build_property.RootNamespace", out string? ns) && !string.IsNullOrWhiteSpace(ns)
         ? ns!
         : "Generated"));
 
-    context.RegisterSourceOutput(rootNamespace, static (spc, ns) =>
+    context.RegisterSourceOutput(rootNamespaceIncrementalValueProvider, static (spc, ns) =>
       spc.AddSource("PageAttribute.g.cs", SourceText.From(PageEmitter.BuildAttribute(ns), Encoding.UTF8)));
 
-    IncrementalValuesProvider<PageModel> pages = context.SyntaxProvider.CreateSyntaxProvider(
-      predicate: static (node, _) => node is ClassDeclarationSyntax c && c.AttributeLists.Any(),
+    IncrementalValuesProvider<PageModel> pagesIncrementalValuesProvider = context.SyntaxProvider.CreateSyntaxProvider(
+      predicate: static (node, _) => node is ClassDeclarationSyntax classDeclarationSyntax && classDeclarationSyntax.AttributeLists.Any(),
       transform: static (ctx, _) => PageCollector.GetPage((ClassDeclarationSyntax)ctx.Node, ctx.SemanticModel))
       .Where(static p => p is not null)
       .Select(static (p, _) => p!);
 
-    context.RegisterSourceOutput(pages.Combine(rootNamespace), static (spc, pair) =>
+    context.RegisterSourceOutput(pagesIncrementalValuesProvider.Combine(rootNamespaceIncrementalValueProvider), static (spc, pair) =>
     {
-      PageModel page = pair.Left;
-      if (!page.Errors.IsEmpty)
+      PageModel pageModel = pair.Left;
+      if (!pageModel.Errors.IsEmpty)
       {
-        foreach (PageDiagnostic error in page.Errors)
-          spc.ReportDiagnostic(error.ToDiagnostic());
+        foreach (PageDiagnostic errorPageDiagnostic in pageModel.Errors)
+          spc.ReportDiagnostic(errorPageDiagnostic.ToDiagnostic());
         return;
       }
 
-      if (page.NavigableDiagnostic is not null)
-        spc.ReportDiagnostic(page.NavigableDiagnostic.ToDiagnostic());
+      if (pageModel.NavigablePageDiagnostic is not null)
+        spc.ReportDiagnostic(pageModel.NavigablePageDiagnostic.ToDiagnostic());
 
-      foreach (PageDiagnostic navDiagnostic in page.NavDiagnostics)
-        spc.ReportDiagnostic(navDiagnostic.ToDiagnostic());
+      foreach (PageDiagnostic navPageDiagnostic in pageModel.NavDiagnostics)
+        spc.ReportDiagnostic(navPageDiagnostic.ToDiagnostic());
 
-      spc.AddSource($"{page.HintName}.Page.g.cs", SourceText.From(PageEmitter.Emit(page, pair.Right), Encoding.UTF8));
+      spc.AddSource($"{pageModel.HintName}.Page.g.cs", SourceText.From(PageEmitter.Emit(pageModel, pair.Right), Encoding.UTF8));
     });
 
-    context.RegisterSourceOutput(pages.Collect().Combine(rootNamespace), static (spc, pair) =>
+    context.RegisterSourceOutput(pagesIncrementalValuesProvider.Collect().Combine(rootNamespaceIncrementalValueProvider), static (spc, pair) =>
     {
       if (pair.Left.IsDefaultOrEmpty) return;
 
-      foreach (PageDiagnostic duplicateOrder in PageNavCollector.FindDuplicateNavOrders(pair.Left))
-        spc.ReportDiagnostic(duplicateOrder.ToDiagnostic());
+      foreach (PageDiagnostic duplicateOrderPageDiagnostic in PageNavCollector.FindDuplicateNavOrders(pair.Left))
+        spc.ReportDiagnostic(duplicateOrderPageDiagnostic.ToDiagnostic());
 
       spc.AddSource("PageRegistry.g.cs", SourceText.From(PageEmitter.EmitRegistry(pair.Left, pair.Right), Encoding.UTF8));
     });
@@ -136,9 +136,9 @@ public sealed class PageSourceGenerator : IIncrementalGenerator
 
   private static string Sanitize(string ns)
   {
-    StringBuilder sb = new(ns.Length);
+    StringBuilder stringBuilder = new(ns.Length);
     foreach (char c in ns)
-      sb.Append(char.IsLetterOrDigit(c) || c == '.' || c == '_' ? c : '_');
-    return sb.ToString();
+      stringBuilder.Append(char.IsLetterOrDigit(c) || c == '.' || c == '_' ? c : '_');
+    return stringBuilder.ToString();
   }
 }

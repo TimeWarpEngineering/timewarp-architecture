@@ -36,8 +36,8 @@ partial class FormSuggestionState
       {
         ArgumentNullException.ThrowIfNull(action);
         cancellationToken.ThrowIfCancellationRequested();
-        if (FormSuggestionState.For(action.Form) is { } current
-          && string.Equals(current.Id, action.Id, StringComparison.Ordinal))
+        if (FormSuggestionState.For(action.Form) is { } currentFormSuggestion
+          && string.Equals(currentFormSuggestion.Id, action.Id, StringComparison.Ordinal))
         {
           FormSuggestionState.Remove(action.Form);
         }

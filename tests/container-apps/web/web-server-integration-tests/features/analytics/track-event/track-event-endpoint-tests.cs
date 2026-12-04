@@ -5,8 +5,8 @@ using static TimeWarp.Architecture.Features.Analytics.TrackEvent;
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -14,18 +14,18 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -36,7 +36,7 @@ internal class Returns_
 
     Command command = CreateValidCommand();
 
-    OneOf<Response, SharedProblemDetails> result = await Web.Send(command);
+    OneOf<Response, SharedProblemDetails> result = await WebTestServerApplication.Send(command);
 
     ValidateResult(result);
   }
@@ -48,7 +48,7 @@ internal class Returns_
 
     command.EventName = "";
 
-    await Web.ConfirmEndpointValidationError<Response>(command, nameof(command.EventName));
+    await WebTestServerApplication.ConfirmEndpointValidationError<Response>(command, nameof(command.EventName));
   }
 
   private static void ValidateResult(OneOf<Response, SharedProblemDetails> result)

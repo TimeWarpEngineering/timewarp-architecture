@@ -30,5 +30,5 @@ internal sealed class ContractStateAttribute(params Type[] contracts) : Generate
 
   public Type[] DraftRequests { get; set; } = [];
 
-  public Type? ApiService { get; set; }
+  public Type? ApiServiceType { get; set; }
 }

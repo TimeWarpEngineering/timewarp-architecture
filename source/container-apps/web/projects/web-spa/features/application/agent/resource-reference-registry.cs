@@ -19,11 +19,11 @@ public static class ResourceReferenceRegistry
 
   public static ResourceReferenceType? Find(string? prefix)
   {
-    foreach (ResourceReferenceType type in All)
+    foreach (ResourceReferenceType resourceReferenceType in All)
     {
-      if (string.Equals(type.Prefix, prefix, StringComparison.Ordinal))
+      if (string.Equals(resourceReferenceType.Prefix, prefix, StringComparison.Ordinal))
       {
-        return type;
+        return resourceReferenceType;
       }
     }
 
@@ -32,23 +32,23 @@ public static class ResourceReferenceRegistry
 
   public static async Task<IReadOnlyList<ResourceReferenceType>> PermittedAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService
   )
   {
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
-    if (user.Identity?.IsAuthenticated != true)
+    if (userClaimsPrincipal.Identity?.IsAuthenticated != true)
     {
       return [];
     }
 
     List<ResourceReferenceType> permitted = [];
-    foreach (ResourceReferenceType type in All)
+    foreach (ResourceReferenceType resourceReferenceType in All)
     {
-      if (type.Policy is null || (await authorizationService.AuthorizeAsync(user, type.Policy)).Succeeded)
+      if (resourceReferenceType.Policy is null || (await authorizationService.AuthorizeAsync(userClaimsPrincipal, resourceReferenceType.Policy)).Succeeded)
       {
-        permitted.Add(type);
+        permitted.Add(resourceReferenceType);
       }
     }
 

@@ -27,9 +27,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-using TimeWarp.Architecture.Analyzers.Models;
-
 internal static class FastEndpointEmitter
 {
   internal const string MarkerAttributeSource =
@@ -50,25 +47,25 @@ internal static class FastEndpointEmitter
     [assembly: TimeWarp.Architecture.ApiEndpointsEmbedded]
     """;
 
-  internal static string GenerateEndpointClass(EndpointEmitModel metadata)
+  internal static string GenerateEndpointClass(EndpointEmitModel metadataEndpointEmitModel)
   {
-    string tagArgs = metadata.Tags.Length > 0
-      ? string.Join(", ", metadata.Tags.Select(static t => $"\"{t}\""))
+    string tagArgs = metadataEndpointEmitModel.Tags.Length > 0
+      ? string.Join(", ", metadataEndpointEmitModel.Tags.Select(static t => $"\"{t}\""))
       : string.Empty;
 
-    string tagsFilter = metadata.Tags.Length > 0
+    string tagsFilter = metadataEndpointEmitModel.Tags.Length > 0
       ? $"Tags({tagArgs});"
       : "";
 
-    string auth = BuildAuthConfiguration(metadata);
+    string auth = BuildAuthConfiguration(metadataEndpointEmitModel);
 
-    string emptyBinder = metadata.IsEmptyRequest
-      ? $"RequestBinder(new EmptyRequestBinder<{metadata.ClassName}.{metadata.RequestTypeName}>());"
+    string emptyBinder = metadataEndpointEmitModel.IsEmptyRequest
+      ? $"RequestBinder(new EmptyRequestBinder<{metadataEndpointEmitModel.ClassName}.{metadataEndpointEmitModel.RequestTypeName}>());"
       : "";
 
-    string summary = BuildOpenApiConfiguration(metadata, tagArgs);
+    string summary = BuildOpenApiConfiguration(metadataEndpointEmitModel, tagArgs);
 
-    string requestType = metadata.RequestTypeName;
+    string requestType = metadataEndpointEmitModel.RequestTypeName;
 
     return $$"""
              using FastEndpoints;
@@ -77,13 +74,13 @@ internal static class FastEndpointEmitter
              using System.Threading.Tasks;
              using TimeWarp.Foundation.Features;
 
-             namespace {{metadata.Namespace}};
+             namespace {{metadataEndpointEmitModel.Namespace}};
 
-             public class {{metadata.ClassName}}Endpoint : BaseFastEndpoint<{{metadata.ClassName}}.{{requestType}}, {{metadata.ClassName}}.Response>
+             public class {{metadataEndpointEmitModel.ClassName}}Endpoint : BaseFastEndpoint<{{metadataEndpointEmitModel.ClassName}}.{{requestType}}, {{metadataEndpointEmitModel.ClassName}}.Response>
              {
                public override void Configure()
                {
-                 {{metadata.HttpVerb}}("{{metadata.Route}}");
+                 {{metadataEndpointEmitModel.HttpVerb}}("{{metadataEndpointEmitModel.Route}}");
                  {{auth}}
                  {{emptyBinder}}
                  {{tagsFilter}}
@@ -93,18 +90,18 @@ internal static class FastEndpointEmitter
              """;
   }
 
-  private static string BuildOpenApiConfiguration(EndpointEmitModel metadata, string tagArgs)
+  private static string BuildOpenApiConfiguration(EndpointEmitModel metadataEndpointEmitModel, string tagArgs)
   {
-    string openApiDescription = metadata.Description;
-    if (!string.IsNullOrEmpty(metadata.AnonymousReason))
+    string openApiDescription = metadataEndpointEmitModel.Description;
+    if (!string.IsNullOrEmpty(metadataEndpointEmitModel.AnonymousReason))
     {
-      string note = "Intentionally anonymous. " + metadata.AnonymousReason;
+      string note = "Intentionally anonymous. " + metadataEndpointEmitModel.AnonymousReason;
       openApiDescription = string.IsNullOrEmpty(openApiDescription)
         ? note
         : openApiDescription + " " + note;
     }
 
-    bool hasSummary = !string.IsNullOrEmpty(metadata.Summary);
+    bool hasSummary = !string.IsNullOrEmpty(metadataEndpointEmitModel.Summary);
     bool hasDescription = !string.IsNullOrEmpty(openApiDescription);
     string summaryBlock = string.Empty;
     if (hasSummary || hasDescription)
@@ -116,7 +113,7 @@ internal static class FastEndpointEmitter
       ];
       if (hasSummary)
       {
-        lines.Add($"              s.Summary = \"{EscapeForStringLiteral(metadata.Summary)}\";");
+        lines.Add($"              s.Summary = \"{EscapeForStringLiteral(metadataEndpointEmitModel.Summary)}\";");
       }
 
       if (hasDescription)
@@ -129,7 +126,7 @@ internal static class FastEndpointEmitter
       summaryBlock = string.Join('\n', lines);
     }
 
-    if (metadata.Tags.Length > 0)
+    if (metadataEndpointEmitModel.Tags.Length > 0)
     {
       if (summaryBlock.Length > 0)
       {
@@ -142,27 +139,27 @@ internal static class FastEndpointEmitter
     return summaryBlock;
   }
 
-  private static string BuildAuthConfiguration(EndpointEmitModel metadata)
+  private static string BuildAuthConfiguration(EndpointEmitModel metadataEndpointEmitModel)
   {
-    if (metadata.AllowAnonymous)
+    if (metadataEndpointEmitModel.AllowAnonymous)
     {
       return "AllowAnonymous();";
     }
 
     var lines = new List<string>();
 
-    if (!string.IsNullOrEmpty(metadata.AuthenticationSchemes))
+    if (!string.IsNullOrEmpty(metadataEndpointEmitModel.AuthenticationSchemes))
     {
-      lines.Add($"AuthSchemes({FormatCsvStringArgs(metadata.AuthenticationSchemes)});");
+      lines.Add($"AuthSchemes({FormatCsvStringArgs(metadataEndpointEmitModel.AuthenticationSchemes)});");
     }
 
-    if (!string.IsNullOrEmpty(metadata.AuthorizationPolicy))
+    if (!string.IsNullOrEmpty(metadataEndpointEmitModel.AuthorizationPolicy))
     {
-      lines.Add($"Policies(\"{EscapeForStringLiteral(metadata.AuthorizationPolicy)}\");");
+      lines.Add($"Policies(\"{EscapeForStringLiteral(metadataEndpointEmitModel.AuthorizationPolicy)}\");");
     }
-    else if (!string.IsNullOrEmpty(metadata.Roles))
+    else if (!string.IsNullOrEmpty(metadataEndpointEmitModel.Roles))
     {
-      lines.Add($"Roles({FormatCsvStringArgs(metadata.Roles)});");
+      lines.Add($"Roles({FormatCsvStringArgs(metadataEndpointEmitModel.Roles)});");
     }
 
     return lines.Count > 0

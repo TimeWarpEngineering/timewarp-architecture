@@ -19,13 +19,13 @@ namespace TimeWarp.Architecture.Aspire;
 
 internal static class SigNozDashboardLink
 {
-  internal static void Add(IDistributedApplicationBuilder builder)
+  internal static void Add(IDistributedApplicationBuilder distributedApplicationBuilder)
   {
     const string configurationKey = "Observability:SigNoz:Url";
     const string resourceName = "signoz";
     const string displayText = "SigNoz";
 
-    string? configuredUrl = builder.Configuration[configurationKey];
+    string? configuredUrl = distributedApplicationBuilder.Configuration[configurationKey];
     if (string.IsNullOrWhiteSpace(configuredUrl))
     {
       return;
@@ -40,13 +40,13 @@ internal static class SigNozDashboardLink
         $"{configurationKey} '{candidate}' must be an absolute https URL.");
     }
 
-    if (!builder.ExecutionContext.IsRunMode)
+    if (!distributedApplicationBuilder.ExecutionContext.IsRunMode)
     {
       return;
     }
 
-    IResourceBuilder<ExternalServiceResource> signoz = builder.AddExternalService(resourceName, signozUri);
-    ResourceUrlAnnotation dashboardLink = signoz.Resource.Annotations.OfType<ResourceUrlAnnotation>().Single();
-    dashboardLink.DisplayText = displayText;
+    IResourceBuilder<ExternalServiceResource> signozResourceBuilder = distributedApplicationBuilder.AddExternalService(resourceName, signozUri);
+    ResourceUrlAnnotation dashboardLinkResourceUrlAnnotation = signozResourceBuilder.Resource.Annotations.OfType<ResourceUrlAnnotation>().Single();
+    dashboardLinkResourceUrlAnnotation.DisplayText = displayText;
   }
 }

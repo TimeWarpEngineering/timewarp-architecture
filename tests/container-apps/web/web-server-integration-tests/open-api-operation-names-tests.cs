@@ -17,46 +17,38 @@
 
 namespace OpenApiOperationNames_;
 
-using System.Net;
-using System.Reflection;
-using System.Text.Json;
-using FastEndpoints;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Features.Hellos;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Foundation;
+using CreateRole = TimeWarp.Architecture.Features.Admin.Roles.CreateRole;
+using GetRole = TimeWarp.Architecture.Features.Admin.Roles.GetRole;
+using GetRoles = TimeWarp.Architecture.Features.Admin.Roles.GetRoles;
 
 [TestTag("OpenApi")]
 internal class Document_Given_
 {
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Document_Given_>();
 
   public static async Task SetupOnce()
   {
-    (App, Client) = await OperationNamesHost.StartAsync(endpointName: null, documentPublicWebRoutes: true, configureOpenApi: null);
+    (WebApplication, HttpClient) = await OperationNamesHost.StartAsync(endpointName: null, documentPublicWebRoutes: true, configureOpenApi: null);
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
   public static async Task Every_Operation_Should_Have_A_Summary()
   {
-    JsonElement document = await OperationNamesHost.DocumentRootAsync(Client!);
+    JsonElement document = await OperationNamesHost.DocumentRootAsync(HttpClient!);
 
     var unsummarized = OperationNamesHost.Operations(document)
       .Where(static operation => string.IsNullOrWhiteSpace(OperationNamesHost.Text(operation.Operation, "summary")))
@@ -68,7 +60,7 @@ internal class Document_Given_
 
   public static async Task Every_OperationId_Should_Be_Resource_Dot_Action_And_Unique()
   {
-    JsonElement document = await OperationNamesHost.DocumentRootAsync(Client!);
+    JsonElement document = await OperationNamesHost.DocumentRootAsync(HttpClient!);
     List<string> ids = [.. OperationNamesHost.Operations(document).Select(static operation => OperationNamesHost.Text(operation.Operation, "operationId") ?? "<none> at " + operation.Where)];
 
     var malformed = ids.Where(static id => !OperationNamesHost.IsOperationId(id)).ToList();
@@ -78,7 +70,7 @@ internal class Document_Given_
 
   public static async Task Every_Contract_Operation_Should_Use_Its_Operation_Name_And_Description()
   {
-    JsonElement document = await OperationNamesHost.DocumentRootAsync(Client!);
+    JsonElement document = await OperationNamesHost.DocumentRootAsync(HttpClient!);
     Dictionary<string, JsonElement> byId = OperationNamesHost.ById(document);
     List<(string Name, string Description)> contracts = OperationNamesHost.HostedContractOperations(typeof(GetRoles).Assembly);
 
@@ -92,7 +84,7 @@ internal class Document_Given_
 
   public static async Task Description_Should_Not_Repeat_The_Summary()
   {
-    JsonElement document = await OperationNamesHost.DocumentRootAsync(Client!);
+    JsonElement document = await OperationNamesHost.DocumentRootAsync(HttpClient!);
 
     var repeated = OperationNamesHost.Operations(document)
       .Where(static operation =>
@@ -107,7 +99,7 @@ internal class Document_Given_
 
   public static async Task Quoted_Operation_Ids_Should_Resolve()
   {
-    JsonElement document = await OperationNamesHost.DocumentRootAsync(Client!);
+    JsonElement document = await OperationNamesHost.DocumentRootAsync(HttpClient!);
     HashSet<string> ids = [.. OperationNamesHost.ById(document).Keys];
     List<string> quoted = [];
     OperationNamesHost.CollectQuotedIds(document, quoted);
@@ -118,7 +110,7 @@ internal class Document_Given_
 
   public static async Task Hand_Added_Operations_Should_Use_Resource_Dot_Action()
   {
-    JsonElement document = await OperationNamesHost.DocumentRootAsync(Client!);
+    JsonElement document = await OperationNamesHost.DocumentRootAsync(HttpClient!);
     Dictionary<string, JsonElement> byId = OperationNamesHost.ById(document);
 
     byId.ShouldContainKey("health.get");
@@ -128,7 +120,7 @@ internal class Document_Given_
 
   public static async Task Every_Parameter_Should_Have_A_Description()
   {
-    JsonElement document = await OperationNamesHost.DocumentRootAsync(Client!);
+    JsonElement document = await OperationNamesHost.DocumentRootAsync(HttpClient!);
     List<string> undescribed = [];
     foreach ((string where, JsonElement operation) in OperationNamesHost.Operations(document))
     {
@@ -151,7 +143,7 @@ internal class Document_Given_
 
   public static async Task Route_Parameter_Should_Carry_The_Generated_Route_Summary()
   {
-    JsonElement document = await OperationNamesHost.DocumentRootAsync(Client!);
+    JsonElement document = await OperationNamesHost.DocumentRootAsync(HttpClient!);
     JsonElement operation = OperationNamesHost.ById(document)[GetRole.Query.OperationName];
 
     JsonElement roleId = operation.GetProperty("parameters").EnumerateArray()
@@ -161,7 +153,7 @@ internal class Document_Given_
 
   public static async Task Interface_Member_Summary_Should_Describe_The_Schema_Property()
   {
-    JsonElement document = await OperationNamesHost.DocumentRootAsync(Client!);
+    JsonElement document = await OperationNamesHost.DocumentRootAsync(HttpClient!);
     JsonElement operation = OperationNamesHost.ById(document)[CreateRole.Command.OperationName];
     JsonElement schema = operation.GetProperty("requestBody").GetProperty("content").EnumerateObject().First().Value.GetProperty("schema");
     if (OperationNamesHost.Text(schema, "$ref") is { } reference)
@@ -179,15 +171,15 @@ internal class StaleQuote_Given_
 {
   private const string MissingId = "widgets.missing";
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<StaleQuote_Given_>();
 
   public static async Task SetupOnce()
   {
-    (App, Client) = await OperationNamesHost.StartAsync
+    (WebApplication, HttpClient) = await OperationNamesHost.StartAsync
     (
       nameof(HelloEndpoint),
       documentPublicWebRoutes: false,
@@ -206,21 +198,21 @@ internal class StaleQuote_Given_
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
   public static async Task Document_Check_Should_Fail_Naming_The_Quoted_Id()
   {
-    using HttpResponseMessage response = await Client!.GetAsync(OperationNamesHost.DocumentPath);
-    string body = await response.Content.ReadAsStringAsync();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync(OperationNamesHost.DocumentPath);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
 
-    response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
     body.ShouldContain("OpenApiOperationNames");
     body.ShouldContain(MissingId);
   }
@@ -239,15 +231,15 @@ internal static class OperationNamesHost
     Action<Microsoft.AspNetCore.OpenApi.OpenApiOptions>? configureOpenApi
   )
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Development,
       }
     );
-    builder.WebHost.UseTestServer();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(Program).Assembly];
@@ -258,43 +250,43 @@ internal static class OperationNamesHost
     });
     CommonServerModule.AddOpenApi
     (
-      builder.Services,
+      webApplicationBuilder.Services,
       "v1",
       "Test API",
-      agentBearer: null,
+      openApiAgentBearer: null,
       documentPublicWebRoutes: documentPublicWebRoutes,
       configureOpenApi: configureOpenApi,
-      documentInfo: WebServerOpenApiTags.DocumentInfo()
+      openApiDocumentInfo: WebServerOpenApiTags.DocumentInfo()
     );
-    WebApplication app = builder.Build();
-    app.UseFastEndpoints(config =>
+    WebApplication webApplication = webApplicationBuilder.Build();
+    webApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    CommonServerModule.UseScalarApiReference(app, "v1", "Test API");
-    await app.StartAsync();
-    return (app, app.GetTestClient());
+    CommonServerModule.UseScalarApiReference(webApplication, "v1", "Test API");
+    await webApplication.StartAsync();
+    return (webApplication, webApplication.GetTestClient());
   }
 
-  internal static async Task<JsonElement> DocumentRootAsync(HttpClient client)
+  internal static async Task<JsonElement> DocumentRootAsync(HttpClient httpClient)
   {
-    using HttpResponseMessage response = await client.GetAsync(DocumentPath);
-    string json = await response.Content.ReadAsStringAsync();
-    response.StatusCode.ShouldBe(HttpStatusCode.OK, json);
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.Clone();
+    using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(DocumentPath);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, json);
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.Clone();
   }
 
   internal static IEnumerable<(string Where, JsonElement Operation)> Operations(JsonElement document)
   {
-    foreach (JsonProperty path in document.GetProperty("paths").EnumerateObject())
+    foreach (JsonProperty pathJsonProperty in document.GetProperty("paths").EnumerateObject())
     {
       foreach (string method in Methods)
       {
-        if (path.Value.TryGetProperty(method, out JsonElement operation))
+        if (pathJsonProperty.Value.TryGetProperty(method, out JsonElement operation))
         {
-          yield return (method.ToUpperInvariant() + " " + path.Name, operation);
+          yield return (method.ToUpperInvariant() + " " + pathJsonProperty.Name, operation);
         }
       }
     }
@@ -324,9 +316,9 @@ internal static class OperationNamesHost
     switch (element.ValueKind)
     {
       case JsonValueKind.Object:
-        foreach (JsonProperty property in element.EnumerateObject())
+        foreach (JsonProperty jsonProperty in element.EnumerateObject())
         {
-          CollectQuotedIds(property.Value, quoted);
+          CollectQuotedIds(jsonProperty.Value, quoted);
         }
 
         break;
@@ -351,16 +343,16 @@ internal static class OperationNamesHost
     }
   }
 
-  internal static List<(string Name, string Description)> HostedContractOperations(Assembly contracts)
+  internal static List<(string Name, string Description)> HostedContractOperations(Assembly contractsAssembly)
   {
     List<(string Name, string Description)> operations = [];
-    foreach (Type outer in contracts.GetTypes().Where(static type => HasAttribute(type, "ApiEndpointAttribute")))
+    foreach (Type outerType in contractsAssembly.GetTypes().Where(static type => HasAttribute(type, "ApiEndpointAttribute")))
     {
-      foreach (Type request in outer.GetNestedTypes().Where(static type => type.Name is "Query" or "Command"))
+      foreach (Type requestType in outerType.GetNestedTypes().Where(static type => type.Name is "Query" or "Command"))
       {
-        string? name = Constant(request, "OperationName");
-        string? description = Constant(request, "OperationDescription");
-        if (name is not null && description is not null && !HasAttribute(request, "ClientOnlyContractAttribute"))
+        string? name = Constant(requestType, "OperationName");
+        string? description = Constant(requestType, "OperationDescription");
+        if (name is not null && description is not null && !HasAttribute(requestType, "ClientOnlyContractAttribute"))
         {
           operations.Add((name, description));
         }

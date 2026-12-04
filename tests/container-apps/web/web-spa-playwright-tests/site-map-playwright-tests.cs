@@ -23,13 +23,6 @@
 
 namespace SiteMapPlaywright_;
 
-using System.Text.RegularExpressions;
-using DesignSystemCatalogPlaywright_;
-using FeedbackAttachmentPlaywright_;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Applications;
 using static NarrowShellPlaywright_.NarrowShellLayoutMetrics;
 
 internal partial class SiteMap_Given_Principals
@@ -48,20 +41,20 @@ internal partial class SiteMap_Given_Principals
 
   public static async Task SignedIn_And_SignedOut_Should_Show_Permitted_Destinations_And_Navigate()
   {
-    await using HostGraph graph = await CreateHostAsync();
+    await using HostGraph hostGraph = await CreateHostAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
 
-    await using IBrowserContext signedIn = await NewContextAsync(browser, 1280, 800);
-    IPage page = await signedIn.NewPageAsync();
-    await FeedbackAttachmentTestFixture.SignInWithNewPasskeyAsync(page, signedIn);
-    await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(graph);
+    await using IBrowserContext signedInBrowserContext = await NewContextAsync(browser, 1280, 800);
+    IPage page = await signedInBrowserContext.NewPageAsync();
+    await FeedbackAttachmentTestFixture.SignInWithNewPasskeyAsync(page, signedInBrowserContext);
+    await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(hostGraph);
     await GotoAsync(page, "/");
     await WaitInteractiveAsync(page);
     await WaitProfileLoadedAsync(page);
 
-    ILocator footerSiteMapLink = page.Locator("[data-qa=FooterNav]").GetByRole(AriaRole.Link, new() { Name = "Site map", Exact = true });
-    await Assertions.Expect(footerSiteMapLink).ToBeVisibleAsync();
-    await footerSiteMapLink.ClickAsync();
+    ILocator footerSiteMapLinkLocator = page.Locator("[data-qa=FooterNav]").GetByRole(AriaRole.Link, new() { Name = "Site map", Exact = true });
+    await Assertions.Expect(footerSiteMapLinkLocator).ToBeVisibleAsync();
+    await footerSiteMapLinkLocator.ClickAsync();
     await Assertions.Expect(page).ToHaveURLAsync(SiteMapRoute());
     await WaitInteractiveAsync(page);
     await WaitProfileLoadedAsync(page);
@@ -119,14 +112,14 @@ internal partial class SiteMap_Given_Principals
     await Assertions.Expect(page).ToHaveURLAsync(CounterRoute());
     await WaitInteractiveAsync(page);
 
-    await using IBrowserContext signedOut = await NewContextAsync(browser, 1280, 800);
-    IPage signedOutPage = await signedOut.NewPageAsync();
+    await using IBrowserContext signedOutBrowserContext = await NewContextAsync(browser, 1280, 800);
+    IPage signedOutPage = await signedOutBrowserContext.NewPageAsync();
     await GotoAsync(signedOutPage, "/");
     await WaitInteractiveAsync(signedOutPage);
 
-    ILocator signedOutFooterLink = signedOutPage.Locator("[data-qa=FooterNav]").GetByRole(AriaRole.Link, new() { Name = "Site map", Exact = true });
-    await Assertions.Expect(signedOutFooterLink).ToBeVisibleAsync();
-    await signedOutFooterLink.ClickAsync();
+    ILocator signedOutFooterLinkLocator = signedOutPage.Locator("[data-qa=FooterNav]").GetByRole(AriaRole.Link, new() { Name = "Site map", Exact = true });
+    await Assertions.Expect(signedOutFooterLinkLocator).ToBeVisibleAsync();
+    await signedOutFooterLinkLocator.ClickAsync();
     await Assertions.Expect(signedOutPage).ToHaveURLAsync(SiteMapRoute());
     await WaitInteractiveAsync(signedOutPage);
     await Assertions.Expect(signedOutPage.Locator("[data-qa=SiteMapEntry]").First).ToBeVisibleAsync();
@@ -156,7 +149,7 @@ internal partial class SiteMap_Given_Principals
     await Assertions.Expect(signedOutPage).ToHaveURLAsync(HomeRoute());
     await WaitInteractiveAsync(signedOutPage);
 
-    _ = graph;
+    _ = hostGraph;
   }
 
   private static Task<HostGraph> CreateHostAsync() =>

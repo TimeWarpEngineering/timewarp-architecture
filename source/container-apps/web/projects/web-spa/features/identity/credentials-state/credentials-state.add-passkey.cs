@@ -26,12 +26,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.JSInterop;
-using System.Text.Json;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Foundation.Types;
-
 partial class CredentialsState
 {
   public static class AddPasskeyActionSet
@@ -59,7 +53,7 @@ partial class CredentialsState
 
     internal sealed class Handler : BaseHandler<Action>
     {
-      private readonly IWebServerApiService ApiService;
+      private readonly IWebServerApiService ApiServiceWebServerApiService;
       private readonly IJSRuntime JsRuntime;
       private readonly IPublisher<ClientPipeline> Publisher;
       private readonly ILogger<Handler> Logger;
@@ -67,13 +61,13 @@ partial class CredentialsState
       public Handler
       (
         IStore store,
-        IWebServerApiService apiService,
+        IWebServerApiService webServerApiService,
         IJSRuntime jsRuntime,
         IPublisher<ClientPipeline> publisher,
         ILogger<Handler> logger
       ) : base(store)
       {
-        ApiService = apiService;
+        ApiServiceWebServerApiService = webServerApiService;
         JsRuntime = jsRuntime;
         Publisher = publisher;
         Logger = logger;
@@ -84,7 +78,7 @@ partial class CredentialsState
         CredentialsState.CeremonyFailed = false;
 
         OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> startResult =
-          await ApiService.GetResponse<StartPasskeyRegistration.Response>
+          await ApiServiceWebServerApiService.GetResponse<StartPasskeyRegistration.Response>
           (
             new StartPasskeyRegistration.Command { ForCurrentAccount = true },
             cancellationToken
@@ -119,8 +113,8 @@ partial class CredentialsState
           return;
         }
 
-        using var document = JsonDocument.Parse(credentialResult.AsT0);
-        JsonElement root = document.RootElement;
+        using var jsonDocument = JsonDocument.Parse(credentialResult.AsT0);
+        JsonElement root = jsonDocument.RootElement;
 
         AddPasskey.Command completeCommand = new()
         {
@@ -133,7 +127,7 @@ partial class CredentialsState
         };
 
         OneOf<AddPasskey.Response, FileResponse, SharedProblemDetails> completeResult =
-          await ApiService.GetResponse<AddPasskey.Response>(completeCommand, cancellationToken);
+          await ApiServiceWebServerApiService.GetResponse<AddPasskey.Response>(completeCommand, cancellationToken);
 
         if (!completeResult.IsT0)
         {
@@ -152,10 +146,10 @@ partial class CredentialsState
         );
       }
 
-      private async Task FailAsync(SharedProblemDetails problem, CancellationToken cancellationToken)
+      private async Task FailAsync(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
         CredentialsState.CeremonyFailed = true;
-        await Publisher.Publish(new ProblemDetailsNotification(problem), cancellationToken);
+        await Publisher.Publish(new ProblemDetailsNotification(sharedProblemDetails), cancellationToken);
       }
 
       private static string? ReadOptionalString(JsonElement root, string propertyName) =>

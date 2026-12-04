@@ -15,18 +15,16 @@
 
 namespace CredentialAdd_;
 
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using AddAgentKey = TimeWarp.Architecture.Features.Identity.AddAgentKey;
+using AddPasskey = TimeWarp.Architecture.Features.Identity.AddPasskey;
+using GetCredentials = TimeWarp.Architecture.Features.Identity.GetCredentials;
+using RevokeCredential = TimeWarp.Architecture.Features.Identity.RevokeCredential;
 
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -34,28 +32,28 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Unauthorized_Given_Anonymous_AddPasskey()
   {
     (string credentialId, string clientDataJson, string attestationObject) =
-      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web);
+      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
     var command = new AddPasskey.Command
     {
       CredentialId = credentialId,
@@ -63,22 +61,22 @@ internal class Returns_
       AttestationObject = attestationObject
     };
 
-    HttpResponseMessage response = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
+    HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
   public static async Task Ok_With_Two_Active_Credentials_Given_AddPasskey_On_Cookie_Principal()
   {
     (PrincipalId principalId, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     (string credentialId, string clientDataJson, string attestationObject) =
-      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, sessionCookie: sessionCookie);
+      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(WebTestServerApplication, sessionCookie: sessionCookie);
     var addCommand = new AddPasskey.Command
     {
       CredentialId = credentialId,
@@ -87,35 +85,35 @@ internal class Returns_
       Nickname = "second-device"
     };
 
-    HttpResponseMessage addResponse = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-    addResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    AddPasskey.Response? addResult =
-      JsonSerializer.Deserialize<AddPasskey.Response>(await addResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    addResult.ShouldNotBeNull();
-    addResult.CredentialId.IsEmpty.ShouldBeFalse();
+    HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+    addHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    AddPasskey.Response? addResultResponse =
+      JsonSerializer.Deserialize<AddPasskey.Response>(await addHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    addResultResponse.ShouldNotBeNull();
+    addResultResponse.CredentialId.IsEmpty.ShouldBeFalse();
 
     var listQuery = new GetCredentials.Query();
-    HttpResponseMessage listResponse = await client.GetAsync(listQuery.GetRouteWithQueryString());
-    GetCredentials.Response? list =
-      JsonSerializer.Deserialize<GetCredentials.Response>(await listResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    list.ShouldNotBeNull();
-    list.Credentials.Count.ShouldBe(2);
-    list.Credentials.ShouldAllBe(c => c.IsActive);
-    list.Credentials.ShouldContain(c => c.Nickname == "second-device");
+    HttpResponseMessage listHttpResponseMessage = await httpClient.GetAsync(listQuery.GetRouteWithQueryString());
+    GetCredentials.Response? response =
+      JsonSerializer.Deserialize<GetCredentials.Response>(await listHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    response.ShouldNotBeNull();
+    response.Credentials.Count.ShouldBe(2);
+    response.Credentials.ShouldAllBe(c => c.IsActive);
+    response.Credentials.ShouldContain(c => c.Nickname == "second-device");
   }
 
   public static async Task Captures_Registration_Context_And_Fingerprint_Given_Browser_Hints_And_UserAgent()
   {
-    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    client.DefaultRequestHeaders.UserAgent.ParseAdd(
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    httpClient.DefaultRequestHeaders.UserAgent.ParseAdd(
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36");
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     (string credentialId, string clientDataJson, string attestationObject) =
-      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, sessionCookie: sessionCookie);
+      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(WebTestServerApplication, sessionCookie: sessionCookie);
     var addCommand = new AddPasskey.Command
     {
       CredentialId = credentialId,
@@ -125,30 +123,30 @@ internal class Returns_
       Transports = ["internal", "hybrid"]
     };
 
-    HttpResponseMessage addResponse = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-    addResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    AddPasskey.Response? addResult =
-      JsonSerializer.Deserialize<AddPasskey.Response>(await addResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    addResult.ShouldNotBeNull();
+    HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+    addHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    AddPasskey.Response? addResultResponse =
+      JsonSerializer.Deserialize<AddPasskey.Response>(await addHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    addResultResponse.ShouldNotBeNull();
 
     var listQuery = new GetCredentials.Query();
-    HttpResponseMessage listResponse = await client.GetAsync(listQuery.GetRouteWithQueryString());
-    string listJson = await listResponse.Content.ReadAsStringAsync();
-    GetCredentials.Response? list =
-      JsonSerializer.Deserialize<GetCredentials.Response>(listJson, ContractSerializationDefaults.Options);
-    list.ShouldNotBeNull();
+    HttpResponseMessage listHttpResponseMessage = await httpClient.GetAsync(listQuery.GetRouteWithQueryString());
+    string listJson = await listHttpResponseMessage.Content.ReadAsStringAsync();
+    GetCredentials.Response? response =
+      JsonSerializer.Deserialize<GetCredentials.Response>(listJson, ContractSerializationDefaults.JsonSerializerOptions);
+    response.ShouldNotBeNull();
 
-    GetCredentials.CredentialSummary added = list.Credentials.Single(c => c.Id == addResult.CredentialId);
-    added.RegisteredWith.Attachment.ShouldBe(AuthenticatorAttachment.Platform);
-    added.RegisteredWith.Browser.ShouldBe("Chrome");
-    added.RegisteredWith.Os.ShouldBe("Windows");
-    added.Nickname.ShouldBeNull();
-    added.Fingerprint.Length.ShouldBe(CredentialFingerprint.Length);
-    added.Fingerprint.ShouldAllBe(c => Uri.IsHexDigit(c) && !char.IsUpper(c));
+    GetCredentials.CredentialSummary addedCredentialSummary = response.Credentials.Single(c => c.CredentialId == addResultResponse.CredentialId);
+    addedCredentialSummary.RegisteredWith.AuthenticatorAttachment.ShouldBe(AuthenticatorAttachment.Platform);
+    addedCredentialSummary.RegisteredWith.Browser.ShouldBe("Chrome");
+    addedCredentialSummary.RegisteredWith.Os.ShouldBe("Windows");
+    addedCredentialSummary.Nickname.ShouldBeNull();
+    addedCredentialSummary.Fingerprint.Length.ShouldBe(CredentialFingerprint.Length);
+    addedCredentialSummary.Fingerprint.ShouldAllBe(c => Uri.IsHexDigit(c) && !char.IsUpper(c));
 
-    GetCredentials.CredentialSummary first = list.Credentials.Single(c => c.Id != addResult.CredentialId);
-    first.RegisteredWith.IsUnknown.ShouldBeTrue();
-    first.Fingerprint.ShouldNotBe(added.Fingerprint);
+    GetCredentials.CredentialSummary firstCredentialSummary = response.Credentials.Single(c => c.CredentialId != addResultResponse.CredentialId);
+    firstCredentialSummary.RegisteredWith.IsUnknown.ShouldBeTrue();
+    firstCredentialSummary.Fingerprint.ShouldNotBe(addedCredentialSummary.Fingerprint);
 
     listJson.ShouldNotContain("Mozilla");
     listJson.ShouldNotContain("AppleWebKit");
@@ -157,50 +155,50 @@ internal class Returns_
   public static async Task Conflict_Given_Same_Passkey_Handle_Registered_Twice()
   {
     (PrincipalId _, string sessionCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
-    var authenticator = new IntegrationSoftwareAuthenticator();
+    var integrationSoftwareAuthenticator = new IntegrationSoftwareAuthenticator();
 
     (string firstCredentialId, string firstClientDataJson, string firstAttestationObject) =
-      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, authenticator, sessionCookie);
+      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(WebTestServerApplication, integrationSoftwareAuthenticator, sessionCookie);
     var firstCommand = new AddPasskey.Command
     {
       CredentialId = firstCredentialId,
       ClientDataJson = firstClientDataJson,
       AttestationObject = firstAttestationObject
     };
-    HttpResponseMessage firstResponse = await testApiService.GetHttpResponseMessage(firstCommand, CancellationToken.None);
-    firstResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage firstHttpResponseMessage = await testApiService.GetHttpResponseMessage(firstCommand, CancellationToken.None);
+    firstHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
     (string secondCredentialId, string secondClientDataJson, string secondAttestationObject) =
-      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, authenticator, sessionCookie);
+      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(WebTestServerApplication, integrationSoftwareAuthenticator, sessionCookie);
     var secondCommand = new AddPasskey.Command
     {
       CredentialId = secondCredentialId,
       ClientDataJson = secondClientDataJson,
       AttestationObject = secondAttestationObject
     };
-    HttpResponseMessage secondResponse = await testApiService.GetHttpResponseMessage(secondCommand, CancellationToken.None);
-    secondResponse.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    HttpResponseMessage secondHttpResponseMessage = await testApiService.GetHttpResponseMessage(secondCommand, CancellationToken.None);
+    secondHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
   }
 
   public static async Task Ok_With_Two_Active_Credentials_Given_AddAgentKey_On_Bearer_Principal()
   {
-    var firstKey = new IntegrationSoftwareAgentKey();
+    var firstIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (PrincipalId principalId, string _, string accessToken) =
-      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(Web, firstKey, [AgentScopes.CredentialManage]);
+      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, firstIntegrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
-    var secondKey = new IntegrationSoftwareAgentKey();
+    var secondIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (string publicKey, string challenge, string signature) =
-      await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(Web, secondKey);
+      await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(WebTestServerApplication, secondIntegrationSoftwareAgentKey);
     var addCommand = new AddAgentKey.Command
     {
       PublicKey = publicKey,
@@ -209,80 +207,80 @@ internal class Returns_
       Nickname = "rotated-key"
     };
 
-    HttpResponseMessage addResponse = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-    addResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    AddAgentKey.Response? addResult =
-      JsonSerializer.Deserialize<AddAgentKey.Response>(await addResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    addResult.ShouldNotBeNull();
+    HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+    addHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    AddAgentKey.Response? addResultResponse =
+      JsonSerializer.Deserialize<AddAgentKey.Response>(await addHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    addResultResponse.ShouldNotBeNull();
 
     var listQuery = new GetCredentials.Query();
-    HttpResponseMessage listResponse = await client.GetAsync(listQuery.GetRouteWithQueryString());
-    GetCredentials.Response? list =
-      JsonSerializer.Deserialize<GetCredentials.Response>(await listResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    list.ShouldNotBeNull();
-    list.Credentials.Count.ShouldBe(2);
-    list.Credentials.ShouldAllBe(c => c.IsActive);
+    HttpResponseMessage listHttpResponseMessage = await httpClient.GetAsync(listQuery.GetRouteWithQueryString());
+    GetCredentials.Response? response =
+      JsonSerializer.Deserialize<GetCredentials.Response>(await listHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    response.ShouldNotBeNull();
+    response.Credentials.Count.ShouldBe(2);
+    response.Credentials.ShouldAllBe(c => c.IsActive);
   }
 
   public static async Task Ok_With_One_Active_Key_Given_Rotation_Adds_New_Then_Revokes_Old()
   {
-    var originalKey = new IntegrationSoftwareAgentKey();
+    var originalIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (PrincipalId _, string _, string accessToken) =
-      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(Web, originalKey, [AgentScopes.CredentialManage]);
+      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, originalIntegrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     var listBeforeQuery = new GetCredentials.Query();
-    HttpResponseMessage listBeforeResponse = await client.GetAsync(listBeforeQuery.GetRouteWithQueryString());
-    GetCredentials.Response? listBefore =
-      JsonSerializer.Deserialize<GetCredentials.Response>(await listBeforeResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    listBefore.ShouldNotBeNull();
-    listBefore.Credentials.Count.ShouldBe(1);
-    CredentialId originalCredentialId = listBefore.Credentials[0].Id;
+    HttpResponseMessage listBeforeHttpResponseMessage = await httpClient.GetAsync(listBeforeQuery.GetRouteWithQueryString());
+    GetCredentials.Response? response =
+      JsonSerializer.Deserialize<GetCredentials.Response>(await listBeforeHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    response.ShouldNotBeNull();
+    response.Credentials.Count.ShouldBe(1);
+    CredentialId originalCredentialId = response.Credentials[0].CredentialId;
 
-    var newKey = new IntegrationSoftwareAgentKey();
+    var newIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (string publicKey, string challenge, string signature) =
-      await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(Web, newKey);
+      await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(WebTestServerApplication, newIntegrationSoftwareAgentKey);
     var addCommand = new AddAgentKey.Command
     {
       PublicKey = publicKey,
       Challenge = challenge,
       Signature = signature
     };
-    HttpResponseMessage addResponse = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-    addResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+    addHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
     var revokeCommand = new RevokeCredential.Command { CredentialId = originalCredentialId.Value };
-    HttpResponseMessage revokeResponse = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
-    revokeResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    HttpResponseMessage revokeHttpResponseMessage = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
+    revokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
     var listAfterQuery = new GetCredentials.Query();
-    HttpResponseMessage listAfterResponse = await client.GetAsync(listAfterQuery.GetRouteWithQueryString());
-    GetCredentials.Response? listAfter =
-      JsonSerializer.Deserialize<GetCredentials.Response>(await listAfterResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    listAfter.ShouldNotBeNull();
-    listAfter.Credentials.Count.ShouldBe(1);
-    listAfter.Credentials[0].Id.ShouldNotBe(originalCredentialId);
+    HttpResponseMessage listAfterHttpResponseMessage = await httpClient.GetAsync(listAfterQuery.GetRouteWithQueryString());
+    GetCredentials.Response? otherListAfterResponse =
+      JsonSerializer.Deserialize<GetCredentials.Response>(await listAfterHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    otherListAfterResponse.ShouldNotBeNull();
+    otherListAfterResponse.Credentials.Count.ShouldBe(1);
+    otherListAfterResponse.Credentials[0].CredentialId.ShouldNotBe(originalCredentialId);
   }
 
   public static async Task Conflict_Given_Passkey_Handle_Already_Owned_By_Another_Principal()
   {
-    var sharedAuthenticator = new IntegrationSoftwareAuthenticator();
+    var sharedIntegrationSoftwareAuthenticator = new IntegrationSoftwareAuthenticator();
 
-    (PrincipalId principalAId, string principalACookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web, sharedAuthenticator);
+    (PrincipalId principalAPrincipalId, string principalACookie) =
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication, sharedIntegrationSoftwareAuthenticator);
 
-    (PrincipalId principalBId, string principalBCookie) =
-      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (PrincipalId principalBPrincipalId, string principalBCookie) =
+      await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient principalBClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    principalBClient.DefaultRequestHeaders.Add("Cookie", principalBCookie);
-    var principalBApiService = new TestApiService(principalBClient, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient principalBHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    principalBHttpClient.DefaultRequestHeaders.Add("Cookie", principalBCookie);
+    var principalBTestApiService = new TestApiService(principalBHttpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     (string credentialId, string clientDataJson, string attestationObject) =
-      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, sharedAuthenticator, principalBCookie);
+      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(WebTestServerApplication, sharedIntegrationSoftwareAuthenticator, principalBCookie);
     var addCommand = new AddPasskey.Command
     {
       CredentialId = credentialId,
@@ -290,66 +288,66 @@ internal class Returns_
       AttestationObject = attestationObject
     };
 
-    HttpResponseMessage response = await principalBApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-    response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    HttpResponseMessage httpResponseMessage = await principalBTestApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
 
-    using HttpClient principalBReadClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    principalBReadClient.DefaultRequestHeaders.Add("Cookie", principalBCookie);
+    using HttpClient principalBReadHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    principalBReadHttpClient.DefaultRequestHeaders.Add("Cookie", principalBCookie);
     var principalBListQuery = new GetCredentials.Query();
-    HttpResponseMessage principalBListResponse = await principalBReadClient.GetAsync(principalBListQuery.GetRouteWithQueryString());
-    GetCredentials.Response? principalBList = JsonSerializer.Deserialize<GetCredentials.Response>
-      (await principalBListResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    principalBList.ShouldNotBeNull();
-    principalBList.Credentials.Count.ShouldBe(1);
+    HttpResponseMessage principalBListHttpResponseMessage = await principalBReadHttpClient.GetAsync(principalBListQuery.GetRouteWithQueryString());
+    GetCredentials.Response? otherPrincipalBListResponse = JsonSerializer.Deserialize<GetCredentials.Response>
+      (await principalBListHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    otherPrincipalBListResponse.ShouldNotBeNull();
+    otherPrincipalBListResponse.Credentials.Count.ShouldBe(1);
 
-    using HttpClient principalAClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    principalAClient.DefaultRequestHeaders.Add("Cookie", principalACookie);
+    using HttpClient principalAHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    principalAHttpClient.DefaultRequestHeaders.Add("Cookie", principalACookie);
     var principalAListQuery = new GetCredentials.Query();
-    HttpResponseMessage principalAListResponse = await principalAClient.GetAsync(principalAListQuery.GetRouteWithQueryString());
-    GetCredentials.Response? principalAList = JsonSerializer.Deserialize<GetCredentials.Response>
-      (await principalAListResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    principalAList.ShouldNotBeNull();
-    principalAList.Credentials.Count.ShouldBe(1);
-    principalAList.Credentials[0].IsActive.ShouldBeTrue();
+    HttpResponseMessage principalAListHttpResponseMessage = await principalAHttpClient.GetAsync(principalAListQuery.GetRouteWithQueryString());
+    GetCredentials.Response? otherPrincipalAListResponse = JsonSerializer.Deserialize<GetCredentials.Response>
+      (await principalAListHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    otherPrincipalAListResponse.ShouldNotBeNull();
+    otherPrincipalAListResponse.Credentials.Count.ShouldBe(1);
+    otherPrincipalAListResponse.Credentials[0].IsActive.ShouldBeTrue();
   }
 
   public static async Task Conflict_Given_AgentKey_Handle_Already_Owned_By_Another_Principal()
   {
-    var principalAKey = new IntegrationSoftwareAgentKey();
-    (PrincipalId principalAId, string principalAKeyId, string principalAToken) =
-      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(Web, principalAKey, [AgentScopes.CredentialManage]);
+    var principalAIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    (PrincipalId principalAPrincipalId, string principalAKeyId, string principalAToken) =
+      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, principalAIntegrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    var principalBKey = new IntegrationSoftwareAgentKey();
-    (PrincipalId principalBId, string _, string principalBToken) =
-      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(Web, principalBKey, [AgentScopes.CredentialManage]);
+    var principalBIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    (PrincipalId principalBPrincipalId, string _, string principalBToken) =
+      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, principalBIntegrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    using HttpClient principalBClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    principalBClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", principalBToken);
-    var principalBApiService = new TestApiService(principalBClient, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient principalBHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    principalBHttpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", principalBToken);
+    var principalBTestApiService = new TestApiService(principalBHttpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     (string publicKey, string challenge, string signature) =
-      await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(Web, principalAKey);
+      await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(WebTestServerApplication, principalAIntegrationSoftwareAgentKey);
     var addCommand = new AddAgentKey.Command { PublicKey = publicKey, Challenge = challenge, Signature = signature };
 
-    HttpResponseMessage response = await principalBApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-    response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    HttpResponseMessage httpResponseMessage = await principalBTestApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
 
     var principalBListQuery = new GetCredentials.Query();
-    HttpResponseMessage principalBListResponse = await principalBClient.GetAsync(principalBListQuery.GetRouteWithQueryString());
-    GetCredentials.Response? principalBList = JsonSerializer.Deserialize<GetCredentials.Response>
-      (await principalBListResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    principalBList.ShouldNotBeNull();
-    principalBList.Credentials.Count.ShouldBe(1);
+    HttpResponseMessage principalBListHttpResponseMessage = await principalBHttpClient.GetAsync(principalBListQuery.GetRouteWithQueryString());
+    GetCredentials.Response? otherPrincipalBListResponse = JsonSerializer.Deserialize<GetCredentials.Response>
+      (await principalBListHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    otherPrincipalBListResponse.ShouldNotBeNull();
+    otherPrincipalBListResponse.Credentials.Count.ShouldBe(1);
 
-    using HttpClient principalAClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    principalAClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", principalAToken);
+    using HttpClient principalAHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    principalAHttpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", principalAToken);
     var principalAListQuery = new GetCredentials.Query();
-    HttpResponseMessage principalAListResponse = await principalAClient.GetAsync(principalAListQuery.GetRouteWithQueryString());
-    GetCredentials.Response? principalAList = JsonSerializer.Deserialize<GetCredentials.Response>
-      (await principalAListResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    principalAList.ShouldNotBeNull();
-    principalAList.Credentials.Count.ShouldBe(1);
-    principalAList.Credentials[0].IsActive.ShouldBeTrue();
+    HttpResponseMessage principalAListHttpResponseMessage = await principalAHttpClient.GetAsync(principalAListQuery.GetRouteWithQueryString());
+    GetCredentials.Response? otherPrincipalAListResponse = JsonSerializer.Deserialize<GetCredentials.Response>
+      (await principalAListHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    otherPrincipalAListResponse.ShouldNotBeNull();
+    otherPrincipalAListResponse.Credentials.Count.ShouldBe(1);
+    otherPrincipalAListResponse.Credentials[0].IsActive.ShouldBeTrue();
   }
 
 }

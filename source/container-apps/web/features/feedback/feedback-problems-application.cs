@@ -16,7 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using SubmitFeedbackContract = TimeWarp.Architecture.Features.Feedback.SubmitFeedback;
 
 internal static class FeedbackProblems
@@ -79,7 +78,7 @@ internal static class FeedbackProblems
 
   public static SharedProblemDetails AttachmentUnavailable(IReadOnlyCollection<Guid>? unavailableIds = null)
   {
-    SharedProblemDetails problem = new()
+    SharedProblemDetails sharedProblemDetails = new()
     {
       Title = "Attachment not available",
       Status = 400,
@@ -88,10 +87,10 @@ internal static class FeedbackProblems
     };
     if (unavailableIds is { Count: > 0 })
     {
-      problem.Extensions[SubmitFeedbackContract.UnavailableAttachmentIdsExtension] = unavailableIds.ToList();
+      sharedProblemDetails.Extensions[SubmitFeedbackContract.UnavailableAttachmentIdsExtension] = unavailableIds.ToList();
     }
 
-    return problem;
+    return sharedProblemDetails;
   }
 
   public static SharedProblemDetails AlreadyFiled() => new()

@@ -21,8 +21,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features;
-
 public sealed class FeedbackOwnerNames
 {
   private static readonly IReadOnlyDictionary<Guid, string> None = new Dictionary<Guid, string>();
@@ -75,20 +73,20 @@ public sealed class FeedbackOwnerNames
       return cached;
     }
 
-    PrincipalId? caller = await CurrentPrincipalAccessor
+    PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor
       .GetCurrentPrincipalIdAsync(cancellationToken)
       .ConfigureAwait(false);
-    if (caller is null)
+    if (callerPrincipalId is null)
     {
       CanReadProfiles = false;
       return false;
     }
 
-    if (AgentPermissionScopeSource.GetHeldScopesFor(caller.Value) is not null)
+    if (AgentPermissionScopeSource.GetHeldScopesFor(callerPrincipalId.Value) is not null)
     {
       CanReadProfiles = await PermissionEvaluator
         .HasPermissionAsync(
-          caller.Value,
+          callerPrincipalId.Value,
           AuthenticationSchemeNames.AgentToken,
           PermissionIds.AdminProfilesRead,
           cancellationToken)
@@ -98,14 +96,14 @@ public sealed class FeedbackOwnerNames
 
     CanReadProfiles = await PermissionEvaluator
         .HasPermissionAsync(
-          caller.Value,
+          callerPrincipalId.Value,
           AuthenticationSchemeNames.IdentitySession,
           PermissionIds.AdminProfilesRead,
           cancellationToken)
         .ConfigureAwait(false)
       || await PermissionEvaluator
         .HasPermissionAsync(
-          caller.Value,
+          callerPrincipalId.Value,
           AuthenticationSchemeNames.MockIdentitySession,
           PermissionIds.AdminProfilesRead,
           cancellationToken)

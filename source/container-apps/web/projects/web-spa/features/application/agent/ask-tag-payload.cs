@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text.Json.Nodes;
-
 public static class AskTagPayload
 {
   public const string MessageHeading =
@@ -22,33 +20,33 @@ public static class AskTagPayload
   public static JsonArray Json(IReadOnlyList<AskTag> tags)
   {
     ArgumentNullException.ThrowIfNull(tags);
-    JsonArray array = [];
-    foreach (AskTag tag in tags)
+    JsonArray jsonArray = [];
+    foreach (AskTag askTag in tags)
     {
-      JsonObject entry = new()
+      JsonObject entryJsonObject = new()
       {
-        ["kind"] = tag.Kind,
-        ["label"] = tag.Label,
-        ["text"] = tag.Text,
-        ["dataQa"] = tag.DataQa,
-        ["landmark"] = tag.Landmark,
-        ["route"] = tag.Route,
+        ["kind"] = askTag.Kind,
+        ["label"] = askTag.Label,
+        ["text"] = askTag.Text,
+        ["dataQa"] = askTag.DataQa,
+        ["landmark"] = askTag.Landmark,
+        ["route"] = askTag.Route,
       };
-      if (tag.Reference is { } reference)
+      if (askTag.ResourceReferenceItem is { } resourceReferenceItem)
       {
-        entry["reference"] = new JsonObject
+        entryJsonObject["reference"] = new JsonObject
         {
-          ["token"] = reference.Token,
-          ["type"] = reference.Prefix,
-          ["idType"] = reference.IdTypeName,
-          ["id"] = reference.Id,
+          ["token"] = resourceReferenceItem.Token,
+          ["type"] = resourceReferenceItem.Prefix,
+          ["idType"] = resourceReferenceItem.IdTypeName,
+          ["id"] = resourceReferenceItem.Id,
         };
       }
 
-      array.Add(entry);
+      jsonArray.Add(entryJsonObject);
     }
 
-    return array;
+    return jsonArray;
   }
 
   public static string Message(IReadOnlyList<AskTag> tags) => MessageHeading + Json(tags).ToJsonString();

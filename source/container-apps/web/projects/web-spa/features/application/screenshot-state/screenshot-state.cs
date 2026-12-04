@@ -30,11 +30,11 @@ public sealed partial class ScreenshotState : State<ScreenshotState>
 
   public const int SelectorCap = 200;
 
-  public ScreenshotCapture? Latest { get; private set; }
+  public ScreenshotCapture? LatestScreenshotCapture { get; private set; }
 
-  public ScreenshotCapture? AskAttached { get; private set; }
+  public ScreenshotCapture? AskAttachedScreenshotCapture { get; private set; }
 
-  public ScreenshotCapture? ForFeedback { get; private set; }
+  public ScreenshotCapture? ForFeedbackScreenshotCapture { get; private set; }
 
   public int AskGeneration { get; private set; }
 
@@ -47,16 +47,16 @@ public sealed partial class ScreenshotState : State<ScreenshotState>
   public ScreenshotState() { }
 
   public ScreenshotCapture? AskAttachedFor(int conversationGeneration) =>
-    AskGeneration == conversationGeneration ? AskAttached : null;
+    AskGeneration == conversationGeneration ? AskAttachedScreenshotCapture : null;
 
   public bool AskSentFor(int conversationGeneration, int captureId) =>
     AskGeneration == conversationGeneration && AskSentId == captureId;
 
   public override void Initialize()
   {
-    Latest = null;
-    AskAttached = null;
-    ForFeedback = null;
+    LatestScreenshotCapture = null;
+    AskAttachedScreenshotCapture = null;
+    ForFeedbackScreenshotCapture = null;
     AskGeneration = 0;
     AskSentId = null;
     NextId = 0;
@@ -71,7 +71,7 @@ public sealed partial class ScreenshotState : State<ScreenshotState>
     }
 
     AskGeneration = conversationGeneration;
-    AskAttached = null;
+    AskAttachedScreenshotCapture = null;
     AskSentId = null;
   }
 }

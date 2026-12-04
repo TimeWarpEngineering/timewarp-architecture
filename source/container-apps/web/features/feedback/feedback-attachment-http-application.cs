@@ -17,9 +17,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using System.Net.Mime;
-using TimeWarp.Architecture.Features.Feedback;
-
 public static class FeedbackAttachmentHttp
 {
   public static string SafeContentType(string? contentType) =>

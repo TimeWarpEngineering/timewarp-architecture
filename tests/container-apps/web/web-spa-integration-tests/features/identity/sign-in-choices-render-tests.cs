@@ -14,15 +14,6 @@
 
 namespace SignInChoicesRender_;
 
-using System.Net;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.FluentUI.AspNetCore.Components;
-using Microsoft.JSInterop;
-using TimeWarp.Architecture.Features.Identity;
-
 [TestTag("Unit")]
 internal class SignInChoices_Should_
 {
@@ -124,20 +115,20 @@ internal class SignInChoices_Should_
       ["LoadFailed"] = loadFailed,
       ["AllowNewPasskeyAccounts"] = allowNewPasskeyAccounts
     };
-    await using ServiceProvider services = Services();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<SignInChoices>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = Services();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<SignInChoices>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 
   private static ServiceProvider Services()
   {
-    ServiceCollection services = new();
-    services.AddLogging();
-    services.AddFluentUIComponents();
-    services.AddSingleton<IJSRuntime, NoopJsRuntime>();
-    return services.BuildServiceProvider();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddLogging();
+    serviceCollection.AddFluentUIComponents();
+    serviceCollection.AddSingleton<IJSRuntime, NoopJsRuntime>();
+    return serviceCollection.BuildServiceProvider();
   }
 
   private static string ButtonTag(string html, string dataQa)

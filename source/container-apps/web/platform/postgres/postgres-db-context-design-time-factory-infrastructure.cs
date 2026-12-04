@@ -17,9 +17,6 @@
 
 namespace TimeWarp.Architecture.Persistence;
 
-using Microsoft.EntityFrameworkCore.Design;
-using Microsoft.Extensions.Configuration;
-
 public sealed class PostgresDbContextDesignTimeFactory : IDesignTimeDbContextFactory<PostgresDbContext>
 {
   private const string PostgresDatabaseConnectionName = "postgres-db";
@@ -31,26 +28,26 @@ public sealed class PostgresDbContextDesignTimeFactory : IDesignTimeDbContextFac
   {
     string connectionString = ResolveConnectionString() ?? OfflineScaffoldConnectionString;
 
-    DbContextOptionsBuilder<PostgresDbContext> optionsBuilder = new();
-    optionsBuilder.UseNpgsql(connectionString);
-    return new PostgresDbContext(optionsBuilder.Options);
+    DbContextOptionsBuilder<PostgresDbContext> dbContextOptionsBuilder = new();
+    dbContextOptionsBuilder.UseNpgsql(connectionString);
+    return new PostgresDbContext(dbContextOptionsBuilder.Options);
   }
 
   private static string? ResolveConnectionString()
   {
-    IConfigurationRoot configuration = new ConfigurationBuilder()
+    IConfigurationRoot configurationRoot = new ConfigurationBuilder()
       .AddEnvironmentVariables()
       .AddJsonFile("appsettings.json", optional: true)
       .AddJsonFile("appsettings.Development.json", optional: true)
       .Build();
 
-    string? fromConnectionStrings = configuration.GetConnectionString(PostgresDatabaseConnectionName);
+    string? fromConnectionStrings = configurationRoot.GetConnectionString(PostgresDatabaseConnectionName);
     if (!string.IsNullOrWhiteSpace(fromConnectionStrings))
     {
       return fromConnectionStrings;
     }
 
-    string? fromOptions = configuration["PostgresDbOptions:ConnectionString"];
+    string? fromOptions = configurationRoot["PostgresDbOptions:ConnectionString"];
     if (!string.IsNullOrWhiteSpace(fromOptions))
     {
       return fromOptions;

@@ -25,25 +25,25 @@ internal class PostgresVolumeModel_Given_
 
   public static async Task DefaultConfig_Should_MatchWithDataVolumeIdentity()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([]);
 
-    ContainerMountAnnotation probe = appHost.AddPostgres(ProbeResourceName).WithDataVolume()
+    ContainerMountAnnotation probeContainerMountAnnotation = appHostDistributedApplicationTestingBuilder.AddPostgres(ProbeResourceName).WithDataVolume()
       .Resource.Annotations.OfType<ContainerMountAnnotation>().Single();
 
-    ContainerMountAnnotation mount = VolumeMounts(appHost).ShouldHaveSingleItem();
-    mount.Source.ShouldBe(probe.Source!.Replace($"-{ProbeResourceName}-data", "-postgres-data", StringComparison.Ordinal));
-    mount.Target.ShouldBe(probe.Target);
-    mount.Target.ShouldBe("/var/lib/postgresql");
-    mount.IsReadOnly.ShouldBeFalse();
+    ContainerMountAnnotation containerMountAnnotation = VolumeMounts(appHostDistributedApplicationTestingBuilder).ShouldHaveSingleItem();
+    containerMountAnnotation.Source.ShouldBe(probeContainerMountAnnotation.Source!.Replace($"-{ProbeResourceName}-data", "-postgres-data", StringComparison.Ordinal));
+    containerMountAnnotation.Target.ShouldBe(probeContainerMountAnnotation.Target);
+    containerMountAnnotation.Target.ShouldBe("/var/lib/postgresql");
+    containerMountAnnotation.IsReadOnly.ShouldBeFalse();
   }
 
   public static async Task DefaultConfig_Should_ExposeMountPathEnvironmentVariable()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([]);
 
-    Dictionary<string, string> environment = await PostgresEnvironmentAsync(appHost);
+    Dictionary<string, string> environment = await PostgresEnvironmentAsync(appHostDistributedApplicationTestingBuilder);
 
     environment.ShouldContainKeyAndValue("POSTGRES_DATA_VOLUME", "/var/lib/postgresql");
     environment.ShouldNotContainKey("PGDATA");
@@ -51,30 +51,30 @@ internal class PostgresVolumeModel_Given_
 
   public static async Task UseDataVolumeFalse_Should_HaveNoVolumeAndNoVariable()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--Postgres:UseDataVolume=false"]);
 
-    VolumeMounts(appHost).ShouldBeEmpty();
-    (await PostgresEnvironmentAsync(appHost)).ShouldNotContainKey("POSTGRES_DATA_VOLUME");
+    VolumeMounts(appHostDistributedApplicationTestingBuilder).ShouldBeEmpty();
+    (await PostgresEnvironmentAsync(appHostDistributedApplicationTestingBuilder)).ShouldNotContainKey("POSTGRES_DATA_VOLUME");
   }
 
-  private static PostgresServerResource Postgres(IDistributedApplicationTestingBuilder appHost) =>
-    appHost.Resources.OfType<PostgresServerResource>().Single(resource => resource.Name == "postgres");
+  private static PostgresServerResource Postgres(IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder) =>
+    appHostDistributedApplicationTestingBuilder.Resources.OfType<PostgresServerResource>().Single(resource => resource.Name == "postgres");
 
-  private static List<ContainerMountAnnotation> VolumeMounts(IDistributedApplicationTestingBuilder appHost) =>
-    [.. Postgres(appHost).Annotations.OfType<ContainerMountAnnotation>().Where(mount => mount.Type == ContainerMountType.Volume)];
+  private static List<ContainerMountAnnotation> VolumeMounts(IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder) =>
+    [.. Postgres(appHostDistributedApplicationTestingBuilder).Annotations.OfType<ContainerMountAnnotation>().Where(mount => mount.Type == ContainerMountType.Volume)];
 
-  private static async Task<Dictionary<string, string>> PostgresEnvironmentAsync(IDistributedApplicationTestingBuilder appHost)
+  private static async Task<Dictionary<string, string>> PostgresEnvironmentAsync(IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder)
   {
-    PostgresServerResource postgres = Postgres(appHost);
-    var context = new EnvironmentCallbackContext(
-      new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), postgres);
-    foreach (EnvironmentCallbackAnnotation callback in postgres.Annotations.OfType<EnvironmentCallbackAnnotation>())
+    PostgresServerResource postgresServerResource = Postgres(appHostDistributedApplicationTestingBuilder);
+    var environmentCallbackContext = new EnvironmentCallbackContext(
+      new DistributedApplicationExecutionContext(DistributedApplicationOperation.Run), postgresServerResource);
+    foreach (EnvironmentCallbackAnnotation environmentCallbackAnnotation in postgresServerResource.Annotations.OfType<EnvironmentCallbackAnnotation>())
     {
-      await callback.Callback(context);
+      await environmentCallbackAnnotation.Callback(environmentCallbackContext);
     }
 
-    return context.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value?.ToString() ?? "");
+    return environmentCallbackContext.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value?.ToString() ?? "");
   }
 }

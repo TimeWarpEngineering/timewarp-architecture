@@ -29,8 +29,6 @@
 
 namespace DevCli.Services;
 
-using System.Xml.Linq;
-
 internal static class DotNetTestArguments
 {
   internal static HashSet<string> SolutionProjects(string slnxContent, string solutionDirectory)

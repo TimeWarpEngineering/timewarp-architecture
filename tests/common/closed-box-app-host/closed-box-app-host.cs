@@ -22,8 +22,6 @@
 
 namespace TimeWarp.Architecture.Testing;
 
-using global::Aspire.Hosting.Testing;
-
 internal static class ClosedBoxAppHost
 {
   public static string[] Args(params string[] extraArgs) =>

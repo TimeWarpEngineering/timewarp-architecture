@@ -24,20 +24,17 @@
 
 namespace GetProfileSession_;
 
-using System.Buffers.Text;
-using System.Net;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Profiles;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using StartPasskeyAuthentication = TimeWarp.Architecture.Features.Identity.StartPasskeyAuthentication;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
+using CompletePasskeyAuthentication = TimeWarp.Architecture.Features.Identity.CompletePasskeyAuthentication;
+using GetProfile = TimeWarp.Architecture.Features.Profiles.GetProfile;
 
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -45,34 +42,34 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   private const string RpId = "localhost";
-  private static TestApiService TestApiService => new(Web.HttpClient, ContractSerializationDefaults.Options);
+  private static TestApiService TestApiService => new(WebTestServerApplication.HttpClient, ContractSerializationDefaults.JsonSerializerOptions);
 
   public static async Task RealProfile_Given_Authorized_Session()
   {
-    IntegrationSoftwareAuthenticator authenticator = new();
-    await RegisterPasskey(authenticator);
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
+    await RegisterPasskey(integrationSoftwareAuthenticator);
 
-    CompletePasskeyAuthentication.Command authenticateCommand = await BuildValidAuthenticateCommand(authenticator);
-    HttpResponseMessage authResponse = await TestApiService.GetHttpResponseMessage(authenticateCommand, CancellationToken.None);
+    CompletePasskeyAuthentication.Command authenticateCommand = await BuildValidAuthenticateCommand(integrationSoftwareAuthenticator);
+    HttpResponseMessage authHttpResponseMessage = await TestApiService.GetHttpResponseMessage(authenticateCommand, CancellationToken.None);
 
-    authResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    authResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    authHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    authHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     setCookieValues.ShouldNotBeNull();
 
     GetProfile.Response profileResponse = await GetProfileWithCookie(setCookieValues!);
@@ -84,58 +81,58 @@ internal class Returns_
 
   public static async Task AnonymousMock_Given_No_Session()
   {
-    using HttpClient anonymousClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    HttpResponseMessage response = await anonymousClient.GetAsync(GetProfile.Query.RouteTemplate);
-    string json = await response.Content.ReadAsStringAsync();
+    using HttpClient anonymousHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    HttpResponseMessage httpResponseMessage = await anonymousHttpClient.GetAsync(GetProfile.Query.RouteTemplate);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
 
     GetProfile.Response? profileResponse =
-      JsonSerializer.Deserialize<GetProfile.Response>(json, ContractSerializationDefaults.Options);
+      JsonSerializer.Deserialize<GetProfile.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
     profileResponse.ShouldNotBeNull();
     profileResponse.DisplayName.ShouldBe("alias");
   }
 
-  private static async Task<PrincipalId> RegisterPasskey(IntegrationSoftwareAuthenticator authenticator)
+  private static async Task<PrincipalId> RegisterPasskey(IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
 
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, origin);
 
     var registerCommand = new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject)
     };
 
     OneOf<CompletePasskeyRegistration.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompletePasskeyRegistration.Response>(registerCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompletePasskeyRegistration.Response>(registerCommand, CancellationToken.None);
 
     result.IsT0.ShouldBeTrue("Registration setup for a profile-session test should succeed.");
     return result.AsT0.PrincipalId;
   }
 
-  private static async Task<CompletePasskeyAuthentication.Command> BuildValidAuthenticateCommand(IntegrationSoftwareAuthenticator authenticator)
+  private static async Task<CompletePasskeyAuthentication.Command> BuildValidAuthenticateCommand(IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
     OneOf<StartPasskeyAuthentication.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartPasskeyAuthentication.Response>(new StartPasskeyAuthentication.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartPasskeyAuthentication.Response>(new StartPasskeyAuthentication.Command(), CancellationToken.None);
 
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: false);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.get", challenge, origin);
-    byte[] signature = authenticator.Sign(authenticatorData, clientDataJson);
+    byte[] signature = integrationSoftwareAuthenticator.Sign(authenticatorData, clientDataJson);
 
     return new CompletePasskeyAuthentication.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AuthenticatorData = Base64Url.EncodeToString(authenticatorData),
       Signature = Base64Url.EncodeToString(signature)
@@ -144,8 +141,8 @@ internal class Returns_
 
   private static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 
@@ -155,13 +152,13 @@ internal class Returns_
       (value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     sessionCookie.ShouldNotBeNull("Expected a Set-Cookie header carrying the identity-session cookie.");
 
-    using HttpClient isolatedClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    isolatedClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
+    using HttpClient isolatedHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    isolatedHttpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
 
-    HttpResponseMessage response = await isolatedClient.GetAsync(GetProfile.Query.RouteTemplate);
-    string json = await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await isolatedHttpClient.GetAsync(GetProfile.Query.RouteTemplate);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
 
-    return JsonSerializer.Deserialize<GetProfile.Response>(json, ContractSerializationDefaults.Options)
+    return JsonSerializer.Deserialize<GetProfile.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetProfile response deserialized to null.");
   }
 

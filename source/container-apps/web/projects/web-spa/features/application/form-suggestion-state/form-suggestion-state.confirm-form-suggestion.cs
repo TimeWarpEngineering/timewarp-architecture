@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Architecture.Services;
-
 partial class FormSuggestionState
 {
   public static class ConfirmFormSuggestionActionSet
@@ -35,18 +33,18 @@ partial class FormSuggestionState
       }
     }
 
-    internal sealed class Handler(IStore store, IConfirmationService confirmation) : BaseHandler<Action>(store)
+    internal sealed class Handler(IStore store, IConfirmationService confirmationService) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         ArgumentNullException.ThrowIfNull(action);
-        FormSuggestion? asked = FormSuggestionState.For(action.Form);
-        if (asked is null)
+        FormSuggestion? askedFormSuggestion = FormSuggestionState.For(action.Form);
+        if (askedFormSuggestion is null)
         {
           return;
         }
 
-        bool accepted = await confirmation.ConfirmAsync
+        bool accepted = await confirmationService.ConfirmAsync
         (
           "Replace unsaved edits?",
           "An agent drafted new " + action.Noun + " values. Applying them replaces unsaved changes on this form.",
@@ -55,8 +53,8 @@ partial class FormSuggestionState
           cancellationToken
         );
 
-        FormSuggestion? current = FormSuggestionState.For(action.Form);
-        if (current is null || !string.Equals(current.Id, asked.Id, StringComparison.Ordinal))
+        FormSuggestion? currentFormSuggestion = FormSuggestionState.For(action.Form);
+        if (currentFormSuggestion is null || !string.Equals(currentFormSuggestion.Id, askedFormSuggestion.Id, StringComparison.Ordinal))
         {
           return;
         }
@@ -67,7 +65,7 @@ partial class FormSuggestionState
           return;
         }
 
-        FormSuggestionState.Put(action.Form, current with { Accepted = true });
+        FormSuggestionState.Put(action.Form, currentFormSuggestion with { Accepted = true });
       }
     }
   }

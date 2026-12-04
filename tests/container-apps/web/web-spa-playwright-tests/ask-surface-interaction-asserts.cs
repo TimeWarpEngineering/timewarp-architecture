@@ -15,52 +15,52 @@ internal static class AskSurfaceInteractionAsserts
 {
   internal static async Task AssertHeaderActionsSitBesideTheTitleAsync(IPage page)
   {
-    LocatorBoundingBoxResult title = await BoxAsync(page, ".twe-agent-ask__title");
-    LocatorBoundingBoxResult actions = await BoxAsync(page, ".twe-agent-ask__header-actions");
-    actions.X.ShouldBeGreaterThan(title.X + title.Width);
+    LocatorBoundingBoxResult titleLocatorBoundingBoxResult = await BoxAsync(page, ".twe-agent-ask__title");
+    LocatorBoundingBoxResult actionsLocatorBoundingBoxResult = await BoxAsync(page, ".twe-agent-ask__header-actions");
+    actionsLocatorBoundingBoxResult.X.ShouldBeGreaterThan(titleLocatorBoundingBoxResult.X + titleLocatorBoundingBoxResult.Width);
   }
 
   internal static async Task AssertEditModePillBesideTagAsync(IPage page)
   {
-    LocatorBoundingBoxResult tag = await BoxAsync(page, ".twe-agent-ask [data-qa=AskTag]");
-    LocatorBoundingBoxResult pill = await BoxAsync(page, ".twe-agent-ask [data-qa=AskEditMode]");
-    ((double)pill.Y).ShouldBe(tag.Y, 4);
-    pill.X.ShouldBeGreaterThan(tag.X + tag.Width - 2);
+    LocatorBoundingBoxResult tagLocatorBoundingBoxResult = await BoxAsync(page, ".twe-agent-ask [data-qa=AskTag]");
+    LocatorBoundingBoxResult pillLocatorBoundingBoxResult = await BoxAsync(page, ".twe-agent-ask [data-qa=AskEditMode]");
+    ((double)pillLocatorBoundingBoxResult.Y).ShouldBe(tagLocatorBoundingBoxResult.Y, 4);
+    pillLocatorBoundingBoxResult.X.ShouldBeGreaterThan(tagLocatorBoundingBoxResult.X + tagLocatorBoundingBoxResult.Width - 2);
   }
 
   internal static async Task AssertEditModeKeyboardAsync(IPage page)
   {
-    ILocator pill = page.Locator("[data-qa=AskEditMode]");
-    (await pill.GetAttributeAsync("aria-haspopup")).ShouldNotBeNull();
-    (await pill.GetAttributeAsync("aria-label")).ShouldBe("Edit mode: Ask before editing");
+    ILocator pillLocator = page.Locator("[data-qa=AskEditMode]");
+    (await pillLocator.GetAttributeAsync("aria-haspopup")).ShouldNotBeNull();
+    (await pillLocator.GetAttributeAsync("aria-label")).ShouldBe("Edit mode: Ask before editing");
 
-    await pill.FocusAsync();
+    await pillLocator.FocusAsync();
     await page.Keyboard.PressAsync("Enter");
-    await AttributeShouldBeAsync(pill, "aria-expanded", "true");
+    await AttributeShouldBeAsync(pillLocator, "aria-expanded", "true");
     await ActiveShouldBeAsync(page, "AskBeforeEditing");
     await page.Keyboard.PressAsync("ArrowDown");
     await ActiveShouldBeAsync(page, "AskAutomaticallyEdit");
     await page.Keyboard.PressAsync("Enter");
     await ModeShouldBeAsync(page, "AutomaticallyEdit");
-    await AttributeShouldBeAsync(pill, "aria-expanded", "false");
+    await AttributeShouldBeAsync(pillLocator, "aria-expanded", "false");
     await ActiveShouldBeAsync(page, "AskEditMode");
-    (await pill.GetAttributeAsync("aria-label")).ShouldBe("Edit mode: Automatically edit");
+    (await pillLocator.GetAttributeAsync("aria-label")).ShouldBe("Edit mode: Automatically edit");
 
     await page.Keyboard.PressAsync("Enter");
-    await AttributeShouldBeAsync(pill, "aria-expanded", "true");
+    await AttributeShouldBeAsync(pillLocator, "aria-expanded", "true");
     await page.Keyboard.PressAsync("Escape");
-    await AttributeShouldBeAsync(pill, "aria-expanded", "false");
+    await AttributeShouldBeAsync(pillLocator, "aria-expanded", "false");
     await ActiveShouldBeAsync(page, "AskEditMode");
     await ModeShouldBeAsync(page, "AutomaticallyEdit");
 
     await page.Keyboard.PressAsync("Space");
-    await AttributeShouldBeAsync(pill, "aria-expanded", "true");
+    await AttributeShouldBeAsync(pillLocator, "aria-expanded", "true");
     await page.Keyboard.PressAsync("Escape");
-    await AttributeShouldBeAsync(pill, "aria-expanded", "false");
+    await AttributeShouldBeAsync(pillLocator, "aria-expanded", "false");
     await ActiveShouldBeAsync(page, "AskEditMode");
 
     await page.Keyboard.PressAsync("Enter");
-    await AttributeShouldBeAsync(pill, "aria-expanded", "true");
+    await AttributeShouldBeAsync(pillLocator, "aria-expanded", "true");
     await page.Keyboard.PressAsync("Home");
     await ActiveShouldBeAsync(page, "AskBeforeEditing");
     await page.Keyboard.PressAsync("Enter");
@@ -73,35 +73,35 @@ internal static class AskSurfaceInteractionAsserts
 
   internal static async Task AssertSettingsMenuAsync(IPage page)
   {
-    ILocator settings = page.Locator("[data-qa=AskSettings]");
-    LocatorBoundingBoxResult button = await BoxAsync(page, ".twe-agent-ask [data-qa=AskSettings]");
-    LocatorBoundingBoxResult send = await BoxAsync(page, ".twe-agent-ask .sc-ai-input__send");
-    (button.X + button.Width).ShouldBeLessThanOrEqualTo(send.X + 1);
-    ((double)(button.Y + (button.Height / 2))).ShouldBe(send.Y + (send.Height / 2), 6);
-    (await settings.GetAttributeAsync("aria-haspopup")).ShouldNotBeNull();
-    (await settings.GetAttributeAsync("aria-label")).ShouldBe("Akili settings");
-    (await settings.GetAttributeAsync("data-status")).ShouldBe("Absent");
+    ILocator settingsLocator = page.Locator("[data-qa=AskSettings]");
+    LocatorBoundingBoxResult buttonLocatorBoundingBoxResult = await BoxAsync(page, ".twe-agent-ask [data-qa=AskSettings]");
+    LocatorBoundingBoxResult sendLocatorBoundingBoxResult = await BoxAsync(page, ".twe-agent-ask .sc-ai-input__send");
+    (buttonLocatorBoundingBoxResult.X + buttonLocatorBoundingBoxResult.Width).ShouldBeLessThanOrEqualTo(sendLocatorBoundingBoxResult.X + 1);
+    ((double)(buttonLocatorBoundingBoxResult.Y + (buttonLocatorBoundingBoxResult.Height / 2))).ShouldBe(sendLocatorBoundingBoxResult.Y + (sendLocatorBoundingBoxResult.Height / 2), 6);
+    (await settingsLocator.GetAttributeAsync("aria-haspopup")).ShouldNotBeNull();
+    (await settingsLocator.GetAttributeAsync("aria-label")).ShouldBe("Akili settings");
+    (await settingsLocator.GetAttributeAsync("data-status")).ShouldBe("Absent");
 
-    await settings.FocusAsync();
+    await settingsLocator.FocusAsync();
     await page.Keyboard.PressAsync("Enter");
-    await AttributeShouldBeAsync(settings, "aria-expanded", "true");
-    ILocator status = page.Locator("[data-qa=AskAgentAccessStatus]");
-    await status.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10_000 });
-    (await status.InnerTextAsync()).ShouldContain("No agent credential");
-    ILocator configure = page.Locator("[data-qa=AskConfigurePermissions]");
-    (await configure.IsVisibleAsync()).ShouldBeTrue();
+    await AttributeShouldBeAsync(settingsLocator, "aria-expanded", "true");
+    ILocator statusLocator = page.Locator("[data-qa=AskAgentAccessStatus]");
+    await statusLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10_000 });
+    (await statusLocator.InnerTextAsync()).ShouldContain("No agent credential");
+    ILocator configureLocator = page.Locator("[data-qa=AskConfigurePermissions]");
+    (await configureLocator.IsVisibleAsync()).ShouldBeTrue();
     await ShowCopyTooltipMustKeepMenuOpenAsync(page, "AskConfigurePermissions");
     await page.Locator("[data-qa=AgentAsk]").ScreenshotAsync(new LocatorScreenshotOptions
     {
       Path = ScreenshotPath("ask-settings-menu.png"),
     });
     await page.Keyboard.PressAsync("Escape");
-    await AttributeShouldBeAsync(settings, "aria-expanded", "false");
+    await AttributeShouldBeAsync(settingsLocator, "aria-expanded", "false");
     await ActiveShouldBeAsync(page, "AskSettings");
 
-    await settings.ClickAsync();
-    await configure.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10_000 });
-    await configure.ClickAsync();
+    await settingsLocator.ClickAsync();
+    await configureLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10_000 });
+    await configureLocator.ClickAsync();
     await page.Locator("[data-qa=AgentAsk]").WaitForAsync(new LocatorWaitForOptions
     {
       State = WaitForSelectorState.Detached,
@@ -162,29 +162,29 @@ internal static class AskSurfaceInteractionAsserts
     string selector,
     Func<LocatorBoundingBoxResult, bool> ready)
   {
-    LocatorBoundingBoxResult? last = null;
+    LocatorBoundingBoxResult? lastLocatorBoundingBoxResult = null;
     for (int attempt = 0; attempt < 50; attempt++)
     {
-      last = await page.Locator(selector).BoundingBoxAsync();
-      if (last is not null && ready(last))
+      lastLocatorBoundingBoxResult = await page.Locator(selector).BoundingBoxAsync();
+      if (lastLocatorBoundingBoxResult is not null && ready(lastLocatorBoundingBoxResult))
       {
-        return last;
+        return lastLocatorBoundingBoxResult;
       }
 
       await Task.Delay(100);
     }
 
-    string detail = last is null
+    string detail = lastLocatorBoundingBoxResult is null
       ? "no box"
-      : $"x={last.X} y={last.Y} width={last.Width} height={last.Height}";
+      : $"x={lastLocatorBoundingBoxResult.X} y={lastLocatorBoundingBoxResult.Y} width={lastLocatorBoundingBoxResult.Width} height={lastLocatorBoundingBoxResult.Height}";
     throw new TimeoutException($"{selector} did not reach the expected box ({detail})");
   }
 
-  internal static async Task AttributeShouldBeAsync(ILocator element, string attribute, string expected)
+  internal static async Task AttributeShouldBeAsync(ILocator elementLocator, string attribute, string expected)
   {
     for (int attempt = 0; attempt < 50; attempt++)
     {
-      if (await element.GetAttributeAsync(attribute) == expected)
+      if (await elementLocator.GetAttributeAsync(attribute) == expected)
       {
         return;
       }
@@ -192,7 +192,7 @@ internal static class AskSurfaceInteractionAsserts
       await Task.Delay(100);
     }
 
-    (await element.GetAttributeAsync(attribute)).ShouldBe(expected, attribute);
+    (await elementLocator.GetAttributeAsync(attribute)).ShouldBe(expected, attribute);
   }
 
   internal static async Task AssertCopyWritesTheLastAnswerAsync(IPage page)
@@ -261,8 +261,8 @@ internal static class AskSurfaceInteractionAsserts
 
   internal static async Task<LocatorBoundingBoxResult> BoxAsync(IPage page, string selector)
   {
-    LocatorBoundingBoxResult? box = await page.Locator(selector).BoundingBoxAsync();
-    box.ShouldNotBeNull(selector);
-    return box;
+    LocatorBoundingBoxResult? locatorBoundingBoxResult = await page.Locator(selector).BoundingBoxAsync();
+    locatorBoundingBoxResult.ShouldNotBeNull(selector);
+    return locatorBoundingBoxResult;
   }
 }

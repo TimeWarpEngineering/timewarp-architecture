@@ -56,17 +56,11 @@
 
 namespace TimeWarp.Foundation.Persistence;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Metadata;
-using TimeWarp.Foundation.Application.Services;
-using TimeWarp.Foundation.Entities;
-
 public abstract class AggregateDbContext : DbContext
 {
   internal const string VersionPropertyName = nameof(Entity<>.Version);
 
-  protected AggregateDbContext(DbContextOptions options) : base(options) { }
+  protected AggregateDbContext(DbContextOptions dbContextOptions) : base(dbContextOptions) { }
 
   public override int SaveChanges(bool acceptAllChangesOnSuccess)
   {
@@ -90,11 +84,12 @@ public abstract class AggregateDbContext : DbContext
 
   protected sealed override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
   {
+    base.ConfigureConventions(configurationBuilder);
     configurationBuilder.Conventions.Add(_ => new AggregateVersionConvention());
     OnConfigureConventions(configurationBuilder);
   }
 
-  protected virtual void OnConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+  protected virtual void OnConfigureConventions(ModelConfigurationBuilder modelConfigurationBuilder)
   {
   }
 
@@ -103,117 +98,117 @@ public abstract class AggregateDbContext : DbContext
     var trackedEntries = ChangeTracker.Entries().ToList();
     Dictionary<object, EntityEntry> roots = new(ReferenceEqualityComparer.Instance);
 
-    foreach (EntityEntry entry in trackedEntries)
+    foreach (EntityEntry entityEntry in trackedEntries)
     {
-      if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
+      if (entityEntry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
       {
         continue;
       }
 
-      EntityEntry? rootEntry = ResolveAggregateRootEntry(entry);
-      if (rootEntry is null)
+      EntityEntry? rootEntityEntry = ResolveAggregateRootEntry(entityEntry);
+      if (rootEntityEntry is null)
       {
         continue;
       }
 
-      if (rootEntry.State == EntityState.Deleted)
+      if (rootEntityEntry.State == EntityState.Deleted)
       {
         continue;
       }
 
-      if (rootEntry.State == EntityState.Unchanged)
+      if (rootEntityEntry.State == EntityState.Unchanged)
       {
-        rootEntry.State = EntityState.Modified;
+        rootEntityEntry.State = EntityState.Modified;
       }
 
-      if (rootEntry.State is EntityState.Added or EntityState.Modified)
+      if (rootEntityEntry.State is EntityState.Added or EntityState.Modified)
       {
-        roots.TryAdd(rootEntry.Entity, rootEntry);
+        roots.TryAdd(rootEntityEntry.Entity, rootEntityEntry);
       }
     }
 
     return roots.Values.ToList();
   }
 
-  private static EntityEntry? ResolveAggregateRootEntry(EntityEntry entry)
+  private static EntityEntry? ResolveAggregateRootEntry(EntityEntry entityEntry)
   {
-    EntityEntry current = entry;
+    EntityEntry currentEntityEntry = entityEntry;
     HashSet<object> visited = new(ReferenceEqualityComparer.Instance);
 
     while (true)
     {
-      if (!visited.Add(current.Entity))
+      if (!visited.Add(currentEntityEntry.Entity))
       {
         return null;
       }
 
-      if (current.Entity is IAggregateRoot)
+      if (currentEntityEntry.Entity is IAggregateRoot)
       {
-        return current;
+        return currentEntityEntry;
       }
 
-      EntityEntry? owner = TryResolveOwnerEntry(current);
-      if (owner is null)
+      EntityEntry? ownerEntityEntry = TryResolveOwnerEntry(currentEntityEntry);
+      if (ownerEntityEntry is null)
       {
         return null;
       }
 
-      current = owner;
+      currentEntityEntry = ownerEntityEntry;
     }
   }
 
-  private static EntityEntry? TryResolveOwnerEntry(EntityEntry entry)
+  private static EntityEntry? TryResolveOwnerEntry(EntityEntry entityEntry)
   {
-    IForeignKey? ownership = entry.Metadata.FindOwnership();
-    if (ownership is not null)
+    IForeignKey? ownershipForeignKey = entityEntry.Metadata.FindOwnership();
+    if (ownershipForeignKey is not null)
     {
-      EntityEntry? owner = ResolvePrincipalEntry(entry, ownership);
-      if (owner is not null)
+      EntityEntry? ownerEntityEntry = ResolvePrincipalEntry(entityEntry, ownershipForeignKey);
+      if (ownerEntityEntry is not null)
       {
-        return owner;
+        return ownerEntityEntry;
       }
     }
 
-    foreach (IForeignKey foreignKey in entry.Metadata.GetForeignKeys())
+    foreach (IForeignKey foreignKey in entityEntry.Metadata.GetForeignKeys())
     {
       if (foreignKey.IsOwnership)
       {
         continue;
       }
 
-      EntityEntry? principal = ResolvePrincipalEntry(entry, foreignKey);
-      if (principal is not null)
+      EntityEntry? principalEntityEntry = ResolvePrincipalEntry(entityEntry, foreignKey);
+      if (principalEntityEntry is not null)
       {
-        return principal;
+        return principalEntityEntry;
       }
     }
 
-    foreach (INavigation navigation in entry.Metadata.GetNavigations())
+    foreach (INavigation navigation in entityEntry.Metadata.GetNavigations())
     {
       if (navigation.IsCollection || !navigation.IsOnDependent)
       {
         continue;
       }
 
-      EntityEntry? target = entry.Reference(navigation.Name).TargetEntry;
-      if (target?.Entity is IAggregateRoot)
+      EntityEntry? targetEntityEntry = entityEntry.Reference(navigation.Name).TargetEntry;
+      if (targetEntityEntry?.Entity is IAggregateRoot)
       {
-        return target;
+        return targetEntityEntry;
       }
     }
 
     return null;
   }
 
-  private static EntityEntry? ResolvePrincipalEntry(EntityEntry dependent, IForeignKey foreignKey)
+  private static EntityEntry? ResolvePrincipalEntry(EntityEntry dependentEntityEntry, IForeignKey foreignKey)
   {
-    INavigation? toPrincipal = foreignKey.DependentToPrincipal;
-    if (toPrincipal is not null)
+    INavigation? toPrincipalNavigation = foreignKey.DependentToPrincipal;
+    if (toPrincipalNavigation is not null)
     {
-      EntityEntry? viaNavigation = dependent.Reference(toPrincipal.Name).TargetEntry;
-      if (viaNavigation is not null)
+      EntityEntry? viaNavigationEntityEntry = dependentEntityEntry.Reference(toPrincipalNavigation.Name).TargetEntry;
+      if (viaNavigationEntityEntry is not null)
       {
-        return viaNavigation;
+        return viaNavigationEntityEntry;
       }
     }
 
@@ -227,8 +222,8 @@ public abstract class AggregateDbContext : DbContext
     object[] foreignKeyValues = new object[foreignKeyProperties.Count];
     for (int index = 0; index < foreignKeyProperties.Count; index++)
     {
-      PropertyEntry property = dependent.Property(foreignKeyProperties[index].Name);
-      object? value = property.CurrentValue ?? property.OriginalValue;
+      PropertyEntry propertyEntry = dependentEntityEntry.Property(foreignKeyProperties[index].Name);
+      object? value = propertyEntry.CurrentValue ?? propertyEntry.OriginalValue;
       if (value is null)
       {
         return null;
@@ -238,10 +233,10 @@ public abstract class AggregateDbContext : DbContext
     }
 
     Type principalClrType = foreignKey.PrincipalEntityType.ClrType;
-    foreach (EntityEntry candidate in dependent.Context.ChangeTracker.Entries())
+    foreach (EntityEntry candidateEntityEntry in dependentEntityEntry.Context.ChangeTracker.Entries())
     {
-      if (!principalClrType.IsInstanceOfType(candidate.Entity)
-          && candidate.Metadata != foreignKey.PrincipalEntityType)
+      if (!principalClrType.IsInstanceOfType(candidateEntityEntry.Entity)
+          && candidateEntityEntry.Metadata != foreignKey.PrincipalEntityType)
       {
         continue;
       }
@@ -249,7 +244,7 @@ public abstract class AggregateDbContext : DbContext
       bool matches = true;
       for (int index = 0; index < principalKeyProperties.Count; index++)
       {
-        object? principalValue = candidate.Property(principalKeyProperties[index].Name).CurrentValue;
+        object? principalValue = candidateEntityEntry.Property(principalKeyProperties[index].Name).CurrentValue;
         if (!Equals(principalValue, foreignKeyValues[index]))
         {
           matches = false;
@@ -259,7 +254,7 @@ public abstract class AggregateDbContext : DbContext
 
       if (matches)
       {
-        return candidate;
+        return candidateEntityEntry;
       }
     }
 
@@ -268,25 +263,25 @@ public abstract class AggregateDbContext : DbContext
 
   private static void IncrementModifiedVersions(IEnumerable<EntityEntry> entries)
   {
-    foreach (EntityEntry entry in entries)
+    foreach (EntityEntry entityEntry in entries)
     {
-      if (entry.State != EntityState.Modified)
+      if (entityEntry.State != EntityState.Modified)
       {
         continue;
       }
 
-      IProperty? versionMetadata = entry.Metadata.FindProperty(VersionPropertyName);
-      if (versionMetadata is null || versionMetadata.ClrType != typeof(long))
+      IProperty? versionMetadataProperty = entityEntry.Metadata.FindProperty(VersionPropertyName);
+      if (versionMetadataProperty is null || versionMetadataProperty.ClrType != typeof(long))
       {
         throw new InvalidOperationException
         (
-          $"'{entry.Entity.GetType().Name}' implements IAggregateRoot but has no mapped 'long {VersionPropertyName}' property. " +
+          $"'{entityEntry.Entity.GetType().Name}' implements IAggregateRoot but has no mapped 'long {VersionPropertyName}' property. " +
           "Aggregate roots must inherit Entity<TId> so Version is mapped by convention. See the Entity<TId> XML docs for a worked example."
         );
       }
 
-      PropertyEntry versionProperty = entry.Property(VersionPropertyName);
-      versionProperty.CurrentValue = EntityVersion.Next((long)versionProperty.OriginalValue!);
+      PropertyEntry versionPropertyEntry = entityEntry.Property(VersionPropertyName);
+      versionPropertyEntry.CurrentValue = EntityVersion.Next((long)versionPropertyEntry.OriginalValue!);
     }
   }
 }

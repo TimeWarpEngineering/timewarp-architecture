@@ -4,35 +4,22 @@
 
 namespace CatalogAgent_;
 
-#if postgres
-using System.Security.Claims;
-#endif
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Components;
-#if postgres
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Feedback;
-#endif
-
 [TestTag("Integration")]
 internal partial class CatalogAgent_Should
 {
 #if postgres
   public static async Task Feedback_Tools_Are_Page_Scoped_And_Read_Only_Except_Submit()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    IAuthorizationService authorization = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
-    ClaimsPrincipal everyone = Principal([.. PermissionIds.All]);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    IAuthorizationService authorizationService = spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>();
+    ClaimsPrincipal everyoneClaimsPrincipal = Principal([.. PermissionIds.All]);
 
     IReadOnlyList<WebMcpToolDescriptor> feedback = await WebMcpPublisher.DescribeAsync
     (
-      everyone, authorization, catalog, "/Feedback", CancellationToken.None
+      everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Feedback", CancellationToken.None
     );
-    Names(feedback).ShouldBe(await ExpectedWebMcpNamesAsync(everyone, authorization, catalog, "/Feedback"));
+    Names(feedback).ShouldBe(await ExpectedWebMcpNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Feedback"));
     feedback.ShouldContain(tool => tool.Name == "Feedback.SubmitFeedback");
     feedback.ShouldContain(tool => tool.Name == "Feedback.ListMyFeedback");
     feedback.ShouldContain(tool => tool.Name == "Feedback.OpenFeedback");
@@ -40,7 +27,7 @@ internal partial class CatalogAgent_Should
     Guid itemId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
     IReadOnlyList<WebMcpToolDescriptor> detail = await WebMcpPublisher.DescribeAsync
     (
-      everyone, authorization, catalog, $"/Feedback/{itemId:D}", CancellationToken.None
+      everyoneClaimsPrincipal, authorizationService, actionCatalog, $"/Feedback/{itemId:D}", CancellationToken.None
     );
     Names(detail).ShouldBe(Names(feedback));
 
@@ -48,20 +35,20 @@ internal partial class CatalogAgent_Should
     (
       await WebMcpPublisher.DescribeAsync
       (
-        everyone, authorization, catalog, "/FeedbackExtra", CancellationToken.None
+        everyoneClaimsPrincipal, authorizationService, actionCatalog, "/FeedbackExtra", CancellationToken.None
       )
-    ).ShouldBe(await ExpectedWebMcpNamesAsync(everyone, authorization, catalog, "/FeedbackExtra"));
+    ).ShouldBe(await ExpectedWebMcpNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/FeedbackExtra"));
 
-    ActionCatalogEntry submit = catalog.Find("Feedback.SubmitFeedback").ShouldNotBeNull();
-    ActionCatalogEntry list = catalog.Find("Feedback.ListMyFeedback").ShouldNotBeNull();
-    ActionCatalogEntry open = catalog.Find("Feedback.OpenFeedback").ShouldNotBeNull();
-    CatalogAgentApproval.RequiresApproval(submit).ShouldBeTrue();
-    CatalogAgentApproval.RequiresApproval(list).ShouldBeFalse();
-    CatalogAgentApproval.RequiresApproval(open).ShouldBeFalse();
-    submit.Permissions.ShouldBe([PermissionIds.FeedbackFileSelf]);
-    submit.Visibility.ShouldBe(ActionVisibility.Both);
+    ActionCatalogEntry submitActionCatalogEntry = actionCatalog.Find("Feedback.SubmitFeedback").ShouldNotBeNull();
+    ActionCatalogEntry listActionCatalogEntry = actionCatalog.Find("Feedback.ListMyFeedback").ShouldNotBeNull();
+    ActionCatalogEntry openActionCatalogEntry = actionCatalog.Find("Feedback.OpenFeedback").ShouldNotBeNull();
+    CatalogAgentApproval.RequiresApproval(submitActionCatalogEntry).ShouldBeTrue();
+    CatalogAgentApproval.RequiresApproval(listActionCatalogEntry).ShouldBeFalse();
+    CatalogAgentApproval.RequiresApproval(openActionCatalogEntry).ShouldBeFalse();
+    submitActionCatalogEntry.Permissions.ShouldBe([PermissionIds.FeedbackFileSelf]);
+    submitActionCatalogEntry.Visibility.ShouldBe(ActionVisibility.Both);
 
-    string schema = CatalogAgentSchema.For(submit);
+    string schema = CatalogAgentSchema.For(submitActionCatalogEntry);
     schema.ShouldContain("BugReport");
     schema.ShouldContain("FeatureRequest");
     schema.ShouldContain("Complaint");
@@ -70,10 +57,10 @@ internal partial class CatalogAgent_Should
 
     object?[] bound = CatalogAgentArguments.Bind
     (
-      submit,
+      submitActionCatalogEntry,
       new Dictionary<string, object?>
       {
-        ["kind"] = "Complaint",
+        ["feedbackKind"] = "Complaint",
         ["title"] = "The export failed",
         ["body"] = "Nothing came back.",
         ["emailCopy"] = false,
@@ -89,67 +76,67 @@ internal partial class CatalogAgent_Should
 
   public static async Task WebMcp_Approved_Submit_Feedback_Returns_The_Real_Receipt()
   {
-    using FeedbackSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    _ = scope.ServiceProvider.GetRequiredService<NavigationHistory>();
-    NavigationManager navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
-    navigation.NavigateTo("/Counter");
-    navigation.NavigateTo("/Feedback");
-    navigation.NavigateTo("/Weather?city=x");
-    navigation.NavigateTo("/Feedback");
-    WebMcpDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
+    using FeedbackSpa feedbackSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(feedbackSpa);
+    _ = spaTestScope.ServiceProvider.GetRequiredService<NavigationHistory>();
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    navigationManager.NavigateTo("/Counter");
+    navigationManager.NavigateTo("/Feedback");
+    navigationManager.NavigateTo("/Weather?city=x");
+    navigationManager.NavigateTo("/Feedback");
+    WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
-    Task<string> invoke = dispatcher.InvokeTool
+    Task<string> invoke = webMcpDispatcher.InvokeTool
     (
       "Feedback.SubmitFeedback",
-      """{"kind":"Complaint","title":"The export failed","body":"Nothing came back.","emailCopy":false}"""
+      """{"feedbackKind":"Complaint","title":"The export failed","body":"Nothing came back.","emailCopy":false}"""
     );
-    Guid callId = await WaitForPendingAsync(scope, invoke);
-    spa.Api.Requests.ShouldBeEmpty();
-    await scope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
+    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
+    feedbackSpa.ScriptedFeedbackApiService.Requests.ShouldBeEmpty();
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
     string receipt = await invoke.WaitAsync(Timeout);
 
-    SubmitFeedback.Command sent = spa.Api.Requests.ShouldHaveSingleItem();
-    sent.Kind.ShouldBe(FeedbackKind.Complaint);
-    sent.Title.ShouldBe("The export failed");
-    sent.PagePath.ShouldBe("/Weather");
-    using JsonDocument document = JsonDocument.Parse(receipt);
-    JsonElement root = document.RootElement;
+    SubmitFeedback.Command sentCommand = feedbackSpa.ScriptedFeedbackApiService.Requests.ShouldHaveSingleItem();
+    sentCommand.FeedbackKind.ShouldBe(FeedbackKind.Complaint);
+    sentCommand.Title.ShouldBe("The export failed");
+    sentCommand.PagePath.ShouldBe("/Weather");
+    using JsonDocument jsonDocument = JsonDocument.Parse(receipt);
+    JsonElement root = jsonDocument.RootElement;
     root.GetProperty("action").GetString().ShouldBe("Feedback.SubmitFeedback");
     root.GetProperty("completed").GetBoolean().ShouldBeTrue();
     JsonElement result = root.GetProperty("result");
     Guid feedbackItemId = result.GetProperty("feedbackItemId").GetGuid();
-    feedbackItemId.ShouldBe(spa.Api.LastId.ShouldNotBeNull());
+    feedbackItemId.ShouldBe(feedbackSpa.ScriptedFeedbackApiService.LastId.ShouldNotBeNull());
     result.GetProperty("permalink").GetString().ShouldBe($"/Feedback/{feedbackItemId:D}");
     result.GetProperty("emailCopySent").GetBoolean().ShouldBeFalse();
 
-    FeedbackState state = scope.Store.GetState<FeedbackState>();
-    state.LastReceipt.ShouldNotBeNull().FeedbackItemId.ShouldBe(feedbackItemId);
-    state.Items.ShouldNotBeEmpty();
-    state.Items[0].FeedbackItemId.ShouldBe(feedbackItemId);
-    state.Items[0].Permalink.ShouldBe($"/Feedback/{feedbackItemId:D}");
+    FeedbackState feedbackState = spaTestScope.Store.GetState<FeedbackState>();
+    feedbackState.LastReceiptResponse.ShouldNotBeNull().FeedbackItemId.ShouldBe(feedbackItemId);
+    feedbackState.Items.ShouldNotBeEmpty();
+    feedbackState.Items[0].FeedbackItemId.ShouldBe(feedbackItemId);
+    feedbackState.Items[0].Permalink.ShouldBe($"/Feedback/{feedbackItemId:D}");
     Console.WriteLine($"WEBMCP-PROOF invoke Feedback.SubmitFeedback approved receipt={receipt}");
   }
 
 #endif
   public static async Task Home_Page_Context_Carries_Title_Purpose_Tools_And_Headings()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    string bare = PageAgentContext.Describe(scope.Store, "/");
-    using (JsonDocument document = JsonDocument.Parse(bare))
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    string bare = PageAgentContext.Describe(spaTestScope.Store, "/");
+    using (JsonDocument jsonDocument = JsonDocument.Parse(bare))
     {
-      document.RootElement.GetProperty("path").GetString().ShouldBe("/");
-      document.RootElement.GetProperty("title").GetString().ShouldBe("Home");
-      document.RootElement.GetProperty("purpose").GetString()
+      jsonDocument.RootElement.GetProperty("path").GetString().ShouldBe("/");
+      jsonDocument.RootElement.GetProperty("title").GetString().ShouldBe("Home");
+      jsonDocument.RootElement.GetProperty("purpose").GetString()
         .ShouldBe("Public welcome page for TimeWarp.Architecture, with a sign-in entry.");
-      document.RootElement.GetProperty("tools").GetArrayLength().ShouldBeGreaterThan(1);
-      document.RootElement.GetProperty("screenshot").ValueKind.ShouldBe(JsonValueKind.Null);
+      jsonDocument.RootElement.GetProperty("tools").GetArrayLength().ShouldBeGreaterThan(1);
+      jsonDocument.RootElement.GetProperty("screenshot").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
     bare.ShouldContain("\"title\"");
     bare.Length.ShouldBeGreaterThan("{\"path\":\"/\"}".Length);
 
-    await scope.Send
+    await spaTestScope.Send
     (
       new AgentSurfaceState.RememberPageSurfaceActionSet.Action
       (
@@ -159,13 +146,13 @@ internal partial class CatalogAgent_Should
         """
       )
     );
-    string described = PageAgentContext.Describe(scope.Store, "/");
+    string described = PageAgentContext.Describe(spaTestScope.Store, "/");
     described.ShouldContain("Welcome to TimeWarp.Architecture");
     described.ShouldContain("Built with");
     described.ShouldContain("Signed in");
     Console.WriteLine("PAGE-CONTEXT / " + described);
 
-    string feedback = PageAgentContext.Describe(scope.Store, "/Feedback");
+    string feedback = PageAgentContext.Describe(spaTestScope.Store, "/Feedback");
     feedback.ShouldContain("File feedback and review the filings you submitted.");
     feedback.ShouldContain("\"title\":\"Feedback\"");
     feedback.ShouldNotContain("Welcome to TimeWarp.Architecture");
@@ -175,9 +162,9 @@ internal partial class CatalogAgent_Should
 
   public static async Task Page_Context_Stays_Valid_Json_Under_Its_Cap()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
     string longText = new('h', 500);
-    System.Text.Json.Nodes.JsonObject surface = new()
+    System.Text.Json.Nodes.JsonObject surfaceJsonObject = new()
     {
       ["headings"] = new System.Text.Json.Nodes.JsonArray([.. Enumerable.Range(0, 60).Select(_ => (System.Text.Json.Nodes.JsonNode?)longText)]),
       ["summary"] = new string('s', 5_000),
@@ -205,14 +192,14 @@ internal partial class CatalogAgent_Should
         ]
       ),
     };
-    await scope.Send(new AgentSurfaceState.RememberPageSurfaceActionSet.Action("/Counter", surface.ToJsonString()));
+    await spaTestScope.Send(new AgentSurfaceState.RememberPageSurfaceActionSet.Action("/Counter", surfaceJsonObject.ToJsonString()));
 
-    string described = PageAgentContext.Describe(scope.Store, "/Counter");
+    string described = PageAgentContext.Describe(spaTestScope.Store, "/Counter");
     described.Length.ShouldBeLessThanOrEqualTo(PageAgentContext.DocumentCap);
-    using (JsonDocument document = JsonDocument.Parse(described))
+    using (JsonDocument jsonDocument = JsonDocument.Parse(described))
     {
-      document.RootElement.GetProperty("title").GetString().ShouldBe("Counter");
-      foreach (JsonElement heading in document.RootElement.GetProperty("headings").EnumerateArray())
+      jsonDocument.RootElement.GetProperty("title").GetString().ShouldBe("Counter");
+      foreach (JsonElement heading in jsonDocument.RootElement.GetProperty("headings").EnumerateArray())
       {
         heading.GetString().ShouldNotBeNull().Length.ShouldBeLessThanOrEqualTo(200);
       }
@@ -220,51 +207,51 @@ internal partial class CatalogAgent_Should
 
     string forAsk = PageAgentContext.Describe
     (
-      scope.Store, "/Counter", toolNames: null, liveSurfaceJson: null, AgentAskInstructions.ContextCap
+      spaTestScope.Store, "/Counter", toolNames: null, liveSurfaceJson: null, AgentAskInstructions.ContextCap
     );
     forAsk.Length.ShouldBeLessThanOrEqualTo(AgentAskInstructions.ContextCap);
-    using (JsonDocument document = JsonDocument.Parse(forAsk))
+    using (JsonDocument documentJsonDocument = JsonDocument.Parse(forAsk))
     {
-      document.RootElement.GetProperty("path").GetString().ShouldBe("/Counter");
+      documentJsonDocument.RootElement.GetProperty("path").GetString().ShouldBe("/Counter");
     }
   }
 
   public static async Task WebMcp_Page_Context_Walks_The_Page_When_Called()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IServiceProvider services = scope.ServiceProvider;
-    await scope.Send
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    await spaTestScope.Send
     (
       new AgentSurfaceState.RememberPageSurfaceActionSet.Action
       (
         "/", """{"headings":["Welcome to TimeWarp.Architecture"],"summary":"Welcome.","forms":[],"buttons":[],"items":[]}"""
       )
     );
-    services.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
+    serviceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
 
-    SurfaceJsRuntime browser = new
+    SurfaceJsRuntime browserSurfaceJsRuntime = new
     (
       """{"headings":["Counter live heading"],"summary":"Counter live text.","forms":[],"buttons":["Increment"],"items":[]}"""
     );
-    WebMcpDispatcher dispatcher = new
+    WebMcpDispatcher webMcpDispatcher = new
     (
-      scope.Store,
-      services.GetRequiredService<IActionCatalog>(),
-      services.GetRequiredService<IAuthorizationService>(),
-      services.GetRequiredService<AuthenticationStateProvider>(),
-      services.GetRequiredService<NavigationManager>(),
-      services.GetRequiredService<PageAgentRoute>(),
-      services.GetRequiredService<WebMcpApprovalGate>(),
-      services.GetRequiredService<AgentCallOutcome>(),
-      browser
+      spaTestScope.Store,
+      serviceProvider.GetRequiredService<IActionCatalog>(),
+      serviceProvider.GetRequiredService<IAuthorizationService>(),
+      serviceProvider.GetRequiredService<AuthenticationStateProvider>(),
+      serviceProvider.GetRequiredService<NavigationManager>(),
+      serviceProvider.GetRequiredService<PageAgentRoute>(),
+      serviceProvider.GetRequiredService<WebMcpApprovalGate>(),
+      serviceProvider.GetRequiredService<AgentCallOutcome>(),
+      browserSurfaceJsRuntime
     );
 
-    string described = await dispatcher.InvokeTool(PageAgentContext.ToolName, "{}").WaitAsync(Timeout);
+    string described = await webMcpDispatcher.InvokeTool(PageAgentContext.ToolName, "{}").WaitAsync(Timeout);
     described.ShouldContain("\"path\":\"/Counter\"");
     described.ShouldContain("Counter live heading");
     described.ShouldContain("Increment");
     described.ShouldNotContain("Welcome to TimeWarp.Architecture");
-    browser.Selector.ShouldBe(PageAgentContext.SurfaceRootSelector);
+    browserSurfaceJsRuntime.Selector.ShouldBe(PageAgentContext.SurfaceRootSelector);
     Console.WriteLine("PAGE-CONTEXT live /Counter " + described);
   }
 

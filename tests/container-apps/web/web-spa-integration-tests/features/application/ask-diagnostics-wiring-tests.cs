@@ -13,39 +13,24 @@
 
 namespace AskDiagnostics_;
 
-using System.Reflection;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Web.Spa;
-
 internal partial class AskDiagnostics_Should_
 {
   public static async Task Invoke_Writes_Tool_Lines_Without_Typed_Values()
   {
-    using DiagnosticHost host = new(development: true);
-    using IServiceScope scope = host.CreateScope();
-    IServiceProvider provider = scope.ServiceProvider;
-    using SelectedTool selected = await SelectToolAsync(provider, "/Admin/Roles/New", "Prefill.Role.CreateRole")
+    using DiagnosticHost diagnosticHost = new(development: true);
+    using IServiceScope serviceScope = diagnosticHost.CreateScope();
+    IServiceProvider serviceProvider = serviceScope.ServiceProvider;
+    using SelectedTool selectedTool = await SelectToolAsync(serviceProvider, "/Admin/Roles/New", "Prefill.Role.CreateRole")
       .ConfigureAwait(false);
-    object? drafted = await selected.Function.InvokeAsync(Arguments(
-      provider,
+    object? drafted = await selectedTool.AIFunction.InvokeAsync(Arguments(
+      serviceProvider,
       new Dictionary<string, object?>
       {
         ["name"] = Person,
         ["description"] = Secret,
       })).ConfigureAwait(false);
     drafted.ShouldNotBeNull().ToString()!.ShouldContain("Drafted = True");
-    List<string> lines = await LinesAsync(provider).ConfigureAwait(false);
+    List<string> lines = await LinesAsync(serviceProvider).ConfigureAwait(false);
     WriteLines(lines);
     string joined = string.Join('\n', lines);
     joined.ShouldContain("event=tool-start");
@@ -60,23 +45,23 @@ internal partial class AskDiagnostics_Should_
 
   public static async Task Thrown_Tool_Writes_The_Exception_Type_And_Rethrows()
   {
-    using DiagnosticHost host = new(development: true);
-    using IServiceScope scope = host.CreateScope();
-    IServiceProvider provider = scope.ServiceProvider;
-    using SelectedTool selected = await SelectToolAsync(provider, "/Counter", "Counter.IncrementCounter")
+    using DiagnosticHost diagnosticHost = new(development: true);
+    using IServiceScope serviceScope = diagnosticHost.CreateScope();
+    IServiceProvider serviceProvider = serviceScope.ServiceProvider;
+    using SelectedTool selectedTool = await SelectToolAsync(serviceProvider, "/Counter", "Counter.IncrementCounter")
       .ConfigureAwait(false);
-    Exception? thrown = null;
+    Exception? thrownException = null;
     try
     {
-      await selected.Function.InvokeAsync(Arguments(provider, [])).ConfigureAwait(false);
+      await selectedTool.AIFunction.InvokeAsync(Arguments(serviceProvider, [])).ConfigureAwait(false);
     }
-    catch (ArgumentException exception)
+    catch (ArgumentException argumentException)
     {
-      thrown = exception;
+      thrownException = argumentException;
     }
 
-    thrown.ShouldNotBeNull();
-    List<string> lines = await LinesAsync(provider).ConfigureAwait(false);
+    thrownException.ShouldNotBeNull();
+    List<string> lines = await LinesAsync(serviceProvider).ConfigureAwait(false);
     WriteLines(lines);
     string joined = string.Join('\n', lines);
     joined.ShouldContain("event=tool-start");
@@ -84,34 +69,34 @@ internal partial class AskDiagnostics_Should_
     joined.ShouldContain("event=tool-outcome");
     joined.ShouldContain("completed=false");
     joined.ShouldContain("error=ArgumentException");
-    (thrown is ArgumentException || thrown.InnerException is ArgumentException).ShouldBeTrue(thrown.ToString());
+    (thrownException is ArgumentException || thrownException.InnerException is ArgumentException).ShouldBeTrue(thrownException.ToString());
   }
 
   public static async Task Prefill_Scope_Reports_Seen_Applied_And_Already_Handled()
   {
     const string draft = """{"name":"Ada Lovelace","description":"super-secret-token-value"}""";
-    using DiagnosticHost host = new(development: true);
-    using IServiceScope scope = host.CreateScope();
-    IServiceProvider provider = scope.ServiceProvider;
+    using DiagnosticHost diagnosticHost = new(development: true);
+    using IServiceScope serviceScope = diagnosticHost.CreateScope();
+    IServiceProvider serviceProvider = serviceScope.ServiceProvider;
     string form = FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));
-    RoleDraft model = new();
-    ComponentBase? prefill = null;
-    await using InteractiveHtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    HtmlRootComponent root = await renderer.Dispatcher.InvokeAsync(() =>
-      renderer.BeginRenderingComponent(
+    RoleDraft modelRoleDraft = new();
+    ComponentBase? prefillComponentBase = null;
+    await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    HtmlRootComponent htmlRootComponent = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+      interactiveHtmlRenderer.BeginRenderingComponent(
         typeof(ScopeHost),
         ParameterView.FromDictionary(new Dictionary<string, object?>
         {
-          [nameof(ScopeHost.Model)] = model,
-          [nameof(ScopeHost.Capture)] = (Action<ComponentBase>)(component => prefill = component),
+          [nameof(ScopeHost.Model)] = modelRoleDraft,
+          [nameof(ScopeHost.Capture)] = (Action<ComponentBase>)(component => prefillComponentBase = component),
         }))).ConfigureAwait(false);
-    await root.QuiescenceTask.ConfigureAwait(false);
-    prefill.ShouldNotBeNull();
-    await provider.GetRequiredService<ISender<ClientPipeline>>()
+    await htmlRootComponent.QuiescenceTask.ConfigureAwait(false);
+    prefillComponentBase.ShouldNotBeNull();
+    await serviceProvider.GetRequiredService<ISender<ClientPipeline>>()
       .Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, draft))
       .ConfigureAwait(false);
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(prefill).ConfigureAwait(false);
-    List<string> lines = await LinesAsync(provider).ConfigureAwait(false);
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(prefillComponentBase).ConfigureAwait(false);
+    List<string> lines = await LinesAsync(serviceProvider).ConfigureAwait(false);
     WriteLines(lines);
     string joined = string.Join('\n', lines);
     joined.ShouldContain("event=prefill-seen");
@@ -121,52 +106,52 @@ internal partial class AskDiagnostics_Should_
     joined.ShouldContain("fieldNames=name|description");
     joined.ShouldContain("outcome=cleared");
     AssertNoSecrets(joined);
-    model.Name.ShouldBe(Person);
-    provider.GetRequiredService<IStore>().GetState<FormSuggestionState>().For(form).ShouldBeNull();
+    modelRoleDraft.Name.ShouldBe(Person);
+    serviceProvider.GetRequiredService<IStore>().GetState<FormSuggestionState>().For(form).ShouldBeNull();
 
     string draftId = DraftId(lines);
-    FormSuggestionState state = provider.GetRequiredService<IStore>().GetState<FormSuggestionState>();
-    MethodInfo put = typeof(FormSuggestionState).GetMethod("Put", BindingFlags.Instance | BindingFlags.NonPublic)
+    FormSuggestionState formSuggestionState = serviceProvider.GetRequiredService<IStore>().GetState<FormSuggestionState>();
+    MethodInfo putMethodInfo = typeof(FormSuggestionState).GetMethod("Put", BindingFlags.Instance | BindingFlags.NonPublic)
       ?? throw new InvalidOperationException("FormSuggestionState.Put is missing.");
-    put.Invoke(state, [form, new FormSuggestion(draft, draftId, Accepted: false)]);
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(prefill).ConfigureAwait(false);
-    List<string> again = await LinesAsync(provider).ConfigureAwait(false);
+    putMethodInfo.Invoke(formSuggestionState, [form, new FormSuggestion(draft, draftId, Accepted: false)]);
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(prefillComponentBase).ConfigureAwait(false);
+    List<string> again = await LinesAsync(serviceProvider).ConfigureAwait(false);
     WriteLines(again);
     string second = string.Join('\n', again);
     second.ShouldContain("alreadyHandled=true");
     AssertNoSecrets(second);
     Count(again, "outcome=applied").ShouldBe(1);
-    model.Name.ShouldBe(Person);
+    modelRoleDraft.Name.ShouldBe(Person);
   }
 
   public static async Task Report_Helpers_Skip_The_Snapshot_When_Diagnostics_Are_Off()
   {
-    CountingModel disabledModel = new();
-    int disabledReads = await SnapshotReadsAsync(development: false, disabledModel).ConfigureAwait(false);
-    CountingModel enabledModel = new();
-    int enabledReads = await SnapshotReadsAsync(development: true, enabledModel).ConfigureAwait(false);
+    CountingModel disabledCountingModel = new();
+    int disabledReads = await SnapshotReadsAsync(development: false, disabledCountingModel).ConfigureAwait(false);
+    CountingModel enabledCountingModel = new();
+    int enabledReads = await SnapshotReadsAsync(development: true, enabledCountingModel).ConfigureAwait(false);
     disabledReads.ShouldBeGreaterThan(0);
     enabledReads.ShouldBeGreaterThan(disabledReads);
   }
 
   public static async Task Agent_Ask_Reports_A_Deferred_Build()
   {
-    using DiagnosticHost host = new(development: true);
-    using IServiceScope scope = host.CreateScope();
-    IServiceProvider provider = scope.ServiceProvider;
-    AgentAsk? ask = null;
-    await using InteractiveHtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    HtmlRootComponent root = await renderer.Dispatcher.InvokeAsync(() =>
-      renderer.BeginRenderingComponent(
+    using DiagnosticHost diagnosticHost = new(development: true);
+    using IServiceScope serviceScope = diagnosticHost.CreateScope();
+    IServiceProvider serviceProvider = serviceScope.ServiceProvider;
+    AgentAsk? agentAsk = null;
+    await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    HtmlRootComponent htmlRootComponent = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+      interactiveHtmlRenderer.BeginRenderingComponent(
         typeof(AskHost),
         ParameterView.FromDictionary(new Dictionary<string, object?>
         {
-          [nameof(AskHost.Capture)] = (Action<AgentAsk>)(component => ask = component),
+          [nameof(AskHost.Capture)] = (Action<AgentAsk>)(component => agentAsk = component),
         }))).ConfigureAwait(false);
-    await root.QuiescenceTask.ConfigureAwait(false);
-    ask.ShouldNotBeNull();
-    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(ask).ConfigureAwait(false);
-    List<string> lines = await LinesAsync(provider).ConfigureAwait(false);
+    await htmlRootComponent.QuiescenceTask.ConfigureAwait(false);
+    agentAsk.ShouldNotBeNull();
+    await InteractiveHtmlRenderer.InvokeAfterRenderAsync(agentAsk).ConfigureAwait(false);
+    List<string> lines = await LinesAsync(serviceProvider).ConfigureAwait(false);
     WriteLines(lines);
     string joined = string.Join('\n', lines);
     joined.ShouldContain("event=agent-deferred");
@@ -178,14 +163,14 @@ internal partial class AskDiagnostics_Should_
   {
     public List<JsCall> Calls { get; } = [];
 
-    public Exception? Failure { get; set; }
+    public Exception? FailureException { get; set; }
 
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
     {
       Calls.Add(new JsCall(identifier, args ?? []));
-      if (Failure is not null)
+      if (FailureException is not null)
       {
-        return ValueTask.FromException<TValue>(Failure);
+        return ValueTask.FromException<TValue>(FailureException);
       }
 
       if (string.Equals(identifier, "import", StringComparison.Ordinal)
@@ -201,9 +186,9 @@ internal partial class AskDiagnostics_Should_
     {
       _ = cancellationToken;
       Calls.Add(new JsCall(identifier, args ?? []));
-      if (Failure is not null)
+      if (FailureException is not null)
       {
-        return ValueTask.FromException<TValue>(Failure);
+        return ValueTask.FromException<TValue>(FailureException);
       }
 
       if (string.Equals(identifier, "import", StringComparison.Ordinal)
@@ -238,58 +223,58 @@ internal partial class AskDiagnostics_Should_
 
   private sealed record JsCall(string Identifier, object?[] Arguments);
 
-  private static async Task<SelectedTool> SelectToolAsync(IServiceProvider provider, string path, string toolName)
+  private static async Task<SelectedTool> SelectToolAsync(IServiceProvider serviceProvider, string path, string toolName)
   {
-    provider.GetRequiredService<NavigationManager>().NavigateTo(path);
-    await provider.GetRequiredService<ISender<ClientPipeline>>()
+    serviceProvider.GetRequiredService<NavigationManager>().NavigateTo(path);
+    await serviceProvider.GetRequiredService<ISender<ClientPipeline>>()
       .Send(new AgentSurfaceState.SetEditModeActionSet.Action(AgentEditMode.AutomaticallyEdit))
       .ConfigureAwait(false);
-    AuthenticationState authentication = await provider.GetRequiredService<AuthenticationStateProvider>()
+    AuthenticationState authenticationState = await serviceProvider.GetRequiredService<AuthenticationStateProvider>()
       .GetAuthenticationStateAsync()
       .ConfigureAwait(false);
     IReadOnlyList<CatalogAgentTool> selected = await CatalogAgentToolSet.SelectAsync
     (
-      authentication.User,
-      provider.GetRequiredService<IAuthorizationService>(),
-      provider.GetRequiredService<IActionCatalog>().Entries,
-      PageAgentScope.FromNavigation(provider.GetRequiredService<NavigationManager>()),
+      authenticationState.User,
+      serviceProvider.GetRequiredService<IAuthorizationService>(),
+      serviceProvider.GetRequiredService<IActionCatalog>().Entries,
+      PageAgentScope.FromNavigation(serviceProvider.GetRequiredService<NavigationManager>()),
       AgentEditMode.AutomaticallyEdit,
       CancellationToken.None
     ).ConfigureAwait(false);
-    CatalogAgentFunctions functions = CatalogAgentFunctions.Create(selected);
-    AITool? found = null;
-    foreach (AITool tool in functions.Tools)
+    CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(selected);
+    AITool? foundAITool = null;
+    foreach (AITool aiTool in catalogAgentFunctions.Tools)
     {
-      if (tool.Name == toolName)
+      if (aiTool.Name == toolName)
       {
-        found = tool;
+        foundAITool = aiTool;
         break;
       }
     }
 
-    if (found is null)
+    if (foundAITool is null)
     {
-      functions.Dispose();
+      catalogAgentFunctions.Dispose();
       throw new InvalidOperationException("Tool was not offered: " + toolName);
     }
 
-    return new SelectedTool(functions, found.ShouldBeAssignableTo<AIFunction>());
+    return new SelectedTool(catalogAgentFunctions, foundAITool.ShouldBeAssignableTo<AIFunction>());
   }
 
-  private static AIFunctionArguments Arguments(IServiceProvider provider, Dictionary<string, object?> values) =>
-    new(values) { Services = provider };
+  private static AIFunctionArguments Arguments(IServiceProvider serviceProvider, Dictionary<string, object?> values) =>
+    new(values) { Services = serviceProvider };
 
-  private static async Task<List<string>> LinesAsync(IServiceProvider provider)
+  private static async Task<List<string>> LinesAsync(IServiceProvider serviceProvider)
   {
-    AskDiagnostics diagnostics = provider.GetRequiredService<AskDiagnostics>();
-    await diagnostics.FlushAsync().ConfigureAwait(false);
+    AskDiagnostics askDiagnostics = serviceProvider.GetRequiredService<AskDiagnostics>();
+    await askDiagnostics.FlushAsync().ConfigureAwait(false);
     List<string> lines = [];
-    RecordingRuntime runtime = (RecordingRuntime)provider.GetRequiredService<IJSRuntime>();
-    foreach (JsCall call in runtime.Calls)
+    RecordingRuntime recordingRuntime = (RecordingRuntime)serviceProvider.GetRequiredService<IJSRuntime>();
+    foreach (JsCall jsCall in recordingRuntime.Calls)
     {
-      if (call.Identifier == AskDiagnostics.HookName
-        && call.Arguments.Length == 2
-        && call.Arguments[1] is string message)
+      if (jsCall.Identifier == AskDiagnostics.HookName
+        && jsCall.Arguments.Length == 2
+        && jsCall.Arguments[1] is string message)
       {
         lines.Add(message);
       }
@@ -339,46 +324,46 @@ internal partial class AskDiagnostics_Should_
     return count;
   }
 
-  private static async Task<int> SnapshotReadsAsync(bool development, CountingModel model)
+  private static async Task<int> SnapshotReadsAsync(bool development, CountingModel countingModel)
   {
-    using DiagnosticHost host = new(development);
-    using IServiceScope scope = host.CreateScope();
-    IServiceProvider provider = scope.ServiceProvider;
+    using DiagnosticHost diagnosticHost = new(development);
+    using IServiceScope serviceScope = diagnosticHost.CreateScope();
+    IServiceProvider serviceProvider = serviceScope.ServiceProvider;
     string form = FormSuggestionState.KeyFor(typeof(RoleState.CreateRoleActionSet.Action));
-    await provider.GetRequiredService<ISender<ClientPipeline>>()
+    await serviceProvider.GetRequiredService<ISender<ClientPipeline>>()
       .Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"name":"kept"}"""))
       .ConfigureAwait(false);
-    await using InteractiveHtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    HtmlRootComponent root = await renderer.Dispatcher.InvokeAsync(() =>
-      renderer.BeginRenderingComponent(
+    await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    HtmlRootComponent htmlRootComponent = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+      interactiveHtmlRenderer.BeginRenderingComponent(
         typeof(ScopeHost),
         ParameterView.FromDictionary(new Dictionary<string, object?>
         {
-          [nameof(ScopeHost.Model)] = model,
+          [nameof(ScopeHost.Model)] = countingModel,
         }))).ConfigureAwait(false);
-    await root.QuiescenceTask.ConfigureAwait(false);
-    return model.Reads;
+    await htmlRootComponent.QuiescenceTask.ConfigureAwait(false);
+    return countingModel.Reads;
   }
 
   private sealed class DiagnosticHost : IDisposable
   {
-    private readonly ServiceProvider Provider;
+    private readonly ServiceProvider ServiceProvider;
 
-    public RecordingRuntime Runtime { get; } = new();
+    public RecordingRuntime RecordingRuntime { get; } = new();
 
     public DiagnosticHost(bool development)
     {
-      ClaimsPrincipal user = new(new ClaimsIdentity(
+      ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity(
         [
           new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
           .. PermissionIds.All.Select(static permission => new Claim(PermissionIds.ClaimType, permission)),
         ],
         authenticationType: "test"));
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState(options =>
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState(options =>
       {
         options.Assemblies =
         [
@@ -386,35 +371,35 @@ internal partial class AskDiagnostics_Should_
           typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly,
         ];
       });
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(user));
-      services.AddScoped<IJSRuntime>(_ => Runtime);
-      services.AddScoped(_ => new AskDiagnostics(development, Runtime));
-      services.AddScoped<NavigationManager, TestNavigationManager>();
-      services.AddScoped<PageAgentRoute>();
-      services.AddScoped<AgentCallOutcome>();
-      services.AddScoped<AskConversationThreads>();
-      services.AddScoped<AskAgentSession>();
-      Provider = services.BuildServiceProvider();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(userClaimsPrincipal));
+      serviceCollection.AddScoped<IJSRuntime>(_ => RecordingRuntime);
+      serviceCollection.AddScoped(_ => new AskDiagnostics(development, RecordingRuntime));
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<PageAgentRoute>();
+      serviceCollection.AddScoped<AgentCallOutcome>();
+      serviceCollection.AddScoped<AskConversationThreads>();
+      serviceCollection.AddScoped<AskAgentSession>();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
-    public IServiceScope CreateScope() => Provider.CreateScope();
+    public IServiceScope CreateScope() => ServiceProvider.CreateScope();
 
-    public void Dispose() => Provider.Dispose();
+    public void Dispose() => ServiceProvider.Dispose();
   }
 
-  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal user) : AuthenticationStateProvider
+  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal userClaimsPrincipal) : AuthenticationStateProvider
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-      Task.FromResult(new AuthenticationState(user));
+      Task.FromResult(new AuthenticationState(userClaimsPrincipal));
   }
 
-  private sealed record SelectedTool(CatalogAgentFunctions Functions, AIFunction Function) : IDisposable
+  private sealed record SelectedTool(CatalogAgentFunctions CatalogAgentFunctions, AIFunction AIFunction) : IDisposable
   {
-    public void Dispose() => Functions.Dispose();
+    public void Dispose() => CatalogAgentFunctions.Dispose();
   }
 
   private sealed class RoleDraft

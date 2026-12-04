@@ -5,8 +5,6 @@
 
 namespace PrincipalStoreContract_;
 
-using TimeWarp.Identity;
-
 public interface IPrincipalStoreFactory
 {
   IPrincipalStore CreateStore();

@@ -16,33 +16,30 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using Microsoft.AspNetCore.Authorization;
-using TimeWarp.Architecture.Features;
-
 public static class PermissionPolicyRegistration
 {
   [Description("Every permission id is a policy name (1:1 disposition).")]
   public static IReadOnlyList<string> AllPermissionPolicyNames => PermissionIds.All;
 
-  public static void AddPermissionPolicies(AuthorizationOptions options)
+  public static void AddPermissionPolicies(AuthorizationOptions authorizationOptions)
   {
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(authorizationOptions);
 
     foreach (string permissionId in PermissionIds.All)
     {
-      options.AddPolicy(
+      authorizationOptions.AddPolicy(
         permissionId,
         policy => policy.AddRequirements(new PermissionRequirement(permissionId)));
     }
   }
 
-  public static void AddPermissionClaimPolicies(AuthorizationOptions options)
+  public static void AddPermissionClaimPolicies(AuthorizationOptions authorizationOptions)
   {
-    ArgumentNullException.ThrowIfNull(options);
+    ArgumentNullException.ThrowIfNull(authorizationOptions);
 
     foreach (string permissionId in PermissionIds.All)
     {
-      options.AddPolicy(
+      authorizationOptions.AddPolicy(
         permissionId,
         policy => policy.RequireClaim(PermissionIds.ClaimType, permissionId));
     }

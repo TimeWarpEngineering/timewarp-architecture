@@ -17,7 +17,7 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 public interface IEntraSignInPolicy
 {
   Task<EntraSignInDecision> EvaluateAsync(
-    EntraSignInMode mode,
+    EntraSignInMode entraSignInMode,
     Guid? tenantId,
     CancellationToken cancellationToken = default);
 }

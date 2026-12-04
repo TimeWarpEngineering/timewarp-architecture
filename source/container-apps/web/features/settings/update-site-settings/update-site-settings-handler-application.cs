@@ -21,9 +21,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
 
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Settings.UpdateSiteSettings;
 
 public sealed class UpdateSiteSettings
@@ -47,57 +44,57 @@ public sealed class UpdateSiteSettings
       Command command,
       CancellationToken cancellationToken)
     {
-      SiteSettings? settings = await SiteSettingsStore.GetAsync(cancellationToken)
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken)
         .ConfigureAwait(false);
-      if (settings is null)
+      if (siteSettings is null)
       {
         return SiteSettingsProblems.Unavailable();
       }
 
-      if (command.Version != settings.Version)
+      if (command.Version != siteSettings.Version)
       {
         return SiteSettingsProblems.ConcurrencyConflict();
       }
 
-      settings.ReplacePolicy(
+      siteSettings.ReplacePolicy(
         command.EntraSignInEnabled,
         command.EntraAllowBootstrap,
         command.PasskeyPromptMode);
-      settings.ReplaceEntraTenantAcceptance(
+      siteSettings.ReplaceEntraTenantAcceptance(
         command.EntraTenantAcceptanceMode,
         command.EntraAcceptedTenants);
-      settings.SetAllowNewPasskeyAccounts(command.AllowNewPasskeyAccounts);
+      siteSettings.SetAllowNewPasskeyAccounts(command.AllowNewPasskeyAccounts);
       bool microsoft365Configured = SignInOptions.Lists(SignInMethod.Microsoft365);
-      settings.ReplaceAuthenticationSetupIntended(
+      siteSettings.ReplaceAuthenticationSetupIntended(
         AuthenticationSetupChecklist.IntendedStillInEffect(
-          settings.AuthenticationSetupIntendedItemIds,
-          settings,
+          siteSettings.AuthenticationSetupIntendedItemIds,
+          siteSettings,
           microsoft365Configured));
 
       try
       {
-        await SiteSettingsStore.UpdateAsync(settings, cancellationToken).ConfigureAwait(false);
+        await SiteSettingsStore.UpdateAsync(siteSettings, cancellationToken).ConfigureAwait(false);
       }
       catch (ConcurrencyConflictException)
       {
         return SiteSettingsProblems.ConcurrencyConflict();
       }
 
-      SiteSettings? stored = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-      return ToResponse(stored ?? settings, SignInOptions.Lists(SignInMethod.Microsoft365));
+      SiteSettings? storedSiteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      return ToResponse(storedSiteSettings ?? siteSettings, SignInOptions.Lists(SignInMethod.Microsoft365));
     }
   }
 
-  internal static Response ToResponse(SiteSettings settings, bool microsoft365Configured) =>
+  internal static Response ToResponse(SiteSettings siteSettings, bool microsoft365Configured) =>
     new(
-      entraSignInEnabled: settings.EntraSignInEnabled,
-      entraAllowBootstrap: settings.EntraAllowBootstrap,
-      passkeyPromptMode: settings.PasskeyPromptMode,
-      assistantName: settings.AssistantName,
-      version: settings.Version,
-      entraTenantAcceptanceMode: settings.EntraTenantAcceptanceMode,
-      entraAcceptedTenants: [.. settings.EntraAcceptedTenants],
-      xaiByokMode: settings.XaiByokMode,
-      allowNewPasskeyAccounts: settings.AllowNewPasskeyAccounts,
-      setupChecklist: AuthenticationSetupChecklist.Visible(settings, microsoft365Configured));
+      entraSignInEnabled: siteSettings.EntraSignInEnabled,
+      entraAllowBootstrap: siteSettings.EntraAllowBootstrap,
+      passkeyPromptMode: siteSettings.PasskeyPromptMode,
+      assistantName: siteSettings.AssistantName,
+      version: siteSettings.Version,
+      entraTenantAcceptanceMode: siteSettings.EntraTenantAcceptanceMode,
+      entraAcceptedTenants: [.. siteSettings.EntraAcceptedTenants],
+      xaiByokMode: siteSettings.XaiByokMode,
+      allowNewPasskeyAccounts: siteSettings.AllowNewPasskeyAccounts,
+      setupChecklist: AuthenticationSetupChecklist.Visible(siteSettings, microsoft365Configured));
 }

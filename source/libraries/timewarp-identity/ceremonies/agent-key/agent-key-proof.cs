@@ -40,15 +40,15 @@ public static class AgentKeyProof
   private const string RegistrationPrefix = "TimeWarp.Identity.AgentKey.Register.v1:";
   private const string TokenIssuancePrefix = "TimeWarp.Identity.AgentKey.Token.v1:";
 
-  public static byte[] BuildSignedData(AgentKeyCeremonyType ceremonyType, byte[] challenge)
+  public static byte[] BuildSignedData(AgentKeyCeremonyType agentKeyCeremonyType, byte[] challenge)
   {
     ArgumentNullException.ThrowIfNull(challenge);
 
-    byte[] prefixBytes = Encoding.UTF8.GetBytes(GetPrefix(ceremonyType));
+    byte[] prefixBytes = Encoding.UTF8.GetBytes(GetPrefix(agentKeyCeremonyType));
     return [.. prefixBytes, .. challenge];
   }
 
-  public static AgentKeyProofResult Verify(AgentKeyCeremonyType ceremonyType, byte[] publicKeySpki, byte[] challenge, byte[] signature)
+  public static AgentKeyProofResult Verify(AgentKeyCeremonyType agentKeyCeremonyType, byte[] publicKeySpki, byte[] challenge, byte[] signature)
   {
     ArgumentNullException.ThrowIfNull(publicKeySpki);
     ArgumentNullException.ThrowIfNull(challenge);
@@ -67,7 +67,7 @@ public static class AgentKeyProof
         return AgentKeyProofResult.Failure(AgentKeyFailureReason.UnsupportedAlgorithm);
       }
 
-      byte[] signedData = BuildSignedData(ceremonyType, challenge);
+      byte[] signedData = BuildSignedData(agentKeyCeremonyType, challenge);
       bool verified = ecdsa.VerifyData(signedData, signature, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
 
       return verified
@@ -80,11 +80,11 @@ public static class AgentKeyProof
     }
   }
 
-  public static string GetPrefix(AgentKeyCeremonyType ceremonyType) => ceremonyType switch
+  public static string GetPrefix(AgentKeyCeremonyType agentKeyCeremonyType) => agentKeyCeremonyType switch
   {
     AgentKeyCeremonyType.Registration => RegistrationPrefix,
     AgentKeyCeremonyType.TokenIssuance => TokenIssuancePrefix,
-    AgentKeyCeremonyType.None => throw new ArgumentOutOfRangeException(nameof(ceremonyType), ceremonyType, "AgentKeyCeremonyType must be Registration or TokenIssuance."),
-    _ => throw new ArgumentOutOfRangeException(nameof(ceremonyType), ceremonyType, "AgentKeyCeremonyType must be Registration or TokenIssuance.")
+    AgentKeyCeremonyType.None => throw new ArgumentOutOfRangeException(nameof(agentKeyCeremonyType), agentKeyCeremonyType, "AgentKeyCeremonyType must be Registration or TokenIssuance."),
+    _ => throw new ArgumentOutOfRangeException(nameof(agentKeyCeremonyType), agentKeyCeremonyType, "AgentKeyCeremonyType must be Registration or TokenIssuance.")
   };
 }

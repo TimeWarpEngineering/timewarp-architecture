@@ -8,20 +8,18 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using TimeWarp.Architecture.Analyzers.Models;
-
 internal static class FastEndpointCollector
 {
   internal static ImmutableArray<string> FindMissingContractAssemblies(
     Compilation compilation,
-    FastEndpointGenerationOptions options)
+    FastEndpointGenerationOptions fastEndpointGenerationOptions)
   {
-    if (!options.Enabled)
+    if (!fastEndpointGenerationOptions.Enabled)
     {
       return ImmutableArray<string>.Empty;
     }
 
-    if (options.ContractAssemblies.IsDefaultOrEmpty)
+    if (fastEndpointGenerationOptions.ContractAssemblies.IsDefaultOrEmpty)
     {
       return ImmutableArray.Create(
         "the property is empty or unset; set it to the hosted contracts AssemblyName (web-contracts, api-contracts)");
@@ -31,26 +29,26 @@ internal static class FastEndpointCollector
       .Select(static assembly => assembly.Name)
       .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
 
-    ImmutableArray<string>.Builder missing = ImmutableArray.CreateBuilder<string>();
-    foreach (string configured in options.ContractAssemblies)
+    ImmutableArray<string>.Builder missingBuilder = ImmutableArray.CreateBuilder<string>();
+    foreach (string configured in fastEndpointGenerationOptions.ContractAssemblies)
     {
       if (!markedNames.Contains(configured))
       {
-        missing.Add(
+        missingBuilder.Add(
           $"'{configured}' matches no marked referenced assembly (typo, renamed AssemblyName, or missing [assembly: ApiEndpointsEmbedded])");
       }
     }
 
-    return missing.ToImmutable();
+    return missingBuilder.ToImmutable();
   }
 
   internal static ImmutableArray<EndpointEmitModel> DiscoverCandidates(
     Compilation compilation,
     ImmutableArray<string> contractAssemblies)
   {
-    INamedTypeSymbol? apiEndpointAttributeSymbol =
+    INamedTypeSymbol? apiEndpointAttributeNamedTypeSymbol =
       compilation.GetTypeByMetadataName(HostedRouteDiscovery.ApiEndpointAttributeFullName);
-    if (apiEndpointAttributeSymbol is null)
+    if (apiEndpointAttributeNamedTypeSymbol is null)
     {
       return ImmutableArray<EndpointEmitModel>.Empty;
     }
@@ -59,34 +57,34 @@ internal static class FastEndpointCollector
 
     ImmutableArray<EndpointEmitModel>.Builder builder = ImmutableArray.CreateBuilder<EndpointEmitModel>();
 
-    foreach (IAssemblySymbol assembly in HostedRouteDiscovery.GetMarkedReferencedAssemblies(compilation))
+    foreach (IAssemblySymbol assemblySymbol in HostedRouteDiscovery.GetMarkedReferencedAssemblies(compilation))
     {
-      if (!allowed.Contains(assembly.Name))
+      if (!allowed.Contains(assemblySymbol.Name))
       {
         continue;
       }
 
-      foreach (INamespaceSymbol ns in HostedRouteDiscovery.GetAllNamespaces(assembly.GlobalNamespace))
+      foreach (INamespaceSymbol namespaceSymbol in HostedRouteDiscovery.GetAllNamespaces(assemblySymbol.GlobalNamespace))
       {
-        foreach (INamedTypeSymbol type in ns.GetTypeMembers())
+        foreach (INamedTypeSymbol namedTypeSymbol in namespaceSymbol.GetTypeMembers())
         {
-          bool hasApiEndpoint = type.GetAttributes().Any(attr =>
-            SymbolEqualityComparer.Default.Equals(attr.AttributeClass, apiEndpointAttributeSymbol)
+          bool hasApiEndpoint = namedTypeSymbol.GetAttributes().Any(attr =>
+            SymbolEqualityComparer.Default.Equals(attr.AttributeClass, apiEndpointAttributeNamedTypeSymbol)
             || attr.AttributeClass?.Name == HostedRouteDiscovery.ApiEndpointAttributeSimpleName);
           if (!hasApiEndpoint)
           {
             continue;
           }
 
-          INamedTypeSymbol? requestClass = type.GetTypeMembers()
+          INamedTypeSymbol? requestClassNamedTypeSymbol = namedTypeSymbol.GetTypeMembers()
             .FirstOrDefault(static m => m.Name is "Query" or "Command");
 
-          if (HostedRouteDiscovery.HasClientOnlyOnOperationOrRequest(type, requestClass))
+          if (HostedRouteDiscovery.HasClientOnlyOnOperationOrRequest(namedTypeSymbol, requestClassNamedTypeSymbol))
           {
             continue;
           }
 
-          builder.Add(EndpointEmitModel.FromSymbol(type));
+          builder.Add(EndpointEmitModel.FromSymbol(namedTypeSymbol));
         }
       }
     }

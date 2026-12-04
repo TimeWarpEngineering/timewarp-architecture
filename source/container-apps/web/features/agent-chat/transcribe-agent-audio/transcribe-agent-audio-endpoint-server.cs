@@ -16,21 +16,12 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using System.Globalization;
-using System.Net.WebSockets;
-using System.Text;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-
 internal static class TranscribeAgentAudioEndpoint
 {
-  public static void Map(IEndpointRouteBuilder endpoints)
+  public static void Map(IEndpointRouteBuilder endpointRouteBuilder)
   {
-    ArgumentNullException.ThrowIfNull(endpoints);
-    endpoints
+    ArgumentNullException.ThrowIfNull(endpointRouteBuilder);
+    endpointRouteBuilder
       .MapMethods(TranscribeAgentAudio.StreamPath, [HttpMethods.Get, HttpMethods.Connect], HandleAsync)
       .RequireAuthorization
       (
@@ -44,7 +35,7 @@ internal static class TranscribeAgentAudioEndpoint
       .ExcludeFromDescription();
   }
 
-  private static async Task HandleAsync(HttpContext httpContext, DictationRelay relay)
+  private static async Task HandleAsync(HttpContext httpContext, DictationRelay dictationRelay)
   {
     if (!httpContext.WebSockets.IsWebSocketRequest)
     {
@@ -61,15 +52,15 @@ internal static class TranscribeAgentAudioEndpoint
     )
       ? parsed
       : 0;
-    using WebSocket socket = await httpContext.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
-    CancellationToken aborted = httpContext.RequestAborted;
-    await relay.RunAsync(new SocketChannel(socket), sampleRate, aborted).ConfigureAwait(false);
-    if (socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
+    using WebSocket webSocket = await httpContext.WebSockets.AcceptWebSocketAsync().ConfigureAwait(false);
+    CancellationToken abortedCancellationToken = httpContext.RequestAborted;
+    await dictationRelay.RunAsync(new SocketChannel(webSocket), sampleRate, abortedCancellationToken).ConfigureAwait(false);
+    if (webSocket.State is WebSocketState.Open or WebSocketState.CloseReceived)
     {
-      using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(2));
+      using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromSeconds(2));
       try
       {
-        await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, timeout.Token).ConfigureAwait(false);
+        await webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, timeoutCancellationTokenSource.Token).ConfigureAwait(false);
       }
       catch (Exception exception) when (exception is WebSocketException or OperationCanceledException)
       {
@@ -81,24 +72,24 @@ internal static class TranscribeAgentAudioEndpoint
   {
     private static readonly byte[] Done = Encoding.UTF8.GetBytes(TranscribeAgentAudio.ClientMessages.Done);
 
-    private readonly WebSocket Socket;
+    private readonly WebSocket WebSocket;
 
-    public SocketChannel(WebSocket socket)
+    public SocketChannel(WebSocket webSocket)
     {
-      Socket = socket;
+      WebSocket = webSocket;
     }
 
     public async ValueTask<DictationFrame> ReceiveAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
-      ValueWebSocketReceiveResult result = await Socket.ReceiveAsync(buffer, cancellationToken).ConfigureAwait(false);
-      if (result.MessageType == WebSocketMessageType.Binary)
+      ValueWebSocketReceiveResult valueWebSocketReceiveResult = await WebSocket.ReceiveAsync(buffer, cancellationToken).ConfigureAwait(false);
+      if (valueWebSocketReceiveResult.MessageType == WebSocketMessageType.Binary)
       {
-        return new DictationFrame(DictationFrameKind.Audio, result.Count);
+        return new DictationFrame(DictationFrameKind.Audio, valueWebSocketReceiveResult.Count);
       }
 
-      if (result.MessageType == WebSocketMessageType.Text
-        && result.EndOfMessage
-        && buffer.Span[..result.Count].SequenceEqual(Done))
+      if (valueWebSocketReceiveResult.MessageType == WebSocketMessageType.Text
+        && valueWebSocketReceiveResult.EndOfMessage
+        && buffer.Span[..valueWebSocketReceiveResult.Count].SequenceEqual(Done))
       {
         return new DictationFrame(DictationFrameKind.Done, 0);
       }
@@ -107,6 +98,6 @@ internal static class TranscribeAgentAudioEndpoint
     }
 
     public ValueTask SendAsync(string json, CancellationToken cancellationToken) =>
-      Socket.SendAsync(Encoding.UTF8.GetBytes(json).AsMemory(), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+      WebSocket.SendAsync(Encoding.UTF8.GetBytes(json).AsMemory(), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
   }
 }

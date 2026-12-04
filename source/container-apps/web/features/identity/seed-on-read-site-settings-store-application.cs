@@ -22,9 +22,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Identity;
-
 public sealed class SeedOnReadSiteSettingsStore : ISiteSettingsStore
 {
   public const string InnerStoreKey = "site-settings-inner-store";
@@ -37,19 +34,19 @@ public sealed class SeedOnReadSiteSettingsStore : ISiteSettingsStore
       "Site settings read found identity.site_settings undefined; web-migrations has not applied yet. Readers see site settings as unavailable until it does."
     );
 
-  private readonly ISiteSettingsStore Inner;
-  private readonly SiteSettingsSeeder Seeder;
+  private readonly ISiteSettingsStore InnerSiteSettingsStore;
+  private readonly SiteSettingsSeeder SiteSettingsSeeder;
   private readonly bool IsDevelopment;
   private readonly ILogger<SeedOnReadSiteSettingsStore> Logger;
 
   public SeedOnReadSiteSettingsStore(
-    ISiteSettingsStore inner,
-    SiteSettingsSeeder seeder,
+    ISiteSettingsStore innerSiteSettingsStore,
+    SiteSettingsSeeder siteSettingsSeeder,
     bool isDevelopment,
     ILogger<SeedOnReadSiteSettingsStore> logger)
   {
-    Inner = inner;
-    Seeder = seeder;
+    InnerSiteSettingsStore = innerSiteSettingsStore;
+    SiteSettingsSeeder = siteSettingsSeeder;
     IsDevelopment = isDevelopment;
     Logger = logger;
   }
@@ -58,13 +55,13 @@ public sealed class SeedOnReadSiteSettingsStore : ISiteSettingsStore
   {
     try
     {
-      SiteSettings? existing = await Inner.GetAsync(cancellationToken).ConfigureAwait(false);
-      if (existing is not null)
+      SiteSettings? existingSiteSettings = await InnerSiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      if (existingSiteSettings is not null)
       {
-        return existing;
+        return existingSiteSettings;
       }
 
-      return await Seeder.GetOrSeedAsync(IsDevelopment, cancellationToken).ConfigureAwait(false);
+      return await SiteSettingsSeeder.GetOrSeedAsync(IsDevelopment, cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (SiteSettingsSeeder.IsUndefinedTable(exception))
     {
@@ -74,8 +71,8 @@ public sealed class SeedOnReadSiteSettingsStore : ISiteSettingsStore
   }
 
   public Task AddAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
-    Inner.AddAsync(siteSettings, cancellationToken);
+    InnerSiteSettingsStore.AddAsync(siteSettings, cancellationToken);
 
   public Task UpdateAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
-    Inner.UpdateAsync(siteSettings, cancellationToken);
+    InnerSiteSettingsStore.UpdateAsync(siteSettings, cancellationToken);
 }

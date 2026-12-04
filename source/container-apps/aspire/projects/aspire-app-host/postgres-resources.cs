@@ -130,154 +130,154 @@ internal static class PostgresResources
 {
   internal static void AddTo
   (
-    IDistributedApplicationBuilder builder,
+    IDistributedApplicationBuilder distributedApplicationBuilder,
     PublishTarget publishTarget,
-    IResourceBuilder<DotnetProjectResource> webServer
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder
   )
   {
-    (IResourceBuilder<IResourceWithConnectionString> postgresDb, IResourceBuilder<IResourceWithConnectionString>? neonDirect) =
-      DeclareDatabase(builder, publishTarget);
+    (IResourceBuilder<IResourceWithConnectionString> postgresDbResourceBuilder, IResourceBuilder<IResourceWithConnectionString>? neonDirectResourceBuilder) =
+      DeclareDatabase(distributedApplicationBuilder, publishTarget);
 
     if (!publishTarget.IsContainerAppsNeon)
     {
-      webServer.WithReference(postgresDb).WaitFor(postgresDb);
+      webServerResourceBuilder.WithReference(postgresDbResourceBuilder).WaitFor(postgresDbResourceBuilder);
     }
 
-    AddMigrations(builder, publishTarget, webServer, postgresDb, neonDirect);
+    AddMigrations(distributedApplicationBuilder, publishTarget, webServerResourceBuilder, postgresDbResourceBuilder, neonDirectResourceBuilder);
   }
 
   private static (IResourceBuilder<IResourceWithConnectionString> Database, IResourceBuilder<IResourceWithConnectionString>? NeonDirect) DeclareDatabase
   (
-    IDistributedApplicationBuilder builder,
+    IDistributedApplicationBuilder distributedApplicationBuilder,
     PublishTarget publishTarget
   )
   {
     if (publishTarget.IsContainerAppsNeon)
     {
-      IResourceBuilder<ParameterResource> pooled = builder.AddParameter(NeonPooledConnectionStringParameterName, secret: true);
-      IResourceBuilder<ParameterResource> direct = builder.AddParameter(NeonDirectConnectionStringParameterName, secret: true);
+      IResourceBuilder<ParameterResource> pooledResourceBuilder = distributedApplicationBuilder.AddParameter(NeonPooledConnectionStringParameterName, secret: true);
+      IResourceBuilder<ParameterResource> directResourceBuilder = distributedApplicationBuilder.AddParameter(NeonDirectConnectionStringParameterName, secret: true);
       return
       (
-        builder.AddConnectionString(PostgresDatabaseResourceName, ReferenceExpression.Create($"{pooled}")),
-        builder.AddConnectionString(NeonDirectConnectionResourceName, ReferenceExpression.Create($"{direct}"))
+        distributedApplicationBuilder.AddConnectionString(PostgresDatabaseResourceName, ReferenceExpression.Create($"{pooledResourceBuilder}")),
+        distributedApplicationBuilder.AddConnectionString(NeonDirectConnectionResourceName, ReferenceExpression.Create($"{directResourceBuilder}"))
       );
     }
 
-    if (publishTarget.ContainerApps is not null)
+    if (publishTarget.ContainerAppsResourceBuilder is not null)
     {
       return
       (
-        builder.AddAzurePostgresFlexibleServer(PostgresResourceName)
+        distributedApplicationBuilder.AddAzurePostgresFlexibleServer(PostgresResourceName)
           .WithPasswordAuthentication()
           .AddDatabase(PostgresDatabaseResourceName),
         null
       );
     }
 
-    return (AddPostgresContainer(builder, publishTarget), null);
+    return (AddPostgresContainer(distributedApplicationBuilder, publishTarget), null);
   }
 
   private static IResourceBuilder<IResourceWithConnectionString> AddPostgresContainer
   (
-    IDistributedApplicationBuilder builder,
+    IDistributedApplicationBuilder distributedApplicationBuilder,
     PublishTarget publishTarget
   )
   {
     bool usePostgresDataVolume = !string.Equals(
-      builder.Configuration["Postgres:UseDataVolume"], "false", StringComparison.OrdinalIgnoreCase);
+      distributedApplicationBuilder.Configuration["Postgres:UseDataVolume"], "false", StringComparison.OrdinalIgnoreCase);
 
-    IResourceBuilder<PostgresServerResource> postgres = builder.AddPostgres(PostgresResourceName);
+    IResourceBuilder<PostgresServerResource> postgresResourceBuilder = distributedApplicationBuilder.AddPostgres(PostgresResourceName);
 
-    if (builder.ExecutionContext.IsPublishMode)
+    if (distributedApplicationBuilder.ExecutionContext.IsPublishMode)
     {
-      postgres = postgres.WithVolume(
+      postgresResourceBuilder = postgresResourceBuilder.WithVolume(
         PostgresPublishedDataVolumeName,
         PostgresDataVolumeTarget,
         env: PostgresDataVolumeEnvironmentVariable);
     }
     else if (usePostgresDataVolume)
     {
-      postgres = postgres.WithVolume(
-        VolumeNameGenerator.Generate(postgres, "data"),
+      postgresResourceBuilder = postgresResourceBuilder.WithVolume(
+        VolumeNameGenerator.Generate(postgresResourceBuilder, "data"),
         PostgresDataVolumeTarget,
         env: PostgresDataVolumeEnvironmentVariable);
     }
 
-    if (builder.Environment.IsDevelopment())
+    if (distributedApplicationBuilder.Environment.IsDevelopment())
     {
-      postgres = postgres.WithRepl();
+      postgresResourceBuilder = postgresResourceBuilder.WithRepl();
     }
 
-    if (builder.ExecutionContext.IsPublishMode)
+    if (distributedApplicationBuilder.ExecutionContext.IsPublishMode)
     {
-      postgres = postgres.WithEnvironment("POSTGRES_DB", PostgresDatabaseResourceName);
+      postgresResourceBuilder = postgresResourceBuilder.WithEnvironment("POSTGRES_DB", PostgresDatabaseResourceName);
     }
 
-    if (publishTarget.Kubernetes is not null)
+    if (publishTarget.KubernetesResourceBuilder is not null)
     {
-      postgres = postgres.WithPersistentVolume(
-        publishTarget.Kubernetes.AddPersistentVolume(PostgresPublishedDataVolumeName)
-          .WithCapacity(builder.AddParameter(PostgresStorageCapacityParameterName, "10Gi", publishValueAsDefault: true)));
+      postgresResourceBuilder = postgresResourceBuilder.WithPersistentVolume(
+        publishTarget.KubernetesResourceBuilder.AddPersistentVolume(PostgresPublishedDataVolumeName)
+          .WithCapacity(distributedApplicationBuilder.AddParameter(PostgresStorageCapacityParameterName, "10Gi", publishValueAsDefault: true)));
     }
 
-    return postgres.AddDatabase(PostgresDatabaseResourceName);
+    return postgresResourceBuilder.AddDatabase(PostgresDatabaseResourceName);
   }
 
   private static void AddMigrations
   (
-    IDistributedApplicationBuilder builder,
+    IDistributedApplicationBuilder distributedApplicationBuilder,
     PublishTarget publishTarget,
-    IResourceBuilder<DotnetProjectResource> webServer,
-    IResourceBuilder<IResourceWithConnectionString> postgresDb,
-    IResourceBuilder<IResourceWithConnectionString>? neonDirect
+    IResourceBuilder<DotnetProjectResource> webServerResourceBuilder,
+    IResourceBuilder<IResourceWithConnectionString> postgresDbResourceBuilder,
+    IResourceBuilder<IResourceWithConnectionString>? neonDirectResourceBuilder
   )
   {
     string webInfrastructureProject = Path.GetFullPath(
-      Path.Combine(builder.AppHostDirectory, "../../../web/projects/web-infrastructure/web-infrastructure.csproj"));
-    IResourceBuilder<IResourceWithConnectionString> migrationConnection = neonDirect ?? postgresDb;
-    IResource? migrationTool = null;
-    IResourceBuilder<global::Aspire.Hosting.EntityFrameworkCore.EFMigrationResource> webMigrations = webServer
-      .AddEFMigrations(WebMigrationsResourceName, "TimeWarp.Architecture.Persistence.PostgresDbContext", tool => migrationTool = tool.Resource)
+      Path.Combine(distributedApplicationBuilder.AppHostDirectory, "../../../web/projects/web-infrastructure/web-infrastructure.csproj"));
+    IResourceBuilder<IResourceWithConnectionString> migrationConnectionResourceBuilder = neonDirectResourceBuilder ?? postgresDbResourceBuilder;
+    IResource? migrationToolResource = null;
+    IResourceBuilder<global::Aspire.Hosting.EntityFrameworkCore.EFMigrationResource> webMigrationsResourceBuilder = webServerResourceBuilder
+      .AddEFMigrations(WebMigrationsResourceName, "TimeWarp.Architecture.Persistence.PostgresDbContext", tool => migrationToolResource = tool.Resource)
       .WithMigrationsProject(webInfrastructureProject)
       .WithMigrationOutputDirectory("../../platform/postgres/migrations")
       .WithMigrationNamespace("TimeWarp.Architecture.Persistence.Migrations")
-      .WithReference(migrationConnection, PostgresDatabaseResourceName)
+      .WithReference(migrationConnectionResourceBuilder, PostgresDatabaseResourceName)
       .RunDatabaseUpdateOnStart()
       .PublishAsMigrationScript();
-    UnshareEnvironmentCallbacks(webServer.Resource, migrationTool);
+    UnshareEnvironmentCallbacks(webServerResourceBuilder.Resource, migrationToolResource);
 
-    if (neonDirect is null)
+    if (neonDirectResourceBuilder is null)
     {
-      webMigrations.WaitFor(postgresDb);
+      webMigrationsResourceBuilder.WaitFor(postgresDbResourceBuilder);
     }
     else
     {
-      webServer
-        .WithReference(postgresDb)
+      webServerResourceBuilder
+        .WithReference(postgresDbResourceBuilder)
         .WithEnvironment("Postgres__RetryCount", AcaNeonCompute.RetryCount)
         .WithEnvironment("Postgres__RetryDelaySeconds", AcaNeonCompute.RetryDelaySeconds);
     }
 
-    if (publishTarget.Kubernetes is null)
+    if (publishTarget.KubernetesResourceBuilder is null)
     {
-      webMigrations.PublishAsMigrationBundle();
+      webMigrationsResourceBuilder.PublishAsMigrationBundle();
     }
   }
 
-  private static void UnshareEnvironmentCallbacks(DotnetProjectResource startup, IResource? tool)
+  private static void UnshareEnvironmentCallbacks(DotnetProjectResource startupDotnetProjectResource, IResource? toolResource)
   {
-    if (tool is null)
+    if (toolResource is null)
     {
       throw new InvalidOperationException($"AddEFMigrations did not create the {WebMigrationsResourceName} tool resource.");
     }
 
-    HashSet<EnvironmentCallbackAnnotation> shared = [.. startup.Annotations.OfType<EnvironmentCallbackAnnotation>()];
-    ResourceAnnotationCollection annotations = tool.Annotations;
-    for (int index = 0; index < annotations.Count; index++)
+    HashSet<EnvironmentCallbackAnnotation> shared = [.. startupDotnetProjectResource.Annotations.OfType<EnvironmentCallbackAnnotation>()];
+    ResourceAnnotationCollection resourceAnnotationCollection = toolResource.Annotations;
+    for (int index = 0; index < resourceAnnotationCollection.Count; index++)
     {
-      if (annotations[index] is EnvironmentCallbackAnnotation callback && shared.Contains(callback))
+      if (resourceAnnotationCollection[index] is EnvironmentCallbackAnnotation environmentCallbackAnnotation && shared.Contains(environmentCallbackAnnotation))
       {
-        annotations[index] = new EnvironmentCallbackAnnotation(callback.Callback);
+        resourceAnnotationCollection[index] = new EnvironmentCallbackAnnotation(environmentCallbackAnnotation.Callback);
       }
     }
   }

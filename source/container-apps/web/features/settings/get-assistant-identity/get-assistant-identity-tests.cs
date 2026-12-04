@@ -46,12 +46,12 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       Response response = new("Zawadi", "data:image/svg+xml;base64,PHN2Zy8+");
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      Response? parsed = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      Response? parsedResponse = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.Name.ShouldBe("Zawadi");
-      parsed.Avatar.ShouldBe("data:image/svg+xml;base64,PHN2Zy8+");
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.Name.ShouldBe("Zawadi");
+      parsedResponse.Avatar.ShouldBe("data:image/svg+xml;base64,PHN2Zy8+");
       json.ShouldNotContain("passkeyPromptMode");
       json.ShouldNotContain("entraSignInEnabled");
       return Task.CompletedTask;
@@ -80,10 +80,10 @@ namespace TimeWarp.Architecture.Features.Settings
 
     public static async Task Default_Settings_Should_Return_Akili_With_Its_Avatar()
     {
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(SiteSettings.Create());
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
 
-      Response response = await IdentityFrom(store);
+      Response response = await IdentityFrom(inMemorySiteSettingsStore);
 
       response.Name.ShouldBe("Akili");
       response.Avatar.ShouldStartWith("data:image/svg+xml;base64,");
@@ -92,18 +92,18 @@ namespace TimeWarp.Architecture.Features.Settings
 
     public static async Task Rename_Should_Change_The_Name_And_The_Avatar()
     {
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(SiteSettings.Create());
-      Response before = await IdentityFrom(store);
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+      Response beforeResponse = await IdentityFrom(inMemorySiteSettingsStore);
 
-      SiteSettings current = (await store.GetAsync())!;
-      current.RenameAssistant("Zawadi");
-      await store.UpdateAsync(current);
-      Response after = await IdentityFrom(store);
+      SiteSettings currentSiteSettings = (await inMemorySiteSettingsStore.GetAsync())!;
+      currentSiteSettings.RenameAssistant("Zawadi");
+      await inMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
+      Response afterResponse = await IdentityFrom(inMemorySiteSettingsStore);
 
-      after.Name.ShouldBe("Zawadi");
-      after.Avatar.ShouldNotBe(before.Avatar);
-      after.Avatar.ShouldBe(AssistantIdentity.AvatarFor("Zawadi"));
+      afterResponse.Name.ShouldBe("Zawadi");
+      afterResponse.Avatar.ShouldNotBe(beforeResponse.Avatar);
+      afterResponse.Avatar.ShouldBe(AssistantIdentity.AvatarFor("Zawadi"));
     }
 
     public static Task Avatar_Should_Be_Deterministic_Per_Name()
@@ -121,10 +121,10 @@ namespace TimeWarp.Architecture.Features.Settings
       response.Avatar.ShouldBe(MockAvatar);
     }
 
-    private static async Task<Response> IdentityFrom(ISiteSettingsStore store)
+    private static async Task<Response> IdentityFrom(ISiteSettingsStore siteSettingsStore)
     {
       OneOf<Response, SharedProblemDetails> result =
-        await new AssistantIdentity.Handler(store).Handle(new Query(), default);
+        await new AssistantIdentity.Handler(siteSettingsStore).Handle(new Query(), default);
       result.IsT0.ShouldBeTrue();
       return result.AsT0;
     }

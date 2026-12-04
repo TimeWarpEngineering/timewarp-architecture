@@ -42,8 +42,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-
 internal static class AspireDeployParameters
 {
   internal const string HelmReleaseNameParameter = "helm-release-name";
@@ -57,8 +55,8 @@ internal static class AspireDeployParameters
 
   internal const string PasskeyRpHostParameter = "passkey-rp-host";
 
-  internal static string[] RequiredParameters(DeployTarget target) =>
-    target == AspireDeploy.Kubernetes
+  internal static string[] RequiredParameters(DeployTarget deployTarget) =>
+    deployTarget == AspireDeploy.KubernetesDeployTarget
       ? [KubernetesNamespaceParameter, HelmReleaseNameParameter, RegistryEndpointParameter, RegistryRepositoryParameter]
       : [];
 
@@ -79,9 +77,9 @@ internal static class AspireDeployParameters
   {
     try
     {
-      using var document = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-      if (document.RootElement.ValueKind != JsonValueKind.Object
-        || FindProperty(document.RootElement, ParametersSection) is not { ValueKind: JsonValueKind.Object } section
+      using var jsonDocument = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+      if (jsonDocument.RootElement.ValueKind != JsonValueKind.Object
+        || FindProperty(jsonDocument.RootElement, ParametersSection) is not { ValueKind: JsonValueKind.Object } section
         || FindProperty(section, name) is not { } value)
       {
         return null;
@@ -105,11 +103,11 @@ internal static class AspireDeployParameters
   private static JsonElement? FindProperty(JsonElement element, string name)
   {
     JsonElement? found = null;
-    foreach (JsonProperty property in element.EnumerateObject())
+    foreach (JsonProperty jsonProperty in element.EnumerateObject())
     {
-      if (string.Equals(property.Name, name, StringComparison.OrdinalIgnoreCase))
+      if (string.Equals(jsonProperty.Name, name, StringComparison.OrdinalIgnoreCase))
       {
-        found = property.Value;
+        found = jsonProperty.Value;
       }
     }
 
@@ -117,12 +115,12 @@ internal static class AspireDeployParameters
   }
 
   internal static DeployParameterResolution ResolveParameters(
-    DeployTarget target,
+    DeployTarget deployTarget,
     Func<string, string?> environment,
     bool userSecretsProbeSucceeded,
     string userSecretsOutput,
     IReadOnlyList<AppSettingsFile>? appSettings = null) =>
-    ResolveParameters(RequiredParameters(target), environment, userSecretsProbeSucceeded, userSecretsOutput, appSettings);
+    ResolveParameters(RequiredParameters(deployTarget), environment, userSecretsProbeSucceeded, userSecretsOutput, appSettings);
 
   internal static DeployParameterResolution ResolveParameters(
     IReadOnlyList<string> names,
@@ -160,9 +158,9 @@ internal static class AspireDeployParameters
     return new DeployParameterResolution(resolved, missing);
   }
 
-  internal static string[] BuildMissingParameterLines(string appHostProject, DeployTarget target, IReadOnlyList<string> missing) =>
+  internal static string[] BuildMissingParameterLines(string appHostProject, DeployTarget deployTarget, IReadOnlyList<string> missing) =>
   [
-    $"Missing deploy parameter{(missing.Count == 1 ? "" : "s")} for {target.Name}: {string.Join(", ", missing)}. "
+    $"Missing deploy parameter{(missing.Count == 1 ? "" : "s")} for {deployTarget.Name}: {string.Join(", ", missing)}. "
       + $"Commit each in the {ParametersSection} section of the AppHost {AppSettingsFileName} when every machine shares it, or set it per machine in the AppHost user secrets:",
     .. missing.Select(name => $"  dotnet user-secrets set '{ParameterConfigurationKey(name)}' '<value>' --project '{appHostProject}'"),
     "or for the current pwsh session only:",
@@ -170,13 +168,13 @@ internal static class AspireDeployParameters
   ];
 
   internal static string[] CollectParameterProblems(
-    string appHostProject, DeployTarget target, DeployParameterResolution parameters, string? userSecretsFailure) =>
-    parameters.Missing.Count == 0
+    string appHostProject, DeployTarget deployTarget, DeployParameterResolution deployParameterResolution, string? userSecretsFailure) =>
+    deployParameterResolution.Missing.Count == 0
       ? []
       :
       [
         .. userSecretsFailure is null ? (string[])[] : [UserSecretsUnreadableMessage(appHostProject, userSecretsFailure)],
-        string.Join('\n', BuildMissingParameterLines(appHostProject, target, parameters.Missing)),
+        string.Join('\n', BuildMissingParameterLines(appHostProject, deployTarget, deployParameterResolution.Missing)),
       ];
 
   internal static string UserSecretsUnreadableMessage(string appHostProject, string reason) =>

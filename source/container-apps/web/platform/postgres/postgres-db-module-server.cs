@@ -70,25 +70,6 @@
 
 namespace TimeWarp.Architecture.Modules;
 
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
-using TimeWarp.Architecture.Authorization;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Principals.Infrastructure;
-using TimeWarp.Architecture.Features.Admin.Roles.Application;
-using TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
-using TimeWarp.Architecture.Features.AgentLinks.Application;
-using TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
-using TimeWarp.Architecture.Features.Identity.Infrastructure;
-using TimeWarp.Architecture.Features.Profiles.Application;
-using TimeWarp.Architecture.Features.Feedback.Application;
-using TimeWarp.Architecture.Features.Feedback.Infrastructure;
-using TimeWarp.Architecture.Features.Profiles.Infrastructure;
-using TimeWarp.Architecture.Features.Settings.Infrastructure;
-using TimeWarp.Architecture.Secrets;
-using TimeWarp.Identity;
-
 public sealed partial class PostgresDbModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)

@@ -54,11 +54,11 @@ public static partial class GetRoles
 
     public string GetRouteWithQueryString()
     {
-      var collection = new NameValueCollection
+      var nameValueCollection = new NameValueCollection
       {
         { nameof(Search), string.IsNullOrWhiteSpace(Search) ? null : Search.Trim() },
       };
-      return $"{GetRoute()}?{this.GetQueryString(collection)}";
+      return $"{GetRoute()}?{this.GetQueryString(nameValueCollection)}";
     }
   }
 

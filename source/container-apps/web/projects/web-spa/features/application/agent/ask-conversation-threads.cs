@@ -13,17 +13,17 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public sealed class AskConversationThreads
 {
-  private AskConversationThread? Current;
+  private AskConversationThread? CurrentAskConversationThread;
   private int Generation;
 
   public AskConversationThread For(int generation)
   {
-    if (Current is null || Generation != generation)
+    if (CurrentAskConversationThread is null || Generation != generation)
     {
-      Current = new AskConversationThread();
+      CurrentAskConversationThread = new AskConversationThread();
       Generation = generation;
     }
 
-    return Current;
+    return CurrentAskConversationThread;
   }
 }

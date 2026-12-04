@@ -21,16 +21,10 @@
 
 namespace TimeWarp.Architecture.Testing;
 
-using Docker.DotNet;
-using DotNet.Testcontainers.Containers;
-using System.Data.Common;
-using System.Net.Sockets;
-using Testcontainers.PostgreSql;
-
 public sealed class PostgresTestAvailability
 {
   public string? ConnectionString { get; }
-  public PostgreSqlContainer? Container { get; }
+  public PostgreSqlContainer? PostgreSqlContainer { get; }
   public string? SkipReason { get; }
   public bool IsAvailable => ConnectionString is not null;
 
@@ -43,19 +37,19 @@ public sealed class PostgresTestAvailability
         return null;
       }
 
-      DbConnectionStringBuilder builder = new() { ConnectionString = ConnectionString };
-      builder["Database"] = "postgres";
-      return builder.ConnectionString;
+      DbConnectionStringBuilder dbConnectionStringBuilder = new() { ConnectionString = ConnectionString };
+      dbConnectionStringBuilder["Database"] = "postgres";
+      return dbConnectionStringBuilder.ConnectionString;
     }
   }
 
   private PostgresTestAvailability(
     string? connectionString,
-    PostgreSqlContainer? container,
+    PostgreSqlContainer? postgreSqlContainer,
     string? skipReason)
   {
     ConnectionString = connectionString;
-    Container = container;
+    PostgreSqlContainer = postgreSqlContainer;
     SkipReason = skipReason;
   }
 
@@ -72,13 +66,13 @@ public sealed class PostgresTestAvailability
 
     if (!string.IsNullOrWhiteSpace(fromEnv))
     {
-      return new PostgresTestAvailability(fromEnv, container: null, skipReason: null);
+      return new PostgresTestAvailability(fromEnv, postgreSqlContainer: null, skipReason: null);
     }
 
     try
     {
-      PostgreSqlContainer container = await StartContainerAsync(containerDatabaseName);
-      return new PostgresTestAvailability(container.GetConnectionString(), container, skipReason: null);
+      PostgreSqlContainer postgreSqlContainer = await StartContainerAsync(containerDatabaseName);
+      return new PostgresTestAvailability(postgreSqlContainer.GetConnectionString(), postgreSqlContainer, skipReason: null);
     }
     catch (Exception exception) when (
       exception is DockerApiException
@@ -100,20 +94,20 @@ public sealed class PostgresTestAvailability
     const int attempts = 2;
     for (int attempt = 1; ; attempt++)
     {
-      PostgreSqlContainer container = new PostgreSqlBuilder("postgres:16-alpine")
+      PostgreSqlContainer postgreSqlContainer = new PostgreSqlBuilder("postgres:16-alpine")
         .WithDatabase(containerDatabaseName)
         .WithUsername("timewarp")
         .WithPassword("timewarp")
         .Build();
       try
       {
-        await container.StartAsync();
-        await WaitForHostPortAsync(container.Hostname, container.GetMappedPublicPort(PostgreSqlBuilder.PostgreSqlPort));
-        return container;
+        await postgreSqlContainer.StartAsync();
+        await WaitForHostPortAsync(postgreSqlContainer.Hostname, postgreSqlContainer.GetMappedPublicPort(PostgreSqlBuilder.PostgreSqlPort));
+        return postgreSqlContainer;
       }
       catch (Exception exception) when (exception is ResourceReaperException or TimeoutException)
       {
-        await container.DisposeAsync();
+        await postgreSqlContainer.DisposeAsync();
         if (attempt >= attempts) throw;
         Console.WriteLine($"[RETRY] Postgres container start (attempt {attempt} of {attempts}): {exception.Message}");
       }
@@ -127,9 +121,9 @@ public sealed class PostgresTestAvailability
     {
       try
       {
-        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
-        using TcpClient client = new();
-        await client.ConnectAsync(host, port, timeout.Token);
+        using CancellationTokenSource timeoutCancellationTokenSource = new(TimeSpan.FromSeconds(5));
+        using TcpClient tcpClient = new();
+        await tcpClient.ConnectAsync(host, port, timeoutCancellationTokenSource.Token);
         return;
       }
       catch (Exception exception) when ((exception is SocketException or OperationCanceledException) && DateTime.UtcNow < deadline)

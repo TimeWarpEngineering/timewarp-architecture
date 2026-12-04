@@ -12,17 +12,15 @@
 
 namespace EndBrowserSession_;
 
-using System.Buffers.Text;
-using System.Net;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
+using EndBrowserSession = TimeWarp.Architecture.Features.Identity.EndBrowserSession;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
 
 internal class Ends_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Ends_>();
@@ -30,59 +28,59 @@ internal class Ends_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   private const string RpId = "localhost";
-  private static TestApiService TestApiService => new(Web.HttpClient, ContractSerializationDefaults.Options);
+  private static TestApiService TestApiService => new(WebTestServerApplication.HttpClient, ContractSerializationDefaults.JsonSerializerOptions);
 
   public static async Task Session_Then_Anonymous_After_End()
   {
     CompletePasskeyRegistration.Command completeCommand =
       await BuildValidCompleteCommand(new IntegrationSoftwareAuthenticator());
 
-    HttpResponseMessage completeHttp =
+    HttpResponseMessage completeHttpResponseMessage =
       await TestApiService.GetHttpResponseMessage(completeCommand, CancellationToken.None);
-    completeHttp.StatusCode.ShouldBe(HttpStatusCode.OK);
-    completeHttp.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues)
+    completeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    completeHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues)
       .ShouldBeTrue();
 
-    GetCurrentSession.Response before = await GetCurrentSessionWithCookie(setCookieValues!);
-    before.IsAuthenticated.ShouldBeTrue();
-    before.PrincipalId.ShouldNotBeNull();
+    GetCurrentSession.Response beforeResponse = await GetCurrentSessionWithCookie(setCookieValues!);
+    beforeResponse.IsAuthenticated.ShouldBeTrue();
+    beforeResponse.PrincipalId.ShouldNotBeNull();
 
-    using HttpClient isolated = CreateClientWithCookieContainer(setCookieValues!);
-    HttpResponseMessage endResponse = await isolated.PostAsync(
+    using HttpClient isolatedHttpClient = CreateClientWithCookieContainer(setCookieValues!);
+    HttpResponseMessage endHttpResponseMessage = await isolatedHttpClient.PostAsync(
       EndBrowserSession.Command.RouteTemplate,
       content: null);
-    endResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    endHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    HttpResponseMessage sessionAfter = await isolated.GetAsync(GetCurrentSession.Query.RouteTemplate);
-    sessionAfter.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await sessionAfter.Content.ReadAsStringAsync();
-    GetCurrentSession.Response after =
-      JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.Options)
+    HttpResponseMessage sessionAfterHttpResponseMessage = await isolatedHttpClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
+    sessionAfterHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await sessionAfterHttpResponseMessage.Content.ReadAsStringAsync();
+    GetCurrentSession.Response afterResponse =
+      JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("null session");
-    after.IsAuthenticated.ShouldBeFalse();
-    after.PrincipalId.ShouldBeNull();
+    afterResponse.IsAuthenticated.ShouldBeFalse();
+    afterResponse.PrincipalId.ShouldBeNull();
   }
 
   public static async Task Idempotent_When_Already_Anonymous()
   {
     OneOf<EndBrowserSession.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<EndBrowserSession.Response>(
+      await WebTestServerApplication.GetResponse<EndBrowserSession.Response>(
         new EndBrowserSession.Command(),
         CancellationToken.None);
 
@@ -90,17 +88,17 @@ internal class Ends_
   }
 
   private static async Task<CompletePasskeyRegistration.Command> BuildValidCompleteCommand(
-    IntegrationSoftwareAuthenticator authenticator)
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator)
   {
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartPasskeyRegistration.Response>(
+      await WebTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(
         new StartPasskeyRegistration.Command(),
         CancellationToken.None);
 
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson(
       "webauthn.create",
@@ -109,7 +107,7 @@ internal class Ends_
 
     return new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject),
     };
@@ -117,19 +115,19 @@ internal class Ends_
 
   private static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 
   private static async Task<GetCurrentSession.Response> GetCurrentSessionWithCookie(
     IEnumerable<string> setCookieValues)
   {
-    using HttpClient isolatedClient = CreateClientWithCookieHeader(setCookieValues);
-    HttpResponseMessage response = await isolatedClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
-    string json = await response.Content.ReadAsStringAsync();
+    using HttpClient isolatedHttpClient = CreateClientWithCookieHeader(setCookieValues);
+    HttpResponseMessage httpResponseMessage = await isolatedHttpClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
 
-    return JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.Options)
+    return JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetCurrentSession response deserialized to null.");
   }
 
@@ -139,9 +137,9 @@ internal class Ends_
       value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     sessionCookie.ShouldNotBeNull("Expected a Set-Cookie header carrying the identity-session cookie.");
 
-    HttpClient isolatedClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    isolatedClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
-    return isolatedClient;
+    HttpClient isolatedHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    isolatedHttpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
+    return isolatedHttpClient;
   }
 
   private static HttpClient CreateClientWithCookieContainer(IEnumerable<string> setCookieValues)
@@ -150,20 +148,20 @@ internal class Ends_
       value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     sessionCookie.ShouldNotBeNull("Expected a Set-Cookie header carrying the identity-session cookie.");
 
-    Uri baseUri = Web.HttpClient.BaseAddress
+    Uri baseUri = WebTestServerApplication.HttpClient.BaseAddress
       ?? throw new InvalidOperationException("Web HttpClient BaseAddress is null.");
-    var container = new CookieContainer();
+    var cookieContainer = new CookieContainer();
     string nameValue = sessionCookie.Split(';')[0];
     string[] nv = nameValue.Split('=', 2);
     nv.Length.ShouldBe(2);
-    container.Add(baseUri, new Cookie(nv[0].Trim(), nv[1].Trim()));
+    cookieContainer.Add(baseUri, new Cookie(nv[0].Trim(), nv[1].Trim()));
 
-    var handler = new HttpClientHandler
+    var httpClientHandler = new HttpClientHandler
     {
       UseCookies = true,
-      CookieContainer = container,
+      CookieContainer = cookieContainer,
       CheckCertificateRevocationList = true,
     };
-    return new HttpClient(handler) { BaseAddress = baseUri };
+    return new HttpClient(httpClientHandler) { BaseAddress = baseUri };
   }
 }

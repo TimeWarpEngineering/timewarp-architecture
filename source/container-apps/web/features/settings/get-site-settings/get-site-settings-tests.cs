@@ -61,23 +61,23 @@ namespace TimeWarp.Architecture.Features.Settings
         entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(accepted)],
         allowNewPasskeyAccounts: false);
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      Response? parsed = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      Response? parsedResponse = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.EntraSignInEnabled.ShouldBeTrue();
-      parsed.EntraAllowBootstrap.ShouldBeTrue();
-      parsed.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
-      parsed.AssistantName.ShouldBe("Zawadi");
-      parsed.Version.ShouldBe(3);
-      parsed.ConfigurationTenantId.ShouldBe(configured.ToString("D"));
-      parsed.ConfigurationTenantDisplayName.ShouldBe("TimeWarp Enterprises LLC");
-      parsed.ConfigurationTenantDomain.ShouldBe("timewarp.engineering");
-      parsed.ConfigurationEnabled.ShouldBeTrue();
-      parsed.ConfigurationAllowBootstrap.ShouldBeFalse();
-      parsed.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Any);
-      parsed.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(accepted)]);
-      parsed.AllowNewPasskeyAccounts.ShouldBeFalse();
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.EntraSignInEnabled.ShouldBeTrue();
+      parsedResponse.EntraAllowBootstrap.ShouldBeTrue();
+      parsedResponse.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
+      parsedResponse.AssistantName.ShouldBe("Zawadi");
+      parsedResponse.Version.ShouldBe(3);
+      parsedResponse.ConfigurationTenantId.ShouldBe(configured.ToString("D"));
+      parsedResponse.ConfigurationTenantDisplayName.ShouldBe("TimeWarp Enterprises LLC");
+      parsedResponse.ConfigurationTenantDomain.ShouldBe("timewarp.engineering");
+      parsedResponse.ConfigurationEnabled.ShouldBeTrue();
+      parsedResponse.ConfigurationAllowBootstrap.ShouldBeFalse();
+      parsedResponse.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Any);
+      parsedResponse.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(accepted)]);
+      parsedResponse.AllowNewPasskeyAccounts.ShouldBeFalse();
       json.ShouldContain("allowNewPasskeyAccounts");
       json.ShouldContain("passkeyPromptMode");
       json.ShouldContain("configurationTenantId");
@@ -105,15 +105,15 @@ namespace TimeWarp.Architecture.Features.Settings
 
     public static async Task Emptied_Store_Should_Return_Seeded_Values()
     {
-      EmptiableSiteSettingsStore inner = new();
-      await inner.AddAsync(SiteSettings.Create(false, false, PasskeyPromptMode.Required));
-      EntraAuthenticationOptions configured = new() { AllowBootstrap = true };
+      EmptiableSiteSettingsStore innerEmptiableSiteSettingsStore = new();
+      await innerEmptiableSiteSettingsStore.AddAsync(SiteSettings.Create(false, false, PasskeyPromptMode.Required));
+      EntraAuthenticationOptions configuredEntraAuthenticationOptions = new() { AllowBootstrap = true };
       GetHandler handler = CreateHandler(
-        SeedOnRead(inner, configured, microsoft365Listed: true),
-        configured,
+        SeedOnRead(innerEmptiableSiteSettingsStore, configuredEntraAuthenticationOptions, microsoft365Listed: true),
+        configuredEntraAuthenticationOptions,
         Listed());
 
-      inner.Clear();
+      innerEmptiableSiteSettingsStore.Clear();
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
 
       result.IsT0.ShouldBeTrue();
@@ -122,14 +122,14 @@ namespace TimeWarp.Architecture.Features.Settings
       result.AsT0.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
       result.AsT0.AssistantName.ShouldBe(AssistantNameRules.Default);
       result.AsT0.Version.ShouldBe(0);
-      (await inner.GetAsync()).ShouldNotBeNull();
+      (await innerEmptiableSiteSettingsStore.GetAsync()).ShouldNotBeNull();
     }
 
     public static async Task Unmigrated_Table_Should_Return_Unavailable()
     {
-      EmptiableSiteSettingsStore inner = new() { ThrowUndefinedTable = true };
-      EntraAuthenticationOptions configured = new();
-      GetHandler handler = CreateHandler(SeedOnRead(inner, configured), configured);
+      EmptiableSiteSettingsStore innerEmptiableSiteSettingsStore = new() { ThrowUndefinedTable = true };
+      EntraAuthenticationOptions configuredEntraAuthenticationOptions = new();
+      GetHandler handler = CreateHandler(SeedOnRead(innerEmptiableSiteSettingsStore, configuredEntraAuthenticationOptions), configuredEntraAuthenticationOptions);
 
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(new Query(), default);
 
@@ -141,10 +141,10 @@ namespace TimeWarp.Architecture.Features.Settings
     public static async Task Snapshot_Should_Include_Configuration_Tenant()
     {
       Guid configured = Guid.Parse("a16bcaef-ea01-44ad-be12-249a17658692");
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(SiteSettings.Create(true, true, PasskeyPromptMode.Soft));
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(true, true, PasskeyPromptMode.Soft));
       GetHandler handler = CreateHandler(
-        store,
+        inMemorySiteSettingsStore,
         new EntraAuthenticationOptions
         {
           AllowBootstrap = false,
@@ -167,23 +167,23 @@ namespace TimeWarp.Architecture.Features.Settings
       new() { Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365] };
 
     private static GetHandler CreateHandler(
-      ISiteSettingsStore store,
-      EntraAuthenticationOptions? options = null,
-      SignInOptions? signIn = null) =>
+      ISiteSettingsStore siteSettingsStore,
+      EntraAuthenticationOptions? entraAuthenticationOptions = null,
+      SignInOptions? signInOptions = null) =>
       new(
-        store,
-        Options.Create(options ?? new EntraAuthenticationOptions()),
-        Options.Create(signIn ?? new SignInOptions { Methods = [SignInMethod.Passkey] }));
+        siteSettingsStore,
+        Options.Create(entraAuthenticationOptions ?? new EntraAuthenticationOptions()),
+        Options.Create(signInOptions ?? new SignInOptions { Methods = [SignInMethod.Passkey] }));
 
     private static SeedOnReadSiteSettingsStore SeedOnRead(
-      ISiteSettingsStore inner,
-      EntraAuthenticationOptions configured,
+      ISiteSettingsStore innerSiteSettingsStore,
+      EntraAuthenticationOptions configuredEntraAuthenticationOptions,
       bool microsoft365Listed = false) =>
       new(
-        inner,
+        innerSiteSettingsStore,
         new SiteSettingsSeeder(
-          inner,
-          Options.Create(configured),
+          innerSiteSettingsStore,
+          Options.Create(configuredEntraAuthenticationOptions),
           Options.Create(new SignInOptions
           {
             Methods = microsoft365Listed
@@ -197,21 +197,21 @@ namespace TimeWarp.Architecture.Features.Settings
 
   internal sealed class EmptiableSiteSettingsStore : ISiteSettingsStore
   {
-    private InMemorySiteSettingsStore Current = new();
+    private InMemorySiteSettingsStore CurrentInMemorySiteSettingsStore = new();
 
     public bool ThrowUndefinedTable { get; set; }
 
-    public void Clear() => Current = new InMemorySiteSettingsStore();
+    public void Clear() => CurrentInMemorySiteSettingsStore = new InMemorySiteSettingsStore();
 
     public Task<SiteSettings?> GetAsync(CancellationToken cancellationToken = default) =>
       ThrowUndefinedTable
         ? throw new InvalidOperationException("42P01: relation \"identity.site_settings\" does not exist")
-        : Current.GetAsync(cancellationToken);
+        : CurrentInMemorySiteSettingsStore.GetAsync(cancellationToken);
 
     public Task AddAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
-      Current.AddAsync(siteSettings, cancellationToken);
+      CurrentInMemorySiteSettingsStore.AddAsync(siteSettings, cancellationToken);
 
     public Task UpdateAsync(SiteSettings siteSettings, CancellationToken cancellationToken = default) =>
-      Current.UpdateAsync(siteSettings, cancellationToken);
+      CurrentInMemorySiteSettingsStore.UpdateAsync(siteSettings, cancellationToken);
   }
 }

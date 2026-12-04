@@ -13,18 +13,6 @@
 
 namespace AskSettingsMenu_;
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using System.Globalization;
-using System.Security.Claims;
-using System.Text.RegularExpressions;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features.AgentLinks;
-using TimeWarp.Architecture.Web.Spa;
-
 [TestTag("Unit")]
 internal partial class AskSettingsMenu_Should_
 {
@@ -33,10 +21,10 @@ internal partial class AskSettingsMenu_Should_
 
   public static async Task Show_Absent_Without_A_Credential()
   {
-    using MenuSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using MenuSpa menuSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(menuSpa);
 
-    string html = await RenderAsync(scope);
+    string html = await RenderAsync(spaTestScope);
 
     string button = TagOf(html, "AskSettings");
     button.ShouldContain("aria-label=\"Akili settings\"");
@@ -51,12 +39,12 @@ internal partial class AskSettingsMenu_Should_
 
   public static async Task Show_Active_With_Its_Expiry()
   {
-    using MenuSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using MenuSpa menuSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(menuSpa);
     DateTimeOffset expiresAt = DateTimeOffset.UtcNow.AddMinutes(30);
 
-    await SetConversationAsync(scope, expiresAt);
-    string html = await RenderAsync(scope);
+    await SetConversationAsync(spaTestScope, expiresAt);
+    string html = await RenderAsync(spaTestScope);
 
     TagOf(html, "AskSettings").ShouldContain("data-status=\"Active\"");
     TagOf(html, "AskAgentAccessStatus").ShouldContain("data-status=\"Active\"");
@@ -73,11 +61,11 @@ internal partial class AskSettingsMenu_Should_
 
   public static async Task Show_Expired_With_A_Renew_Item()
   {
-    using MenuSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using MenuSpa menuSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(menuSpa);
 
-    await SetConversationAsync(scope, DateTimeOffset.UtcNow.AddMinutes(-1));
-    string html = await RenderAsync(scope);
+    await SetConversationAsync(spaTestScope, DateTimeOffset.UtcNow.AddMinutes(-1));
+    string html = await RenderAsync(spaTestScope);
 
     TagOf(html, "AskSettings").ShouldContain("data-status=\"Expired\"");
     html.ShouldContain("Agent access expired");
@@ -85,17 +73,17 @@ internal partial class AskSettingsMenu_Should_
     html.ShouldNotContain("data-qa=\"AskAgentAccessExpiry\"");
     TagOf(html, "AskRenewAgentAccess").ShouldNotBeNull();
 
-    await scope.Send(new AgentSurfaceState.NewConversationActionSet.Action());
-    html = await RenderAsync(scope);
+    await spaTestScope.Send(new AgentSurfaceState.NewConversationActionSet.Action());
+    html = await RenderAsync(spaTestScope);
     TagOf(html, "AskSettings").ShouldContain("data-status=\"Absent\"");
   }
 
   public static async Task Keep_The_Status_Item_Out_Of_Reach()
   {
-    using MenuSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using MenuSpa menuSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(menuSpa);
 
-    string html = await RenderAsync(scope);
+    string html = await RenderAsync(spaTestScope);
 
     TagOf(html, "AskAgentAccessStatus").ShouldContain("disabled");
     TagOf(html, "AskConfigurePermissions").ShouldNotContain("disabled");
@@ -108,8 +96,8 @@ internal partial class AskSettingsMenu_Should_
     return Task.CompletedTask;
   }
 
-  private static Task SetConversationAsync(SpaTestScope scope, DateTimeOffset expiresAt) =>
-    scope.Send
+  private static Task SetConversationAsync(SpaTestScope spaTestScope, DateTimeOffset expiresAt) =>
+    spaTestScope.Send
     (
       new AgentSurfaceState.SetConversationActionSet.Action
       (
@@ -121,11 +109,11 @@ internal partial class AskSettingsMenu_Should_
       )
     ).AsTask();
 
-  private static async Task<string> RenderAsync(SpaTestScope scope)
+  private static async Task<string> RenderAsync(SpaTestScope spaTestScope)
   {
-    IServiceProvider services = scope.ServiceProvider;
-    await using HtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<AskSettingsMenu>()).ToHtmlString());
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () => (await htmlRenderer.RenderComponentAsync<AskSettingsMenu>()).ToHtmlString());
   }
 
   private static string TagOf(string html, string dataQa)
@@ -151,11 +139,11 @@ internal partial class AskSettingsMenu_Should_
 
     public MenuSpa()
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -166,15 +154,15 @@ internal partial class AskSettingsMenu_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
-      services.AddScoped<IJSRuntime, NoJsRuntime>();
-      services.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
+      serviceCollection.AddScoped<IJSRuntime, NoJsRuntime>();
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()

@@ -11,21 +11,15 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Components;
 
-using System.Net;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging.Abstractions;
-using TimeWarp.Architecture.Components;
-
 internal static class RovingMarkup
 {
   internal static async Task<string> RenderAsync<TComponent>(Dictionary<string, object?> parameters)
     where TComponent : IComponent
   {
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<TComponent>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<TComponent>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 

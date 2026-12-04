@@ -19,9 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
 
-using TimeWarp.Architecture.Features.Settings;
-using TimeWarp.Identity;
-
 public static class AuthenticationSetupChecklist
 {
   private readonly record struct Entry(
@@ -67,15 +64,15 @@ public static class AuthenticationSetupChecklist
     Catalog.Select(static entry => new AuthenticationSetupChecklistItem(entry.Id, entry.Text, entry.Anchor)).ToArray();
 
   public static List<AuthenticationSetupChecklistItem> Visible(
-    SiteSettings settings,
+    SiteSettings siteSettings,
     bool microsoft365Configured)
   {
-    ArgumentNullException.ThrowIfNull(settings);
-    HashSet<string> intended = new(settings.AuthenticationSetupIntendedItemIds, StringComparer.Ordinal);
+    ArgumentNullException.ThrowIfNull(siteSettings);
+    HashSet<string> intended = new(siteSettings.AuthenticationSetupIntendedItemIds, StringComparer.Ordinal);
     List<AuthenticationSetupChecklistItem> visible = [];
     foreach (Entry entry in Catalog)
     {
-      if (entry.Condition(settings, microsoft365Configured) && !intended.Contains(entry.Id))
+      if (entry.Condition(siteSettings, microsoft365Configured) && !intended.Contains(entry.Id))
       {
         visible.Add(new AuthenticationSetupChecklistItem(entry.Id, entry.Text, entry.Anchor));
       }
@@ -84,9 +81,9 @@ public static class AuthenticationSetupChecklist
     return visible;
   }
 
-  public static bool ConditionHolds(string? itemId, SiteSettings settings, bool microsoft365Configured)
+  public static bool ConditionHolds(string? itemId, SiteSettings siteSettings, bool microsoft365Configured)
   {
-    ArgumentNullException.ThrowIfNull(settings);
+    ArgumentNullException.ThrowIfNull(siteSettings);
     if (string.IsNullOrWhiteSpace(itemId))
     {
       return false;
@@ -97,7 +94,7 @@ public static class AuthenticationSetupChecklist
     {
       if (string.Equals(entry.Id, id, StringComparison.Ordinal))
       {
-        return entry.Condition(settings, microsoft365Configured);
+        return entry.Condition(siteSettings, microsoft365Configured);
       }
     }
 
@@ -106,15 +103,15 @@ public static class AuthenticationSetupChecklist
 
   public static List<string> IntendedStillInEffect(
     IEnumerable<string> itemIds,
-    SiteSettings settings,
+    SiteSettings siteSettings,
     bool microsoft365Configured)
   {
     ArgumentNullException.ThrowIfNull(itemIds);
-    ArgumentNullException.ThrowIfNull(settings);
+    ArgumentNullException.ThrowIfNull(siteSettings);
     HashSet<string> kept = new(StringComparer.Ordinal);
     foreach (string itemId in itemIds)
     {
-      if (ConditionHolds(itemId, settings, microsoft365Configured))
+      if (ConditionHolds(itemId, siteSettings, microsoft365Configured))
       {
         kept.Add(itemId.Trim());
       }

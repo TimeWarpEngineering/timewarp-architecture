@@ -30,9 +30,6 @@
 
 namespace Microsoft.Extensions.Hosting;
 
-using OpenTelemetry.Exporter;
-using OpenTelemetry.Logs;
-
 public static class SecondaryOtlpExporterExtensions
 {
   private const string EndpointKey = "Observability:SecondaryOtlp:Endpoint";
@@ -46,36 +43,36 @@ public static class SecondaryOtlpExporterExtensions
   private const string MetricsSignalPath = "v1/metrics";
   private const string LogsSignalPath = "v1/logs";
 
-  public static bool TryAddSecondaryOtlpExporters(this IHostApplicationBuilder builder)
+  public static bool TryAddSecondaryOtlpExporters(this IHostApplicationBuilder hostApplicationBuilder)
   {
-    ArgumentNullException.ThrowIfNull(builder);
+    ArgumentNullException.ThrowIfNull(hostApplicationBuilder);
 
-    string? configured = builder.Configuration[EndpointKey];
+    string? configured = hostApplicationBuilder.Configuration[EndpointKey];
     if (string.IsNullOrWhiteSpace(configured) || !IsAbsoluteHttp(configured.Trim()))
     {
       return false;
     }
 
-    Uri endpoint = new(configured.Trim());
-    string? headers = BlankToNull(builder.Configuration[HeadersKey]);
-    OtlpExportProtocol? protocol = TryParseProtocol(builder.Configuration[ProtocolKey]);
-    bool exportPrimary = !string.IsNullOrWhiteSpace(builder.Configuration[PrimaryEndpointKey]);
+    Uri endpointUri = new(configured.Trim());
+    string? headers = BlankToNull(hostApplicationBuilder.Configuration[HeadersKey]);
+    OtlpExportProtocol? otlpExportProtocol = TryParseProtocol(hostApplicationBuilder.Configuration[ProtocolKey]);
+    bool exportPrimary = !string.IsNullOrWhiteSpace(hostApplicationBuilder.Configuration[PrimaryEndpointKey]);
 
     void ConfigureSecondary(OtlpExporterOptions options, string signalPath)
     {
-      if (protocol is not null)
+      if (otlpExportProtocol is not null)
       {
-        options.Protocol = protocol.Value;
+        options.Protocol = otlpExportProtocol.Value;
       }
 
       options.Endpoint = options.Protocol == OtlpExportProtocol.HttpProtobuf
-        ? WithSignalPath(endpoint, signalPath)
-        : endpoint;
+        ? WithSignalPath(endpointUri, signalPath)
+        : endpointUri;
 
       options.Headers = headers ?? "";
     }
 
-    builder.Services.AddOpenTelemetry()
+    hostApplicationBuilder.Services.AddOpenTelemetry()
       .WithTracing(tracing =>
       {
         if (exportPrimary)
@@ -95,7 +92,7 @@ public static class SecondaryOtlpExporterExtensions
         metrics.AddOtlpExporter(MetricsExporterName, options => ConfigureSecondary(options, MetricsSignalPath));
       });
 
-    builder.Services.ConfigureOpenTelemetryLoggerProvider(logging =>
+    hostApplicationBuilder.Services.ConfigureOpenTelemetryLoggerProvider(logging =>
     {
       if (exportPrimary)
       {
@@ -108,12 +105,12 @@ public static class SecondaryOtlpExporterExtensions
     return true;
   }
 
-  private static Uri WithSignalPath(Uri endpoint, string signalPath)
+  private static Uri WithSignalPath(Uri endpointUri, string signalPath)
   {
-    string absolute = endpoint.AbsoluteUri;
+    string absolute = endpointUri.AbsoluteUri;
     if (absolute.EndsWith(signalPath, StringComparison.OrdinalIgnoreCase))
     {
-      return endpoint;
+      return endpointUri;
     }
 
     string separator = absolute.Length > 0 && absolute[^1] == '/' ? "" : "/";

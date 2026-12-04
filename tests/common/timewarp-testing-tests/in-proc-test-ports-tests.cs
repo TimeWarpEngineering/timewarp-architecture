@@ -149,17 +149,17 @@ namespace TimeWarp.Architecture.Testing.InProcTestPortsTests
 
     public static Task Should_Name_Port_Base_Checkout_And_Override_When_Taken()
     {
-      using TcpListener holder = new(IPAddress.Loopback, 0);
-      holder.Start();
-      int port = ((IPEndPoint)holder.LocalEndpoint).Port;
+      using TcpListener holderTcpListener = new(IPAddress.Loopback, 0);
+      holderTcpListener.Start();
+      int port = ((IPEndPoint)holderTcpListener.LocalEndpoint).Port;
 
-      InvalidOperationException exception = Should.Throw<InvalidOperationException>(
+      InvalidOperationException invalidOperationException = Should.Throw<InvalidOperationException>(
         () => HostGraphFactory.EnsurePortIsFree(port, "Web.Server (fixture)"));
 
-      exception.Message.ShouldContain($"port {port}");
-      exception.Message.ShouldContain("Web.Server (fixture)");
-      exception.Message.ShouldContain(InProcTestPorts.Describe());
-      exception.Message.ShouldContain(InProcTestPorts.EnvironmentVariableName);
+      invalidOperationException.Message.ShouldContain($"port {port}");
+      invalidOperationException.Message.ShouldContain("Web.Server (fixture)");
+      invalidOperationException.Message.ShouldContain(InProcTestPorts.Describe());
+      invalidOperationException.Message.ShouldContain(InProcTestPorts.EnvironmentVariableName);
       return Task.CompletedTask;
     }
 

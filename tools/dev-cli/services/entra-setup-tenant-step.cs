@@ -13,82 +13,82 @@ namespace DevCli.Services;
 
 internal static class EntraSetupTenantStep
 {
-  internal static async Task<bool> SelectAndValidateTenantAsync(EntraSetupContext context)
+  internal static async Task<bool> SelectAndValidateTenantAsync(EntraSetupContext entraSetupContext)
   {
     (bool accountOk, string signedInTenantId, string signedInUser) =
-      await EntraTenantDiscovery.TryReadSignedInAccountAsync(context.Cli, context.Terminal).ConfigureAwait(false);
+      await EntraTenantDiscovery.TryReadSignedInAccountAsync(entraSetupContext.EntraCli, entraSetupContext.Terminal).ConfigureAwait(false);
     if (!accountOk)
     {
       Environment.ExitCode = 1;
       return false;
     }
 
-    context.SignedInTenantId = signedInTenantId;
-    context.SignedInUser = signedInUser;
+    entraSetupContext.SignedInTenantId = signedInTenantId;
+    entraSetupContext.SignedInUser = signedInUser;
 
-    EntraTenantDiscovery discovery = new(context.Terminal, context.Cli, context.SignedInTenantId, verboseWarnings: true);
-    IReadOnlyList<EntraTenant> tenants = await discovery.EnumerateAsync().ConfigureAwait(false);
-    TenantSelection selection = EntraTenants.SelectTenant(tenants, context.Options.Tenant);
-    switch (selection.Status)
+    EntraTenantDiscovery entraTenantDiscovery = new(entraSetupContext.Terminal, entraSetupContext.EntraCli, entraSetupContext.SignedInTenantId, verboseWarnings: true);
+    IReadOnlyList<EntraTenant> tenants = await entraTenantDiscovery.EnumerateAsync().ConfigureAwait(false);
+    TenantSelection tenantSelection = EntraTenants.SelectTenant(tenants, entraSetupContext.EntraSetupOptions.Tenant);
+    switch (tenantSelection.TenantSelectionStatus)
     {
       case TenantSelectionStatus.NoneVisible:
-        context.Terminal.WriteErrorLine($"No tenants visible. {EntraCli.AzLoginHint}".Red());
+        entraSetupContext.Terminal.WriteErrorLine($"No tenants visible. {EntraCli.AzLoginHint}".Red());
         Environment.ExitCode = 1;
         return false;
 
       case TenantSelectionStatus.Ambiguous:
-        if (string.IsNullOrWhiteSpace(context.Options.Tenant))
+        if (string.IsNullOrWhiteSpace(entraSetupContext.EntraSetupOptions.Tenant))
         {
-          context.Terminal.WriteErrorLine(
+          entraSetupContext.Terminal.WriteErrorLine(
             "--tenant is required when more than one tenant is visible (dev CLI is non-interactive).".Red());
         }
         else
         {
-          context.Terminal.WriteErrorLine(
-            $"--tenant '{context.Options.Tenant.Trim()}' matched more than one tenant.".Red());
+          entraSetupContext.Terminal.WriteErrorLine(
+            $"--tenant '{entraSetupContext.EntraSetupOptions.Tenant.Trim()}' matched more than one tenant.".Red());
         }
 
-        EntraTenantDiscovery.PrintCandidateTable(context.Terminal, selection.Candidates);
-        context.Terminal.WriteLine("Hint: `dev entra setup --tenant <id|domain|name>`");
+        EntraTenantDiscovery.PrintCandidateTable(entraSetupContext.Terminal, tenantSelection.Candidates);
+        entraSetupContext.Terminal.WriteLine("Hint: `dev entra setup --tenant <id|domain|name>`");
         Environment.ExitCode = 1;
         return false;
 
       case TenantSelectionStatus.NotFound:
-        context.Terminal.WriteErrorLine(
-          $"--tenant '{context.Options.Tenant!.Trim()}' matched no visible tenant.".Red());
-        EntraTenantDiscovery.PrintCandidateTable(context.Terminal, selection.Candidates);
-        context.Terminal.WriteLine("Hint: `dev entra setup --tenant <id|domain|name>`");
+        entraSetupContext.Terminal.WriteErrorLine(
+          $"--tenant '{entraSetupContext.EntraSetupOptions.Tenant!.Trim()}' matched no visible tenant.".Red());
+        EntraTenantDiscovery.PrintCandidateTable(entraSetupContext.Terminal, tenantSelection.Candidates);
+        entraSetupContext.Terminal.WriteLine("Hint: `dev entra setup --tenant <id|domain|name>`");
         Environment.ExitCode = 1;
         return false;
 
       case TenantSelectionStatus.Selected:
-        context.SelectedTenant = selection.Selected!;
+        entraSetupContext.SelectedEntraTenant = tenantSelection.SelectedEntraTenant!;
         break;
 
       default:
-        context.Terminal.WriteErrorLine("Unexpected tenant selection status.".Red());
+        entraSetupContext.Terminal.WriteErrorLine("Unexpected tenant selection status.".Red());
         Environment.ExitCode = 1;
         return false;
     }
 
-    if (!EntraTenants.TenantIdsEqual(context.SelectedTenant.TenantId, context.SignedInTenantId))
+    if (!EntraTenants.TenantIdsEqual(entraSetupContext.SelectedEntraTenant.TenantId, entraSetupContext.SignedInTenantId))
     {
-      EntraTenant signedIn = tenants.FirstOrDefault(tenant =>
-          EntraTenants.TenantIdsEqual(tenant.TenantId, context.SignedInTenantId))
-        ?? new EntraTenant(context.SignedInTenantId, null, null, NameResolved: false);
-      context.Terminal.WriteErrorLine(
-        $"az is signed into {EntraTenants.FormatTenantLine(signedIn)} but --tenant selected {EntraTenants.FormatTenantLine(context.SelectedTenant)}.".Red());
-      context.Terminal.WriteLine(EntraTenants.AzLoginTenantHint(context.SelectedTenant.TenantId));
+      EntraTenant signedInEntraTenant = tenants.FirstOrDefault(tenant =>
+          EntraTenants.TenantIdsEqual(tenant.TenantId, entraSetupContext.SignedInTenantId))
+        ?? new EntraTenant(entraSetupContext.SignedInTenantId, null, null, NameResolved: false);
+      entraSetupContext.Terminal.WriteErrorLine(
+        $"az is signed into {EntraTenants.FormatTenantLine(signedInEntraTenant)} but --tenant selected {EntraTenants.FormatTenantLine(entraSetupContext.SelectedEntraTenant)}.".Red());
+      entraSetupContext.Terminal.WriteLine(EntraTenants.AzLoginTenantHint(entraSetupContext.SelectedEntraTenant.TenantId));
       Environment.ExitCode = 1;
       return false;
     }
 
-    context.TenantId = context.SelectedTenant.TenantId;
-    context.TenantDisplayName = context.SelectedTenant.DisplayName;
-    context.TenantDomain = context.SelectedTenant.DefaultDomain;
+    entraSetupContext.TenantId = entraSetupContext.SelectedEntraTenant.TenantId;
+    entraSetupContext.TenantDisplayName = entraSetupContext.SelectedEntraTenant.DisplayName;
+    entraSetupContext.TenantDomain = entraSetupContext.SelectedEntraTenant.DefaultDomain;
 
-    context.Terminal.WriteLine($"Tenant: {EntraTenants.FormatTenantLine(context.SelectedTenant)}");
-    context.Terminal.WriteLine($"Signed in as: {(string.IsNullOrWhiteSpace(context.SignedInUser) ? "(unknown)" : context.SignedInUser)}");
+    entraSetupContext.Terminal.WriteLine($"Tenant: {EntraTenants.FormatTenantLine(entraSetupContext.SelectedEntraTenant)}");
+    entraSetupContext.Terminal.WriteLine($"Signed in as: {(string.IsNullOrWhiteSpace(entraSetupContext.SignedInUser) ? "(unknown)" : entraSetupContext.SignedInUser)}");
     return true;
   }
 }

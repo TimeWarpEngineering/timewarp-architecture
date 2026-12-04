@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Options;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Identity.GetSignInMethods;
 
 public sealed class GetSignInMethods
@@ -46,8 +44,8 @@ public sealed class GetSignInMethods
         methods.Add(SignInMethod.Microsoft365);
       }
 
-      SiteSettings? settings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-      return new Response(methods, settings?.AllowNewPasskeyAccounts ?? true);
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      return new Response(methods, siteSettings?.AllowNewPasskeyAccounts ?? true);
     }
   }
 }

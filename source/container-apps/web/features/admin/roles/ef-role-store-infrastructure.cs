@@ -19,25 +19,20 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
 
-using Microsoft.EntityFrameworkCore;
-using TimeWarp.Architecture.Features.Admin.Roles.Application;
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-using TimeWarp.Architecture.Persistence;
-
 public sealed class EfRoleStore : IRoleStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfRoleStore(PostgresDbContext db)
+  public EfRoleStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
-  public async Task<Role?> FindAsync(RoleId id, CancellationToken cancellationToken = default)
+  public async Task<Role?> FindAsync(RoleId roleId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.Roles.AsNoTracking().AsSplitQuery()
-      .FirstOrDefaultAsync(role => role.Id == id, cancellationToken)
+    return await PostgresDbContext.RolesDbSet.AsNoTracking().AsSplitQuery()
+      .FirstOrDefaultAsync(role => role.Id == roleId, cancellationToken)
       .ConfigureAwait(false);
   }
 
@@ -53,7 +48,7 @@ public sealed class EfRoleStore : IRoleStore
       return [];
     }
 
-    return await Db.Roles.AsNoTracking().AsSplitQuery()
+    return await PostgresDbContext.RolesDbSet.AsNoTracking().AsSplitQuery()
       .Where(role => wanted.Contains(role.Id))
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
@@ -62,7 +57,7 @@ public sealed class EfRoleStore : IRoleStore
   public async Task<IReadOnlyList<Role>> ListAsync(CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.Roles.AsNoTracking().AsSplitQuery()
+    return await PostgresDbContext.RolesDbSet.AsNoTracking().AsSplitQuery()
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
   }
@@ -72,7 +67,7 @@ public sealed class EfRoleStore : IRoleStore
     ArgumentNullException.ThrowIfNull(role);
     cancellationToken.ThrowIfCancellationRequested();
 
-    bool exists = await Db.Roles.AsNoTracking()
+    bool exists = await PostgresDbContext.RolesDbSet.AsNoTracking()
       .AnyAsync(row => row.Id == role.Id, cancellationToken)
       .ConfigureAwait(false);
     if (exists)
@@ -80,15 +75,15 @@ public sealed class EfRoleStore : IRoleStore
       throw new InvalidOperationException($"Role '{role.Id}' already exists.");
     }
 
-    Db.Roles.Add(role);
+    PostgresDbContext.RolesDbSet.Add(role);
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+    catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
-      Db.Entry(role).State = EntityState.Detached;
-      throw new InvalidOperationException($"Role '{role.Id}' already exists.", exception);
+      PostgresDbContext.Entry(role).State = EntityState.Detached;
+      throw new InvalidOperationException($"Role '{role.Id}' already exists.", dbUpdateException);
     }
   }
 
@@ -97,46 +92,46 @@ public sealed class EfRoleStore : IRoleStore
     ArgumentNullException.ThrowIfNull(role);
     cancellationToken.ThrowIfCancellationRequested();
 
-    Role stored = await LoadTrackedAsync(role.Id, cancellationToken).ConfigureAwait(false);
-    stored.UpdateDetails(role.Name, role.Description);
-    stored.SetPermissions(role.Permissions.Select(permission => permission.PermissionId));
-    stored.SetAgentScopes(role.AgentScopes.Select(scope => scope.Scope));
+    Role storedRole = await LoadTrackedAsync(role.Id, cancellationToken).ConfigureAwait(false);
+    storedRole.UpdateDetails(role.Name, role.Description);
+    storedRole.SetPermissions(role.Permissions.Select(permission => permission.PermissionId));
+    storedRole.SetAgentScopes(role.AgentScopes.Select(scope => scope.Scope));
 
-    await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
   }
 
-  public async Task RemoveAsync(RoleId id, CancellationToken cancellationToken = default)
+  public async Task RemoveAsync(RoleId roleId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    Role stored = await LoadTrackedAsync(id, cancellationToken).ConfigureAwait(false);
-    stored.EnsureRemovable();
-    Db.Roles.Remove(stored);
+    Role storedRole = await LoadTrackedAsync(roleId, cancellationToken).ConfigureAwait(false);
+    storedRole.EnsureRemovable();
+    PostgresDbContext.RolesDbSet.Remove(storedRole);
 
-    await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
   }
 
-  private async Task<Role> LoadTrackedAsync(RoleId id, CancellationToken cancellationToken)
+  private async Task<Role> LoadTrackedAsync(RoleId roleId, CancellationToken cancellationToken)
   {
-    Role? stored = await Db.Roles.AsSplitQuery()
-      .FirstOrDefaultAsync(row => row.Id == id, cancellationToken)
+    Role? storedRole = await PostgresDbContext.RolesDbSet.AsSplitQuery()
+      .FirstOrDefaultAsync(row => row.Id == roleId, cancellationToken)
       .ConfigureAwait(false);
-    return stored ?? throw new InvalidOperationException($"Role '{id}' does not exist.");
+    return storedRole ?? throw new InvalidOperationException($"Role '{roleId}' does not exist.");
   }
 
-  private static bool IsUniqueViolation(DbUpdateException exception)
+  private static bool IsUniqueViolation(DbUpdateException dbUpdateException)
   {
-    Exception? current = exception;
-    while (current is not null)
+    Exception? currentException = dbUpdateException;
+    while (currentException is not null)
     {
-      string text = current.GetType().FullName + " " + current.Message;
+      string text = currentException.GetType().FullName + " " + currentException.Message;
       if (text.Contains("23505", StringComparison.Ordinal)
           || text.Contains("unique", StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }
 
-      current = current.InnerException;
+      currentException = currentException.InnerException;
     }
 
     return false;

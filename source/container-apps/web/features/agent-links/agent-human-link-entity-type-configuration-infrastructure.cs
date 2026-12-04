@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
 
-using TimeWarp.Architecture.Features.AgentLinks.Domain;
-
 public sealed class AgentHumanLinkEntityTypeConfiguration : IEntityTypeConfiguration<AgentHumanLink>
 {
   public const string SchemaName = "agent_links";
@@ -34,7 +32,7 @@ public sealed class AgentHumanLinkEntityTypeConfiguration : IEntityTypeConfigura
     builder.Property(link => link.AgentPrincipalId).IsRequired();
     builder.Property(link => link.HumanPrincipalId).IsRequired();
 
-    builder.Property(link => link.Status).IsRequired();
+    builder.Property(link => link.AgentHumanLinkStatus).IsRequired();
     builder.Property(link => link.CreatedAt).IsRequired();
     builder.Property(link => link.DecidedAt);
 

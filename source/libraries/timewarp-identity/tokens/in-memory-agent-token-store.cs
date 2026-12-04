@@ -31,8 +31,6 @@
 
 namespace TimeWarp.Identity;
 
-using System.Collections.Concurrent;
-
 public sealed class InMemoryAgentTokenStore : IAgentTokenStore
 {
   private readonly ConcurrentDictionary<string, Entry> Tokens = new(StringComparer.Ordinal);
@@ -94,11 +92,11 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
   private void PruneExpired()
   {
     DateTimeOffset now = TimeProvider.GetUtcNow();
-    foreach (KeyValuePair<string, Entry> pair in Tokens)
+    foreach (KeyValuePair<string, Entry> keyValuePair in Tokens)
     {
-      if (pair.Value.ExpiresAt <= now)
+      if (keyValuePair.Value.ExpiresAt <= now)
       {
-        Tokens.TryRemove(pair.Key, out _);
+        Tokens.TryRemove(keyValuePair.Key, out _);
       }
     }
   }
@@ -108,12 +106,12 @@ public sealed class InMemoryAgentTokenStore : IAgentTokenStore
     string? oldestKey = null;
     DateTimeOffset oldestExpiry = DateTimeOffset.MaxValue;
 
-    foreach (KeyValuePair<string, Entry> pair in Tokens)
+    foreach (KeyValuePair<string, Entry> keyValuePair in Tokens)
     {
-      if (pair.Value.ExpiresAt < oldestExpiry)
+      if (keyValuePair.Value.ExpiresAt < oldestExpiry)
       {
-        oldestExpiry = pair.Value.ExpiresAt;
-        oldestKey = pair.Key;
+        oldestExpiry = keyValuePair.Value.ExpiresAt;
+        oldestKey = keyValuePair.Key;
       }
     }
 

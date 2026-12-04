@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Infrastructure;
 
-using TimeWarp.Architecture.Features.AgentLinks.Application;
-
 public sealed class InMemoryAgentHumanLinkStoresModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)

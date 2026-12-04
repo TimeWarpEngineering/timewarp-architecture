@@ -5,10 +5,6 @@
 
 namespace OperationAttributeAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Require_Operation
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

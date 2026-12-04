@@ -19,14 +19,6 @@
 
 namespace SafeMarkdownRender_;
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging.Abstractions;
-using TimeWarp.Architecture.Components;
-#if postgres
-using TimeWarp.Architecture.Features.Feedback;
-#endif
-
 [TestTag("Unit")]
 internal class SafeMarkdown_Should_
 {
@@ -115,15 +107,15 @@ internal class SafeMarkdown_Should_
 
   public static async Task Not_List_Inline_Attachments_Twice()
   {
-    GetFeedback.Attachment inline = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "pasted.png", "image/png", 10, Own, isFilePresent: true);
-    GetFeedback.Attachment unreferenced = new(Guid.Parse("22222222-2222-2222-2222-222222222222"), "second.png", "image/png", 10, Other, isFilePresent: true);
-    GetFeedback.Attachment notes = new(Guid.Parse("33333333-3333-3333-3333-333333333333"), "notes.txt", "text/plain", 10,
+    GetFeedback.Attachment inlineAttachment = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "pasted.png", "image/png", 10, Own, isFilePresent: true);
+    GetFeedback.Attachment unreferencedAttachment = new(Guid.Parse("22222222-2222-2222-2222-222222222222"), "second.png", "image/png", 10, Other, isFilePresent: true);
+    GetFeedback.Attachment notesAttachment = new(Guid.Parse("33333333-3333-3333-3333-333333333333"), "notes.txt", "text/plain", 10,
       "/api/feedback/attachments/33333333-3333-3333-3333-333333333333", isFilePresent: true);
 
     string html = await RenderComponentAsync<FeedbackBody>(new Dictionary<string, object?>
     {
       ["Body"] = $"See this:\n\n![pasted.png]({Own})",
-      ["Attachments"] = new List<GetFeedback.Attachment> { inline, unreferenced, notes },
+      ["Attachments"] = new List<GetFeedback.Attachment> { inlineAttachment, unreferencedAttachment, notesAttachment },
       ["AttachmentDataQa"] = "Listed",
     });
 
@@ -136,12 +128,12 @@ internal class SafeMarkdown_Should_
   public static async Task Not_List_A_File_The_Body_Links_Inline()
   {
     const string notesPath = "/api/feedback/attachments/33333333-3333-3333-3333-333333333333";
-    GetFeedback.Attachment notes = new(Guid.Parse("33333333-3333-3333-3333-333333333333"), "notes.txt", "text/plain", 10, notesPath, isFilePresent: true);
+    GetFeedback.Attachment notesAttachment = new(Guid.Parse("33333333-3333-3333-3333-333333333333"), "notes.txt", "text/plain", 10, notesPath, isFilePresent: true);
 
     string html = await RenderComponentAsync<FeedbackBody>(new Dictionary<string, object?>
     {
       ["Body"] = $"Log attached\n![notes.txt]({notesPath})",
-      ["Attachments"] = new List<GetFeedback.Attachment> { notes },
+      ["Attachments"] = new List<GetFeedback.Attachment> { notesAttachment },
       ["AttachmentDataQa"] = "Listed",
     });
 
@@ -153,14 +145,14 @@ internal class SafeMarkdown_Should_
   public static async Task Render_An_Orphan_Attachment_As_A_Missing_File()
   {
     const string notesPath = "/api/feedback/attachments/33333333-3333-3333-3333-333333333333";
-    GetFeedback.Attachment pasted = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "pasted.png", "image/png", 10, Own, isFilePresent: false);
-    GetFeedback.Attachment listed = new(Guid.Parse("22222222-2222-2222-2222-222222222222"), "second.png", "image/png", 10, Other, isFilePresent: false);
-    GetFeedback.Attachment notes = new(Guid.Parse("33333333-3333-3333-3333-333333333333"), "notes.txt", "text/plain", 10, notesPath, isFilePresent: false);
+    GetFeedback.Attachment pastedAttachment = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "pasted.png", "image/png", 10, Own, isFilePresent: false);
+    GetFeedback.Attachment listedAttachment = new(Guid.Parse("22222222-2222-2222-2222-222222222222"), "second.png", "image/png", 10, Other, isFilePresent: false);
+    GetFeedback.Attachment notesAttachment = new(Guid.Parse("33333333-3333-3333-3333-333333333333"), "notes.txt", "text/plain", 10, notesPath, isFilePresent: false);
 
     string html = await RenderComponentAsync<FeedbackBody>(new Dictionary<string, object?>
     {
       ["Body"] = $"Dark theme broken\n\n![pasted.png]({Own})\n\nLog: [notes.txt]({notesPath})",
-      ["Attachments"] = new List<GetFeedback.Attachment> { pasted, listed, notes },
+      ["Attachments"] = new List<GetFeedback.Attachment> { pastedAttachment, listedAttachment, notesAttachment },
       ["AttachmentDataQa"] = "Listed",
     });
 
@@ -178,13 +170,13 @@ internal class SafeMarkdown_Should_
 
   public static async Task Render_A_Stored_Attachment_Next_To_A_Missing_One()
   {
-    GetFeedback.Attachment stored = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "kept.png", "image/png", 10, Own, isFilePresent: true);
-    GetFeedback.Attachment missing = new(Guid.Parse("22222222-2222-2222-2222-222222222222"), "lost.png", "image/png", 10, Other, isFilePresent: false);
+    GetFeedback.Attachment storedAttachment = new(Guid.Parse("11111111-1111-1111-1111-111111111111"), "kept.png", "image/png", 10, Own, isFilePresent: true);
+    GetFeedback.Attachment missingAttachment = new(Guid.Parse("22222222-2222-2222-2222-222222222222"), "lost.png", "image/png", 10, Other, isFilePresent: false);
 
     string html = await RenderComponentAsync<FeedbackBody>(new Dictionary<string, object?>
     {
       ["Body"] = $"![kept.png]({Own})\n\n![lost.png]({Other})",
-      ["Attachments"] = new List<GetFeedback.Attachment> { stored, missing },
+      ["Attachments"] = new List<GetFeedback.Attachment> { storedAttachment, missingAttachment },
     });
 
     CountOf(html, "<img").ShouldBe(1);
@@ -232,28 +224,28 @@ internal class SafeMarkdown_Should_
   public static async Task Send_App_Link_Clicks_To_The_Callback()
   {
     List<string> clicked = [];
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using LinkClickRenderer renderer = new(services);
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using LinkClickRenderer linkClickRenderer = new(serviceProvider);
     object receiver = new();
-    await renderer.RenderAsync(new Dictionary<string, object?>
+    await linkClickRenderer.RenderAsync(new Dictionary<string, object?>
     {
       ["Markdown"] = "[in](/Login) [out](https://example.com) [frag](#top)",
       ["OnAppLinkClick"] = EventCallback.Factory.Create<string>(receiver, clicked.Add),
     });
 
-    renderer.ClickHandlers.Count.ShouldBe(1);
-    await renderer.ClickAsync(renderer.ClickHandlers[0]);
+    linkClickRenderer.ClickHandlers.Count.ShouldBe(1);
+    await linkClickRenderer.ClickAsync(linkClickRenderer.ClickHandlers[0]);
 
     clicked.ShouldBe(["/Login"]);
   }
 
   public static async Task Render_No_Click_Handler_Without_A_Callback()
   {
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using LinkClickRenderer renderer = new(services);
-    await renderer.RenderAsync(new Dictionary<string, object?> { ["Markdown"] = "[in](/Login)" });
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using LinkClickRenderer linkClickRenderer = new(serviceProvider);
+    await linkClickRenderer.RenderAsync(new Dictionary<string, object?> { ["Markdown"] = "[in](/Login)" });
 
-    renderer.ClickHandlers.ShouldBeEmpty();
+    linkClickRenderer.ClickHandlers.ShouldBeEmpty();
   }
 
   public static async Task Render_Every_Prefix_Of_A_Streaming_Reply()
@@ -294,21 +286,21 @@ internal class SafeMarkdown_Should_
     RenderComponentAsync<SafeMarkdown>(new Dictionary<string, object?>
     {
       ["Markdown"] = markdown,
-      ["AllowedImageSources"] = (IReadOnlySet<string>)new HashSet<string>(allowedImages, StringComparer.Ordinal),
+      ["AllowedImageSourcesReadOnlySet"] = (IReadOnlySet<string>)new HashSet<string>(allowedImages, StringComparer.Ordinal),
     });
 
   private static async Task<string> RenderComponentAsync<TComponent>(Dictionary<string, object?> parameters)
     where TComponent : IComponent
   {
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    return await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<TComponent>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<TComponent>(ParameterView.FromDictionary(parameters))).ToHtmlString());
   }
 
 #pragma warning disable BL0006 // RenderTree types: the test reads the rendered frames to find the click handler.
-  private sealed class LinkClickRenderer(IServiceProvider services)
-    : Microsoft.AspNetCore.Components.RenderTree.Renderer(services, NullLoggerFactory.Instance)
+  private sealed class LinkClickRenderer(IServiceProvider serviceProvider)
+    : Microsoft.AspNetCore.Components.RenderTree.Renderer(serviceProvider, NullLoggerFactory.Instance)
   {
     public List<ulong> ClickHandlers { get; } = [];
 
@@ -328,15 +320,15 @@ internal class SafeMarkdown_Should_
 
     protected override Task UpdateDisplayAsync(in Microsoft.AspNetCore.Components.RenderTree.RenderBatch renderBatch)
     {
-      Microsoft.AspNetCore.Components.RenderTree.ArrayRange<Microsoft.AspNetCore.Components.RenderTree.RenderTreeFrame> frames =
+      Microsoft.AspNetCore.Components.RenderTree.ArrayRange<Microsoft.AspNetCore.Components.RenderTree.RenderTreeFrame> framesArrayRange =
         renderBatch.ReferenceFrames;
-      for (int index = 0; index < frames.Count; index++)
+      for (int index = 0; index < framesArrayRange.Count; index++)
       {
-        Microsoft.AspNetCore.Components.RenderTree.RenderTreeFrame frame = frames.Array[index];
-        if (frame.FrameType == Microsoft.AspNetCore.Components.RenderTree.RenderTreeFrameType.Attribute &&
-          frame.AttributeName == "onclick" && frame.AttributeEventHandlerId != 0)
+        Microsoft.AspNetCore.Components.RenderTree.RenderTreeFrame renderTreeFrame = framesArrayRange.Array[index];
+        if (renderTreeFrame.FrameType == Microsoft.AspNetCore.Components.RenderTree.RenderTreeFrameType.Attribute &&
+          renderTreeFrame.AttributeName == "onclick" && renderTreeFrame.AttributeEventHandlerId != 0)
         {
-          ClickHandlers.Add(frame.AttributeEventHandlerId);
+          ClickHandlers.Add(renderTreeFrame.AttributeEventHandlerId);
         }
       }
 

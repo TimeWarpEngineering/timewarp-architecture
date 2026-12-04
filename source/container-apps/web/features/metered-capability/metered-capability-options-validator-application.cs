@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.MeteredCapability.Application;
 
-using TimeWarp.X402;
-
 public sealed class MeteredCapabilityOptionsValidator : AbstractValidator<MeteredCapabilityOptions>
 {
   public MeteredCapabilityOptionsValidator()

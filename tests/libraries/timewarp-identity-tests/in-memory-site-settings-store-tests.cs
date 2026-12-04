@@ -4,8 +4,6 @@
 
 namespace SiteSettingsStore_;
 
-using TimeWarp.Foundation.Entities;
-
 internal class InMemory_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -13,74 +11,74 @@ internal class InMemory_Given_
 
   public static async Task Get_Empty_Should_Return_Null()
   {
-    InMemorySiteSettingsStore store = new();
-    SiteSettings? found = await store.GetAsync();
-    found.ShouldBeNull();
+    InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+    SiteSettings? foundSiteSettings = await inMemorySiteSettingsStore.GetAsync();
+    foundSiteSettings.ShouldBeNull();
   }
 
   public static async Task Add_Then_Get_Should_RoundTrip()
   {
-    InMemorySiteSettingsStore store = new();
-    SiteSettings created = SiteSettings.Create(
+    InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+    SiteSettings createdSiteSettings = SiteSettings.Create(
       entraSignInEnabled: true,
       entraAllowBootstrap: true,
       passkeyPromptMode: PasskeyPromptMode.Required);
 
-    await store.AddAsync(created);
-    SiteSettings? found = await store.GetAsync();
+    await inMemorySiteSettingsStore.AddAsync(createdSiteSettings);
+    SiteSettings? foundSiteSettings = await inMemorySiteSettingsStore.GetAsync();
 
-    found.ShouldNotBeNull();
-    found!.EntraSignInEnabled.ShouldBeTrue();
-    found.EntraAllowBootstrap.ShouldBeTrue();
-    found.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
-    found.AllowNewPasskeyAccounts.ShouldBeTrue();
-    found.Version.ShouldBe(0);
-    ReferenceEquals(found, created).ShouldBeFalse();
+    foundSiteSettings.ShouldNotBeNull();
+    foundSiteSettings!.EntraSignInEnabled.ShouldBeTrue();
+    foundSiteSettings.EntraAllowBootstrap.ShouldBeTrue();
+    foundSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
+    foundSiteSettings.AllowNewPasskeyAccounts.ShouldBeTrue();
+    foundSiteSettings.Version.ShouldBe(0);
+    ReferenceEquals(foundSiteSettings, createdSiteSettings).ShouldBeFalse();
   }
 
   public static async Task Duplicate_Add_Should_Throw()
   {
-    InMemorySiteSettingsStore store = new();
-    await store.AddAsync(SiteSettings.Create());
-    await Should.ThrowAsync<InvalidOperationException>(() => store.AddAsync(SiteSettings.Create()));
+    InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+    await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+    await Should.ThrowAsync<InvalidOperationException>(() => inMemorySiteSettingsStore.AddAsync(SiteSettings.Create()));
   }
 
   public static async Task Update_Should_Advance_Version()
   {
-    InMemorySiteSettingsStore store = new();
-    await store.AddAsync(SiteSettings.Create());
-    SiteSettings? current = await store.GetAsync();
-    current.ShouldNotBeNull();
-    current!.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
-    await store.UpdateAsync(current);
+    InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+    await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+    SiteSettings? currentSiteSettings = await inMemorySiteSettingsStore.GetAsync();
+    currentSiteSettings.ShouldNotBeNull();
+    currentSiteSettings!.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
+    await inMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
 
-    SiteSettings? after = await store.GetAsync();
-    after.ShouldNotBeNull();
-    after!.EntraSignInEnabled.ShouldBeTrue();
-    after.Version.ShouldBe(EntityVersion.Next(0));
+    SiteSettings? afterSiteSettings = await inMemorySiteSettingsStore.GetAsync();
+    afterSiteSettings.ShouldNotBeNull();
+    afterSiteSettings!.EntraSignInEnabled.ShouldBeTrue();
+    afterSiteSettings.Version.ShouldBe(EntityVersion.Next(0));
   }
 
   public static async Task Stale_Update_Should_Throw_And_Leave_Store()
   {
-    InMemorySiteSettingsStore store = new();
-    await store.AddAsync(SiteSettings.Create());
-    SiteSettings? a = await store.GetAsync();
-    SiteSettings? b = await store.GetAsync();
-    a.ShouldNotBeNull();
-    b.ShouldNotBeNull();
-    a!.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
-    await store.UpdateAsync(a);
+    InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+    await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+    SiteSettings? siteSettings = await inMemorySiteSettingsStore.GetAsync();
+    SiteSettings? bSiteSettings = await inMemorySiteSettingsStore.GetAsync();
+    siteSettings.ShouldNotBeNull();
+    bSiteSettings.ShouldNotBeNull();
+    siteSettings!.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
+    await inMemorySiteSettingsStore.UpdateAsync(siteSettings);
 
-    b!.ReplacePolicy(false, true, PasskeyPromptMode.Required);
-    ConcurrencyConflictException exception =
-      await Should.ThrowAsync<ConcurrencyConflictException>(() => store.UpdateAsync(b));
-    exception.ExpectedVersion.ShouldBe(0);
-    exception.ActualVersion.ShouldBe(1);
+    bSiteSettings!.ReplacePolicy(false, true, PasskeyPromptMode.Required);
+    ConcurrencyConflictException concurrencyConflictException =
+      await Should.ThrowAsync<ConcurrencyConflictException>(() => inMemorySiteSettingsStore.UpdateAsync(bSiteSettings));
+    concurrencyConflictException.ExpectedVersion.ShouldBe(0);
+    concurrencyConflictException.ActualVersion.ShouldBe(1);
 
-    SiteSettings? stored = await store.GetAsync();
-    stored.ShouldNotBeNull();
-    stored!.EntraSignInEnabled.ShouldBeTrue();
-    stored.EntraAllowBootstrap.ShouldBeFalse();
-    stored.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
+    SiteSettings? storedSiteSettings = await inMemorySiteSettingsStore.GetAsync();
+    storedSiteSettings.ShouldNotBeNull();
+    storedSiteSettings!.EntraSignInEnabled.ShouldBeTrue();
+    storedSiteSettings.EntraAllowBootstrap.ShouldBeFalse();
+    storedSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Soft);
   }
 }

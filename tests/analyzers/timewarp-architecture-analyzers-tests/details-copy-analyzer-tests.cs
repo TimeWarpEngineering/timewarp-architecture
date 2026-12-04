@@ -4,10 +4,6 @@
 
 namespace DetailsCopyAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class DetailsCopyAnalyzer_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

@@ -186,170 +186,170 @@ namespace TimeWarp.Architecture.Aspire;
 
 internal static class IngressResource
 {
-  internal static void Add(IDistributedApplicationBuilder builder, PublishTarget publishTarget, AppHostProjects projects)
+  internal static void Add(IDistributedApplicationBuilder distributedApplicationBuilder, PublishTarget publishTarget, AppHostProjects appHostProjects)
   {
-    bool isRunMode = builder.ExecutionContext.IsRunMode;
-    IngressPins pins = new
+    bool isRunMode = distributedApplicationBuilder.ExecutionContext.IsRunMode;
+    IngressPins ingressPins = new
     (
-      isRunMode && int.TryParse(builder.Configuration["Ingress:Port"], out int httpsPort) ? httpsPort : null,
-      isRunMode && int.TryParse(builder.Configuration["Ingress:HttpPort"], out int httpPort) ? httpPort : null,
-      builder.Configuration["Ingress:PublicUrl"]
+      isRunMode && int.TryParse(distributedApplicationBuilder.Configuration["Ingress:Port"], out int httpsPort) ? httpsPort : null,
+      isRunMode && int.TryParse(distributedApplicationBuilder.Configuration["Ingress:HttpPort"], out int httpPort) ? httpPort : null,
+      distributedApplicationBuilder.Configuration["Ingress:PublicUrl"]
     );
 
     if (isRunMode)
     {
-      AddRunModeProject(builder, projects, pins);
+      AddRunModeProject(distributedApplicationBuilder, appHostProjects, ingressPins);
     }
     else
     {
-      AddPublishedImage(builder, publishTarget, projects, pins);
+      AddPublishedImage(distributedApplicationBuilder, publishTarget, appHostProjects, ingressPins);
     }
   }
 
-  private static void AddRunModeProject(IDistributedApplicationBuilder builder, AppHostProjects projects, IngressPins pins)
+  private static void AddRunModeProject(IDistributedApplicationBuilder distributedApplicationBuilder, AppHostProjects appHostProjects, IngressPins ingressPins)
   {
-    IResourceBuilder<DotnetProjectResource> yarpProject = builder
+    IResourceBuilder<DotnetProjectResource> yarpProjectResourceBuilder = distributedApplicationBuilder
       .AddDotnetProject(YarpResourceName, YarpProjectPath, options => options.LaunchProfileName = "Yarp")
       .DisableForwardedHeaders();
 
-    yarpProject = yarpProject.WithEndpoint("https", endpoint => endpoint.Port = pins.HttpsPort);
+    yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithEndpoint("https", endpoint => endpoint.Port = ingressPins.HttpsPort);
 
-    if (pins.HttpPort is not null)
+    if (ingressPins.HttpPort is not null)
     {
-      yarpProject = yarpProject.WithEndpoint
+      yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithEndpoint
       (
         "http",
         endpoint =>
         {
-          endpoint.Port = pins.HttpPort.Value;
+          endpoint.Port = ingressPins.HttpPort.Value;
           endpoint.IsProxied = false;
         }
       );
     }
     else
     {
-      yarpProject = yarpProject.WithEndpoint("http", endpoint => endpoint.Port = null);
+      yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithEndpoint("http", endpoint => endpoint.Port = null);
     }
 
-    if (!string.IsNullOrWhiteSpace(pins.PublicUrl))
+    if (!string.IsNullOrWhiteSpace(ingressPins.PublicUrl))
     {
-      yarpProject = yarpProject.WithUrl(pins.PublicUrl, pins.PublicUrl);
+      yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithUrl(ingressPins.PublicUrl, ingressPins.PublicUrl);
     }
 
 #if api
-    yarpProject = yarpProject.WithReference(projects.ApiServer);
+    yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithReference(appHostProjects.ApiServerResourceBuilder);
 #endif
 #if grpc
-    yarpProject = yarpProject.WithReference(projects.GrpcServer);
+    yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithReference(appHostProjects.GrpcServerResourceBuilder);
 #endif
 #if web
-    yarpProject = yarpProject.WithReference(projects.WebServer);
-    yarpProject = yarpProject.WithHttpHealthCheck(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, endpointName: "http");
+    yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithReference(appHostProjects.WebServerResourceBuilder);
+    yarpProjectResourceBuilder = yarpProjectResourceBuilder.WithHttpHealthCheck(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, endpointName: "http");
 
-    if (projects.StateDevTools is not null)
+    if (appHostProjects.StateDevToolsResourceBuilder is not null)
     {
-      ReferenceExpression ingressOrigins = string.IsNullOrWhiteSpace(pins.PublicUrl)
-        ? ReferenceExpression.Create($"{yarpProject.GetEndpoint("https")},{yarpProject.GetEndpoint("http")}")
-        : ReferenceExpression.Create($"{yarpProject.GetEndpoint("https")},{yarpProject.GetEndpoint("http")},{pins.PublicUrl}");
-      projects.StateDevTools.WithEnvironment(StateDevToolsCorsOriginsEnvironmentVariable, ingressOrigins);
+      ReferenceExpression ingressOriginsReferenceExpression = string.IsNullOrWhiteSpace(ingressPins.PublicUrl)
+        ? ReferenceExpression.Create($"{yarpProjectResourceBuilder.GetEndpoint("https")},{yarpProjectResourceBuilder.GetEndpoint("http")}")
+        : ReferenceExpression.Create($"{yarpProjectResourceBuilder.GetEndpoint("https")},{yarpProjectResourceBuilder.GetEndpoint("http")},{ingressPins.PublicUrl}");
+      appHostProjects.StateDevToolsResourceBuilder.WithEnvironment(StateDevToolsCorsOriginsEnvironmentVariable, ingressOriginsReferenceExpression);
     }
 #endif
   }
 
   private static void AddPublishedImage
   (
-    IDistributedApplicationBuilder builder,
+    IDistributedApplicationBuilder distributedApplicationBuilder,
     PublishTarget publishTarget,
-    AppHostProjects projects,
-    IngressPins pins
+    AppHostProjects appHostProjects,
+    IngressPins ingressPins
   )
   {
-    IResourceBuilder<YarpResource> yarp = builder.AddYarp(YarpResourceName);
+    IResourceBuilder<YarpResource> yarpResourceBuilder = distributedApplicationBuilder.AddYarp(YarpResourceName);
 
-    if (publishTarget.Kubernetes is not null)
+    if (publishTarget.KubernetesResourceBuilder is not null)
     {
-      yarp = yarp.WithExternalHttpEndpoints();
-      publishTarget.Kubernetes.AddIngress(KubernetesIngressResourceName)
-        .WithIngressClass(builder.AddParameter(IngressClassParameterName, "nginx", publishValueAsDefault: true))
-        .WithDefaultBackend(yarp.GetEndpoint("http"));
+      yarpResourceBuilder = yarpResourceBuilder.WithExternalHttpEndpoints();
+      publishTarget.KubernetesResourceBuilder.AddIngress(KubernetesIngressResourceName)
+        .WithIngressClass(distributedApplicationBuilder.AddParameter(IngressClassParameterName, "nginx", publishValueAsDefault: true))
+        .WithDefaultBackend(yarpResourceBuilder.GetEndpoint("http"));
     }
-    else if (publishTarget.ContainerApps is not null)
+    else if (publishTarget.ContainerAppsResourceBuilder is not null)
     {
-      yarp = yarp.WithExternalHttpEndpoints();
+      yarpResourceBuilder = yarpResourceBuilder.WithExternalHttpEndpoints();
       if (publishTarget.IsContainerAppsNeon)
       {
-        yarp = yarp.PublishAsAzureContainerApp((_, app) => AcaNeonCompute.Apply(app));
+        yarpResourceBuilder = yarpResourceBuilder.PublishAsAzureContainerApp((_, app) => AcaNeonCompute.Apply(app));
       }
     }
     else
     {
-      string ingressPortValue = builder.Configuration[$"Parameters:{IngressPortParameterName}"]
+      string ingressPortValue = distributedApplicationBuilder.Configuration[$"Parameters:{IngressPortParameterName}"]
         ?? throw new InvalidOperationException($"Parameters:{IngressPortParameterName} is not set; commit it in the AppHost appsettings.json.");
-      IResourceBuilder<ParameterResource> ingressPort = builder.AddParameter(IngressPortParameterName, ingressPortValue, publishValueAsDefault: true);
-      yarp = yarp
+      IResourceBuilder<ParameterResource> ingressPortResourceBuilder = distributedApplicationBuilder.AddParameter(IngressPortParameterName, ingressPortValue, publishValueAsDefault: true);
+      yarpResourceBuilder = yarpResourceBuilder
         .WithExternalHttpEndpoints()
         .PublishAsDockerComposeService((composeService, service) =>
-          service.Ports = [.. service.Ports.Select(containerPort => $"{ingressPort.AsEnvironmentPlaceholder(composeService)}:{containerPort}")]);
+          service.Ports = [.. service.Ports.Select(containerPort => $"{ingressPortResourceBuilder.AsEnvironmentPlaceholder(composeService)}:{containerPort}")]);
     }
 
-    if (!string.IsNullOrWhiteSpace(pins.PublicUrl))
+    if (!string.IsNullOrWhiteSpace(ingressPins.PublicUrl))
     {
-      yarp = yarp.WithUrl(pins.PublicUrl, pins.PublicUrl);
+      yarpResourceBuilder = yarpResourceBuilder.WithUrl(ingressPins.PublicUrl, ingressPins.PublicUrl);
     }
 
 #if web
-    string? passkeyRpHost = builder.Configuration[$"Parameters:{PasskeyRpHostParameterName}"];
+    string? passkeyRpHost = distributedApplicationBuilder.Configuration[$"Parameters:{PasskeyRpHostParameterName}"];
     bool extraPasskeyHost = !string.IsNullOrWhiteSpace(passkeyRpHost)
       && !string.Equals(passkeyRpHost.Trim(), "localhost", StringComparison.OrdinalIgnoreCase);
     if (extraPasskeyHost)
     {
-      projects.WebServer.WithEnvironment(
+      appHostProjects.WebServerResourceBuilder.WithEnvironment(
         "WebAuthnOptions__AllowedRpIds__0",
-        builder.AddParameter(PasskeyRpHostParameterName, passkeyRpHost!.Trim(), publishValueAsDefault: true));
+        distributedApplicationBuilder.AddParameter(PasskeyRpHostParameterName, passkeyRpHost!.Trim(), publishValueAsDefault: true));
     }
 
-    if (publishTarget.ContainerAppPublicHost(YarpResourceName) is { } ingressHost)
+    if (publishTarget.ContainerAppPublicHost(YarpResourceName) is { } ingressHostReferenceExpression)
     {
       string allowedRpIdIndex = extraPasskeyHost ? "1" : "0";
-      projects.WebServer.WithEnvironment($"WebAuthnOptions__AllowedRpIds__{allowedRpIdIndex}", ingressHost);
+      appHostProjects.WebServerResourceBuilder.WithEnvironment($"WebAuthnOptions__AllowedRpIds__{allowedRpIdIndex}", ingressHostReferenceExpression);
     }
 
-    yarp = yarp.WithReference(projects.WebServer);
+    yarpResourceBuilder = yarpResourceBuilder.WithReference(appHostProjects.WebServerResourceBuilder);
 
-    yarp = yarp.WithHttpHealthCheck(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, endpointName: "http");
+    yarpResourceBuilder = yarpResourceBuilder.WithHttpHealthCheck(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, endpointName: "http");
 #endif
-    yarp.WithConfiguration(yarpConfiguration => ConfigureRoutes(yarpConfiguration, projects));
+    yarpResourceBuilder.WithConfiguration(yarpConfiguration => ConfigureRoutes(yarpConfiguration, appHostProjects));
   }
 
-  private static void ConfigureRoutes(IYarpConfigurationBuilder yarpConfiguration, AppHostProjects projects)
+  private static void ConfigureRoutes(IYarpConfigurationBuilder yarpConfigurationBuilder, AppHostProjects appHostProjects)
   {
 #if api
-    yarpConfiguration.AddRoute("/api/{**catch-all}", projects.ApiServer);
+    yarpConfigurationBuilder.AddRoute("/api/{**catch-all}", appHostProjects.ApiServerResourceBuilder);
 #endif
 #if web
-    global::Aspire.Hosting.Yarp.YarpCluster webServerHttp = yarpConfiguration.AddCluster("web-server-http", "http://_http.web-server");
+    global::Aspire.Hosting.Yarp.YarpCluster webServerHttpYarpCluster = yarpConfigurationBuilder.AddCluster("web-server-http", "http://_http.web-server");
 
     static global::Aspire.Hosting.Yarp.YarpRoute ForwardPublicHost(global::Aspire.Hosting.Yarp.YarpRoute route) =>
       route.WithTransformXForwarded(xHost: global::Yarp.ReverseProxy.Transforms.ForwardedTransformActions.Set);
 
     foreach (string apiPrefix in global::WebServerApiRoutePrefixes.All)
     {
-      ForwardPublicHost(yarpConfiguration.AddRoute($"/{apiPrefix}/{{**catch-all}}", webServerHttp));
+      ForwardPublicHost(yarpConfigurationBuilder.AddRoute($"/{apiPrefix}/{{**catch-all}}", webServerHttpYarpCluster));
     }
 
-    ForwardPublicHost(yarpConfiguration.AddRoute(global::TimeWarp.Foundation.Configuration.IngressPaths.TipDiscoveryAliasPath, webServerHttp));
-    ForwardPublicHost(yarpConfiguration.AddRoute(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerHealthPath, webServerHttp));
+    ForwardPublicHost(yarpConfigurationBuilder.AddRoute(global::TimeWarp.Foundation.Configuration.IngressPaths.TipDiscoveryAliasPath, webServerHttpYarpCluster));
+    ForwardPublicHost(yarpConfigurationBuilder.AddRoute(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerHealthPath, webServerHttpYarpCluster));
 
-    yarpConfiguration.AddRoute(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, webServerHttp)
+    yarpConfigurationBuilder.AddRoute(global::TimeWarp.Foundation.Configuration.IngressPaths.WebServerAlivePath, webServerHttpYarpCluster)
       .WithTransformPathSet(global::TimeWarp.Foundation.Configuration.HealthEndpointPaths.Alive);
 
 #endif
 #if grpc
-    yarpConfiguration.AddRoute(global::TimeWarp.Foundation.Configuration.IngressPaths.GrpcPathPrefix + "/{**catch-all}", projects.GrpcServer)
+    yarpConfigurationBuilder.AddRoute(global::TimeWarp.Foundation.Configuration.IngressPaths.GrpcPathPrefix + "/{**catch-all}", appHostProjects.GrpcServerResourceBuilder)
       .WithTransformPathRemovePrefix(global::TimeWarp.Foundation.Configuration.IngressPaths.GrpcPathPrefix);
 #endif
 #if web
-    ForwardPublicHost(yarpConfiguration.AddRoute(webServerHttp));
+    ForwardPublicHost(yarpConfigurationBuilder.AddRoute(webServerHttpYarpCluster));
 #endif
   }
 

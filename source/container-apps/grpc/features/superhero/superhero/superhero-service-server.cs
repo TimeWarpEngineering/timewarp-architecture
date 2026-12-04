@@ -58,25 +58,25 @@ internal sealed class SuperheroService : ISuperheroService
   )
   {
     var heroList = new List<SuperheroDto>();
-    var randonm = new Random();
+    var randonmRandom = new Random();
     for (int heroNumber = 1; heroNumber <= superheroRequest.NumberOfHeros; heroNumber++)
     {
-      int randomAge = randonm.Next(10, 35);
+      int randomAge = randonmRandom.Next(10, 35);
       heroList.Add(new SuperheroDto()
       {
         Id = heroNumber.ToString(),
-        Name = GenerateName(randonm.Next(3, 6)),
-        Power = Powers[randonm.Next(0, Powers.Length)],
+        Name = GenerateName(randonmRandom.Next(3, 6)),
+        Power = Powers[randonmRandom.Next(0, Powers.Length)],
         Age = randomAge,
         BirthDate = DateTime.Now.AddYears(randomAge * -1)
       }
       );
     }
 
-    var response = new SuperheroResponse()
+    var superheroResponse = new SuperheroResponse()
     {
       Superheros = heroList
     };
-    return Task.FromResult(response);
+    return Task.FromResult(superheroResponse);
   }
 }

@@ -19,36 +19,32 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.AspNetCore.Http.Extensions;
-using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.Extensions.Primitives;
-
 public static class PublicRequestOrigin
 {
-  public static Uri? Resolve(HttpRequest request)
+  public static Uri? Resolve(HttpRequest httpRequest)
   {
-    ArgumentNullException.ThrowIfNull(request);
-    string? url = BuildUrl(request);
+    ArgumentNullException.ThrowIfNull(httpRequest);
+    string? url = BuildUrl(httpRequest);
     return url is null ? null : new Uri(url, UriKind.Absolute);
   }
 
-  internal static string? ForwardedServerUrl(HttpRequest request)
+  internal static string? ForwardedServerUrl(HttpRequest httpRequest)
   {
-    ArgumentNullException.ThrowIfNull(request);
-    return HasForwardedOrigin(request) ? BuildUrl(request) : null;
+    ArgumentNullException.ThrowIfNull(httpRequest);
+    return HasForwardedOrigin(httpRequest) ? BuildUrl(httpRequest) : null;
   }
 
-  private static bool HasForwardedOrigin(HttpRequest request)
+  private static bool HasForwardedOrigin(HttpRequest httpRequest)
   {
-    string? forwardedHost = FirstValue(request.Headers[ForwardedHeadersDefaults.XForwardedHostHeaderName]);
-    string? forwardedProto = FirstValue(request.Headers[ForwardedHeadersDefaults.XForwardedProtoHeaderName]);
+    string? forwardedHost = FirstValue(httpRequest.Headers[ForwardedHeadersDefaults.XForwardedHostHeaderName]);
+    string? forwardedProto = FirstValue(httpRequest.Headers[ForwardedHeadersDefaults.XForwardedProtoHeaderName]);
     return forwardedHost is not null || IsHttpScheme(forwardedProto);
   }
 
-  private static string? BuildUrl(HttpRequest request)
+  private static string? BuildUrl(HttpRequest httpRequest)
   {
-    string? forwardedHost = FirstValue(request.Headers[ForwardedHeadersDefaults.XForwardedHostHeaderName]);
-    string? forwardedProto = FirstValue(request.Headers[ForwardedHeadersDefaults.XForwardedProtoHeaderName]);
+    string? forwardedHost = FirstValue(httpRequest.Headers[ForwardedHeadersDefaults.XForwardedHostHeaderName]);
+    string? forwardedProto = FirstValue(httpRequest.Headers[ForwardedHeadersDefaults.XForwardedProtoHeaderName]);
     bool protoIsHttp = IsHttpScheme(forwardedProto);
 
     if (forwardedHost is not null && !IsHost(forwardedHost))
@@ -56,20 +52,20 @@ public static class PublicRequestOrigin
       return null;
     }
 
-    string scheme = protoIsHttp ? forwardedProto! : request.Scheme;
+    string scheme = protoIsHttp ? forwardedProto! : httpRequest.Scheme;
     if (!IsHttpScheme(scheme))
     {
       return null;
     }
 
     scheme = scheme.ToLowerInvariant();
-    HostString host = forwardedHost is not null ? new HostString(forwardedHost) : request.Host;
-    if (!host.HasValue)
+    HostString hostString = forwardedHost is not null ? new HostString(forwardedHost) : httpRequest.Host;
+    if (!hostString.HasValue)
     {
       return null;
     }
 
-    string serverUrl = UriHelper.BuildAbsolute(scheme, host, request.PathBase);
+    string serverUrl = UriHelper.BuildAbsolute(scheme, hostString, httpRequest.PathBase);
     return Uri.TryCreate(serverUrl, UriKind.Absolute, out Uri? uri) && IsHttpScheme(uri.Scheme)
       ? serverUrl
       : null;
@@ -101,9 +97,9 @@ public static class PublicRequestOrigin
     return true;
   }
 
-  private static string? FirstValue(StringValues values)
+  private static string? FirstValue(StringValues stringValues)
   {
-    string? first = values.FirstOrDefault()?.Split(',')[0].Trim();
+    string? first = stringValues.FirstOrDefault()?.Split(',')[0].Trim();
     return string.IsNullOrEmpty(first) ? null : first;
   }
 }

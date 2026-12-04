@@ -42,10 +42,10 @@ internal static class PlaywrightPageLoad
     {
       await page.Locator(".twe-appbar").WaitForAsync(new LocatorWaitForOptions { Timeout = ShellTimeout });
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
       string text = await page.Locator("body").InnerTextAsync();
-      throw new TimeoutException($"The page did not finish authorizing at {page.Url}. Page:\n{text}", exception);
+      throw new TimeoutException($"The page did not finish authorizing at {page.Url}. Page:\n{text}", timeoutException);
     }
   }
 }

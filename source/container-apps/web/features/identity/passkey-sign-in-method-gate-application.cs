@@ -14,7 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Reflection;
 using IdentityContracts = TimeWarp.Architecture.Features.Identity;
 
 public sealed class PasskeySignInMethodGateBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
@@ -53,12 +52,12 @@ public sealed class PasskeySignInMethodGateBehavior<TRequest, TResponse> : IPipe
     return Problem(IdentityProblems.SignInMethodDisabled());
   }
 
-  private static TResponse Problem(SharedProblemDetails problemDetails)
+  private static TResponse Problem(SharedProblemDetails sharedProblemDetails)
   {
     Type successType = typeof(TResponse).GetGenericArguments()[0];
     Type oneOfType = typeof(OneOf<,>).MakeGenericType(successType, typeof(SharedProblemDetails));
-    MethodInfo fromProblem = oneOfType.GetMethod("FromT1")
+    MethodInfo fromProblemMethodInfo = oneOfType.GetMethod("FromT1")
       ?? throw new InvalidOperationException("Passkey ceremony responses must be OneOf<T, SharedProblemDetails>.");
-    return (TResponse)fromProblem.Invoke(null, [problemDetails])!;
+    return (TResponse)fromProblemMethodInfo.Invoke(null, [sharedProblemDetails])!;
   }
 }

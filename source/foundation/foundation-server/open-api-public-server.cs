@@ -23,9 +23,6 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.OpenApi;
-
 internal static class OpenApiPublicServer
 {
   internal static void Register(OpenApiOptions openApiOptions)
@@ -36,21 +33,21 @@ internal static class OpenApiPublicServer
 
   private static Task ReplaceServerAsync
   (
-    OpenApiDocument document,
-    OpenApiDocumentTransformerContext context,
+    OpenApiDocument openApiDocument,
+    OpenApiDocumentTransformerContext openApiDocumentTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    string? publicServerUrl = TryResolve(context.ApplicationServices);
+    string? publicServerUrl = TryResolve(openApiDocumentTransformerContext.ApplicationServices);
     if (publicServerUrl is not null)
     {
-      document.Servers = [new OpenApiServer { Url = publicServerUrl }];
+      openApiDocument.Servers = [new OpenApiServer { Url = publicServerUrl }];
     }
 
-    foreach (OpenApiServer server in document.Servers ?? [])
+    foreach (OpenApiServer openApiServer in openApiDocument.Servers ?? [])
     {
-      server.Url = WithoutTrailingSlash(server.Url);
+      openApiServer.Url = WithoutTrailingSlash(openApiServer.Url);
     }
 
     return Task.CompletedTask;
@@ -67,10 +64,10 @@ internal static class OpenApiPublicServer
     return trimmed.Length == 0 ? url : trimmed;
   }
 
-  private static string? TryResolve(IServiceProvider services)
+  private static string? TryResolve(IServiceProvider serviceProvider)
   {
-    IHttpContextAccessor? httpContextAccessor = services.GetService<IHttpContextAccessor>();
-    HttpRequest? request = httpContextAccessor?.HttpContext?.Request;
-    return request is null ? null : PublicRequestOrigin.ForwardedServerUrl(request);
+    IHttpContextAccessor? httpContextAccessor = serviceProvider.GetService<IHttpContextAccessor>();
+    HttpRequest? httpRequest = httpContextAccessor?.HttpContext?.Request;
+    return httpRequest is null ? null : PublicRequestOrigin.ForwardedServerUrl(httpRequest);
   }
 }

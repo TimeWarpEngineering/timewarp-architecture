@@ -26,19 +26,12 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Diagnostics;
-using System.Collections.Immutable;
-using System.IO;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MockAuthenticationRegistrationAnalyzer : DiagnosticAnalyzer
 {
   public const string DiagnosticId = "TWA0021";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -73,7 +66,7 @@ public sealed class MockAuthenticationRegistrationAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(Rule);
+    ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -82,9 +75,9 @@ public sealed class MockAuthenticationRegistrationAnalyzer : DiagnosticAnalyzer
     context.RegisterSyntaxNodeAction(AnalyzeInvocation, SyntaxKind.InvocationExpression);
   }
 
-  private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context)
+  private static void AnalyzeInvocation(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext)
   {
-    string path = context.Node.SyntaxTree.FilePath ?? string.Empty;
+    string path = syntaxNodeAnalysisContext.Node.SyntaxTree.FilePath ?? string.Empty;
     if (path.Contains($"{Path.DirectorySeparatorChar}tests{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
       || path.Contains("/tests/", StringComparison.OrdinalIgnoreCase)
       || path.Contains("\\tests\\", StringComparison.OrdinalIgnoreCase))
@@ -92,80 +85,80 @@ public sealed class MockAuthenticationRegistrationAnalyzer : DiagnosticAnalyzer
       return;
     }
 
-    var invocation = (InvocationExpressionSyntax)context.Node;
-    string? methodName = GetInvokedMethodName(invocation);
+    var invocationExpressionSyntax = (InvocationExpressionSyntax)syntaxNodeAnalysisContext.Node;
+    string? methodName = GetInvokedMethodName(invocationExpressionSyntax);
     if (methodName is null || !DiMethodNames.Contains(methodName))
       return;
 
-    INamedTypeSymbol? containingType = context.ContainingSymbol?.ContainingType;
-    if (containingType is not null
-      && string.Equals(containingType.Name, "MockAuthenticationRegistration", StringComparison.Ordinal))
+    INamedTypeSymbol? containingNamedTypeSymbol = syntaxNodeAnalysisContext.ContainingSymbol?.ContainingType;
+    if (containingNamedTypeSymbol is not null
+      && string.Equals(containingNamedTypeSymbol.Name, "MockAuthenticationRegistration", StringComparison.Ordinal))
     {
       return;
     }
 
-    foreach (TypeSyntax typeSyntax in CollectTypeArguments(invocation))
+    foreach (TypeSyntax typeSyntax in CollectTypeArguments(invocationExpressionSyntax))
     {
-      ITypeSymbol? type = context.SemanticModel.GetTypeInfo(typeSyntax, context.CancellationToken).Type;
-      ReportIfMockType(context, typeSyntax.GetLocation(), type, (typeSyntax as IdentifierNameSyntax)?.Identifier.ValueText);
+      ITypeSymbol? typeSymbol = syntaxNodeAnalysisContext.SemanticModel.GetTypeInfo(typeSyntax, syntaxNodeAnalysisContext.CancellationToken).Type;
+      ReportIfMockType(syntaxNodeAnalysisContext, typeSyntax.GetLocation(), typeSymbol, (typeSyntax as IdentifierNameSyntax)?.Identifier.ValueText);
     }
 
-    foreach (ArgumentSyntax argument in invocation.ArgumentList.Arguments)
+    foreach (ArgumentSyntax argumentSyntax in invocationExpressionSyntax.ArgumentList.Arguments)
     {
-      if (argument.Expression is TypeOfExpressionSyntax typeOfExpression)
+      if (argumentSyntax.Expression is TypeOfExpressionSyntax typeOfExpressionSyntax)
       {
-        ITypeSymbol? type = context.SemanticModel.GetTypeInfo(typeOfExpression.Type, context.CancellationToken).Type;
-        ReportIfMockType(context, typeOfExpression.Type.GetLocation(), type, (typeOfExpression.Type as IdentifierNameSyntax)?.Identifier.ValueText);
+        ITypeSymbol? typeTypeSymbol = syntaxNodeAnalysisContext.SemanticModel.GetTypeInfo(typeOfExpressionSyntax.Type, syntaxNodeAnalysisContext.CancellationToken).Type;
+        ReportIfMockType(syntaxNodeAnalysisContext, typeOfExpressionSyntax.Type.GetLocation(), typeTypeSymbol, (typeOfExpressionSyntax.Type as IdentifierNameSyntax)?.Identifier.ValueText);
       }
 
-      if (argument.Expression is AnonymousFunctionExpressionSyntax lambda)
+      if (argumentSyntax.Expression is AnonymousFunctionExpressionSyntax lambdaAnonymousFunctionExpressionSyntax)
       {
-        foreach (BaseObjectCreationExpressionSyntax creation in lambda.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
+        foreach (BaseObjectCreationExpressionSyntax baseObjectCreationExpressionSyntax in lambdaAnonymousFunctionExpressionSyntax.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
         {
-          ITypeSymbol? type = context.SemanticModel.GetTypeInfo(creation, context.CancellationToken).Type;
-          string? fallbackName = (creation as ObjectCreationExpressionSyntax)?.Type is IdentifierNameSyntax identifier
-            ? identifier.Identifier.ValueText
+          ITypeSymbol? otherTypeSymbol = syntaxNodeAnalysisContext.SemanticModel.GetTypeInfo(baseObjectCreationExpressionSyntax, syntaxNodeAnalysisContext.CancellationToken).Type;
+          string? fallbackName = (baseObjectCreationExpressionSyntax as ObjectCreationExpressionSyntax)?.Type is IdentifierNameSyntax identifierNameSyntax
+            ? identifierNameSyntax.Identifier.ValueText
             : null;
-          ReportIfMockType(context, creation.GetLocation(), type, fallbackName);
+          ReportIfMockType(syntaxNodeAnalysisContext, baseObjectCreationExpressionSyntax.GetLocation(), otherTypeSymbol, fallbackName);
         }
       }
     }
   }
 
-  private static void ReportIfMockType(SyntaxNodeAnalysisContext context, Location location, ITypeSymbol? type, string? fallbackName)
+  private static void ReportIfMockType(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, Location location, ITypeSymbol? typeSymbol, string? fallbackName)
   {
-    string? name = type?.Name ?? fallbackName;
+    string? name = typeSymbol?.Name ?? fallbackName;
     if (name is null || !MockTypeNames.Contains(name))
       return;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, location, name));
+    syntaxNodeAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, location, name));
   }
 
-  private static string? GetInvokedMethodName(InvocationExpressionSyntax invocation) =>
-    invocation.Expression switch
+  private static string? GetInvokedMethodName(InvocationExpressionSyntax invocationExpressionSyntax) =>
+    invocationExpressionSyntax.Expression switch
     {
-      MemberAccessExpressionSyntax member => member.Name.Identifier.ValueText,
-      IdentifierNameSyntax id => id.Identifier.ValueText,
-      GenericNameSyntax generic => generic.Identifier.ValueText,
-      MemberBindingExpressionSyntax binding => binding.Name.Identifier.ValueText,
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => memberAccessExpressionSyntax.Name.Identifier.ValueText,
+      IdentifierNameSyntax identifierNameSyntax => identifierNameSyntax.Identifier.ValueText,
+      GenericNameSyntax genericNameSyntax => genericNameSyntax.Identifier.ValueText,
+      MemberBindingExpressionSyntax memberBindingExpressionSyntax => memberBindingExpressionSyntax.Name.Identifier.ValueText,
       _ => null
     };
 
-  private static IEnumerable<TypeSyntax> CollectTypeArguments(InvocationExpressionSyntax invocation)
+  private static IEnumerable<TypeSyntax> CollectTypeArguments(InvocationExpressionSyntax invocationExpressionSyntax)
   {
-    if (invocation.Expression is MemberAccessExpressionSyntax
+    if (invocationExpressionSyntax.Expression is MemberAccessExpressionSyntax
       {
-        Name: GenericNameSyntax memberGeneric
+        Name: GenericNameSyntax memberGenericNameSyntax
       })
     {
-      foreach (TypeSyntax arg in memberGeneric.TypeArgumentList.Arguments)
-        yield return arg;
+      foreach (TypeSyntax argTypeSyntax in memberGenericNameSyntax.TypeArgumentList.Arguments)
+        yield return argTypeSyntax;
     }
 
-    if (invocation.Expression is GenericNameSyntax generic)
+    if (invocationExpressionSyntax.Expression is GenericNameSyntax genericNameSyntax)
     {
-      foreach (TypeSyntax arg in generic.TypeArgumentList.Arguments)
-        yield return arg;
+      foreach (TypeSyntax typeSyntax in genericNameSyntax.TypeArgumentList.Arguments)
+        yield return typeSyntax;
     }
   }
 }

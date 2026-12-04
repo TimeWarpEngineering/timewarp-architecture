@@ -15,15 +15,11 @@
 
 namespace TimeWarp.Architecture.Components;
 
-using Markdig;
-using Markdig.Syntax;
-using Markdig.Syntax.Inlines;
-
 public static class SafeMarkdownPolicy
 {
-  private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().DisableHtml().Build();
+  private static readonly MarkdownPipeline MarkdownPipeline = new MarkdownPipelineBuilder().DisableHtml().Build();
 
-  public static MarkdownDocument Parse(string? markdown) => Markdown.Parse(markdown ?? "", Pipeline);
+  public static MarkdownDocument Parse(string? markdown) => Markdown.Parse(markdown ?? "", MarkdownPipeline);
 
   public static bool IsSafeLink(string? destination)
   {
@@ -52,25 +48,25 @@ public static class SafeMarkdownPolicy
 
     return (destination.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
         destination.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) &&
-      Uri.TryCreate(destination, UriKind.Absolute, out Uri? parsed) &&
-      (parsed.Scheme == Uri.UriSchemeHttp || parsed.Scheme == Uri.UriSchemeHttps);
+      Uri.TryCreate(destination, UriKind.Absolute, out Uri? parsedUri) &&
+      (parsedUri.Scheme == Uri.UriSchemeHttp || parsedUri.Scheme == Uri.UriSchemeHttps);
   }
 
-  public static bool IsAllowedImage(string? destination, IReadOnlySet<string> allowedImageSources) =>
-    destination is not null && allowedImageSources.Contains(destination);
+  public static bool IsAllowedImage(string? destination, IReadOnlySet<string> allowedImageSourcesReadOnlySet) =>
+    destination is not null && allowedImageSourcesReadOnlySet.Contains(destination);
 
-  public static IReadOnlySet<string> ReferencedSources(string? markdown, IReadOnlySet<string> sources)
+  public static IReadOnlySet<string> ReferencedSources(string? markdown, IReadOnlySet<string> sourcesReadOnlySet)
   {
     HashSet<string> referenced = new(StringComparer.Ordinal);
-    if (sources.Count == 0)
+    if (sourcesReadOnlySet.Count == 0)
     {
       return referenced;
     }
 
-    foreach (LinkInline link in Parse(markdown).Descendants<LinkInline>())
+    foreach (LinkInline linkInline in Parse(markdown).Descendants<LinkInline>())
     {
-      if (link.Url is { } destination && sources.Contains(destination) && IsSafeLink(destination) &&
-        !IsInsideImage(link))
+      if (linkInline.Url is { } destination && sourcesReadOnlySet.Contains(destination) && IsSafeLink(destination) &&
+        !IsInsideImage(linkInline))
       {
         referenced.Add(destination);
       }
@@ -81,9 +77,9 @@ public static class SafeMarkdownPolicy
 
   private static bool IsInsideImage(Inline inline)
   {
-    for (ContainerInline? parent = inline.Parent; parent is not null; parent = parent.Parent)
+    for (ContainerInline? parentContainerInline = inline.Parent; parentContainerInline is not null; parentContainerInline = parentContainerInline.Parent)
     {
-      if (parent is LinkInline { IsImage: true })
+      if (parentContainerInline is LinkInline { IsImage: true })
       {
         return true;
       }

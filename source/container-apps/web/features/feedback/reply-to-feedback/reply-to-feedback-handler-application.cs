@@ -10,9 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Feedback.Domain;
-using TimeWarp.Architecture.Mail;
 using static TimeWarp.Architecture.Features.Feedback.ReplyToFeedback;
 
 public sealed class ReplyToFeedback
@@ -21,10 +18,10 @@ public sealed class ReplyToFeedback
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IFeedbackStore FeedbackStore;
-    private readonly IFeedbackAttachmentStore AttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore BlobStore;
+    private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
+    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
     private readonly IProfileEmailLookup ProfileEmailLookup;
-    private readonly FeedbackOwnerNames OwnerNames;
+    private readonly FeedbackOwnerNames FeedbackOwnerNames;
     private readonly IEmailSender EmailSender;
     private readonly IAppBaseUrlAccessor AppBaseUrlAccessor;
     private readonly ILogger<Handler> Logger;
@@ -32,20 +29,20 @@ public sealed class ReplyToFeedback
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackStore feedbackStore,
-      IFeedbackAttachmentStore attachmentStore,
-      IFeedbackAttachmentBlobStore blobStore,
+      IFeedbackAttachmentStore feedbackAttachmentStore,
+      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
       IProfileEmailLookup profileEmailLookup,
-      FeedbackOwnerNames ownerNames,
+      FeedbackOwnerNames feedbackOwnerNames,
       IEmailSender emailSender,
       IAppBaseUrlAccessor appBaseUrlAccessor,
       ILogger<Handler> logger)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackStore = feedbackStore;
-      AttachmentStore = attachmentStore;
-      BlobStore = blobStore;
+      FeedbackAttachmentStore = feedbackAttachmentStore;
+      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
       ProfileEmailLookup = profileEmailLookup;
-      OwnerNames = ownerNames;
+      FeedbackOwnerNames = feedbackOwnerNames;
       EmailSender = emailSender;
       AppBaseUrlAccessor = appBaseUrlAccessor;
       Logger = logger;
@@ -68,28 +65,28 @@ public sealed class ReplyToFeedback
         return FeedbackProblems.InvalidMessage();
       }
 
-      FeedbackItem? item = await FeedbackStore
+      FeedbackItem? feedbackItem = await FeedbackStore
         .FindAsync(FeedbackItemId.From(request.FeedbackItemId), cancellationToken)
         .ConfigureAwait(false);
-      if (item is null)
+      if (feedbackItem is null)
       {
         return FeedbackProblems.NotFound();
       }
 
-      FeedbackActivity reply = item.AddAdminReply(principalId.Value.Value, request.Body, DateTimeOffset.UtcNow);
-      if (!await FeedbackStore.UpdateAsync(item, cancellationToken).ConfigureAwait(false))
+      FeedbackActivity replyFeedbackActivity = feedbackItem.AddAdminReply(principalId.Value.Value, request.Body, DateTimeOffset.UtcNow);
+      if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();
       }
 
       bool filerEmailed = await FeedbackFilerMail
-        .SendReplyAsync(item, reply.Body!, ProfileEmailLookup, EmailSender, AppBaseUrlAccessor, Logger)
+        .SendReplyAsync(feedbackItem, replyFeedbackActivity.Body!, ProfileEmailLookup, EmailSender, AppBaseUrlAccessor, Logger)
         .ConfigureAwait(false);
 
-      FeedbackAdminView view = await FeedbackContractMap
-        .AdminViewAsync(item, AttachmentStore, BlobStore, ProfileEmailLookup, OwnerNames, cancellationToken)
+      FeedbackAdminView feedbackAdminView = await FeedbackContractMap
+        .AdminViewAsync(feedbackItem, FeedbackAttachmentStore, FeedbackAttachmentBlobStore, ProfileEmailLookup, FeedbackOwnerNames, cancellationToken)
         .ConfigureAwait(false);
-      return new Response(item: view, filerEmailed: filerEmailed);
+      return new Response(itemFeedbackAdminView: feedbackAdminView, filerEmailed: filerEmailed);
     }
   }
 }

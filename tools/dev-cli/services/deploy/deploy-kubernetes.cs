@@ -14,8 +14,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-
 internal static class DeployKubernetes
 {
   internal const int IngressControllerPort = 80;
@@ -28,7 +26,7 @@ internal static class DeployKubernetes
       ? (port, null)
       : (null, $"{origin} '{value}' is not a TCP port (1-65535).");
 
-  internal static (int? Port, string Detail) ChooseForwardPort(string? option, ResolvedDeployParameter? parameter, string appHostProject)
+  internal static (int? Port, string Detail) ChooseForwardPort(string? option, ResolvedDeployParameter? resolvedDeployParameter, string appHostProject)
   {
     if (!string.IsNullOrWhiteSpace(option))
     {
@@ -36,13 +34,13 @@ internal static class DeployKubernetes
       return (port, error ?? "--port");
     }
 
-    if (parameter is null)
+    if (resolvedDeployParameter is null)
     {
       return (null, NoIngressPortMessage(appHostProject));
     }
 
-    string source = $"{DeployOperate.IngressPortParameter} from the {parameter.Source}";
-    (int? parameterPort, string? parameterError) = ParsePort(parameter.Value, source);
+    string source = $"{DeployOperate.IngressPortParameter} from the {resolvedDeployParameter.Source}";
+    (int? parameterPort, string? parameterError) = ParsePort(resolvedDeployParameter.Value, source);
     return (parameterPort, parameterError ?? source);
   }
 
@@ -64,8 +62,8 @@ internal static class DeployKubernetes
   {
     try
     {
-      using var document = JsonDocument.Parse(serviceJson);
-      JsonElement root = document.RootElement;
+      using var jsonDocument = JsonDocument.Parse(serviceJson);
+      JsonElement root = jsonDocument.RootElement;
       if (Child(root, "spec") is not { } spec
         || Child(spec, "type") is not { ValueKind: JsonValueKind.String } type
         || type.GetString() != "LoadBalancer"

@@ -27,11 +27,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-using System.Text;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Features.Profiles.Domain;
-using TimeWarp.Identity;
-using TimeWarp.Multiavatar;
 using static TimeWarp.Architecture.Features.Profiles.GetProfile;
 
 public sealed class GetProfile

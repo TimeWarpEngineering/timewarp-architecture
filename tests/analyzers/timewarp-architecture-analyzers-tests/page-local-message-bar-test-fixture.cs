@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal static class PageLocalMessageBarTestFixture
 {
   internal const string BlazorWasmGlobalConfig =
@@ -90,15 +88,15 @@ internal static class PageLocalMessageBarTestFixture
     string? globalConfig = BlazorWasmGlobalConfig
   )
   {
-    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> test = new();
+    CSharpAnalyzerTest<PageLocalMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
     if (globalConfig is not null)
     {
-      test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
+      csharpAnalyzerTest.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
     }
 
-    test.TestState.Sources.Add(("Stubs.cs", FluentUIStubs));
-    test.TestState.Sources.Add((sourcePath, source));
-    return test;
+    csharpAnalyzerTest.TestState.Sources.Add(("Stubs.cs", FluentUIStubs));
+    csharpAnalyzerTest.TestState.Sources.Add((sourcePath, source));
+    return csharpAnalyzerTest;
   }
 
   internal static DiagnosticResult Flag(string path, int line, int startColumn, int endColumn, string intentMember) =>

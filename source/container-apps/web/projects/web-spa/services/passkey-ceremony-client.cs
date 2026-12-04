@@ -46,15 +46,10 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Foundation.Types;
-
 [SideEffectService]
 public sealed class PasskeyCeremonyClient
 {
-  private readonly IWebServerApiService ApiService;
+  private readonly IWebServerApiService ApiServiceWebServerApiService;
   private readonly IJSRuntime JsRuntime;
   private readonly AuthenticationStateProvider AuthenticationStateProvider;
   private readonly NavigationManager NavigationManager;
@@ -62,14 +57,14 @@ public sealed class PasskeyCeremonyClient
 
   public PasskeyCeremonyClient
   (
-    IWebServerApiService apiService,
+    IWebServerApiService webServerApiService,
     IJSRuntime jsRuntime,
     AuthenticationStateProvider authenticationStateProvider,
     NavigationManager navigationManager,
     IOptions<JsonSerializerOptions> jsonSerializerOptions
   )
   {
-    ApiService = apiService;
+    ApiServiceWebServerApiService = webServerApiService;
     JsRuntime = jsRuntime;
     AuthenticationStateProvider = authenticationStateProvider;
     NavigationManager = navigationManager;
@@ -83,7 +78,7 @@ public sealed class PasskeyCeremonyClient
   )
   {
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> startResult =
-      await ApiService.GetResponse<StartPasskeyRegistration.Response>
+      await ApiServiceWebServerApiService.GetResponse<StartPasskeyRegistration.Response>
       (
         new StartPasskeyRegistration.Command(),
         cancellationToken
@@ -108,8 +103,8 @@ public sealed class PasskeyCeremonyClient
       return credentialResult.AsT1;
     }
 
-    using var document = JsonDocument.Parse(credentialResult.AsT0);
-    JsonElement root = document.RootElement;
+    using var jsonDocument = JsonDocument.Parse(credentialResult.AsT0);
+    JsonElement root = jsonDocument.RootElement;
 
     CompletePasskeyRegistration.Command completeCommand = new()
     {
@@ -139,7 +134,7 @@ public sealed class PasskeyCeremonyClient
   )
   {
     OneOf<StartPasskeyAuthentication.Response, FileResponse, SharedProblemDetails> startResult =
-      await ApiService.GetResponse<StartPasskeyAuthentication.Response>
+      await ApiServiceWebServerApiService.GetResponse<StartPasskeyAuthentication.Response>
       (
         new StartPasskeyAuthentication.Command(),
         cancellationToken
@@ -164,8 +159,8 @@ public sealed class PasskeyCeremonyClient
       return assertionResult.AsT1;
     }
 
-    using var document = JsonDocument.Parse(assertionResult.AsT0);
-    JsonElement root = document.RootElement;
+    using var jsonDocument = JsonDocument.Parse(assertionResult.AsT0);
+    JsonElement root = jsonDocument.RootElement;
 
     CompletePasskeyAuthentication.Command completeCommand = new()
     {
@@ -198,7 +193,7 @@ public sealed class PasskeyCeremonyClient
   )
   {
     OneOf<StartPasskeyAuthentication.Response, FileResponse, SharedProblemDetails> startResult =
-      await ApiService.GetResponse<StartPasskeyAuthentication.Response>
+      await ApiServiceWebServerApiService.GetResponse<StartPasskeyAuthentication.Response>
       (
         new StartPasskeyAuthentication.Command(),
         cancellationToken
@@ -223,8 +218,8 @@ public sealed class PasskeyCeremonyClient
       return assertionResult.AsT1;
     }
 
-    using var document = JsonDocument.Parse(assertionResult.AsT0);
-    JsonElement root = document.RootElement;
+    using var jsonDocument = JsonDocument.Parse(assertionResult.AsT0);
+    JsonElement root = jsonDocument.RootElement;
 
     CompleteEntraBootstrapExisting.Command completeCommand = new()
     {
@@ -270,30 +265,30 @@ public sealed class PasskeyCeremonyClient
   public async Task<bool?> GetIsAuthenticatedAsync(CancellationToken cancellationToken)
   {
     OneOf<GetCurrentSession.Response, FileResponse, SharedProblemDetails> sessionResult =
-      await ApiService.GetResponse<GetCurrentSession.Response>(new GetCurrentSession.Query(), cancellationToken);
+      await ApiServiceWebServerApiService.GetResponse<GetCurrentSession.Response>(new GetCurrentSession.Query(), cancellationToken);
 
     return sessionResult.IsT0 ? sessionResult.AsT0.IsAuthenticated : null;
   }
 
   private async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> CompleteInBrowserAsync<TResponse>(
-    IApiRequest request,
+    IApiRequest apiRequest,
     CancellationToken cancellationToken)
     where TResponse : class
   {
-    using var handler = new BrowserFetchHttpMessageHandler(JsRuntime);
-    using var httpClient = new HttpClient(handler, disposeHandler: false)
+    using var browserFetchHttpMessageHandler = new BrowserFetchHttpMessageHandler(JsRuntime);
+    using var httpClient = new HttpClient(browserFetchHttpMessageHandler, disposeHandler: false)
     {
       BaseAddress = new Uri(NavigationManager.BaseUri)
     };
-    var browserApi = new HttpApiService(httpClient, JsonSerializerOptions);
-    return await browserApi.GetResponse<TResponse>(request, cancellationToken);
+    var browserHttpApiService = new HttpApiService(httpClient, JsonSerializerOptions);
+    return await browserHttpApiService.GetResponse<TResponse>(apiRequest, cancellationToken);
   }
 
   private void NotifyIdentitySessionIfNeeded()
   {
-    if (AuthenticationStateProvider is IdentitySessionAuthenticationStateProvider identitySession)
+    if (AuthenticationStateProvider is IdentitySessionAuthenticationStateProvider identitySessionAuthenticationStateProvider)
     {
-      identitySession.NotifySessionChanged();
+      identitySessionAuthenticationStateProvider.NotifySessionChanged();
     }
   }
 

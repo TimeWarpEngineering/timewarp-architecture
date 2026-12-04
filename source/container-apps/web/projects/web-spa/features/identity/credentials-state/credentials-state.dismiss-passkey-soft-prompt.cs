@@ -29,14 +29,14 @@ partial class CredentialsState
       public bool RememberForSession { get; }
     }
 
-    internal sealed class Handler(IStore store, ISessionStorageService sessionStorage) : BaseHandler<Action>(store)
+    internal sealed class Handler(IStore store, ISessionStorageService sessionStorageService) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         CredentialsState.PasskeySoftPromptDismissed = true;
         if (action.RememberForSession)
         {
-          await sessionStorage.SetItemAsync(PasskeySoftPrompt.LaterStorageKey, true, cancellationToken);
+          await sessionStorageService.SetItemAsync(PasskeySoftPrompt.LaterStorageKey, true, cancellationToken);
         }
       }
     }

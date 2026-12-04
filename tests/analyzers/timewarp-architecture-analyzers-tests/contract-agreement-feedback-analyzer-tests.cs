@@ -13,7 +13,6 @@
 
 namespace ContractAgreementAnalyzer_;
 
-using TimeWarp.Architecture.Analyzers;
 using static TimeWarp.Architecture.Analyzers.Tests.ContractAgreementFeedbackShape;
 using static TimeWarp.Architecture.Analyzers.Tests.ContractAgreementTestFixture;
 

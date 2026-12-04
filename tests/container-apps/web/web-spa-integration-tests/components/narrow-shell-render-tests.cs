@@ -12,21 +12,6 @@
 
 namespace NarrowShellRender_;
 
-using System.Net;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Applications;
-
 [TestTag("Unit")]
 internal sealed class NarrowShell_Should_
 {
@@ -35,7 +20,7 @@ internal sealed class NarrowShell_Should_
 
   public static async Task Render_Menu_Button_Icon_Logo_Search_Button_And_Profile_Theme_Toggle()
   {
-    BrandOptions brand = new()
+    BrandOptions brandOptions = new()
     {
       LogoSrc = "https://cdn.example/lockup.svg",
       Icon192Src = "https://cdn.example/mark-192.png",
@@ -51,7 +36,7 @@ internal sealed class NarrowShell_Should_
         ["Title"] = "Staff",
         ["ChildContent"] = (RenderFragment)(builder => builder.AddContent(0, "Page body"))
       },
-      brand
+      brandOptions
     );
 
     html.ShouldContain("data-qa=\"NavMenuButton\"");
@@ -83,14 +68,14 @@ internal sealed class NarrowShell_Should_
 
   public static async Task Render_Footer_Links_Only_For_Permitted_Principals_And_Keep_RenderMode_Badge()
   {
-    ClaimsPrincipal signedInWithFeedback = new(new ClaimsIdentity(
+    ClaimsPrincipal signedInWithFeedbackClaimsPrincipal = new(new ClaimsIdentity(
       [
         new Claim("sub", Guid.NewGuid().ToString()),
         new Claim(PermissionIds.ClaimType, PermissionIds.FeedbackFileSelf),
       ],
       authenticationType: "test"));
 
-    ClaimsPrincipal signedInWithoutFeedback = new(new ClaimsIdentity(
+    ClaimsPrincipal signedInWithoutFeedbackClaimsPrincipal = new(new ClaimsIdentity(
       [
         new Claim("sub", Guid.NewGuid().ToString()),
         new Claim(PermissionIds.ClaimType, PermissionIds.DeveloperAccess),
@@ -103,7 +88,7 @@ internal sealed class NarrowShell_Should_
       ["ChildContent"] = (RenderFragment)(builder => builder.AddContent(0, "Page body"))
     };
 
-    string signedInHtml = await RenderAsync(pageParameters, user: signedInWithFeedback);
+    string signedInHtml = await RenderAsync(pageParameters, userClaimsPrincipal: signedInWithFeedbackClaimsPrincipal);
     signedInHtml.ShouldContain("data-qa=\"RenderMode\"");
     signedInHtml.ShouldContain("data-qa=\"FooterNav\"");
     signedInHtml.ShouldContain("aria-label=\"Footer\"");
@@ -118,19 +103,19 @@ internal sealed class NarrowShell_Should_
     signedInHtml.ShouldNotContain("href=\"/Feedback\"");
 #endif
 
-    string withoutPermissionHtml = await RenderAsync(pageParameters, user: signedInWithoutFeedback);
+    string withoutPermissionHtml = await RenderAsync(pageParameters, userClaimsPrincipal: signedInWithoutFeedbackClaimsPrincipal);
     withoutPermissionHtml.ShouldContain("data-qa=\"RenderMode\"");
     withoutPermissionHtml.ShouldContain("data-qa=\"FooterNav\"");
     withoutPermissionHtml.ShouldContain("href=\"/SiteMap\"");
     withoutPermissionHtml.ShouldNotContain("href=\"/Feedback\"");
 
-    string signedOutHtml = await RenderAsync(pageParameters, user: null);
+    string signedOutHtml = await RenderAsync(pageParameters, userClaimsPrincipal: null);
     signedOutHtml.ShouldContain("data-qa=\"RenderMode\"");
     signedOutHtml.ShouldContain("data-qa=\"FooterNav\"");
     signedOutHtml.ShouldContain("href=\"/SiteMap\"");
     signedOutHtml.ShouldNotContain("href=\"/Feedback\"");
 
-    string zeroFooterHtml = await RenderAsync(pageParameters, user: null, denyAllFooterPolicies: true);
+    string zeroFooterHtml = await RenderAsync(pageParameters, userClaimsPrincipal: null, denyAllFooterPolicies: true);
     zeroFooterHtml.ShouldContain("data-qa=\"RenderMode\"");
     zeroFooterHtml.ShouldNotContain("data-qa=\"FooterNav\"");
     zeroFooterHtml.ShouldNotContain("data-qa=\"FooterLink\"");
@@ -138,52 +123,52 @@ internal sealed class NarrowShell_Should_
 
   public static async Task Open_And_Close_Nav_Drawer_Without_Changing_Desktop_Shell_Nav_Choice()
   {
-    await using ServiceProvider provider = StaticRenderHost.CreateServices(new BrandOptions(), user: null).BuildServiceProvider();
-    IStore store = provider.GetRequiredService<IStore>();
-    ApplicationState initial = store.GetState<ApplicationState>();
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices(new BrandOptions(), userClaimsPrincipal: null).BuildServiceProvider();
+    IStore store = serviceProvider.GetRequiredService<IStore>();
+    ApplicationState initialApplicationState = store.GetState<ApplicationState>();
 
-    initial.IsNavDrawerOpen.ShouldBeFalse();
-    initial.HasShellNavChoice.ShouldBeFalse();
-    initial.IsMenuExpanded.ShouldBeTrue();
+    initialApplicationState.IsNavDrawerOpen.ShouldBeFalse();
+    initialApplicationState.HasShellNavChoice.ShouldBeFalse();
+    initialApplicationState.IsMenuExpanded.ShouldBeTrue();
 
-    await initial.OpenNavDrawer();
-    ApplicationState opened = store.GetState<ApplicationState>();
-    opened.IsNavDrawerOpen.ShouldBeTrue();
-    opened.HasShellNavChoice.ShouldBeFalse();
-    opened.IsMenuExpanded.ShouldBeTrue();
+    await initialApplicationState.OpenNavDrawer();
+    ApplicationState openedApplicationState = store.GetState<ApplicationState>();
+    openedApplicationState.IsNavDrawerOpen.ShouldBeTrue();
+    openedApplicationState.HasShellNavChoice.ShouldBeFalse();
+    openedApplicationState.IsMenuExpanded.ShouldBeTrue();
 
-    await opened.CloseNavDrawer();
-    ApplicationState closed = store.GetState<ApplicationState>();
-    closed.IsNavDrawerOpen.ShouldBeFalse();
-    closed.HasShellNavChoice.ShouldBeFalse();
-    closed.IsMenuExpanded.ShouldBeTrue();
+    await openedApplicationState.CloseNavDrawer();
+    ApplicationState closedApplicationState = store.GetState<ApplicationState>();
+    closedApplicationState.IsNavDrawerOpen.ShouldBeFalse();
+    closedApplicationState.HasShellNavChoice.ShouldBeFalse();
+    closedApplicationState.IsMenuExpanded.ShouldBeTrue();
   }
 
   private static async Task<string> RenderAsync
   (
     Dictionary<string, object> parameters,
-    BrandOptions? brand = null,
-    ClaimsPrincipal? user = null,
+    BrandOptions? brandOptions = null,
+    ClaimsPrincipal? userClaimsPrincipal = null,
     bool denyAllFooterPolicies = false
   )
   {
-    ServiceCollection services = StaticRenderHost.CreateServices(brand ?? new BrandOptions(), user);
+    ServiceCollection serviceCollection = StaticRenderHost.CreateServices(brandOptions ?? new BrandOptions(), userClaimsPrincipal);
     if (denyAllFooterPolicies)
     {
-      services.AddScoped<IAuthorizationService, DenyAllAuthorizationService>();
+      serviceCollection.AddScoped<IAuthorizationService, DenyAllAuthorizationService>();
     }
 
-    await using ServiceProvider provider = services.BuildServiceProvider();
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
+    await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
       Dictionary<string, object?> hostParameters = new()
       {
         ["PageParameters"] = parameters
       };
-      HtmlRootComponent root = await renderer.RenderComponentAsync<ShellHost>(ParameterView.FromDictionary(hostParameters));
-      await root.QuiescenceTask;
-      return root.ToHtmlString();
+      HtmlRootComponent htmlRootComponent = await htmlRenderer.RenderComponentAsync<ShellHost>(ParameterView.FromDictionary(hostParameters));
+      await htmlRootComponent.QuiescenceTask;
+      return htmlRootComponent.ToHtmlString();
     });
     return WebUtility.HtmlDecode(html);
   }

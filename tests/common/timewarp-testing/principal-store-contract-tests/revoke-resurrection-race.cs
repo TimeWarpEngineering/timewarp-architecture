@@ -9,36 +9,34 @@
 
 namespace PrincipalStoreContract_;
 
-using TimeWarp.Identity;
-
 public abstract class RevokeResurrectionRace
 {
-  protected abstract IPrincipalStoreFactory Factory { get; }
+  protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
   protected virtual bool ShouldSkip() => false;
 
   public async Task Stale_update_after_revoke_throws_and_store_stays_revoked()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
     Credential credential = Credential.Create(principal.Id, CredentialType.Passkey, [1], [2], "laptop");
-    await store.AddCredentialAsync(credential);
+    await principalStore.AddCredentialAsync(credential);
 
-    Credential? a = await store.GetCredentialAsync(credential.Id);
-    Credential? b = await store.GetCredentialAsync(credential.Id);
-    a.ShouldNotBeNull();
-    b.ShouldNotBeNull();
+    Credential? aCredential = await principalStore.GetCredentialAsync(credential.Id);
+    Credential? bCredential = await principalStore.GetCredentialAsync(credential.Id);
+    aCredential.ShouldNotBeNull();
+    bCredential.ShouldNotBeNull();
 
-    a.Revoke();
-    await store.UpdateCredentialAsync(a);
+    aCredential.Revoke();
+    await principalStore.UpdateCredentialAsync(aCredential);
 
-    await Should.ThrowAsync<ConcurrencyConflictException>(() => store.UpdateCredentialAsync(b));
+    await Should.ThrowAsync<ConcurrencyConflictException>(() => principalStore.UpdateCredentialAsync(bCredential));
 
-    Credential? reloaded = await store.GetCredentialAsync(credential.Id);
-    reloaded.ShouldNotBeNull();
-    reloaded.IsRevoked.ShouldBeTrue();
+    Credential? reloadedCredential = await principalStore.GetCredentialAsync(credential.Id);
+    reloadedCredential.ShouldNotBeNull();
+    reloadedCredential.IsRevoked.ShouldBeTrue();
   }
 }

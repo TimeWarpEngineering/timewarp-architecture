@@ -14,25 +14,6 @@
 
 namespace EntraChallenge_;
 
-using FastEndpoints;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Architecture.Features.Identity.Infrastructure;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Identity;
-
 internal static class EntraChallengeFixture
 {
   public const string TenantIdHeader = FakeEntraHeaders.TenantId;
@@ -43,29 +24,29 @@ internal static class EntraChallengeFixture
 
   public static async Task<WebApplication> StartAsync()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(
       new WebApplicationOptions { EnvironmentName = Environments.Development });
-    builder.WebHost.UseTestServer();
-    builder.Logging.ClearProviders();
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Logging.ClearProviders();
 
-    builder.Services.AddHttpContextAccessor();
-    builder.Services.AddLogging();
-    builder.Services.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
-    builder.Services.AddSingleton<IPrincipalRoleStore, InMemoryPrincipalRoleStore>();
-    builder.Services.AddSingleton<ISiteSettingsStore, InMemorySiteSettingsStore>();
-    builder.Services.AddScoped<IEntraSignInPolicy, SiteSettingsEntraSignInPolicy>();
-    builder.Services.AddScoped<IBrowserSessionService, CookieBrowserSessionService>();
-    builder.Services.AddSingleton<CredentialUsageRecorder>();
-    builder.Services.AddScoped<EntraTicketProcessor>();
-    builder.Services.AddSingleton<IParkedEntraClaimsStore, InMemoryParkedEntraClaimsStore>();
-    builder.Services.AddScoped<IEntraChoiceTicketAccessor, HttpEntraChoiceTicketAccessor>();
-    builder.Services.AddScoped<TimeWarp.Architecture.Features.Identity.Application.CompleteEntraBootstrapCreate.Handler>();
-    builder.Services.Configure<EntraAuthenticationOptions>(options =>
+    webApplicationBuilder.Services.AddHttpContextAccessor();
+    webApplicationBuilder.Services.AddLogging();
+    webApplicationBuilder.Services.AddSingleton<IPrincipalStore, InMemoryPrincipalStore>();
+    webApplicationBuilder.Services.AddSingleton<IPrincipalRoleStore, InMemoryPrincipalRoleStore>();
+    webApplicationBuilder.Services.AddSingleton<ISiteSettingsStore, InMemorySiteSettingsStore>();
+    webApplicationBuilder.Services.AddScoped<IEntraSignInPolicy, SiteSettingsEntraSignInPolicy>();
+    webApplicationBuilder.Services.AddScoped<IBrowserSessionService, CookieBrowserSessionService>();
+    webApplicationBuilder.Services.AddSingleton<CredentialUsageRecorder>();
+    webApplicationBuilder.Services.AddScoped<EntraTicketProcessor>();
+    webApplicationBuilder.Services.AddSingleton<IParkedEntraClaimsStore, InMemoryParkedEntraClaimsStore>();
+    webApplicationBuilder.Services.AddScoped<IEntraChoiceTicketAccessor, HttpEntraChoiceTicketAccessor>();
+    webApplicationBuilder.Services.AddScoped<TimeWarp.Architecture.Features.Identity.Application.CompleteEntraBootstrapCreate.Handler>();
+    webApplicationBuilder.Services.Configure<EntraAuthenticationOptions>(options =>
     {
       options.AllowBootstrap = true;
       options.TenantId = TrustedTenantId.ToString("D");
     });
-    builder.Services.AddSingleton<IOptions<TimeWarp.Architecture.Features.Identity.Application.SignInOptions>>(
+    webApplicationBuilder.Services.AddSingleton<IOptions<TimeWarp.Architecture.Features.Identity.Application.SignInOptions>>(
       Options.Create(new TimeWarp.Architecture.Features.Identity.Application.SignInOptions
       {
         Methods =
@@ -75,7 +56,7 @@ internal static class EntraChallengeFixture
         ]
       }));
 
-    builder.Services
+    webApplicationBuilder.Services
       .AddAuthentication(IdentitySessionDefaults.Scheme)
       .AddCookie
       (
@@ -92,23 +73,23 @@ internal static class EntraChallengeFixture
       )
       .AddScheme<AuthenticationSchemeOptions, FakeEntraHandler>(EntraLinkDefaults.Scheme, _ => { });
 
-    builder.Services.AddAuthorization();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddAuthorization();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(ChallengeEntraEndpoint).Assembly];
       options.Filter = type => type == typeof(ChallengeEntraEndpoint);
     });
 
-    WebApplication app = builder.Build();
-    app.UseAuthentication();
-    app.UseAuthorization();
-    app.UseFastEndpoints(config =>
+    WebApplication webApplication = webApplicationBuilder.Build();
+    webApplication.UseAuthentication();
+    webApplication.UseAuthorization();
+    webApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    app.MapPost
+    webApplication.MapPost
     (
       "/test/signin/{principalId:guid}",
       async (Guid principalId, IBrowserSessionService sessions) =>
@@ -117,7 +98,7 @@ internal static class EntraChallengeFixture
         return Results.NoContent();
       }
     );
-    app.MapPost
+    webApplication.MapPost
     (
       "/api/identity/entra/choice/create",
       async (TimeWarp.Architecture.Features.Identity.Application.CompleteEntraBootstrapCreate.Handler handler, HttpContext httpContext) =>
@@ -129,20 +110,20 @@ internal static class EntraChallengeFixture
           httpContext.Response.StatusCode = result.AsT1.Status ?? StatusCodes.Status400BadRequest;
           await httpContext.Response.WriteAsJsonAsync(
             result.AsT1,
-            ContractSerializationDefaults.Options,
+            ContractSerializationDefaults.JsonSerializerOptions,
             httpContext.RequestAborted);
           return;
         }
 
         await httpContext.Response.WriteAsJsonAsync(
           result.AsT0,
-          ContractSerializationDefaults.Options,
+          ContractSerializationDefaults.JsonSerializerOptions,
           httpContext.RequestAborted);
       }
     );
 
-    await app.StartAsync();
-    ISiteSettingsStore siteSettingsStore = app.Services.GetRequiredService<ISiteSettingsStore>();
+    await webApplication.StartAsync();
+    ISiteSettingsStore siteSettingsStore = webApplication.Services.GetRequiredService<ISiteSettingsStore>();
     await siteSettingsStore.AddAsync(
       SiteSettings.Create(
         entraSignInEnabled: true,
@@ -150,7 +131,7 @@ internal static class EntraChallengeFixture
         passkeyPromptMode: PasskeyPromptMode.Soft,
         entraAcceptedTenants: [EntraAcceptedTenant.IdOnly(TrustedTenantId)]));
 
-    return app;
+    return webApplication;
   }
 
   public static async Task<HttpResponseMessage> SendChallengeAsync
@@ -165,46 +146,46 @@ internal static class EntraChallengeFixture
   )
   {
     httpClient.ShouldNotBeNull();
-    using HttpRequestMessage request = new(
+    using HttpRequestMessage httpRequestMessage = new(
       HttpMethod.Get,
       $"/api/identity/entra/challenge?mode={mode}&returnUrl=%2F");
-    request.Headers.TryAddWithoutValidation(TenantIdHeader, tenantId.ToString("D"));
-    request.Headers.TryAddWithoutValidation(ObjectIdHeader, objectId.ToString("D"));
+    httpRequestMessage.Headers.TryAddWithoutValidation(TenantIdHeader, tenantId.ToString("D"));
+    httpRequestMessage.Headers.TryAddWithoutValidation(ObjectIdHeader, objectId.ToString("D"));
     if (!string.IsNullOrEmpty(cookie))
     {
-      request.Headers.TryAddWithoutValidation("Cookie", cookie);
+      httpRequestMessage.Headers.TryAddWithoutValidation("Cookie", cookie);
     }
 
     if (!string.IsNullOrEmpty(preferredUsername))
     {
-      request.Headers.TryAddWithoutValidation(FakeEntraHeaders.PreferredUsername, preferredUsername);
+      httpRequestMessage.Headers.TryAddWithoutValidation(FakeEntraHeaders.PreferredUsername, preferredUsername);
     }
 
     if (!string.IsNullOrEmpty(name))
     {
-      request.Headers.TryAddWithoutValidation(FakeEntraHeaders.Name, name);
+      httpRequestMessage.Headers.TryAddWithoutValidation(FakeEntraHeaders.Name, name);
     }
 
-    return await httpClient.SendAsync(request);
+    return await httpClient.SendAsync(httpRequestMessage);
   }
 
   public static async Task<string> SignInAsync(HttpClient? httpClient, PrincipalId principalId)
   {
     httpClient.ShouldNotBeNull();
-    HttpResponseMessage response = await httpClient.PostAsync($"/test/signin/{principalId.Value:D}", content: null);
-    response.EnsureSuccessStatusCode();
-    response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    HttpResponseMessage httpResponseMessage = await httpClient.PostAsync($"/test/signin/{principalId.Value:D}", content: null);
+    httpResponseMessage.EnsureSuccessStatusCode();
+    httpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     string setCookie = setCookieValues.First(value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     return setCookie.Split(';', 2)[0];
   }
 
-  public static async Task<SharedProblemDetails> ReadProblemAsync(HttpResponseMessage response)
+  public static async Task<SharedProblemDetails> ReadProblemAsync(HttpResponseMessage httpResponseMessage)
   {
-    string json = await response.Content.ReadAsStringAsync();
-    SharedProblemDetails? problem = System.Text.Json.JsonSerializer.Deserialize<SharedProblemDetails>(
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    SharedProblemDetails? sharedProblemDetails = System.Text.Json.JsonSerializer.Deserialize<SharedProblemDetails>(
       json,
-      ContractSerializationDefaults.Options);
-    problem.ShouldNotBeNull();
-    return problem;
+      ContractSerializationDefaults.JsonSerializerOptions);
+    sharedProblemDetails.ShouldNotBeNull();
+    return sharedProblemDetails;
   }
 }

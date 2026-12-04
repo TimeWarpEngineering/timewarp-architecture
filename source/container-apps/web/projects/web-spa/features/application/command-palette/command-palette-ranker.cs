@@ -17,7 +17,7 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public static class CommandPaletteRanker
 {
-  private const StringComparison Comparison = StringComparison.OrdinalIgnoreCase;
+  private const StringComparison StringComparison = StringComparison.OrdinalIgnoreCase;
 
   public static IReadOnlyList<CommandPaletteRow> Rank(IEnumerable<CommandPaletteRow> rows, string? query)
   {
@@ -27,7 +27,7 @@ public static class CommandPaletteRanker
       return
       [
         .. rows
-          .OrderBy(static row => row.Kind)
+          .OrderBy(static row => row.CommandPaletteRowKind)
           .ThenBy(static row => row.Name, StringComparer.OrdinalIgnoreCase)
           .ThenBy(static row => row.Name, StringComparer.Ordinal)
       ];
@@ -41,36 +41,36 @@ public static class CommandPaletteRanker
         .OrderByDescending(static scored => scored.Score)
         .ThenBy(static scored => scored.Row.Name.Length)
         .ThenBy(static scored => scored.Row.Name, StringComparer.OrdinalIgnoreCase)
-        .ThenBy(static scored => scored.Row.Kind)
+        .ThenBy(static scored => scored.Row.CommandPaletteRowKind)
         .Select(static scored => scored.Row)
     ];
   }
 
-  public static int Score(CommandPaletteRow row, string query)
+  public static int Score(CommandPaletteRow commandPaletteRow, string query)
   {
-    int name = TextTier(row.Name, query);
+    int name = TextTier(commandPaletteRow.Name, query);
     if (name > 0)
     {
       return name + 3;
     }
 
-    int description = TextTier(row.Description, query);
+    int description = TextTier(commandPaletteRow.Description, query);
     if (description > 0)
     {
       return description;
     }
 
-    return IsSubsequence(row.Name, query) ? 1 : 0;
+    return IsSubsequence(commandPaletteRow.Name, query) ? 1 : 0;
   }
 
   private static int TextTier(string text, string query)
   {
-    if (text.StartsWith(query, Comparison))
+    if (text.StartsWith(query, StringComparison))
     {
       return 4;
     }
 
-    int index = text.IndexOf(query, Comparison);
+    int index = text.IndexOf(query, StringComparison);
     if (index < 0)
     {
       return 0;
@@ -83,7 +83,7 @@ public static class CommandPaletteRanker
         return 3;
       }
 
-      index = text.IndexOf(query, index + 1, Comparison);
+      index = text.IndexOf(query, index + 1, StringComparison);
     }
 
     return 2;
@@ -111,7 +111,7 @@ public static class CommandPaletteRanker
         continue;
       }
 
-      position = text.IndexOf(character.ToString(), position, Comparison);
+      position = text.IndexOf(character.ToString(), position, StringComparison);
       if (position < 0)
       {
         return false;

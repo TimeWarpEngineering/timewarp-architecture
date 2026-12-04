@@ -22,29 +22,26 @@
 
 namespace CounterState_;
 
-using System.Text.RegularExpressions;
-using TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
-using TimeWarp.Features.JavaScriptInterop;
 using static TimeWarp.Architecture.Features.Counters.CounterState;
 
 [TestTag("Integration")]
 internal partial class JsDispatch_Should
 {
-  private static AnalyticsSpaTestApplication? Spa;
+  private static AnalyticsSpaTestApplication? AnalyticsSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<JsDispatch_Should>();
 
   public static Task SetupOnce()
   {
-    Spa = new AnalyticsSpaTestApplication();
+    AnalyticsSpaTestApplication = new AnalyticsSpaTestApplication();
     return Task.CompletedTask;
   }
 
   public static Task CleanUpOnce()
   {
-    Spa?.Dispose();
-    Spa = null;
+    AnalyticsSpaTestApplication?.Dispose();
+    AnalyticsSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
@@ -53,30 +50,30 @@ internal partial class JsDispatch_Should
     string page = File.ReadAllText(Path.Combine(WebSpaDirectory(), "features", "counter", "pages", "CounterPage.razor"));
     string counterTs = File.ReadAllText(Path.Combine(WebSpaDirectory(), "source", "features", "counter.ts"));
 
-    Match onclick = OnclickPattern().Match(page);
-    onclick.Success.ShouldBeTrue("CounterPage.razor should carry a JavaScript onclick=\"Spa.Counter.<Export>()\" button");
+    Match onclickMatch = OnclickPattern().Match(page);
+    onclickMatch.Success.ShouldBeTrue("CounterPage.razor should carry a JavaScript onclick=\"Spa.Counter.<Export>()\" button");
     page.ShouldNotContain("@inject IJSRuntime");
     page.ShouldNotContain("InvokeVoidAsync");
-    counterTs.ShouldContain($"{onclick.Groups["export"].Value}: () =>");
+    counterTs.ShouldContain($"{onclickMatch.Groups["export"].Value}: () =>");
     return Task.CompletedTask;
   }
 
   public static async Task Increment_Count_By_Seven_When_Dispatched_As_Counter_Ts_Does()
   {
     string counterTs = File.ReadAllText(Path.Combine(WebSpaDirectory(), "source", "features", "counter.ts"));
-    Match actionName = ActionNamePattern().Match(counterTs);
-    actionName.Success.ShouldBeTrue("counter.ts should declare IncrementCountActionName");
-    Match dispatch = DispatchPattern().Match(counterTs);
-    dispatch.Success.ShouldBeTrue("counter.ts should call timeWarpState.DispatchRequest(IncrementCountActionName, { amount: N })");
+    Match actionNameMatch = ActionNamePattern().Match(counterTs);
+    actionNameMatch.Success.ShouldBeTrue("counter.ts should declare IncrementCountActionName");
+    Match dispatchMatch = DispatchPattern().Match(counterTs);
+    dispatchMatch.Success.ShouldBeTrue("counter.ts should call timeWarpState.DispatchRequest(IncrementCountActionName, { amount: N })");
 
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    scope.Store.GetState<CounterState>().Initialize(count: 3);
-    JsonRequestHandler jsonRequestHandler = scope.ServiceProvider.GetRequiredService<JsonRequestHandler>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AnalyticsSpaTestApplication!);
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 3);
+    JsonRequestHandler jsonRequestHandler = spaTestScope.ServiceProvider.GetRequiredService<JsonRequestHandler>();
 
-    await jsonRequestHandler.Handle(actionName.Groups["name"].Value, $"{{\"amount\":{dispatch.Groups["amount"].Value}}}");
+    await jsonRequestHandler.Handle(actionNameMatch.Groups["name"].Value, $"{{\"amount\":{dispatchMatch.Groups["amount"].Value}}}");
 
-    actionName.Groups["name"].Value.ShouldBe(IncrementCounterActionSet.JavaScriptAlias);
-    scope.Store.GetState<CounterState>().Count.ShouldBe(10);
+    actionNameMatch.Groups["name"].Value.ShouldBe(IncrementCounterActionSet.JavaScriptAlias);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
   }
 
   [Input("System.Object, System.Private.CoreLib")]
@@ -84,26 +81,26 @@ internal partial class JsDispatch_Should
   [Input("TimeWarp.Architecture.Features.Counters.CounterState+ThrowExceptionActionSet+Action, Web.Spa")]
   public static async Task Reject_A_Name_Not_Allowed_And_Leave_The_Count_Unchanged(string requestTypeName)
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    scope.Store.GetState<CounterState>().Initialize(count: 3);
-    JsonRequestHandler jsonRequestHandler = scope.ServiceProvider.GetRequiredService<JsonRequestHandler>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AnalyticsSpaTestApplication!);
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 3);
+    JsonRequestHandler jsonRequestHandler = spaTestScope.ServiceProvider.GetRequiredService<JsonRequestHandler>();
 
     await Should.ThrowAsync<InvalidRequestTypeException>(() => jsonRequestHandler.Handle(requestTypeName, "{\"amount\":7}"));
 
-    scope.Store.GetState<CounterState>().Count.ShouldBe(3);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(3);
   }
 
   private static string WebSpaDirectory()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(dir.FullName, "source", "Directory.Build.props")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source", "Directory.Build.props")))
       {
-        return Path.Combine(dir.FullName, "source", "container-apps", "web", "projects", "web-spa");
+        return Path.Combine(directoryInfo.FullName, "source", "container-apps", "web", "projects", "web-spa");
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate repo root from " + AppContext.BaseDirectory);

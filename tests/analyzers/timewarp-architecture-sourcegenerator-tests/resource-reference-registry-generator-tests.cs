@@ -6,10 +6,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using Microsoft.CodeAnalysis.CSharp;
-using System;
-using System.Linq;
-
 internal class ResourceReferenceRegistryGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -174,24 +170,24 @@ internal class ResourceReferenceRegistryGenerator_Tests
 
   private static string RunGenerator(string contractSource, string consumerSource)
   {
-    Microsoft.CodeAnalysis.MetadataReference contractReference = CompileContracts(contractSource);
+    Microsoft.CodeAnalysis.MetadataReference contractMetadataReference = CompileContracts(contractSource);
 
-    var compilation = CSharpCompilation.Create(
+    var csharpCompilation = CSharpCompilation.Create(
       "Test.Spa",
       syntaxTrees: [CSharpSyntaxTree.ParseText(consumerSource)],
       references:
       [
         Microsoft.CodeAnalysis.MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
-        contractReference,
+        contractMetadataReference,
       ],
       new CSharpCompilationOptions(Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary));
 
-    var generator = new Analyzers.ResourceReferenceRegistryGenerator();
-    Microsoft.CodeAnalysis.GeneratorDriver driver =
-      CSharpGeneratorDriver.Create(generator.AsSourceGenerator());
+    var resourceReferenceRegistryGenerator = new Analyzers.ResourceReferenceRegistryGenerator();
+    Microsoft.CodeAnalysis.GeneratorDriver generatorDriver =
+      CSharpGeneratorDriver.Create(resourceReferenceRegistryGenerator.AsSourceGenerator());
 
-    Microsoft.CodeAnalysis.GeneratorDriverRunResult result = driver.RunGenerators(compilation).GetRunResult();
-    return string.Join("\n", result.GeneratedTrees.Select(tree => tree.ToString()));
+    Microsoft.CodeAnalysis.GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
+    return string.Join("\n", generatorDriverRunResult.GeneratedTrees.Select(tree => tree.ToString()));
   }
 
   private const string MarkerStubs = """
@@ -209,7 +205,7 @@ internal class ResourceReferenceRegistryGenerator_Tests
   {
     string[] trustedAssemblies = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
       .Split(System.IO.Path.PathSeparator);
-    var compilation = CSharpCompilation.Create(
+    var csharpCompilation = CSharpCompilation.Create(
       "Test.Contracts",
       syntaxTrees:
       [
@@ -226,15 +222,15 @@ internal class ResourceReferenceRegistryGenerator_Tests
         Microsoft.CodeAnalysis.OutputKind.DynamicallyLinkedLibrary,
         nullableContextOptions: Microsoft.CodeAnalysis.NullableContextOptions.Enable));
 
-    using var peStream = new System.IO.MemoryStream();
-    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = compilation.Emit(peStream);
+    using var peMemoryStream = new System.IO.MemoryStream();
+    Microsoft.CodeAnalysis.Emit.EmitResult emitResult = csharpCompilation.Emit(peMemoryStream);
     if (!emitResult.Success)
     {
       string errors = string.Join(Environment.NewLine, emitResult.Diagnostics);
       throw new InvalidOperationException($"Contract assembly failed to compile:{Environment.NewLine}{errors}");
     }
 
-    peStream.Position = 0;
-    return Microsoft.CodeAnalysis.MetadataReference.CreateFromStream(peStream);
+    peMemoryStream.Position = 0;
+    return Microsoft.CodeAnalysis.MetadataReference.CreateFromStream(peMemoryStream);
   }
 }

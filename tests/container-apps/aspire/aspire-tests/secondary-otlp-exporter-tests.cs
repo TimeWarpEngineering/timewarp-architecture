@@ -21,9 +21,6 @@
 
 namespace Aspire.Tests;
 
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-
 [TestTag("Integration")]
 internal class SecondaryOtlpExporter_Given_
 {
@@ -158,16 +155,16 @@ internal class SecondaryOtlpExporter_Given_
     string? headers)
   {
     exporters.Count.ShouldBe(count);
-    SecondaryOtlpExporterGraph.ExporterSnapshot exporter = ExporterAt(exporters, port);
-    exporter.Protocol.ShouldBe(protocol);
+    SecondaryOtlpExporterGraph.ExporterSnapshot exporterSnapshot = ExporterAt(exporters, port);
+    exporterSnapshot.Protocol.ShouldBe(protocol);
     if (headers is not null)
     {
-      exporter.Headers.ShouldContain(headers);
+      exporterSnapshot.Headers.ShouldContain(headers);
     }
 
-    foreach (SecondaryOtlpExporterGraph.ExporterSnapshot candidate in exporters)
+    foreach (SecondaryOtlpExporterGraph.ExporterSnapshot candidateExporterSnapshot in exporters)
     {
-      int? endpointPort = candidate.Endpoint?.Port;
+      int? endpointPort = candidateExporterSnapshot.EndpointUri?.Port;
       (endpointPort is 4317 or 4318).ShouldBeFalse("a default OTLP port means an unconfigured exporter leaked in");
     }
   }
@@ -175,7 +172,7 @@ internal class SecondaryOtlpExporter_Given_
   private static SecondaryOtlpExporterGraph.ExporterSnapshot ExporterAt(
     List<SecondaryOtlpExporterGraph.ExporterSnapshot> exporters,
     int port) =>
-    exporters.Single(candidate => candidate.Endpoint?.Port == port);
+    exporters.Single(candidate => candidate.EndpointUri?.Port == port);
 
   private static async Task AssertHostAsync(
     Dictionary<string, string?> configuration,
@@ -197,25 +194,25 @@ internal class SecondaryOtlpExporter_Given_
 
     await SecondaryOtlpEnvironment.IsolateAsync(environment, async () =>
     {
-      CapturingLoggerProvider capturing = new();
-      HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+      CapturingLoggerProvider capturingLoggerProvider = new();
+      HostApplicationBuilder hostApplicationBuilder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
       {
         DisableDefaults = true,
         EnvironmentName = Environments.Production,
       });
       foreach ((string key, string? value) in configuration)
       {
-        builder.Configuration[key] = value;
+        hostApplicationBuilder.Configuration[key] = value;
       }
 
-      builder.Logging.AddProvider(capturing);
-      builder.AddServiceDefaults();
+      hostApplicationBuilder.Logging.AddProvider(capturingLoggerProvider);
+      hostApplicationBuilder.AddServiceDefaults();
 
-      using IHost host = builder.Build();
+      using IHost host = hostApplicationBuilder.Build();
       await host.StartAsync();
-      SecondaryOtlpExporterGraph.SignalSnapshots snapshots = SecondaryOtlpExporterGraph.Read(host);
-      assert(snapshots);
-      foreach (string line in capturing.Lines)
+      SecondaryOtlpExporterGraph.SignalSnapshots signalSnapshots = SecondaryOtlpExporterGraph.Read(host);
+      assert(signalSnapshots);
+      foreach (string line in capturingLoggerProvider.Lines)
       {
         line.ShouldNotContain("primary-secret");
         line.ShouldNotContain("secondary-secret");

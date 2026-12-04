@@ -50,29 +50,29 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
     public static Task Response_Should_RoundTripThroughJson()
     {
-      PrincipalId id = PrincipalId.New();
+      PrincipalId principalId = PrincipalId.New();
       GetPrincipal.Response response = new(new GetPrincipal.PrincipalDetailDto(
-        id,
+        principalId,
         PrincipalKind.Human,
         TrustTier.Keyed,
         isActive: true,
         isQuarantined: false,
         roleIds: [RoleIds.Member, RoleIds.Developer],
-        profile: new GetPrincipal.PrincipalProfileDto("Ada", "ada@example.com", "en-US", "US", "dark", notifications: true)));
+        principalProfileDto: new GetPrincipal.PrincipalProfileDto("Ada", "ada@example.com", "en-US", "US", "dark", notifications: true)));
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      GetPrincipal.Response parsed = JsonSerializer
-        .Deserialize<GetPrincipal.Response>(json, ContractSerializationDefaults.Options)
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      GetPrincipal.Response parsedResponse = JsonSerializer
+        .Deserialize<GetPrincipal.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull();
 
-      parsed.Principal.PrincipalId.ShouldBe(id);
-      parsed.Principal.Kind.ShouldBe(PrincipalKind.Human);
-      parsed.Principal.RoleIds.ShouldBe([RoleIds.Member, RoleIds.Developer]);
-      parsed.Principal.Profile.ShouldNotBeNull();
-      parsed.Principal.Profile.DisplayName.ShouldBe("Ada");
-      parsed.Principal.Profile.Email.ShouldBe("ada@example.com");
-      parsed.Principal.Profile.Theme.ShouldBe("dark");
-      parsed.Principal.Profile.Notifications.ShouldBeTrue();
+      parsedResponse.PrincipalDetailDto.PrincipalId.ShouldBe(principalId);
+      parsedResponse.PrincipalDetailDto.PrincipalKind.ShouldBe(PrincipalKind.Human);
+      parsedResponse.PrincipalDetailDto.RoleIds.ShouldBe([RoleIds.Member, RoleIds.Developer]);
+      parsedResponse.PrincipalDetailDto.PrincipalProfileDto.ShouldNotBeNull();
+      parsedResponse.PrincipalDetailDto.PrincipalProfileDto.DisplayName.ShouldBe("Ada");
+      parsedResponse.PrincipalDetailDto.PrincipalProfileDto.Email.ShouldBe("ada@example.com");
+      parsedResponse.PrincipalDetailDto.PrincipalProfileDto.Theme.ShouldBe("dark");
+      parsedResponse.PrincipalDetailDto.PrincipalProfileDto.Notifications.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -80,9 +80,9 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       GetPrincipal.Response response = new(new GetPrincipal.PrincipalDetailDto(
         PrincipalId.New(), PrincipalKind.Agent, TrustTier.Provisional, true, false, [RoleIds.Member]));
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      JsonSerializer.Deserialize<GetPrincipal.Response>(json, ContractSerializationDefaults.Options)
-        .ShouldNotBeNull().Principal.Profile.ShouldBeNull();
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      JsonSerializer.Deserialize<GetPrincipal.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
+        .ShouldNotBeNull().PrincipalDetailDto.PrincipalProfileDto.ShouldBeNull();
       return Task.CompletedTask;
     }
 
@@ -105,7 +105,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       Guid id = Guid.NewGuid();
       GetPrincipal.GetMockResponseFactory()(new GetPrincipal.Query { PrincipalId = id })
-        .Principal.PrincipalId.Value.ShouldBe(id);
+        .PrincipalDetailDto.PrincipalId.Value.ShouldBe(id);
       return Task.CompletedTask;
     }
 
@@ -126,99 +126,99 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
     public static async Task Admin_Should_SeeRolesStatusAndFullProfile()
     {
-      GetWorld world = new();
-      Principal ada = await world.AddAsync(PrincipalKind.Human);
-      await world.AddProfileAsync(ada, "Ada Lovelace", "ada@example.com");
+      GetWorld getWorld = new();
+      Principal adaPrincipal = await getWorld.AddAsync(PrincipalKind.Human);
+      await getWorld.AddProfileAsync(adaPrincipal, "Ada Lovelace", "ada@example.com");
 
-      GetPrincipal.PrincipalDetailDto detail = (await world.GetAsync(ada.Id)).AsT0.Principal;
+      GetPrincipal.PrincipalDetailDto principalDetailDto = (await getWorld.GetAsync(adaPrincipal.Id)).AsT0.PrincipalDetailDto;
 
-      detail.PrincipalId.Value.ShouldBe(ada.Id.Value);
-      detail.Kind.ShouldBe(PrincipalKind.Human);
-      detail.IsActive.ShouldBeTrue();
-      detail.IsQuarantined.ShouldBeFalse();
-      detail.RoleIds.ShouldBe([RoleIds.Member]);
-      detail.Profile.ShouldNotBeNull();
-      detail.Profile.DisplayName.ShouldBe("Ada Lovelace");
-      detail.Profile.Email.ShouldBe("ada@example.com");
-      detail.Profile.Language.ShouldBe("en-US");
-      detail.Profile.Region.ShouldBe("US");
-      detail.Profile.Theme.ShouldBe("system");
-      detail.Profile.Notifications.ShouldBeFalse();
+      principalDetailDto.PrincipalId.Value.ShouldBe(adaPrincipal.Id.Value);
+      principalDetailDto.PrincipalKind.ShouldBe(PrincipalKind.Human);
+      principalDetailDto.IsActive.ShouldBeTrue();
+      principalDetailDto.IsQuarantined.ShouldBeFalse();
+      principalDetailDto.RoleIds.ShouldBe([RoleIds.Member]);
+      principalDetailDto.PrincipalProfileDto.ShouldNotBeNull();
+      principalDetailDto.PrincipalProfileDto.DisplayName.ShouldBe("Ada Lovelace");
+      principalDetailDto.PrincipalProfileDto.Email.ShouldBe("ada@example.com");
+      principalDetailDto.PrincipalProfileDto.Language.ShouldBe("en-US");
+      principalDetailDto.PrincipalProfileDto.Region.ShouldBe("US");
+      principalDetailDto.PrincipalProfileDto.Theme.ShouldBe("system");
+      principalDetailDto.PrincipalProfileDto.Notifications.ShouldBeFalse();
     }
 
     public static async Task PrincipalWithoutProfile_Should_HaveNullProfileAndCreateNone()
     {
-      GetWorld world = new();
-      Principal agent = await world.AddAsync(PrincipalKind.Agent);
+      GetWorld getWorld = new();
+      Principal agentPrincipal = await getWorld.AddAsync(PrincipalKind.Agent);
 
-      (await world.GetAsync(agent.Id)).AsT0.Principal.Profile.ShouldBeNull();
-      (await world.GetAsync(agent.Id)).AsT0.Principal.RoleIds.ShouldBeEmpty();
-      (await world.Profiles.FindAsync(ProfileId.From(agent.Id.Value))).ShouldBeNull("opening a principal never creates a profile");
+      (await getWorld.GetAsync(agentPrincipal.Id)).AsT0.PrincipalDetailDto.PrincipalProfileDto.ShouldBeNull();
+      (await getWorld.GetAsync(agentPrincipal.Id)).AsT0.PrincipalDetailDto.RoleIds.ShouldBeEmpty();
+      (await getWorld.InMemoryProfileStore.FindAsync(ProfileId.From(agentPrincipal.Id.Value))).ShouldBeNull("opening a principal never creates a profile");
     }
 
     public static async Task CallerWithoutProfilesRead_Should_GetNullProfile()
     {
-      GetWorld world = new(grantProfilesRead: false);
-      Principal ada = await world.AddAsync(PrincipalKind.Human);
-      await world.AddProfileAsync(ada, "Ada Lovelace", "ada@example.com");
+      GetWorld getWorld = new(grantProfilesRead: false);
+      Principal adaPrincipal = await getWorld.AddAsync(PrincipalKind.Human);
+      await getWorld.AddProfileAsync(adaPrincipal, "Ada Lovelace", "ada@example.com");
 
-      GetPrincipal.PrincipalDetailDto detail = (await world.GetAsync(ada.Id)).AsT0.Principal;
+      GetPrincipal.PrincipalDetailDto principalDetailDto = (await getWorld.GetAsync(adaPrincipal.Id)).AsT0.PrincipalDetailDto;
 
-      detail.PrincipalId.Value.ShouldBe(ada.Id.Value);
-      detail.Profile.ShouldBeNull();
+      principalDetailDto.PrincipalId.Value.ShouldBe(adaPrincipal.Id.Value);
+      principalDetailDto.PrincipalProfileDto.ShouldBeNull();
     }
 
     public static async Task MissingPrincipal_Should_Be404()
     {
-      GetWorld world = new();
+      GetWorld getWorld = new();
 
-      SharedProblemDetails problem = (await world.GetAsync(PrincipalId.New())).AsT1;
+      SharedProblemDetails sharedProblemDetails = (await getWorld.GetAsync(PrincipalId.New())).AsT1;
 
-      problem.Status.ShouldBe(404);
+      sharedProblemDetails.Status.ShouldBe(404);
     }
   }
 
   internal sealed class GetWorld
   {
-    private readonly InMemoryPrincipalStore Principals = new();
+    private readonly InMemoryPrincipalStore InMemoryPrincipalStore = new();
     private readonly GetHandler Handler;
 
     public GetWorld(bool grantProfilesRead = true)
     {
-      var caller = PrincipalId.New();
-      InMemoryPrincipalRoleStore roles = new();
-      roles.SetRoleIdsAsync(caller, [RoleIds.Administrator]).GetAwaiter().GetResult();
-      InMemoryRoleStore roleAggregates = new();
-      InMemoryRolePermissionStore permissions = new(roleAggregates);
+      var callerPrincipalId = PrincipalId.New();
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      inMemoryPrincipalRoleStore.SetRoleIdsAsync(callerPrincipalId, [RoleIds.Administrator]).GetAwaiter().GetResult();
+      InMemoryRoleStore roleAggregatesInMemoryRoleStore = new();
+      InMemoryRolePermissionStore inMemoryRolePermissionStore = new(roleAggregatesInMemoryRoleStore);
       if (!grantProfilesRead)
       {
-        Role administrator = roleAggregates.FindAsync(RoleId.From(RoleIds.Administrator)).GetAwaiter().GetResult()!;
-        administrator.SetPermissions(
+        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Administrator)).GetAwaiter().GetResult()!;
+        administratorRole.SetPermissions(
           RolePermissionSeed.DefaultGrants[RoleIds.Administrator].Where(static id => id != PermissionIds.AdminProfilesRead));
-        roleAggregates.UpdateAsync(administrator).GetAwaiter().GetResult();
+        roleAggregatesInMemoryRoleStore.UpdateAsync(administratorRole).GetAwaiter().GetResult();
       }
 
-      EffectiveRolesResolver resolver = new(
-        roles,
+      EffectiveRolesResolver effectiveRolesResolver = new(
+        inMemoryPrincipalRoleStore,
         Options.Create(new BootstrapAdministratorOptions { BootstrapAdministratorPrincipalIds = [] }),
-        Principals);
-      PermissionEvaluator evaluator = new(resolver, permissions, new NoAgentScopes());
-      AgentScopeApproval approval = new(resolver, new InMemoryRoleAgentScopeStore(roleAggregates), new InMemoryPrincipalAgentScopeStore());
+        InMemoryPrincipalStore);
+      PermissionEvaluator permissionEvaluator = new(effectiveRolesResolver, inMemoryRolePermissionStore, new NoAgentScopes());
+      AgentScopeApproval agentScopeApproval = new(effectiveRolesResolver, new InMemoryRoleAgentScopeStore(roleAggregatesInMemoryRoleStore), new InMemoryPrincipalAgentScopeStore());
       Handler = new GetHandler(
-        Principals,
-        resolver,
-        new FixedCaller(caller),
-        evaluator,
-        new ProfileDirectory(Profiles),
-        approval);
+        InMemoryPrincipalStore,
+        effectiveRolesResolver,
+        new FixedCaller(callerPrincipalId),
+        permissionEvaluator,
+        new ProfileDirectory(InMemoryProfileStore),
+        agentScopeApproval);
     }
 
-    public InMemoryProfileStore Profiles { get; } = new();
+    public InMemoryProfileStore InMemoryProfileStore { get; } = new();
 
-    public async Task<Principal> AddAsync(PrincipalKind kind)
+    public async Task<Principal> AddAsync(PrincipalKind principalKind)
     {
-      Principal principal = Principal.Create(kind);
-      await Principals.AddPrincipalAsync(principal);
+      Principal principal = Principal.Create(principalKind);
+      await InMemoryPrincipalStore.AddPrincipalAsync(principal);
       return principal;
     }
 
@@ -226,20 +226,20 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       DomainProfile profile = DomainProfile.Create(ProfileId.From(principal.Id.Value), displayName, "en-US", "US", "system");
       profile.SetEmail(email);
-      await Profiles.AddAsync(profile);
+      await InMemoryProfileStore.AddAsync(profile);
     }
 
-    public async Task<OneOf.OneOf<GetPrincipal.Response, SharedProblemDetails>> GetAsync(PrincipalId id) =>
-      await Handler.Handle(new GetPrincipal.Query { PrincipalId = id.Value }, CancellationToken.None);
+    public async Task<OneOf.OneOf<GetPrincipal.Response, SharedProblemDetails>> GetAsync(PrincipalId principalId) =>
+      await Handler.Handle(new GetPrincipal.Query { PrincipalId = principalId.Value }, CancellationToken.None);
 
     private sealed class FixedCaller : ICurrentPrincipalAccessor
     {
-      private readonly PrincipalId Id;
+      private readonly PrincipalId PrincipalId;
 
-      public FixedCaller(PrincipalId id) => Id = id;
+      public FixedCaller(PrincipalId principalId) => PrincipalId = principalId;
 
       public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
-        Task.FromResult<PrincipalId?>(Id);
+        Task.FromResult<PrincipalId?>(PrincipalId);
     }
 
     private sealed class NoAgentScopes : IAgentPermissionScopeSource

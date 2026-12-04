@@ -12,16 +12,16 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 
 partial class RoleState
 {
-  partial void OnBuildingGetRoleRequest(GetRole.Query request)
+  partial void OnBuildingGetRoleRequest(GetRole.Query requestQuery)
   {
-    if (RoleSnapshot?.RoleId != request.RoleId)
+    if (RoleSnapshotResponse?.RoleId != requestQuery.RoleId)
     {
-      RoleSnapshot = null;
+      RoleSnapshotResponse = null;
     }
   }
 
   private partial void OnGetRoleLoaded(GetRole.Response response)
   {
-    RoleSnapshot = response;
+    RoleSnapshotResponse = response;
   }
 }

@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using TimeWarp.Architecture.Analyzers.Models;
-
 internal class EndpointOperationMetadata_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -47,20 +45,20 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create(
       "OperationMetadata",
       [CSharpSyntaxTree.ParseText(source)],
       [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    INamedTypeSymbol? outer = compilation.GetTypeByMetadataName("Test.Features.Admin.Roles.GetRole");
-    outer.ShouldNotBeNull();
+    INamedTypeSymbol? outerNamedTypeSymbol = csharpCompilation.GetTypeByMetadataName("Test.Features.Admin.Roles.GetRole");
+    outerNamedTypeSymbol.ShouldNotBeNull();
 
-    EndpointEmitModel model = EndpointEmitModel.FromSymbol(outer);
-    model.OperationName.ShouldBe("roles.get");
-    model.OperationDescription.ShouldBe("Get one role.");
-    model.OperationGroup.ShouldBeNull();
-    model.RequestTypeName.ShouldBe("Query");
+    EndpointEmitModel endpointEmitModel = EndpointEmitModel.FromSymbol(outerNamedTypeSymbol);
+    endpointEmitModel.OperationName.ShouldBe("roles.get");
+    endpointEmitModel.OperationDescription.ShouldBe("Get one role.");
+    endpointEmitModel.OperationGroup.ShouldBeNull();
+    endpointEmitModel.RequestTypeName.ShouldBe("Query");
     return Task.CompletedTask;
   }
 
@@ -86,17 +84,17 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create(
       "OperationMetadataAbsent",
       [CSharpSyntaxTree.ParseText(source)],
       [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    INamedTypeSymbol outer = compilation.GetTypeByMetadataName("Test.Features.WeatherForecast.GetWeatherForecasts")!;
-    EndpointEmitModel model = EndpointEmitModel.FromSymbol(outer);
-    model.OperationName.ShouldBeNull();
-    model.OperationDescription.ShouldBeNull();
-    model.OperationGroup.ShouldBeNull();
+    INamedTypeSymbol outerNamedTypeSymbol = csharpCompilation.GetTypeByMetadataName("Test.Features.WeatherForecast.GetWeatherForecasts")!;
+    EndpointEmitModel endpointEmitModel = EndpointEmitModel.FromSymbol(outerNamedTypeSymbol);
+    endpointEmitModel.OperationName.ShouldBeNull();
+    endpointEmitModel.OperationDescription.ShouldBeNull();
+    endpointEmitModel.OperationGroup.ShouldBeNull();
     return Task.CompletedTask;
   }
 
@@ -116,14 +114,14 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    EndpointEmitModel model = ModelFrom(source, "OperationMetadataReal");
-    model.OperationName.ShouldBe("roles.get");
-    model.OperationDescription.ShouldBe("Get one role.");
-    model.OperationGroup.ShouldBeNull();
-    model.OperationTitle.ShouldBeNull();
-    model.OperationDestructive.ShouldBeNull();
-    model.OperationOpenWorld.ShouldBeNull();
-    model.Route.ShouldBe("api/Roles/{RoleId}");
+    EndpointEmitModel endpointEmitModel = ModelFrom(source, "OperationMetadataReal");
+    endpointEmitModel.OperationName.ShouldBe("roles.get");
+    endpointEmitModel.OperationDescription.ShouldBe("Get one role.");
+    endpointEmitModel.OperationGroup.ShouldBeNull();
+    endpointEmitModel.OperationTitle.ShouldBeNull();
+    endpointEmitModel.OperationDestructive.ShouldBeNull();
+    endpointEmitModel.OperationOpenWorld.ShouldBeNull();
+    endpointEmitModel.Route.ShouldBe("api/Roles/{RoleId}");
     return Task.CompletedTask;
   }
 
@@ -143,10 +141,10 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    EndpointEmitModel model = ModelFrom(source, "OperationMetadataBlankName");
-    model.OperationName.ShouldBeNull();
-    model.OperationDescription.ShouldBeNull();
-    model.OperationGroup.ShouldBeNull();
+    EndpointEmitModel endpointEmitModel = ModelFrom(source, "OperationMetadataBlankName");
+    endpointEmitModel.OperationName.ShouldBeNull();
+    endpointEmitModel.OperationDescription.ShouldBeNull();
+    endpointEmitModel.OperationGroup.ShouldBeNull();
     return Task.CompletedTask;
   }
 
@@ -166,10 +164,10 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    EndpointEmitModel model = ModelFrom(source, "OperationMetadataBlankDescription");
-    model.OperationName.ShouldBe("roles.get");
-    model.OperationDescription.ShouldBeNull();
-    model.OperationGroup.ShouldBeNull();
+    EndpointEmitModel endpointEmitModel = ModelFrom(source, "OperationMetadataBlankDescription");
+    endpointEmitModel.OperationName.ShouldBe("roles.get");
+    endpointEmitModel.OperationDescription.ShouldBeNull();
+    endpointEmitModel.OperationGroup.ShouldBeNull();
     return Task.CompletedTask;
   }
 
@@ -189,11 +187,11 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    EndpointEmitModel model = ModelFrom(source, "OperationMetadataGroup");
-    model.OperationName.ShouldBe("get_symbol");
-    model.OperationDescription.ShouldBe("Resolve one symbol.");
-    model.OperationGroup.ShouldBe("symbols");
-    model.Route.ShouldBe("api/Roles/{RoleId}");
+    EndpointEmitModel endpointEmitModel = ModelFrom(source, "OperationMetadataGroup");
+    endpointEmitModel.OperationName.ShouldBe("get_symbol");
+    endpointEmitModel.OperationDescription.ShouldBe("Resolve one symbol.");
+    endpointEmitModel.OperationGroup.ShouldBe("symbols");
+    endpointEmitModel.Route.ShouldBe("api/Roles/{RoleId}");
     return Task.CompletedTask;
   }
 
@@ -223,14 +221,14 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    EndpointEmitModel dottedModel = ModelFrom(dotted, "OperationMetadataDottedGroup");
-    EndpointEmitModel spacedModel = ModelFrom(spaced, "OperationMetadataSpacedGroup");
-    dottedModel.OperationName.ShouldBe("rename_symbol");
-    dottedModel.OperationGroup.ShouldBe("edit.symbol");
-    dottedModel.Route.ShouldBe("api/Roles");
-    spacedModel.OperationName.ShouldBe("rename_parameter");
-    spacedModel.OperationGroup.ShouldBe("edit symbol");
-    spacedModel.Route.ShouldBe("api/Roles");
+    EndpointEmitModel dottedEndpointEmitModel = ModelFrom(dotted, "OperationMetadataDottedGroup");
+    EndpointEmitModel spacedEndpointEmitModel = ModelFrom(spaced, "OperationMetadataSpacedGroup");
+    dottedEndpointEmitModel.OperationName.ShouldBe("rename_symbol");
+    dottedEndpointEmitModel.OperationGroup.ShouldBe("edit.symbol");
+    dottedEndpointEmitModel.Route.ShouldBe("api/Roles");
+    spacedEndpointEmitModel.OperationName.ShouldBe("rename_parameter");
+    spacedEndpointEmitModel.OperationGroup.ShouldBe("edit symbol");
+    spacedEndpointEmitModel.Route.ShouldBe("api/Roles");
     return Task.CompletedTask;
   }
 
@@ -250,11 +248,11 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    EndpointEmitModel model = ModelFrom(source, "OperationMetadataBlankGroup");
-    model.OperationName.ShouldBe("roles.get");
-    model.OperationDescription.ShouldBe("Get one role.");
-    model.OperationGroup.ShouldBeNull();
-    model.Route.ShouldBe("api/Roles/{RoleId}");
+    EndpointEmitModel endpointEmitModel = ModelFrom(source, "OperationMetadataBlankGroup");
+    endpointEmitModel.OperationName.ShouldBe("roles.get");
+    endpointEmitModel.OperationDescription.ShouldBe("Get one role.");
+    endpointEmitModel.OperationGroup.ShouldBeNull();
+    endpointEmitModel.Route.ShouldBe("api/Roles/{RoleId}");
     return Task.CompletedTask;
   }
 
@@ -276,13 +274,13 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    EndpointEmitModel model = ModelFrom(source, "OperationMetadataHints");
-    model.OperationName.ShouldBe("notes.append");
-    model.OperationDescription.ShouldBe("Append a note to the log.");
-    model.OperationTitle.ShouldBe("Append note");
-    model.OperationDestructive.ShouldBe(false);
-    model.OperationOpenWorld.ShouldBe(false);
-    model.Route.ShouldBe("api/Roles/{RoleId}");
+    EndpointEmitModel endpointEmitModel = ModelFrom(source, "OperationMetadataHints");
+    endpointEmitModel.OperationName.ShouldBe("notes.append");
+    endpointEmitModel.OperationDescription.ShouldBe("Append a note to the log.");
+    endpointEmitModel.OperationTitle.ShouldBe("Append note");
+    endpointEmitModel.OperationDestructive.ShouldBe(false);
+    endpointEmitModel.OperationOpenWorld.ShouldBe(false);
+    endpointEmitModel.Route.ShouldBe("api/Roles/{RoleId}");
     return Task.CompletedTask;
   }
 
@@ -302,12 +300,12 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    EndpointEmitModel model = ModelFrom(source, "OperationMetadataBareHints");
-    model.OperationName.ShouldBe("purge_cache");
-    model.OperationTitle.ShouldBeNull();
-    model.OperationDestructive.ShouldBe(true);
-    model.OperationOpenWorld.ShouldBe(true);
-    model.Route.ShouldBe("api/Roles");
+    EndpointEmitModel endpointEmitModel = ModelFrom(source, "OperationMetadataBareHints");
+    endpointEmitModel.OperationName.ShouldBe("purge_cache");
+    endpointEmitModel.OperationTitle.ShouldBeNull();
+    endpointEmitModel.OperationDestructive.ShouldBe(true);
+    endpointEmitModel.OperationOpenWorld.ShouldBe(true);
+    endpointEmitModel.Route.ShouldBe("api/Roles");
     return Task.CompletedTask;
   }
 
@@ -329,14 +327,14 @@ internal class EndpointOperationMetadata_Tests
       }
       """;
 
-    EndpointEmitModel model = ModelFrom(source, "OperationMetadataBlankNameHints");
-    model.OperationName.ShouldBeNull();
-    model.OperationDescription.ShouldBeNull();
-    model.OperationGroup.ShouldBeNull();
-    model.OperationTitle.ShouldBeNull();
-    model.OperationDestructive.ShouldBeNull();
-    model.OperationOpenWorld.ShouldBeNull();
-    model.Route.ShouldBe("api/Roles/{RoleId}");
+    EndpointEmitModel endpointEmitModel = ModelFrom(source, "OperationMetadataBlankNameHints");
+    endpointEmitModel.OperationName.ShouldBeNull();
+    endpointEmitModel.OperationDescription.ShouldBeNull();
+    endpointEmitModel.OperationGroup.ShouldBeNull();
+    endpointEmitModel.OperationTitle.ShouldBeNull();
+    endpointEmitModel.OperationDestructive.ShouldBeNull();
+    endpointEmitModel.OperationOpenWorld.ShouldBeNull();
+    endpointEmitModel.Route.ShouldBe("api/Roles/{RoleId}");
     return Task.CompletedTask;
   }
 
@@ -356,7 +354,7 @@ internal class EndpointOperationMetadata_Tests
     string runtime = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
       .Split(Path.PathSeparator)
       .First(static path => Path.GetFileName(path).Equals("System.Runtime.dll", StringComparison.OrdinalIgnoreCase));
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create(
       assemblyName,
       [CSharpSyntaxTree.ParseText(stubs), CSharpSyntaxTree.ParseText(requestSource)],
       [
@@ -368,16 +366,16 @@ internal class EndpointOperationMetadata_Tests
 
     ImmutableArray<Diagnostic> errors =
     [
-      .. compilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
+      .. csharpCompilation.GetDiagnostics().Where(static diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
     ];
     errors.ShouldBeEmpty(string.Join(Environment.NewLine, errors.Select(static diagnostic => diagnostic.ToString())));
 
-    INamedTypeSymbol outer = compilation.GetTypeByMetadataName("Test.Features.Admin.Roles.GetRole")!;
-    outer.GetTypeMembers().Single(static member => member.Name is "Query" or "Command").GetAttributes()
+    INamedTypeSymbol outerNamedTypeSymbol = csharpCompilation.GetTypeByMetadataName("Test.Features.Admin.Roles.GetRole")!;
+    outerNamedTypeSymbol.GetTypeMembers().Single(static member => member.Name is "Query" or "Command").GetAttributes()
       .Any(static attribute =>
-        attribute.AttributeClass is { TypeKind: not TypeKind.Error } symbol
-        && symbol.ToDisplayString() == "TimeWarp.Contracts.OperationAttribute")
+        attribute.AttributeClass is { TypeKind: not TypeKind.Error } namedTypeSymbol
+        && namedTypeSymbol.ToDisplayString() == "TimeWarp.Contracts.OperationAttribute")
       .ShouldBeTrue();
-    return EndpointEmitModel.FromSymbol(outer);
+    return EndpointEmitModel.FromSymbol(outerNamedTypeSymbol);
   }
 }

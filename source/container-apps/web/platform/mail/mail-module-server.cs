@@ -12,16 +12,14 @@
 
 namespace TimeWarp.Architecture.Mail;
 
-using TimeWarp.Modules;
-
 internal sealed class MailModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {
-    IConfigurationSection section = configuration.GetSection(MailOptions.SectionName);
-    serviceCollection.Configure<MailOptions>(section);
+    IConfigurationSection configurationSection = configuration.GetSection(MailOptions.SectionName);
+    serviceCollection.Configure<MailOptions>(configurationSection);
     serviceCollection.AddHttpContextAccessor();
-    if (string.Equals(section[nameof(MailOptions.Sender)], MailOptions.DevelopmentSender, StringComparison.Ordinal))
+    if (string.Equals(configurationSection[nameof(MailOptions.Sender)], MailOptions.DevelopmentSender, StringComparison.Ordinal))
     {
       serviceCollection.AddSingleton<IEmailSender, DevelopmentEmailSender>();
     }

@@ -39,32 +39,32 @@ internal class SecondaryOtlpExportModel_Given_
 
   public static async Task RunMode_Should_ForwardExplicitEndpointHeadersAndProtocol()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(
       ExplicitEndpoint,
       ExplicitHeaders,
       "HTTP/Protobuf",
       disabled: null,
       NoEnvironment);
 
-    await AssertForwardedAsync(appHost, ExplicitEndpoint, ExplicitHeaders, "http/protobuf");
+    await AssertForwardedAsync(appHostDistributedApplicationTestingBuilder, ExplicitEndpoint, ExplicitHeaders, "http/protobuf");
   }
 
   public static async Task RunMode_Should_ForwardAbsoluteHttpEndpoint()
   {
     const string endpoint = "http://otlp.example:4318";
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(
       endpoint,
       headers: null,
       protocol: null,
       disabled: null,
       NoEnvironment);
 
-    await AssertForwardedAsync(appHost, endpoint, headers: null, protocol: null);
+    await AssertForwardedAsync(appHostDistributedApplicationTestingBuilder, endpoint, headers: null, protocol: null);
   }
 
   public static async Task RunMode_Should_FallBackToInheritedEndpoint()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(
       endpoint: null,
       headers: null,
       protocol: null,
@@ -76,12 +76,12 @@ internal class SecondaryOtlpExportModel_Given_
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "grpc",
       });
 
-    await AssertForwardedAsync(appHost, InheritedEndpoint, InheritedHeaders, "grpc");
+    await AssertForwardedAsync(appHostDistributedApplicationTestingBuilder, InheritedEndpoint, InheritedHeaders, "grpc");
   }
 
   public static async Task RunMode_Should_PreferExplicitEndpointOverInherited()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(
       ExplicitEndpoint,
       ExplicitHeaders,
       "http/protobuf",
@@ -93,14 +93,14 @@ internal class SecondaryOtlpExportModel_Given_
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "grpc",
       });
 
-    await AssertForwardedAsync(appHost, ExplicitEndpoint, ExplicitHeaders, "http/protobuf");
+    await AssertForwardedAsync(appHostDistributedApplicationTestingBuilder, ExplicitEndpoint, ExplicitHeaders, "http/protobuf");
   }
 
   [Input("DOTNET_DASHBOARD_OTLP_ENDPOINT_URL")]
   [Input("ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL")]
   public static async Task RunMode_Should_SkipInheritedEndpointThatMatchesDashboardUrl(string dashboardVariable)
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(
       endpoint: null,
       headers: null,
       protocol: null,
@@ -112,12 +112,12 @@ internal class SecondaryOtlpExportModel_Given_
         [dashboardVariable] = InheritedEndpoint,
       });
 
-    await AssertAbsentAsync(appHost);
+    await AssertAbsentAsync(appHostDistributedApplicationTestingBuilder);
   }
 
   public static async Task RunMode_Should_SkipInheritedEndpointThatMatchesDashboardUrlIgnoringCaseAndSlash()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(
       endpoint: null,
       headers: null,
       protocol: null,
@@ -128,12 +128,12 @@ internal class SecondaryOtlpExportModel_Given_
       },
       extraArguments: ["--DOTNET_DASHBOARD_OTLP_ENDPOINT_URL=http://otlp.example:4318"]);
 
-    await AssertAbsentAsync(appHost);
+    await AssertAbsentAsync(appHostDistributedApplicationTestingBuilder);
   }
 
   public static async Task RunMode_Should_SkipFallbackWhenDisabled()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(
       endpoint: null,
       headers: null,
       protocol: null,
@@ -144,12 +144,12 @@ internal class SecondaryOtlpExportModel_Given_
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf",
       });
 
-    await AssertAbsentAsync(appHost);
+    await AssertAbsentAsync(appHostDistributedApplicationTestingBuilder);
   }
 
   public static async Task RunMode_Should_ForwardExplicitEndpointWhenDisabled()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(
       ExplicitEndpoint,
       headers: null,
       protocol: "grpc",
@@ -161,12 +161,12 @@ internal class SecondaryOtlpExportModel_Given_
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "http/protobuf",
       });
 
-    await AssertForwardedAsync(appHost, ExplicitEndpoint, headers: null, protocol: "grpc");
+    await AssertForwardedAsync(appHostDistributedApplicationTestingBuilder, ExplicitEndpoint, headers: null, protocol: "grpc");
   }
 
   public static async Task RunMode_Should_TreatBlankExplicitEndpointAsUnset()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(
       "   ",
       headers: null,
       protocol: null,
@@ -176,7 +176,7 @@ internal class SecondaryOtlpExportModel_Given_
         ["OTEL_EXPORTER_OTLP_ENDPOINT"] = InheritedEndpoint,
       });
 
-    await AssertForwardedAsync(appHost, InheritedEndpoint, headers: null, protocol: null);
+    await AssertForwardedAsync(appHostDistributedApplicationTestingBuilder, InheritedEndpoint, headers: null, protocol: null);
   }
 
   [Input("http://")]
@@ -184,23 +184,23 @@ internal class SecondaryOtlpExportModel_Given_
   [Input("ftp://otlp.example/v1/traces")]
   public static async Task InvalidEndpoint_Should_FailStartup(string candidate)
   {
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
       async () => await CreateRunModeAsync(candidate, headers: null, protocol: null, disabled: null, NoEnvironment));
 
-    exception.Message.ShouldContain("Observability:SigNoz:OtlpEndpoint");
+    invalidOperationException.Message.ShouldContain("Observability:SigNoz:OtlpEndpoint");
   }
 
   public static async Task InvalidExplicitProtocol_Should_FailStartup()
   {
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
       async () => await CreateRunModeAsync(ExplicitEndpoint, headers: null, protocol: "amqp", disabled: null, NoEnvironment));
 
-    exception.Message.ShouldContain("Observability:SigNoz:OtlpProtocol");
+    invalidOperationException.Message.ShouldContain("Observability:SigNoz:OtlpProtocol");
   }
 
   public static async Task InvalidInheritedProtocol_Should_FailStartup()
   {
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
       async () => await CreateRunModeAsync(
         endpoint: null,
         headers: null,
@@ -212,14 +212,14 @@ internal class SecondaryOtlpExportModel_Given_
           ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "amqp",
         }));
 
-    exception.Message.ShouldContain("OTEL_EXPORTER_OTLP_PROTOCOL");
+    invalidOperationException.Message.ShouldContain("OTEL_EXPORTER_OTLP_PROTOCOL");
   }
 
   [Input("not-a-url")]
   [Input("ftp://files.example/otlp")]
   public static async Task RunMode_Should_IgnoreInvalidInheritedEndpoint(string inherited)
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(
       endpoint: null,
       headers: null,
       protocol: null,
@@ -230,12 +230,12 @@ internal class SecondaryOtlpExportModel_Given_
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "amqp",
       });
 
-    await AssertAbsentAsync(appHost);
+    await AssertAbsentAsync(appHostDistributedApplicationTestingBuilder);
   }
 
   public static async Task PublishMode_Should_OmitSecondaryOtlp()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreatePublishAsync(
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreatePublishAsync(
       ExplicitEndpoint,
       new Dictionary<string, string?>
       {
@@ -244,12 +244,12 @@ internal class SecondaryOtlpExportModel_Given_
         ["OTEL_EXPORTER_OTLP_PROTOCOL"] = "grpc",
       });
 
-    await AssertAbsentAsync(appHost, DistributedApplicationOperation.Publish);
-    appHost.Resources.ShouldNotContain(resource => resource.Name == "signoz");
+    await AssertAbsentAsync(appHostDistributedApplicationTestingBuilder, DistributedApplicationOperation.Publish);
+    appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(resource => resource.Name == "signoz");
   }
 
   private static async Task AssertForwardedAsync(
-    IDistributedApplicationTestingBuilder appHost,
+    IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder,
     string endpoint,
     string? headers,
     string? protocol)
@@ -257,7 +257,7 @@ internal class SecondaryOtlpExportModel_Given_
     List<string> found = [];
     foreach (string name in ProjectNames)
     {
-      IResource? resource = appHost.Resources.SingleOrDefault(candidate => candidate.Name == name);
+      IResource? resource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(candidate => candidate.Name == name);
       if (resource is null)
       {
         continue;
@@ -289,46 +289,46 @@ internal class SecondaryOtlpExportModel_Given_
     }
 
     found.ShouldNotBeEmpty("no declared project resource exists to receive the secondary OTLP endpoint");
-    await AssertOtherResourcesOmitAsync(appHost, DistributedApplicationOperation.Run);
+    await AssertOtherResourcesOmitAsync(appHostDistributedApplicationTestingBuilder, DistributedApplicationOperation.Run);
   }
 
   private static async Task AssertAbsentAsync(
-    IDistributedApplicationTestingBuilder appHost,
-    DistributedApplicationOperation operation = DistributedApplicationOperation.Run)
+    IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder,
+    DistributedApplicationOperation distributedApplicationOperation = DistributedApplicationOperation.Run)
   {
     List<string> found = [];
     foreach (string name in ProjectNames)
     {
-      IResource? resource = appHost.Resources.SingleOrDefault(candidate => candidate.Name == name);
+      IResource? resource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(candidate => candidate.Name == name);
       if (resource is null)
       {
         continue;
       }
 
       found.Add(name);
-      Dictionary<string, string> environment = await EnvironmentOfAsync(resource, operation);
+      Dictionary<string, string> environment = await EnvironmentOfAsync(resource, distributedApplicationOperation);
       environment.Keys.ShouldNotContain(
         key => key.Contains("SecondaryOtlp", StringComparison.Ordinal),
         $"{name} forwards a secondary OTLP setting");
     }
 
     found.ShouldNotBeEmpty("no declared project resource exists");
-    await AssertOtherResourcesOmitAsync(appHost, operation);
+    await AssertOtherResourcesOmitAsync(appHostDistributedApplicationTestingBuilder, distributedApplicationOperation);
   }
 
   private static async Task AssertOtherResourcesOmitAsync(
-    IDistributedApplicationTestingBuilder appHost,
-    DistributedApplicationOperation operation)
+    IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder,
+    DistributedApplicationOperation distributedApplicationOperation)
   {
     foreach (string name in OtherNames)
     {
-      IResource? resource = appHost.Resources.SingleOrDefault(candidate => candidate.Name == name);
+      IResource? resource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(candidate => candidate.Name == name);
       if (resource is null)
       {
         continue;
       }
 
-      Dictionary<string, string> environment = await EnvironmentOfAsync(resource, operation);
+      Dictionary<string, string> environment = await EnvironmentOfAsync(resource, distributedApplicationOperation);
       environment.Keys.ShouldNotContain(
         key => key.Contains("SecondaryOtlp", StringComparison.Ordinal),
         $"{name} forwards a secondary OTLP setting");
@@ -337,15 +337,15 @@ internal class SecondaryOtlpExportModel_Given_
 
   private static async Task<Dictionary<string, string>> EnvironmentOfAsync(
     IResource resource,
-    DistributedApplicationOperation operation)
+    DistributedApplicationOperation distributedApplicationOperation)
   {
-    EnvironmentCallbackContext context = new(new DistributedApplicationExecutionContext(operation), resource);
-    foreach (EnvironmentCallbackAnnotation callback in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
+    EnvironmentCallbackContext environmentCallbackContext = new(new DistributedApplicationExecutionContext(distributedApplicationOperation), resource);
+    foreach (EnvironmentCallbackAnnotation environmentCallbackAnnotation in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
     {
-      await callback.Callback(context);
+      await environmentCallbackAnnotation.Callback(environmentCallbackContext);
     }
 
-    return context.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value?.ToString() ?? "");
+    return environmentCallbackContext.EnvironmentVariables.ToDictionary(pair => pair.Key, pair => pair.Value?.ToString() ?? "");
   }
 
   private static Task<IDistributedApplicationTestingBuilder> CreateRunModeAsync(

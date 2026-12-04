@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using Microsoft.Extensions.Hosting;
 using static TimeWarp.Architecture.Features.AgentChats.SetXaiApiKey;
 
 public sealed class SetXaiApiKey
@@ -18,17 +17,17 @@ public sealed class SetXaiApiKey
   public sealed class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly ISiteXaiApiKey Keys;
-    private readonly IHostEnvironment Environment;
+    private readonly ISiteXaiApiKey KeysSiteXaiApiKey;
+    private readonly IHostEnvironment HostEnvironment;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      ISiteXaiApiKey keys,
-      IHostEnvironment environment)
+      ISiteXaiApiKey siteXaiApiKey,
+      IHostEnvironment hostEnvironment)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      Keys = keys;
-      Environment = environment;
+      KeysSiteXaiApiKey = siteXaiApiKey;
+      HostEnvironment = hostEnvironment;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -43,24 +42,24 @@ public sealed class SetXaiApiKey
         return XaiApiKeyProblems.Unauthenticated();
       }
 
-      OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> result = await Keys
+      OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> result = await KeysSiteXaiApiKey
         .SetAsync(request.ApiKey, principalId.Value.Value, cancellationToken)
         .ConfigureAwait(false);
       return result.Match<OneOf<Response, SharedProblemDetails>>(
-        status => Copy(GetXaiApiKeyStatus.ToResponse(status, Environment.IsDevelopment())),
+        status => Copy(GetXaiApiKeyStatus.ToResponse(status, HostEnvironment.IsDevelopment())),
         problem => problem);
     }
 
-    private static Response Copy(TimeWarp.Architecture.Features.AgentChats.GetXaiApiKeyStatus.Response status) =>
+    private static Response Copy(TimeWarp.Architecture.Features.AgentChats.GetXaiApiKeyStatus.Response statusResponse) =>
       new(
-        managedByHost: status.ManagedByHost,
-        configured: status.Configured,
-        storageAvailable: status.StorageAvailable,
-        canChange: status.CanChange,
-        needsReplacement: status.NeedsReplacement,
-        suffix: status.Suffix,
-        setAt: status.SetAt,
-        setByPrincipalId: status.SetByPrincipalId,
-        setupHint: status.SetupHint);
+        managedByHost: statusResponse.ManagedByHost,
+        configured: statusResponse.Configured,
+        storageAvailable: statusResponse.StorageAvailable,
+        canChange: statusResponse.CanChange,
+        needsReplacement: statusResponse.NeedsReplacement,
+        suffix: statusResponse.Suffix,
+        setAt: statusResponse.SetAt,
+        setByPrincipalId: statusResponse.SetByPrincipalId,
+        setupHint: statusResponse.SetupHint);
   }
 }

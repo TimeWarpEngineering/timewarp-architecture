@@ -18,16 +18,6 @@
 
 namespace FormPrefillScope_;
 
-using System.Reflection;
-using System.Security.Claims;
-using Blazored.SessionStorage;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Features.Applications;
-
 [TestTag("Unit")]
 internal class ReportDirty_Should_
 {
@@ -40,48 +30,48 @@ internal class ReportDirty_Should_
   public static async Task Edit_Should_ReportDirty_And_UndoOrReplacement_Should_ReportClean()
   {
     await using Fixture fixture = new();
-    CreateRole.Command model = new() { Name = "Ada", Description = "Keeper" };
-    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = await fixture.Render(model);
+    CreateRole.Command modelCommand = new() { Name = "Ada", Description = "Keeper" };
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope = await fixture.Render(modelCommand);
 
-    await RenderAfter(scope);
+    await RenderAfter(formPrefillScope);
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
 
-    model.Name = "Ada Lovelace";
-    await RenderAfter(scope);
+    modelCommand.Name = "Ada Lovelace";
+    await RenderAfter(formPrefillScope);
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
 
-    model.Name = "Ada";
-    await RenderAfter(scope);
+    modelCommand.Name = "Ada";
+    await RenderAfter(formPrefillScope);
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
 
-    model.Name = "Ada Lovelace";
-    await RenderAfter(scope);
+    modelCommand.Name = "Ada Lovelace";
+    await RenderAfter(formPrefillScope);
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
 
-    PropertyInfo modelProperty = scope.GetType().GetProperty(nameof(FormPrefillScope<>.Model))
+    PropertyInfo modelPropertyInfo = formPrefillScope.GetType().GetProperty(nameof(FormPrefillScope<>.Model))
       ?? throw new InvalidOperationException("Model");
-    modelProperty.SetValue(scope, new CreateRole.Command { Name = "Grace", Description = "Keeper" });
-    SetParameters(scope);
-    await RenderAfter(scope);
+    modelPropertyInfo.SetValue(formPrefillScope, new CreateRole.Command { Name = "Grace", Description = "Keeper" });
+    SetParameters(formPrefillScope);
+    await RenderAfter(formPrefillScope);
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
   }
 
   public static async Task AppliedDraft_Should_LeaveTheFormDirty()
   {
     await using Fixture fixture = new();
-    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = await fixture.Render
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope = await fixture.Render
     (
       new CreateRole.Command { Name = "Ada", Description = "Keeper" }
     );
-    await RenderAfter(scope);
+    await RenderAfter(formPrefillScope);
 
     await fixture.Store.GetState<FormSuggestionState>().SetFormSuggestion
     (
       Form,
       """{"name":"Auditor"}"""
     );
-    await RenderAfter(scope);
-    await RenderAfter(scope);
+    await RenderAfter(formPrefillScope);
+    await RenderAfter(formPrefillScope);
 
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
   }
@@ -89,155 +79,155 @@ internal class ReportDirty_Should_
   public static async Task Dispose_Should_ClearItsKey()
   {
     await using Fixture fixture = new();
-    CreateRole.Command model = new() { Name = "Ada", Description = "Keeper" };
-    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = await fixture.Render(model);
-    model.Name = "Changed";
-    await RenderAfter(scope);
+    CreateRole.Command modelCommand = new() { Name = "Ada", Description = "Keeper" };
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope = await fixture.Render(modelCommand);
+    modelCommand.Name = "Changed";
+    await RenderAfter(formPrefillScope);
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
 
     await fixture.ReleaseComponents();
 
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
-    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(scope);
+    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(formPrefillScope);
   }
 
   public static async Task OverlappingRender_Should_KeepTheDirtyBitAndTheDraft()
   {
-    await using OverlapFixture fixture = new();
-    CreateRole.Command model = new() { Name = "Ada", Description = "Keeper" };
-    await fixture.Render(model);
+    await using OverlapFixture overlapFixture = new();
+    CreateRole.Command modelCommand = new() { Name = "Ada", Description = "Keeper" };
+    await overlapFixture.Render(modelCommand);
 
-    await fixture.AfterRender();
-    model.Name = "Ada Lovelace";
-    await fixture.AfterRender();
-    await fixture.Session.FlushAsync();
-    fixture.Drafts.ShouldContainKey(Form);
+    await overlapFixture.AfterRender();
+    modelCommand.Name = "Ada Lovelace";
+    await overlapFixture.AfterRender();
+    await overlapFixture.FormDraftSession.FlushAsync();
+    overlapFixture.Drafts.ShouldContainKey(Form);
 
-    model.Name = "Ada";
-    TaskCompletionSource entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    fixture.Memory.OnWrite = async () =>
+    modelCommand.Name = "Ada";
+    TaskCompletionSource enteredTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    TaskCompletionSource releaseTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    overlapFixture.MemorySessionStorage.OnWrite = async () =>
     {
-      entered.TrySetResult();
-      await release.Task.ConfigureAwait(true);
+      enteredTaskCompletionSource.TrySetResult();
+      await releaseTaskCompletionSource.Task.ConfigureAwait(true);
     };
 
-    Task pass1 = fixture.AfterRender();
-    await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    Task pass1 = overlapFixture.AfterRender();
+    await enteredTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(5));
     pass1.IsCompleted.ShouldBeFalse();
 
-    model.Name = "Grace";
-    Task pass2 = fixture.AfterRender();
+    modelCommand.Name = "Grace";
+    Task pass2 = overlapFixture.AfterRender();
     await pass2.WaitAsync(TimeSpan.FromSeconds(5));
     pass1.IsCompleted.ShouldBeFalse();
 
-    release.TrySetResult();
+    releaseTaskCompletionSource.TrySetResult();
     await pass1.WaitAsync(TimeSpan.FromSeconds(5));
-    await fixture.Session.FlushAsync();
+    await overlapFixture.FormDraftSession.FlushAsync();
 
-    fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
-    fixture.Drafts[Form].DraftJson.ShouldBe(FormDraftJson.Of(model));
+    overlapFixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeTrue();
+    overlapFixture.Drafts[Form].DraftJson.ShouldBe(FormDraftJson.Of(modelCommand));
   }
 
   public static async Task CleanDispose_Should_ReleaseTheStoreSubscription()
   {
     await using Fixture fixture = new();
-    FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = await fixture.Render
+    FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope = await fixture.Render
     (
       new CreateRole.Command { Name = "Ada", Description = "Keeper" }
     );
-    await RenderAfter(scope);
+    await RenderAfter(formPrefillScope);
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
 
     await fixture.ReleaseComponents();
 
     fixture.Store.GetState<UnsavedChangesState>().IsDirty(Form).ShouldBeFalse();
-    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(scope);
+    ComponentStateDisposal.ShouldHaveReleasedStoreSubscription(formPrefillScope);
   }
 
-  private static Task RenderAfter(ComponentBase scope) =>
-    InteractiveHtmlRenderer.InvokeAfterRenderAsync(scope);
+  private static Task RenderAfter(ComponentBase scopeComponentBase) =>
+    InteractiveHtmlRenderer.InvokeAfterRenderAsync(scopeComponentBase);
 
-  private static void SetParameters(ComponentBase component)
+  private static void SetParameters(ComponentBase componentBase)
   {
-    MethodInfo method = typeof(ComponentBase).GetMethod
+    MethodInfo methodInfo = typeof(ComponentBase).GetMethod
     (
       "OnParametersSet",
       BindingFlags.Instance | BindingFlags.NonPublic
     ) ?? throw new InvalidOperationException("OnParametersSet");
-    method.Invoke(component, null);
+    methodInfo.Invoke(componentBase, null);
   }
 
   private sealed class Fixture : IAsyncDisposable
   {
-    private readonly ServiceProvider Provider;
-    private readonly IServiceScope Scope;
-    private readonly InteractiveHtmlRenderer Renderer;
+    private readonly ServiceProvider ServiceProvider;
+    private readonly IServiceScope ServiceScope;
+    private readonly InteractiveHtmlRenderer InteractiveHtmlRenderer;
 
     public Fixture()
     {
-      ServiceCollection services = StaticRenderHost.CreateServices();
-      Provider = services.BuildServiceProvider();
-      Scope = Provider.CreateScope();
-      Store = Scope.ServiceProvider.GetRequiredService<IStore>();
-      Renderer = new InteractiveHtmlRenderer
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
+      ServiceScope = ServiceProvider.CreateScope();
+      Store = ServiceScope.ServiceProvider.GetRequiredService<IStore>();
+      InteractiveHtmlRenderer = new InteractiveHtmlRenderer
       (
-        Scope.ServiceProvider,
-        Scope.ServiceProvider.GetRequiredService<ILoggerFactory>()
+        ServiceScope.ServiceProvider,
+        ServiceScope.ServiceProvider.GetRequiredService<ILoggerFactory>()
       );
     }
 
     public IStore Store { get; }
 
-    public Task ReleaseComponents() => ((IAsyncDisposable)Renderer).DisposeAsync().AsTask();
+    public Task ReleaseComponents() => ((IAsyncDisposable)InteractiveHtmlRenderer).DisposeAsync().AsTask();
 
-    public async Task<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Render(CreateRole.Command model)
+    public async Task<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Render(CreateRole.Command modelCommand)
     {
       Capture capture = new();
-      HtmlRootComponent root = await Renderer.Dispatcher.InvokeAsync(() =>
-        Renderer.BeginRenderingComponent(
+      HtmlRootComponent htmlRootComponent = await InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+        InteractiveHtmlRenderer.BeginRenderingComponent(
           typeof(ScopeHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
-            [nameof(ScopeHost.Model)] = model,
+            [nameof(ScopeHost.ModelCommand)] = modelCommand,
             [nameof(ScopeHost.Capture)] = capture
           })));
-      await root.QuiescenceTask;
-      return capture.Scope ?? throw new InvalidOperationException("FormPrefillScope did not render.");
+      await htmlRootComponent.QuiescenceTask;
+      return capture.FormPrefillScope ?? throw new InvalidOperationException("FormPrefillScope did not render.");
     }
 
     public async ValueTask DisposeAsync()
     {
-      await using (Renderer)
+      await using (InteractiveHtmlRenderer)
       {
       }
 
-      Scope.Dispose();
-      Provider.Dispose();
+      ServiceScope.Dispose();
+      ServiceProvider.Dispose();
     }
   }
 
   private sealed class Capture
   {
-    public FormPrefillScope<RoleState.CreateRoleActionSet.Action>? Scope { get; set; }
+    public FormPrefillScope<RoleState.CreateRoleActionSet.Action>? FormPrefillScope { get; set; }
   }
 
   private sealed class ScopeHost : ComponentBase
   {
-    [Parameter] public CreateRole.Command? Model { get; set; }
+    [Parameter] public CreateRole.Command? ModelCommand { get; set; }
 
     [Parameter] public Capture? Capture { get; set; }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
       builder.OpenComponent<FormPrefillScope<RoleState.CreateRoleActionSet.Action>>(0);
-      builder.AddAttribute(1, "Model", Model);
+      builder.AddAttribute(1, "Model", ModelCommand);
       builder.AddAttribute(2, "Noun", "role");
       builder.AddComponentReferenceCapture(3, instance =>
       {
         if (Capture is not null)
         {
-          Capture.Scope = (FormPrefillScope<RoleState.CreateRoleActionSet.Action>)instance;
+          Capture.FormPrefillScope = (FormPrefillScope<RoleState.CreateRoleActionSet.Action>)instance;
         }
       });
       builder.CloseComponent();
@@ -246,78 +236,78 @@ internal class ReportDirty_Should_
 
   private sealed class OverlapFixture : IAsyncDisposable
   {
-    private readonly ServiceProvider Provider;
-    private readonly IServiceScope Scope;
-    private readonly InteractiveHtmlRenderer Renderer;
+    private readonly ServiceProvider ServiceProvider;
+    private readonly IServiceScope ServiceScope;
+    private readonly InteractiveHtmlRenderer InteractiveHtmlRenderer;
 
     public OverlapFixture()
     {
-      Memory = new FormDraftState_.MemorySessionStorage();
-      ClaimsPrincipal user = new(new ClaimsIdentity([new Claim("sub", "ada")], authenticationType: "test"));
-      ServiceCollection services = StaticRenderHost.CreateServices(user: user);
-      for (int index = services.Count - 1; index >= 0; index--)
+      MemorySessionStorage = new FormDraftState_.MemorySessionStorage();
+      ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity([new Claim("sub", "ada")], authenticationType: "test"));
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: userClaimsPrincipal);
+      for (int index = serviceCollection.Count - 1; index >= 0; index--)
       {
-        Type serviceType = services[index].ServiceType;
+        Type serviceType = serviceCollection[index].ServiceType;
         if (serviceType == typeof(TimeProvider) || serviceType == typeof(ISessionStorageService))
         {
-          services.RemoveAt(index);
+          serviceCollection.RemoveAt(index);
         }
       }
 
-      services.AddSingleton<TimeProvider>(new FrozenTime());
-      services.AddSingleton<ISessionStorageService>(Memory);
-      services.AddScoped<FormDraftSession>();
-      Provider = services.BuildServiceProvider();
-      Scope = Provider.CreateScope();
-      Store = Scope.ServiceProvider.GetRequiredService<IStore>();
-      Renderer = new InteractiveHtmlRenderer(
-        Scope.ServiceProvider,
-        Scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+      serviceCollection.AddSingleton<TimeProvider>(new FrozenTime());
+      serviceCollection.AddSingleton<ISessionStorageService>(MemorySessionStorage);
+      serviceCollection.AddScoped<FormDraftSession>();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
+      ServiceScope = ServiceProvider.CreateScope();
+      Store = ServiceScope.ServiceProvider.GetRequiredService<IStore>();
+      InteractiveHtmlRenderer = new InteractiveHtmlRenderer(
+        ServiceScope.ServiceProvider,
+        ServiceScope.ServiceProvider.GetRequiredService<ILoggerFactory>());
     }
 
-    public FormDraftState_.MemorySessionStorage Memory { get; }
+    public FormDraftState_.MemorySessionStorage MemorySessionStorage { get; }
 
     public IStore Store { get; }
 
-    public FormDraftSession Session => Scope.ServiceProvider.GetRequiredService<FormDraftSession>();
+    public FormDraftSession FormDraftSession => ServiceScope.ServiceProvider.GetRequiredService<FormDraftSession>();
 
     public Dictionary<string, FormDraftEntry> Drafts => Store.GetState<FormDraftState>().Drafts;
 
-    public async Task<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Render(CreateRole.Command model)
+    public async Task<FormPrefillScope<RoleState.CreateRoleActionSet.Action>> Render(CreateRole.Command modelCommand)
     {
       await Store.WaitForInitializationAsync<FormDraftState>();
       await Store.GetState<FormDraftState>().SessionChanged("ada");
       Capture capture = new();
-      HtmlRootComponent root = await Renderer.Dispatcher.InvokeAsync(() =>
-        Renderer.BeginRenderingComponent(
+      HtmlRootComponent htmlRootComponent = await InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+        InteractiveHtmlRenderer.BeginRenderingComponent(
           typeof(ScopeHost),
           ParameterView.FromDictionary(new Dictionary<string, object?>
           {
-            [nameof(ScopeHost.Model)] = model,
+            [nameof(ScopeHost.ModelCommand)] = modelCommand,
             [nameof(ScopeHost.Capture)] = capture
           })));
-      await root.QuiescenceTask;
-      Rendered = capture.Scope ?? throw new InvalidOperationException("FormPrefillScope did not render.");
-      return Rendered;
+      await htmlRootComponent.QuiescenceTask;
+      RenderedFormPrefillScope = capture.FormPrefillScope ?? throw new InvalidOperationException("FormPrefillScope did not render.");
+      return RenderedFormPrefillScope;
     }
 
-    private FormPrefillScope<RoleState.CreateRoleActionSet.Action>? Rendered { get; set; }
+    private FormPrefillScope<RoleState.CreateRoleActionSet.Action>? RenderedFormPrefillScope { get; set; }
 
     public Task AfterRender()
     {
-      FormPrefillScope<RoleState.CreateRoleActionSet.Action> scope = Rendered
+      FormPrefillScope<RoleState.CreateRoleActionSet.Action> formPrefillScope = RenderedFormPrefillScope
         ?? throw new InvalidOperationException("FormPrefillScope did not render.");
-      return Renderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(scope));
+      return InteractiveHtmlRenderer.Dispatcher.InvokeAsync(() => InteractiveHtmlRenderer.InvokeAfterRenderAsync(formPrefillScope));
     }
 
     public async ValueTask DisposeAsync()
     {
-      await using (Renderer)
+      await using (InteractiveHtmlRenderer)
       {
       }
 
-      Scope.Dispose();
-      await Provider.DisposeAsync();
+      ServiceScope.Dispose();
+      await ServiceProvider.DisposeAsync();
     }
 
     private sealed class FrozenTime : TimeProvider

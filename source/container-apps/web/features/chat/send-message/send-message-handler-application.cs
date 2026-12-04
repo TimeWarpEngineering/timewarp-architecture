@@ -15,9 +15,9 @@ public sealed class SendMessageHandler : IRequestHandler<SendMessage.Command, On
 {
   private readonly IChatHubService ChatHubService;
 
-  public SendMessageHandler(IChatHubService chatHubClients)
+  public SendMessageHandler(IChatHubService chatHubClientsChatHubService)
   {
-    ChatHubService = chatHubClients;
+    ChatHubService = chatHubClientsChatHubService;
   }
 
   public async ValueTask<OneOf<Success, SharedProblemDetails>> Handle(SendMessage.Command request, CancellationToken cancellationToken)

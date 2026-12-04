@@ -10,11 +10,8 @@
 #endregion
 
 namespace AskSignInPlaywright_;
-
-using System.Text.Json;
 #if postgres
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features.Feedback;
+using ListMyFeedback = TimeWarp.Architecture.Features.Feedback.ListMyFeedback;
 #endif
 
 internal static class AskSignInTestFixture
@@ -27,60 +24,60 @@ internal static class AskSignInTestFixture
 
   internal sealed class Session : IAsyncDisposable
   {
-    private readonly IBrowserContext Context;
-    private readonly ConcurrentQueue<string> Console = new();
-    private readonly ConcurrentQueue<int> Configuration = new();
-    private readonly ConcurrentQueue<string> CompletionBodies = new();
+    private readonly IBrowserContext BrowserContext;
+    private readonly ConcurrentQueue<string> ConsoleConcurrentQueue = new();
+    private readonly ConcurrentQueue<int> ConfigurationConcurrentQueue = new();
+    private readonly ConcurrentQueue<string> CompletionBodiesConcurrentQueue = new();
 
     private readonly Func<string, string> ScreenshotPath;
 
-    private Session(IBrowserContext context, IPage page, Func<string, string> screenshotPath)
+    private Session(IBrowserContext browserContext, IPage page, Func<string, string> screenshotPath)
     {
-      Context = context;
+      BrowserContext = browserContext;
       Page = page;
       ScreenshotPath = screenshotPath;
     }
 
     public IPage Page { get; }
 
-    public List<int> ConfigurationStatuses => [.. Configuration];
+    public List<int> ConfigurationStatuses => [.. ConfigurationConcurrentQueue];
 
-    public List<string> Completions => [.. CompletionBodies];
+    public List<string> Completions => [.. CompletionBodiesConcurrentQueue];
 
-    public string Statuses => string.Join(", ", Configuration);
+    public string Statuses => string.Join(", ", ConfigurationConcurrentQueue);
 
     public static async Task<Session> StartAsync<TTest>()
     {
       IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-      IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+      IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
       {
         IgnoreHTTPSErrors = true,
         Locale = "en-US",
       });
-      IPage page = await context.NewPageAsync();
-      Session session = new(context, page, PlaywrightScreenshot.PathFor<TTest>);
-      page.Console += (_, message) => session.Console.Enqueue($"{message.Type}: {message.Text}");
-      page.PageError += (_, error) => session.Console.Enqueue(error);
+      IPage page = await browserContext.NewPageAsync();
+      Session session = new(browserContext, page, PlaywrightScreenshot.PathFor<TTest>);
+      page.Console += (_, message) => session.ConsoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+      page.PageError += (_, error) => session.ConsoleConcurrentQueue.Enqueue(error);
       page.Request += (_, request) =>
       {
         if (request.Method == "POST"
           && new Uri(request.Url).AbsolutePath.Equals(CompletionsPath, StringComparison.OrdinalIgnoreCase)
           && request.PostData is { } body)
         {
-          session.CompletionBodies.Enqueue(body);
+          session.CompletionBodiesConcurrentQueue.Enqueue(body);
         }
       };
       page.Response += (_, response) =>
       {
         if (new Uri(response.Url).AbsolutePath.Equals(ConfigurationPath, StringComparison.OrdinalIgnoreCase))
         {
-          session.Configuration.Enqueue(response.Status);
+          session.ConfigurationConcurrentQueue.Enqueue(response.Status);
         }
       };
 
-      ICDPSession cdp = await context.NewCDPSessionAsync(page);
-      await cdp.SendAsync("WebAuthn.enable");
-      await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
+      ICDPSession cdpSession = await browserContext.NewCDPSessionAsync(page);
+      await cdpSession.SendAsync("WebAuthn.enable");
+      await cdpSession.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
       {
         ["options"] = new Dictionary<string, object>
         {
@@ -109,14 +106,14 @@ internal static class AskSignInTestFixture
     {
       if (signedIn)
       {
-        ILocator input = Page.Locator("[data-qa=CommandPaletteInput]");
+        ILocator inputLocator = Page.Locator("[data-qa=CommandPaletteInput]");
         bool opened = false;
         for (int attempt = 0; attempt < 20 && !opened; attempt++)
         {
           await Page.Keyboard.PressAsync("Control+k");
           try
           {
-            await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 2_000, State = WaitForSelectorState.Visible });
+            await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 2_000, State = WaitForSelectorState.Visible });
             opened = true;
           }
           catch (TimeoutException)
@@ -126,14 +123,14 @@ internal static class AskSignInTestFixture
         }
 
         opened.ShouldBeTrue("Ctrl-K did not open the palette");
-        await input.FillAsync("ask");
-        ILocator active = Page.Locator(".twe-palette__row--active");
-        await Assertions.Expect(active.Locator(".twe-palette__kind"))
+        await inputLocator.FillAsync("ask");
+        ILocator activeLocator = Page.Locator(".twe-palette__row--active");
+        await Assertions.Expect(activeLocator.Locator(".twe-palette__kind"))
           .ToHaveTextAsync("Command", new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 });
-        await Assertions.Expect(active.Locator(".twe-palette__name"))
+        await Assertions.Expect(activeLocator.Locator(".twe-palette__name"))
           .ToContainTextAsync("ask", new LocatorAssertionsToContainTextOptions { IgnoreCase = true, Timeout = 10_000 });
         await Page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("ctrl-k-ask-row.png") });
-        await input.PressAsync("Enter");
+        await inputLocator.PressAsync("Enter");
         await Page.Locator("[data-qa=CommandPalette]").WaitForAsync(new LocatorWaitForOptions
         {
           Timeout = 30_000,
@@ -147,8 +144,8 @@ internal static class AskSignInTestFixture
         await Page.Locator("[data-qa=AskAiButton]").ClickAsync();
       }
 
-      ILocator state = Page.Locator(AnyAskState).First;
-      await state.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000, State = WaitForSelectorState.Visible });
+      ILocator stateLocator = Page.Locator(AnyAskState).First;
+      await stateLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000, State = WaitForSelectorState.Visible });
       foreach (string qa in new[] { "AgentAskNotConfigured", "AgentAskSignIn", "AgentAskError" })
       {
         if (await Page.Locator($"[data-qa={qa}]").IsVisibleAsync())
@@ -192,7 +189,7 @@ internal static class AskSignInTestFixture
     public async Task WaitForConfigurationProbeAsync(int priorCount)
     {
       DateTime deadline = DateTime.UtcNow.AddSeconds(30);
-      while (Configuration.Count <= priorCount && DateTime.UtcNow < deadline)
+      while (ConfigurationConcurrentQueue.Count <= priorCount && DateTime.UtcNow < deadline)
       {
         await Page.WaitForTimeoutAsync(100);
       }
@@ -202,13 +199,13 @@ internal static class AskSignInTestFixture
 
     public void AssertNoWasmFailures()
     {
-      string log = string.Join('\n', Console);
+      string log = string.Join('\n', ConsoleConcurrentQueue);
       log.ShouldNotContain("PlatformNotSupportedException");
       log.ShouldNotContain("SemaphoreSlim.Wait");
       log.ShouldNotContain("Unhandled exception rendering component");
     }
 
-    public ValueTask DisposeAsync() => Context.DisposeAsync();
+    public ValueTask DisposeAsync() => BrowserContext.DisposeAsync();
   }
 #if postgres
 
@@ -217,9 +214,9 @@ internal static class AskSignInTestFixture
 
   internal static string LastUserText(string body)
   {
-    using JsonDocument document = JsonDocument.Parse(body);
+    using JsonDocument jsonDocument = JsonDocument.Parse(body);
     string text = "";
-    foreach (JsonElement turn in document.RootElement.GetProperty("messages").EnumerateArray())
+    foreach (JsonElement turn in jsonDocument.RootElement.GetProperty("messages").EnumerateArray())
     {
       if (string.Equals(turn.GetProperty("role").GetString(), "user", StringComparison.OrdinalIgnoreCase)
         && turn.TryGetProperty("text", out JsonElement turnText))
@@ -233,8 +230,8 @@ internal static class AskSignInTestFixture
 
   internal static string InstructionsOf(string body)
   {
-    using JsonDocument document = JsonDocument.Parse(body);
-    return document.RootElement.TryGetProperty("instructions", out JsonElement instructions)
+    using JsonDocument jsonDocument = JsonDocument.Parse(body);
+    return jsonDocument.RootElement.TryGetProperty("instructions", out JsonElement instructions)
       ? instructions.GetString() ?? ""
       : "";
   }
@@ -286,15 +283,15 @@ internal static class AskSignInTestFixture
 
   internal static async Task<string> AssertTagPicksTheFeedbackRowAsync<TTest>(IPage page)
   {
-    ILocator tag = page.Locator("[data-qa=AskTag]");
-    ILocator picking = page.Locator("[data-qa=AskTagPicking]");
-    ILocator outline = page.Locator("[data-qa=AskTagOutline]");
-    ILocator chip = page.Locator("[data-qa=AskTagChip]");
+    ILocator tagLocator = page.Locator("[data-qa=AskTag]");
+    ILocator pickingLocator = page.Locator("[data-qa=AskTagPicking]");
+    ILocator outlineLocator = page.Locator("[data-qa=AskTagOutline]");
+    ILocator chipLocator = page.Locator("[data-qa=AskTagChip]");
 
-    await tag.FocusAsync();
+    await tagLocator.FocusAsync();
     await page.Keyboard.PressAsync("Enter");
-    await picking.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    await outline.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    await pickingLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    await outlineLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await page.EvaluateAsync(
       """
       () => {
@@ -329,38 +326,38 @@ internal static class AskSignInTestFixture
 
     hint.ShouldStartWith(AskTagMark.FeedbackRowKind + ": " + TaggedFeedbackTitle);
     await page.Keyboard.PressAsync("Enter");
-    await picking.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
-    await chip.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    await pickingLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
+    await chipLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await page.Locator("[data-qa=AskTagRemove]").ClickAsync();
-    await chip.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 30_000 });
+    await chipLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Detached, Timeout = 30_000 });
 
-    await tag.ClickAsync();
-    await picking.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    await tagLocator.ClickAsync();
+    await pickingLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await page.Locator("[data-qa=AskTagCancel]").FocusAsync();
     await page.Keyboard.PressAsync("Enter");
-    await picking.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
-    (await outline.CountAsync()).ShouldBe(0);
-    (await chip.CountAsync()).ShouldBe(0);
+    await pickingLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
+    (await outlineLocator.CountAsync()).ShouldBe(0);
+    (await chipLocator.CountAsync()).ShouldBe(0);
 
-    await tag.ClickAsync();
-    await picking.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    await tagLocator.ClickAsync();
+    await pickingLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await page.Keyboard.PressAsync("Escape");
-    await picking.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
-    (await outline.CountAsync()).ShouldBe(0);
-    (await chip.CountAsync()).ShouldBe(0);
+    await pickingLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
+    (await outlineLocator.CountAsync()).ShouldBe(0);
+    (await chipLocator.CountAsync()).ShouldBe(0);
 
-    await tag.ClickAsync();
-    await picking.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    ILocator row = page.Locator("[data-qa=FeedbackList]").GetByText(TaggedFeedbackTitle);
-    await row.HoverAsync();
+    await tagLocator.ClickAsync();
+    await pickingLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    ILocator rowLocator = page.Locator("[data-qa=FeedbackList]").GetByText(TaggedFeedbackTitle);
+    await rowLocator.HoverAsync();
     await page.Locator(".twe-ask-tag-badge").GetByText(AskTagMark.FeedbackRowKind + ": " + TaggedFeedbackTitle)
       .WaitForAsync(new LocatorWaitForOptions { Timeout = 10_000 });
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath<TTest>("ask-tag-hover-row.png") });
-    await row.ClickAsync();
-    await picking.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
+    await rowLocator.ClickAsync();
+    await pickingLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
     page.Url.ShouldEndWith("/Feedback");
 
-    await chip.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    await chipLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     (await page.Locator("[data-qa=AskTagChipText]").InnerTextAsync()).Trim()
       .ShouldBe(AskTagMark.FeedbackRowKind + ": " + TaggedFeedbackTitle);
     await page.Locator("[data-qa=AskTagChipText]").ClickAsync();
@@ -376,35 +373,35 @@ internal static class AskSignInTestFixture
 
   internal static async Task<string> AssertAtReferencePickerAsync<TTest>(IPage page)
   {
-    ILocator textarea = page.Locator("textarea.sc-ai-input__textarea");
-    await textarea.ClickAsync();
-    await textarea.PressSequentiallyAsync("@");
-    ILocator picker = page.Locator("[data-qa=AskReferencePicker]");
-    await picker.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    ILocator types = page.Locator("[data-qa=AskReferenceType]");
-    await types.First.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    ILocator textareaLocator = page.Locator("textarea.sc-ai-input__textarea");
+    await textareaLocator.ClickAsync();
+    await textareaLocator.PressSequentiallyAsync("@");
+    ILocator pickerLocator = page.Locator("[data-qa=AskReferencePicker]");
+    await pickerLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    ILocator typesLocator = page.Locator("[data-qa=AskReferenceType]");
+    await typesLocator.First.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     (await page.EvaluateAsync<string?>("() => document.activeElement?.getAttribute('data-qa')"))
       .ShouldBe("AskReferenceInput");
-    await picker.ScreenshotAsync(new LocatorScreenshotOptions { Path = ScreenshotPath<TTest>("ask-reference-types.png") });
+    await pickerLocator.ScreenshotAsync(new LocatorScreenshotOptions { Path = ScreenshotPath<TTest>("ask-reference-types.png") });
 
-    string? prefix = await types.First.GetAttributeAsync("data-prefix");
+    string? prefix = await typesLocator.First.GetAttributeAsync("data-prefix");
     prefix.ShouldNotBeNull();
     await page.Keyboard.PressAsync("Enter");
     await page.Locator("[data-qa=AskReferencePrefix]").GetByText("@" + prefix + ":").WaitForAsync();
     await page.Keyboard.PressAsync("Backspace");
-    await types.First.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    await typesLocator.First.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
     await page.Keyboard.PressAsync("Enter");
 
-    ILocator item = page.Locator("[data-qa=AskReferenceItem][aria-selected=true]");
-    await item.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    string? token = await item.GetAttributeAsync("data-token");
+    ILocator itemLocator = page.Locator("[data-qa=AskReferenceItem][aria-selected=true]");
+    await itemLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    string? token = await itemLocator.GetAttributeAsync("data-token");
     token.ShouldNotBeNull();
     token.ShouldStartWith("@" + prefix + ":");
-    await picker.ScreenshotAsync(new LocatorScreenshotOptions { Path = ScreenshotPath<TTest>("ask-reference-items.png") });
+    await pickerLocator.ScreenshotAsync(new LocatorScreenshotOptions { Path = ScreenshotPath<TTest>("ask-reference-items.png") });
     await page.Keyboard.PressAsync("Enter");
-    await picker.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
+    await pickerLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 30_000 });
 
-    string draft = await textarea.InputValueAsync();
+    string draft = await textareaLocator.InputValueAsync();
     draft.ShouldBe(token + " ");
     (await page.EvaluateAsync<bool>(
       "() => document.activeElement?.classList.contains('sc-ai-input__textarea') === true")).ShouldBeTrue();
@@ -413,9 +410,9 @@ internal static class AskSignInTestFixture
 
   internal static async Task AssertReasoningOmitsDictionaryAsync(Session session, List<string> failures, string pageName)
   {
-    ILocator reasoning = session.Page.Locator("[data-qa=AskReasoning]").First;
-    await reasoning.Locator("summary").ClickAsync();
-    string text = await reasoning.InnerTextAsync();
+    ILocator reasoningLocator = session.Page.Locator("[data-qa=AskReasoning]").First;
+    await reasoningLocator.Locator("summary").ClickAsync();
+    string text = await reasoningLocator.InnerTextAsync();
     if (text.Contains("System.Collections.Generic", StringComparison.Ordinal))
     {
       failures.Add($"{pageName}: See reasoning printed a dictionary type name. Text: {text}");

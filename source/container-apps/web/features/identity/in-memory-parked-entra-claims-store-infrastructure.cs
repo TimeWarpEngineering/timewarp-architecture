@@ -10,10 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Infrastructure;
 
-using System.Collections.Concurrent;
-using System.Security.Cryptography;
-using TimeWarp.Architecture.Features.Identity.Application;
-
 public sealed class InMemoryParkedEntraClaimsStore : IParkedEntraClaimsStore
 {
   private const int MaxEntries = 10_000;
@@ -27,9 +23,9 @@ public sealed class InMemoryParkedEntraClaimsStore : IParkedEntraClaimsStore
     TimeProvider = timeProvider ?? TimeProvider.System;
   }
 
-  public string Park(ParkedEntraClaims claims)
+  public string Park(ParkedEntraClaims parkedEntraClaims)
   {
-    ArgumentNullException.ThrowIfNull(claims);
+    ArgumentNullException.ThrowIfNull(parkedEntraClaims);
     PruneExpired();
     if (Entries.Count >= MaxEntries)
     {
@@ -37,13 +33,13 @@ public sealed class InMemoryParkedEntraClaimsStore : IParkedEntraClaimsStore
     }
 
     string id = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-    Entries[id] = new Entry(claims, TimeProvider.GetUtcNow() + TimeToLive);
+    Entries[id] = new Entry(parkedEntraClaims, TimeProvider.GetUtcNow() + TimeToLive);
     return id;
   }
 
-  public bool TryGet(string id, out ParkedEntraClaims? claims)
+  public bool TryGet(string id, out ParkedEntraClaims? parkedEntraClaims)
   {
-    claims = null;
+    parkedEntraClaims = null;
     if (string.IsNullOrEmpty(id) || !Entries.TryGetValue(id, out Entry entry))
     {
       return false;
@@ -55,13 +51,13 @@ public sealed class InMemoryParkedEntraClaimsStore : IParkedEntraClaimsStore
       return false;
     }
 
-    claims = entry.Claims;
+    parkedEntraClaims = entry.ParkedEntraClaims;
     return true;
   }
 
-  public bool TryConsume(string id, out ParkedEntraClaims? claims)
+  public bool TryConsume(string id, out ParkedEntraClaims? parkedEntraClaims)
   {
-    claims = null;
+    parkedEntraClaims = null;
     if (string.IsNullOrEmpty(id) || !Entries.TryRemove(id, out Entry entry))
     {
       return false;
@@ -72,18 +68,18 @@ public sealed class InMemoryParkedEntraClaimsStore : IParkedEntraClaimsStore
       return false;
     }
 
-    claims = entry.Claims;
+    parkedEntraClaims = entry.ParkedEntraClaims;
     return true;
   }
 
   private void PruneExpired()
   {
     DateTimeOffset now = TimeProvider.GetUtcNow();
-    foreach (KeyValuePair<string, Entry> pair in Entries)
+    foreach (KeyValuePair<string, Entry> keyValuePair in Entries)
     {
-      if (pair.Value.ExpiresAt <= now)
+      if (keyValuePair.Value.ExpiresAt <= now)
       {
-        Entries.TryRemove(pair.Key, out _);
+        Entries.TryRemove(keyValuePair.Key, out _);
       }
     }
   }
@@ -92,12 +88,12 @@ public sealed class InMemoryParkedEntraClaimsStore : IParkedEntraClaimsStore
   {
     string? oldestKey = null;
     DateTimeOffset oldestExpiry = DateTimeOffset.MaxValue;
-    foreach (KeyValuePair<string, Entry> pair in Entries)
+    foreach (KeyValuePair<string, Entry> keyValuePair in Entries)
     {
-      if (pair.Value.ExpiresAt < oldestExpiry)
+      if (keyValuePair.Value.ExpiresAt < oldestExpiry)
       {
-        oldestExpiry = pair.Value.ExpiresAt;
-        oldestKey = pair.Key;
+        oldestExpiry = keyValuePair.Value.ExpiresAt;
+        oldestKey = keyValuePair.Key;
       }
     }
 
@@ -107,5 +103,5 @@ public sealed class InMemoryParkedEntraClaimsStore : IParkedEntraClaimsStore
     }
   }
 
-  private readonly record struct Entry(ParkedEntraClaims Claims, DateTimeOffset ExpiresAt);
+  private readonly record struct Entry(ParkedEntraClaims ParkedEntraClaims, DateTimeOffset ExpiresAt);
 }

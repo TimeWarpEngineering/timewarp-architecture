@@ -104,22 +104,22 @@ internal sealed class SoftwareAgentKey
 
   public byte[] KeyId => SHA256.HashData(SpkiPublicKey);
 
-  public byte[] Sign(AgentKeyCeremonyType ceremonyType, byte[] challenge)
+  public byte[] Sign(AgentKeyCeremonyType agentKeyCeremonyType, byte[] challenge)
   {
-    byte[] signedData = AgentKeyProof.BuildSignedData(ceremonyType, challenge);
+    byte[] signedData = AgentKeyProof.BuildSignedData(agentKeyCeremonyType, challenge);
     using ECDsa ecdsa = CreateEcdsa();
     return ecdsa.SignData(signedData, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
   }
 
   private ECDsa CreateEcdsa()
   {
-    ECParameters parameters = new()
+    ECParameters ecParameters = new()
     {
       Curve = ECCurve.NamedCurves.nistP256,
       D = UseSecondKey ? D2 : D,
       Q = new ECPoint { X = UseSecondKey ? X2 : X, Y = UseSecondKey ? Y2 : Y }
     };
 
-    return ECDsa.Create(parameters);
+    return ECDsa.Create(ecParameters);
   }
 }

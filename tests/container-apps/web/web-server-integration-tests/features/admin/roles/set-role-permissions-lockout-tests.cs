@@ -10,22 +10,15 @@
 
 namespace SetRolePermissionsLockout_;
 
-using Microsoft.Extensions.DependencyInjection;
-using System.Buffers.Text;
-using System.Net;
-using System.Text;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
 using IRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.IRoleStore;
 
 internal class Returns_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -33,18 +26,18 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -52,14 +45,14 @@ internal class Returns_
   {
     (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie();
 
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    IRolePermissionStore permissionStore = scope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
-    IRoleStore roleAggregates = scope.ServiceProvider.GetRequiredService<IRoleStore>();
-    await roleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
+    IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
 
     IReadOnlyList<string> before =
-      await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
 
     List<string> withoutManage =
     [
@@ -72,24 +65,24 @@ internal class Returns_
       PermissionIds.SettingsRead,
     ];
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
 
     string body = JsonSerializer.Serialize(
       new { userId = Guid.NewGuid(), permissionIds = withoutManage },
-      ContractSerializationDefaults.Options);
+      ContractSerializationDefaults.JsonSerializerOptions);
 
-    HttpResponseMessage response = await client.PutAsync(
+    HttpResponseMessage httpResponseMessage = await httpClient.PutAsync(
       $"api/admin/roles/{RoleIds.Administrator}/permissions",
       new StringContent(body, Encoding.UTF8, "application/json"));
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-    string json = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
     json.ShouldContain("Protected core");
     json.ShouldContain(PermissionIds.AdminRolesManage);
 
     IReadOnlyList<string> after =
-      await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
     after.Order().ShouldBe(before.Order());
   }
 
@@ -97,40 +90,40 @@ internal class Returns_
   {
     (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie();
 
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    IRolePermissionStore permissionStore = scope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
-    IRoleStore roleAggregates = scope.ServiceProvider.GetRequiredService<IRoleStore>();
-    await roleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
+    IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
 
     IReadOnlyList<string> originalMember =
-      await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Member);
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Member);
     try
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
 
       string[] desired = [PermissionIds.ProfileRead, PermissionIds.SettingsRead, PermissionIds.DeveloperAccess];
       string body = JsonSerializer.Serialize(
         new { userId = Guid.NewGuid(), permissionIds = desired },
-        ContractSerializationDefaults.Options);
+        ContractSerializationDefaults.JsonSerializerOptions);
 
-      HttpResponseMessage response = await client.PutAsync(
+      HttpResponseMessage httpResponseMessage = await httpClient.PutAsync(
         $"api/admin/roles/{RoleIds.Member}/permissions",
         new StringContent(body, Encoding.UTF8, "application/json"));
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string json = await response.Content.ReadAsStringAsync();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string json = await httpResponseMessage.Content.ReadAsStringAsync();
       json.ShouldContain(PermissionIds.DeveloperAccess);
 
       IReadOnlyList<string> stored =
-        await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Member);
+        await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Member);
       stored.ShouldContain(PermissionIds.DeveloperAccess);
       stored.ShouldContain(PermissionIds.ProfileRead);
     }
     finally
     {
-      await roleAggregates.SetPermissionIdsForRoleAsync(RoleIds.Member, originalMember);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Member, originalMember);
     }
   }
 
@@ -138,14 +131,14 @@ internal class Returns_
   {
     (string sessionCookie, PrincipalId principalId) = await MintIdentitySessionCookie();
 
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    IRolePermissionStore permissionStore = scope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
-    IRoleStore roleAggregates = scope.ServiceProvider.GetRequiredService<IRoleStore>();
-    await roleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    IRolePermissionStore rolePermissionStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRolePermissionStore>();
+    IRoleStore roleAggregatesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
+    await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Member, RoleIds.Administrator]);
 
     IReadOnlyList<string> original =
-      await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+      await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
     try
     {
       List<string> withExtra =
@@ -156,20 +149,20 @@ internal class Returns_
         PermissionIds.DeveloperAccess,
       ];
 
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
 
       string body = JsonSerializer.Serialize(
         new { userId = Guid.NewGuid(), permissionIds = withExtra },
-        ContractSerializationDefaults.Options);
+        ContractSerializationDefaults.JsonSerializerOptions);
 
-      HttpResponseMessage response = await client.PutAsync(
+      HttpResponseMessage httpResponseMessage = await httpClient.PutAsync(
         $"api/admin/roles/{RoleIds.Administrator}/permissions",
         new StringContent(body, Encoding.UTF8, "application/json"));
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       IReadOnlyList<string> stored =
-        await permissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
+        await rolePermissionStore.GetPermissionIdsForRoleAsync(RoleIds.Administrator);
       stored.ShouldContain(PermissionIds.DeveloperAccess);
       foreach (string core in RolePermissionSeed.AdminPermissions)
       {
@@ -178,57 +171,57 @@ internal class Returns_
     }
     finally
     {
-      await roleAggregates.SetPermissionIdsForRoleAsync(RoleIds.Administrator, original);
+      await roleAggregatesRoleStore.SetPermissionIdsForRoleAsync(RoleIds.Administrator, original);
     }
   }
 
   private static async Task<(string Cookie, PrincipalId PrincipalId)> MintIdentitySessionCookie()
   {
-    var authenticator = new IntegrationSoftwareAuthenticator();
-    var testApiService = new TestApiService(Web.HttpClient, ContractSerializationDefaults.Options);
+    var integrationSoftwareAuthenticator = new IntegrationSoftwareAuthenticator();
+    var testApiService = new TestApiService(WebTestServerApplication.HttpClient, ContractSerializationDefaults.JsonSerializerOptions);
 
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    string origin = Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    string origin = WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData("localhost", includeAttestedCredentialData: true);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData("localhost", includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, origin);
 
     var registerCommand = new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject)
     };
 
-    HttpResponseMessage registerResponse = await testApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
-    registerResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    HttpResponseMessage registerHttpResponseMessage = await testApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
+    registerHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     string? sessionCookie = setCookieValues!.FirstOrDefault
       (value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     sessionCookie.ShouldNotBeNull("Expected the passkey registration to issue an identity-session cookie.");
 
     string cookieHeader = sessionCookie.Split(';')[0];
 
-    using HttpClient sessionClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    sessionClient.DefaultRequestHeaders.Add("Cookie", cookieHeader);
-    HttpResponseMessage sessionResponse = await sessionClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
-    sessionResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string sessionJson = await sessionResponse.Content.ReadAsStringAsync();
-    GetCurrentSession.Response session =
-      JsonSerializer.Deserialize<GetCurrentSession.Response>(sessionJson, ContractSerializationDefaults.Options)
+    using HttpClient sessionHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    sessionHttpClient.DefaultRequestHeaders.Add("Cookie", cookieHeader);
+    HttpResponseMessage sessionHttpResponseMessage = await sessionHttpClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
+    sessionHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string sessionJson = await sessionHttpResponseMessage.Content.ReadAsStringAsync();
+    GetCurrentSession.Response response =
+      JsonSerializer.Deserialize<GetCurrentSession.Response>(sessionJson, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetCurrentSession deserialized to null.");
-    session.IsAuthenticated.ShouldBeTrue();
-    session.PrincipalId.ShouldNotBeNull();
+    response.IsAuthenticated.ShouldBeTrue();
+    response.PrincipalId.ShouldNotBeNull();
 
-    return (cookieHeader, session.PrincipalId.Value);
+    return (cookieHeader, response.PrincipalId.Value);
   }
 
   private static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 }

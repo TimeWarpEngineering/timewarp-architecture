@@ -68,8 +68,8 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
   [TestTag("Integration")]
   internal class ForwardBrowserLogsEndpoint_Given_
   {
-    private static HostGraph? Graph;
-    private static WebTestServerApplication Web => Graph!.Web!;
+    private static HostGraph? HostGraph;
+    private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<ForwardBrowserLogsEndpoint_Given_>();
@@ -77,25 +77,25 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
     public static async Task SetupOnce()
     {
 #if(api)
-      Graph = await HostGraphFactory.CreateWebWithApiAsync();
+      HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-      Graph = await HostGraphFactory.CreateWebAsync();
+      HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Graph is not null)
+      if (HostGraph is not null)
       {
-        await Graph.DisposeAsync();
-        Graph = null;
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
       }
     }
 
     public static async Task Ok_Given_Valid_Batch()
     {
       OneOf<Response, FileResponse, SharedProblemDetails> response =
-        await Web.GetResponse<Response>(BrowserLogBatches.Create(3), CancellationToken.None);
+        await WebTestServerApplication.GetResponse<Response>(BrowserLogBatches.Create(3), CancellationToken.None);
 
       response.Switch
       (
@@ -110,28 +110,28 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
     {
       Command command = new() { Entries = [] };
 
-      await Web.ConfirmEndpointValidationError<Response>(command, nameof(Command.Entries));
+      await WebTestServerApplication.ConfirmEndpointValidationError<Response>(command, nameof(Command.Entries));
     }
 
     public static async Task ValidationError_Given_Over_Length_Message()
     {
       Command command = BrowserLogBatches.Create(1, new string('x', MaxMessageLength + 1));
 
-      await Web.ConfirmEndpointValidationError<Response>(command, nameof(Entry.Message));
+      await WebTestServerApplication.ConfirmEndpointValidationError<Response>(command, nameof(Entry.Message));
     }
 
     public static async Task ValidationError_Given_Null_Entries()
     {
       Command command = new() { Entries = null! };
 
-      await Web.ConfirmEndpointValidationError<Response>(command, nameof(Command.Entries));
+      await WebTestServerApplication.ConfirmEndpointValidationError<Response>(command, nameof(Command.Entries));
     }
 
     public static async Task ValidationError_Given_Over_Size_Batch()
     {
       Command command = BrowserLogBatches.Create(MaxEntriesPerBatch + 1);
 
-      await Web.ConfirmEndpointValidationError<Response>(command, nameof(Command.Entries));
+      await WebTestServerApplication.ConfirmEndpointValidationError<Response>(command, nameof(Command.Entries));
     }
 
     public static async Task ValidationError_Given_Unknown_Level()
@@ -139,7 +139,7 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
       Command command = BrowserLogBatches.Create(1);
       command.Entries[0].Level = "fatal";
 
-      await Web.ConfirmEndpointValidationError<Response>(command, nameof(Entry.Level));
+      await WebTestServerApplication.ConfirmEndpointValidationError<Response>(command, nameof(Entry.Level));
     }
 
     public static async Task ValidationError_Given_Unknown_Source()
@@ -147,7 +147,7 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
       Command command = BrowserLogBatches.Create(1);
       command.Entries[0].Source = "network";
 
-      await Web.ConfirmEndpointValidationError<Response>(command, nameof(Entry.Source));
+      await WebTestServerApplication.ConfirmEndpointValidationError<Response>(command, nameof(Entry.Source));
     }
 
     public static async Task ValidationError_Given_Over_Length_Page_Path()
@@ -155,7 +155,7 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
       Command command = BrowserLogBatches.Create(1);
       command.PagePath = "/" + new string('p', MaxPagePathLength);
 
-      await Web.ConfirmEndpointValidationError<Response>(command, nameof(Command.PagePath));
+      await WebTestServerApplication.ConfirmEndpointValidationError<Response>(command, nameof(Command.PagePath));
     }
 
     public static async Task TooManyRequests_Given_Sustained_Batches()
@@ -165,7 +165,7 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
       for (int attempt = 0; attempt < 10 && status != 429; attempt++)
       {
         OneOf<Response, FileResponse, SharedProblemDetails> response =
-          await Web.GetResponse<Response>(BrowserLogBatches.Create(MaxEntriesPerBatch), CancellationToken.None);
+          await WebTestServerApplication.GetResponse<Response>(BrowserLogBatches.Create(MaxEntriesPerBatch), CancellationToken.None);
 
         if (response.IsT2)
         {

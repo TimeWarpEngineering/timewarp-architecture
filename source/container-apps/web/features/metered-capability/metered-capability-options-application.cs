@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.MeteredCapability.Application;
 
-using TimeWarp.X402;
-
 public class MeteredCapabilityOptions
 {
   public const string SectionName = "MeteredCapabilityOptions";

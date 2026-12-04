@@ -16,49 +16,38 @@
 
 namespace OpenApiRequiredRequestMembers_;
 
-using System.Net;
-using System.Text.Json;
-using FastEndpoints;
-using FluentValidation;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Hosting;
-using Microsoft.OpenApi;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentLinks;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Foundation;
+using CreateRole = TimeWarp.Architecture.Features.Admin.Roles.CreateRole;
+using SetXaiApiKey = TimeWarp.Architecture.Features.AgentChats.SetXaiApiKey;
 
 [TestTag("OpenApi")]
 internal class Document_Given_
 {
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Document_Given_>();
 
   public static async Task SetupOnce()
   {
-    (App, Client) = await RequiredMembersHost.StartAsync(endpointName: null, configureOpenApi: null);
+    (WebApplication, HttpClient) = await RequiredMembersHost.StartAsync(endpointName: null, configureOpenApi: null);
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
   public static async Task Document_Should_Build_With_Every_Web_Server_Validator()
   {
-    using HttpResponseMessage response = await Client!.GetAsync(RequiredMembersHost.DocumentPath);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync(RequiredMembersHost.DocumentPath);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, await httpResponseMessage.Content.ReadAsStringAsync());
   }
 
   public static async Task CreateRole_Should_Require_The_Members_Its_Shared_Validator_Rejects()
@@ -99,10 +88,10 @@ internal class Document_Given_
 
   private static async Task<JsonElement> RequestSchemaAsync(string path, string method)
   {
-    using HttpResponseMessage response = await Client!.GetAsync(RequiredMembersHost.DocumentPath);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-    JsonElement root = document.RootElement;
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync(RequiredMembersHost.DocumentPath);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+    JsonElement root = jsonDocument.RootElement;
     JsonElement schema = root
       .GetProperty("paths")
       .GetProperty(path)
@@ -130,15 +119,15 @@ internal class Document_Given_
 [TestTag("OpenApi")]
 internal class RequiredStripped_Given_
 {
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<RequiredStripped_Given_>();
 
   public static async Task SetupOnce()
   {
-    (App, Client) = await RequiredMembersHost.StartAsync
+    (WebApplication, HttpClient) = await RequiredMembersHost.StartAsync
     (
       endpointName: "RequestAgentHumanLinkEndpoint",
       configureOpenApi: static openApiOptions => openApiOptions.AddDocumentTransformer
@@ -147,11 +136,11 @@ internal class RequiredStripped_Given_
         {
           _ = context;
           _ = cancellationToken;
-          foreach (IOpenApiSchema component in document.Components?.Schemas?.Values ?? [])
+          foreach (IOpenApiSchema componentOpenApiSchema in document.Components?.Schemas?.Values ?? [])
           {
-            if (component is OpenApiSchema concrete)
+            if (componentOpenApiSchema is OpenApiSchema concreteOpenApiSchema)
             {
-              concrete.Required = null;
+              concreteOpenApiSchema.Required = null;
             }
           }
 
@@ -163,21 +152,21 @@ internal class RequiredStripped_Given_
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
   public static async Task Document_Check_Should_Fail_Naming_The_Member()
   {
-    using HttpResponseMessage response = await Client!.GetAsync(RequiredMembersHost.DocumentPath);
-    string body = await response.Content.ReadAsStringAsync();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync(RequiredMembersHost.DocumentPath);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
 
-    response.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.InternalServerError);
     body.ShouldContain("OpenApiValidatorRequired");
     body.ShouldContain("humanPrincipalId");
   }
@@ -193,15 +182,15 @@ internal static class RequiredMembersHost
     Action<Microsoft.AspNetCore.OpenApi.OpenApiOptions>? configureOpenApi
   )
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Development,
       }
     );
-    builder.WebHost.UseTestServer();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(Program).Assembly];
@@ -210,17 +199,17 @@ internal static class RequiredMembersHost
         options.Filter = type => string.Equals(type.Name, endpointName, StringComparison.Ordinal);
       }
     });
-    builder.Services.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Web.Server.IAssemblyMarker>();
-    builder.Services.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Web.Contracts.IAssemblyMarker>();
-    CommonServerModule.AddOpenApi(builder.Services, "v1", "Test API", agentBearer: null, configureOpenApi: configureOpenApi);
-    WebApplication app = builder.Build();
-    app.UseFastEndpoints(config =>
+    webApplicationBuilder.Services.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Web.Server.IAssemblyMarker>();
+    webApplicationBuilder.Services.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Web.Contracts.IAssemblyMarker>();
+    CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API", openApiAgentBearer: null, configureOpenApi: configureOpenApi);
+    WebApplication webApplication = webApplicationBuilder.Build();
+    webApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    CommonServerModule.UseScalarApiReference(app, "v1", "Test API");
-    await app.StartAsync();
-    return (app, app.GetTestClient());
+    CommonServerModule.UseScalarApiReference(webApplication, "v1", "Test API");
+    await webApplication.StartAsync();
+    return (webApplication, webApplication.GetTestClient());
   }
 }

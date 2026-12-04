@@ -14,19 +14,13 @@
 
 namespace BrandDocuments_;
 
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using Microsoft.Extensions.DependencyInjection;
-using TimeWarp.Architecture.Configuration;
-
 [TestTag("Integration")]
 internal class Serve_Given_A_Rebranded_Host_
 {
   private static readonly string[] TemplateBrand = ["TimeWarp", "timewarp", "#55409c", "timewarp-horizontal.svg"];
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Serve_Given_A_Rebranded_Host_>();
@@ -34,18 +28,18 @@ internal class Serve_Given_A_Rebranded_Host_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: Rebrand);
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: Rebrand);
 #else
-    Graph = await HostGraphFactory.CreateWebAsync(configureWeb: Rebrand);
+    HostGraph = await HostGraphFactory.CreateWebAsync(configureWeb: Rebrand);
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -62,10 +56,10 @@ internal class Serve_Given_A_Rebranded_Host_
   public static async Task Manifest_Should_NameTheSampleAndItsIcons()
   {
     string manifest = await GetTextAsync(WebManifest.Path, "application/manifest+json");
-    using JsonDocument document = JsonDocument.Parse(manifest);
-    document.RootElement.GetProperty("name").GetString().ShouldBe("Northwind Traders");
-    document.RootElement.GetProperty("theme_color").GetString().ShouldBe("#0b6e4f");
-    document.RootElement.GetProperty("background_color").GetString().ShouldBe(BrandOptions.DefaultBackgroundColor);
+    using JsonDocument jsonDocument = JsonDocument.Parse(manifest);
+    jsonDocument.RootElement.GetProperty("name").GetString().ShouldBe("Northwind Traders");
+    jsonDocument.RootElement.GetProperty("theme_color").GetString().ShouldBe("#0b6e4f");
+    jsonDocument.RootElement.GetProperty("background_color").GetString().ShouldBe(BrandOptions.DefaultBackgroundColor);
     manifest.ShouldContain("images/brand/icon-192.png");
     manifest.ShouldContain("images/brand/icon-512.png");
     ShouldCarryNoTemplateBrand(manifest, WebManifest.Path);
@@ -74,23 +68,23 @@ internal class Serve_Given_A_Rebranded_Host_
   public static async Task BrandJson_Should_BeTheSectionTheSpaBinds()
   {
     string json = await GetTextAsync(BrandDocument.Path, "application/json");
-    ConfigurationBuilder builder = new();
-    builder.AddJsonStream(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json)));
-    BrandOptions bound = new();
-    builder.Build().GetSection(BrandOptions.SectionName).Bind(bound);
-    bound.ProductName.ShouldBe("Northwind Traders");
-    bound.EffectiveLogoAlt.ShouldBe("Northwind Traders");
-    bound.Tokens.Primary.ShouldBe("#0b6e4f");
+    ConfigurationBuilder configurationBuilder = new();
+    configurationBuilder.AddJsonStream(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(json)));
+    BrandOptions boundBrandOptions = new();
+    configurationBuilder.Build().GetSection(BrandOptions.SectionName).Bind(boundBrandOptions);
+    boundBrandOptions.ProductName.ShouldBe("Northwind Traders");
+    boundBrandOptions.EffectiveLogoAlt.ShouldBe("Northwind Traders");
+    boundBrandOptions.BrandTokenOptions.Primary.ShouldBe("#0b6e4f");
     ShouldCarryNoTemplateBrand(json, BrandDocument.Path);
   }
 
   public static async Task Head_Should_LinkTheSampleIconsAndTitle()
   {
-    using HttpRequestMessage request = new(HttpMethod.Get, "/");
-    request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
-    using HttpResponseMessage response = await Web.HttpClient.SendAsync(request);
-    string html = await response.Content.ReadAsStringAsync();
-    response.StatusCode.ShouldBe(HttpStatusCode.OK, html);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/");
+    httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
+    using HttpResponseMessage httpResponseMessage = await WebTestServerApplication.HttpClient.SendAsync(httpRequestMessage);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, html);
 
     int headEnd = html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
     headEnd.ShouldBeGreaterThan(0);
@@ -108,9 +102,9 @@ internal class Serve_Given_A_Rebranded_Host_
     html.ShouldContain("src=\"images/brand/northwind-logo.svg\"");
   }
 
-  private static void Rebrand(IServiceCollection services)
+  private static void Rebrand(IServiceCollection serviceCollection)
   {
-    services.PostConfigure<BrandOptions>
+    serviceCollection.PostConfigure<BrandOptions>
     (
       brand =>
       {
@@ -124,7 +118,7 @@ internal class Serve_Given_A_Rebranded_Host_
         brand.Icon192Src = "images/brand/icon-192.png";
         brand.Icon512Src = "images/brand/icon-512.png";
         brand.OgImageSrc = "images/brand/og-image.png";
-        brand.Tokens = new BrandTokenOptions
+        brand.BrandTokenOptions = new BrandTokenOptions
         {
           Primary = "#0b6e4f",
           PrimaryHover = "#11865f",
@@ -143,18 +137,18 @@ internal class Serve_Given_A_Rebranded_Host_
         };
       }
     );
-    services.PostConfigure<SiteMetadata>(metadata => metadata.Description = "Wholesale ordering for Northwind Traders.");
+    serviceCollection.PostConfigure<SiteMetadata>(metadata => metadata.Description = "Wholesale ordering for Northwind Traders.");
   }
 
   private static async Task<string> GetTextAsync(string path, string mediaType)
   {
-    using HttpResponseMessage response = await Web.HttpClient.GetAsync(path);
-    string body = await response.Content.ReadAsStringAsync();
-    response.StatusCode.ShouldBe(HttpStatusCode.OK, body);
-    response.Content.Headers.ContentType.ShouldNotBeNull();
-    response.Content.Headers.ContentType.MediaType.ShouldBe(mediaType);
-    response.Headers.CacheControl?.NoCache.ShouldBe(true);
-    response.Headers.ETag.ShouldNotBeNull();
+    using HttpResponseMessage httpResponseMessage = await WebTestServerApplication.HttpClient.GetAsync(path);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, body);
+    httpResponseMessage.Content.Headers.ContentType.ShouldNotBeNull();
+    httpResponseMessage.Content.Headers.ContentType.MediaType.ShouldBe(mediaType);
+    httpResponseMessage.Headers.CacheControl?.NoCache.ShouldBe(true);
+    httpResponseMessage.Headers.ETag.ShouldNotBeNull();
     return body;
   }
 

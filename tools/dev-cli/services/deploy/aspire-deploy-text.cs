@@ -26,25 +26,25 @@ internal static class AspireDeployText
     .. problems.Select(problem => $"- {problem}"),
   ];
 
-  internal static string[] BuildDeployPlanLines(string appHostProject, DeployTarget target, string preflightDetail, IReadOnlyList<ResolvedDeployParameter> parameters) =>
+  internal static string[] BuildDeployPlanLines(string appHostProject, DeployTarget deployTarget, string preflightDetail, IReadOnlyList<ResolvedDeployParameter> parameters) =>
   [
-    $"dev deploy → aspire deploy ({target.Name})",
+    $"dev deploy → aspire deploy ({deployTarget.Name})",
     $"  AppHost:     {appHostProject}",
     $"  Environment: {AspireDeploy.DeployEnvironment}",
-    $"  Target:      Publish:Target={target.Name}",
+    $"  Target:      Publish:Target={deployTarget.Name}",
     .. AspireDeployParameters.BuildParameterLines(parameters),
     $"  {preflightDetail}",
   ];
 
   internal static string[] BuildDeployPlanLines(
     string appHostProject,
-    DeployTarget target,
+    DeployTarget deployTarget,
     string preflightDetail,
     IReadOnlyList<ResolvedDeployParameter> parameters,
     IReadOnlyList<ResolvedDeployParameter> secrets)
   {
     AspireDeploy.RejectSecretsOnParameters(parameters, secrets);
-    return BuildDeployPlanLines(appHostProject, target, preflightDetail, parameters);
+    return BuildDeployPlanLines(appHostProject, deployTarget, preflightDetail, parameters);
   }
 
   internal const string DeployConfirmationRefusal =
@@ -55,28 +55,28 @@ internal static class AspireDeployText
   internal const string DestroyConfirmationRefusal =
     "Not destroying: no confirmation. Re-run with --yes to destroy non-interactively, or from a terminal to answer Aspire's prompt.";
 
-  internal static string[] BuildManualCleanupLines(DeployTarget target, string containerRuntime) =>
+  internal static string[] BuildManualCleanupLines(DeployTarget deployTarget, string containerRuntime) =>
   [
     "`aspire destroy` only knows deployments recorded on the machine (and checkout) that ran `aspire deploy`. If the stack is still running, remove it by hand — this deletes its data:",
-    .. ManualRemovalLines(target, containerRuntime),
+    .. ManualRemovalLines(deployTarget, containerRuntime),
   ];
 
-  private static string[] ManualRemovalLines(DeployTarget target, string containerRuntime) =>
-    target == AspireDeploy.ContainerApps
+  private static string[] ManualRemovalLines(DeployTarget deployTarget, string containerRuntime) =>
+    deployTarget == AspireDeploy.ContainerAppsDeployTarget
       ?
       [
         $"  az group list --query \"[].name\" --output tsv                # find the resource group ({AspireDeployAzure.AzureResourceGroupVariable}, or the name aspire deploy asked for)",
         "  az group delete --name <resource-group>                      # az asks for confirmation; deletes every resource in the group",
         .. KeyVaultPurgeLines,
       ]
-      : target == AspireDeploy.ContainerAppsNeon
+      : deployTarget == AspireDeploy.ContainerAppsNeonDeployTarget
       ?
       [
         $"  az group list --query \"[].name\" --output tsv                # find the resource group ({AspireDeployAzure.AzureResourceGroupVariable}, or the name aspire deploy asked for)",
         "  az group delete --name <resource-group>                      # az asks for confirmation; deletes every resource in the group",
         "  The Neon project is not part of the resource group and is not deleted.",
       ]
-      : target == AspireDeploy.Kubernetes
+      : deployTarget == AspireDeploy.KubernetesDeployTarget
       ?
       [
         "  helm list --all-namespaces                                  # find the release and namespace",
@@ -96,15 +96,15 @@ internal static class AspireDeployText
     "  az keyvault purge --name <vault>",
   ];
 
-  internal static string[] BuildPostDestroyLines(DeployTarget target) =>
-    target == AspireDeploy.ContainerApps
+  internal static string[] BuildPostDestroyLines(DeployTarget deployTarget) =>
+    deployTarget == AspireDeploy.ContainerAppsDeployTarget
       ? KeyVaultPurgeLines
-      : target == AspireDeploy.ContainerAppsNeon
+      : deployTarget == AspireDeploy.ContainerAppsNeonDeployTarget
       ?
       [
         "The Azure resource group is gone. The Neon project is not deleted; suspend or delete it in the Neon console if you are done with it.",
       ]
-      : target == AspireDeploy.Kubernetes
+      : deployTarget == AspireDeploy.KubernetesDeployTarget
       ?
       [
         "Check that the postgres claim is gone: kubectl get pvc --namespace <namespace>",

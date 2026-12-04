@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Architecture.Services;
-
 partial class ApplicationState
 {
   public const string AssemblyInfoCopyFailedTitle = "Couldn't copy the version info.";

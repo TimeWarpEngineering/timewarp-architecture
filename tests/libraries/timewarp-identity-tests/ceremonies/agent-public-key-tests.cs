@@ -8,17 +8,17 @@ internal class TryParse
 
   public static Task Happy_path_p256_succeeds()
   {
-    var key = new SoftwareAgentKey();
+    var softwareAgentKey = new SoftwareAgentKey();
 
-    AgentPublicKey.TryParse(key.SpkiPublicKey, out byte[] keyId).ShouldBeTrue();
-    keyId.ShouldBe(SHA256.HashData(key.SpkiPublicKey));
+    AgentPublicKey.TryParse(softwareAgentKey.SpkiPublicKey, out byte[] keyId).ShouldBeTrue();
+    keyId.ShouldBe(SHA256.HashData(softwareAgentKey.SpkiPublicKey));
     return Task.CompletedTask;
   }
 
   public static Task KeyId_is_sha256_of_the_exact_spki_bytes()
   {
-    var key = new SoftwareAgentKey();
-    byte[] spki = key.SpkiPublicKey;
+    var softwareAgentKey = new SoftwareAgentKey();
+    byte[] spki = softwareAgentKey.SpkiPublicKey;
 
     AgentPublicKey.TryParse(spki, out byte[] keyId).ShouldBeTrue();
     keyId.ShouldBe(SHA256.HashData(spki));
@@ -44,8 +44,8 @@ internal class TryParse
 
   public static Task Truncated_der_fails_without_throwing()
   {
-    var key = new SoftwareAgentKey();
-    byte[] truncated = key.SpkiPublicKey[..^10];
+    var softwareAgentKey = new SoftwareAgentKey();
+    byte[] truncated = softwareAgentKey.SpkiPublicKey[..^10];
 
     AgentPublicKey.TryParse(truncated, out byte[] keyId).ShouldBeFalse();
     keyId.ShouldBeEmpty();
@@ -54,8 +54,8 @@ internal class TryParse
 
   public static Task Severely_truncated_der_fails_without_throwing()
   {
-    var key = new SoftwareAgentKey();
-    byte[] truncated = key.SpkiPublicKey[..3];
+    var softwareAgentKey = new SoftwareAgentKey();
+    byte[] truncated = softwareAgentKey.SpkiPublicKey[..3];
 
     AgentPublicKey.TryParse(truncated, out byte[] keyId).ShouldBeFalse();
     keyId.ShouldBeEmpty();
@@ -64,8 +64,8 @@ internal class TryParse
 
   public static Task Trailing_bytes_fail_without_throwing()
   {
-    var key = new SoftwareAgentKey();
-    byte[] trailing = [.. key.SpkiPublicKey, 0xDE, 0xAD, 0xBE, 0xEF];
+    var softwareAgentKey = new SoftwareAgentKey();
+    byte[] trailing = [.. softwareAgentKey.SpkiPublicKey, 0xDE, 0xAD, 0xBE, 0xEF];
 
     AgentPublicKey.TryParse(trailing, out byte[] keyId).ShouldBeFalse();
     keyId.ShouldBeEmpty();
@@ -97,11 +97,11 @@ internal class TryParse
 
   public static Task Distinct_keys_produce_distinct_key_ids()
   {
-    var key1 = new SoftwareAgentKey();
-    var key2 = new SoftwareAgentKey(useSecondKey: true);
+    var key1SoftwareAgentKey = new SoftwareAgentKey();
+    var key2SoftwareAgentKey = new SoftwareAgentKey(useSecondKey: true);
 
-    AgentPublicKey.TryParse(key1.SpkiPublicKey, out byte[] keyId1).ShouldBeTrue();
-    AgentPublicKey.TryParse(key2.SpkiPublicKey, out byte[] keyId2).ShouldBeTrue();
+    AgentPublicKey.TryParse(key1SoftwareAgentKey.SpkiPublicKey, out byte[] keyId1).ShouldBeTrue();
+    AgentPublicKey.TryParse(key2SoftwareAgentKey.SpkiPublicKey, out byte[] keyId2).ShouldBeTrue();
 
     keyId1.ShouldNotBe(keyId2);
     return Task.CompletedTask;

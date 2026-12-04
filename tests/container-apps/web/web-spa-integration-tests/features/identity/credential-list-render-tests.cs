@@ -19,16 +19,6 @@
 
 namespace CredentialListRender_;
 
-using FakeItEasy;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using System.Net;
-using System.Text.RegularExpressions;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Identity.GetCredentials;
 
 [TestTag("Unit")]
@@ -39,12 +29,12 @@ internal class CredentialList_Should_
 
   public static async Task Render_Nickname_Title_Context_Created_And_Fingerprint()
   {
-    CredentialSummary credential = Summary(nickname: "Work laptop", label: "1Password",
+    CredentialSummary credentialSummary = Summary(nickname: "Work laptop", label: "1Password",
       registeredWith: new RegisteredWith(AuthenticatorAttachment.Platform, "Chrome", "Windows"), fingerprint: "3f9a1c2e");
 
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["Credentials"] = new List<CredentialSummary> { credential },
+      ["Credentials"] = new List<CredentialSummary> { credentialSummary },
       ["FallbackLabel"] = "Passkey",
       ["TitleDataQa"] = "PasskeyLabel"
     });
@@ -52,7 +42,7 @@ internal class CredentialList_Should_
     CountOf(html, "CredentialRow").ShouldBe(1);
     TextOf(html, "PasskeyLabel").ShouldBe("Work laptop");
     TextOf(html, "CredentialContext").ShouldBe("1Password · Built-in · Chrome on Windows");
-    TextOf(html, "CredentialCreated").ShouldBe("Created " + CredentialRowPresenter.CreatedText(credential));
+    TextOf(html, "CredentialCreated").ShouldBe("Created " + CredentialRowPresenter.CreatedText(credentialSummary));
     TextOf(html, "CredentialLastUsed").ShouldBe("Never used");
     TextOf(html, "CredentialFingerprint").ShouldBe("3f9a1c2e");
     CountOf(html, "RenameCredential").ShouldBe(1);
@@ -63,15 +53,15 @@ internal class CredentialList_Should_
 
   public static async Task Auto_Open_Rename_Editor_Prefilled_For_Pending_Credential_Only()
   {
-    CredentialSummary pending = Summary(nickname: null, label: "Proton Pass");
-    CredentialSummary other = Summary(nickname: "Phone", label: "1Password");
+    CredentialSummary pendingCredentialSummary = Summary(nickname: null, label: "Proton Pass");
+    CredentialSummary otherCredentialSummary = Summary(nickname: "Phone", label: "1Password");
 
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["Credentials"] = new List<CredentialSummary> { pending, other },
+      ["Credentials"] = new List<CredentialSummary> { pendingCredentialSummary, otherCredentialSummary },
       ["FallbackLabel"] = "Passkey",
       ["TitleDataQa"] = "PasskeyLabel",
-      ["PendingRenameCredentialId"] = pending.Id.Value,
+      ["PendingRenameCredentialId"] = pendingCredentialSummary.CredentialId.Value,
       ["PendingRenameDefault"] = "Proton Pass"
     });
 
@@ -86,11 +76,11 @@ internal class CredentialList_Should_
 
   public static async Task Pending_Id_Not_In_List_Does_Not_Open_An_Editor()
   {
-    CredentialSummary credential = Summary(nickname: null, label: "Proton Pass");
+    CredentialSummary credentialSummary = Summary(nickname: null, label: "Proton Pass");
 
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["Credentials"] = new List<CredentialSummary> { credential },
+      ["Credentials"] = new List<CredentialSummary> { credentialSummary },
       ["FallbackLabel"] = "Passkey",
       ["TitleDataQa"] = "PasskeyLabel",
       ["PendingRenameCredentialId"] = Guid.NewGuid(),
@@ -103,11 +93,11 @@ internal class CredentialList_Should_
 
   public static async Task CanRevoke_False_Disables_First_Step_And_Shows_Hint()
   {
-    CredentialSummary credential = Summary(nickname: "Only one", label: "1Password", canRevoke: false);
+    CredentialSummary credentialSummary = Summary(nickname: "Only one", label: "1Password", canRevoke: false);
 
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["Credentials"] = new List<CredentialSummary> { credential },
+      ["Credentials"] = new List<CredentialSummary> { credentialSummary },
       ["FallbackLabel"] = "Passkey",
       ["RevokeDisabledHint"] = "Add another passkey or agent key before revoking this one.",
       ["RevokeDisabledHintDataQa"] = "RevokePasskeyHint"
@@ -121,11 +111,11 @@ internal class CredentialList_Should_
 
   public static async Task CanRevoke_True_Enables_Revoke_Without_Hint()
   {
-    CredentialSummary credential = Summary(nickname: "Laptop", label: "1Password");
+    CredentialSummary credentialSummary = Summary(nickname: "Laptop", label: "1Password");
 
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["Credentials"] = new List<CredentialSummary> { credential },
+      ["Credentials"] = new List<CredentialSummary> { credentialSummary },
       ["FallbackLabel"] = "Passkey",
       ["RevokeDisabledHint"] = "Add another passkey or agent key before revoking this one.",
       ["RevokeDisabledHintDataQa"] = "RevokePasskeyHint"
@@ -137,11 +127,11 @@ internal class CredentialList_Should_
 
   public static async Task CanRename_False_Disables_Rename()
   {
-    CredentialSummary credential = Summary(nickname: "Laptop", label: "1Password", canRename: false);
+    CredentialSummary credentialSummary = Summary(nickname: "Laptop", label: "1Password", canRename: false);
 
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["Credentials"] = new List<CredentialSummary> { credential },
+      ["Credentials"] = new List<CredentialSummary> { credentialSummary },
       ["FallbackLabel"] = "Passkey"
     });
 
@@ -150,16 +140,16 @@ internal class CredentialList_Should_
 
   public static async Task Render_Entra_Row_With_Account_Hint_And_No_Repeated_Label()
   {
-    CredentialSummary entra = new
+    CredentialSummary entraCredentialSummary = new
     (
       CredentialId.New(), CredentialType.EntraAccount, "Microsoft 365", nickname: null,
       new DateTimeOffset(2026, 9, 23, 12, 0, 0, TimeSpan.Zero), revokedAt: null, isActive: true,
-      RegisteredWith.Unknown, "5c7d9e01", accountHint: "steve@contoso.com"
+      RegisteredWith.UnknownRegisteredWith, "5c7d9e01", accountHint: "steve@contoso.com"
     );
 
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["Credentials"] = new List<CredentialSummary> { entra },
+      ["Credentials"] = new List<CredentialSummary> { entraCredentialSummary },
       ["FallbackLabel"] = "Microsoft 365",
       ["TitleDataQa"] = "Microsoft365AccountLabel",
       ["RevokeLabel"] = "Unlink",
@@ -173,11 +163,11 @@ internal class CredentialList_Should_
 
   public static async Task Hide_Context_Line_When_Nothing_Differs_From_Title()
   {
-    CredentialSummary unrenamed = Summary(nickname: null, label: "Proton Pass");
+    CredentialSummary unrenamedCredentialSummary = Summary(nickname: null, label: "Proton Pass");
 
     string html = await RenderAsync(new Dictionary<string, object?>
     {
-      ["Credentials"] = new List<CredentialSummary> { unrenamed },
+      ["Credentials"] = new List<CredentialSummary> { unrenamedCredentialSummary },
       ["FallbackLabel"] = "Passkey",
       ["TitleDataQa"] = "PasskeyLabel"
     });
@@ -201,22 +191,22 @@ internal class CredentialList_Should_
 
   private static async Task<string> RenderAsync(Dictionary<string, object?> parameters)
   {
-    ServiceCollection services = new();
-    services.AddLogging();
-    services.AddFluentUIComponents();
-    services.AddTimeWarpState(options => options.Assemblies = [typeof(CredentialList).Assembly]);
-    services.AddTimeWarpStateBlazor();
-    services.AddAuthorizationCore();
-    services.AddScoped(_ => A.Fake<AuthenticationStateProvider>());
-    services.AddScoped(_ => A.Fake<IJSRuntime>());
-    services.AddScoped(_ => A.Fake<ISender<ClientPipeline>>());
-    services.AddScoped(_ => A.Fake<IPublisher<ClientPipeline>>());
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddLogging();
+    serviceCollection.AddFluentUIComponents();
+    serviceCollection.AddTimeWarpState(options => options.Assemblies = [typeof(CredentialList).Assembly]);
+    serviceCollection.AddTimeWarpStateBlazor();
+    serviceCollection.AddAuthorizationCore();
+    serviceCollection.AddScoped(_ => A.Fake<AuthenticationStateProvider>());
+    serviceCollection.AddScoped(_ => A.Fake<IJSRuntime>());
+    serviceCollection.AddScoped(_ => A.Fake<ISender<ClientPipeline>>());
+    serviceCollection.AddScoped(_ => A.Fake<IPublisher<ClientPipeline>>());
 
-    await using ServiceProvider provider = services.BuildServiceProvider();
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
+    await using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
 
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<CredentialList>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<CredentialList>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 
@@ -258,7 +248,7 @@ internal class CredentialList_Should_
       new DateTimeOffset(2026, 9, 23, 12, 0, 0, TimeSpan.Zero),
       revokedAt: null,
       isActive: true,
-      registeredWith ?? RegisteredWith.Unknown,
+      registeredWith ?? RegisteredWith.UnknownRegisteredWith,
       fingerprint,
       canRevoke: canRevoke,
       canRename: canRename

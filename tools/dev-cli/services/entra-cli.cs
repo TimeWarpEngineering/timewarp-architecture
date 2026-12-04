@@ -23,14 +23,14 @@ internal sealed class EntraCli
 
   private readonly ITerminal Terminal;
   private readonly string RepoRoot;
-  private readonly CancellationToken Ct;
+  private readonly CancellationToken CancellationToken;
 
-  internal EntraCli(ITerminal terminal, string repoRoot, bool dryRun, CancellationToken ct)
+  internal EntraCli(ITerminal terminal, string repoRoot, bool dryRun, CancellationToken cancellationToken)
   {
     Terminal = terminal;
     RepoRoot = repoRoot;
     IsDryRun = dryRun;
-    Ct = ct;
+    CancellationToken = cancellationToken;
   }
 
   internal bool IsDryRun { get; }
@@ -94,12 +94,12 @@ internal sealed class EntraCli
       maskAuthorizationHeader: false);
   }
 
-  internal void WriteFailure(CommandOutput output, string message)
+  internal void WriteFailure(CommandOutput commandOutput, string message)
   {
     Terminal.WriteErrorLine(message.Red());
-    if (!string.IsNullOrWhiteSpace(output.Stderr))
+    if (!string.IsNullOrWhiteSpace(commandOutput.Stderr))
     {
-      Terminal.WriteErrorLine(output.Stderr);
+      Terminal.WriteErrorLine(commandOutput.Stderr);
     }
   }
 
@@ -130,7 +130,7 @@ internal sealed class EntraCli
       .WithArguments([.. arguments])
       .WithWorkingDirectory(RepoRoot)
       .WithNoValidation()
-      .CaptureAsync(Ct)
+      .CaptureAsync(CancellationToken)
       .ConfigureAwait(false);
   }
 

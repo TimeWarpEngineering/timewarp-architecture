@@ -26,20 +26,20 @@ namespace TimeWarp.Identity;
 
 public sealed class InMemoryWebAuthnChallengeStore : IWebAuthnChallengeStore
 {
-  private readonly InMemoryChallengeStoreCore<WebAuthnCeremonyType> Core;
+  private readonly InMemoryChallengeStoreCore<WebAuthnCeremonyType> InMemoryChallengeStoreCore;
 
   public InMemoryWebAuthnChallengeStore(TimeProvider? timeProvider = null, TimeSpan? timeToLive = null, int maxEntries = 10_000)
   {
-    Core = new InMemoryChallengeStoreCore<WebAuthnCeremonyType>(timeProvider, timeToLive, maxEntries);
+    InMemoryChallengeStoreCore = new InMemoryChallengeStoreCore<WebAuthnCeremonyType>(timeProvider, timeToLive, maxEntries);
   }
 
-  public byte[] Issue(WebAuthnCeremonyType ceremonyType) => Core.Issue(ceremonyType);
+  public byte[] Issue(WebAuthnCeremonyType webAuthnCeremonyType) => InMemoryChallengeStoreCore.Issue(webAuthnCeremonyType);
 
-  public byte[] Issue(WebAuthnCeremonyType ceremonyType, PrincipalId? pendingPrincipalId) =>
-    Core.Issue(ceremonyType, pendingPrincipalId);
+  public byte[] Issue(WebAuthnCeremonyType webAuthnCeremonyType, PrincipalId? pendingPrincipalId) =>
+    InMemoryChallengeStoreCore.Issue(webAuthnCeremonyType, pendingPrincipalId);
 
-  public bool TryConsume(WebAuthnCeremonyType ceremonyType, byte[] challenge) => Core.TryConsume(ceremonyType, challenge);
+  public bool TryConsume(WebAuthnCeremonyType webAuthnCeremonyType, byte[] challenge) => InMemoryChallengeStoreCore.TryConsume(webAuthnCeremonyType, challenge);
 
-  public bool TryConsume(WebAuthnCeremonyType ceremonyType, byte[] challenge, out PrincipalId? pendingPrincipalId) =>
-    Core.TryConsume(ceremonyType, challenge, out pendingPrincipalId);
+  public bool TryConsume(WebAuthnCeremonyType webAuthnCeremonyType, byte[] challenge, out PrincipalId? pendingPrincipalId) =>
+    InMemoryChallengeStoreCore.TryConsume(webAuthnCeremonyType, challenge, out pendingPrincipalId);
 }

@@ -27,13 +27,13 @@ internal static partial class JaribuOutputParser
     total = 0;
     passed = 0;
 
-    System.Text.RegularExpressions.MatchCollection totalMatches = JaribuTotalLine().Matches(plainOutput);
-    System.Text.RegularExpressions.MatchCollection passedMatches = JaribuPassedLine().Matches(plainOutput);
-    if (totalMatches.Count == 0 || passedMatches.Count == 0)
+    System.Text.RegularExpressions.MatchCollection totalMatchCollection = JaribuTotalLine().Matches(plainOutput);
+    System.Text.RegularExpressions.MatchCollection passedMatchCollection = JaribuPassedLine().Matches(plainOutput);
+    if (totalMatchCollection.Count == 0 || passedMatchCollection.Count == 0)
       return false;
 
-    total = int.Parse(totalMatches[^1].Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
-    passed = int.Parse(passedMatches[^1].Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+    total = int.Parse(totalMatchCollection[^1].Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+    passed = int.Parse(passedMatchCollection[^1].Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
     return true;
   }
 }

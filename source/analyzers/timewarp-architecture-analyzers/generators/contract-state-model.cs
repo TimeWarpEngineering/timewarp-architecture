@@ -13,7 +13,7 @@ namespace TimeWarp.Architecture.Analyzers;
 internal sealed record ContractStateModel
 (
   string? Namespace,
-  EquatableArray<string> TypeHeaders,
+  EquatableArray<string> TypeHeadersEquatableArray,
   string StateName,
   string StateType,
   string HintName,
@@ -24,8 +24,8 @@ internal sealed record ContractStateModel
   string ApiServiceType,
   string? ConfirmationServiceType,
   string? TrackActionType,
-  EquatableArray<ContractActionModel> Actions,
-  EquatableArray<ContractStateDiagnostic> Diagnostics
+  EquatableArray<ContractActionModel> ActionsEquatableArray,
+  EquatableArray<ContractStateDiagnostic> DiagnosticsEquatableArray
 );
 
 internal sealed record ContractActionModel
@@ -37,13 +37,13 @@ internal sealed record ContractActionModel
   bool IsDraft,
   bool IsDestructive,
   bool RequestIsOptional,
-  EquatableArray<string> CopiedMembers
+  EquatableArray<string> CopiedMembersEquatableArray
 )
 {
   public string ActionSetName => Name + "ActionSet";
 }
 
-internal sealed record ContractStateDiagnostic(string Message, string FilePath, TextSpan Span, LinePositionSpan LineSpan)
+internal sealed record ContractStateDiagnostic(string Message, string FilePath, TextSpan TextSpan, LinePositionSpan LinePositionSpan)
 {
-  public Location ToLocation() => Location.Create(FilePath, Span, LineSpan);
+  public Location ToLocation() => Location.Create(FilePath, TextSpan, LinePositionSpan);
 }

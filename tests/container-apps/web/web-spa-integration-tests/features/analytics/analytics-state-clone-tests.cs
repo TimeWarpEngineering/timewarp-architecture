@@ -9,42 +9,39 @@
 
 namespace AnalyticsState_;
 
-using TimeWarp.Architecture.Features.Analytics;
-using TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
-
 [TestTag("Integration")]
 internal class Clone_Should
 {
-  private static AnalyticsSpaTestApplication? Spa;
+  private static AnalyticsSpaTestApplication? AnalyticsSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Clone_Should>();
 
   public static Task SetupOnce()
   {
-    Spa = new AnalyticsSpaTestApplication();
+    AnalyticsSpaTestApplication = new AnalyticsSpaTestApplication();
     return Task.CompletedTask;
   }
 
   public static Task CleanUpOnce()
   {
-    Spa?.Dispose();
-    Spa = null;
+    AnalyticsSpaTestApplication?.Dispose();
+    AnalyticsSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
   public static Task Clone()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    AnalyticsState analyticsState = scope.Store.GetState<AnalyticsState>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AnalyticsSpaTestApplication!);
+    AnalyticsState analyticsState = spaTestScope.Store.GetState<AnalyticsState>();
     Guid correlationId = Guid.NewGuid();
     analyticsState.Initialize(correlationId);
 
-    AnalyticsState clone = analyticsState.Clone()!;
+    AnalyticsState cloneAnalyticsState = analyticsState.Clone()!;
 
-    analyticsState.ShouldNotBeSameAs(clone);
-    analyticsState.CorrelationId.ShouldBe(clone.CorrelationId);
-    analyticsState.Guid.ShouldNotBe(clone.Guid);
+    analyticsState.ShouldNotBeSameAs(cloneAnalyticsState);
+    analyticsState.CorrelationId.ShouldBe(cloneAnalyticsState.CorrelationId);
+    analyticsState.Guid.ShouldNotBe(cloneAnalyticsState.Guid);
     return Task.CompletedTask;
   }
 }

@@ -22,17 +22,17 @@ internal static class AspireDeploySecrets
   internal const string NeonPooledConnectionStringParameter = "neon-pooled-connection-string";
   internal const string NeonDirectConnectionStringParameter = "neon-direct-connection-string";
 
-  internal static string[] SecretParameters(DeployTarget target) =>
-    SecretParameters(target, PreflightScope.Deploy);
+  internal static string[] SecretParameters(DeployTarget deployTarget) =>
+    SecretParameters(deployTarget, PreflightScope.DeployPreflightScope);
 
-  internal static string[] SecretParameters(DeployTarget target, PreflightScope scope)
+  internal static string[] SecretParameters(DeployTarget deployTarget, PreflightScope preflightScope)
   {
-    if (target != AspireDeploy.ContainerAppsNeon)
+    if (deployTarget != AspireDeploy.ContainerAppsNeonDeployTarget)
     {
       return [];
     }
 
-    return scope == PreflightScope.Migrate
+    return preflightScope == PreflightScope.MigratePreflightScope
       ? [NeonDirectConnectionStringParameter]
       : [NeonPooledConnectionStringParameter, NeonDirectConnectionStringParameter];
   }
@@ -77,26 +77,26 @@ internal static class AspireDeploySecrets
   }
 
   internal static string[] CollectSecretProblems(
-    string appHostProject, DeployTarget target, SecretResolution resolution, string? userSecretsFailure)
+    string appHostProject, DeployTarget deployTarget, SecretResolution secretResolution, string? userSecretsFailure)
   {
     List<string> lines = [];
-    if (userSecretsFailure is not null && resolution.Missing.Count > 0)
+    if (userSecretsFailure is not null && secretResolution.Missing.Count > 0)
     {
       lines.Add(AspireDeployParameters.UserSecretsUnreadableMessage(appHostProject, userSecretsFailure));
     }
 
-    foreach (string name in resolution.CommittedToAppSettings)
+    foreach (string name in secretResolution.CommittedToAppSettings)
     {
       lines.Add(
         $"Neon connection string '{name}' is in the AppHost appsettings. Remove it and set it with user secrets; a connection string must never be committed.");
     }
 
-    if (resolution.Missing.Count > 0)
+    if (secretResolution.Missing.Count > 0)
     {
       lines.Add(
-        $"Missing Neon connection string{(resolution.Missing.Count == 1 ? "" : "s")} for {target.Name}: {string.Join(", ", resolution.Missing)}. "
+        $"Missing Neon connection string{(secretResolution.Missing.Count == 1 ? "" : "s")} for {deployTarget.Name}: {string.Join(", ", secretResolution.Missing)}. "
         + "Set each in the AppHost user secrets or a Parameters__ environment variable. Do not commit them in appsettings.json.");
-      foreach (string name in resolution.Missing)
+      foreach (string name in secretResolution.Missing)
       {
         lines.Add($"  dotnet user-secrets set '{AspireDeployParameters.ParameterConfigurationKey(name)}' '<value>' --project '{appHostProject}'");
       }

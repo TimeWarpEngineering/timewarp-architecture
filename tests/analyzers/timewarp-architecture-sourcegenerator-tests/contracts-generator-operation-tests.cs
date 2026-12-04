@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using Microsoft.CodeAnalysis.CSharp;
-using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.ContractsGeneratorTestFixture;
 
 internal class ContractsGenerator_Operation_Tests
@@ -134,10 +132,10 @@ internal class ContractsGenerator_Operation_Tests
       """;
 
     MetadataReference[] operation = RealOperationReferences();
-    CSharpCompilation compilation = CreateCompilation(source, operation);
-    INamedTypeSymbol? query = compilation.GetTypeByMetadataName("Test.Features.Admin.Roles.GetRoles+Query");
-    query.ShouldNotBeNull();
-    query.GetAttributes().Any(IsRealOperation).ShouldBeTrue();
+    CSharpCompilation csharpCompilation = CreateCompilation(source, operation);
+    INamedTypeSymbol? queryNamedTypeSymbol = csharpCompilation.GetTypeByMetadataName("Test.Features.Admin.Roles.GetRoles+Query");
+    queryNamedTypeSymbol.ShouldNotBeNull();
+    queryNamedTypeSymbol.GetAttributes().Any(IsRealOperation).ShouldBeTrue();
 
     string generated = Run(source, extraReferences: operation);
     generated.ShouldContain("public const string OperationName = \"roles.list\";");
@@ -163,9 +161,9 @@ internal class ContractsGenerator_Operation_Tests
       """;
 
     MetadataReference[] operation = RealOperationReferences();
-    CSharpCompilation compilation = CreateCompilation(source, operation);
-    INamedTypeSymbol query = compilation.GetTypeByMetadataName("Test.Features.Admin.Roles.GetRoles+Query")!;
-    query.GetAttributes().Any(IsRealOperation).ShouldBeTrue();
+    CSharpCompilation csharpCompilation = CreateCompilation(source, operation);
+    INamedTypeSymbol queryNamedTypeSymbol = csharpCompilation.GetTypeByMetadataName("Test.Features.Admin.Roles.GetRoles+Query")!;
+    queryNamedTypeSymbol.GetAttributes().Any(IsRealOperation).ShouldBeTrue();
 
     string generated = Run(source, extraReferences: operation);
     generated.ShouldNotContain("OperationName");
@@ -191,9 +189,9 @@ internal class ContractsGenerator_Operation_Tests
       """;
 
     MetadataReference[] operation = RealOperationReferences();
-    INamedTypeSymbol query = CreateCompilation(source, operation)
+    INamedTypeSymbol queryNamedTypeSymbol = CreateCompilation(source, operation)
       .GetTypeByMetadataName("Test.Features.Admin.Roles.GetRoles+Query")!;
-    query.GetAttributes().Any(IsRealOperation).ShouldBeTrue();
+    queryNamedTypeSymbol.GetAttributes().Any(IsRealOperation).ShouldBeTrue();
 
     string generated = Run(source, extraReferences: operation);
     generated.ShouldContain("public const string OperationName = \"roles.list\";");
@@ -290,9 +288,9 @@ internal class ContractsGenerator_Operation_Tests
       """;
 
     MetadataReference[] operation = RealOperationReferences();
-    INamedTypeSymbol query = CreateCompilation(source, operation)
+    INamedTypeSymbol queryNamedTypeSymbol = CreateCompilation(source, operation)
       .GetTypeByMetadataName("Test.Features.Admin.Roles.GetRoles+Query")!;
-    query.GetAttributes().Any(IsRealOperation).ShouldBeTrue();
+    queryNamedTypeSymbol.GetAttributes().Any(IsRealOperation).ShouldBeTrue();
 
     string generated = Run(source, extraReferences: operation);
     generated.ShouldContain("public const string OperationName = \"roles.list\";");

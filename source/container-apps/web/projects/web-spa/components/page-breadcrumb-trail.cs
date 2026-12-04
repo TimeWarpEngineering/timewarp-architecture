@@ -53,24 +53,24 @@ public static class PageBreadcrumbTrail
     string path = Normalize(relativePath);
     Dictionary<string, PageRegistryEntry> byRoute = new(StringComparer.OrdinalIgnoreCase);
     List<string> templates = [];
-    foreach (PageRegistryEntry entry in registry)
+    foreach (PageRegistryEntry pageRegistryEntry in registry)
     {
-      string template = Normalize(entry.RouteTemplate);
+      string template = Normalize(pageRegistryEntry.RouteTemplate);
       if (byRoute.ContainsKey(template))
       {
         continue;
       }
 
-      byRoute.Add(template, entry);
+      byRoute.Add(template, pageRegistryEntry);
       templates.Add(template);
     }
 
     List<string> ancestorRoutes;
     string label;
-    if (byRoute.TryGetValue(path, out PageRegistryEntry? currentPage))
+    if (byRoute.TryGetValue(path, out PageRegistryEntry? currentPageRegistryEntry))
     {
       ancestorRoutes = Ancestors(path, templates);
-      label = LabelOr(breadcrumbLabel, currentPage.Title);
+      label = LabelOr(breadcrumbLabel, currentPageRegistryEntry.Title);
     }
     else
     {
@@ -81,12 +81,12 @@ public static class PageBreadcrumbTrail
     List<Crumb> crumbs = [];
     foreach (string ancestorRoute in ancestorRoutes)
     {
-      if (!byRoute.TryGetValue(ancestorRoute, out PageRegistryEntry? ancestor))
+      if (!byRoute.TryGetValue(ancestorRoute, out PageRegistryEntry? ancestorPageRegistryEntry))
       {
         continue;
       }
 
-      crumbs.Add(new Crumb(ancestor.Title, string.IsNullOrEmpty(ancestor.Url) ? ancestorRoute : ancestor.Url));
+      crumbs.Add(new Crumb(ancestorPageRegistryEntry.Title, string.IsNullOrEmpty(ancestorPageRegistryEntry.Url) ? ancestorRoute : ancestorPageRegistryEntry.Url));
     }
 
     crumbs.Add(new Crumb(label, null));

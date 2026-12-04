@@ -17,4 +17,4 @@ public enum CommandPaletteRowKind
   Command
 }
 
-public sealed record CommandPaletteRow(string Name, string Description, CommandPaletteRowKind Kind, string Target);
+public sealed record CommandPaletteRow(string Name, string Description, CommandPaletteRowKind CommandPaletteRowKind, string Target);

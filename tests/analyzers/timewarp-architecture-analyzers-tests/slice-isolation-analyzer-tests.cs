@@ -9,10 +9,6 @@
 
 namespace SliceIsolationAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Enforce_Slice_Isolation
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -53,14 +49,14 @@ internal class Should_Enforce_Slice_Isolation
 
   private static CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> Test(params (string path, string source)[] files)
   {
-    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> test = new();
-    test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", GlobalConfig));
+    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
+    csharpAnalyzerTest.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", GlobalConfig));
     foreach ((string path, string source) in files)
     {
-      test.TestState.Sources.Add((path, source));
+      csharpAnalyzerTest.TestState.Sources.Add((path, source));
     }
 
-    return test;
+    return csharpAnalyzerTest;
   }
 
   private static DiagnosticResult Flag(string path, int line, int startColumn, int endColumn, string sourceSlice, string referenced, string targetSlice) =>
@@ -81,14 +77,14 @@ internal class Should_Enforce_Slice_Isolation
       }
       """;
 
-    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> test = Test(
+    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(
       ("alpha-state.cs", AlphaSource),
       (betaPath, betaSource));
 
-    test.ExpectedDiagnostics.Add(Flag(betaPath, 5, 49, 59, "Betas", "AlphaState", "Alphas"));
-    test.ExpectedDiagnostics.Add(Flag(betaPath, 5, 60, 64, "Betas", "AlphaState", "Alphas"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(betaPath, 5, 49, 59, "Betas", "AlphaState", "Alphas"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(betaPath, 5, 60, 64, "Betas", "AlphaState", "Alphas"));
 
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_SameProduct_Reference_IsClean()
@@ -209,14 +205,14 @@ internal class Should_Enforce_Slice_Isolation
       }
       """;
 
-    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> test = Test(
+    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(
       ("alpha-state.cs", AlphaSource),
       (platformPath, platformSource));
 
-    test.ExpectedDiagnostics.Add(Flag(platformPath, 5, 44, 54, "Applications", "AlphaState", "Alphas"));
-    test.ExpectedDiagnostics.Add(Flag(platformPath, 5, 55, 59, "Applications", "AlphaState", "Alphas"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(platformPath, 5, 44, 54, "Applications", "AlphaState", "Alphas"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(platformPath, 5, 55, 59, "Applications", "AlphaState", "Alphas"));
 
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Platform_To_Product_OptOut_IsClean()
@@ -251,14 +247,14 @@ internal class Should_Enforce_Slice_Isolation
       }
       """;
 
-    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> test = Test(
+    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(
       ("alpha-state.cs", AlphaSource),
       (substratePath, substrateSource));
 
-    test.ExpectedDiagnostics.Add(Flag(substratePath, 5, 44, 54, "Substrate", "AlphaState", "Alphas"));
-    test.ExpectedDiagnostics.Add(Flag(substratePath, 5, 55, 59, "Substrate", "AlphaState", "Alphas"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(substratePath, 5, 44, 54, "Substrate", "AlphaState", "Alphas"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(substratePath, 5, 55, 59, "Substrate", "AlphaState", "Alphas"));
 
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Nested_AdminRoles_Are_Distinct_From_AdminOther()
@@ -285,14 +281,14 @@ internal class Should_Enforce_Slice_Isolation
       }
       """;
 
-    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> test = Test(
+    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(
       (rolesPath, rolesSource),
       (otherPath, otherSource));
 
-    test.ExpectedDiagnostics.Add(Flag(otherPath, 5, 49, 58, "Admin.Other", "RoleState", "Admin.Roles"));
-    test.ExpectedDiagnostics.Add(Flag(otherPath, 5, 59, 63, "Admin.Other", "RoleState", "Admin.Roles"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(otherPath, 5, 49, 58, "Admin.Other", "RoleState", "Admin.Roles"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(otherPath, 5, 59, 63, "Admin.Other", "RoleState", "Admin.Roles"));
 
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Metadata_Reference_IsClean()
@@ -335,16 +331,16 @@ internal class Should_Enforce_Slice_Isolation
       }
       """;
 
-    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> test = Test(
+    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(
       ("opt-out.cs", OptOutAttributeSource),
       ("alpha-state.cs", AlphaSource),
       ("gamma-state.cs", gammaSource),
       (betaPath, betaSource));
 
-    test.ExpectedDiagnostics.Add(Flag(betaPath, 7, 49, 59, "Betas", "GammaState", "Gammas"));
-    test.ExpectedDiagnostics.Add(Flag(betaPath, 7, 60, 64, "Betas", "GammaState", "Gammas"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(betaPath, 7, 49, 59, "Betas", "GammaState", "Gammas"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(betaPath, 7, 60, 64, "Betas", "GammaState", "Gammas"));
 
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Partial_OptOut_On_Other_Part_IsClean()
@@ -391,13 +387,13 @@ internal class Should_Enforce_Slice_Isolation
       }
       """;
 
-    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> test = Test(
+    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(
       ("alpha-state.cs", AlphaSource),
       (betaPath, betaSource));
 
-    test.ExpectedDiagnostics.Add(Flag(betaPath, 7, 48, 58, "Betas", "AlphaState", "Alphas"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(betaPath, 7, 48, 58, "Betas", "AlphaState", "Alphas"));
 
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Missing_RootNamespace_NoOps()
@@ -412,10 +408,10 @@ internal class Should_Enforce_Slice_Isolation
       }
       """;
 
-    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> test = new();
-    test.TestState.Sources.Add(("alpha-state.cs", AlphaSource));
-    test.TestState.Sources.Add(("beta-state.cs", betaSource));
-    await test.RunAsync();
+    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
+    csharpAnalyzerTest.TestState.Sources.Add(("alpha-state.cs", AlphaSource));
+    csharpAnalyzerTest.TestState.Sources.Add(("beta-state.cs", betaSource));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_TimeWarpSliceRoot_Override_IsHonored()
@@ -447,12 +443,12 @@ internal class Should_Enforce_Slice_Isolation
       }
       """;
 
-    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> test = new();
-    test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", overrideConfig));
-    test.TestState.Sources.Add(("alpha.cs", alpha));
-    test.TestState.Sources.Add((betaPath, beta));
-    test.ExpectedDiagnostics.Add(Flag(betaPath, 5, 42, 52, "Betas", "AlphaState", "Alphas"));
-    test.ExpectedDiagnostics.Add(Flag(betaPath, 5, 53, 57, "Betas", "AlphaState", "Alphas"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<SliceIsolationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
+    csharpAnalyzerTest.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", overrideConfig));
+    csharpAnalyzerTest.TestState.Sources.Add(("alpha.cs", alpha));
+    csharpAnalyzerTest.TestState.Sources.Add((betaPath, beta));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(betaPath, 5, 42, 52, "Betas", "AlphaState", "Alphas"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(betaPath, 5, 53, 57, "Betas", "AlphaState", "Alphas"));
+    await csharpAnalyzerTest.RunAsync();
   }
 }

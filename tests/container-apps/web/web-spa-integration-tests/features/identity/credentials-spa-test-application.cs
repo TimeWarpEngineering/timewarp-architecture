@@ -18,28 +18,22 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Identity;
 
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.JSInterop;
-using System.Security.Claims;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Identity.GetCredentials;
 using CredentialRules = TimeWarp.Architecture.Features.Identity.Application.CredentialRules;
 
 internal sealed class CredentialsSpaTestApplication : ISpaTestApplication, IDisposable
 {
   public IServiceProvider ServiceProvider { get; }
-  public ScriptedCredentialsApiService Scripted { get; }
+  public ScriptedCredentialsApiService ScriptedCredentialsApiService { get; }
 
   public CredentialsSpaTestApplication()
   {
-    Scripted = new ScriptedCredentialsApiService();
-    ServiceCollection services = new();
+    ScriptedCredentialsApiService = new ScriptedCredentialsApiService();
+    ServiceCollection serviceCollection = new();
 
-    services.AddLogging();
-    services.AddWebSpaGeneratedMediator();
-    services.AddTimeWarpState
+    serviceCollection.AddLogging();
+    serviceCollection.AddWebSpaGeneratedMediator();
+    serviceCollection.AddTimeWarpState
     (
       options =>
       {
@@ -50,17 +44,17 @@ internal sealed class CredentialsSpaTestApplication : ISpaTestApplication, IDisp
         ];
       }
     );
-    services.AddTimeWarpStateBlazor();
+    serviceCollection.AddTimeWarpStateBlazor();
 
-    services.AddTimeWarpStatePersistence();
+    serviceCollection.AddTimeWarpStatePersistence();
 
-    services.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(Scripted);
-    services.AddScoped<AuthenticationStateProvider>(_ => new SignedInAuthenticationStateProvider());
+    serviceCollection.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(ScriptedCredentialsApiService);
+    serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new SignedInAuthenticationStateProvider());
 
     IJSRuntime fakeJsRuntime = FakeItEasy.A.Fake<IJSRuntime>();
-    services.AddScoped(_ => fakeJsRuntime);
+    serviceCollection.AddScoped(_ => fakeJsRuntime);
 
-    ServiceProvider = services.BuildServiceProvider();
+    ServiceProvider = serviceCollection.BuildServiceProvider();
   }
 
   public void Dispose()
@@ -77,8 +71,8 @@ internal sealed class CredentialsSpaTestApplication : ISpaTestApplication, IDisp
 
     public override Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-      ClaimsIdentity identity = new([new Claim("sub", UserId.ToString())], authenticationType: "test");
-      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+      ClaimsIdentity claimsIdentity = new([new Claim("sub", UserId.ToString())], authenticationType: "test");
+      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(claimsIdentity)));
     }
   }
 }
@@ -106,29 +100,29 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
     return new Response
     (
       [.. visible.Select(row => WithFlags(row, canRevoke: canRevoke && row.IsActive, canRename: row.IsActive))],
-      CredentialRules.CanLinkMicrosoft365(Microsoft365Offered, active.Select(static credential => credential.Type))
+      CredentialRules.CanLinkMicrosoft365(Microsoft365Offered, active.Select(static credential => credential.CredentialType))
     );
   }
 
-  private static CredentialSummary WithFlags(CredentialSummary row, bool canRevoke, bool canRename) =>
-    new(row.Id, row.Type, row.Label, row.Nickname, row.CreatedAt, row.RevokedAt, row.IsActive, row.RegisteredWith, row.Fingerprint, row.LastUsedAt, row.AccountHint, canRevoke, canRename);
+  private static CredentialSummary WithFlags(CredentialSummary rowCredentialSummary, bool canRevoke, bool canRename) =>
+    new(rowCredentialSummary.CredentialId, rowCredentialSummary.CredentialType, rowCredentialSummary.Label, rowCredentialSummary.Nickname, rowCredentialSummary.CreatedAt, rowCredentialSummary.RevokedAt, rowCredentialSummary.IsActive, rowCredentialSummary.RegisteredWith, rowCredentialSummary.Fingerprint, rowCredentialSummary.LastUsedAt, rowCredentialSummary.AccountHint, canRevoke, canRename);
 
-  public static CredentialSummary Active(CredentialType type, string label) =>
-    new(CredentialId.New(), type, label, nickname: null, DateTimeOffset.UtcNow.AddDays(-1), revokedAt: null, isActive: true, RegisteredWith.Unknown, fingerprint: "0123abcd");
+  public static CredentialSummary Active(CredentialType credentialType, string label) =>
+    new(CredentialId.New(), credentialType, label, nickname: null, DateTimeOffset.UtcNow.AddDays(-1), revokedAt: null, isActive: true, RegisteredWith.UnknownRegisteredWith, fingerprint: "0123abcd");
 
-  public static CredentialSummary Revoked(CredentialType type, string label) =>
-    new(CredentialId.New(), type, label, nickname: null, DateTimeOffset.UtcNow.AddDays(-2), revokedAt: DateTimeOffset.UtcNow.AddDays(-1), isActive: false, RegisteredWith.Unknown, fingerprint: "0123abcd");
+  public static CredentialSummary Revoked(CredentialType credentialType, string label) =>
+    new(CredentialId.New(), credentialType, label, nickname: null, DateTimeOffset.UtcNow.AddDays(-2), revokedAt: DateTimeOffset.UtcNow.AddDays(-1), isActive: false, RegisteredWith.UnknownRegisteredWith, fingerprint: "0123abcd");
 
   public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
-    IApiRequest request,
+    IApiRequest apiRequest,
     CancellationToken cancellationToken
   ) where TResponse : class
   {
     _ = cancellationToken;
-    Requests.Add(request);
+    Requests.Add(apiRequest);
 
-    switch (request)
+    switch (apiRequest)
     {
       case Query query:
         {
@@ -142,11 +136,11 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
 
       case RevokeCredential.Command command:
         {
-          int index = Credentials.FindIndex(c => c.Id.Value == command.CredentialId);
+          int index = Credentials.FindIndex(c => c.CredentialId.Value == command.CredentialId);
           if (index >= 0)
           {
-            CredentialSummary row = Credentials[index];
-            Credentials[index] = new CredentialSummary(row.Id, row.Type, row.Label, row.Nickname, row.CreatedAt, DateTimeOffset.UtcNow, isActive: false, row.RegisteredWith, row.Fingerprint, row.LastUsedAt);
+            CredentialSummary rowCredentialSummary = Credentials[index];
+            Credentials[index] = new CredentialSummary(rowCredentialSummary.CredentialId, rowCredentialSummary.CredentialType, rowCredentialSummary.Label, rowCredentialSummary.Nickname, rowCredentialSummary.CreatedAt, DateTimeOffset.UtcNow, isActive: false, rowCredentialSummary.RegisteredWith, rowCredentialSummary.Fingerprint, rowCredentialSummary.LastUsedAt);
           }
 
           if (new RevokeCredential.Response() is TResponse revokeResponse)
@@ -159,11 +153,11 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
 
       case RenameCredential.Command command:
         {
-          int index = Credentials.FindIndex(c => c.Id.Value == command.CredentialId);
+          int index = Credentials.FindIndex(c => c.CredentialId.Value == command.CredentialId);
           if (index >= 0)
           {
-            CredentialSummary row = Credentials[index];
-            Credentials[index] = new CredentialSummary(row.Id, row.Type, row.Label, command.Nickname.Trim(), row.CreatedAt, row.RevokedAt, row.IsActive, row.RegisteredWith, row.Fingerprint, row.LastUsedAt);
+            CredentialSummary credentialSummary = Credentials[index];
+            Credentials[index] = new CredentialSummary(credentialSummary.CredentialId, credentialSummary.CredentialType, credentialSummary.Label, command.Nickname.Trim(), credentialSummary.CreatedAt, credentialSummary.RevokedAt, credentialSummary.IsActive, credentialSummary.RegisteredWith, credentialSummary.Fingerprint, credentialSummary.LastUsedAt);
           }
 
           if (new RenameCredential.Response() is TResponse renameResponse)
@@ -178,6 +172,6 @@ internal sealed class ScriptedCredentialsApiService : TimeWarp.Architecture.Serv
         break;
     }
 
-    throw new InvalidOperationException($"No scripted response for {request.GetType()} → {typeof(TResponse)}.");
+    throw new InvalidOperationException($"No scripted response for {apiRequest.GetType()} → {typeof(TResponse)}.");
   }
 }

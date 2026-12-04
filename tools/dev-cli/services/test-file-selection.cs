@@ -39,8 +39,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.RegularExpressions;
-
 internal static partial class TestFileSelection
 {
   internal static readonly string RunfileGuard = string.Concat("#", "if !JARIBU_MULTI");
@@ -89,13 +87,13 @@ internal static partial class TestFileSelection
       }
 
       string projectName = Path.GetFileNameWithoutExtension(project);
-      if (!classesByProject.TryGetValue(project, out ProjectTestClasses? projectClasses))
+      if (!classesByProject.TryGetValue(project, out ProjectTestClasses? projectTestClasses))
       {
-        projectClasses = ProjectTestClasses.From(projectSources(Path.GetDirectoryName(project) ?? string.Empty));
-        classesByProject[project] = projectClasses;
+        projectTestClasses = ProjectTestClasses.From(projectSources(Path.GetDirectoryName(project) ?? string.Empty));
+        classesByProject[project] = projectTestClasses;
       }
 
-      TestClass[] testClasses = TestClasses(text, projectClasses.Registered);
+      TestClass[] testClasses = TestClasses(text, projectTestClasses.Registered);
       if (testClasses.Length == 0)
       {
         errors.Add(
@@ -104,7 +102,7 @@ internal static partial class TestFileSelection
         continue;
       }
 
-      string[] collisions = [.. testClasses.SelectMany(testClass => Collisions(testClass, projectClasses.FullNames, shown, projectName))];
+      string[] collisions = [.. testClasses.SelectMany(testClass => Collisions(testClass, projectTestClasses.FullNames, shown, projectName))];
       if (collisions.Length > 0)
       {
         errors.AddRange(collisions);
@@ -137,9 +135,9 @@ internal static partial class TestFileSelection
       .OrderByDescending(project => Path.GetDirectoryName(Path.GetFullPath(project))?.Length ?? 0)
       .FirstOrDefault();
 
-  internal static TestClass[] TestClasses(string text, IReadOnlySet<string> registered)
+  internal static TestClass[] TestClasses(string text, IReadOnlySet<string> registeredReadOnlySet)
   {
-    ArgumentNullException.ThrowIfNull(registered);
+    ArgumentNullException.ThrowIfNull(registeredReadOnlySet);
     text = WithoutRawStrings(text);
     Match nsMatch = NamespaceDeclaration().Match(text);
     string? ns = nsMatch.Success ? nsMatch.Groups["ns"].Value : null;
@@ -149,13 +147,13 @@ internal static partial class TestFileSelection
     int topIndent = declarations.Min(d => d.Groups["indent"].Length);
     List<(int Indent, string Name)> enclosing = [];
     List<TestClass> classes = [];
-    foreach (Match declaration in declarations)
+    foreach (Match declarationMatch in declarations)
     {
-      int indent = declaration.Groups["indent"].Length;
-      string name = declaration.Groups["name"].Value;
+      int indent = declarationMatch.Groups["indent"].Length;
+      string name = declarationMatch.Groups["name"].Value;
       enclosing.RemoveAll(outer => outer.Indent >= indent);
       enclosing.Add((indent, name));
-      if (!registered.Contains(name)) continue;
+      if (!registeredReadOnlySet.Contains(name)) continue;
 
       string typeName = string.Join('+', enclosing.Select(outer => outer.Name));
       string fullName = ns is null ? typeName : $"{ns}.{typeName}";
@@ -169,8 +167,8 @@ internal static partial class TestFileSelection
   internal static HashSet<string> Registered(IEnumerable<string> sources) =>
     [.. sources.SelectMany(source => RegisterTestsCall().Matches(WithoutRawStrings(source)).Select(m => m.Groups["name"].Value))];
 
-  private static IEnumerable<string> Collisions(TestClass testClass, IReadOnlySet<string> fullNames, string shown, string projectName) =>
-    fullNames
+  private static IEnumerable<string> Collisions(TestClass testClass, IReadOnlySet<string> fullNamesReadOnlySet, string shown, string projectName) =>
+    fullNamesReadOnlySet
       .Where(other => !string.Equals(other, testClass.FullName, StringComparison.Ordinal)
         && other.Contains(testClass.Filter, StringComparison.OrdinalIgnoreCase))
       .Order(StringComparer.Ordinal)

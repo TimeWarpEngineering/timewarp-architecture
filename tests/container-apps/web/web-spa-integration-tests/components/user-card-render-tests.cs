@@ -10,12 +10,6 @@
 
 namespace UserCardRender_;
 
-using System.Net;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging.Abstractions;
-using TimeWarp.Architecture.Components;
-
 [TestTag("Unit")]
 internal class UserCard_Should_
 {
@@ -103,10 +97,10 @@ internal class UserCard_Should_
 
   private static async Task<string> RenderAsync(Dictionary<string, object?> parameters)
   {
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<UserCard>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<UserCard>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 

@@ -13,10 +13,6 @@
 
 namespace RoleContracts_;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-
 internal class CreateRole_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -30,10 +26,10 @@ internal class CreateRole_Command_Should
       Description = "Read-only access to financial modules."
     };
 
-    CreateRole.Command parsed = ContractSerialization.RoundTrip(command);
+    CreateRole.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.Name.ShouldBe(command.Name);
-    parsed.Description.ShouldBe(command.Description);
+    parsedCommand.Name.ShouldBe(command.Name);
+    parsedCommand.Description.ShouldBe(command.Description);
     return Task.CompletedTask;
   }
 }
@@ -47,9 +43,9 @@ internal class CreateRole_Response_Should
   {
     CreateRole.Response response = new(RoleIds.Administrator);
 
-    CreateRole.Response parsed = ContractSerialization.RoundTrip(response);
+    CreateRole.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.RoleId.ShouldBe(RoleIds.Administrator);
+    parsedResponse.RoleId.ShouldBe(RoleIds.Administrator);
     return Task.CompletedTask;
   }
 
@@ -58,7 +54,7 @@ internal class CreateRole_Response_Should
     const string json = """{"roleId":"00000000-0000-0000-0000-000000000000"}""";
 
     Should.Throw<Exception>(() =>
-      JsonSerializer.Deserialize<CreateRole.Response>(json, ContractSerialization.Options));
+      JsonSerializer.Deserialize<CreateRole.Response>(json, ContractSerialization.JsonSerializerOptions));
     return Task.CompletedTask;
   }
 }
@@ -73,9 +69,9 @@ internal class GetRole_Query_Should
     Guid roleId = Guid.NewGuid();
     GetRole.Query query = new() { RoleId = roleId };
 
-    GetRole.Query parsed = ContractSerialization.RoundTrip(query);
+    GetRole.Query parsedQuery = ContractSerialization.RoundTrip(query);
 
-    parsed.RoleId.ShouldBe(roleId);
+    parsedQuery.RoleId.ShouldBe(roleId);
     return Task.CompletedTask;
   }
 }
@@ -93,12 +89,12 @@ internal class GetRole_Response_Should
       "Default passkey principal.",
       [PermissionIds.ProfileRead, PermissionIds.SettingsRead]);
 
-    GetRole.Response parsed = ContractSerialization.RoundTrip(response);
+    GetRole.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.RoleId.ShouldBe(RoleIds.Member);
-    parsed.Name.ShouldBe("Member");
-    parsed.Description.ShouldBe("Default passkey principal.");
-    parsed.Permissions.ShouldBe([PermissionIds.ProfileRead, PermissionIds.SettingsRead]);
+    parsedResponse.RoleId.ShouldBe(RoleIds.Member);
+    parsedResponse.Name.ShouldBe("Member");
+    parsedResponse.Description.ShouldBe("Default passkey principal.");
+    parsedResponse.Permissions.ShouldBe([PermissionIds.ProfileRead, PermissionIds.SettingsRead]);
     return Task.CompletedTask;
   }
 }
@@ -121,16 +117,16 @@ internal class GetRoles_Response_Should
     ];
     GetRoles.Response response = new(totalCount: 4, items);
 
-    GetRoles.Response parsed = ContractSerialization.RoundTrip(response);
+    GetRoles.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.TotalCount.ShouldBe(4);
-    parsed.Items.Length.ShouldBe(2);
-    parsed.Items[0].RoleId.ShouldBe(RoleIds.Administrator);
-    parsed.Items[0].Name.ShouldBe("Administrator");
-    parsed.Items[0].Permissions.ShouldBe([PermissionIds.AdminAccess, PermissionIds.AdminRolesManage]);
-    parsed.Items[1].RoleId.ShouldBe(RoleIds.Member);
-    parsed.Items[1].Description.ShouldBe("Default passkey principal.");
-    parsed.Items[1].Permissions.ShouldBe([PermissionIds.ProfileRead]);
+    parsedResponse.TotalCount.ShouldBe(4);
+    parsedResponse.Items.Length.ShouldBe(2);
+    parsedResponse.Items[0].RoleId.ShouldBe(RoleIds.Administrator);
+    parsedResponse.Items[0].Name.ShouldBe("Administrator");
+    parsedResponse.Items[0].Permissions.ShouldBe([PermissionIds.AdminAccess, PermissionIds.AdminRolesManage]);
+    parsedResponse.Items[1].RoleId.ShouldBe(RoleIds.Member);
+    parsedResponse.Items[1].Description.ShouldBe("Default passkey principal.");
+    parsedResponse.Items[1].Permissions.ShouldBe([PermissionIds.ProfileRead]);
     return Task.CompletedTask;
   }
 }
@@ -149,10 +145,10 @@ internal class SetRolePermissions_Command_Should
       PermissionIds = [PermissionIds.DeveloperAccess, PermissionIds.ProfileRead]
     };
 
-    SetRolePermissions.Command parsed = ContractSerialization.RoundTrip(command);
+    SetRolePermissions.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.RoleId.ShouldBe(roleId);
-    parsed.PermissionIds.ShouldBe(command.PermissionIds);
+    parsedCommand.RoleId.ShouldBe(roleId);
+    parsedCommand.PermissionIds.ShouldBe(command.PermissionIds);
     return Task.CompletedTask;
   }
 }
@@ -166,9 +162,9 @@ internal class SetRolePermissions_Response_Should
   {
     SetRolePermissions.Response response = new([PermissionIds.AdminAccess, PermissionIds.AdminRolesRead]);
 
-    SetRolePermissions.Response parsed = ContractSerialization.RoundTrip(response);
+    SetRolePermissions.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.PermissionIds.ShouldBe([PermissionIds.AdminAccess, PermissionIds.AdminRolesRead]);
+    parsedResponse.PermissionIds.ShouldBe([PermissionIds.AdminAccess, PermissionIds.AdminRolesRead]);
     return Task.CompletedTask;
   }
 }

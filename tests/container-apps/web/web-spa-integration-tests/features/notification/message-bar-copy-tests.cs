@@ -18,12 +18,6 @@
 
 namespace NotificationCopy_;
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Rendering;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.DesignSystem;
-using TimeWarp.Architecture.Services;
 using static TimeWarp.Architecture.Features.NotificationState;
 
 [TestTag("Integration")]
@@ -46,106 +40,106 @@ internal class CopyMessageBar_Should_
 
   public static async Task Write_Title_And_Body_To_Clipboard_And_Confirm_Until_Expiry()
   {
-    using CopySpa spa = new(clipboardThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using CopySpa copySpa = new(clipboardThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
 
-    await scope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
+    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
 
-    spa.JsRuntime.ImportedSpecifier.ShouldBe(ClipboardJsModule.Specifier);
-    spa.JsRuntime.Module.Calls.ShouldBe([(ClipboardJsModule.WriteTextExport, $"{DriftTitle}\n\n{DriftBody}")]);
-    NotificationState state = scope.Store.GetState<NotificationState>();
-    state.CopiedMessageId.ShouldBe("bar-1");
-    state.CopiedUntil.ShouldNotBeNull();
-    state.NextExpiry.ShouldBe(state.CopiedUntil);
-    state.Messages.ShouldBeEmpty("a successful copy adds no bar");
+    copySpa.RecordingJsRuntime.ImportedSpecifier.ShouldBe(ClipboardJsModule.Specifier);
+    copySpa.RecordingJsRuntime.RecordingModule.Calls.ShouldBe([(ClipboardJsModule.WriteTextExport, $"{DriftTitle}\n\n{DriftBody}")]);
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.CopiedMessageId.ShouldBe("bar-1");
+    notificationState.CopiedUntil.ShouldNotBeNull();
+    notificationState.NextExpiry.ShouldBe(notificationState.CopiedUntil);
+    notificationState.Messages.ShouldBeEmpty("a successful copy adds no bar");
 
-    await scope.Send(new ExpireMessagesActionSet.Action(state.CopiedUntil.Value + TimeSpan.FromSeconds(1)));
-    state = scope.Store.GetState<NotificationState>();
-    state.CopiedMessageId.ShouldBeNull();
-    state.NextExpiry.ShouldBeNull();
+    await spaTestScope.Send(new ExpireMessagesActionSet.Action(notificationState.CopiedUntil.Value + TimeSpan.FromSeconds(1)));
+    notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.CopiedMessageId.ShouldBeNull();
+    notificationState.NextExpiry.ShouldBeNull();
   }
 
   public static async Task Keep_Confirmation_Through_An_Earlier_Expiry_Pass()
   {
-    using CopySpa spa = new(clipboardThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
-    DateTimeOffset copiedUntil = scope.Store.GetState<NotificationState>().CopiedUntil!.Value;
+    using CopySpa copySpa = new(clipboardThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
+    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
+    DateTimeOffset copiedUntil = spaTestScope.Store.GetState<NotificationState>().CopiedUntil!.Value;
 
-    await scope.Send(new ExpireMessagesActionSet.Action(copiedUntil - TimeSpan.FromSeconds(1)));
+    await spaTestScope.Send(new ExpireMessagesActionSet.Action(copiedUntil - TimeSpan.FromSeconds(1)));
 
-    scope.Store.GetState<NotificationState>().CopiedMessageId.ShouldBe("bar-1");
+    spaTestScope.Store.GetState<NotificationState>().CopiedMessageId.ShouldBe("bar-1");
   }
 
   public static async Task Clear_Confirmation_When_The_Copied_Row_Expires_First()
   {
-    using CopySpa spa = new(clipboardThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    NotificationMessage row = AddSuccessRowNearItsExpiry(scope);
+    using CopySpa copySpa = new(clipboardThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
+    NotificationMessage rowNotificationMessage = AddSuccessRowNearItsExpiry(spaTestScope);
 
-    await scope.Send(new CopyMessageActionSet.Action(row.Id));
-    NotificationState state = scope.Store.GetState<NotificationState>();
-    state.CopiedMessageId.ShouldBe(row.Id);
-    row.AutoDismissAt!.Value.ShouldBeLessThan(state.CopiedUntil!.Value, "the row expires while Copied still shows");
+    await spaTestScope.Send(new CopyMessageActionSet.Action(rowNotificationMessage.Id));
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.CopiedMessageId.ShouldBe(rowNotificationMessage.Id);
+    rowNotificationMessage.AutoDismissAt!.Value.ShouldBeLessThan(notificationState.CopiedUntil!.Value, "the row expires while Copied still shows");
 
-    await scope.Send(new ExpireMessagesActionSet.Action(row.AutoDismissAt.Value));
+    await spaTestScope.Send(new ExpireMessagesActionSet.Action(rowNotificationMessage.AutoDismissAt.Value));
 
-    state = scope.Store.GetState<NotificationState>();
-    state.Messages.ShouldBeEmpty();
-    state.CopiedMessageId.ShouldBeNull("the copied row is gone, so its confirmation goes with it");
+    notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.Messages.ShouldBeEmpty();
+    notificationState.CopiedMessageId.ShouldBeNull("the copied row is gone, so its confirmation goes with it");
   }
 
   public static async Task Keep_Page_Bar_Confirmation_When_An_Unrelated_Row_Expires()
   {
-    using CopySpa spa = new(clipboardThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
-    NotificationMessage row = AddSuccessRowNearItsExpiry(scope);
-    row.AutoDismissAt!.Value.ShouldBeLessThan(scope.Store.GetState<NotificationState>().CopiedUntil!.Value);
+    using CopySpa copySpa = new(clipboardThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
+    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
+    NotificationMessage rowNotificationMessage = AddSuccessRowNearItsExpiry(spaTestScope);
+    rowNotificationMessage.AutoDismissAt!.Value.ShouldBeLessThan(spaTestScope.Store.GetState<NotificationState>().CopiedUntil!.Value);
 
-    await scope.Send(new ExpireMessagesActionSet.Action(row.AutoDismissAt.Value));
+    await spaTestScope.Send(new ExpireMessagesActionSet.Action(rowNotificationMessage.AutoDismissAt.Value));
 
-    NotificationState state = scope.Store.GetState<NotificationState>();
-    state.Messages.ShouldBeEmpty("the Success row auto-dismissed");
-    state.CopiedMessageId.ShouldBe("bar-1", "another row expiring leaves the page bar's Copied in place");
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.Messages.ShouldBeEmpty("the Success row auto-dismissed");
+    notificationState.CopiedMessageId.ShouldBe("bar-1", "another row expiring leaves the page bar's Copied in place");
   }
 
   public static async Task Report_Warning_When_Clipboard_Rejects()
   {
-    using CopySpa spa = new(clipboardThrows: true);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using CopySpa copySpa = new(clipboardThrows: true);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
 
-    await scope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
+    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, DriftBody));
 
-    spa.JsRuntime.Module.Calls.Count.ShouldBe(1);
-    NotificationState state = scope.Store.GetState<NotificationState>();
-    state.CopiedMessageId.ShouldBeNull();
-    NotificationMessage warning = state.Messages.ShouldHaveSingleItem();
-    warning.Intent.ShouldBe(MessageBarIntent.Warning);
-    warning.Title.ShouldBe(CopyFailedTitle);
-    warning.Body.ShouldBe(ClipboardJsModule.DeniedBody);
+    copySpa.RecordingJsRuntime.RecordingModule.Calls.Count.ShouldBe(1);
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.CopiedMessageId.ShouldBeNull();
+    NotificationMessage warningNotificationMessage = notificationState.Messages.ShouldHaveSingleItem();
+    warningNotificationMessage.MessageBarIntent.ShouldBe(MessageBarIntent.Warning);
+    warningNotificationMessage.Title.ShouldBe(CopyFailedTitle);
+    warningNotificationMessage.Body.ShouldBe(ClipboardJsModule.DeniedBody);
   }
 
   public static async Task Report_Warning_When_Clipboard_Times_Out()
   {
-    using CopySpa spa = new(clipboardThrows: false, clipboardTimesOut: true);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using CopySpa copySpa = new(clipboardThrows: false, clipboardTimesOut: true);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
 
-    await scope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, string.Empty));
+    await spaTestScope.Send(new CopyMessageBarActionSet.Action("bar-1", DriftTitle, string.Empty));
 
-    NotificationState state = scope.Store.GetState<NotificationState>();
-    state.CopiedMessageId.ShouldBeNull();
-    state.Messages.ShouldHaveSingleItem("a timeout is a Warning, not a pipeline Error bar").Title.ShouldBe(CopyFailedTitle);
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.CopiedMessageId.ShouldBeNull();
+    notificationState.Messages.ShouldHaveSingleItem("a timeout is a Warning, not a pipeline Error bar").Title.ShouldBe(CopyFailedTitle);
   }
 
   public static async Task Copy_Button_Dispatches_CopyMessageBar_Beside_The_Bar_Actions()
   {
-    using CopySpa spa = new(clipboardThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using CopySpa copySpa = new(clipboardThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
     bool saved = false;
 
-    await using ClickRenderer renderer = new(scope.ServiceProvider);
-    await renderer.RenderAsync<MessageBar>
+    await using ClickRenderer clickRenderer = new(spaTestScope.ServiceProvider);
+    await clickRenderer.RenderAsync<MessageBar>
     (
       new Dictionary<string, object?>
       {
@@ -162,23 +156,23 @@ internal class CopyMessageBar_Should_
       }
     );
 
-    renderer.Labels["MessageBarCopy"].ShouldBe("Copy message");
-    renderer.ClickHandlers.ShouldContainKey("Save", "the bar's own action renders beside Copy");
+    clickRenderer.Labels["MessageBarCopy"].ShouldBe("Copy message");
+    clickRenderer.ClickHandlers.ShouldContainKey("Save", "the bar's own action renders beside Copy");
 
-    await renderer.ClickAsync("MessageBarCopy");
+    await clickRenderer.ClickAsync("MessageBarCopy");
 
-    spa.JsRuntime.Module.Calls.ShouldBe([(ClipboardJsModule.WriteTextExport, "Name this passkey")], "the nickname draft is not copied");
-    scope.Store.GetState<NotificationState>().CopiedMessageId.ShouldNotBeNull();
-    renderer.UpdatedLabels.ShouldContain("Copied", "the bar swaps to the Copied confirmation");
+    copySpa.RecordingJsRuntime.RecordingModule.Calls.ShouldBe([(ClipboardJsModule.WriteTextExport, "Name this passkey")], "the nickname draft is not copied");
+    spaTestScope.Store.GetState<NotificationState>().CopiedMessageId.ShouldNotBeNull();
+    clickRenderer.UpdatedLabels.ShouldContain("Copied", "the bar swaps to the Copied confirmation");
 
-    await renderer.ClickAsync("Save");
+    await clickRenderer.ClickAsync("Save");
     saved.ShouldBeTrue("Copy leaves the bar's own action working");
   }
 
   public static async Task Copy_Each_Design_System_Sample_Bar()
   {
-    using CopySpa spa = new(clipboardThrows: false);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using CopySpa copySpa = new(clipboardThrows: false);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(copySpa);
     string[] expected =
     [
       "Success\n\nOperation completed successfully.",
@@ -189,32 +183,32 @@ internal class CopyMessageBar_Should_
 
     for (int index = 0; index < expected.Length; index++)
     {
-      await using ClickRenderer renderer = new(scope.ServiceProvider);
-      await renderer.RenderAsync<MessageBarsSample>();
-      renderer.AllClickHandlers["MessageBarCopy"].Count.ShouldBe(expected.Length);
+      await using ClickRenderer clickRenderer = new(spaTestScope.ServiceProvider);
+      await clickRenderer.RenderAsync<MessageBarsSample>();
+      clickRenderer.AllClickHandlers["MessageBarCopy"].Count.ShouldBe(expected.Length);
 
-      await renderer.ClickAsync("MessageBarCopy", index);
+      await clickRenderer.ClickAsync("MessageBarCopy", index);
 
-      spa.JsRuntime.Module.Calls[^1].ShouldBe((ClipboardJsModule.WriteTextExport, expected[index]));
+      copySpa.RecordingJsRuntime.RecordingModule.Calls[^1].ShouldBe((ClipboardJsModule.WriteTextExport, expected[index]));
     }
 
-    spa.JsRuntime.Module.Calls.Count.ShouldBe(expected.Length);
+    copySpa.RecordingJsRuntime.RecordingModule.Calls.Count.ShouldBe(expected.Length);
   }
 
-  private static NotificationMessage AddSuccessRowNearItsExpiry(SpaTestScope scope)
+  private static NotificationMessage AddSuccessRowNearItsExpiry(SpaTestScope spaTestScope)
   {
-    NotificationState state = scope.Store.GetState<NotificationState>();
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
     DateTimeOffset addedAt = DateTimeOffset.UtcNow - SuccessAutoDismissInterval + TimeSpan.FromSeconds(1);
-    state.AddMessage(MessageBarIntent.Success, "Saved", body: null, addedAt);
-    return state.Messages.ShouldHaveSingleItem();
+    notificationState.AddMessage(MessageBarIntent.Success, "Saved", body: null, addedAt);
+    return notificationState.Messages.ShouldHaveSingleItem();
   }
 
-  private static void SaveButton(RenderTreeBuilder builder, Action onClick)
+  private static void SaveButton(RenderTreeBuilder renderTreeBuilder, Action onClick)
   {
-    builder.OpenElement(0, "button");
-    builder.AddAttribute(1, "data-qa", "Save");
-    builder.AddAttribute(2, "onclick", onClick);
-    builder.AddContent(3, "Save");
-    builder.CloseElement();
+    renderTreeBuilder.OpenElement(0, "button");
+    renderTreeBuilder.AddAttribute(1, "data-qa", "Save");
+    renderTreeBuilder.AddAttribute(2, "onclick", onClick);
+    renderTreeBuilder.AddContent(3, "Save");
+    renderTreeBuilder.CloseElement();
   }
 }

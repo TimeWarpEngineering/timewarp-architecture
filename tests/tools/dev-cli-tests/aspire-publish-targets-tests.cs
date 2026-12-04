@@ -9,8 +9,6 @@
 
 namespace AspirePublishTargets_;
 
-using System.Text.RegularExpressions;
-
 internal partial class SafetySuiteFilterArguments_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -18,7 +16,7 @@ internal partial class SafetySuiteFilterArguments_Given_
 
   public static Task SingleTarget_Should_FilterOnItsOwnClass()
   {
-    AspirePublishTargets.SafetySuiteFilterArguments([AspirePublishTargets.Kubernetes])
+    AspirePublishTargets.SafetySuiteFilterArguments([AspirePublishTargets.KubernetesAspirePublishTarget])
       .ShouldBe(["--", "--filter-class", "KubernetesPublish_Given_"]);
     return Task.CompletedTask;
   }
@@ -62,12 +60,12 @@ internal partial class SafetySuiteFilterArguments_Given_
 
   private static string RepoRoot()
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null && !Path.Exists(Path.Combine(directory.FullName, ".git")))
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null && !Path.Exists(Path.Combine(directoryInfo.FullName, ".git")))
     {
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
-    return directory.ShouldNotBeNull().FullName;
+    return directoryInfo.ShouldNotBeNull().FullName;
   }
 }

@@ -5,10 +5,6 @@
 
 namespace Role_;
 
-using System.Reflection;
-using FluentValidation;
-using FluentValidation.Results;
-
 internal class Create
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -37,8 +33,8 @@ internal class Create
 
   public static Task Fixed_id_overload_keeps_the_id_and_rejects_empty()
   {
-    var id = RoleId.New();
-    Role.Create(id, "Auditor", "Read-only access.").Id.ShouldBe(id);
+    var roleId = RoleId.New();
+    Role.Create(roleId, "Auditor", "Read-only access.").Id.ShouldBe(roleId);
     Should.Throw<ArgumentException>(() => Role.Create(default(RoleId), "Auditor", "Read-only access."));
     return Task.CompletedTask;
   }
@@ -92,12 +88,12 @@ internal class Set_permissions
   {
     var role = Role.Create("Auditor", "Read-only access.");
     role.SetPermissions(["profile.read", "settings.read"]);
-    PermissionGrant kept = role.Permissions[0];
+    PermissionGrant keptPermissionGrant = role.Permissions[0];
 
     role.SetPermissions(["admin.access", "profile.read"]);
 
     role.Permissions.Count.ShouldBe(2);
-    ReferenceEquals(role.Permissions[1], kept).ShouldBeTrue("an unchanged child must stay the same instance (EF keeps its row)");
+    ReferenceEquals(role.Permissions[1], keptPermissionGrant).ShouldBeTrue("an unchanged child must stay the same instance (EF keeps its row)");
     return Task.CompletedTask;
   }
 
@@ -163,10 +159,10 @@ internal class Set_agent_scopes
   {
     var role = Role.Create("Auditor", "Read-only access.");
     role.SetAgentScopes(["identity:read"]);
-    AgentScopeGrant existing = role.AgentScopes[0];
+    AgentScopeGrant existingAgentScopeGrant = role.AgentScopes[0];
 
     role.SetAgentScopes(["feedback:read", "identity:read"]);
-    role.AgentScopes[0].ShouldBeSameAs(existing);
+    role.AgentScopes[0].ShouldBeSameAs(existingAgentScopeGrant);
     return Task.CompletedTask;
   }
 
@@ -192,9 +188,9 @@ internal class Product_role
 
   public static Task Product_roles_are_not_removable()
   {
-    foreach (RoleId id in RoleCatalog.ProductRoleIds)
+    foreach (RoleId roleId in RoleCatalog.ProductRoleIds)
     {
-      var role = Role.Create(id, "Product", "A product role.");
+      var role = Role.Create(roleId, "Product", "A product role.");
       role.IsProductRole.ShouldBeTrue();
       Should.Throw<InvalidOperationException>(role.EnsureRemovable);
     }
@@ -229,9 +225,9 @@ internal class Invariants
     var role = Role.Create("Auditor", "Read-only access.");
     BackingList<PermissionGrant>(role, "PermissionList").Add(new PermissionGrant("retired.permission"));
 
-    ValidationResult result = Validate(role);
-    result.IsValid.ShouldBeFalse();
-    result.Errors.ShouldContain(error => error.PropertyName.StartsWith(nameof(Role.Permissions), StringComparison.Ordinal));
+    ValidationResult validationResult = Validate(role);
+    validationResult.IsValid.ShouldBeFalse();
+    validationResult.Errors.ShouldContain(error => error.PropertyName.StartsWith(nameof(Role.Permissions), StringComparison.Ordinal));
     return Task.CompletedTask;
   }
 
@@ -240,9 +236,9 @@ internal class Invariants
     var role = Role.Create("Auditor", "Read-only access.");
     BackingList<AgentScopeGrant>(role, "AgentScopeList").Add(new AgentScopeGrant("retired:scope"));
 
-    ValidationResult result = Validate(role);
-    result.IsValid.ShouldBeFalse();
-    result.Errors.ShouldContain(error => error.PropertyName.StartsWith(nameof(Role.AgentScopes), StringComparison.Ordinal));
+    ValidationResult validationResult = Validate(role);
+    validationResult.IsValid.ShouldBeFalse();
+    validationResult.Errors.ShouldContain(error => error.PropertyName.StartsWith(nameof(Role.AgentScopes), StringComparison.Ordinal));
     return Task.CompletedTask;
   }
 

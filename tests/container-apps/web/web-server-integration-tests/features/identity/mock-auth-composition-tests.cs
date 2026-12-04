@@ -33,12 +33,6 @@
 
 namespace MockAuthComposition_;
 
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.Configuration.Json;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Architecture.Services;
 using WebServerProgram = TimeWarp.Architecture.Web.Server.Program;
 
 internal class ConfigureServices_Given_
@@ -48,7 +42,7 @@ internal class ConfigureServices_Given_
 
   private static WebApplicationBuilder CreateBuilder(string environmentName)
   {
-    WebApplicationBuilder builder =
+    WebApplicationBuilder webApplicationBuilder =
       WebApplication.CreateBuilder
       (
         new WebApplicationOptions
@@ -59,14 +53,14 @@ internal class ConfigureServices_Given_
         }
       );
 
-    IList<IConfigurationSource> configurationSources = builder.Configuration.Sources;
+    IList<IConfigurationSource> configurationSources = webApplicationBuilder.Configuration.Sources;
     for (int index = configurationSources.Count - 1; index >= 0; index--)
     {
-      if (configurationSources[index] is JsonConfigurationSource jsonSource && jsonSource.Path == "secrets.json")
+      if (configurationSources[index] is JsonConfigurationSource jsonConfigurationSource && jsonConfigurationSource.Path == "secrets.json")
         configurationSources.RemoveAt(index);
     }
 
-    return builder;
+    return webApplicationBuilder;
   }
 
   private static bool HasMockAuthenticationStateProviderRegistration(IServiceCollection serviceCollection) =>
@@ -79,9 +73,9 @@ internal class ConfigureServices_Given_
 
   public static Task Real_Production_Environment_Should_Not_Activate_Mock_Auth_Even_When_Config_Claims_Development()
   {
-    WebApplicationBuilder builder = CreateBuilder(Environments.Production);
+    WebApplicationBuilder webApplicationBuilder = CreateBuilder(Environments.Production);
 
-    builder.Configuration.AddInMemoryCollection
+    webApplicationBuilder.Configuration.AddInMemoryCollection
     (
       new Dictionary<string, string?>
       {
@@ -91,9 +85,9 @@ internal class ConfigureServices_Given_
       }
     );
 
-    WebServerProgram.ConfigureServices(builder.Services, builder.Configuration);
+    WebServerProgram.ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
 
-    HasMockAuthenticationStateProviderRegistration(builder.Services).ShouldBeFalse
+    HasMockAuthenticationStateProviderRegistration(webApplicationBuilder.Services).ShouldBeFalse
     (
       "A Production-booted host must never activate mock auth, even when IConfiguration content " +
       "alone claims Development + Authentication:UseMock=true (task 145-009 R2-1)."
@@ -104,15 +98,15 @@ internal class ConfigureServices_Given_
 
   public static Task Real_Development_Environment_With_UseMock_Should_Activate_Mock_Auth()
   {
-    WebApplicationBuilder builder = CreateBuilder(Environments.Development);
-    builder.Configuration.AddInMemoryCollection
+    WebApplicationBuilder webApplicationBuilder = CreateBuilder(Environments.Development);
+    webApplicationBuilder.Configuration.AddInMemoryCollection
     (
       new Dictionary<string, string?> { [MockAuthenticationDefaults.UseMockKey] = "true" }
     );
 
-    WebServerProgram.ConfigureServices(builder.Services, builder.Configuration);
+    WebServerProgram.ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
 
-    HasMockAuthenticationStateProviderRegistration(builder.Services).ShouldBeTrue
+    HasMockAuthenticationStateProviderRegistration(webApplicationBuilder.Services).ShouldBeTrue
     (
       "A genuinely Development-booted host with Authentication:UseMock=true should activate mock auth."
     );

@@ -34,8 +34,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks;
 
-using TimeWarp.Identity;
-
 public static class AgentLinkOnboardingPrompt
 {
   public const string OpenApiDocumentPath = "/openapi/v1.json";
@@ -210,13 +208,13 @@ public static class AgentLinkOnboardingPrompt
 
   private static string JsonMember(string propertyName)
   {
-    JsonNamingPolicy? namingPolicy = ContractSerializationDefaults.Options.PropertyNamingPolicy;
-    if (namingPolicy is null)
+    JsonNamingPolicy? jsonNamingPolicy = ContractSerializationDefaults.JsonSerializerOptions.PropertyNamingPolicy;
+    if (jsonNamingPolicy is null)
     {
       throw new InvalidOperationException("Contract serialization has no property naming policy.");
     }
 
-    return namingPolicy.ConvertName(propertyName);
+    return jsonNamingPolicy.ConvertName(propertyName);
   }
 
   private static string ShellRoute(string routeTemplate, string parameterName, string shellVariable)

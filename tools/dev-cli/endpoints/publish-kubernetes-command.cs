@@ -30,7 +30,7 @@ internal sealed class PublishKubernetesCommand : PublishGroup, ICommand<Unit>
     {
       Environment.ExitCode = 0;
 
-      string? outputDirectory = (await AspirePublish.PublishAndCheckAsync(Terminal, [AspirePublishTargets.Kubernetes], noBuild: false, ct))?[0];
+      string? outputDirectory = (await AspirePublish.PublishAndCheckAsync(Terminal, [AspirePublishTargets.KubernetesAspirePublishTarget], noBuild: false, ct))?[0];
       if (outputDirectory is null) return Unit.Value;
       if (!await AspirePublish.HelmLintAsync(Terminal, outputDirectory, ct)) return Unit.Value;
 

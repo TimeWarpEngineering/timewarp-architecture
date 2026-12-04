@@ -26,11 +26,11 @@ namespace TimeWarp.Identity;
 
 public interface IWebAuthnChallengeStore
 {
-  byte[] Issue(WebAuthnCeremonyType ceremonyType);
+  byte[] Issue(WebAuthnCeremonyType webAuthnCeremonyType);
 
-  byte[] Issue(WebAuthnCeremonyType ceremonyType, PrincipalId? pendingPrincipalId);
+  byte[] Issue(WebAuthnCeremonyType webAuthnCeremonyType, PrincipalId? pendingPrincipalId);
 
-  bool TryConsume(WebAuthnCeremonyType ceremonyType, byte[] challenge);
+  bool TryConsume(WebAuthnCeremonyType webAuthnCeremonyType, byte[] challenge);
 
-  bool TryConsume(WebAuthnCeremonyType ceremonyType, byte[] challenge, out PrincipalId? pendingPrincipalId);
+  bool TryConsume(WebAuthnCeremonyType webAuthnCeremonyType, byte[] challenge, out PrincipalId? pendingPrincipalId);
 }

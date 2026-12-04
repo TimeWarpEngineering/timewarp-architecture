@@ -25,16 +25,16 @@ namespace TimeWarp.Architecture.Configuration;
 
 public static class BrandThemeScript
 {
-  public static string Render(BrandOptions brand)
+  public static string Render(BrandOptions brandOptions)
   {
-    ArgumentNullException.ThrowIfNull(brand);
-    if (!BrandOptions.IsHexColor(brand.SeedColor))
+    ArgumentNullException.ThrowIfNull(brandOptions);
+    if (!BrandOptions.IsHexColor(brandOptions.SeedColor))
     {
       throw new InvalidOperationException("Brand seed color is not a hex color.");
     }
 
-    string exact = brand.ExactRamp ? "true" : "false";
-    string seed = brand.NormalizedSeedColor;
+    string exact = brandOptions.ExactRamp ? "true" : "false";
+    string seed = brandOptions.NormalizedSeedColor;
     return
       "(function () {\n"
       + "  var key = \"" + BrandOptions.FluentThemeStorageKey + "\";\n"

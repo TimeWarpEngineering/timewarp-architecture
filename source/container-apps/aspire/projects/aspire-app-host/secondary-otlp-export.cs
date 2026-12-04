@@ -46,24 +46,24 @@ internal static class SecondaryOtlpExport
     "ASPIRE_DASHBOARD_OTLP_ENDPOINT_URL",
   ];
 
-  internal static void Forward(IDistributedApplicationBuilder builder)
+  internal static void Forward(IDistributedApplicationBuilder distributedApplicationBuilder)
   {
-    ArgumentNullException.ThrowIfNull(builder);
-    if (!builder.ExecutionContext.IsRunMode || !TryResolve(builder, out SecondaryOtlpTarget target))
+    ArgumentNullException.ThrowIfNull(distributedApplicationBuilder);
+    if (!distributedApplicationBuilder.ExecutionContext.IsRunMode || !TryResolve(distributedApplicationBuilder, out SecondaryOtlpTarget secondaryOtlpTarget))
     {
       return;
     }
 
     foreach (string name in ProjectNames())
     {
-      ApplyTo(builder, name, target);
+      ApplyTo(distributedApplicationBuilder, name, secondaryOtlpTarget);
     }
   }
 
-  private static bool TryResolve(IDistributedApplicationBuilder builder, out SecondaryOtlpTarget target)
+  private static bool TryResolve(IDistributedApplicationBuilder distributedApplicationBuilder, out SecondaryOtlpTarget secondaryOtlpTarget)
   {
-    target = default;
-    string? configured = builder.Configuration[ExplicitEndpointKey];
+    secondaryOtlpTarget = default;
+    string? configured = distributedApplicationBuilder.Configuration[ExplicitEndpointKey];
     if (!string.IsNullOrWhiteSpace(configured))
     {
       string endpoint = configured.Trim();
@@ -73,14 +73,14 @@ internal static class SecondaryOtlpExport
           $"{ExplicitEndpointKey} '{endpoint}' must be an absolute http or https URL.");
       }
 
-      target = new SecondaryOtlpTarget(
+      secondaryOtlpTarget = new SecondaryOtlpTarget(
         endpoint,
-        BlankToNull(builder.Configuration[ExplicitHeadersKey]),
-        RequiredProtocol(builder.Configuration[ExplicitProtocolKey], ExplicitProtocolKey));
+        BlankToNull(distributedApplicationBuilder.Configuration[ExplicitHeadersKey]),
+        RequiredProtocol(distributedApplicationBuilder.Configuration[ExplicitProtocolKey], ExplicitProtocolKey));
       return true;
     }
 
-    if (string.Equals(builder.Configuration[DisabledKey]?.Trim(), "true", StringComparison.OrdinalIgnoreCase))
+    if (string.Equals(distributedApplicationBuilder.Configuration[DisabledKey]?.Trim(), "true", StringComparison.OrdinalIgnoreCase))
     {
       return false;
     }
@@ -92,34 +92,34 @@ internal static class SecondaryOtlpExport
     }
 
     string inheritedEndpoint = inherited.Trim();
-    if (!IsAbsoluteHttp(inheritedEndpoint) || MatchesDashboard(builder, inheritedEndpoint))
+    if (!IsAbsoluteHttp(inheritedEndpoint) || MatchesDashboard(distributedApplicationBuilder, inheritedEndpoint))
     {
       return false;
     }
 
-    target = new SecondaryOtlpTarget(
+    secondaryOtlpTarget = new SecondaryOtlpTarget(
       inheritedEndpoint,
       BlankToNull(Environment.GetEnvironmentVariable(InheritedHeadersVariable)),
       RequiredProtocol(Environment.GetEnvironmentVariable(InheritedProtocolVariable), InheritedProtocolVariable));
     return true;
   }
 
-  private static void ApplyTo(IDistributedApplicationBuilder builder, string name, SecondaryOtlpTarget target)
+  private static void ApplyTo(IDistributedApplicationBuilder distributedApplicationBuilder, string name, SecondaryOtlpTarget secondaryOtlpTarget)
   {
-    if (!builder.TryCreateResourceBuilder(name, out IResourceBuilder<DotnetProjectResource>? project) || project is null)
+    if (!distributedApplicationBuilder.TryCreateResourceBuilder(name, out IResourceBuilder<DotnetProjectResource>? projectResourceBuilder) || projectResourceBuilder is null)
     {
       return;
     }
 
-    project.WithEnvironment(EndpointEnvironmentName, target.Endpoint);
-    if (target.Headers is not null)
+    projectResourceBuilder.WithEnvironment(EndpointEnvironmentName, secondaryOtlpTarget.Endpoint);
+    if (secondaryOtlpTarget.Headers is not null)
     {
-      project.WithEnvironment(HeadersEnvironmentName, target.Headers);
+      projectResourceBuilder.WithEnvironment(HeadersEnvironmentName, secondaryOtlpTarget.Headers);
     }
 
-    if (target.Protocol is not null)
+    if (secondaryOtlpTarget.Protocol is not null)
     {
-      project.WithEnvironment(ProtocolEnvironmentName, target.Protocol);
+      projectResourceBuilder.WithEnvironment(ProtocolEnvironmentName, secondaryOtlpTarget.Protocol);
     }
   }
 
@@ -141,11 +141,11 @@ internal static class SecondaryOtlpExport
     return [.. names];
   }
 
-  private static bool MatchesDashboard(IDistributedApplicationBuilder builder, string endpoint)
+  private static bool MatchesDashboard(IDistributedApplicationBuilder distributedApplicationBuilder, string endpoint)
   {
     foreach (string key in DashboardKeys)
     {
-      if (SameEndpoint(endpoint, builder.Configuration[key]) || SameEndpoint(endpoint, Environment.GetEnvironmentVariable(key)))
+      if (SameEndpoint(endpoint, distributedApplicationBuilder.Configuration[key]) || SameEndpoint(endpoint, Environment.GetEnvironmentVariable(key)))
       {
         return true;
       }

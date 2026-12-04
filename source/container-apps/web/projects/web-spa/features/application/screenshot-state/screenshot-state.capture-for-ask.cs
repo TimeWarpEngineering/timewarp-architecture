@@ -28,22 +28,22 @@ partial class ScreenshotState
     (
       IStore store,
       IJSRuntime jsRuntime,
-      PageAgentRoute route,
-      NavigationManager navigation,
+      PageAgentRoute pageAgentRoute,
+      NavigationManager navigationManager,
       AgentCallOutcome agentCallOutcome,
       IPublisher<ClientPipeline> publisher
     ) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        CaptureServices services = new(jsRuntime, route, navigation, agentCallOutcome, publisher);
-        if (await ScreenshotState.CaptureAsync("", services, cancellationToken) is not { } capture)
+        CaptureServices captureServices = new(jsRuntime, pageAgentRoute, navigationManager, agentCallOutcome, publisher);
+        if (await ScreenshotState.CaptureAsync("", captureServices, cancellationToken) is not { } screenshotCapture)
         {
           return;
         }
 
         ScreenshotState.Rebase(AgentSurfaceState.ConversationGeneration);
-        ScreenshotState.AskAttached = capture;
+        ScreenshotState.AskAttachedScreenshotCapture = screenshotCapture;
       }
     }
   }

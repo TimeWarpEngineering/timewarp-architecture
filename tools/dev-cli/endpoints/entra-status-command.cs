@@ -23,9 +23,9 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
   internal sealed class Handler : IRequestHandler<EntraStatusCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private EntraStatusCommand Command = null!;
-    private CancellationToken Ct;
-    private EntraCli Cli = null!;
+    private EntraStatusCommand EntraStatusCommand = null!;
+    private CancellationToken CancellationToken;
+    private EntraCli EntraCli = null!;
     private Dictionary<string, string> Secrets = new(StringComparer.OrdinalIgnoreCase);
 
     public Handler(ITerminal terminal)
@@ -35,10 +35,10 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
 
     public async ValueTask<Unit> Handle(EntraStatusCommand command, CancellationToken ct)
     {
-      Command = command;
-      Ct = ct;
+      EntraStatusCommand = command;
+      CancellationToken = ct;
 
-      if (!AppFeatures.Require(Terminal, "dev entra status", AppFeatures.Web)) return Unit.Value;
+      if (!AppFeatures.Require(Terminal, "dev entra status", AppFeatures.WebAppFeature)) return Unit.Value;
 
       if (!EntraCli.TryFindRepoRoot(Terminal, out string repoRoot))
       {
@@ -46,7 +46,7 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
         return Unit.Value;
       }
 
-      Cli = new EntraCli(Terminal, repoRoot, dryRun: false, Ct);
+      EntraCli = new EntraCli(Terminal, repoRoot, dryRun: false, CancellationToken);
 
       if (!await ReadSecretsAsync())
       {
@@ -65,15 +65,15 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
 
     private async Task<bool> ReadSecretsAsync()
     {
-      CommandOutput output = await Cli.ListUserSecretsAsync().ConfigureAwait(false);
-      if (!output.Success)
+      CommandOutput commandOutput = await EntraCli.ListUserSecretsAsync().ConfigureAwait(false);
+      if (!commandOutput.Success)
       {
-        Cli.WriteFailure(output, "Failed to list Web.Server user secrets.");
+        EntraCli.WriteFailure(commandOutput, "Failed to list Web.Server user secrets.");
         Environment.ExitCode = 1;
         return false;
       }
 
-      Secrets = EntraUserSecrets.ParseUserSecretsList(output.Stdout);
+      Secrets = EntraUserSecrets.ParseUserSecretsList(commandOutput.Stdout);
       return true;
     }
 
@@ -157,7 +157,7 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
     private async Task<bool> PrintTenantLineAsync()
     {
       Terminal.WriteLine("");
-      if (!string.IsNullOrWhiteSpace(Command.Tenant))
+      if (!string.IsNullOrWhiteSpace(EntraStatusCommand.Tenant))
       {
         if (!EntraCli.AzIsOnPath())
         {
@@ -167,40 +167,40 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
         }
 
         (bool accountOk, string signedInTenantId, _) =
-          await EntraTenantDiscovery.TryReadSignedInAccountAsync(Cli, Terminal).ConfigureAwait(false);
+          await EntraTenantDiscovery.TryReadSignedInAccountAsync(EntraCli, Terminal).ConfigureAwait(false);
         if (!accountOk)
         {
           Environment.ExitCode = 1;
           return false;
         }
 
-        EntraTenantDiscovery discovery = new(Terminal, Cli, signedInTenantId, verboseWarnings: false);
-        IReadOnlyList<EntraTenant> tenants = await discovery.EnumerateAsync().ConfigureAwait(false);
-        TenantSelection selection = EntraTenants.SelectTenant(tenants, Command.Tenant);
-        if (selection.Status is TenantSelectionStatus.NotFound or TenantSelectionStatus.Ambiguous
+        EntraTenantDiscovery entraTenantDiscovery = new(Terminal, EntraCli, signedInTenantId, verboseWarnings: false);
+        IReadOnlyList<EntraTenant> tenants = await entraTenantDiscovery.EnumerateAsync().ConfigureAwait(false);
+        TenantSelection tenantSelection = EntraTenants.SelectTenant(tenants, EntraStatusCommand.Tenant);
+        if (tenantSelection.TenantSelectionStatus is TenantSelectionStatus.NotFound or TenantSelectionStatus.Ambiguous
           or TenantSelectionStatus.NoneVisible)
         {
-          if (selection.Status == TenantSelectionStatus.NoneVisible)
+          if (tenantSelection.TenantSelectionStatus == TenantSelectionStatus.NoneVisible)
           {
             Terminal.WriteErrorLine($"No tenants visible. {EntraCli.AzLoginHint}".Red());
           }
-          else if (selection.Status == TenantSelectionStatus.NotFound)
+          else if (tenantSelection.TenantSelectionStatus == TenantSelectionStatus.NotFound)
           {
             Terminal.WriteErrorLine(
-              $"--tenant '{Command.Tenant.Trim()}' matched no visible tenant.".Red());
+              $"--tenant '{EntraStatusCommand.Tenant.Trim()}' matched no visible tenant.".Red());
           }
           else
           {
             Terminal.WriteErrorLine(
-              $"--tenant '{Command.Tenant.Trim()}' matched more than one tenant.".Red());
+              $"--tenant '{EntraStatusCommand.Tenant.Trim()}' matched more than one tenant.".Red());
           }
 
-          EntraTenantDiscovery.PrintCandidateTable(Terminal, selection.Candidates);
+          EntraTenantDiscovery.PrintCandidateTable(Terminal, tenantSelection.Candidates);
           Environment.ExitCode = 1;
           return false;
         }
 
-        Terminal.WriteLine($"Tenant: {EntraTenants.FormatTenantLine(selection.Selected!)}");
+        Terminal.WriteLine($"Tenant: {EntraTenants.FormatTenantLine(tenantSelection.SelectedEntraTenant!)}");
         return true;
       }
 
@@ -213,12 +213,12 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
       Secrets.TryGetValue(EntraSetup.TenantDisplayNameKey, out string? displayName);
       Secrets.TryGetValue(EntraSetup.TenantDomainKey, out string? domain);
       bool resolved = !string.IsNullOrWhiteSpace(displayName) || !string.IsNullOrWhiteSpace(domain);
-      EntraTenant fromSecrets = new(
+      EntraTenant fromSecretsEntraTenant = new(
         tenantId.Trim(),
         string.IsNullOrWhiteSpace(displayName) ? null : displayName,
         string.IsNullOrWhiteSpace(domain) ? null : domain,
         resolved);
-      Terminal.WriteLine($"Tenant: {EntraTenants.FormatTenantLine(fromSecrets)}");
+      Terminal.WriteLine($"Tenant: {EntraTenants.FormatTenantLine(fromSecretsEntraTenant)}");
       return true;
     }
 
@@ -258,20 +258,20 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
         "-o",
         "json"
       ];
-      CommandOutput output = await Cli.CaptureAzAsync(arguments).ConfigureAwait(false);
-      if (!output.Success)
+      CommandOutput commandOutput = await EntraCli.CaptureAzAsync(arguments).ConfigureAwait(false);
+      if (!commandOutput.Success)
       {
         Terminal.WriteLine($"App registration: {appId} (az ad app show failed — {EntraCli.AzLoginHint})");
-        if (!string.IsNullOrWhiteSpace(output.Stderr))
+        if (!string.IsNullOrWhiteSpace(commandOutput.Stderr))
         {
-          Terminal.WriteErrorLine(output.Stderr);
+          Terminal.WriteErrorLine(commandOutput.Stderr);
         }
 
         WarnIfStoredClientIdDiffers(storedClientId, foundByName);
         return;
       }
 
-      if (!EntraAzJson.TryReadAppShow(output.Stdout, out string shownAppId, out string displayName, out IReadOnlyList<string> redirectUris))
+      if (!EntraAzJson.TryReadAppShow(commandOutput.Stdout, out string shownAppId, out string displayName, out IReadOnlyList<string> redirectUris))
       {
         Terminal.WriteLine($"App registration: {appId} (could not parse az output)");
         WarnIfStoredClientIdDiffers(storedClientId, foundByName);
@@ -322,8 +322,8 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
         "-o",
         "json"
       ];
-      CommandOutput output = await Cli.CaptureAzAsync(arguments).ConfigureAwait(false);
-      if (!output.Success)
+      CommandOutput commandOutput = await EntraCli.CaptureAzAsync(arguments).ConfigureAwait(false);
+      if (!commandOutput.Success)
       {
         if (announceFailures)
         {
@@ -334,7 +334,7 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
       }
 
       string preferredName = lookupNames[0];
-      if (!EntraAzJson.TryFindExactAppIds(output.Stdout, preferredName, out IReadOnlyList<string> preferredIds))
+      if (!EntraAzJson.TryFindExactAppIds(commandOutput.Stdout, preferredName, out IReadOnlyList<string> preferredIds))
       {
         return null;
       }
@@ -342,7 +342,7 @@ internal sealed class EntraStatusCommand : EntraGroup, ICommand<Unit>
       IReadOnlyList<string> legacyIds = [];
       if (lookupNames.Count > 1)
       {
-        if (!EntraAzJson.TryFindExactAppIds(output.Stdout, lookupNames[1], out legacyIds))
+        if (!EntraAzJson.TryFindExactAppIds(commandOutput.Stdout, lookupNames[1], out legacyIds))
         {
           return null;
         }

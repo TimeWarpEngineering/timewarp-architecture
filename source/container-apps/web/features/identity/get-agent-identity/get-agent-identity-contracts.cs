@@ -37,13 +37,13 @@ public static partial class GetAgentIdentity
     [Description("The id of the principal.")]
     public PrincipalId PrincipalId { get; }
     [Description("The kind of principal.")]
-    public PrincipalKind Kind { get; }
+    public PrincipalKind PrincipalKind { get; }
     [Description("The principal's trust tier.")]
     public TrustTier TrustTier { get; }
     [Description("The scopes carried by the presented bearer token.")]
     public IReadOnlyList<string> Scopes { get; }
 
-    public Response(PrincipalId principalId, PrincipalKind kind, TrustTier trustTier, IReadOnlyList<string> scopes)
+    public Response(PrincipalId principalId, PrincipalKind principalKind, TrustTier trustTier, IReadOnlyList<string> scopes)
     {
       if (principalId.IsEmpty)
       {
@@ -51,7 +51,7 @@ public static partial class GetAgentIdentity
       }
 
       PrincipalId = principalId;
-      Kind = kind;
+      PrincipalKind = principalKind;
       TrustTier = trustTier;
       Scopes = Guard.Against.Null(scopes);
     }

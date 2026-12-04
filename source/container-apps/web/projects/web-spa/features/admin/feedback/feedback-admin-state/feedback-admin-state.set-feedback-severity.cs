@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Feedback;
 
-using TimeWarp.Architecture.Features.Feedback;
 using static SetFeedbackSeverity;
 
 partial class FeedbackAdminState
@@ -20,14 +19,14 @@ partial class FeedbackAdminState
     [TrackAction]
     public sealed class Action : IBaseAction
     {
-      public Action(Guid feedbackItemId, FeedbackSeverity severity)
+      public Action(Guid feedbackItemId, FeedbackSeverity feedbackSeverity)
       {
         FeedbackItemId = feedbackItemId;
-        Severity = severity;
+        FeedbackSeverity = feedbackSeverity;
       }
 
       public Guid FeedbackItemId { get; }
-      public FeedbackSeverity Severity { get; }
+      public FeedbackSeverity FeedbackSeverity { get; }
     }
 
     internal class Handler
@@ -39,11 +38,11 @@ partial class FeedbackAdminState
     ) : DefaultApiHandler<Action, Command, Response>(store, webServerApiService, logger, publisher)
     {
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken) =>
-        Task.FromResult<Command?>(new Command { FeedbackItemId = action.FeedbackItemId, Severity = action.Severity });
+        Task.FromResult<Command?>(new Command { FeedbackItemId = action.FeedbackItemId, FeedbackSeverity = action.FeedbackSeverity });
 
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        FeedbackAdminState.Current = response.Item;
+        FeedbackAdminState.CurrentFeedbackAdminView = response.ItemFeedbackAdminView;
         await Publisher.Publish(new OutcomeNotification(MessageBarIntent.Success, "Severity set."), cancellationToken);
       }
     }

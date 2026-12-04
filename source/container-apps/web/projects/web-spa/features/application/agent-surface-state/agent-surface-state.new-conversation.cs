@@ -26,7 +26,7 @@ partial class AgentSurfaceState
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         await AgentSurfaceState.ReleaseVoiceCaptureAsync(jsRuntime);
-        AgentSurfaceState.EditMode = AgentEditMode.AskBeforeEditing;
+        AgentSurfaceState.AgentEditMode = AgentEditMode.AskBeforeEditing;
         AgentSurfaceState.ConversationId = null;
         AgentSurfaceState.ConversationPrincipalId = null;
         AgentSurfaceState.ConversationScopes = [];

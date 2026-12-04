@@ -5,10 +5,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using Microsoft.CodeAnalysis.CSharp;
-using System;
-using System.Linq;
-
 internal class StateAccessSourceGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -23,7 +19,7 @@ internal class StateAccessSourceGenerator_Tests
 
   private static string RunAndConcat(string rootNamespace)
   {
-    var compilation = CSharpCompilation.Create(
+    var csharpCompilation = CSharpCompilation.Create(
       "Test.WebSpa",
       new[] { CSharpSyntaxTree.ParseText(Source) },
       new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
@@ -31,14 +27,14 @@ internal class StateAccessSourceGenerator_Tests
 
     var options = new Dictionary<string, string> { ["build_property.RootNamespace"] = rootNamespace };
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       generators: ImmutableArray.Create(new StateAccessSourceGenerator().AsSourceGenerator()),
       optionsProvider: new TestAnalyzerConfigOptionsProvider(options));
 
-    GeneratorDriverRunResult result = driver.RunGenerators(compilation).GetRunResult();
+    GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
     return string.Join(
       Environment.NewLine,
-      result.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
+      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
   }
 
   public static Task Should_Emit_Marker_Attribute_In_RootNamespace()

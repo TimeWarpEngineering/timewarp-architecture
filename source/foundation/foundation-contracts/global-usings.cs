@@ -18,3 +18,4 @@ global using System.Text.Json.Serialization;
 global using TimeWarp.Foundation.Features;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Mediator;
+global using System.Net.Http.Headers;

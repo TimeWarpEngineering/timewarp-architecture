@@ -14,14 +14,6 @@
 
 namespace PrincipalState_;
 
-using Microsoft.AspNetCore.Components.Authorization;
-using System.Security.Claims;
-using TimeWarp.Architecture.Features.Admin.Principals;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Identity;
-
 [TestTag("Integration")]
 internal class PrincipalActions_Should_
 {
@@ -32,198 +24,198 @@ internal class PrincipalActions_Should_
 
   public static async Task Fetch_Defaults_To_Store_Order_And_Stores_The_Rows()
   {
-    using AdminSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    ListPrincipals.Query? seen = null;
-    spa.Api.Answer<ListPrincipals.Query>(query =>
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    ListPrincipals.Query? seenQuery = null;
+    adminSpa.ScriptedApiService.Answer<ListPrincipals.Query>(query =>
     {
-      seen = query;
+      seenQuery = query;
       return ListPrincipals.GetMockResponseFactory()(query);
     });
 
-    await scope.Send(new PrincipalState.FetchPrincipalsActionSet.Action());
+    await spaTestScope.Send(new PrincipalState.FetchPrincipalsActionSet.Action());
 
-    seen.ShouldNotBeNull();
-    seen.Search.ShouldBeNull();
-    seen.SortBy.ShouldBe(PrincipalListSortColumn.CreatedAt);
-    seen.SortDescending.ShouldBeFalse();
-    PrincipalState state = scope.Store.GetState<PrincipalState>();
-    state.Principals.ShouldNotBeNull().Count.ShouldBe(2);
-    state.ListLoadError.ShouldBeNull();
+    seenQuery.ShouldNotBeNull();
+    seenQuery.Search.ShouldBeNull();
+    seenQuery.SortByPrincipalListSortColumn.ShouldBe(PrincipalListSortColumn.CreatedAt);
+    seenQuery.SortDescending.ShouldBeFalse();
+    PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
+    principalState.Principals.ShouldNotBeNull().Count.ShouldBe(2);
+    principalState.ListLoadError.ShouldBeNull();
   }
 
   public static async Task Search_And_Sort_Land_On_The_Fetch_Query()
   {
-    using AdminSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    ListPrincipals.Query? seen = null;
-    spa.Api.Answer<ListPrincipals.Query>(query =>
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    ListPrincipals.Query? seenQuery = null;
+    adminSpa.ScriptedApiService.Answer<ListPrincipals.Query>(query =>
     {
-      seen = query;
+      seenQuery = query;
       return ListPrincipals.GetMockResponseFactory()(query);
     });
 
-    await scope.Send(new PrincipalState.SetSearchActionSet.Action("  ada  "));
-    await scope.Send(new PrincipalState.SetSortActionSet.Action(PrincipalListSortColumn.Email, sortDescending: true));
-    await scope.Send(new PrincipalState.FetchPrincipalsActionSet.Action());
+    await spaTestScope.Send(new PrincipalState.SetSearchActionSet.Action("  ada  "));
+    await spaTestScope.Send(new PrincipalState.SetSortActionSet.Action(PrincipalListSortColumn.Email, sortDescending: true));
+    await spaTestScope.Send(new PrincipalState.FetchPrincipalsActionSet.Action());
 
-    seen.ShouldNotBeNull();
-    seen.Search.ShouldBe("ada");
-    seen.SortBy.ShouldBe(PrincipalListSortColumn.Email);
-    seen.SortDescending.ShouldBeTrue();
-    PrincipalState state = scope.Store.GetState<PrincipalState>();
-    state.Search.ShouldBe("ada");
-    state.SortBy.ShouldBe(PrincipalListSortColumn.Email);
+    seenQuery.ShouldNotBeNull();
+    seenQuery.Search.ShouldBe("ada");
+    seenQuery.SortByPrincipalListSortColumn.ShouldBe(PrincipalListSortColumn.Email);
+    seenQuery.SortDescending.ShouldBeTrue();
+    PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
+    principalState.Search.ShouldBe("ada");
+    principalState.SortByPrincipalListSortColumn.ShouldBe(PrincipalListSortColumn.Email);
 
-    await scope.Send(new PrincipalState.SetSearchActionSet.Action("  "));
-    await scope.Send(new PrincipalState.FetchPrincipalsActionSet.Action());
-    seen.Search.ShouldBeNull("blank text clears the search");
-    seen.SortBy.ShouldBe(PrincipalListSortColumn.Email, "clearing the search keeps the sort");
+    await spaTestScope.Send(new PrincipalState.SetSearchActionSet.Action("  "));
+    await spaTestScope.Send(new PrincipalState.FetchPrincipalsActionSet.Action());
+    seenQuery.Search.ShouldBeNull("blank text clears the search");
+    seenQuery.SortByPrincipalListSortColumn.ShouldBe(PrincipalListSortColumn.Email, "clearing the search keeps the sort");
   }
 
   public static async Task Failed_Fetch_Clears_The_Rows_And_Sets_A_List_Error()
   {
-    using AdminSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Answer<ListPrincipals.Query>(query => ListPrincipals.GetMockResponseFactory()(query));
-    await scope.Send(new PrincipalState.FetchPrincipalsActionSet.Action());
-    scope.Store.GetState<PrincipalState>().Principals.ShouldNotBeNull();
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    adminSpa.ScriptedApiService.Answer<ListPrincipals.Query>(query => ListPrincipals.GetMockResponseFactory()(query));
+    await spaTestScope.Send(new PrincipalState.FetchPrincipalsActionSet.Action());
+    spaTestScope.Store.GetState<PrincipalState>().Principals.ShouldNotBeNull();
 
-    spa.Api.Problem<ListPrincipals.Query>(new SharedProblemDetails { Status = 403, Title = "Profile access required" });
-    await scope.Send(new PrincipalState.SetSearchActionSet.Action("ada"));
-    await scope.Send(new PrincipalState.FetchPrincipalsActionSet.Action());
+    adminSpa.ScriptedApiService.Problem<ListPrincipals.Query>(new SharedProblemDetails { Status = 403, Title = "Profile access required" });
+    await spaTestScope.Send(new PrincipalState.SetSearchActionSet.Action("ada"));
+    await spaTestScope.Send(new PrincipalState.FetchPrincipalsActionSet.Action());
 
-    PrincipalState state = scope.Store.GetState<PrincipalState>();
-    state.Principals.ShouldBeNull();
-    state.ListLoadError.ShouldNotBeNull();
+    PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
+    principalState.Principals.ShouldBeNull();
+    principalState.ListLoadError.ShouldNotBeNull();
   }
 
   public static async Task Open_Stores_The_Detail()
   {
-    using AdminSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Answer<GetPrincipal.Query>(query => GetPrincipal.GetMockResponseFactory()(query));
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    adminSpa.ScriptedApiService.Answer<GetPrincipal.Query>(query => GetPrincipal.GetMockResponseFactory()(query));
 
-    await scope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
+    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
 
-    PrincipalState state = scope.Store.GetState<PrincipalState>();
-    GetPrincipal.PrincipalDetailDto current = state.Current.ShouldNotBeNull();
-    current.PrincipalId.Value.ShouldBe(PrincipalId);
-    current.Profile.ShouldNotBeNull().DisplayName.ShouldBe("Ada Lovelace");
-    state.LoadError.ShouldBeNull();
-    current.RoleIds.ShouldContain(RoleIds.Member);
-    current.RoleIds.ShouldNotContain(RoleIds.Administrator);
+    PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
+    GetPrincipal.PrincipalDetailDto currentPrincipalDetailDto = principalState.CurrentPrincipalDetailDto.ShouldNotBeNull();
+    currentPrincipalDetailDto.PrincipalId.Value.ShouldBe(PrincipalId);
+    currentPrincipalDetailDto.PrincipalProfileDto.ShouldNotBeNull().DisplayName.ShouldBe("Ada Lovelace");
+    principalState.LoadError.ShouldBeNull();
+    currentPrincipalDetailDto.RoleIds.ShouldContain(RoleIds.Member);
+    currentPrincipalDetailDto.RoleIds.ShouldNotContain(RoleIds.Administrator);
   }
 
   public static async Task SetRoles_Should_Send_The_Command_Role_Ids()
   {
-    using AdminSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    SetPrincipalRoles.Command? seen = null;
-    spa.Api.Answer<SetPrincipalRoles.Command>(command =>
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    SetPrincipalRoles.Command? seenCommand = null;
+    adminSpa.ScriptedApiService.Answer<SetPrincipalRoles.Command>(command =>
     {
-      seen = command;
+      seenCommand = command;
       return new SetPrincipalRoles.Response([.. command.RoleIds]);
     });
 
-    SetPrincipalRoles.Command page = new()
+    SetPrincipalRoles.Command pageCommand = new()
     {
       PrincipalId = PrincipalId,
       RoleIds = [RoleIds.Administrator]
     };
-    await scope.Store.GetState<PrincipalState>().SetPrincipalRoles(page);
+    await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalRoles(pageCommand);
 
-    seen.ShouldNotBeNull();
-    seen.RoleIds.ShouldBe([RoleIds.Administrator]);
-    seen.ShouldNotBeSameAs(page);
-    page.RoleIds.ShouldBe([RoleIds.Administrator]);
-    scope.Store.GetState<PrincipalState>().LastSetPrincipalRolesSucceeded.ShouldBeTrue();
+    seenCommand.ShouldNotBeNull();
+    seenCommand.RoleIds.ShouldBe([RoleIds.Administrator]);
+    seenCommand.ShouldNotBeSameAs(pageCommand);
+    pageCommand.RoleIds.ShouldBe([RoleIds.Administrator]);
+    spaTestScope.Store.GetState<PrincipalState>().LastSetPrincipalRolesSucceeded.ShouldBeTrue();
   }
 
   public static async Task SetRoles_Should_Leave_The_Open_Principal_When_The_Save_Fails()
   {
-    using AdminSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Answer<GetPrincipal.Query>(query => GetPrincipal.GetMockResponseFactory()(query));
-    await scope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    adminSpa.ScriptedApiService.Answer<GetPrincipal.Query>(query => GetPrincipal.GetMockResponseFactory()(query));
+    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
 
-    spa.Api.Problem<SetPrincipalRoles.Command>(new SharedProblemDetails { Status = 409, Title = "Rejected" });
-    await scope.Store.GetState<PrincipalState>().SetPrincipalRoles(new SetPrincipalRoles.Command
+    adminSpa.ScriptedApiService.Problem<SetPrincipalRoles.Command>(new SharedProblemDetails { Status = 409, Title = "Rejected" });
+    await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalRoles(new SetPrincipalRoles.Command
     {
       PrincipalId = PrincipalId,
       RoleIds = [RoleIds.Administrator]
     });
 
-    PrincipalState state = scope.Store.GetState<PrincipalState>();
-    state.LastSetPrincipalRolesSucceeded.ShouldBeFalse();
-    GetPrincipal.PrincipalDetailDto current = state.Current.ShouldNotBeNull();
-    current.RoleIds.ShouldBe([RoleIds.Member]);
-    current.AgentScopeGrants.ShouldBeEmpty();
+    PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
+    principalState.LastSetPrincipalRolesSucceeded.ShouldBeFalse();
+    GetPrincipal.PrincipalDetailDto currentPrincipalDetailDto = principalState.CurrentPrincipalDetailDto.ShouldNotBeNull();
+    currentPrincipalDetailDto.RoleIds.ShouldBe([RoleIds.Member]);
+    currentPrincipalDetailDto.AgentScopeGrants.ShouldBeEmpty();
   }
 
   public static async Task SetAgentScopes_Should_Send_The_Command_Scopes()
   {
-    using AdminSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    SetPrincipalAgentScopes.Command? seen = null;
-    spa.Api.Answer<SetPrincipalAgentScopes.Command>(command =>
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    SetPrincipalAgentScopes.Command? seenCommand = null;
+    adminSpa.ScriptedApiService.Answer<SetPrincipalAgentScopes.Command>(command =>
     {
-      seen = command;
+      seenCommand = command;
       return new SetPrincipalAgentScopes.Response([.. command.Scopes]);
     });
 
-    SetPrincipalAgentScopes.Command page = new()
+    SetPrincipalAgentScopes.Command pageCommand = new()
     {
       PrincipalId = PrincipalId,
       Scopes = [AgentScopes.FeedbackRead]
     };
-    await scope.Store.GetState<PrincipalState>().SetPrincipalAgentScopes(page);
+    await spaTestScope.Store.GetState<PrincipalState>().SetPrincipalAgentScopes(pageCommand);
 
-    seen.ShouldNotBeNull();
-    seen.Scopes.ShouldBe([AgentScopes.FeedbackRead]);
-    seen.ShouldNotBeSameAs(page);
-    page.Scopes.ShouldBe([AgentScopes.FeedbackRead]);
-    scope.Store.GetState<PrincipalState>().LastSetPrincipalAgentScopesSucceeded.ShouldBeTrue();
+    seenCommand.ShouldNotBeNull();
+    seenCommand.Scopes.ShouldBe([AgentScopes.FeedbackRead]);
+    seenCommand.ShouldNotBeSameAs(pageCommand);
+    pageCommand.Scopes.ShouldBe([AgentScopes.FeedbackRead]);
+    spaTestScope.Store.GetState<PrincipalState>().LastSetPrincipalAgentScopesSucceeded.ShouldBeTrue();
   }
 
   public static async Task Open_Of_A_Missing_Principal_Sets_A_Non_Revealing_Error()
   {
-    using AdminSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Problem<GetPrincipal.Query>(new SharedProblemDetails { Status = 404, Title = "Principal not found" });
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    adminSpa.ScriptedApiService.Problem<GetPrincipal.Query>(new SharedProblemDetails { Status = 404, Title = "Principal not found" });
 
-    await scope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
+    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
 
-    PrincipalState state = scope.Store.GetState<PrincipalState>();
-    state.Current.ShouldBeNull();
-    state.LoadError.ShouldBe("This principal is not available.");
+    PrincipalState principalState = spaTestScope.Store.GetState<PrincipalState>();
+    principalState.CurrentPrincipalDetailDto.ShouldBeNull();
+    principalState.LoadError.ShouldBe("This principal is not available.");
   }
 
   public static async Task Open_Of_Another_Principal_Clears_The_Previous_One_When_It_Fails()
   {
-    using AdminSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Api.Answer<GetPrincipal.Query>(query => GetPrincipal.GetMockResponseFactory()(query));
-    await scope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
-    scope.Store.GetState<PrincipalState>().Current.ShouldNotBeNull();
+    using AdminSpa adminSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(adminSpa);
+    adminSpa.ScriptedApiService.Answer<GetPrincipal.Query>(query => GetPrincipal.GetMockResponseFactory()(query));
+    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(PrincipalId));
+    spaTestScope.Store.GetState<PrincipalState>().CurrentPrincipalDetailDto.ShouldNotBeNull();
 
-    spa.Api.Problem<GetPrincipal.Query>(new SharedProblemDetails { Status = 500, Title = "Boom" });
-    await scope.Send(new PrincipalState.OpenPrincipalActionSet.Action(Guid.NewGuid()));
+    adminSpa.ScriptedApiService.Problem<GetPrincipal.Query>(new SharedProblemDetails { Status = 500, Title = "Boom" });
+    await spaTestScope.Send(new PrincipalState.OpenPrincipalActionSet.Action(Guid.NewGuid()));
 
-    scope.Store.GetState<PrincipalState>().Current.ShouldBeNull();
+    spaTestScope.Store.GetState<PrincipalState>().CurrentPrincipalDetailDto.ShouldBeNull();
   }
 
   private sealed class AdminSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
-    public ScriptedApiService Api { get; } = new();
+    public ScriptedApiService ScriptedApiService { get; } = new();
 
     public AdminSpa()
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -234,10 +226,10 @@ internal class PrincipalActions_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(Api);
-      services.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
-      ServiceProvider = services.BuildServiceProvider();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddSingleton<TimeWarp.Architecture.Services.IWebServerApiService>(ScriptedApiService);
+      serviceCollection.AddScoped<AuthenticationStateProvider, SignedInAuthenticationStateProvider>();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()
@@ -256,24 +248,24 @@ internal class PrincipalActions_Should_
     public void Answer<TRequest>(Func<TRequest, object> answer) where TRequest : IApiRequest =>
       Answers[typeof(TRequest)] = request => answer((TRequest)request);
 
-    public void Problem<TRequest>(SharedProblemDetails problem) where TRequest : IApiRequest =>
-      Answers[typeof(TRequest)] = _ => problem;
+    public void Problem<TRequest>(SharedProblemDetails sharedProblemDetails) where TRequest : IApiRequest =>
+      Answers[typeof(TRequest)] = _ => sharedProblemDetails;
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       _ = cancellationToken;
-      if (!Answers.TryGetValue(request.GetType(), out Func<IApiRequest, object>? answer))
+      if (!Answers.TryGetValue(apiRequest.GetType(), out Func<IApiRequest, object>? answer))
       {
-        throw new InvalidOperationException($"No scripted response for {request.GetType()}.");
+        throw new InvalidOperationException($"No scripted response for {apiRequest.GetType()}.");
       }
 
-      return answer(request) switch
+      return answer(apiRequest) switch
       {
-        SharedProblemDetails problem => Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(problem),
+        SharedProblemDetails sharedProblemDetails => Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(sharedProblemDetails),
         TResponse response => Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(response),
         object other => throw new InvalidOperationException($"Scripted {other.GetType()} is not {typeof(TResponse)}."),
         _ => throw new InvalidOperationException("Scripted response was null.")
@@ -285,8 +277,8 @@ internal class PrincipalActions_Should_
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync()
     {
-      ClaimsIdentity identity = new([new Claim("sub", Guid.NewGuid().ToString())], authenticationType: "test");
-      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(identity)));
+      ClaimsIdentity claimsIdentity = new([new Claim("sub", Guid.NewGuid().ToString())], authenticationType: "test");
+      return Task.FromResult(new AuthenticationState(new ClaimsPrincipal(claimsIdentity)));
     }
   }
 }

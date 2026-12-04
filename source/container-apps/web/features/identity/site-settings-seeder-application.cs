@@ -30,10 +30,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using TimeWarp.Identity;
-
 public sealed class SiteSettingsSeeder
 {
   private static readonly Action<ILogger, bool, bool, Exception?> LogConfiguredVsEnabled =
@@ -98,68 +94,68 @@ public sealed class SiteSettingsSeeder
 
   public async Task<SiteSettings> GetOrSeedAsync(bool isDevelopment, CancellationToken cancellationToken = default)
   {
-    SiteSettings? existing = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-    if (existing is null)
+    SiteSettings? existingSiteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+    if (existingSiteSettings is null)
     {
-      EntraAuthenticationOptions options = Options.Value;
-      IReadOnlyList<EntraAcceptedTenant> homeTenant = ConfiguredHomeTenant(options);
-      var created = SiteSettings.Create(
+      EntraAuthenticationOptions entraAuthenticationOptions = Options.Value;
+      IReadOnlyList<EntraAcceptedTenant> homeTenant = ConfiguredHomeTenant(entraAuthenticationOptions);
+      var createdSiteSettings = SiteSettings.Create(
         entraSignInEnabled: SignInOptions.Value.Lists(SignInMethod.Microsoft365),
-        entraAllowBootstrap: options.AllowBootstrap,
+        entraAllowBootstrap: entraAuthenticationOptions.AllowBootstrap,
         passkeyPromptMode: PasskeyPromptMode.Soft,
         entraAcceptedTenants: homeTenant,
         entraTenantAcceptanceInitialized: true);
 
       try
       {
-        await SiteSettingsStore.AddAsync(created, cancellationToken).ConfigureAwait(false);
-        existing = created;
+        await SiteSettingsStore.AddAsync(createdSiteSettings, cancellationToken).ConfigureAwait(false);
+        existingSiteSettings = createdSiteSettings;
       }
       catch (InvalidOperationException)
       {
-        existing = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-        if (existing is null)
+        existingSiteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+        if (existingSiteSettings is null)
         {
           throw new InvalidOperationException("Site settings seed raced but re-get returned null.");
         }
       }
     }
 
-    EntraAuthenticationOptions configured = Options.Value;
-    if (!existing.EntraTenantAcceptanceInitialized)
+    EntraAuthenticationOptions configuredEntraAuthenticationOptions = Options.Value;
+    if (!existingSiteSettings.EntraTenantAcceptanceInitialized)
     {
-      IReadOnlyList<EntraAcceptedTenant> homeTenant = ConfiguredHomeTenant(configured);
-      existing.ReplaceEntraTenantAcceptance(EntraTenantAcceptanceMode.Restricted, homeTenant);
+      IReadOnlyList<EntraAcceptedTenant> homeTenant = ConfiguredHomeTenant(configuredEntraAuthenticationOptions);
+      existingSiteSettings.ReplaceEntraTenantAcceptance(EntraTenantAcceptanceMode.Restricted, homeTenant);
       try
       {
-        await SiteSettingsStore.UpdateAsync(existing, cancellationToken).ConfigureAwait(false);
+        await SiteSettingsStore.UpdateAsync(existingSiteSettings, cancellationToken).ConfigureAwait(false);
         LogTenantAcceptanceInitialized(Logger, homeTenant.Count, null);
       }
       catch (ConcurrencyConflictException)
       {
       }
 
-      existing = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? existing;
+      existingSiteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? existingSiteSettings;
     }
 
-    if (configured.ReseedSiteSettings)
+    if (configuredEntraAuthenticationOptions.ReseedSiteSettings)
     {
       if (isDevelopment)
       {
-        existing.ReplacePolicy(
+        existingSiteSettings.ReplacePolicy(
           SignInOptions.Value.Lists(SignInMethod.Microsoft365),
-          configured.AllowBootstrap,
-          existing.PasskeyPromptMode);
+          configuredEntraAuthenticationOptions.AllowBootstrap,
+          existingSiteSettings.PasskeyPromptMode);
         try
         {
-          await SiteSettingsStore.UpdateAsync(existing, cancellationToken).ConfigureAwait(false);
+          await SiteSettingsStore.UpdateAsync(existingSiteSettings, cancellationToken).ConfigureAwait(false);
           LogReseedApplied(Logger, null);
         }
         catch (ConcurrencyConflictException)
         {
         }
 
-        existing = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? existing;
+        existingSiteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? existingSiteSettings;
       }
       else
       {
@@ -167,30 +163,30 @@ public sealed class SiteSettingsSeeder
       }
     }
 
-    LogDrift(configured, existing);
-    return existing;
+    LogDrift(configuredEntraAuthenticationOptions, existingSiteSettings);
+    return existingSiteSettings;
   }
 
   public static bool IsUndefinedTable(Exception exception)
   {
-    Exception? current = exception;
-    while (current is not null)
+    Exception? currentException = exception;
+    while (currentException is not null)
     {
-      string text = current.GetType().FullName + " " + current.Message;
+      string text = currentException.GetType().FullName + " " + currentException.Message;
       if (text.Contains("42P01", StringComparison.Ordinal))
       {
         return true;
       }
 
-      current = current.InnerException;
+      currentException = currentException.InnerException;
     }
 
     return false;
   }
 
-  private static IReadOnlyList<EntraAcceptedTenant> ConfiguredHomeTenant(EntraAuthenticationOptions options)
+  private static IReadOnlyList<EntraAcceptedTenant> ConfiguredHomeTenant(EntraAuthenticationOptions entraAuthenticationOptions)
   {
-    if (Guid.TryParse(options.TenantId, out Guid tenantId) && tenantId != Guid.Empty)
+    if (Guid.TryParse(entraAuthenticationOptions.TenantId, out Guid tenantId) && tenantId != Guid.Empty)
     {
       return [EntraAcceptedTenant.IdOnly(tenantId)];
     }
@@ -198,17 +194,17 @@ public sealed class SiteSettingsSeeder
     return [];
   }
 
-  private void LogDrift(EntraAuthenticationOptions configured, SiteSettings existing)
+  private void LogDrift(EntraAuthenticationOptions configuredEntraAuthenticationOptions, SiteSettings existingSiteSettings)
   {
     bool microsoft365Listed = SignInOptions.Value.Lists(SignInMethod.Microsoft365);
-    if (existing.EntraSignInEnabled != microsoft365Listed)
+    if (existingSiteSettings.EntraSignInEnabled != microsoft365Listed)
     {
-      LogConfiguredVsEnabled(Logger, microsoft365Listed, existing.EntraSignInEnabled, null);
+      LogConfiguredVsEnabled(Logger, microsoft365Listed, existingSiteSettings.EntraSignInEnabled, null);
     }
 
-    if (existing.EntraAllowBootstrap != configured.AllowBootstrap)
+    if (existingSiteSettings.EntraAllowBootstrap != configuredEntraAuthenticationOptions.AllowBootstrap)
     {
-      LogConfiguredVsAllowBootstrap(Logger, configured.AllowBootstrap, existing.EntraAllowBootstrap, null);
+      LogConfiguredVsAllowBootstrap(Logger, configuredEntraAuthenticationOptions.AllowBootstrap, existingSiteSettings.EntraAllowBootstrap, null);
     }
   }
 }

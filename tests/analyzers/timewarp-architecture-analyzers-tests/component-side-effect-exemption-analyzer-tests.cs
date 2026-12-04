@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
 using static TimeWarp.Architecture.Analyzers.Tests.ComponentSideEffectTestFixture;
 
 internal class Should_Ban_Direct_Side_Effects_In_Components_With_Exemptions
@@ -97,9 +96,9 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_With_Exemptions
       }
       """;
 
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(0, "NavigationManager.NavigateTo"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "NavigationManager.NavigateTo"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Empty_OptOut_Reason_Reports_And_Still_Flags()
@@ -119,11 +118,11 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_With_Exemptions
       }
       """;
 
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(EmptyReason(0, "LazyComponent"));
-    test.ExpectedDiagnostics.Add(EmptyReason(1, "OnInitialized"));
-    test.ExpectedDiagnostics.Add(Flag(2, "NavigationManager.NavigateTo"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(EmptyReason(0, "LazyComponent"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(EmptyReason(1, "OnInitialized"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(2, "NavigationManager.NavigateTo"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Razor_Generated_Tree_Flags()
@@ -140,10 +139,10 @@ internal class Should_Ban_Direct_Side_Effects_In_Components_With_Exemptions
       }
       """;
 
-    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<ComponentSideEffectAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       Test(source, "Features_Counter_Pages_CounterPage_razor.g.cs");
-    test.ExpectedDiagnostics.Add(Flag(0, "NavigationManager.NavigateTo"));
-    await test.RunAsync();
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(0, "NavigationManager.NavigateTo"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Other_Generated_Tree_Does_Not_Flag()

@@ -21,21 +21,6 @@
 
 namespace CatalogAgent_;
 
-using System.Security.Claims;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.AI;
-using Microsoft.JSInterop;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.AgentChats;
-#if postgres
-using TimeWarp.Architecture.Features.Feedback;
-#endif
-using TimeWarp.Architecture.Web.Spa;
-
 internal partial class CatalogAgent_Should
 {
   private const string CaptureTool = "Screenshot.CaptureScreenshot";
@@ -44,7 +29,7 @@ internal partial class CatalogAgent_Should
 
   public static async Task WebMcp_Capture_Screenshot_Runs_The_Action_And_Returns_The_Image()
   {
-    CaptureJsRuntime browser = new(new ScreenshotJsModule.BrowserCapture
+    CaptureJsRuntime browserCaptureJsRuntime = new(new ScreenshotJsModule.BrowserCapture
     {
       Token = "shot-1",
       Width = 640,
@@ -52,40 +37,40 @@ internal partial class CatalogAgent_Should
       ByteLength = FakePng.Length,
       Masked = 2,
     });
-    using CaptureSpa spa = new(browser);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Settings");
+    using CaptureSpa captureSpa = new(browserCaptureJsRuntime);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(captureSpa);
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Settings");
 
-    string before = PageAgentContext.Describe(scope.Store, "/Settings");
-    using (JsonDocument document = JsonDocument.Parse(before))
+    string before = PageAgentContext.Describe(spaTestScope.Store, "/Settings");
+    using (JsonDocument jsonDocument = JsonDocument.Parse(before))
     {
-      document.RootElement.GetProperty("screenshot").ValueKind.ShouldBe(JsonValueKind.Null);
+      jsonDocument.RootElement.GetProperty("screenshot").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
     IReadOnlyList<CatalogAgentTool> tools = await CatalogAgentToolSet.SelectAsync
     (
-      spa.User,
-      scope.ServiceProvider.GetRequiredService<IAuthorizationService>(),
-      scope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries,
+      captureSpa.UserClaimsPrincipal,
+      spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>(),
+      spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries,
       "/Settings",
       CancellationToken.None
     );
-    CatalogAgentTool tool = tools.Single(candidate => candidate.Name == CaptureTool);
-    tool.RequiresApproval.ShouldBeTrue("an agent's capture must be visible to the person");
-    tool.InputSchema.ShouldContain("selector");
+    CatalogAgentTool catalogAgentTool = tools.Single(candidate => candidate.Name == CaptureTool);
+    catalogAgentTool.RequiresApproval.ShouldBeTrue("an agent's capture must be visible to the person");
+    catalogAgentTool.InputSchema.ShouldContain("selector");
 
-    WebMcpDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
-    Task<string> invoke = dispatcher.InvokeTool(CaptureTool, "{}");
-    Guid callId = await WaitForPendingAsync(scope, invoke);
-    browser.Selector.ShouldBeNull("nothing is drawn before the person approves");
-    await scope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
+    WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
+    Task<string> invoke = webMcpDispatcher.InvokeTool(CaptureTool, "{}");
+    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
+    browserCaptureJsRuntime.Selector.ShouldBeNull("nothing is drawn before the person approves");
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
     string json = await invoke.WaitAsync(Timeout);
 
-    browser.Selector.ShouldBe(PageAgentContext.SurfaceRootSelector);
-    browser.MaxBytes.ShouldBe(ScreenshotState.MaxBytes);
-    using (JsonDocument document = JsonDocument.Parse(json))
+    browserCaptureJsRuntime.Selector.ShouldBe(PageAgentContext.SurfaceRootSelector);
+    browserCaptureJsRuntime.MaxBytes.ShouldBe(ScreenshotState.MaxBytes);
+    using (JsonDocument documentJsonDocument = JsonDocument.Parse(json))
     {
-      JsonElement root = document.RootElement;
+      JsonElement root = documentJsonDocument.RootElement;
       root.GetProperty("action").GetString().ShouldBe(CaptureTool);
       root.GetProperty("completed").GetBoolean().ShouldBeTrue();
       JsonElement result = root.GetProperty("result");
@@ -98,27 +83,27 @@ internal partial class CatalogAgent_Should
       result.GetProperty("image").GetString().ShouldBe("data:image/png;base64," + Convert.ToBase64String(FakePng));
     }
 
-    ScreenshotCapture capture = scope.Store.GetState<ScreenshotState>().Latest.ShouldNotBeNull();
-    capture.Png.ShouldBe(FakePng);
-    capture.Path.ShouldBe("/Settings");
-    capture.Selector.ShouldBeNull();
-    scope.Store.GetState<ScreenshotState>().LastError.ShouldBeNull();
-    scope.Store.GetState<NotificationState>().Messages
+    ScreenshotCapture screenshotCapture = spaTestScope.Store.GetState<ScreenshotState>().LatestScreenshotCapture.ShouldNotBeNull();
+    screenshotCapture.Png.ShouldBe(FakePng);
+    screenshotCapture.Path.ShouldBe("/Settings");
+    screenshotCapture.Selector.ShouldBeNull();
+    spaTestScope.Store.GetState<ScreenshotState>().LastError.ShouldBeNull();
+    spaTestScope.Store.GetState<NotificationState>().Messages
       .ShouldContain(message => message.Title == "Screenshot captured");
 
-    string after = PageAgentContext.Describe(scope.Store, "/Settings");
+    string after = PageAgentContext.Describe(spaTestScope.Store, "/Settings");
     after.ShouldNotContain("base64", Case.Sensitive, "page_context carries metadata, never the picture");
-    using (JsonDocument document = JsonDocument.Parse(after))
+    using (JsonDocument otherJsonDocument = JsonDocument.Parse(after))
     {
-      JsonElement screenshot = document.RootElement.GetProperty("screenshot");
+      JsonElement screenshot = otherJsonDocument.RootElement.GetProperty("screenshot");
       screenshot.GetProperty("width").GetInt32().ShouldBe(640);
       screenshot.GetProperty("masked").GetInt32().ShouldBe(2);
       screenshot.GetProperty("sentToAsk").GetBoolean().ShouldBeFalse();
     }
 
-    using (JsonDocument document = JsonDocument.Parse(PageAgentContext.Describe(scope.Store, "/Feedback")))
+    using (JsonDocument innerJsonDocument = JsonDocument.Parse(PageAgentContext.Describe(spaTestScope.Store, "/Feedback")))
     {
-      document.RootElement.GetProperty("screenshot").ValueKind.ShouldBe(JsonValueKind.Null);
+      innerJsonDocument.RootElement.GetProperty("screenshot").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
     Console.WriteLine($"WEBMCP-PROOF invoke {CaptureTool} approved result={json[..Math.Min(json.Length, 240)]}");
@@ -126,28 +111,28 @@ internal partial class CatalogAgent_Should
 
   public static async Task WebMcp_Capture_Screenshot_Refusal_Keeps_The_Last_Capture_Out()
   {
-    CaptureJsRuntime browser = new(new ScreenshotJsModule.BrowserCapture { Error = "not-found" });
-    using CaptureSpa spa = new(browser);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Settings");
-    WebMcpDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
+    CaptureJsRuntime browserCaptureJsRuntime = new(new ScreenshotJsModule.BrowserCapture { Error = "not-found" });
+    using CaptureSpa captureSpa = new(browserCaptureJsRuntime);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(captureSpa);
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Settings");
+    WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
-    Task<string> invoke = dispatcher.InvokeTool(CaptureTool, """{"selector":"#missing"}""");
-    Guid callId = await WaitForPendingAsync(scope, invoke);
-    await scope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
+    Task<string> invoke = webMcpDispatcher.InvokeTool(CaptureTool, """{"selector":"#missing"}""");
+    Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().ResolveApproval(callId, approved: true);
     string json = await invoke.WaitAsync(Timeout);
 
-    browser.Selector.ShouldBe("#missing");
+    browserCaptureJsRuntime.Selector.ShouldBe("#missing");
     json.ShouldNotContain("\"image\"");
-    ScreenshotState state = scope.Store.GetState<ScreenshotState>();
-    state.Latest.ShouldBeNull();
-    state.LastError.ShouldBe("not-found");
-    browser.Took.ShouldBeFalse();
-    scope.Store.GetState<NotificationState>().Messages
+    ScreenshotState screenshotState = spaTestScope.Store.GetState<ScreenshotState>();
+    screenshotState.LatestScreenshotCapture.ShouldBeNull();
+    screenshotState.LastError.ShouldBe("not-found");
+    browserCaptureJsRuntime.Took.ShouldBeFalse();
+    spaTestScope.Store.GetState<NotificationState>().Messages
       .ShouldContain(message => message.Title == "Screenshot not captured");
-    using (JsonDocument document = JsonDocument.Parse(json))
+    using (JsonDocument jsonDocument = JsonDocument.Parse(json))
     {
-      JsonElement result = document.RootElement.GetProperty("result");
+      JsonElement result = jsonDocument.RootElement.GetProperty("result");
       result.GetProperty("error").GetString().ShouldBe("not-found", "the agent learns why nothing was captured");
       result.GetProperty("description").GetString().ShouldBe(ScreenshotState.Describe("not-found"));
     }
@@ -167,21 +152,21 @@ internal partial class CatalogAgent_Should
   public static Task Screenshot_File_Name_Is_An_Iso_Basic_Utc_Stamp()
   {
     DateTimeOffset capturedAt = new(2026, 10, 28, 8, 34, 56, TimeSpan.FromHours(-4));
-    ScreenshotCapture capture = new(7, FakePng, 640, 480, "/Settings", selector: null, masked: 0, capturedAt);
+    ScreenshotCapture screenshotCapture = new(7, FakePng, 640, 480, "/Settings", selector: null, masked: 0, capturedAt);
 
-    capture.FileName.ShouldBe("screenshot-20261028T123456Z-7.png");
+    screenshotCapture.FileName.ShouldBe("screenshot-20261028T123456Z-7.png");
     return Task.CompletedTask;
   }
 
   public static async Task Relay_Sends_Ask_Screenshot_And_Tool_Picture_As_Images()
   {
-    CapturingChatApi api = new();
-    ScreenshotCapture capture = new(7, FakePng, 640, 480, "/Settings", selector: null, masked: 0, DateTimeOffset.UtcNow);
+    CapturingChatApi capturingChatApi = new();
+    ScreenshotCapture screenshotCapture = new(7, FakePng, 640, 480, "/Settings", selector: null, masked: 0, DateTimeOffset.UtcNow);
     List<int> marked = [];
-    using AskScreenshotChatClient client = new
+    using AskScreenshotChatClient askScreenshotChatClient = new
     (
-      new RelayChatClient(api),
-      () => marked.Count == 0 ? capture : null,
+      new RelayChatClient(capturingChatApi),
+      () => marked.Count == 0 ? screenshotCapture : null,
       id =>
       {
         marked.Add(id);
@@ -189,76 +174,76 @@ internal partial class CatalogAgent_Should
       }
     );
 
-    ChatMessage user = new(ChatRole.User, "What is wrong here?");
-    await client.GetResponseAsync([user]);
+    ChatMessage userChatMessage = new(ChatRole.User, "What is wrong here?");
+    await askScreenshotChatClient.GetResponseAsync([userChatMessage]);
 
-    CompleteAgentChat.Command first = api.Command.ShouldNotBeNull();
-    CompleteAgentChat.Turn userTurn = first.Messages.ShouldHaveSingleItem();
+    CompleteAgentChat.Command firstCommand = capturingChatApi.Command.ShouldNotBeNull();
+    CompleteAgentChat.Turn userTurn = firstCommand.Messages.ShouldHaveSingleItem();
     userTurn.Text.ShouldBe("What is wrong here?");
-    CompleteAgentChat.TurnImage image = userTurn.Images.ShouldHaveSingleItem();
-    image.MediaType.ShouldBe("image/png");
-    image.Data.ShouldBe(Convert.ToBase64String(FakePng));
+    CompleteAgentChat.TurnImage turnImage = userTurn.Images.ShouldHaveSingleItem();
+    turnImage.MediaType.ShouldBe("image/png");
+    turnImage.Data.ShouldBe(Convert.ToBase64String(FakePng));
     marked.ShouldBe([7]);
-    user.Contents.OfType<DataContent>().ShouldBeEmpty("the thread keeps the person's own message");
-    new CompleteAgentChat.Validator().Validate(first).IsValid.ShouldBeTrue();
+    userChatMessage.Contents.OfType<DataContent>().ShouldBeEmpty("the thread keeps the person's own message");
+    new CompleteAgentChat.Validator().Validate(firstCommand).IsValid.ShouldBeTrue();
 
-    ChatMessage call = new(ChatRole.Assistant, [new FunctionCallContent("call-capture", CaptureTool, new Dictionary<string, object?>())]);
-    ChatMessage result = new
+    ChatMessage callChatMessage = new(ChatRole.Assistant, [new FunctionCallContent("call-capture", CaptureTool, new Dictionary<string, object?>())]);
+    ChatMessage resultChatMessage = new
     (
       ChatRole.Tool,
       [new FunctionResultContent("call-capture", new PictureResult("""{"width":640}""", new DataContent(FakePng, "image/png")))]
     );
-    await client.GetResponseAsync([user, call, result]);
+    await askScreenshotChatClient.GetResponseAsync([userChatMessage, callChatMessage, resultChatMessage]);
 
-    CompleteAgentChat.Command second = api.Command.ShouldNotBeNull();
-    second.Messages.Count.ShouldBe(4);
-    CompleteAgentChat.Turn toolTurn = second.Messages[2];
+    CompleteAgentChat.Command secondCommand = capturingChatApi.Command.ShouldNotBeNull();
+    secondCommand.Messages.Count.ShouldBe(4);
+    CompleteAgentChat.Turn toolTurn = secondCommand.Messages[2];
     toolTurn.Role.ShouldBe("tool");
     toolTurn.Images.ShouldBeEmpty();
     toolTurn.ToolResult.ShouldNotBeNull().ShouldNotContain(Convert.ToBase64String(FakePng));
-    CompleteAgentChat.Turn pictureTurn = second.Messages[3];
+    CompleteAgentChat.Turn pictureTurn = secondCommand.Messages[3];
     pictureTurn.Role.ShouldBe("user");
     pictureTurn.Text.ShouldBe(RelayChatClient.ToolPictureText);
     pictureTurn.Images.ShouldHaveSingleItem().Data.ShouldBe(Convert.ToBase64String(FakePng));
-    second.Messages[0].Images.ShouldBeEmpty("the Ask screenshot was sent once");
-    new CompleteAgentChat.Validator().Validate(second).IsValid.ShouldBeTrue();
+    secondCommand.Messages[0].Images.ShouldBeEmpty("the Ask screenshot was sent once");
+    new CompleteAgentChat.Validator().Validate(secondCommand).IsValid.ShouldBeTrue();
 
-    ChatMessage answer = new(ChatRole.Assistant, "It looks fine.");
-    ChatMessage next = new(ChatRole.User, "Thanks");
-    await client.GetResponseAsync([user, call, result, answer, next]);
-    api.Command.ShouldNotBeNull().Messages.ShouldAllBe(turn => turn.Images.Count == 0);
+    ChatMessage answerChatMessage = new(ChatRole.Assistant, "It looks fine.");
+    ChatMessage nextChatMessage = new(ChatRole.User, "Thanks");
+    await askScreenshotChatClient.GetResponseAsync([userChatMessage, callChatMessage, resultChatMessage, answerChatMessage, nextChatMessage]);
+    capturingChatApi.Command.ShouldNotBeNull().Messages.ShouldAllBe(turn => turn.Images.Count == 0);
   }
 
   public static async Task Relay_Keeps_The_Ask_Screenshot_And_The_Newest_Tool_Picture_Within_The_Cap()
   {
-    CapturingChatApi api = new();
+    CapturingChatApi capturingChatApi = new();
     byte[] older = [.. FakePng, 0xA1];
     byte[] newer = [.. FakePng, 0xB2];
-    ScreenshotCapture capture = new(9, FakePng, 640, 480, "/Settings", selector: null, masked: 0, DateTimeOffset.UtcNow);
-    using RelayChatClient client = new(api);
+    ScreenshotCapture screenshotCapture = new(9, FakePng, 640, 480, "/Settings", selector: null, masked: 0, DateTimeOffset.UtcNow);
+    using RelayChatClient relayChatClient = new(capturingChatApi);
 
-    ChatMessage user = AskScreenshotChatClient.WithScreenshot([new ChatMessage(ChatRole.User, "What is wrong here?")], capture)
+    ChatMessage userChatMessage = AskScreenshotChatClient.WithScreenshot([new ChatMessage(ChatRole.User, "What is wrong here?")], screenshotCapture)
       .ShouldNotBeNull()
       .ShouldHaveSingleItem();
-    ChatMessage firstCall = new(ChatRole.Assistant, [new FunctionCallContent("call-1", CaptureTool, new Dictionary<string, object?>())]);
-    ChatMessage firstResult = new
+    ChatMessage firstCallChatMessage = new(ChatRole.Assistant, [new FunctionCallContent("call-1", CaptureTool, new Dictionary<string, object?>())]);
+    ChatMessage firstResultChatMessage = new
     (
       ChatRole.Tool,
       [new FunctionResultContent("call-1", new PictureResult("""{"width":640}""", new DataContent(older, "image/png")))]
     );
-    ChatMessage secondCall = new
+    ChatMessage secondCallChatMessage = new
     (
       ChatRole.Assistant,
       [new FunctionCallContent("call-2", CaptureTool, new Dictionary<string, object?> { ["selector"] = "#main" })]
     );
-    ChatMessage secondResult = new
+    ChatMessage secondResultChatMessage = new
     (
       ChatRole.Tool,
       [new FunctionResultContent("call-2", new PictureResult("""{"width":320}""", new DataContent(newer, "image/png")))]
     );
-    await client.GetResponseAsync([user, firstCall, firstResult, secondCall, secondResult]);
+    await relayChatClient.GetResponseAsync([userChatMessage, firstCallChatMessage, firstResultChatMessage, secondCallChatMessage, secondResultChatMessage]);
 
-    CompleteAgentChat.Command command = api.Command.ShouldNotBeNull();
+    CompleteAgentChat.Command command = capturingChatApi.Command.ShouldNotBeNull();
     command.Messages.Sum(turn => turn.Images.Count).ShouldBeLessThanOrEqualTo(CompleteAgentChat.MaxImagesPerRequest);
     new CompleteAgentChat.Validator().Validate(command).IsValid.ShouldBeTrue();
     command.Messages[0].Images.ShouldHaveSingleItem("the person's own screenshot counts first")
@@ -271,34 +256,34 @@ internal partial class CatalogAgent_Should
     );
   }
 
-  private sealed record PictureResult(string Summary, [property: JsonIgnore] DataContent? Image) : IToolResultImage;
+  private sealed record PictureResult(string Summary, [property: JsonIgnore] DataContent? ImageDataContent) : IToolResultImage;
 
-  internal sealed class CaptureJsRuntime(ScreenshotJsModule.BrowserCapture capture) : IJSRuntime, IJSObjectReference
+  internal sealed class CaptureJsRuntime(ScreenshotJsModule.BrowserCapture browserCapture) : IJSRuntime, IJSObjectReference
   {
-    private readonly CaptureExports Exports = new(capture);
+    private readonly CaptureExports CaptureExports = new(browserCapture);
 
-    public string? Selector => Exports.Selector;
+    public string? Selector => CaptureExports.Selector;
 
-    public int MaxBytes => Exports.MaxBytes;
+    public int MaxBytes => CaptureExports.MaxBytes;
 
-    public bool Took => Exports.Took;
+    public bool Took => CaptureExports.Took;
 
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args)
     {
-      object answer = identifier == "import" ? this : Exports.Answer(identifier, args);
+      object answer = identifier == "import" ? this : CaptureExports.Answer(identifier, args);
       return ValueTask.FromResult((TValue)answer);
     }
 
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
     {
-      object answer = identifier == "import" ? this : Exports.Answer(identifier, args);
+      object answer = identifier == "import" ? this : CaptureExports.Answer(identifier, args);
       return ValueTask.FromResult((TValue)answer);
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
   }
 
-  private sealed class CaptureExports(ScreenshotJsModule.BrowserCapture capture)
+  private sealed class CaptureExports(ScreenshotJsModule.BrowserCapture browserCapture)
   {
     public string? Selector { get; private set; }
 
@@ -313,7 +298,7 @@ internal partial class CatalogAgent_Should
         case ScreenshotJsModule.CaptureExport:
           Selector = args?[0] as string;
           MaxBytes = args?[1] is int max ? max : 0;
-          return capture;
+          return browserCapture;
         case ScreenshotJsModule.TakeBytesExport:
           Took = true;
           return new PngStream(FakePng);
@@ -340,19 +325,19 @@ internal partial class CatalogAgent_Should
   {
     public IServiceProvider ServiceProvider { get; }
 
-    public ClaimsPrincipal User { get; } = new(new ClaimsIdentity(
+    public ClaimsPrincipal UserClaimsPrincipal { get; } = new(new ClaimsIdentity(
       [
         new Claim("sub", Guid.NewGuid().ToString()),
         .. PermissionIds.All.Select(static permission => new Claim(PermissionIds.ClaimType, permission)),
       ],
       authenticationType: "test"));
 
-    public CaptureSpa(CaptureJsRuntime browser)
+    public CaptureSpa(CaptureJsRuntime browserCaptureJsRuntime)
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -363,20 +348,20 @@ internal partial class CatalogAgent_Should
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(TimeWarp.Architecture.PolicyRegistration.AddPolicies);
-      ClaimsPrincipal user = User;
-      services.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(user));
-      services.AddSingleton<IJSRuntime>(browser);
-      services.AddScoped<NavigationManager, TestNavigationManager>();
-      services.AddScoped<PageAgentRoute>();
-      services.AddScoped<AgentCallOutcome>();
-      services.AddScoped<WebMcpApprovalGate>();
-      services.AddScoped<WebMcpDispatcher>();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(TimeWarp.Architecture.PolicyRegistration.AddPolicies);
+      ClaimsPrincipal userClaimsPrincipal = UserClaimsPrincipal;
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(userClaimsPrincipal));
+      serviceCollection.AddSingleton<IJSRuntime>(browserCaptureJsRuntime);
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<PageAgentRoute>();
+      serviceCollection.AddScoped<AgentCallOutcome>();
+      serviceCollection.AddScoped<WebMcpApprovalGate>();
+      serviceCollection.AddScoped<WebMcpDispatcher>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()

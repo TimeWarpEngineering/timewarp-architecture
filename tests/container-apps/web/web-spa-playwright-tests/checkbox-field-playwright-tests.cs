@@ -13,11 +13,6 @@
 
 namespace CheckboxFieldPlaywright_;
 
-using System.Text.Json;
-using DesignSystemCatalogPlaywright_;
-using DesignSystemDrawerPlaywright_;
-using WebSpaPlaywright_;
-
 internal class CheckboxField_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -25,29 +20,29 @@ internal class CheckboxField_Given_Wasm
 
   public static async Task Checkbox_Label_Should_Align_Beside_Box_And_Toggle_On_Click()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync();
-    graph.Web.ShouldNotBeNull();
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
+    hostGraph.WebTestServerApplication.ShouldNotBeNull();
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
 
-    await DrawerCloseAsserts.SignInWithNewPasskeyAsync(page, context);
-    await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(graph);
+    await DrawerCloseAsserts.SignInWithNewPasskeyAsync(page, browserContext);
+    await DesignSystemCatalog_Given_Wasm.GrantDeveloperAsync(hostGraph);
 
     await PlaywrightPageLoad.GotoAsync(page, "/Profile");
     await Assertions.Expect(page.Locator("[data-qa=ProfileDisplayName] input")).ToHaveValueAsync(
       "Member",
       new LocatorAssertionsToHaveValueOptions { Timeout = 30_000 });
 
-    ILocator profileNotifications = page.Locator("[data-ask-tag-label='Notifications']");
-    await profileNotifications.ScrollIntoViewIfNeededAsync();
-    await AssertLabelBesideBoxAsync(profileNotifications);
+    ILocator profileNotificationsLocator = page.Locator("[data-ask-tag-label='Notifications']");
+    await profileNotificationsLocator.ScrollIntoViewIfNeededAsync();
+    await AssertLabelBesideBoxAsync(profileNotificationsLocator);
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
@@ -55,11 +50,11 @@ internal class CheckboxField_Given_Wasm
       FullPage = true,
     });
 
-    bool beforeProfile = await IsCheckedAsync(profileNotifications);
-    await profileNotifications.Locator("label[slot='label']").ClickAsync();
-    await ExpectCheckedAsync(profileNotifications, !beforeProfile);
-    await profileNotifications.Locator("label[slot='label']").ClickAsync();
-    await ExpectCheckedAsync(profileNotifications, beforeProfile);
+    bool beforeProfile = await IsCheckedAsync(profileNotificationsLocator);
+    await profileNotificationsLocator.Locator("label[slot='label']").ClickAsync();
+    await ExpectCheckedAsync(profileNotificationsLocator, !beforeProfile);
+    await profileNotificationsLocator.Locator("label[slot='label']").ClickAsync();
+    await ExpectCheckedAsync(profileNotificationsLocator, beforeProfile);
 
     await page.Locator("[data-qa=ProfileDisplayName] input").FillAsync("Ada Lovelace");
     await page.Locator("[data-qa=ProfileEmail] input").FillAsync("ada@example.test");
@@ -69,19 +64,19 @@ internal class CheckboxField_Given_Wasm
       new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
 
     await PlaywrightPageLoad.GotoAsync(page, "/Admin/Authentication");
-    ILocator authSection = page.Locator("[data-qa=AuthenticationSettings]");
-    await Assertions.Expect(authSection).ToHaveAttributeAsync(
+    ILocator authSectionLocator = page.Locator("[data-qa=AuthenticationSettings]");
+    await Assertions.Expect(authSectionLocator).ToHaveAttributeAsync(
       "data-entra-allow-bootstrap",
       "false",
       new LocatorAssertionsToHaveAttributeOptions { Timeout = 30_000 });
     await Assertions.Expect(page.Locator("[data-qa=AuthenticationSave]")).ToBeEnabledAsync(
       new LocatorAssertionsToBeEnabledOptions { Timeout = 30_000 });
 
-    ILocator offerSignIn = page.Locator("[data-ask-tag-label='Offer Microsoft 365 sign-in']");
-    ILocator allowBootstrap = page.Locator("[data-ask-tag-label='Allow first-time Microsoft 365 bootstrap']");
-    await AssertLabelBesideBoxAsync(offerSignIn);
-    await AssertLabelBesideBoxAsync(allowBootstrap);
-    await offerSignIn.ScrollIntoViewIfNeededAsync();
+    ILocator offerSignInLocator = page.Locator("[data-ask-tag-label='Offer Microsoft 365 sign-in']");
+    ILocator allowBootstrapLocator = page.Locator("[data-ask-tag-label='Allow first-time Microsoft 365 bootstrap']");
+    await AssertLabelBesideBoxAsync(offerSignInLocator);
+    await AssertLabelBesideBoxAsync(allowBootstrapLocator);
+    await offerSignInLocator.ScrollIntoViewIfNeededAsync();
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
@@ -89,21 +84,21 @@ internal class CheckboxField_Given_Wasm
       FullPage = true,
     });
 
-    await allowBootstrap.Locator("label[slot='label']").ClickAsync();
-    await Assertions.Expect(authSection).ToHaveAttributeAsync(
+    await allowBootstrapLocator.Locator("label[slot='label']").ClickAsync();
+    await Assertions.Expect(authSectionLocator).ToHaveAttributeAsync(
       "data-entra-allow-bootstrap",
       "true",
       new LocatorAssertionsToHaveAttributeOptions { Timeout = 10_000 });
-    await allowBootstrap.Locator("label[slot='label']").ClickAsync();
-    await Assertions.Expect(authSection).ToHaveAttributeAsync(
+    await allowBootstrapLocator.Locator("label[slot='label']").ClickAsync();
+    await Assertions.Expect(authSectionLocator).ToHaveAttributeAsync(
       "data-entra-allow-bootstrap",
       "false",
       new LocatorAssertionsToHaveAttributeOptions { Timeout = 10_000 });
 
     await PlaywrightPageLoad.GotoAsync(page, "/Feedback");
-    ILocator emailCopy = page.Locator("[data-qa=FeedbackEmailCopy]");
-    await AssertLabelBesideBoxAsync(emailCopy);
-    await emailCopy.ScrollIntoViewIfNeededAsync();
+    ILocator emailCopyLocator = page.Locator("[data-qa=FeedbackEmailCopy]");
+    await AssertLabelBesideBoxAsync(emailCopyLocator);
+    await emailCopyLocator.ScrollIntoViewIfNeededAsync();
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
@@ -111,28 +106,28 @@ internal class CheckboxField_Given_Wasm
       FullPage = true,
     });
 
-    bool beforeEmailCopy = await IsCheckedAsync(emailCopy);
-    await emailCopy.Locator("label[slot='label']").ClickAsync();
-    await ExpectCheckedAsync(emailCopy, !beforeEmailCopy);
-    await emailCopy.Locator("label[slot='label']").ClickAsync();
-    await ExpectCheckedAsync(emailCopy, beforeEmailCopy);
+    bool beforeEmailCopy = await IsCheckedAsync(emailCopyLocator);
+    await emailCopyLocator.Locator("label[slot='label']").ClickAsync();
+    await ExpectCheckedAsync(emailCopyLocator, !beforeEmailCopy);
+    await emailCopyLocator.Locator("label[slot='label']").ClickAsync();
+    await ExpectCheckedAsync(emailCopyLocator, beforeEmailCopy);
 
     await PlaywrightPageLoad.GotoAsync(page, "/DesignSystem/checkboxes");
-    ILocator checkedRow = page.Locator("[data-qa=DesignSystemCheckboxChecked]");
-    ILocator uncheckedRow = page.Locator("[data-qa=DesignSystemCheckboxUnchecked]");
-    ILocator disabledRow = page.Locator("[data-qa=DesignSystemCheckboxDisabled]");
-    ILocator hintRow = page.Locator("[data-qa=DesignSystemCheckboxHint]");
-    await hintRow.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    ILocator checkedRowLocator = page.Locator("[data-qa=DesignSystemCheckboxChecked]");
+    ILocator uncheckedRowLocator = page.Locator("[data-qa=DesignSystemCheckboxUnchecked]");
+    ILocator disabledRowLocator = page.Locator("[data-qa=DesignSystemCheckboxDisabled]");
+    ILocator hintRowLocator = page.Locator("[data-qa=DesignSystemCheckboxHint]");
+    await hintRowLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
 
-    await AssertLabelBesideBoxAsync(checkedRow);
-    await AssertLabelBesideBoxAsync(uncheckedRow);
-    await AssertLabelBesideBoxAsync(disabledRow);
-    await AssertLabelBesideBoxAsync(hintRow, expectHint: true);
+    await AssertLabelBesideBoxAsync(checkedRowLocator);
+    await AssertLabelBesideBoxAsync(uncheckedRowLocator);
+    await AssertLabelBesideBoxAsync(disabledRowLocator);
+    await AssertLabelBesideBoxAsync(hintRowLocator, expectHint: true);
 
-    (await IsCheckedAsync(checkedRow)).ShouldBeTrue();
-    (await IsCheckedAsync(uncheckedRow)).ShouldBeFalse();
-    (await IsCheckedAsync(disabledRow)).ShouldBeTrue();
-    (await IsCheckedAsync(hintRow)).ShouldBeTrue();
+    (await IsCheckedAsync(checkedRowLocator)).ShouldBeTrue();
+    (await IsCheckedAsync(uncheckedRowLocator)).ShouldBeFalse();
+    (await IsCheckedAsync(disabledRowLocator)).ShouldBeTrue();
+    (await IsCheckedAsync(hintRowLocator)).ShouldBeTrue();
 
     await page.ScreenshotAsync(new PageScreenshotOptions
     {
@@ -145,11 +140,11 @@ internal class CheckboxField_Given_Wasm
       Path = PlaywrightScreenshot.PathFor<CheckboxField_Given_Wasm>("checkbox-field.png"),
     });
 
-    await uncheckedRow.Locator("label[slot='label']").ClickAsync();
-    await ExpectCheckedAsync(uncheckedRow, true);
+    await uncheckedRowLocator.Locator("label[slot='label']").ClickAsync();
+    await ExpectCheckedAsync(uncheckedRowLocator, true);
 
-    await disabledRow.Locator("label[slot='label']").ClickAsync(new LocatorClickOptions { Force = true });
-    (await IsCheckedAsync(disabledRow)).ShouldBeTrue();
+    await disabledRowLocator.Locator("label[slot='label']").ClickAsync(new LocatorClickOptions { Force = true });
+    (await IsCheckedAsync(disabledRowLocator)).ShouldBeTrue();
 
     await PlaywrightPageLoad.GotoAsync(page, "/DesignSystem/forms");
     await Assertions.Expect(page.Locator("[data-qa=DesignSystemFormField] input")).ToHaveValueAsync(
@@ -163,18 +158,18 @@ internal class CheckboxField_Given_Wasm
     });
   }
 
-  private static async Task AssertLabelBesideBoxAsync(ILocator field, bool expectHint = false)
+  private static async Task AssertLabelBesideBoxAsync(ILocator fieldLocator, bool expectHint = false)
   {
-    await Assertions.Expect(field.Locator("label[slot='label']")).ToBeVisibleAsync(
+    await Assertions.Expect(fieldLocator.Locator("label[slot='label']")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
-    await Assertions.Expect(field.Locator("fluent-checkbox")).ToBeVisibleAsync(
+    await Assertions.Expect(fieldLocator.Locator("fluent-checkbox")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
 
     string raw = "";
     DateTime deadline = DateTime.UtcNow.AddSeconds(10);
     while (true)
     {
-      raw = await field.EvaluateAsync<string>(
+      raw = await fieldLocator.EvaluateAsync<string>(
         """
         el => {
           const box = el.querySelector('fluent-checkbox');
@@ -204,8 +199,8 @@ internal class CheckboxField_Given_Wasm
         }
         """);
 
-      using JsonDocument probe = JsonDocument.Parse(raw);
-      JsonElement probeRoot = probe.RootElement;
+      using JsonDocument probeJsonDocument = JsonDocument.Parse(raw);
+      JsonElement probeRoot = probeJsonDocument.RootElement;
       if (probeRoot.GetProperty("boxWidth").GetDouble() > 0
         && probeRoot.GetProperty("labelWidth").GetDouble() > 0
         && !string.IsNullOrEmpty(probeRoot.GetProperty("ariaLabelledBy").GetString()))
@@ -221,8 +216,8 @@ internal class CheckboxField_Given_Wasm
       await Task.Delay(100);
     }
 
-    using JsonDocument doc = JsonDocument.Parse(raw);
-    JsonElement root = doc.RootElement;
+    using JsonDocument jsonDocument = JsonDocument.Parse(raw);
+    JsonElement root = jsonDocument.RootElement;
     double boxRight = root.GetProperty("boxRight").GetDouble();
     double boxCenterY = root.GetProperty("boxCenterY").GetDouble();
     double labelLeft = root.GetProperty("labelLeft").GetDouble();
@@ -245,16 +240,16 @@ internal class CheckboxField_Given_Wasm
     }
   }
 
-  private static Task<bool> IsCheckedAsync(ILocator field) =>
-    field.Locator("fluent-checkbox").EvaluateAsync<bool>("el => Boolean(el.checked)");
+  private static Task<bool> IsCheckedAsync(ILocator fieldLocator) =>
+    fieldLocator.Locator("fluent-checkbox").EvaluateAsync<bool>("el => Boolean(el.checked)");
 
-  private static async Task ExpectCheckedAsync(ILocator field, bool expected)
+  private static async Task ExpectCheckedAsync(ILocator fieldLocator, bool expected)
   {
     string expectedLiteral = expected ? "true" : "false";
-    await Assertions.Expect(field.Locator("fluent-checkbox")).ToHaveJSPropertyAsync(
+    await Assertions.Expect(fieldLocator.Locator("fluent-checkbox")).ToHaveJSPropertyAsync(
       "checked",
       expected,
       new LocatorAssertionsToHaveJSPropertyOptions { Timeout = 10_000 });
-    (await IsCheckedAsync(field)).ShouldBe(expected, $"expected checked={expectedLiteral}");
+    (await IsCheckedAsync(fieldLocator)).ShouldBe(expected, $"expected checked={expectedLiteral}");
   }
 }

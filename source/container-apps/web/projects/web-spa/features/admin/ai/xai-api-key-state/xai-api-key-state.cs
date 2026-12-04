@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Ai;
 
-using TimeWarp.Architecture.Features.AgentChats;
-
 [StateAccess]
 public sealed partial class XaiApiKeyState : State<XaiApiKeyState>
 {
@@ -58,19 +56,19 @@ public sealed partial class XaiApiKeyState : State<XaiApiKeyState>
     SetupHint = "";
   }
 
-  internal void Apply(IXaiApiKeyStatus status)
+  internal void Apply(IXaiApiKeyStatus xaiApiKeyStatus)
   {
-    ArgumentNullException.ThrowIfNull(status);
+    ArgumentNullException.ThrowIfNull(xaiApiKeyStatus);
     HasSnapshot = true;
     SaveFailed = false;
-    ManagedByHost = status.ManagedByHost;
-    Configured = status.Configured;
-    StorageAvailable = status.StorageAvailable;
-    CanChange = status.CanChange;
-    NeedsReplacement = status.NeedsReplacement;
-    Suffix = status.Suffix;
-    SetAt = status.SetAt;
-    SetByPrincipalId = status.SetByPrincipalId;
-    SetupHint = status.SetupHint;
+    ManagedByHost = xaiApiKeyStatus.ManagedByHost;
+    Configured = xaiApiKeyStatus.Configured;
+    StorageAvailable = xaiApiKeyStatus.StorageAvailable;
+    CanChange = xaiApiKeyStatus.CanChange;
+    NeedsReplacement = xaiApiKeyStatus.NeedsReplacement;
+    Suffix = xaiApiKeyStatus.Suffix;
+    SetAt = xaiApiKeyStatus.SetAt;
+    SetByPrincipalId = xaiApiKeyStatus.SetByPrincipalId;
+    SetupHint = xaiApiKeyStatus.SetupHint;
   }
 }

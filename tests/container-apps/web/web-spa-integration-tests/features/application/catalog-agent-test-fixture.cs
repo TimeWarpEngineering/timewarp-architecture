@@ -4,35 +4,26 @@
 
 namespace CatalogAgent_;
 
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-
 [TestTag("Integration")]
 internal partial class CatalogAgent_Should
 {
 #if postgres
-  private static async Task<string> InvokePageContextAsync(IServiceProvider services)
+  private static async Task<string> InvokePageContextAsync(IServiceProvider serviceProvider)
   {
-    PageContextEchoClient echo = new();
-    using CatalogAgentFunctions functions = CatalogAgentFunctions.Create([]);
-    using FunctionInvokingChatClient client = CatalogAgentSession.CreateInvokingClient(echo, services);
-    ChatOptions options = new()
+    PageContextEchoClient pageContextEchoClient = new();
+    using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create([]);
+    using FunctionInvokingChatClient functionInvokingChatClient = CatalogAgentSession.CreateInvokingClient(pageContextEchoClient, serviceProvider);
+    ChatOptions chatOptions = new()
     {
-      Tools = [.. functions.Tools],
+      Tools = [.. catalogAgentFunctions.Tools],
     };
-    await client.GetResponseAsync
+    await functionInvokingChatClient.GetResponseAsync
     (
       [new ChatMessage(ChatRole.User, "Explain this page")],
-      options,
+      chatOptions,
       CancellationToken.None
     );
-    return echo.ToolResult.ShouldNotBeNull();
+    return pageContextEchoClient.ToolResult.ShouldNotBeNull();
   }
 
 #endif
@@ -48,10 +39,10 @@ internal partial class CatalogAgent_Should
     return Path.Combine([directory, .. parts]);
   }
 
-  private static async Task<Guid> WaitForPendingAsync(SpaTestScope scope, Task<string> invoke)
+  private static async Task<Guid> WaitForPendingAsync(SpaTestScope spaTestScope, Task<string> invoke)
   {
     DateTime started = DateTime.UtcNow;
-    while (scope.Store.GetState<AgentSurfaceState>().PendingCallId is null)
+    while (spaTestScope.Store.GetState<AgentSurfaceState>().PendingCallId is null)
     {
       if (invoke.IsCompleted)
       {
@@ -66,55 +57,55 @@ internal partial class CatalogAgent_Should
       await Task.Delay(20);
     }
 
-    return scope.Store.GetState<AgentSurfaceState>().PendingCallId!.Value;
+    return spaTestScope.Store.GetState<AgentSurfaceState>().PendingCallId!.Value;
   }
 
-  private static async Task<IReadOnlyList<CatalogAgentTool>> SelectForSessionAsync(SpaTestScope scope)
+  private static async Task<IReadOnlyList<CatalogAgentTool>> SelectForSessionAsync(SpaTestScope spaTestScope)
   {
-    AuthenticationState authentication = await scope.ServiceProvider
+    AuthenticationState authenticationState = await spaTestScope.ServiceProvider
       .GetRequiredService<AuthenticationStateProvider>()
       .GetAuthenticationStateAsync();
     return await CatalogAgentToolSet.SelectAsync
     (
-      authentication.User,
-      scope.ServiceProvider.GetRequiredService<IAuthorizationService>(),
-      scope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries,
-      PageAgentScope.FromNavigation(scope.ServiceProvider.GetRequiredService<NavigationManager>()),
+      authenticationState.User,
+      spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>(),
+      spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries,
+      PageAgentScope.FromNavigation(spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>()),
       CancellationToken.None
     );
   }
 
   private static async Task<string> RunAsync
   (
-    IChatClient inner,
-    IServiceProvider services,
-    ChatOptions options,
+    IChatClient innerChatClient,
+    IServiceProvider serviceProvider,
+    ChatOptions chatOptions,
     Func<ToolApprovalRequestContent, bool> approve
   )
   {
     const int maximumApprovalRounds = 8;
-    using FunctionInvokingChatClient client = CatalogAgentSession.CreateInvokingClient(inner, services);
+    using FunctionInvokingChatClient functionInvokingChatClient = CatalogAgentSession.CreateInvokingClient(innerChatClient, serviceProvider);
     List<ChatMessage> history = [new ChatMessage(ChatRole.User, "Add 5 to the counter")];
     for (int round = 0; round < maximumApprovalRounds; round++)
     {
-      ChatResponse response = await client.GetResponseAsync(history, options, CancellationToken.None);
-      history.AddRange(response.Messages);
+      ChatResponse chatResponse = await functionInvokingChatClient.GetResponseAsync(history, chatOptions, CancellationToken.None);
+      history.AddRange(chatResponse.Messages);
 
       List<AIContent> decisions = [];
-      foreach (ChatMessage message in response.Messages)
+      foreach (ChatMessage chatMessage in chatResponse.Messages)
       {
-        foreach (AIContent content in message.Contents)
+        foreach (AIContent aiContent in chatMessage.Contents)
         {
-          if (content is ToolApprovalRequestContent request)
+          if (aiContent is ToolApprovalRequestContent toolApprovalRequestContent)
           {
-            decisions.Add(request.CreateResponse(approve(request)));
+            decisions.Add(toolApprovalRequestContent.CreateResponse(approve(toolApprovalRequestContent)));
           }
         }
       }
 
       if (decisions.Count == 0)
       {
-        return response.Text ?? "";
+        return chatResponse.Text ?? "";
       }
 
       history.Add(new ChatMessage(ChatRole.User, decisions));
@@ -125,72 +116,72 @@ internal partial class CatalogAgent_Should
 
   private static async Task<string[]> ExpectedNamesAsync
   (
-    ClaimsPrincipal user,
-    IAuthorizationService authorization,
-    IActionCatalog catalog,
+    ClaimsPrincipal userClaimsPrincipal,
+    IAuthorizationService authorizationService,
+    IActionCatalog actionCatalog,
     string path
   )
   {
     string normalized = PageAgentScope.Normalize(path);
     IReadOnlyList<CommandPaletteRow> rows = await CommandPaletteRoster.BuildAsync
     (
-      user,
-      authorization,
+      userClaimsPrincipal,
+      authorizationService,
       PageRegistry.All,
-      catalog.Entries,
+      actionCatalog.Entries,
       normalized
     );
     Dictionary<string, ActionCatalogEntry> byName = [];
-    foreach (ActionCatalogEntry entry in catalog.Entries)
+    foreach (ActionCatalogEntry actionCatalogEntry in actionCatalog.Entries)
     {
-      byName[entry.Name] = entry;
+      byName[actionCatalogEntry.Name] = actionCatalogEntry;
     }
 
     List<string> names = [];
     HashSet<string> seen = [];
-    foreach (CommandPaletteRow row in rows)
+    foreach (CommandPaletteRow commandPaletteRow in rows)
     {
-      if (row.Kind != CommandPaletteRowKind.Command
-        || !byName.TryGetValue(row.Target, out ActionCatalogEntry? entry)
-        || !entry.Visibility.HasFlag(ActionVisibility.Agent)
-        || !seen.Add(entry.Name))
+      if (commandPaletteRow.CommandPaletteRowKind != CommandPaletteRowKind.Command
+        || !byName.TryGetValue(commandPaletteRow.Target, out ActionCatalogEntry? entryActionCatalogEntry)
+        || !entryActionCatalogEntry.Visibility.HasFlag(ActionVisibility.Agent)
+        || !seen.Add(entryActionCatalogEntry.Name))
       {
         continue;
       }
 
-      names.Add(entry.Name);
+      names.Add(entryActionCatalogEntry.Name);
     }
 
-    IReadOnlyList<Type> pageActions = user.Identity?.IsAuthenticated == true
+    IReadOnlyList<Type> pageActions = userClaimsPrincipal.Identity?.IsAuthenticated == true
       ? PageAgentScope.ActionTypesFor(normalized)
       : [];
     foreach (Type actionType in pageActions)
     {
-      ActionCatalogEntry? entry = catalog.Entries.FirstOrDefault(candidate => candidate.ActionType == actionType);
-      if (entry is null || !seen.Add(entry.Name) || !entry.Visibility.HasFlag(ActionVisibility.Agent))
+      ActionCatalogEntry? otherActionCatalogEntry = actionCatalog.Entries.FirstOrDefault(candidate => candidate.ActionType == actionType);
+      if (otherActionCatalogEntry is null || !seen.Add(otherActionCatalogEntry.Name) || !otherActionCatalogEntry.Visibility.HasFlag(ActionVisibility.Agent))
       {
         continue;
       }
 
-      if (await CommandPaletteRoster.IsPermittedAsync(user, authorization, entry))
+      if (await CommandPaletteRoster.IsPermittedAsync(userClaimsPrincipal, authorizationService, otherActionCatalogEntry))
       {
-        names.Add(entry.Name);
+        names.Add(otherActionCatalogEntry.Name);
       }
     }
 
-    foreach (CatalogAgentTool prefill in await FormPrefill.SelectAsync
+    foreach (CatalogAgentTool prefillCatalogAgentTool in await FormPrefill.SelectAsync
     (
-      user,
-      authorization,
-      catalog.Entries,
+      userClaimsPrincipal,
+      authorizationService,
+      actionCatalog.Entries,
       path,
       AgentEditMode.AskBeforeEditing,
       CancellationToken.None
     ))
     {
-      if (seen.Add(prefill.Name))
+      if (seen.Add(prefillCatalogAgentTool.Name))
       {
-        names.Add(prefill.Name);
+        names.Add(prefillCatalogAgentTool.Name);
       }
     }
 
@@ -201,13 +192,13 @@ internal partial class CatalogAgent_Should
 
   private static async Task<string[]> ExpectedWebMcpNamesAsync
   (
-    ClaimsPrincipal user,
-    IAuthorizationService authorization,
-    IActionCatalog catalog,
+    ClaimsPrincipal userClaimsPrincipal,
+    IAuthorizationService authorizationService,
+    IActionCatalog actionCatalog,
     string path
   )
   {
-    string[] names = await ExpectedNamesAsync(user, authorization, catalog, path);
+    string[] names = await ExpectedNamesAsync(userClaimsPrincipal, authorizationService, actionCatalog, path);
     return [.. names, PageAgentContext.ToolName];
   }
 

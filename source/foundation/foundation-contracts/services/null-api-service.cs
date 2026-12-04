@@ -23,26 +23,26 @@ public sealed class NullApiService : IApiService
 
   public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
-    IApiRequest request,
+    IApiRequest apiRequest,
     CancellationToken cancellationToken
   ) where TResponse : class
   {
-    ArgumentNullException.ThrowIfNull(request);
+    ArgumentNullException.ThrowIfNull(apiRequest);
 
-    SharedProblemDetails problem = new()
+    SharedProblemDetails sharedProblemDetails = new()
     {
       Title = DefaultTitle,
       Status = NotImplementedStatus,
-      Detail = FormatDetail(request)
+      Detail = FormatDetail(apiRequest)
     };
 
-    return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(problem);
+    return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(sharedProblemDetails);
   }
 
-  private static string FormatDetail(IApiRequest request)
+  private static string FormatDetail(IApiRequest apiRequest)
   {
-    string typeName = request.GetType().FullName ?? request.GetType().Name;
-    string verbAndRoute = TryFormatVerbAndRoute(request);
+    string typeName = apiRequest.GetType().FullName ?? apiRequest.GetType().Name;
+    string verbAndRoute = TryFormatVerbAndRoute(apiRequest);
     return $"No mock factory and no API transport for {typeName} ({verbAndRoute}).";
   }
 
@@ -50,11 +50,11 @@ public sealed class NullApiService : IApiService
     "Design",
     "CA1031:Do not catch general exception types",
     Justification = "Detail formatting must not convert a missing transport into a thrown exception; incomplete route metadata falls back to a fixed phrase.")]
-  private static string TryFormatVerbAndRoute(IApiRequest request)
+  private static string TryFormatVerbAndRoute(IApiRequest apiRequest)
   {
     try
     {
-      return $"{request.GetHttpVerb()} {request.GetRoute()}";
+      return $"{apiRequest.GetHttpVerb()} {apiRequest.GetRoute()}";
     }
     catch (Exception)
     {

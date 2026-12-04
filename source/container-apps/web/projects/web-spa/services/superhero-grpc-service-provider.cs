@@ -45,17 +45,17 @@ public sealed class SuperheroGrpcServiceProvider : IDisposable
   {
     if (CachedSuperheroService is not null) return CachedSuperheroService;
 
-    Uri baseAddress;
+    Uri baseAddressUri;
     using (HttpClient grpcHttpClient = HttpClientFactory.CreateClient(ServiceNames.GrpcServiceName))
     {
-      baseAddress = grpcHttpClient.BaseAddress
+      baseAddressUri = grpcHttpClient.BaseAddress
         ?? throw new InvalidOperationException($"The '{ServiceNames.GrpcServiceName}' HttpClient has no BaseAddress; the host must register it.");
     }
 
     GrpcBaseAddressHandler? grpcBaseAddressHandler = null;
     try
     {
-      grpcBaseAddressHandler = new GrpcBaseAddressHandler(baseAddress, HttpMessageHandlerFactory.CreateHandler(ServiceNames.GrpcServiceName));
+      grpcBaseAddressHandler = new GrpcBaseAddressHandler(baseAddressUri, HttpMessageHandlerFactory.CreateHandler(ServiceNames.GrpcServiceName));
       CachedGrpcWebHandler = new GrpcWebHandler(GrpcWebMode.GrpcWeb, grpcBaseAddressHandler);
       grpcBaseAddressHandler = null;
     }
@@ -67,7 +67,7 @@ public sealed class SuperheroGrpcServiceProvider : IDisposable
     CachedGrpcChannel =
       GrpcChannel.ForAddress
       (
-        new UriBuilder(Uri.UriSchemeHttp, baseAddress.Host).Uri,
+        new UriBuilder(Uri.UriSchemeHttp, baseAddressUri.Host).Uri,
         new GrpcChannelOptions { HttpHandler = CachedGrpcWebHandler }
       );
 
@@ -82,15 +82,15 @@ public sealed class SuperheroGrpcServiceProvider : IDisposable
     GC.SuppressFinalize(this);
   }
 
-  private sealed class GrpcBaseAddressHandler(Uri baseAddress, HttpMessageHandler innerHandler) : DelegatingHandler(innerHandler)
+  private sealed class GrpcBaseAddressHandler(Uri baseAddressUri, HttpMessageHandler innerHttpMessageHandler) : DelegatingHandler(innerHttpMessageHandler)
   {
-    private readonly Uri BaseAddress = baseAddress.AbsoluteUri.EndsWith('/', StringComparison.Ordinal) ? baseAddress : new Uri(baseAddress.AbsoluteUri + "/");
+    private readonly Uri BaseAddressUri = baseAddressUri.AbsoluteUri.EndsWith('/', StringComparison.Ordinal) ? baseAddressUri : new Uri(baseAddressUri.AbsoluteUri + "/");
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
       if (request.RequestUri is not null)
       {
-        request.RequestUri = new Uri(BaseAddress, request.RequestUri.PathAndQuery.TrimStart('/'));
+        request.RequestUri = new Uri(BaseAddressUri, request.RequestUri.PathAndQuery.TrimStart('/'));
       }
 
       return base.SendAsync(request, cancellationToken);

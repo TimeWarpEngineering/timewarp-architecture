@@ -30,7 +30,7 @@
   private string? ShownPrefix;
   private bool FocusPending = true;
 
-  private ResourceReferenceTypeRow? SelectedType => AskReferenceState.SelectedType;
+  private ResourceReferenceTypeRow? SelectedType => AskReferenceState.SelectedResourceReferenceTypeRow;
   private IReadOnlyList<ResourceReferenceTypeRow> VisibleTypes => AskReferenceState.VisibleTypes;
   private IReadOnlyList<ResourceReferenceItem> Items => AskReferenceState.Items;
   private int HighlightedIndex => AskReferenceState.HighlightedIndex;

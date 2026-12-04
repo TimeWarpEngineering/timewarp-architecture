@@ -47,12 +47,6 @@
 
 namespace TimeWarp.Foundation.Application.Services;
 
-using FluentValidation;
-using FluentValidation.Results;
-using System.Collections.Concurrent;
-using System.Reflection;
-using TimeWarp.Foundation.Application.Exceptions;
-
 public static class DomainInvariantsGuard
 {
   private static readonly ConcurrentDictionary<Type, IValidator?> ValidatorCache = new();
@@ -75,20 +69,20 @@ public static class DomainInvariantsGuard
     IValidator validator = ValidatorCache.GetOrAdd(aggregateType, DiscoverAndInstantiateValidator)
       ?? throw new MissingInvariantsValidatorException(aggregateType);
 
-    ValidationResult result = validator.Validate(new ValidationContext<object>(aggregate));
-    if (!result.IsValid)
+    ValidationResult validationResult = validator.Validate(new ValidationContext<object>(aggregate));
+    if (!validationResult.IsValid)
     {
-      throw new DomainInvariantViolationException(aggregateType, result.Errors);
+      throw new DomainInvariantViolationException(aggregateType, validationResult.Errors);
     }
   }
 
   private static IValidator? DiscoverAndInstantiateValidator(Type aggregateType)
   {
-    Type validatorInterface = typeof(IValidator<>).MakeGenericType(aggregateType);
+    Type validatorInterfaceType = typeof(IValidator<>).MakeGenericType(aggregateType);
 
     for (Type? declaringType = aggregateType; declaringType is not null; declaringType = declaringType.BaseType)
     {
-      Type? validatorType = SelectValidatorType(declaringType, validatorInterface);
+      Type? validatorType = SelectValidatorType(declaringType, validatorInterfaceType);
       if (validatorType is not null)
       {
         return Instantiate(validatorType, aggregateType);
@@ -98,11 +92,11 @@ public static class DomainInvariantsGuard
     return null;
   }
 
-  private static Type? SelectValidatorType(Type declaringType, Type validatorInterface)
+  private static Type? SelectValidatorType(Type declaringType, Type validatorInterfaceType)
   {
     Type[] candidates = declaringType
       .GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)
-      .Where(nested => !nested.IsAbstract && validatorInterface.IsAssignableFrom(nested))
+      .Where(nested => !nested.IsAbstract && validatorInterfaceType.IsAssignableFrom(nested))
       .ToArray();
 
     if (candidates.Length == 0) return null;
@@ -117,9 +111,9 @@ public static class DomainInvariantsGuard
     {
       return (IValidator)Activator.CreateInstance(validatorType, nonPublic: true)!;
     }
-    catch (Exception ex) when (ex is MissingMethodException or MemberAccessException)
+    catch (Exception exception) when (exception is MissingMethodException or MemberAccessException)
     {
-      throw new MissingInvariantsValidatorException(aggregateType, ex);
+      throw new MissingInvariantsValidatorException(aggregateType, exception);
     }
   }
 }

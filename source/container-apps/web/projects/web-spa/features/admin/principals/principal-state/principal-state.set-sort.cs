@@ -15,13 +15,13 @@ partial class PrincipalState
   {
     public sealed class Action : IBaseAction
     {
-      public Action(PrincipalListSortColumn sortBy, bool sortDescending)
+      public Action(PrincipalListSortColumn sortByPrincipalListSortColumn, bool sortDescending)
       {
-        SortBy = sortBy;
+        SortByPrincipalListSortColumn = sortByPrincipalListSortColumn;
         SortDescending = sortDescending;
       }
 
-      public PrincipalListSortColumn SortBy { get; }
+      public PrincipalListSortColumn SortByPrincipalListSortColumn { get; }
       public bool SortDescending { get; }
     }
 
@@ -29,7 +29,7 @@ partial class PrincipalState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        PrincipalState.SortBy = action.SortBy;
+        PrincipalState.SortByPrincipalListSortColumn = action.SortByPrincipalListSortColumn;
         PrincipalState.SortDescending = action.SortDescending;
         return default;
       }

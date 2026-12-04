@@ -19,9 +19,6 @@
 
 namespace DevCli.Services;
 
-using System.ComponentModel;
-using System.Security.Cryptography;
-
 internal static class GreenKeyLedger
 {
   private const string ArtifactJq = ".artifacts[] | {id,expired,created_at,run_id:.workflow_run.id,head_sha:.workflow_run.head_sha}";
@@ -29,69 +26,69 @@ internal static class GreenKeyLedger
   internal static async Task<GreenKeyObservation> ObserveAsync(
     ITerminal terminal,
     string repoRoot,
-    WorkflowJobs pathJobs,
-    CancellationToken ct)
+    WorkflowJobs pathWorkflowJobs,
+    CancellationToken cancellationToken)
   {
     string runId = Environment.GetEnvironmentVariable("GITHUB_RUN_ID") ?? "local";
     try
     {
-      return await ObserveCoreAsync(terminal, repoRoot, pathJobs, runId, ct);
+      return await ObserveCoreAsync(terminal, repoRoot, pathWorkflowJobs, runId, cancellationToken);
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or Win32Exception)
     {
       Log(terminal, $"{GreenKey.FormatId} error={OneLine(exception.Message)} run={runId}. Every gate runs.");
-      return GreenKeyObservation.None;
+      return GreenKeyObservation.NoneGreenKeyObservation;
     }
   }
 
   private static async Task<GreenKeyObservation> ObserveCoreAsync(
     ITerminal terminal,
     string repoRoot,
-    WorkflowJobs pathJobs,
+    WorkflowJobs pathWorkflowJobs,
     string runId,
-    CancellationToken ct)
+    CancellationToken cancellationToken)
   {
     string? eventPath = Environment.GetEnvironmentVariable("GITHUB_EVENT_PATH");
-    string? eventJson = File.Exists(eventPath) ? await File.ReadAllTextAsync(eventPath, ct) : null;
+    string? eventJson = File.Exists(eventPath) ? await File.ReadAllTextAsync(eventPath, cancellationToken) : null;
     string? repository = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
-    GreenKeyEventClass eventClass = GreenKey.ClassifyEvent(
+    GreenKeyEventClass greenKeyEventClass = GreenKey.ClassifyEvent(
       Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME"),
       repository,
       GreenKey.ReadPullRequestHead(eventJson, "repo"));
 
-    CommandOutput listed = await Git(repoRoot, "ls-tree", "-r", "HEAD").CaptureAsync(ct);
-    if (!listed.Success)
+    CommandOutput listedCommandOutput = await Git(repoRoot, "ls-tree", "-r", "HEAD").CaptureAsync(cancellationToken);
+    if (!listedCommandOutput.Success)
     {
       Log(terminal, $"{GreenKey.FormatId} error=git-ls-tree-failed run={runId}. Every gate runs.");
-      return GreenKeyObservation.None;
+      return GreenKeyObservation.NoneGreenKeyObservation;
     }
 
-    IReadOnlyList<GreenKeyEntry> tree = GreenKey.ParseLsTree(listed.Stdout);
-    string sdk = await SdkVersionAsync(ct);
+    IReadOnlyList<GreenKeyEntry> tree = GreenKey.ParseLsTree(listedCommandOutput.Stdout);
+    string sdk = await SdkVersionAsync(cancellationToken);
     string runner = GreenKey.RunnerDescription(
       Environment.GetEnvironmentVariable("GREEN_KEY_RUNNER_IMAGE"),
       Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT"),
       Environment.GetEnvironmentVariable("ImageOS"),
       Environment.GetEnvironmentVariable("ImageVersion"),
-      await DpkgStatusHashAsync(ct));
+      await DpkgStatusHashAsync(cancellationToken));
     string key = GreenKey.Hash(GreenKey.Manifest(sdk, runner, tree));
 
     string head = GreenKey.ReadPullRequestHead(eventJson, "sha") ?? "HEAD";
-    CommandOutput trailers = await Git(repoRoot, "log", "-1", $"--format=%(trailers:key={GreenKey.ForceTrailerKey},valueonly)", head).CaptureAsync(ct);
-    bool force = trailers.Success && GreenKey.IsForceFullRun(trailers.Stdout);
+    CommandOutput trailersCommandOutput = await Git(repoRoot, "log", "-1", $"--format=%(trailers:key={GreenKey.ForceTrailerKey},valueonly)", head).CaptureAsync(cancellationToken);
+    bool force = trailersCommandOutput.Success && GreenKey.IsForceFullRun(trailersCommandOutput.Stdout);
 
-    Log(terminal, $"{GreenKey.FormatId} event={eventClass.Reason} candidate={Bool(eventClass.Candidate)} force={Bool(force)} key={key} run={runId}");
+    Log(terminal, $"{GreenKey.FormatId} event={greenKeyEventClass.Reason} candidate={Bool(greenKeyEventClass.Candidate)} force={Bool(force)} key={key} run={runId}");
     Log(terminal, $"{GreenKey.FormatId} sdk={sdk} runner={runner} tree={tree.Count}");
 
     List<string> hits = [];
-    if (eventClass.Candidate && !force && !string.IsNullOrWhiteSpace(repository))
+    if (greenKeyEventClass.Candidate && !force && !string.IsNullOrWhiteSpace(repository))
     {
       (string Gate, bool Needed)[] gates =
       [
-        (GreenKey.GateCi, pathJobs.Ci),
+        (GreenKey.GateCi, pathWorkflowJobs.Ci),
 #if templateRepository
-        (GreenKey.GateSkill, pathJobs.Skill),
-        (GreenKey.GateTemplate, pathJobs.Template),
+        (GreenKey.GateSkill, pathWorkflowJobs.Skill),
+        (GreenKey.GateTemplate, pathWorkflowJobs.Template),
 #endif
       ];
       foreach ((string gate, bool needed) in gates)
@@ -102,48 +99,48 @@ internal static class GreenKeyLedger
           continue;
         }
 
-        (string lookup, GreenKeyMarker? marker) = await FindAsync(repository, GreenKey.ArtifactName(gate, key), ct);
-        if (marker is null)
+        (string lookup, GreenKeyMarker? greenKeyMarker) = await FindAsync(repository, GreenKey.ArtifactName(gate, key), cancellationToken);
+        if (greenKeyMarker is null)
         {
           Log(terminal, $"{GreenKey.FormatId} gate={gate} lookup={lookup} earlier=miss. {gate} runs.");
           continue;
         }
 
         hits.Add(gate);
-        Log(terminal, $"{GreenKey.FormatId} gate={gate} lookup={lookup} earlier=hit trusted-run={marker.RunId} trusted-commit={marker.Commit}. {gate} skips; add the trailer `{GreenKey.ForceTrailerKey}: {GreenKey.ForceTrailerValue}` to run it.");
+        Log(terminal, $"{GreenKey.FormatId} gate={gate} lookup={lookup} earlier=hit trusted-run={greenKeyMarker.RunId} trusted-commit={greenKeyMarker.Commit}. {gate} skips; add the trailer `{GreenKey.ForceTrailerKey}: {GreenKey.ForceTrailerValue}` to run it.");
       }
     }
 
-    return new GreenKeyObservation(key, eventClass.Candidate, hits);
+    return new GreenKeyObservation(key, greenKeyEventClass.Candidate, hits);
   }
 
-  private static async Task<(string Lookup, GreenKeyMarker? Marker)> FindAsync(string repository, string name, CancellationToken ct)
+  private static async Task<(string Lookup, GreenKeyMarker? Marker)> FindAsync(string repository, string name, CancellationToken cancellationToken)
   {
-    CommandOutput listed;
+    CommandOutput listedCommandOutput;
     try
     {
-      listed = await Gh.Api($"repos/{repository}/actions/artifacts?per_page=100&name={Uri.EscapeDataString(name)}")
+      listedCommandOutput = await Gh.Api($"repos/{repository}/actions/artifacts?per_page=100&name={Uri.EscapeDataString(name)}")
         .WithPaginate()
         .WithJq(ArtifactJq)
         .WithNoValidation()
-        .CaptureAsync(ct);
+        .CaptureAsync(cancellationToken);
     }
     catch (Win32Exception)
     {
       return ("unavailable", null);
     }
 
-    if (!listed.Success) return ("failed", null);
+    if (!listedCommandOutput.Success) return ("failed", null);
 
-    return ("ok", GreenKey.SelectMarker(listed.Stdout.Split('\n')));
+    return ("ok", GreenKey.SelectMarker(listedCommandOutput.Stdout.Split('\n')));
   }
 
-  private static async Task<string> SdkVersionAsync(CancellationToken ct)
+  private static async Task<string> SdkVersionAsync(CancellationToken cancellationToken)
   {
     try
     {
-      CommandOutput version = await DotNet.WithVersion().WithNoValidation().CaptureAsync(ct);
-      return version.Success && !string.IsNullOrWhiteSpace(version.Stdout) ? version.Stdout.Trim() : "unknown";
+      CommandOutput versionCommandOutput = await DotNet.WithVersion().WithNoValidation().CaptureAsync(cancellationToken);
+      return versionCommandOutput.Success && !string.IsNullOrWhiteSpace(versionCommandOutput.Stdout) ? versionCommandOutput.Stdout.Trim() : "unknown";
     }
     catch (Win32Exception)
     {
@@ -151,13 +148,13 @@ internal static class GreenKeyLedger
     }
   }
 
-  private static async Task<string?> DpkgStatusHashAsync(CancellationToken ct)
+  private static async Task<string?> DpkgStatusHashAsync(CancellationToken cancellationToken)
   {
     const string statusPath = "/var/lib/dpkg/status";
     if (!File.Exists(statusPath)) return null;
 
-    await using FileStream stream = File.OpenRead(statusPath);
-    return Convert.ToHexStringLower(await SHA256.HashDataAsync(stream, ct));
+    await using FileStream fileStream = File.OpenRead(statusPath);
+    return Convert.ToHexStringLower(await SHA256.HashDataAsync(fileStream, cancellationToken));
   }
 
   private static ShellBuilder Git(string repoRoot, params string[] arguments) =>

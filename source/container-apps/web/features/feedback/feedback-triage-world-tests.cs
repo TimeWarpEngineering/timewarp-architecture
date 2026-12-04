@@ -45,175 +45,175 @@ namespace TimeWarp.Architecture.Features.Feedback
 
   internal sealed class TriageWorld
   {
-    private readonly FeedbackTestStores Stores = new();
+    private readonly FeedbackTestStores FeedbackTestStores = new();
 
-    public PostgresFeedbackTestStore Feedback => Stores.Feedback;
-    public PostgresFeedbackAttachmentTestStore Attachments => Stores.Attachments;
-    public PostgresFeedbackAttachmentBlobTestStore Blobs => Stores.Blobs;
-    public InMemoryProfileStore Profiles { get; } = new();
-    public ProfileEmailLookup Lookup { get; }
-    public TriageCountingDirectory Directory { get; }
-    public TriageMailCapture Mail { get; } = new();
-    public PrincipalId Filer { get; } = PrincipalId.New();
-    public PrincipalId Admin { get; } = PrincipalId.New();
-    private readonly IEmailSender Sender;
-    private readonly TriageBaseUrl BaseUrl = new(new Uri("https://app.example"));
-    private readonly InMemoryPrincipalRoleStore Roles = new();
-    private readonly TriageHeldAgentScopes HeldScopes = new();
-    private readonly PermissionEvaluator Evaluator;
+    public PostgresFeedbackTestStore PostgresFeedbackTestStore => FeedbackTestStores.PostgresFeedbackTestStore;
+    public PostgresFeedbackAttachmentTestStore PostgresFeedbackAttachmentTestStore => FeedbackTestStores.PostgresFeedbackAttachmentTestStore;
+    public PostgresFeedbackAttachmentBlobTestStore PostgresFeedbackAttachmentBlobTestStore => FeedbackTestStores.PostgresFeedbackAttachmentBlobTestStore;
+    public InMemoryProfileStore InMemoryProfileStore { get; } = new();
+    public ProfileEmailLookup ProfileEmailLookup { get; }
+    public TriageCountingDirectory TriageCountingDirectory { get; }
+    public TriageMailCapture TriageMailCapture { get; } = new();
+    public PrincipalId FilerPrincipalId { get; } = PrincipalId.New();
+    public PrincipalId AdminPrincipalId { get; } = PrincipalId.New();
+    private readonly IEmailSender EmailSender;
+    private readonly TriageBaseUrl TriageBaseUrl = new(new Uri("https://app.example"));
+    private readonly InMemoryPrincipalRoleStore InMemoryPrincipalRoleStore = new();
+    private readonly TriageHeldAgentScopes TriageHeldAgentScopes = new();
+    private readonly PermissionEvaluator PermissionEvaluator;
 
-    public TriageWorld(IEmailSender? sender = null, bool grantProfilesRead = true)
+    public TriageWorld(IEmailSender? emailSender = null, bool grantProfilesRead = true)
     {
-      Lookup = new ProfileEmailLookup(Profiles);
-      Directory = new TriageCountingDirectory(new ProfileDirectory(Profiles));
-      Sender = sender ?? Mail;
-      Roles.SetRoleIdsAsync(Admin, [RoleIds.Administrator]).GetAwaiter().GetResult();
-      InMemoryRoleStore roleAggregates = new();
-      InMemoryRolePermissionStore permissions = new(roleAggregates);
+      ProfileEmailLookup = new ProfileEmailLookup(InMemoryProfileStore);
+      TriageCountingDirectory = new TriageCountingDirectory(new ProfileDirectory(InMemoryProfileStore));
+      EmailSender = emailSender ?? TriageMailCapture;
+      InMemoryPrincipalRoleStore.SetRoleIdsAsync(AdminPrincipalId, [RoleIds.Administrator]).GetAwaiter().GetResult();
+      InMemoryRoleStore roleAggregatesInMemoryRoleStore = new();
+      InMemoryRolePermissionStore inMemoryRolePermissionStore = new(roleAggregatesInMemoryRoleStore);
       if (!grantProfilesRead)
       {
-        Role administrator = roleAggregates.FindAsync(RoleId.From(RoleIds.Administrator)).GetAwaiter().GetResult()!;
-        administrator.SetPermissions(
+        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Administrator)).GetAwaiter().GetResult()!;
+        administratorRole.SetPermissions(
           RolePermissionSeed.DefaultGrants[RoleIds.Administrator].Where(static id => id != PermissionIds.AdminProfilesRead));
-        roleAggregates.UpdateAsync(administrator).GetAwaiter().GetResult();
+        roleAggregatesInMemoryRoleStore.UpdateAsync(administratorRole).GetAwaiter().GetResult();
       }
 
-      EffectiveRolesResolver resolver = new(
-        Roles,
+      EffectiveRolesResolver effectiveRolesResolver = new(
+        InMemoryPrincipalRoleStore,
         Options.Create(new BootstrapAdministratorOptions { BootstrapAdministratorPrincipalIds = [] }),
         new InMemoryPrincipalStore());
-      Evaluator = new PermissionEvaluator(resolver, permissions, HeldScopes);
+      PermissionEvaluator = new PermissionEvaluator(effectiveRolesResolver, inMemoryRolePermissionStore, TriageHeldAgentScopes);
     }
 
-    public Task AssignAdministratorAsync(PrincipalId principal) =>
-      Roles.SetRoleIdsAsync(principal, [RoleIds.Administrator]);
+    public Task AssignAdministratorAsync(PrincipalId principalId) =>
+      InMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator]);
 
-    public void HoldAgentScopes(PrincipalId principal, params string[] scopes) =>
-      HeldScopes.Hold(principal, scopes);
+    public void HoldAgentScopes(PrincipalId principalId, params string[] scopes) =>
+      TriageHeldAgentScopes.Hold(principalId, scopes);
 
-    public void ReleaseAgentScopes(PrincipalId principal) => HeldScopes.Release(principal);
+    public void ReleaseAgentScopes(PrincipalId principalId) => TriageHeldAgentScopes.Release(principalId);
 
-    public async Task<FeedbackAttachment> LinkAttachmentAsync(FeedbackItem item, string fileName, bool storeBytes)
+    public async Task<FeedbackAttachment> LinkAttachmentAsync(FeedbackItem feedbackItem, string fileName, bool storeBytes)
     {
-      var attachment = FeedbackAttachment.Create(item.OwnerPrincipalId, fileName, "image/png", 4, DateTimeOffset.UtcNow);
+      var feedbackAttachment = FeedbackAttachment.Create(feedbackItem.OwnerPrincipalId, fileName, "image/png", 4, DateTimeOffset.UtcNow);
       if (storeBytes)
       {
-        await Blobs.PutAsync(attachment.StorageKey, [1, 2, 3, 4], "image/png");
+        await PostgresFeedbackAttachmentBlobTestStore.PutAsync(feedbackAttachment.StorageKey, [1, 2, 3, 4], "image/png");
       }
 
-      await Attachments.AddAsync(attachment);
-      (await Attachments.TryLinkAsync(attachment.Id, item.OwnerPrincipalId, item.Id)).ShouldBeTrue();
-      return attachment;
+      await PostgresFeedbackAttachmentTestStore.AddAsync(feedbackAttachment);
+      (await PostgresFeedbackAttachmentTestStore.TryLinkAsync(feedbackAttachment.Id, feedbackItem.OwnerPrincipalId, feedbackItem.Id)).ShouldBeTrue();
+      return feedbackAttachment;
     }
 
     public static DateTimeOffset Day(int day) => new(2026, 10, day, 0, 0, 0, TimeSpan.Zero);
 
-    public async Task<FeedbackItem> AddAsync(Guid owner, int day, DomainKind kind = DomainKind.BugReport)
+    public async Task<FeedbackItem> AddAsync(Guid owner, int day, DomainKind feedbackKind = DomainKind.BugReport)
     {
-      FeedbackItem item = Filed(owner, Day(day), kind);
-      await Feedback.AddAsync(item);
-      return item;
+      FeedbackItem feedbackItem = Filed(owner, Day(day), feedbackKind);
+      await PostgresFeedbackTestStore.AddAsync(feedbackItem);
+      return feedbackItem;
     }
 
-    public static FeedbackItem Filed(Guid owner, DateTimeOffset filedAt, DomainKind kind = DomainKind.BugReport) =>
-      FeedbackItem.File(owner, kind, "Export failed", "Nothing came back.", filedAt);
+    public static FeedbackItem Filed(Guid owner, DateTimeOffset filedAt, DomainKind feedbackKind = DomainKind.BugReport) =>
+      FeedbackItem.File(owner, feedbackKind, "Export failed", "Nothing came back.", filedAt);
 
     public async Task<FeedbackItem> AddTitledAsync(
       string title,
-      DomainKind kind,
+      DomainKind feedbackKind,
       int day,
-      DomainStatus status = DomainStatus.New)
+      DomainStatus feedbackStatus = DomainStatus.New)
     {
-      FeedbackItem item = FeedbackItem.File(Guid.NewGuid(), kind, title, "Body", Day(day));
-      if (status != DomainStatus.New)
+      FeedbackItem feedbackItem = FeedbackItem.File(Guid.NewGuid(), feedbackKind, title, "Body", Day(day));
+      if (feedbackStatus != DomainStatus.New)
       {
-        item.ChangeStatus(status, Admin.Value, Day(day));
+        feedbackItem.ChangeStatus(feedbackStatus, AdminPrincipalId.Value, Day(day));
       }
 
-      await Feedback.AddAsync(item);
-      return item;
+      await PostgresFeedbackTestStore.AddAsync(feedbackItem);
+      return feedbackItem;
     }
 
-    public async Task<Guid[]> SortedIdsAsync(FeedbackListSortColumn sortBy, bool descending) =>
+    public async Task<Guid[]> SortedIdsAsync(FeedbackListSortColumn sortByFeedbackListSortColumn, bool descending) =>
       [
-        .. (await ListAsync(new AdminListContract.Query { IncludeClosed = true, SortBy = sortBy, SortDescending = descending }))
+        .. (await ListAsync(new AdminListContract.Query { IncludeClosed = true, SortByFeedbackListSortColumn = sortByFeedbackListSortColumn, SortDescending = descending }))
           .Items.Select(item => item.FeedbackItemId)
       ];
 
     public async Task AddProfileAsync(Guid principal, string displayName)
     {
       Profile profile = Profile.Create(ProfileId.From(principal), displayName, "en-US", "US", "dark");
-      await Profiles.AddAsync(profile);
+      await InMemoryProfileStore.AddAsync(profile);
     }
 
-    public FeedbackOwnerNames OwnerNames(PrincipalId? principal) =>
-      new(new TriagePrincipalAccessor(principal), Evaluator, Directory, HeldScopes);
+    public FeedbackOwnerNames OwnerNames(PrincipalId? principalId) =>
+      new(new TriagePrincipalAccessor(principalId), PermissionEvaluator, TriageCountingDirectory, TriageHeldAgentScopes);
 
     public async Task SetFilerEmailAsync(string email)
     {
-      Profile profile = Profile.Create(ProfileId.From(Filer.Value), "Ada Lovelace", "en-US", "US", "dark");
+      Profile profile = Profile.Create(ProfileId.From(FilerPrincipalId.Value), "Ada Lovelace", "en-US", "US", "dark");
       profile.SetEmail(email);
-      await Profiles.AddAsync(profile);
+      await InMemoryProfileStore.AddAsync(profile);
     }
 
-    public AdminListHandler AdminList() => new(Feedback, OwnerNames(Admin));
+    public AdminListHandler AdminList() => new(PostgresFeedbackTestStore, OwnerNames(AdminPrincipalId));
 
-    public AdminGetHandler AdminGet() => new(Feedback, Attachments, Blobs, Lookup, OwnerNames(Admin));
+    public AdminGetHandler AdminGet() => new(PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore, ProfileEmailLookup, OwnerNames(AdminPrincipalId));
 
-    public ChangeStatusHandler ChangeStatus(PrincipalId? principal) =>
-      new(new TriagePrincipalAccessor(principal), Feedback, Attachments, Blobs, Lookup, OwnerNames(principal), Sender, BaseUrl,
+    public ChangeStatusHandler ChangeStatus(PrincipalId? principalId) =>
+      new(new TriagePrincipalAccessor(principalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore, ProfileEmailLookup, OwnerNames(principalId), EmailSender, TriageBaseUrl,
         NullLogger<ChangeStatusHandler>.Instance);
 
-    public ReplyHandler Reply(PrincipalId? principal) =>
-      new(new TriagePrincipalAccessor(principal), Feedback, Attachments, Blobs, Lookup, OwnerNames(principal), Sender, BaseUrl,
+    public ReplyHandler Reply(PrincipalId? principalId) =>
+      new(new TriagePrincipalAccessor(principalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore, ProfileEmailLookup, OwnerNames(principalId), EmailSender, TriageBaseUrl,
         NullLogger<ReplyHandler>.Instance);
 
-    public ReplyHandler Reply() => Reply(Admin);
+    public ReplyHandler Reply() => Reply(AdminPrincipalId);
 
-    public AddNoteHandler Note(PrincipalId? principal) =>
-      new(new TriagePrincipalAccessor(principal), Feedback, Attachments, Blobs, Lookup, OwnerNames(principal));
+    public AddNoteHandler Note(PrincipalId? principalId) =>
+      new(new TriagePrincipalAccessor(principalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore, ProfileEmailLookup, OwnerNames(principalId));
 
-    public AddNoteHandler Note() => Note(Admin);
+    public AddNoteHandler Note() => Note(AdminPrincipalId);
 
-    public SetSeverityHandler SetSeverity(PrincipalId? principal) =>
-      new(new TriagePrincipalAccessor(principal), Feedback, Attachments, Blobs, Lookup, OwnerNames(principal));
+    public SetSeverityHandler SetSeverity(PrincipalId? principalId) =>
+      new(new TriagePrincipalAccessor(principalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore, ProfileEmailLookup, OwnerNames(principalId));
 
-    public SetSeverityHandler SetSeverity() => SetSeverity(Admin);
+    public SetSeverityHandler SetSeverity() => SetSeverity(AdminPrincipalId);
 
-    public FilerReplyHandler FilerReply(PrincipalId? principal) =>
-      new(new TriagePrincipalAccessor(principal), Feedback);
+    public FilerReplyHandler FilerReply(PrincipalId? principalId) =>
+      new(new TriagePrincipalAccessor(principalId), PostgresFeedbackTestStore);
 
     public async Task<AdminListContract.Response> ListAsync(AdminListContract.Query query) =>
       (await AdminList().Handle(query, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
 
-    public async Task<ChangeStatusContract.Response> ChangeStatusAsync(Guid id, ContractStatus status) =>
-      (await ChangeStatus(Admin).Handle(new ChangeStatusContract.Command { FeedbackItemId = id, Status = status }, CancellationToken.None))
+    public async Task<ChangeStatusContract.Response> ChangeStatusAsync(Guid id, ContractStatus feedbackStatus) =>
+      (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = id, FeedbackStatus = feedbackStatus }, CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException($"Expected status success: {problem.Detail}"));
 
-    public async Task<SharedProblemDetails> ChangeStatusProblemAsync(Guid id, ContractStatus status) =>
-      (await ChangeStatus(Admin).Handle(new ChangeStatusContract.Command { FeedbackItemId = id, Status = status }, CancellationToken.None))
+    public async Task<SharedProblemDetails> ChangeStatusProblemAsync(Guid id, ContractStatus feedbackStatus) =>
+      (await ChangeStatus(AdminPrincipalId).Handle(new ChangeStatusContract.Command { FeedbackItemId = id, FeedbackStatus = feedbackStatus }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected status problem"), problem => problem);
 
     public async Task<AddNoteContract.Response> NoteAsync(Guid id, string body) =>
       (await Note().Handle(new AddNoteContract.Command { FeedbackItemId = id, Body = body }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected note success"));
 
-    public async Task<SetSeverityContract.Response> SetSeverityAsync(Guid id, ContractSeverity severity) =>
-      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = id, Severity = severity }, CancellationToken.None))
+    public async Task<SetSeverityContract.Response> SetSeverityAsync(Guid id, ContractSeverity feedbackSeverity) =>
+      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = id, FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
         .Match(ok => ok, problem => throw new InvalidOperationException($"Expected severity success: {problem.Detail}"));
 
-    public async Task<SharedProblemDetails> SetSeverityProblemAsync(Guid id, ContractSeverity severity) =>
-      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = id, Severity = severity }, CancellationToken.None))
+    public async Task<SharedProblemDetails> SetSeverityProblemAsync(Guid id, ContractSeverity feedbackSeverity) =>
+      (await SetSeverity().Handle(new SetSeverityContract.Command { FeedbackItemId = id, FeedbackSeverity = feedbackSeverity }, CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected severity problem"), problem => problem);
 
     public async Task<FilerGetContract.Response> FilerGetAsync(Guid id) =>
-      (await new FilerGetHandler(new TriagePrincipalAccessor(Filer), Feedback, Attachments, Blobs)
+      (await new FilerGetHandler(new TriagePrincipalAccessor(FilerPrincipalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, PostgresFeedbackAttachmentBlobTestStore)
           .Handle(new FilerGetContract.Query { FeedbackItemId = id }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected filer get success"));
 
     public async Task<FilerListContract.Response> FilerListAsync() =>
-      (await new FilerListHandler(new TriagePrincipalAccessor(Filer), Feedback, Lookup)
+      (await new FilerListHandler(new TriagePrincipalAccessor(FilerPrincipalId), PostgresFeedbackTestStore, ProfileEmailLookup)
           .Handle(new FilerListContract.Query(), CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected filer list success"));
   }
@@ -230,9 +230,9 @@ namespace TimeWarp.Architecture.Features.Feedback
 
   internal sealed class TriageCountingDirectory : IProfileDirectory
   {
-    private readonly IProfileDirectory Inner;
+    private readonly IProfileDirectory InnerProfileDirectory;
 
-    public TriageCountingDirectory(IProfileDirectory inner) => Inner = inner;
+    public TriageCountingDirectory(IProfileDirectory innerProfileDirectory) => InnerProfileDirectory = innerProfileDirectory;
 
     public List<Guid[]> Batches { get; } = [];
 
@@ -241,21 +241,21 @@ namespace TimeWarp.Architecture.Features.Feedback
       CancellationToken cancellationToken = default)
     {
       Batches.Add([.. principalIds]);
-      return Inner.FindManyAsync(principalIds, cancellationToken);
+      return InnerProfileDirectory.FindManyAsync(principalIds, cancellationToken);
     }
 
     public Task<IReadOnlyList<Guid>> SearchAsync(string term, CancellationToken cancellationToken = default) =>
-      Inner.SearchAsync(term, cancellationToken);
+      InnerProfileDirectory.SearchAsync(term, cancellationToken);
   }
 
   internal sealed class TriageHeldAgentScopes : IAgentPermissionScopeSource
   {
     private readonly Dictionary<Guid, IReadOnlyList<string>> Scopes = [];
 
-    public void Hold(PrincipalId principal, params string[] scopes) =>
-      Scopes[principal.Value] = scopes;
+    public void Hold(PrincipalId principalId, params string[] scopes) =>
+      Scopes[principalId.Value] = scopes;
 
-    public void Release(PrincipalId principal) => Scopes.Remove(principal.Value);
+    public void Release(PrincipalId principalId) => Scopes.Remove(principalId.Value);
 
     public IReadOnlyList<string>? GetHeldScopesFor(PrincipalId principalId) =>
       Scopes.TryGetValue(principalId.Value, out IReadOnlyList<string>? scopes) ? scopes : null;
@@ -265,26 +265,26 @@ namespace TimeWarp.Architecture.Features.Feedback
   {
     public List<EmailMessage> Messages { get; } = [];
 
-    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+    public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default)
     {
       cancellationToken.ThrowIfCancellationRequested();
-      Messages.Add(message);
+      Messages.Add(emailMessage);
       return Task.CompletedTask;
     }
   }
 
   internal sealed class TriageBrokenMail : IEmailSender
   {
-    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default) =>
+    public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
       throw new InvalidOperationException("Mail transport is down");
   }
 
   internal sealed class TriageBaseUrl : IAppBaseUrlAccessor
   {
-    private readonly Uri? BaseUrl;
+    private readonly Uri? BaseUrlUri;
 
-    public TriageBaseUrl(Uri? baseUrl) => BaseUrl = baseUrl;
+    public TriageBaseUrl(Uri? baseUrlUri) => BaseUrlUri = baseUrlUri;
 
-    public Uri? GetBaseUrl() => BaseUrl;
+    public Uri? GetBaseUrl() => BaseUrlUri;
   }
 }

@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using System.Security.Claims;
-
 internal sealed class AgentCallerContext : IAgentCallerContext
 {
   private readonly IHttpContextAccessor HttpContextAccessor;
@@ -29,20 +27,20 @@ internal sealed class AgentCallerContext : IAgentCallerContext
 
   public AgentCaller? GetCurrentCaller()
   {
-    ClaimsPrincipal? user = HttpContextAccessor.HttpContext?.User;
-    if (user?.Identity is not { IsAuthenticated: true } identity
+    ClaimsPrincipal? userClaimsPrincipal = HttpContextAccessor.HttpContext?.User;
+    if (userClaimsPrincipal?.Identity is not { IsAuthenticated: true } identity
       || !string.Equals(identity.AuthenticationType, AgentTokenDefaults.Scheme, StringComparison.Ordinal))
     {
       return null;
     }
 
-    string? principalIdClaim = user.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
+    string? principalIdClaim = userClaimsPrincipal.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
     if (!Guid.TryParse(principalIdClaim, out Guid guid) || guid == Guid.Empty)
     {
       return null;
     }
 
-    var scopes = user.FindAll(AgentTokenDefaults.ScopeClaimType).Select(claim => claim.Value).ToList();
+    var scopes = userClaimsPrincipal.FindAll(AgentTokenDefaults.ScopeClaimType).Select(claim => claim.Value).ToList();
     return new AgentCaller(PrincipalId.From(guid), scopes);
   }
 }

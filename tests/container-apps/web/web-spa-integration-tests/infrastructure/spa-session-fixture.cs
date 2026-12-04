@@ -22,11 +22,9 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
-using global::Aspire.Hosting;
-
 internal sealed class SpaSessionFixture : SessionHostFixture<DistributedApplication>
 {
-  private SpaSessionFixture(DistributedApplication app) : base(app)
+  private SpaSessionFixture(DistributedApplication distributedApplication) : base(distributedApplication)
   {
   }
 
@@ -38,7 +36,7 @@ internal sealed class SpaSessionFixture : SessionHostFixture<DistributedApplicat
 
   public static async Task<SpaSessionFixture> CreateAsync()
   {
-    DistributedApplication app = await SpaIntegrationHost.StartAsync().ConfigureAwait(false);
-    return new SpaSessionFixture(app);
+    DistributedApplication distributedApplication = await SpaIntegrationHost.StartAsync().ConfigureAwait(false);
+    return new SpaSessionFixture(distributedApplication);
   }
 }

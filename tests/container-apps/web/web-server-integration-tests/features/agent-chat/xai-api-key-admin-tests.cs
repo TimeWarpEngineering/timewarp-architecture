@@ -11,22 +11,7 @@
 
 namespace XaiApiKeyAdmin_;
 
-using System.Net;
-using System.Text;
-using System.Text.Json;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentChats.Application;
 using GetXaiApiKeyStatus = TimeWarp.Architecture.Features.AgentChats.GetXaiApiKeyStatus;
-using TimeWarp.Architecture.Persistence;
-using TimeWarp.Architecture.Secrets;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure.CredentialCeremonyHelpers;
 
 internal class Returns_
@@ -43,24 +28,24 @@ internal class Returns_
 
   public static async Task SetupOnce()
   {
-    PostgresTestAvailability availability = await PostgresTestAvailability.ResolveAsync("timewarp_xai_api_key_admin_tests");
-    if (availability.AdminConnectionString is not { } adminConnectionString)
+    PostgresTestAvailability postgresTestAvailability = await PostgresTestAvailability.ResolveAsync("timewarp_xai_api_key_admin_tests");
+    if (postgresTestAvailability.AdminConnectionString is not { } adminConnectionString)
     {
       if (PostgresTestAvailability.IsCiEnvironment())
       {
         throw new InvalidOperationException(
-          "Admin xAI key regression requires Postgres under CI. " + availability.SkipReason);
+          "Admin xAI key regression requires Postgres under CI. " + postgresTestAvailability.SkipReason);
       }
 
       Skip = true;
-      Console.WriteLine($"[SKIP] XaiApiKeyAdmin_: {availability.SkipReason ?? "no connection"}");
+      Console.WriteLine($"[SKIP] XaiApiKeyAdmin_: {postgresTestAvailability.SkipReason ?? "no connection"}");
       return;
     }
 
     ConnectionString = await CreateDatabaseAsync(adminConnectionString);
-    await using PostgresDbContext db = new(
+    await using PostgresDbContext postgresDbContext = new(
       new DbContextOptionsBuilder<PostgresDbContext>().UseNpgsql(ConnectionString).Options);
-    await db.Database.MigrateAsync();
+    await postgresDbContext.Database.MigrateAsync();
   }
 
   public static Task CleanUpOnce() => Task.CompletedTask;
@@ -72,113 +57,113 @@ internal class Returns_
       return;
     }
 
-    CapturingChatClientFactory captured = new();
-    await using (HostGraph first = await StartAsync(apiKey: "", configure: services =>
+    CapturingChatClientFactory capturedCapturingChatClientFactory = new();
+    await using (HostGraph firstHostGraph = await StartAsync(apiKey: "", configure: services =>
     {
       services.RemoveAll<IXaiChatClientFactory>();
-      services.AddSingleton<IXaiChatClientFactory>(captured);
+      services.AddSingleton<IXaiChatClientFactory>(capturedCapturingChatClientFactory);
     }))
     {
-    using HttpClient anonymous = Client(first);
-    (await anonymous.GetAsync("api/admin/ai/xai-api-key")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    using HttpClient anonymousHttpClient = Client(firstHostGraph);
+    (await anonymousHttpClient.GetAsync("api/admin/ai/xai-api-key")).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
 
-    (PrincipalId memberId, string memberCookie) = await RegisterPasskeyAndMintSessionAsync(first.Web!);
-    await SetRolesAsync(first, memberId, [RoleIds.Member]);
-    using HttpClient member = Client(first, memberCookie);
-    (await member.GetAsync("api/admin/ai/xai-api-key")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    (await member.PutAsync("api/admin/ai/xai-api-key", Json(Secret))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-    (await member.DeleteAsync("api/admin/ai/xai-api-key")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    (PrincipalId memberPrincipalId, string memberCookie) = await RegisterPasskeyAndMintSessionAsync(firstHostGraph.WebTestServerApplication!);
+    await SetRolesAsync(firstHostGraph, memberPrincipalId, [RoleIds.Member]);
+    using HttpClient memberHttpClient = Client(firstHostGraph, memberCookie);
+    (await memberHttpClient.GetAsync("api/admin/ai/xai-api-key")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    (await memberHttpClient.PutAsync("api/admin/ai/xai-api-key", Json(Secret))).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    (await memberHttpClient.DeleteAsync("api/admin/ai/xai-api-key")).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
-    (PrincipalId adminId, string adminCookie) = await RegisterPasskeyAndMintSessionAsync(first.Web!);
-    await SetRolesAsync(first, adminId, [RoleIds.Member, RoleIds.Administrator]);
-    using HttpClient admin = Client(first, adminCookie);
+    (PrincipalId adminPrincipalId, string adminCookie) = await RegisterPasskeyAndMintSessionAsync(firstHostGraph.WebTestServerApplication!);
+    await SetRolesAsync(firstHostGraph, adminPrincipalId, [RoleIds.Member, RoleIds.Administrator]);
+    using HttpClient adminHttpClient = Client(firstHostGraph, adminCookie);
 
-    Task<HttpResponseMessage> racedLeft = admin.PutAsync("api/admin/ai/xai-api-key", Json(Secret));
-    Task<HttpResponseMessage> racedRight = admin.PutAsync("api/admin/ai/xai-api-key", Json(Replacement));
+    Task<HttpResponseMessage> racedLeft = adminHttpClient.PutAsync("api/admin/ai/xai-api-key", Json(Secret));
+    Task<HttpResponseMessage> racedRight = adminHttpClient.PutAsync("api/admin/ai/xai-api-key", Json(Replacement));
     await Task.WhenAll(racedLeft, racedRight);
-    using HttpResponseMessage left = await racedLeft;
-    using HttpResponseMessage right = await racedRight;
-    left.StatusCode.ShouldBe(HttpStatusCode.OK);
-    right.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string raced = await ResolveAsync(first) ?? "";
+    using HttpResponseMessage leftHttpResponseMessage = await racedLeft;
+    using HttpResponseMessage rightHttpResponseMessage = await racedRight;
+    leftHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    rightHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string raced = await ResolveAsync(firstHostGraph) ?? "";
     (raced == Secret || raced == Replacement).ShouldBeTrue(raced);
 
-    HttpResponseMessage set = await admin.PutAsync("api/admin/ai/xai-api-key", Json(Secret));
-    set.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string setJson = await set.Content.ReadAsStringAsync();
+    HttpResponseMessage setHttpResponseMessage = await adminHttpClient.PutAsync("api/admin/ai/xai-api-key", Json(Secret));
+    setHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string setJson = await setHttpResponseMessage.Content.ReadAsStringAsync();
     setJson.ShouldNotContain(Secret);
     PropertyNames(setJson).ShouldNotContain("apiKey");
-    GetXaiApiKeyStatus.Response created = Read(setJson);
-    created.Configured.ShouldBeTrue();
-    created.ManagedByHost.ShouldBeFalse();
-    created.CanChange.ShouldBeTrue();
-    created.Suffix.ShouldBe("aaaa");
-    created.SetByPrincipalId.ShouldBe(adminId.Value);
+    GetXaiApiKeyStatus.Response createdResponse = Read(setJson);
+    createdResponse.Configured.ShouldBeTrue();
+    createdResponse.ManagedByHost.ShouldBeFalse();
+    createdResponse.CanChange.ShouldBeTrue();
+    createdResponse.Suffix.ShouldBe("aaaa");
+    createdResponse.SetByPrincipalId.ShouldBe(adminPrincipalId.Value);
 
-    (await ResolveAsync(first)).ShouldBe(Secret);
-    await CompleteAsync(admin, captured, Secret);
+    (await ResolveAsync(firstHostGraph)).ShouldBe(Secret);
+    await CompleteAsync(adminHttpClient, capturedCapturingChatClientFactory, Secret);
 
-    HttpResponseMessage replaced = await admin.PutAsync("api/admin/ai/xai-api-key", Json(Replacement));
-    replaced.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string replacedJson = await replaced.Content.ReadAsStringAsync();
+    HttpResponseMessage replacedHttpResponseMessage = await adminHttpClient.PutAsync("api/admin/ai/xai-api-key", Json(Replacement));
+    replacedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string replacedJson = await replacedHttpResponseMessage.Content.ReadAsStringAsync();
     replacedJson.ShouldNotContain(Replacement);
     Read(replacedJson).Suffix.ShouldBe("bbbb");
-    (await ResolveAsync(first)).ShouldBe(Replacement);
-    await CompleteAsync(admin, captured, Replacement);
-    captured.Keys.ShouldBe([Secret, Replacement]);
+    (await ResolveAsync(firstHostGraph)).ShouldBe(Replacement);
+    await CompleteAsync(adminHttpClient, capturedCapturingChatClientFactory, Replacement);
+    capturedCapturingChatClientFactory.Keys.ShouldBe([Secret, Replacement]);
 
-    await using (AsyncServiceScope scope = first.Web!.WebApplicationHost.ServiceProvider.CreateAsyncScope())
+    await using (AsyncServiceScope asyncServiceScope = firstHostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope())
     {
-      PostgresDbContext db = scope.ServiceProvider.GetRequiredService<PostgresDbContext>();
-      ProtectedSecret row = await db.ProtectedSecrets.SingleAsync();
-      row.Name.ShouldBe(SiteXaiApiKeyNames.Name);
-      row.Purpose.ShouldBe(SiteXaiApiKeyNames.Purpose);
-      row.Ciphertext.ShouldNotContain(Replacement);
-      row.Ciphertext.ShouldNotContain(Secret);
-      row.Suffix.ShouldBe("bbbb");
-      string plain = scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>()
+      PostgresDbContext postgresDbContext = asyncServiceScope.ServiceProvider.GetRequiredService<PostgresDbContext>();
+      ProtectedSecret rowProtectedSecret = await postgresDbContext.ProtectedSecretsDbSet.SingleAsync();
+      rowProtectedSecret.Name.ShouldBe(SiteXaiApiKeyNames.Name);
+      rowProtectedSecret.Purpose.ShouldBe(SiteXaiApiKeyNames.Purpose);
+      rowProtectedSecret.Ciphertext.ShouldNotContain(Replacement);
+      rowProtectedSecret.Ciphertext.ShouldNotContain(Secret);
+      rowProtectedSecret.Suffix.ShouldBe("bbbb");
+      string plain = asyncServiceScope.ServiceProvider.GetRequiredService<IDataProtectionProvider>()
         .CreateProtector(SiteXaiApiKeyNames.Purpose)
-        .Unprotect(row.Ciphertext);
+        .Unprotect(rowProtectedSecret.Ciphertext);
       plain.ShouldBe(Replacement);
     }
     }
 
-    await using (HostGraph second = await StartAsync(apiKey: ""))
+    await using (HostGraph secondHostGraph = await StartAsync(apiKey: ""))
     {
-      (await ResolveAsync(second)).ShouldBe(Replacement);
+      (await ResolveAsync(secondHostGraph)).ShouldBe(Replacement);
     }
 
-    await using (HostGraph hostOwned = await StartAsync(apiKey: HostSecret))
+    await using (HostGraph hostOwnedHostGraph = await StartAsync(apiKey: HostSecret))
     {
-      (await ResolveAsync(hostOwned)).ShouldBe(HostSecret);
-      (PrincipalId hostAdmin, string hostCookie) = await RegisterPasskeyAndMintSessionAsync(hostOwned.Web!);
-      await SetRolesAsync(hostOwned, hostAdmin, [RoleIds.Member, RoleIds.Administrator]);
-      using HttpClient hostClient = Client(hostOwned, hostCookie);
-      HttpResponseMessage hostStatus = await hostClient.GetAsync("api/admin/ai/xai-api-key");
-      hostStatus.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string hostJson = await hostStatus.Content.ReadAsStringAsync();
+      (await ResolveAsync(hostOwnedHostGraph)).ShouldBe(HostSecret);
+      (PrincipalId hostAdminPrincipalId, string hostCookie) = await RegisterPasskeyAndMintSessionAsync(hostOwnedHostGraph.WebTestServerApplication!);
+      await SetRolesAsync(hostOwnedHostGraph, hostAdminPrincipalId, [RoleIds.Member, RoleIds.Administrator]);
+      using HttpClient hostHttpClient = Client(hostOwnedHostGraph, hostCookie);
+      HttpResponseMessage hostStatusHttpResponseMessage = await hostHttpClient.GetAsync("api/admin/ai/xai-api-key");
+      hostStatusHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string hostJson = await hostStatusHttpResponseMessage.Content.ReadAsStringAsync();
       hostJson.ShouldNotContain(HostSecret);
       hostJson.ShouldNotContain(Replacement);
-      GetXaiApiKeyStatus.Response hostView = Read(hostJson);
-      hostView.ManagedByHost.ShouldBeTrue();
-      hostView.CanChange.ShouldBeFalse();
-      hostView.Suffix.ShouldBeNull();
-      HttpResponseMessage refused = await hostClient.PutAsync("api/admin/ai/xai-api-key", Json(Secret));
-      refused.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-      (await refused.Content.ReadAsStringAsync()).ShouldNotContain(Secret);
+      GetXaiApiKeyStatus.Response hostViewResponse = Read(hostJson);
+      hostViewResponse.ManagedByHost.ShouldBeTrue();
+      hostViewResponse.CanChange.ShouldBeFalse();
+      hostViewResponse.Suffix.ShouldBeNull();
+      HttpResponseMessage refusedHttpResponseMessage = await hostHttpClient.PutAsync("api/admin/ai/xai-api-key", Json(Secret));
+      refusedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+      (await refusedHttpResponseMessage.Content.ReadAsStringAsync()).ShouldNotContain(Secret);
     }
 
-    await using (HostGraph clearing = await StartAsync(apiKey: ""))
+    await using (HostGraph clearingHostGraph = await StartAsync(apiKey: ""))
     {
-      (PrincipalId clearAdmin, string clearCookie) = await RegisterPasskeyAndMintSessionAsync(clearing.Web!);
-      await SetRolesAsync(clearing, clearAdmin, [RoleIds.Member, RoleIds.Administrator]);
-      using HttpClient clearClient = Client(clearing, clearCookie);
-      HttpResponseMessage cleared = await clearClient.DeleteAsync("api/admin/ai/xai-api-key");
-      cleared.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string clearedJson = await cleared.Content.ReadAsStringAsync();
+      (PrincipalId clearAdminPrincipalId, string clearCookie) = await RegisterPasskeyAndMintSessionAsync(clearingHostGraph.WebTestServerApplication!);
+      await SetRolesAsync(clearingHostGraph, clearAdminPrincipalId, [RoleIds.Member, RoleIds.Administrator]);
+      using HttpClient clearHttpClient = Client(clearingHostGraph, clearCookie);
+      HttpResponseMessage clearedHttpResponseMessage = await clearHttpClient.DeleteAsync("api/admin/ai/xai-api-key");
+      clearedHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string clearedJson = await clearedHttpResponseMessage.Content.ReadAsStringAsync();
       clearedJson.ShouldNotContain(Replacement);
       Read(clearedJson).Configured.ShouldBeFalse();
-      (await ResolveAsync(clearing)).ShouldBeNull();
+      (await ResolveAsync(clearingHostGraph)).ShouldBeNull();
     }
   }
 
@@ -193,16 +178,16 @@ internal class Returns_
     return await HostGraphFactory.CreateWebAsync(configure, configuration);
   }
 
-  private static async Task CompleteAsync(HttpClient client, CapturingChatClientFactory captured, string expectedKey)
+  private static async Task CompleteAsync(HttpClient httpClient, CapturingChatClientFactory capturedCapturingChatClientFactory, string expectedKey)
   {
-    using StringContent body = new(
+    using StringContent bodyStringContent = new(
       """{"messages":[{"role":"user","text":"hi","toolCalls":[],"images":[]}],"tools":[]}""",
       Encoding.UTF8,
       "application/json");
-    HttpResponseMessage response = await client.PostAsync("api/agent-chat/completions", body);
-    string text = await response.Content.ReadAsStringAsync();
-    response.StatusCode.ShouldBe(HttpStatusCode.OK, text);
-    captured.Keys.ShouldContain(expectedKey);
+    HttpResponseMessage httpResponseMessage = await httpClient.PostAsync("api/agent-chat/completions", bodyStringContent);
+    string text = await httpResponseMessage.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, text);
+    capturedCapturingChatClientFactory.Keys.ShouldContain(expectedKey);
   }
 
   private sealed class CapturingChatClientFactory : IXaiChatClientFactory
@@ -245,54 +230,54 @@ internal class Returns_
     }
   }
 
-  private static async Task<string?> ResolveAsync(HostGraph graph)
+  private static async Task<string?> ResolveAsync(HostGraph hostGraph)
   {
-    await using AsyncServiceScope scope = graph.Web!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    ISiteXaiApiKey keys = scope.ServiceProvider.GetRequiredService<ISiteXaiApiKey>();
-    return await keys.ResolveApiKeyAsync(CancellationToken.None);
+    await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    ISiteXaiApiKey siteXaiApiKey = asyncServiceScope.ServiceProvider.GetRequiredService<ISiteXaiApiKey>();
+    return await siteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None);
   }
 
-  private static async Task SetRolesAsync(HostGraph graph, PrincipalId principalId, Guid[] roles)
+  private static async Task SetRolesAsync(HostGraph hostGraph, PrincipalId principalId, Guid[] roles)
   {
-    await using AsyncServiceScope scope = graph.Web!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await roleStore.SetRoleIdsAsync(principalId, roles);
+    await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    await principalRoleStore.SetRoleIdsAsync(principalId, roles);
   }
 
-  private static HttpClient Client(HostGraph graph, string? cookie = null)
+  private static HttpClient Client(HostGraph hostGraph, string? cookie = null)
   {
-    HttpClient client = new() { BaseAddress = graph.Web!.HttpClient.BaseAddress };
+    HttpClient httpClient = new() { BaseAddress = hostGraph.WebTestServerApplication!.HttpClient.BaseAddress };
     if (cookie is not null)
     {
-      client.DefaultRequestHeaders.Add("Cookie", cookie);
+      httpClient.DefaultRequestHeaders.Add("Cookie", cookie);
     }
 
-    return client;
+    return httpClient;
   }
 
   private static StringContent Json(string apiKey) =>
-    new(JsonSerializer.Serialize(new { apiKey }, ContractSerializationDefaults.Options), Encoding.UTF8, "application/json");
+    new(JsonSerializer.Serialize(new { apiKey }, ContractSerializationDefaults.JsonSerializerOptions), Encoding.UTF8, "application/json");
 
   private static string[] PropertyNames(string json)
   {
-    using JsonDocument document = JsonDocument.Parse(json);
-    return [.. document.RootElement.EnumerateObject().Select(static property => property.Name)];
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return [.. jsonDocument.RootElement.EnumerateObject().Select(static property => property.Name)];
   }
 
   private static GetXaiApiKeyStatus.Response Read(string json) =>
-    JsonSerializer.Deserialize<GetXaiApiKeyStatus.Response>(json, ContractSerializationDefaults.Options)
+    JsonSerializer.Deserialize<GetXaiApiKeyStatus.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
     ?? throw new InvalidOperationException("XAI API key status deserialized to null.");
 
   private static async Task<string> CreateDatabaseAsync(string adminConnectionString)
   {
     string databaseName = "xai_" + Guid.NewGuid().ToString("N");
-    await using NpgsqlConnection connection = new(adminConnectionString);
-    await connection.OpenAsync();
-    await using NpgsqlCommand command = connection.CreateCommand();
+    await using NpgsqlConnection npgsqlConnection = new(adminConnectionString);
+    await npgsqlConnection.OpenAsync();
+    await using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();
 #pragma warning disable CA2100 // databaseName is minted above from a Guid, never caller input.
-    command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+    npgsqlCommand.CommandText = $"CREATE DATABASE \"{databaseName}\"";
 #pragma warning restore CA2100
-    await command.ExecuteNonQueryAsync();
+    await npgsqlCommand.ExecuteNonQueryAsync();
     return new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = databaseName }.ConnectionString;
   }
 }

@@ -20,9 +20,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-using System.Text.Json;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class TemplateFlagConstantsAnalyzer : DiagnosticAnalyzer
 {
@@ -30,7 +27,7 @@ public class TemplateFlagConstantsAnalyzer : DiagnosticAnalyzer
 
   private const string TemplateFileName = "template.json";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -42,7 +39,7 @@ public class TemplateFlagConstantsAnalyzer : DiagnosticAnalyzer
       description: "The dotnet-new template's feature-flag regions are kept in the repository build only when the project defines the flag as a preprocessor symbol. template.json is the authority for which flags exist; a directive naming an undefined flag means the repository compiles without code the template ships."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -57,56 +54,56 @@ public class TemplateFlagConstantsAnalyzer : DiagnosticAnalyzer
     });
   }
 
-  private static void AnalyzeTree(SyntaxTreeAnalysisContext context, ImmutableHashSet<string> templateFlags)
+  private static void AnalyzeTree(SyntaxTreeAnalysisContext syntaxTreeAnalysisContext, ImmutableHashSet<string> templateFlags)
   {
     var definedSymbols = new HashSet<string>(
-      ((CSharpParseOptions)context.Tree.Options).PreprocessorSymbolNames,
+      ((CSharpParseOptions)syntaxTreeAnalysisContext.Tree.Options).PreprocessorSymbolNames,
       System.StringComparer.Ordinal);
 
-    SyntaxNode root = context.Tree.GetRoot(context.CancellationToken);
+    SyntaxNode rootSyntaxNode = syntaxTreeAnalysisContext.Tree.GetRoot(syntaxTreeAnalysisContext.CancellationToken);
 
-    foreach (ConditionalDirectiveTriviaSyntax directive in
-      root.DescendantNodes(descendIntoTrivia: true).OfType<ConditionalDirectiveTriviaSyntax>())
+    foreach (ConditionalDirectiveTriviaSyntax conditionalDirectiveTriviaSyntax in
+      rootSyntaxNode.DescendantNodes(descendIntoTrivia: true).OfType<ConditionalDirectiveTriviaSyntax>())
     {
-      if (directive.Condition is null) continue;
+      if (conditionalDirectiveTriviaSyntax.Condition is null) continue;
 
-      foreach (IdentifierNameSyntax identifier in
-        directive.Condition.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+      foreach (IdentifierNameSyntax identifierNameSyntax in
+        conditionalDirectiveTriviaSyntax.Condition.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
       {
-        string name = identifier.Identifier.ValueText;
+        string name = identifierNameSyntax.Identifier.ValueText;
         if (!templateFlags.Contains(name) || definedSymbols.Contains(name)) continue;
 
-        context.ReportDiagnostic(Diagnostic.Create(Rule, identifier.GetLocation(), name));
+        syntaxTreeAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, identifierNameSyntax.GetLocation(), name));
       }
     }
   }
 
-  private static ImmutableHashSet<string> ReadTemplateFlags(AnalyzerOptions options, System.Threading.CancellationToken cancellationToken)
+  private static ImmutableHashSet<string> ReadTemplateFlags(AnalyzerOptions analyzerOptions, System.Threading.CancellationToken cancellationToken)
   {
-    AdditionalText? templateFile = options.AdditionalFiles.FirstOrDefault(
+    AdditionalText? templateFileAdditionalText = analyzerOptions.AdditionalFiles.FirstOrDefault(
       static file => Path.GetFileName(file.Path).Equals(TemplateFileName, System.StringComparison.OrdinalIgnoreCase));
 
-    string? json = templateFile?.GetText(cancellationToken)?.ToString();
+    string? json = templateFileAdditionalText?.GetText(cancellationToken)?.ToString();
     if (json is null) return ImmutableHashSet<string>.Empty;
 
     try
     {
-      using var document = JsonDocument.Parse(json);
-      if (!document.RootElement.TryGetProperty("symbols", out JsonElement symbols))
+      using var jsonDocument = JsonDocument.Parse(json);
+      if (!jsonDocument.RootElement.TryGetProperty("symbols", out JsonElement symbols))
       {
         return ImmutableHashSet<string>.Empty;
       }
 
-      ImmutableHashSet<string>.Builder flags = ImmutableHashSet.CreateBuilder<string>(System.StringComparer.Ordinal);
-      foreach (JsonProperty symbol in symbols.EnumerateObject())
+      ImmutableHashSet<string>.Builder flagsBuilder = ImmutableHashSet.CreateBuilder<string>(System.StringComparer.Ordinal);
+      foreach (JsonProperty symbolJsonProperty in symbols.EnumerateObject())
       {
-        if (symbol.Value.TryGetProperty("datatype", out JsonElement datatype) && datatype.GetString() == "bool")
+        if (symbolJsonProperty.Value.TryGetProperty("datatype", out JsonElement datatype) && datatype.GetString() == "bool")
         {
-          flags.Add(symbol.Name);
+          flagsBuilder.Add(symbolJsonProperty.Name);
         }
       }
 
-      return flags.ToImmutable();
+      return flagsBuilder.ToImmutable();
     }
     catch (JsonException)
     {

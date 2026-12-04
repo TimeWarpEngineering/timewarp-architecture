@@ -18,7 +18,7 @@ internal sealed class EntraDisableCommand : EntraGroup, ICommand<Unit>
   internal sealed class Handler : IRequestHandler<EntraDisableCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private EntraCli Cli = null!;
+    private EntraCli EntraCli = null!;
 
     public Handler(ITerminal terminal)
     {
@@ -27,7 +27,7 @@ internal sealed class EntraDisableCommand : EntraGroup, ICommand<Unit>
 
     public async ValueTask<Unit> Handle(EntraDisableCommand command, CancellationToken ct)
     {
-      if (!AppFeatures.Require(Terminal, "dev entra disable", AppFeatures.Web)) return Unit.Value;
+      if (!AppFeatures.Require(Terminal, "dev entra disable", AppFeatures.WebAppFeature)) return Unit.Value;
 
       if (!EntraCli.TryFindRepoRoot(Terminal, out string repoRoot))
       {
@@ -35,25 +35,25 @@ internal sealed class EntraDisableCommand : EntraGroup, ICommand<Unit>
         return Unit.Value;
       }
 
-      Cli = new EntraCli(Terminal, repoRoot, dryRun: false, ct);
-      CommandOutput listed = await Cli.ListUserSecretsAsync().ConfigureAwait(false);
-      if (!listed.Success)
+      EntraCli = new EntraCli(Terminal, repoRoot, dryRun: false, ct);
+      CommandOutput listedCommandOutput = await EntraCli.ListUserSecretsAsync().ConfigureAwait(false);
+      if (!listedCommandOutput.Success)
       {
-        Cli.WriteFailure(listed, "Failed to list Web.Server user secrets.");
+        EntraCli.WriteFailure(listedCommandOutput, "Failed to list Web.Server user secrets.");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
-      Dictionary<string, string> secrets = EntraUserSecrets.ParseUserSecretsList(listed.Stdout);
+      Dictionary<string, string> secrets = EntraUserSecrets.ParseUserSecretsList(listedCommandOutput.Stdout);
       IReadOnlyList<string> methodKeys = EntraUserSecrets.Microsoft365MethodKeysToRemove(secrets);
       foreach (string methodKey in methodKeys)
       {
-        CommandOutput removed = await Cli
+        CommandOutput removedCommandOutput = await EntraCli
           .RemoveUserSecretAsync(methodKey)
           .ConfigureAwait(false);
-        if (!removed.Success)
+        if (!removedCommandOutput.Success)
         {
-          Cli.WriteFailure(removed, $"Failed to remove {methodKey} from SignInOptions:Methods.");
+          EntraCli.WriteFailure(removedCommandOutput, $"Failed to remove {methodKey} from SignInOptions:Methods.");
           Environment.ExitCode = 1;
           return Unit.Value;
         }

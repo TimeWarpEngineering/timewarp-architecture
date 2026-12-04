@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- Dogfood postgres flag for TWA0010 and the global-usings #if(postgres) block. Generated apps with postgres off drop those usings at template time. -->
+    <DefineConstants>$(DefineConstants);postgres</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- IOptions, IHostEnvironment, IConfiguration, and ILogger are in the net11 shared
          framework (NU1510). TokenBucketRateLimiter is not, so RateLimiting stays. -->

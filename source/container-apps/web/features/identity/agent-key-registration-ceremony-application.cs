@@ -54,7 +54,7 @@ internal static class AgentKeyRegistrationCeremony
     string? publicKey,
     string? challenge,
     string? signature,
-    IAgentKeyChallengeStore challengeStore,
+    IAgentKeyChallengeStore agentKeyChallengeStore,
     IPrincipalStore principalStore,
     CancellationToken cancellationToken
   )
@@ -66,7 +66,7 @@ internal static class AgentKeyRegistrationCeremony
       return IdentityProblems.MalformedPayload("PublicKey, Challenge, and Signature");
     }
 
-    if (!challengeStore.TryConsume(AgentKeyCeremonyType.Registration, challengeBytes))
+    if (!agentKeyChallengeStore.TryConsume(AgentKeyCeremonyType.Registration, challengeBytes))
     {
       return IdentityProblems.ChallengeInvalid("registration");
     }
@@ -76,16 +76,16 @@ internal static class AgentKeyRegistrationCeremony
       return IdentityProblems.InvalidPublicKey();
     }
 
-    AgentKeyProofResult verifyResult =
+    AgentKeyProofResult verifyAgentKeyProofResult =
       AgentKeyProof.Verify(AgentKeyCeremonyType.Registration, publicKeyBytes, challengeBytes, signatureBytes);
-    if (!verifyResult.IsValid)
+    if (!verifyAgentKeyProofResult.IsValid)
     {
-      return IdentityProblems.AgentKeyRegistrationVerificationFailed(verifyResult.FailureReason);
+      return IdentityProblems.AgentKeyRegistrationVerificationFailed(verifyAgentKeyProofResult.AgentKeyFailureReason);
     }
 
-    Credential? existing =
+    Credential? existingCredential =
       await principalStore.FindCredentialByHandleAsync(CredentialType.AgentKey, keyId, cancellationToken);
-    if (existing is not null)
+    if (existingCredential is not null)
     {
       return IdentityProblems.CredentialAlreadyRegistered("agent key");
     }

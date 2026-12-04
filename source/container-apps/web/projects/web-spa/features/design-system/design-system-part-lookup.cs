@@ -36,7 +36,7 @@ internal static class DesignSystemPartLookup
   {
     DesignSystemParts.Selection selection = Resolve(slug);
     part = selection.Part;
-    return selection.Kind == DesignSystemParts.SelectionKind.Part;
+    return selection.SelectionKind == DesignSystemParts.SelectionKind.Part;
   }
 
   internal static string Url(DesignSystemParts.Part part) =>
@@ -44,7 +44,7 @@ internal static class DesignSystemPartLookup
 
   internal static RenderFragment Render(DesignSystemParts.Part part) => builder =>
   {
-    builder.OpenComponent(0, part.Sample);
+    builder.OpenComponent(0, part.SampleType);
     builder.CloseComponent();
   };
 }

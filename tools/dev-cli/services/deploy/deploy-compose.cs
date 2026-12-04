@@ -14,8 +14,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-
 internal static class DeployCompose
 {
   internal static string? ParseEnvValue(string envText, string name)
@@ -39,10 +37,10 @@ internal static class DeployCompose
     return null;
   }
 
-  internal static (string? Port, string? Source) ChooseComposePort(string? option, string? envValue, ResolvedDeployParameter? parameter) =>
+  internal static (string? Port, string? Source) ChooseComposePort(string? option, string? envValue, ResolvedDeployParameter? resolvedDeployParameter) =>
     !string.IsNullOrWhiteSpace(option) ? (option.Trim(), "--port")
     : envValue is not null ? (envValue, $"{DeployOperate.IngressPortVariable} in the published .env")
-    : parameter is not null ? (parameter.Value, $"{DeployOperate.IngressPortParameter} from the {parameter.Source}")
+    : resolvedDeployParameter is not null ? (resolvedDeployParameter.Value, $"{DeployOperate.IngressPortParameter} from the {resolvedDeployParameter.Source}")
     : (null, null);
 
   internal static string[] BuildComposeListArguments() => ["compose", "ls", "--format", "json"];
@@ -51,15 +49,15 @@ internal static class DeployCompose
   {
     try
     {
-      using var document = JsonDocument.Parse(json);
-      if (document.RootElement.ValueKind != JsonValueKind.Array)
+      using var jsonDocument = JsonDocument.Parse(json);
+      if (jsonDocument.RootElement.ValueKind != JsonValueKind.Array)
       {
         return [];
       }
 
       return
       [
-        .. document.RootElement.EnumerateArray()
+        .. jsonDocument.RootElement.EnumerateArray()
           .Where(entry => entry.ValueKind == JsonValueKind.Object)
           .Select(entry => new ComposeProject(
             Text(entry, "Name"),
@@ -84,9 +82,9 @@ internal static class DeployCompose
   {
     if (!string.IsNullOrWhiteSpace(requested))
     {
-      ComposeProject? named = projects.FirstOrDefault(project => string.Equals(project.Name, requested.Trim(), StringComparison.Ordinal));
-      return named is not null
-        ? new ComposeProjectChoice(named, null)
+      ComposeProject? namedComposeProject = projects.FirstOrDefault(project => string.Equals(project.Name, requested.Trim(), StringComparison.Ordinal));
+      return namedComposeProject is not null
+        ? new ComposeProjectChoice(namedComposeProject, null)
         : new ComposeProjectChoice(null, $"No running Compose project named '{requested.Trim()}'. {ComposeCandidates(projects, runtime)}");
     }
 
@@ -115,10 +113,10 @@ internal static class DeployCompose
       ? $"`{runtime} compose ls` lists no running project."
       : $"Running (`{runtime} compose ls`): {string.Join(", ", projects.Select(project => project.Name))}.";
 
-  internal static string[] BuildComposeMigrateArguments(ComposeProject project, string psqlCommand) =>
+  internal static string[] BuildComposeMigrateArguments(ComposeProject composeProject, string psqlCommand) =>
   [
-    "compose", "--project-name", project.Name,
-    .. project.ConfigFiles.SelectMany(file => (string[])["--file", file]),
+    "compose", "--project-name", composeProject.Name,
+    .. composeProject.ConfigFiles.SelectMany(file => (string[])["--file", file]),
     "exec", "-T", DeployOperate.PostgresResourceName, "sh", "-c", psqlCommand,
   ];
 }

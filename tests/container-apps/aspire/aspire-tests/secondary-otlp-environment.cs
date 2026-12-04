@@ -14,7 +14,7 @@ namespace Aspire.Tests;
 
 internal static class SecondaryOtlpEnvironment
 {
-  private static readonly SemaphoreSlim Gate = new(1, 1);
+  private static readonly SemaphoreSlim GateSemaphoreSlim = new(1, 1);
 
   private static readonly string[] Names =
   [
@@ -32,7 +32,7 @@ internal static class SecondaryOtlpEnvironment
   {
     ArgumentNullException.ThrowIfNull(values);
     ArgumentNullException.ThrowIfNull(body);
-    await Gate.WaitAsync();
+    await GateSemaphoreSlim.WaitAsync();
     Dictionary<string, string?> previous = Capture();
     try
     {
@@ -42,7 +42,7 @@ internal static class SecondaryOtlpEnvironment
     finally
     {
       Restore(previous);
-      Gate.Release();
+      GateSemaphoreSlim.Release();
     }
   }
 

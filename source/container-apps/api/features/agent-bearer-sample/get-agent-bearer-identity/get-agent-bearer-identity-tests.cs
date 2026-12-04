@@ -52,22 +52,22 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
   [TestTag("Integration")]
   internal class GetAgentBearerIdentityEndpoint_Given_
   {
-    private static HostGraph? Graph;
+    private static HostGraph? HostGraph;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<GetAgentBearerIdentityEndpoint_Given_>();
 
     public static async Task SetupOnce()
     {
-      Graph = await HostGraphFactory.CreateApiAsync();
+      HostGraph = await HostGraphFactory.CreateApiAsync();
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Graph is not null)
+      if (HostGraph is not null)
       {
-        await Graph.DisposeAsync();
-        Graph = null;
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
       }
     }
 
@@ -75,80 +75,80 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
     {
       string accessToken = await SeedPrincipalAndIssueToken([AgentScopes.IdentityRead]);
 
-      using HttpClient client = CreateIsolatedClient(accessToken);
-      using HttpResponseMessage response = await client.GetAsync(Query.RouteTemplate);
+      using HttpClient httpClient = CreateIsolatedClient(accessToken);
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(Query.RouteTemplate);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string json = await response.Content.ReadAsStringAsync();
-      json.ShouldContain("\"kind\":\"Agent\"");
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string json = await httpResponseMessage.Content.ReadAsStringAsync();
+      json.ShouldContain("\"principalKind\":\"Agent\"");
       json.ShouldContain("\"trustTier\":\"Keyed\"");
-      json.ShouldNotContain("\"kind\":2");
+      json.ShouldNotContain("\"principalKind\":2");
       json.ShouldNotContain("\"trustTier\":2");
 
-      Response? parsed = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.Options);
-      parsed.ShouldNotBeNull();
-      parsed.Kind.ShouldBe(PrincipalKind.Agent);
-      parsed.TrustTier.ShouldBe(TrustTier.Keyed);
-      parsed.Scopes.ShouldContain(AgentScopes.IdentityRead);
+      Response? parsedResponse = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.PrincipalKind.ShouldBe(PrincipalKind.Agent);
+      parsedResponse.TrustTier.ShouldBe(TrustTier.Keyed);
+      parsedResponse.Scopes.ShouldContain(AgentScopes.IdentityRead);
     }
 
     public static async Task Unauthorized_Given_No_Header()
     {
-      using HttpClient client = CreateIsolatedClient(accessToken: null);
-      using HttpResponseMessage response = await client.GetAsync(Query.RouteTemplate);
+      using HttpClient httpClient = CreateIsolatedClient(accessToken: null);
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(Query.RouteTemplate);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-      response.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer");
-      response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer");
+      httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
     }
 
     public static async Task Unauthorized_InvalidToken_Given_Garbage_Bearer()
     {
-      using HttpClient client = CreateIsolatedClient("not-a-real-token");
-      using HttpResponseMessage response = await client.GetAsync(Query.RouteTemplate);
+      using HttpClient httpClient = CreateIsolatedClient("not-a-real-token");
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(Query.RouteTemplate);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-      response.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer error=\"invalid_token\"");
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer error=\"invalid_token\"");
     }
 
     public static async Task Forbidden_InsufficientScope_Given_DemoInvoke_Only_Token()
     {
       string accessToken = await SeedPrincipalAndIssueToken([AgentScopes.DemoInvoke]);
 
-      using HttpClient client = CreateIsolatedClient(accessToken);
-      using HttpResponseMessage response = await client.GetAsync(Query.RouteTemplate);
+      using HttpClient httpClient = CreateIsolatedClient(accessToken);
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(Query.RouteTemplate);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-      response.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer error=\"insufficient_scope\"");
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+      httpResponseMessage.Headers.GetValues("WWW-Authenticate").Single().ShouldBe("Bearer error=\"insufficient_scope\"");
     }
 
     private static async Task<string> SeedPrincipalAndIssueToken(IReadOnlyCollection<string> scopes)
     {
-      IServiceProvider services = Graph!.Api!.WebApplicationHost.ServiceProvider;
-      IPrincipalStore principalStore = services.GetRequiredService<IPrincipalStore>();
-      IAgentTokenStore tokenStore = services.GetRequiredService<IAgentTokenStore>();
+      IServiceProvider serviceProvider = HostGraph!.ApiTestServerApplication!.WebApplicationHost.ServiceProvider;
+      IPrincipalStore principalStore = serviceProvider.GetRequiredService<IPrincipalStore>();
+      IAgentTokenStore agentTokenStore = serviceProvider.GetRequiredService<IAgentTokenStore>();
 
       Principal principal = Principal.Create(PrincipalKind.Agent);
       principal.RecordCredentialAttached();
       await principalStore.AddPrincipalAsync(principal);
 
-      return tokenStore.Issue(principal.Id, CredentialId.New(), scopes, TimeSpan.FromMinutes(15));
+      return agentTokenStore.Issue(principal.Id, CredentialId.New(), scopes, TimeSpan.FromMinutes(15));
     }
 
     private static HttpClient CreateIsolatedClient(string? accessToken)
     {
-      HttpClientHandler handler = new()
+      HttpClientHandler httpClientHandler = new()
       {
         ServerCertificateCustomValidationCallback = (message, _, _, errors) =>
           errors == System.Net.Security.SslPolicyErrors.None || message.RequestUri?.IsLoopback == true
       };
-      HttpClient client = new(handler) { BaseAddress = Graph!.Api!.HttpClient.BaseAddress };
+      HttpClient httpClient = new(httpClientHandler) { BaseAddress = HostGraph!.ApiTestServerApplication!.HttpClient.BaseAddress };
       if (accessToken is not null)
       {
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
       }
 
-      return client;
+      return httpClient;
     }
   }
 }

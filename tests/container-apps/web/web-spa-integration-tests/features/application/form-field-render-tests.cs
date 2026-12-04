@@ -13,12 +13,6 @@
 
 namespace FormFieldRender_;
 
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
-using TimeWarp.Architecture.Components;
-
 [TestTag("Unit")]
 internal class FormField_Should_
 {
@@ -42,12 +36,12 @@ internal class FormField_Should_
     string razor = ReadFormFieldRazor();
     razor.ShouldNotContain("<style");
 
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
 
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      ParameterView parameters = ParameterView.FromDictionary(
+      ParameterView parameterView = ParameterView.FromDictionary(
         new Dictionary<string, object?>
         {
           ["Label"] = "Display name",
@@ -59,7 +53,7 @@ internal class FormField_Should_
             builder.CloseElement();
           })
         });
-      return (await renderer.RenderComponentAsync<FormField>(parameters)).ToHtmlString();
+      return (await htmlRenderer.RenderComponentAsync<FormField>(parameterView)).ToHtmlString();
     });
 
     html.ShouldContain("Display name");
@@ -74,12 +68,12 @@ internal class FormField_Should_
 
   public static async Task Render_Agent_Filled_Badge()
   {
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
 
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      ParameterView parameters = ParameterView.FromDictionary(
+      ParameterView parameterView = ParameterView.FromDictionary(
         new Dictionary<string, object?>
         {
           ["Label"] = "Display name",
@@ -90,7 +84,7 @@ internal class FormField_Should_
             builder.CloseElement();
           })
         });
-      return (await renderer.RenderComponentAsync<FormField>(parameters)).ToHtmlString();
+      return (await htmlRenderer.RenderComponentAsync<FormField>(parameterView)).ToHtmlString();
     });
 
     html.ShouldContain("Display name");
@@ -123,15 +117,15 @@ internal class FormField_Should_
 
   private static string FindRepoRoot()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(dir.FullName, "source", "Directory.Build.props")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source", "Directory.Build.props")))
       {
-        return dir.FullName;
+        return directoryInfo.FullName;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate repo root from " + AppContext.BaseDirectory);

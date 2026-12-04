@@ -39,7 +39,7 @@ internal sealed partial class Program
       serviceCollection.AddCodeFirstGrpc();
       serviceCollection.AddCodeFirstGrpcReflection();
 
-      CorsPolicy.Any.Apply
+      CorsPolicy.AnyCorsPolicy.Apply
       (
         serviceCollection,
         "Grpc-Status",
@@ -54,9 +54,9 @@ internal sealed partial class Program
     {
       webApplication.UseRouting();
       webApplication.UseGrpcWeb(new GrpcWebOptions() { DefaultEnabled = true });
-      webApplication.UseCors(CorsPolicy.Any.Name);
+      webApplication.UseCors(CorsPolicy.AnyCorsPolicy.Name);
 
-      webApplication.MapGrpcService<SuperheroService>().RequireCors(CorsPolicy.Any.Name);
+      webApplication.MapGrpcService<SuperheroService>().RequireCors(CorsPolicy.AnyCorsPolicy.Name);
       webApplication.MapCodeFirstGrpcReflectionService();
       webApplication.MapGet("/", () => "Communication with gRPC endpoints must be made through a gRPC client. To learn how to create a client, visit: https://go.microsoft.com/fwlink/?linkid=2086909");
     }

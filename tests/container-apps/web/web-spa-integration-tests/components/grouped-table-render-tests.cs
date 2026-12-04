@@ -14,12 +14,6 @@
 
 namespace GroupedTableRender_;
 
-using System.Net;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging.Abstractions;
-using TimeWarp.Architecture.Components;
-
 [TestTag("Unit")]
 internal class GroupedTable_Should_
 {
@@ -239,40 +233,40 @@ internal class GroupedTable_Should_
 
   private static async Task<string> RenderRawAsync(Dictionary<string, object?> parameters)
   {
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    return await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<GroupedTable>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<GroupedTable>(ParameterView.FromDictionary(parameters))).ToHtmlString());
   }
 
   private static async Task<string> RenderGroupAsync(Dictionary<string, object?> parameters)
   {
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<TableGroup>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<TableGroup>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 
   private static async Task<string> RenderGroupUnderUnrelatedIntAsync(int unrelated)
   {
-    RenderFragment group = builder =>
+    RenderFragment groupRenderFragment = builder =>
     {
       builder.OpenComponent<TableGroup>(0);
       builder.AddComponentParameter(1, "Title", "Open");
       builder.AddComponentParameter(2, "ChildContent", Row("Alpha"));
       builder.CloseComponent();
     };
-    ParameterView parameters = ParameterView.FromDictionary(new Dictionary<string, object?>
+    ParameterView parameterView = ParameterView.FromDictionary(new Dictionary<string, object?>
     {
       [nameof(CascadingValue<>.Value)] = unrelated,
-      [nameof(CascadingValue<>.ChildContent)] = group,
+      [nameof(CascadingValue<>.ChildContent)] = groupRenderFragment,
     });
 
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<CascadingValue<int>>(parameters)).ToHtmlString());
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<CascadingValue<int>>(parameterView)).ToHtmlString());
     return WebUtility.HtmlDecode(html);
   }
 

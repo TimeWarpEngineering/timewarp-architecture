@@ -6,10 +6,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using Microsoft.CodeAnalysis.CSharp;
-using System;
-using System.Linq;
-
 internal class ActionRosterSourceGenerator_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -96,7 +92,7 @@ internal class ActionRosterSourceGenerator_Tests
 
   private static string RunAndConcat(params string[] sources)
   {
-    var compilation = CSharpCompilation.Create(
+    var csharpCompilation = CSharpCompilation.Create(
       "Test.WebSpa",
       sources.Select(static source => CSharpSyntaxTree.ParseText(source)),
       new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
@@ -104,14 +100,14 @@ internal class ActionRosterSourceGenerator_Tests
 
     var options = new Dictionary<string, string> { ["build_property.RootNamespace"] = "TimeWarp.Architecture" };
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
       generators: ImmutableArray.Create(new ActionRosterSourceGenerator().AsSourceGenerator()),
       optionsProvider: new TestAnalyzerConfigOptionsProvider(options));
 
-    GeneratorDriverRunResult result = driver.RunGenerators(compilation).GetRunResult();
+    GeneratorDriverRunResult generatorDriverRunResult = generatorDriver.RunGenerators(csharpCompilation).GetRunResult();
     return string.Join(
       Environment.NewLine,
-      result.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
+      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
   }
 
   public static Task Should_Emit_OptOut_Attribute_In_RootNamespace()

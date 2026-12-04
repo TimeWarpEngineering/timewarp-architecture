@@ -11,28 +11,22 @@
 
 namespace Aspire.Tests;
 
-using System.Reflection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using OpenTelemetry.Metrics;
-using OpenTelemetry.Trace;
-
 internal static class SecondaryOtlpExporterGraph
 {
   internal static SignalSnapshots Read(IHost host)
   {
     ArgumentNullException.ThrowIfNull(host);
 
-    TracerProvider traces = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
+    TracerProvider tracesTracerProvider = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
       .GetRequiredService<TracerProvider>(host.Services);
-    MeterProvider metrics = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
+    MeterProvider metricsMeterProvider = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
       .GetRequiredService<MeterProvider>(host.Services);
     object logs = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
       .GetServices<ILoggerProvider>(host.Services)
       .Single(provider => provider.GetType().Name == "OpenTelemetryLoggerProvider");
     return new SignalSnapshots(
-      ReadExporters(traces, "OtlpTraceExporter"),
-      ReadExporters(metrics, "OtlpMetricExporter"),
+      ReadExporters(tracesTracerProvider, "OtlpTraceExporter"),
+      ReadExporters(metricsMeterProvider, "OtlpMetricExporter"),
       ReadExporters(logs, "OtlpLogExporter"));
   }
 
@@ -55,11 +49,11 @@ internal static class SecondaryOtlpExporterGraph
 
       object client = ResolveExportClient(exportClient);
       bool http = client.GetType().Name == "OtlpHttpExportClient";
-      Uri? endpoint = ReadMember(client, "Endpoint") as Uri;
-      string path = endpoint?.AbsolutePath ?? "";
+      Uri? endpointUri = ReadMember(client, "Endpoint") as Uri;
+      string path = endpointUri?.AbsolutePath ?? "";
       path.ShouldContain(SignalPathFragment(exporterTypeName, http));
       snapshots.Add(new ExporterSnapshot(
-        endpoint,
+        endpointUri,
         http ? "HttpProtobuf" : "Grpc",
         FormatHeaders(ReadMember(client, "Headers"))));
     }
@@ -80,8 +74,8 @@ internal static class SecondaryOtlpExporterGraph
       throw new InvalidOperationException("LazyExportClient did not carry its factory.");
     }
 
-    PropertyInfo? value = lazy.GetType().GetProperty("Value");
-    object? created = value?.GetValue(lazy);
+    PropertyInfo? valuePropertyInfo = lazy.GetType().GetProperty("Value");
+    object? created = valuePropertyInfo?.GetValue(lazy);
     if (created is null)
     {
       throw new InvalidOperationException("LazyExportClient did not create an export client.");
@@ -104,22 +98,22 @@ internal static class SecondaryOtlpExporterGraph
 
   private static object? ReadMember(object target, string name)
   {
-    for (Type? current = target.GetType(); current is not null && current != typeof(object); current = current.BaseType)
+    for (Type? currentType = target.GetType(); currentType is not null && currentType != typeof(object); currentType = currentType.BaseType)
     {
-      PropertyInfo? property = current.GetProperty(
+      PropertyInfo? propertyInfo = currentType.GetProperty(
         name,
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-      if (property is not null)
+      if (propertyInfo is not null)
       {
-        return property.GetValue(target);
+        return propertyInfo.GetValue(target);
       }
 
-      FieldInfo? field = current.GetField(
+      FieldInfo? fieldInfo = currentType.GetField(
         name,
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
-      if (field is not null)
+      if (fieldInfo is not null)
       {
-        return field.GetValue(target);
+        return fieldInfo.GetValue(target);
       }
     }
 
@@ -136,9 +130,9 @@ internal static class SecondaryOtlpExporterGraph
     List<string> pairs = [];
     foreach (object? item in enumerable)
     {
-      if (item is System.Collections.DictionaryEntry entry)
+      if (item is System.Collections.DictionaryEntry dictionaryEntry)
       {
-        pairs.Add($"{entry.Key}={entry.Value}");
+        pairs.Add($"{dictionaryEntry.Key}={dictionaryEntry.Value}");
         continue;
       }
 
@@ -148,11 +142,11 @@ internal static class SecondaryOtlpExporterGraph
       }
 
       Type itemType = item.GetType();
-      PropertyInfo? key = itemType.GetProperty("Key");
-      PropertyInfo? value = itemType.GetProperty("Value");
-      if (key is not null && value is not null)
+      PropertyInfo? keyPropertyInfo = itemType.GetProperty("Key");
+      PropertyInfo? valuePropertyInfo = itemType.GetProperty("Value");
+      if (keyPropertyInfo is not null && valuePropertyInfo is not null)
       {
-        pairs.Add($"{key.GetValue(item)}={value.GetValue(item)}");
+        pairs.Add($"{keyPropertyInfo.GetValue(item)}={valuePropertyInfo.GetValue(item)}");
       }
     }
 
@@ -205,11 +199,11 @@ internal static class SecondaryOtlpExporterGraph
       }
     }
 
-    for (Type? current = type; current is not null && current != typeof(object); current = current.BaseType)
+    for (Type? currentType = type; currentType is not null && currentType != typeof(object); currentType = currentType.BaseType)
     {
-      foreach (FieldInfo field in current.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+      foreach (FieldInfo fieldInfo in currentType.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
       {
-        if (field.FieldType.IsPointer || field.FieldType == typeof(IntPtr) || field.FieldType == typeof(UIntPtr))
+        if (fieldInfo.FieldType.IsPointer || fieldInfo.FieldType == typeof(IntPtr) || fieldInfo.FieldType == typeof(UIntPtr))
         {
           continue;
         }
@@ -217,7 +211,7 @@ internal static class SecondaryOtlpExporterGraph
         object? fieldValue;
         try
         {
-          fieldValue = field.GetValue(value);
+          fieldValue = fieldInfo.GetValue(value);
         }
         catch (FieldAccessException)
         {
@@ -242,5 +236,5 @@ internal static class SecondaryOtlpExporterGraph
     List<ExporterSnapshot> Metrics,
     List<ExporterSnapshot> Logs);
 
-  internal sealed record ExporterSnapshot(Uri? Endpoint, string Protocol, string Headers);
+  internal sealed record ExporterSnapshot(Uri? EndpointUri, string Protocol, string Headers);
 }

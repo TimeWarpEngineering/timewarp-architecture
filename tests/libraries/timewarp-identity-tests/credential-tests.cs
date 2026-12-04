@@ -17,7 +17,7 @@ internal class Create
     credential.Id.IsEmpty.ShouldBeFalse();
     credential.Id.Value.ShouldNotBe(Guid.Empty);
     credential.PrincipalId.ShouldBe(principalId);
-    credential.Type.ShouldBe(CredentialType.Passkey);
+    credential.CredentialType.ShouldBe(CredentialType.Passkey);
     credential.Handle.ShouldBe(handle);
     credential.PublicMaterial.ShouldBe(material);
     credential.Label.ShouldBe("laptop");
@@ -111,9 +111,9 @@ internal class Create
   public static Task Different_ids_are_not_equal()
   {
     PrincipalId principalId = PrincipalId.New();
-    Credential a = Credential.Create(principalId, CredentialType.Passkey, [1], [2]);
-    Credential b = Credential.Create(principalId, CredentialType.Passkey, [3], [4]);
-    a.ShouldNotBe(b);
+    Credential credential = Credential.Create(principalId, CredentialType.Passkey, [1], [2]);
+    Credential bCredential = Credential.Create(principalId, CredentialType.Passkey, [3], [4]);
+    credential.ShouldNotBe(bCredential);
     return Task.CompletedTask;
   }
 
@@ -136,7 +136,7 @@ internal class Create
 
     Credential credential = Credential.Create(principalId, CredentialType.EntraAccount, handle, material);
 
-    credential.Type.ShouldBe(CredentialType.EntraAccount);
+    credential.CredentialType.ShouldBe(CredentialType.EntraAccount);
     credential.Handle.ShouldBe(handle);
     credential.PublicMaterial.ShouldBe(material);
     credential.IsRevoked.ShouldBeFalse();
@@ -227,15 +227,15 @@ internal class Restore
     byte[] handle = [9, 8, 7];
     byte[] material = [1, 2, 3];
     Credential credential = Credential.Create(principalId, CredentialType.EntraAccount, handle, material, "entra");
-    CredentialId id = credential.Id;
+    CredentialId credentialId = credential.Id;
     DateTimeOffset createdAt = credential.CreatedAt;
     credential.Revoke();
 
     credential.Restore();
 
-    credential.Id.ShouldBe(id);
+    credential.Id.ShouldBe(credentialId);
     credential.PrincipalId.ShouldBe(principalId);
-    credential.Type.ShouldBe(CredentialType.EntraAccount);
+    credential.CredentialType.ShouldBe(CredentialType.EntraAccount);
     credential.Handle.ShouldBe(handle);
     credential.PublicMaterial.ShouldBe(material);
     credential.Label.ShouldBe("entra");
@@ -252,18 +252,18 @@ internal class ReparentTo
 
   public static Task Changes_principal_id_and_keeps_type_handle()
   {
-    PrincipalId original = PrincipalId.New();
-    PrincipalId target = PrincipalId.New();
+    PrincipalId originalPrincipalId = PrincipalId.New();
+    PrincipalId targetPrincipalId = PrincipalId.New();
     byte[] handle = [1, 2, 3];
     byte[] material = [4, 5, 6];
-    Credential credential = Credential.Create(original, CredentialType.Passkey, handle, material, "laptop");
-    CredentialId id = credential.Id;
+    Credential credential = Credential.Create(originalPrincipalId, CredentialType.Passkey, handle, material, "laptop");
+    CredentialId credentialId = credential.Id;
 
-    credential.ReparentTo(target);
+    credential.ReparentTo(targetPrincipalId);
 
-    credential.Id.ShouldBe(id);
-    credential.PrincipalId.ShouldBe(target);
-    credential.Type.ShouldBe(CredentialType.Passkey);
+    credential.Id.ShouldBe(credentialId);
+    credential.PrincipalId.ShouldBe(targetPrincipalId);
+    credential.CredentialType.ShouldBe(CredentialType.Passkey);
     credential.Handle.ShouldBe(handle);
     credential.PublicMaterial.ShouldBe(material);
     credential.Label.ShouldBe("laptop");

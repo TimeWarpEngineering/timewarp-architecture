@@ -20,8 +20,6 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-using System.Text;
-
 public static class BrandStylesheet
 {
   public const string Path = "/brand.css";
@@ -38,44 +36,44 @@ public static class BrandStylesheet
     public const string CacheControl = "no-cache";
   }
 
-  public static string Render(BrandOptions brand)
+  public static string Render(BrandOptions brandOptions)
   {
-    ArgumentNullException.ThrowIfNull(brand);
-    ArgumentNullException.ThrowIfNull(brand.Tokens);
-    if (brand.LogoHeight is < 1 or > 512)
+    ArgumentNullException.ThrowIfNull(brandOptions);
+    ArgumentNullException.ThrowIfNull(brandOptions.BrandTokenOptions);
+    if (brandOptions.LogoHeight is < 1 or > 512)
     {
       throw new InvalidOperationException("Logo height is outside 1..512.");
     }
 
-    BrandTokenOptions tokens = brand.Tokens;
-    StringBuilder css = new();
-    css.AppendLine(":root {");
-    Declaration(css, "--twe-primary", tokens.Primary);
-    Declaration(css, "--twe-primary-hover", tokens.PrimaryHover);
-    Declaration(css, "--twe-primary-active", tokens.PrimaryActive);
-    Declaration(css, "--twe-primary-soft", tokens.PrimarySoft);
-    Declaration(css, "--twe-on-primary", tokens.OnPrimary);
-    Declaration(css, "--twe-secondary", tokens.Secondary);
-    Declaration(css, "--twe-secondary-hover", tokens.SecondaryHover);
-    Declaration(css, "--twe-secondary-active", tokens.SecondaryActive);
-    Declaration(css, "--twe-secondary-bright", tokens.SecondaryBright);
-    Declaration(css, "--twe-highlight", tokens.Highlight);
-    Declaration(css, "--twe-highlight-soft", tokens.HighlightSoft);
-    Declaration(css, "--twe-info", tokens.Info);
-    css.Append("  --twe-logo-height: ");
-    css.Append(brand.LogoHeight.ToString(CultureInfo.InvariantCulture));
-    css.AppendLine("px;");
-    css.AppendLine("}");
-    css.AppendLine(DarkSelector + " {");
-    Declaration(css, "--twe-primary-text", tokens.PrimaryDark);
-    Declaration(css, "--twe-secondary-text", tokens.SecondaryDark);
-    Declaration(css, "--twe-highlight-text", tokens.HighlightDark);
-    css.AppendLine("}");
-    return css.ToString();
+    BrandTokenOptions brandTokenOptions = brandOptions.BrandTokenOptions;
+    StringBuilder cssStringBuilder = new();
+    cssStringBuilder.AppendLine(":root {");
+    Declaration(cssStringBuilder, "--twe-primary", brandTokenOptions.Primary);
+    Declaration(cssStringBuilder, "--twe-primary-hover", brandTokenOptions.PrimaryHover);
+    Declaration(cssStringBuilder, "--twe-primary-active", brandTokenOptions.PrimaryActive);
+    Declaration(cssStringBuilder, "--twe-primary-soft", brandTokenOptions.PrimarySoft);
+    Declaration(cssStringBuilder, "--twe-on-primary", brandTokenOptions.OnPrimary);
+    Declaration(cssStringBuilder, "--twe-secondary", brandTokenOptions.Secondary);
+    Declaration(cssStringBuilder, "--twe-secondary-hover", brandTokenOptions.SecondaryHover);
+    Declaration(cssStringBuilder, "--twe-secondary-active", brandTokenOptions.SecondaryActive);
+    Declaration(cssStringBuilder, "--twe-secondary-bright", brandTokenOptions.SecondaryBright);
+    Declaration(cssStringBuilder, "--twe-highlight", brandTokenOptions.Highlight);
+    Declaration(cssStringBuilder, "--twe-highlight-soft", brandTokenOptions.HighlightSoft);
+    Declaration(cssStringBuilder, "--twe-info", brandTokenOptions.Info);
+    cssStringBuilder.Append("  --twe-logo-height: ");
+    cssStringBuilder.Append(brandOptions.LogoHeight.ToString(CultureInfo.InvariantCulture));
+    cssStringBuilder.AppendLine("px;");
+    cssStringBuilder.AppendLine("}");
+    cssStringBuilder.AppendLine(DarkSelector + " {");
+    Declaration(cssStringBuilder, "--twe-primary-text", brandTokenOptions.PrimaryDark);
+    Declaration(cssStringBuilder, "--twe-secondary-text", brandTokenOptions.SecondaryDark);
+    Declaration(cssStringBuilder, "--twe-highlight-text", brandTokenOptions.HighlightDark);
+    cssStringBuilder.AppendLine("}");
+    return cssStringBuilder.ToString();
   }
 
-  public static Response Respond(BrandOptions brand, string? ifNoneMatch) =>
-    Revalidate(Render(brand), ifNoneMatch);
+  public static Response Respond(BrandOptions brandOptions, string? ifNoneMatch) =>
+    Revalidate(Render(brandOptions), ifNoneMatch);
 
   public static Response Revalidate(string body, string? ifNoneMatch)
   {
@@ -124,17 +122,17 @@ public static class BrandStylesheet
     return false;
   }
 
-  private static void Declaration(StringBuilder css, string name, string value)
+  private static void Declaration(StringBuilder cssStringBuilder, string name, string value)
   {
     if (!BrandOptions.IsHexColor(value))
     {
       throw new InvalidOperationException(name + " is not a hex color.");
     }
 
-    css.Append("  ");
-    css.Append(name);
-    css.Append(": ");
-    css.Append(value.Trim());
-    css.AppendLine(";");
+    cssStringBuilder.Append("  ");
+    cssStringBuilder.Append(name);
+    cssStringBuilder.Append(": ");
+    cssStringBuilder.Append(value.Trim());
+    cssStringBuilder.AppendLine(";");
   }
 }

@@ -16,27 +16,27 @@ using static SetRolePermissions;
 
 partial class RoleState
 {
-  partial void OnBuildingSetRolePermissionsRequest(Command request)
+  partial void OnBuildingSetRolePermissionsRequest(Command requestCommand)
   {
-    _ = request;
+    _ = requestCommand;
     LastSetRolePermissionsSucceeded = false;
   }
 
   partial void OnSetRolePermissionsSucceeded(Response response)
   {
     LastSetRolePermissionsSucceeded = true;
-    if (RoleSnapshot is not { } snapshot)
+    if (RoleSnapshotResponse is not { } snapshotResponse)
     {
       return;
     }
 
-    RoleSnapshot = new GetRole.Response
+    RoleSnapshotResponse = new GetRole.Response
     (
-      roleId: snapshot.RoleId,
-      name: snapshot.Name,
-      description: snapshot.Description,
+      roleId: snapshotResponse.RoleId,
+      name: snapshotResponse.Name,
+      description: snapshotResponse.Description,
       permissions: [.. response.PermissionIds],
-      agentScopes: [.. snapshot.AgentScopes]
+      agentScopes: [.. snapshotResponse.AgentScopes]
     );
   }
 }

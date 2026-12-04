@@ -12,10 +12,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-using Microsoft.Extensions.DependencyInjection;
-
 internal static class IdentitySessionAuthenticationRegistration
 {
   public static void AddSpaIdentitySessionAuthentication(IServiceCollection serviceCollection)

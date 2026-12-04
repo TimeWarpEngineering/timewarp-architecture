@@ -19,17 +19,6 @@
 
 namespace AskRejection_;
 
-using System.Security.Claims;
-using System.Text.Json.Serialization;
-using FluentValidation.Results;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.AI;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Foundation.Features;
-using CatalogAgent_;
-
 [TestTag("Unit")]
 internal class AskRejection_Should
 {
@@ -43,96 +32,96 @@ internal class AskRejection_Should
 
   public static async Task Rejected_Capture_Answers_And_Later_Turns_And_Retry_Do_Not_Error()
   {
-    CatalogAgent_Should.CaptureJsRuntime browser = new(new ScreenshotJsModule.BrowserCapture { Token = "shot-1" });
-    using CatalogAgent_Should.CaptureSpa spa = new(browser);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Settings");
-    using CatalogAgentFunctions functions = CatalogAgentFunctions.Create(await SelectAsync(spa.User, scope));
-    functions.Tools.Single(tool => tool.Name == CaptureTool).ShouldBeOfType<ApprovalRequiredAIFunction>();
-    ChatOptions options = new() { Tools = [.. functions.Tools] };
-    ScriptedModelApi api = new();
-    AskConversationThread thread = new AskConversationThreads().For(0);
+    CatalogAgent_Should.CaptureJsRuntime browserCaptureJsRuntime = new(new ScreenshotJsModule.BrowserCapture { Token = "shot-1" });
+    using CatalogAgent_Should.CaptureSpa captureSpa = new(browserCaptureJsRuntime);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(captureSpa);
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Settings");
+    using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(await SelectAsync(captureSpa.UserClaimsPrincipal, spaTestScope));
+    catalogAgentFunctions.Tools.Single(tool => tool.Name == CaptureTool).ShouldBeOfType<ApprovalRequiredAIFunction>();
+    ChatOptions chatOptions = new() { Tools = [.. catalogAgentFunctions.Tools] };
+    ScriptedModelApi scriptedModelApi = new();
+    AskConversationThread askConversationThread = new AskConversationThreads().For(0);
     string requestId;
 
-    using (FunctionInvokingChatClient client = CatalogAgentSession.CreateInvokingClient(new RelayChatClient(api), scope.ServiceProvider))
-    using (UIAgent agent = new(client, agentOptions => Configure(agentOptions, options, thread)))
-    using (AgentContext context = new(agent))
+    using (FunctionInvokingChatClient functionInvokingChatClient = CatalogAgentSession.CreateInvokingClient(new RelayChatClient(scriptedModelApi), spaTestScope.ServiceProvider))
+    using (UIAgent uiAgent = new(functionInvokingChatClient, agentOptions => Configure(agentOptions, chatOptions, askConversationThread)))
+    using (AgentContext agentContext = new(uiAgent))
     {
       List<FunctionApprovalBlock> approvals = [];
-      using IDisposable registration = context.RegisterOnBlockAdded
+      using IDisposable registrationDisposable = agentContext.RegisterOnBlockAdded
       (
         (_, block) =>
         {
-          if (block is FunctionApprovalBlock approval)
+          if (block is FunctionApprovalBlock functionApprovalBlock)
           {
-            approvals.Add(approval);
-            approval.Reject("Declined.");
+            approvals.Add(functionApprovalBlock);
+            functionApprovalBlock.Reject("Declined.");
           }
         }
       );
 
-      await context.SendMessageAsync("show me the Filter bar").WaitAsync(Timeout);
-      ShouldBeIdle(context, api);
-      FunctionApprovalBlock rejected = approvals.ShouldHaveSingleItem();
-      requestId = rejected.ApprovalRequest.RequestId;
-      browser.Selector.ShouldBeNull("a rejected capture never reaches the browser");
-      CompleteAgentChat.Turn decline = api.Commands[^1].Messages.Single(turn => turn.ToolCallId == CaptureCallId);
-      decline.ToolResult.ShouldNotBeNull().ShouldContain("rejected");
-      decline.ToolResult.ShouldContain("Declined.");
-      api.Replies[^1].ShouldBe(ScriptedModelApi.DeclinedReply);
-      thread.ApprovalAnswer(requestId).ShouldBe(false, "the thread records the rejection");
+      await agentContext.SendMessageAsync("show me the Filter bar").WaitAsync(Timeout);
+      ShouldBeIdle(agentContext, scriptedModelApi);
+      FunctionApprovalBlock rejectedFunctionApprovalBlock = approvals.ShouldHaveSingleItem();
+      requestId = rejectedFunctionApprovalBlock.ApprovalRequest.RequestId;
+      browserCaptureJsRuntime.Selector.ShouldBeNull("a rejected capture never reaches the browser");
+      CompleteAgentChat.Turn declineTurn = scriptedModelApi.Commands[^1].Messages.Single(turn => turn.ToolCallId == CaptureCallId);
+      declineTurn.ToolResult.ShouldNotBeNull().ShouldContain("rejected");
+      declineTurn.ToolResult.ShouldContain("Declined.");
+      scriptedModelApi.Replies[^1].ShouldBe(ScriptedModelApi.DeclinedReply);
+      askConversationThread.ApprovalAnswer(requestId).ShouldBe(false, "the thread records the rejection");
 
-      await context.SendMessageAsync("why didn't you find the route?").WaitAsync(Timeout);
-      ShouldBeIdle(context, api);
-      api.Replies[^1].ShouldBe("Answered: why didn't you find the route?");
+      await agentContext.SendMessageAsync("why didn't you find the route?").WaitAsync(Timeout);
+      ShouldBeIdle(agentContext, scriptedModelApi);
+      scriptedModelApi.Replies[^1].ShouldBe("Answered: why didn't you find the route?");
 
-      api.FailNext = true;
-      await context.SendMessageAsync("and the Filter bar route?").WaitAsync(Timeout);
-      context.Status.ShouldBe(ConversationStatus.Error);
-      await context.RetryAsync().WaitAsync(Timeout);
-      ShouldBeIdle(context, api);
-      api.Replies[^1].ShouldBe("Answered: and the Filter bar route?");
+      scriptedModelApi.FailNext = true;
+      await agentContext.SendMessageAsync("and the Filter bar route?").WaitAsync(Timeout);
+      agentContext.Status.ShouldBe(ConversationStatus.Error);
+      await agentContext.RetryAsync().WaitAsync(Timeout);
+      ShouldBeIdle(agentContext, scriptedModelApi);
+      scriptedModelApi.Replies[^1].ShouldBe("Answered: and the Filter bar route?");
     }
 
-    using FunctionInvokingChatClient rebuiltClient = CatalogAgentSession.CreateInvokingClient(new RelayChatClient(api), scope.ServiceProvider);
-    using UIAgent rebuilt = new(rebuiltClient, agentOptions => Configure(agentOptions, options, thread));
-    using AgentContext restored = new(rebuilt);
-    await restored.RestoreAsync().WaitAsync(Timeout);
-    thread.ApprovalAnswer(requestId).ShouldBe(false, "the restored card shows Rejected");
-    await restored.SendMessageAsync("one more question").WaitAsync(Timeout);
-    ShouldBeIdle(restored, api);
-    api.Replies[^1].ShouldBe("Answered: one more question");
-    browser.Selector.ShouldBeNull();
+    using FunctionInvokingChatClient rebuiltFunctionInvokingChatClient = CatalogAgentSession.CreateInvokingClient(new RelayChatClient(scriptedModelApi), spaTestScope.ServiceProvider);
+    using UIAgent rebuiltUIAgent = new(rebuiltFunctionInvokingChatClient, agentOptions => Configure(agentOptions, chatOptions, askConversationThread));
+    using AgentContext restoredAgentContext = new(rebuiltUIAgent);
+    await restoredAgentContext.RestoreAsync().WaitAsync(Timeout);
+    askConversationThread.ApprovalAnswer(requestId).ShouldBe(false, "the restored card shows Rejected");
+    await restoredAgentContext.SendMessageAsync("one more question").WaitAsync(Timeout);
+    ShouldBeIdle(restoredAgentContext, scriptedModelApi);
+    scriptedModelApi.Replies[^1].ShouldBe("Answered: one more question");
+    browserCaptureJsRuntime.Selector.ShouldBeNull();
   }
 
   public static async Task Relay_Leaves_Answered_Approvals_Out_Of_The_Command()
   {
-    ScriptedModelApi api = new();
-    using RelayChatClient client = new(api);
-    FunctionCallContent call = new(CaptureCallId, CaptureTool, new Dictionary<string, object?>());
-    ToolApprovalRequestContent request = new("req-1", call);
+    ScriptedModelApi scriptedModelApi = new();
+    using RelayChatClient relayChatClient = new(scriptedModelApi);
+    FunctionCallContent functionCallContent = new(CaptureCallId, CaptureTool, new Dictionary<string, object?>());
+    ToolApprovalRequestContent toolApprovalRequestContent = new("req-1", functionCallContent);
     ChatMessage[] history =
     [
       new(ChatRole.User, "show me the Filter bar"),
-      new(ChatRole.Assistant, [request]),
-      new(ChatRole.User, [request.CreateResponse(approved: false, "Declined.")]),
-      new(ChatRole.Assistant, [call]),
+      new(ChatRole.Assistant, [toolApprovalRequestContent]),
+      new(ChatRole.User, [toolApprovalRequestContent.CreateResponse(approved: false, "Declined.")]),
+      new(ChatRole.Assistant, [functionCallContent]),
       new(ChatRole.Tool, [new FunctionResultContent(CaptureCallId, "Tool call invocation was rejected.")]),
       new(ChatRole.Assistant, "You declined."),
       new(ChatRole.User, "why?"),
     ];
 
-    await client.GetResponseAsync(history);
+    await relayChatClient.GetResponseAsync(history);
 
-    api.Failures.ShouldBeEmpty();
-    string.Join("|", api.Commands.Single().Messages.Select(static turn => turn.Role))
+    scriptedModelApi.Failures.ShouldBeEmpty();
+    string.Join("|", scriptedModelApi.Commands.Single().Messages.Select(static turn => turn.Role))
       .ShouldBe("user|assistant|tool|assistant|user");
   }
 
   public static async Task Relay_Leaves_Out_Messages_That_Map_To_An_Empty_Turn()
   {
-    ScriptedModelApi api = new();
-    using RelayChatClient client = new(api);
+    ScriptedModelApi scriptedModelApi = new();
+    using RelayChatClient relayChatClient = new(scriptedModelApi);
     ChatMessage[] history =
     [
       new(ChatRole.User, "show me the Filter bar"),
@@ -144,10 +133,10 @@ internal class AskRejection_Should
       new(ChatRole.User, "why?"),
     ];
 
-    await client.GetResponseAsync(history);
+    await relayChatClient.GetResponseAsync(history);
 
-    api.Failures.ShouldBeEmpty();
-    List<CompleteAgentChat.Turn> turns = api.Commands.Single().Messages;
+    scriptedModelApi.Failures.ShouldBeEmpty();
+    List<CompleteAgentChat.Turn> turns = scriptedModelApi.Commands.Single().Messages;
     turns.ShouldAllBe(static turn => !CompleteAgentChat.IsEmpty(turn));
     string.Join("|", turns.Select(static turn => turn.Role)).ShouldBe("user|user|assistant|user");
     turns[1].Images.ShouldHaveSingleItem().Data.ShouldBe(Convert.ToBase64String(FakePng), "an image-only message is sent");
@@ -155,11 +144,11 @@ internal class AskRejection_Should
 
   public static async Task Relay_Sends_A_Picture_Taken_Before_A_Rejected_Call_In_The_Same_Turn()
   {
-    ScriptedModelApi api = new();
-    using RelayChatClient client = new(api);
+    ScriptedModelApi scriptedModelApi = new();
+    using RelayChatClient relayChatClient = new(scriptedModelApi);
     const string pictureCallId = "call-picture";
-    FunctionCallContent rejectedCall = new(CaptureCallId, CaptureTool, new Dictionary<string, object?>());
-    ToolApprovalRequestContent request = new("req-1", rejectedCall);
+    FunctionCallContent rejectedFunctionCallContent = new(CaptureCallId, CaptureTool, new Dictionary<string, object?>());
+    ToolApprovalRequestContent toolApprovalRequestContent = new("req-1", rejectedFunctionCallContent);
     ChatMessage[] history =
     [
       new(ChatRole.User, "show me the Filter bar"),
@@ -169,46 +158,46 @@ internal class AskRejection_Should
         ChatRole.Tool,
         [new FunctionResultContent(pictureCallId, new PictureResult("""{"width":640}""", new DataContent(FakePng, "image/png")))]
       ),
-      new(ChatRole.Assistant, [request]),
-      new(ChatRole.User, [request.CreateResponse(approved: false, "Declined.")]),
-      new(ChatRole.Assistant, [rejectedCall]),
+      new(ChatRole.Assistant, [toolApprovalRequestContent]),
+      new(ChatRole.User, [toolApprovalRequestContent.CreateResponse(approved: false, "Declined.")]),
+      new(ChatRole.Assistant, [rejectedFunctionCallContent]),
       new(ChatRole.Tool, [new FunctionResultContent(CaptureCallId, "Tool call invocation was rejected.")]),
     ];
 
-    await client.GetResponseAsync(history);
+    await relayChatClient.GetResponseAsync(history);
 
-    api.Failures.ShouldBeEmpty();
-    List<CompleteAgentChat.Turn> turns = api.Commands.Single().Messages;
+    scriptedModelApi.Failures.ShouldBeEmpty();
+    List<CompleteAgentChat.Turn> turns = scriptedModelApi.Commands.Single().Messages;
     string.Join("|", turns.Select(static turn => turn.Role)).ShouldBe("user|assistant|tool|user|assistant|tool");
     CompleteAgentChat.Turn pictureTurn = turns[3];
     pictureTurn.Text.ShouldBe(RelayChatClient.ToolPictureText, "the approval response is not the person's message");
     pictureTurn.Images.ShouldHaveSingleItem().Data.ShouldBe(Convert.ToBase64String(FakePng));
   }
 
-  private static void Configure(UIAgentOptions agentOptions, ChatOptions options, AskConversationThread thread)
+  private static void Configure(UIAgentOptions uiAgentOptions, ChatOptions chatOptions, AskConversationThread askConversationThread)
   {
-    agentOptions.ChatOptions = options;
-    agentOptions.Thread = thread;
+    uiAgentOptions.ChatOptions = chatOptions;
+    uiAgentOptions.Thread = askConversationThread;
   }
 
-  private static void ShouldBeIdle(AgentContext context, ScriptedModelApi api)
+  private static void ShouldBeIdle(AgentContext agentContext, ScriptedModelApi scriptedModelApi)
   {
-    context.Error.ShouldBeNull(context.Error?.Message);
-    context.Status.ShouldBe(ConversationStatus.Idle);
-    api.Failures.ShouldBeEmpty();
+    agentContext.Error.ShouldBeNull(agentContext.Error?.Message);
+    agentContext.Status.ShouldBe(ConversationStatus.Idle);
+    scriptedModelApi.Failures.ShouldBeEmpty();
   }
 
-  private static Task<IReadOnlyList<CatalogAgentTool>> SelectAsync(ClaimsPrincipal user, SpaTestScope scope) =>
+  private static Task<IReadOnlyList<CatalogAgentTool>> SelectAsync(ClaimsPrincipal userClaimsPrincipal, SpaTestScope spaTestScope) =>
     CatalogAgentToolSet.SelectAsync
     (
-      user,
-      scope.ServiceProvider.GetRequiredService<IAuthorizationService>(),
-      scope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries,
+      userClaimsPrincipal,
+      spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>(),
+      spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>().Entries,
       "/Settings",
       CancellationToken.None
     );
 
-  private sealed record PictureResult(string Summary, [property: JsonIgnore] DataContent? Image) : IToolResultImage;
+  private sealed record PictureResult(string Summary, [property: JsonIgnore] DataContent? ImageDataContent) : IToolResultImage;
 
   private sealed class ScriptedModelApi : IWebServerApiService
   {
@@ -224,17 +213,17 @@ internal class AskRejection_Should
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       _ = cancellationToken;
-      CompleteAgentChat.Command command = request.ShouldBeOfType<CompleteAgentChat.Command>();
+      CompleteAgentChat.Command command = apiRequest.ShouldBeOfType<CompleteAgentChat.Command>();
       Commands.Add(command);
-      ValidationResult validation = new CompleteAgentChat.Validator().Validate(command);
-      if (!validation.IsValid)
+      ValidationResult validationResult = new CompleteAgentChat.Validator().Validate(command);
+      if (!validationResult.IsValid)
       {
-        string detail = string.Join(" ", validation.Errors.Select(static error => error.ErrorMessage));
+        string detail = string.Join(" ", validationResult.Errors.Select(static error => error.ErrorMessage));
         Failures.Add(detail);
         return Problem<TResponse>(400, "One or more validation errors occurred.", detail);
       }
@@ -264,19 +253,19 @@ internal class AskRejection_Should
     private static CompleteAgentChat.Response Answer(CompleteAgentChat.Command command)
     {
       int lastUser = command.Messages.FindLastIndex(static turn => turn.Role == "user");
-      CompleteAgentChat.Turn user = command.Messages[lastUser];
+      CompleteAgentChat.Turn userTurn = command.Messages[lastUser];
       if (command.Messages.Skip(lastUser + 1).Any(static turn => turn.Role == "tool"))
       {
         return new CompleteAgentChat.Response { Text = DeclinedReply };
       }
 
-      if (user.Text == "show me the Filter bar")
+      if (userTurn.Text == "show me the Filter bar")
       {
-        CompleteAgentChat.ToolCall capture = new() { Name = CaptureTool, CallId = CaptureCallId, ArgumentsJson = "{}" };
-        return new CompleteAgentChat.Response { ToolCalls = [capture] };
+        CompleteAgentChat.ToolCall captureToolCall = new() { Name = CaptureTool, CallId = CaptureCallId, ArgumentsJson = "{}" };
+        return new CompleteAgentChat.Response { ToolCalls = [captureToolCall] };
       }
 
-      return new CompleteAgentChat.Response { Text = $"Answered: {user.Text}" };
+      return new CompleteAgentChat.Response { Text = $"Answered: {userTurn.Text}" };
     }
   }
 }

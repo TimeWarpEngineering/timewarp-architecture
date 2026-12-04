@@ -34,13 +34,13 @@ internal class PrePipelineNotificationRequestPreProcessor<TRequest, TResponse> :
     CancellationToken cancellationToken
   )
   {
-    var notification = new PrePipelineNotification
+    var prePipelineNotification = new PrePipelineNotification
     {
       Request = request,
     };
 
     Logger.LogDebug("PrePipelineNotificationRequestPreProcessor");
-    await Publisher.Publish(notification, cancellationToken);
+    await Publisher.Publish(prePipelineNotification, cancellationToken);
     return await next(request, cancellationToken);
   }
 }

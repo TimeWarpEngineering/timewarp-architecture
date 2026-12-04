@@ -13,35 +13,33 @@
 
 namespace StateJsonContext_;
 
-using System.Text.Json.Serialization.Metadata;
-using TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
-using TimeWarp.Architecture.Web.Spa;
+using IAssemblyMarker = TimeWarp.Architecture.Web.Spa.IAssemblyMarker;
 
 [TestTag("Integration")]
 internal class Serialize_Should
 {
-  private static AnalyticsSpaTestApplication? Spa;
+  private static AnalyticsSpaTestApplication? AnalyticsSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Serialize_Should>();
 
   public static Task SetupOnce()
   {
-    Spa = new AnalyticsSpaTestApplication();
+    AnalyticsSpaTestApplication = new AnalyticsSpaTestApplication();
     return Task.CompletedTask;
   }
 
   public static Task CleanUpOnce()
   {
-    Spa?.Dispose();
-    Spa = null;
+    AnalyticsSpaTestApplication?.Dispose();
+    AnalyticsSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
   public static Task Serialize_Every_State_Without_Reflection()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    JsonSerializerOptions options =
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AnalyticsSpaTestApplication!);
+    JsonSerializerOptions jsonSerializerOptions =
       new(JsonSerializerDefaults.Web) { TypeInfoResolver = StateJsonContext.Default };
 
     Type[] stateTypes =
@@ -54,10 +52,10 @@ internal class Serialize_Should
 
     foreach (Type stateType in stateTypes)
     {
-      JsonTypeInfo typeInfo = options.GetTypeInfo(stateType);
-      IState state = scope.Store.GetState(stateType);
+      JsonTypeInfo jsonTypeInfo = jsonSerializerOptions.GetTypeInfo(stateType);
+      IState state = spaTestScope.Store.GetState(stateType);
 
-      string json = JsonSerializer.Serialize(state, typeInfo);
+      string json = JsonSerializer.Serialize(state, jsonTypeInfo);
 
       json.ShouldStartWith("{", customMessage: stateType.FullName);
     }

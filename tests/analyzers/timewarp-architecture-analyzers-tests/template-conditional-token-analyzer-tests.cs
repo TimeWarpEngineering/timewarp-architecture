@@ -14,10 +14,6 @@
 
 namespace TemplateConditionalTokenAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Flag_Template_Conditional_Tokens
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -32,10 +28,10 @@ internal class Should_Flag_Template_Conditional_Tokens
 
   private static CSharpAnalyzerTest<TemplateConditionalTokenAnalyzer, RoslynTestVerifier> Test(string[] lines, params DiagnosticResult[] expected)
   {
-    CSharpAnalyzerTest<TemplateConditionalTokenAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<TemplateConditionalTokenAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       new() { TestState = { Sources = { ("Sample.cs", string.Join("\n", lines)) } } };
-    test.ExpectedDiagnostics.AddRange(expected);
-    return test;
+    csharpAnalyzerTest.ExpectedDiagnostics.AddRange(expected);
+    return csharpAnalyzerTest;
   }
 
   private static DiagnosticResult Hit(string[] lines, int lineNumber, string token)

@@ -63,29 +63,29 @@ internal class MarkUsed_Should_
     Credential credential = Credential.Create(PrincipalId.New(), CredentialType.Passkey, [1], [2]);
     credential.MarkUsed(T0);
 
-    Credential snapshot = credential.Snapshot(7);
+    Credential snapshotCredential = credential.Snapshot(7);
 
-    snapshot.LastUsedAt.ShouldBe(T0);
-    snapshot.Version.ShouldBe(7);
+    snapshotCredential.LastUsedAt.ShouldBe(T0);
+    snapshotCredential.Version.ShouldBe(7);
     return Task.CompletedTask;
   }
 
   public static async Task Persist_Through_The_Store_Update_Cas()
   {
-    var store = new InMemoryPrincipalStore();
+    var inMemoryPrincipalStore = new InMemoryPrincipalStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await inMemoryPrincipalStore.AddPrincipalAsync(principal);
     Credential credential = Credential.Create(principal.Id, CredentialType.Passkey, [1], [2]);
-    await store.AddCredentialAsync(credential);
+    await inMemoryPrincipalStore.AddCredentialAsync(credential);
 
-    Credential inHand = (await store.GetCredentialAsync(credential.Id))!;
-    inHand.MarkUsed(T0);
-    await store.UpdateCredentialAsync(inHand);
+    Credential inHandCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
+    inHandCredential.MarkUsed(T0);
+    await inMemoryPrincipalStore.UpdateCredentialAsync(inHandCredential);
 
-    Credential reloaded = (await store.GetCredentialAsync(credential.Id))!;
-    reloaded.LastUsedAt.ShouldBe(T0);
-    reloaded.Version.ShouldBe(1);
-    (await store.FindCredentialByHandleAsync(CredentialType.Passkey, [1]))!.LastUsedAt.ShouldBe(T0);
-    (await store.ListCredentialsAsync(principal.Id))[0].LastUsedAt.ShouldBe(T0);
+    Credential reloadedCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
+    reloadedCredential.LastUsedAt.ShouldBe(T0);
+    reloadedCredential.Version.ShouldBe(1);
+    (await inMemoryPrincipalStore.FindCredentialByHandleAsync(CredentialType.Passkey, [1]))!.LastUsedAt.ShouldBe(T0);
+    (await inMemoryPrincipalStore.ListCredentialsAsync(principal.Id))[0].LastUsedAt.ShouldBe(T0);
   }
 }

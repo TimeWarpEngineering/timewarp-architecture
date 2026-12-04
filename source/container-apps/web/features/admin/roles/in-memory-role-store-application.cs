@@ -19,20 +19,16 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 
-using System.Collections.Concurrent;
-using TimeWarp.Architecture.Authorization;
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-
 public sealed class InMemoryRoleStore : IRoleStore
 {
   private readonly ConcurrentDictionary<RoleId, Role> Roles = new();
 
   public InMemoryRoleStore()
   {
-    foreach (ProductRoleSeed.Entry seed in ProductRoleSeed.Roles)
+    foreach (ProductRoleSeed.Entry seedEntry in ProductRoleSeed.Roles)
     {
-      var role = Role.Create(RoleId.From(seed.Id), seed.Name, seed.Description);
-      if (RolePermissionSeed.DefaultGrants.TryGetValue(seed.Id, out IReadOnlyList<string>? permissionIds))
+      var role = Role.Create(RoleId.From(seedEntry.Id), seedEntry.Name, seedEntry.Description);
+      if (RolePermissionSeed.DefaultGrants.TryGetValue(seedEntry.Id, out IReadOnlyList<string>? permissionIds))
       {
         role.SetPermissions(permissionIds);
       }
@@ -41,10 +37,10 @@ public sealed class InMemoryRoleStore : IRoleStore
     }
   }
 
-  public Task<Role?> FindAsync(RoleId id, CancellationToken cancellationToken = default)
+  public Task<Role?> FindAsync(RoleId roleId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return Task.FromResult(Roles.TryGetValue(id, out Role? role) ? Copy(role) : null);
+    return Task.FromResult(Roles.TryGetValue(roleId, out Role? role) ? Copy(role) : null);
   }
 
   public Task<IReadOnlyList<Role>> FindManyAsync(
@@ -54,9 +50,9 @@ public sealed class InMemoryRoleStore : IRoleStore
     ArgumentNullException.ThrowIfNull(ids);
     cancellationToken.ThrowIfCancellationRequested();
     List<Role> found = [];
-    foreach (RoleId id in ids.Distinct())
+    foreach (RoleId roleId in ids.Distinct())
     {
-      if (Roles.TryGetValue(id, out Role? role))
+      if (Roles.TryGetValue(roleId, out Role? role))
       {
         found.Add(Copy(role));
       }
@@ -90,8 +86,8 @@ public sealed class InMemoryRoleStore : IRoleStore
     ArgumentNullException.ThrowIfNull(role);
     cancellationToken.ThrowIfCancellationRequested();
 
-    Role snapshot = Copy(role);
-    if (!Roles.TryGetValue(role.Id, out Role? current) || !Roles.TryUpdate(role.Id, snapshot, current))
+    Role snapshotRole = Copy(role);
+    if (!Roles.TryGetValue(role.Id, out Role? currentRole) || !Roles.TryUpdate(role.Id, snapshotRole, currentRole))
     {
       throw new InvalidOperationException($"Role '{role.Id}' does not exist.");
     }
@@ -99,25 +95,25 @@ public sealed class InMemoryRoleStore : IRoleStore
     return Task.CompletedTask;
   }
 
-  public Task RemoveAsync(RoleId id, CancellationToken cancellationToken = default)
+  public Task RemoveAsync(RoleId roleId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    if (!Roles.TryGetValue(id, out Role? current))
+    if (!Roles.TryGetValue(roleId, out Role? currentRole))
     {
-      throw new InvalidOperationException($"Role '{id}' does not exist.");
+      throw new InvalidOperationException($"Role '{roleId}' does not exist.");
     }
 
-    current.EnsureRemovable();
-    Roles.TryRemove(id, out _);
+    currentRole.EnsureRemovable();
+    Roles.TryRemove(roleId, out _);
     return Task.CompletedTask;
   }
 
   private static Role Copy(Role role)
   {
-    var copy = Role.Create(role.Id, role.Name, role.Description);
-    copy.SetPermissions(role.Permissions.Select(permission => permission.PermissionId));
-    copy.SetAgentScopes(role.AgentScopes.Select(scope => scope.Scope));
-    return copy;
+    var copyRole = Role.Create(role.Id, role.Name, role.Description);
+    copyRole.SetPermissions(role.Permissions.Select(permission => permission.PermissionId));
+    copyRole.SetAgentScopes(role.AgentScopes.Select(scope => scope.Scope));
+    return copyRole;
   }
 }

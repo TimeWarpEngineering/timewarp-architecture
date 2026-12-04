@@ -12,9 +12,6 @@
 
 namespace TimeWarp.Foundation.Enumerations;
 
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
 public sealed class EnumerationJsonConverterFactory : JsonConverterFactory
 {
   public override bool CanConvert(Type typeToConvert) => typeof(Enumeration).IsAssignableFrom(typeToConvert);

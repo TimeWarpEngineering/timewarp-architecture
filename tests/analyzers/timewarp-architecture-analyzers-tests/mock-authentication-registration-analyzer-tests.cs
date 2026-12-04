@@ -4,9 +4,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using Microsoft.CodeAnalysis.Testing;
-
 internal class Should_Restrict_Mock_Auth_Registration
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -71,14 +68,14 @@ internal class Should_Restrict_Mock_Auth_Registration
       public class MockAuthenticationStateProvider : AuthState { }
       """;
 
-    CSharpAnalyzerTest<MockAuthenticationRegistrationAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add
+    CSharpAnalyzerTest<MockAuthenticationRegistrationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add
     (
       DiagnosticResult.CompilerWarning("TWA0021")
         .WithSpan("Feature.cs", 10, 35, 10, 66)
         .WithArguments("MockAuthenticationStateProvider")
     );
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Flag_AddScoped_NonGeneric_TypeOf_Evasion()
@@ -103,14 +100,14 @@ internal class Should_Restrict_Mock_Auth_Registration
       public class MockAuthenticationStateProvider : AuthState { }
       """;
 
-    CSharpAnalyzerTest<MockAuthenticationRegistrationAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add
+    CSharpAnalyzerTest<MockAuthenticationRegistrationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add
     (
       DiagnosticResult.CompilerWarning("TWA0021")
         .WithSpan("Feature.cs", 11, 50, 11, 81)
         .WithArguments("MockAuthenticationStateProvider")
     );
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Flag_AddScoped_FactoryDelegate_Evasion()
@@ -135,14 +132,14 @@ internal class Should_Restrict_Mock_Auth_Registration
       public class MockAccessTokenProvider : IToken { }
       """;
 
-    CSharpAnalyzerTest<MockAuthenticationRegistrationAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add
+    CSharpAnalyzerTest<MockAuthenticationRegistrationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add
     (
       DiagnosticResult.CompilerWarning("TWA0021")
         .WithSpan("Feature.cs", 11, 37, 11, 66)
         .WithArguments("MockAccessTokenProvider")
     );
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Allow_Registration_Inside_MockAuthenticationRegistration()
@@ -169,7 +166,7 @@ internal class Should_Restrict_Mock_Auth_Registration
       public class MockAccessTokenProvider : IToken { }
       """;
 
-    CSharpAnalyzerTest<MockAuthenticationRegistrationAnalyzer, RoslynTestVerifier> test = Test(source);
-    await test.RunAsync();
+    CSharpAnalyzerTest<MockAuthenticationRegistrationAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    await csharpAnalyzerTest.RunAsync();
   }
 }

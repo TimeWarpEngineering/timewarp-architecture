@@ -15,20 +15,6 @@
 
 namespace AssistantIdentity_;
 
-using FakeItEasy;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using System.Security.Claims;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features.Settings;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Foundation.Types;
-
 [TestTag("Unit")]
 internal class AssistantIdentity_Should_
 {
@@ -39,74 +25,74 @@ internal class AssistantIdentity_Should_
 
   public static Task Default_To_Akili_Before_The_Server_Answers()
   {
-    using AskSpa spa = new(new ScriptedWebServer(new SharedProblemDetails { Status = 500, Title = "Down" }));
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using AskSpa askSpa = new(new ScriptedWebServer(new SharedProblemDetails { Status = 500, Title = "Down" }));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    AgentSurfaceState state = scope.Store.GetState<AgentSurfaceState>();
-    state.AssistantName.ShouldBe("Akili");
-    state.AskLabel.ShouldBe("Ask Akili");
-    state.AssistantAvatar.ShouldBeNull();
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.AssistantName.ShouldBe("Akili");
+    agentSurfaceState.AskLabel.ShouldBe("Ask Akili");
+    agentSurfaceState.AssistantAvatar.ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static async Task Apply_The_Configured_Name_And_Avatar()
   {
-    using AskSpa spa = new(new ScriptedWebServer(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar)));
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using AskSpa askSpa = new(new ScriptedWebServer(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar)));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    await scope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
+    await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
 
-    AgentSurfaceState state = scope.Store.GetState<AgentSurfaceState>();
-    state.AssistantName.ShouldBe("Zawadi");
-    state.AskLabel.ShouldBe("Ask Zawadi");
-    state.AssistantAvatar.ShouldBe(ZawadiAvatar);
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.AssistantName.ShouldBe("Zawadi");
+    agentSurfaceState.AskLabel.ShouldBe("Ask Zawadi");
+    agentSurfaceState.AssistantAvatar.ShouldBe(ZawadiAvatar);
   }
 
   public static async Task Keep_The_Current_Name_When_The_Answer_Is_Invalid_Or_Fails()
   {
-    ScriptedWebServer server = new(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar));
-    using AskSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
+    ScriptedWebServer scriptedWebServer = new(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar));
+    using AskSpa askSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
+    await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
 
-    server.Outcome = new GetAssistantIdentity.Response("<b>Bad</b>", ZawadiAvatar);
-    await scope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
-    scope.Store.GetState<AgentSurfaceState>().AssistantName.ShouldBe("Zawadi");
+    scriptedWebServer.Outcome = new GetAssistantIdentity.Response("<b>Bad</b>", ZawadiAvatar);
+    await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
+    spaTestScope.Store.GetState<AgentSurfaceState>().AssistantName.ShouldBe("Zawadi");
 
-    server.Outcome = new SharedProblemDetails { Status = 503, Title = "Site settings unavailable" };
-    await scope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
-    scope.Store.GetState<AgentSurfaceState>().AssistantName.ShouldBe("Zawadi");
-    server.Calls.ShouldBe(3);
+    scriptedWebServer.Outcome = new SharedProblemDetails { Status = 503, Title = "Site settings unavailable" };
+    await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
+    spaTestScope.Store.GetState<AgentSurfaceState>().AssistantName.ShouldBe("Zawadi");
+    scriptedWebServer.Calls.ShouldBe(3);
   }
 
   public static async Task Label_The_Derived_Ctrl_K_Row_With_The_Name()
   {
-    using AskSpa spa = new(new ScriptedWebServer(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar)));
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    ActionRosterEntry openAsk = ActionRoster.All.Single(static action => action.Name == "AgentSurface.OpenAskPanel");
-    ActionRosterEntry signOut = ActionRoster.All.Single(static action => action.Name == "Profile.SignOut");
-    AskAssistantDisplayOverride displayOverride = new(scope.Store);
+    using AskSpa askSpa = new(new ScriptedWebServer(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar)));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
+    ActionRosterEntry openAskActionRosterEntry = ActionRoster.All.Single(static action => action.Name == "AgentSurface.OpenAskPanel");
+    ActionRosterEntry signOutActionRosterEntry = ActionRoster.All.Single(static action => action.Name == "Profile.SignOut");
+    AskAssistantDisplayOverride askAssistantDisplayOverride = new(spaTestScope.Store);
 
-    displayOverride.Find(openAsk).ShouldNotBeNull().Name.ShouldBe("Ask Akili");
-    await scope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
+    askAssistantDisplayOverride.Find(openAskActionRosterEntry).ShouldNotBeNull().Name.ShouldBe("Ask Akili");
+    await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
 
-    displayOverride.Find(openAsk).ShouldNotBeNull().Name.ShouldBe("Ask Zawadi");
-    displayOverride.Find(signOut).ShouldBeNull();
+    askAssistantDisplayOverride.Find(openAskActionRosterEntry).ShouldNotBeNull().Name.ShouldBe("Ask Zawadi");
+    askAssistantDisplayOverride.Find(signOutActionRosterEntry).ShouldBeNull();
   }
 
   public static async Task Name_The_Ask_Panel_Header_And_Show_The_Avatar()
   {
-    ScriptedWebServer server = new(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar));
-    using AskSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
-    server.Outcome = new SharedProblemDetails { Status = 401, Title = "Unauthorized" };
-    await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
-    await scope.Send(new AgentSurfaceState.OpenAskPanelActionSet.Action());
+    ScriptedWebServer scriptedWebServer = new(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar));
+    using AskSpa askSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
+    await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
+    scriptedWebServer.Outcome = new SharedProblemDetails { Status = 401, Title = "Unauthorized" };
+    await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+    await spaTestScope.Send(new AgentSurfaceState.OpenAskPanelActionSet.Action());
 
-    IServiceProvider services = scope.ServiceProvider;
-    await using HtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<AgentAsk>()).ToHtmlString());
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () => (await htmlRenderer.RenderComponentAsync<AgentAsk>()).ToHtmlString());
 
     html.ShouldContain("data-qa=\"AskTitle\"");
     html.ShouldContain(">Zawadi</h2>");
@@ -120,13 +106,13 @@ internal class AssistantIdentity_Should_
 
   public static async Task Name_The_Settings_Button_And_Its_Status()
   {
-    using AskSpa spa = new(new ScriptedWebServer(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar)));
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
+    using AskSpa askSpa = new(new ScriptedWebServer(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar)));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
+    await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
 
-    IServiceProvider services = scope.ServiceProvider;
-    await using HtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<AskSettingsMenu>()).ToHtmlString());
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () => (await htmlRenderer.RenderComponentAsync<AskSettingsMenu>()).ToHtmlString());
 
     html.ShouldContain("aria-label=\"Zawadi settings\"");
     html.ShouldContain("title=\"Zawadi settings\"");
@@ -137,13 +123,13 @@ internal class AssistantIdentity_Should_
 
   public static async Task Reload_The_Identity_After_An_Assistant_Rename()
   {
-    ScriptedWebServer server = new(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar));
-    server.Outcomes[typeof(UpdateAssistantName.Response)] = new UpdateAssistantName.Response("Zawadi", 1);
-    using AskSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    scope.Store.GetState<AgentSurfaceState>().AssistantName.ShouldBe("Akili");
+    ScriptedWebServer scriptedWebServer = new(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar));
+    scriptedWebServer.Outcomes[typeof(UpdateAssistantName.Response)] = new UpdateAssistantName.Response("Zawadi", 1);
+    using AskSpa askSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
+    spaTestScope.Store.GetState<AgentSurfaceState>().AssistantName.ShouldBe("Akili");
 
-    await scope.Send
+    await spaTestScope.Send
     (
       new SiteSettingsState.UpdateAssistantNameActionSet.Action
       (
@@ -151,20 +137,20 @@ internal class AssistantIdentity_Should_
       )
     );
 
-    AgentSurfaceState state = scope.Store.GetState<AgentSurfaceState>();
-    state.AssistantName.ShouldBe("Zawadi");
-    state.AskLabel.ShouldBe("Ask Zawadi");
-    state.AssistantAvatar.ShouldBe(ZawadiAvatar);
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.AssistantName.ShouldBe("Zawadi");
+    agentSurfaceState.AskLabel.ShouldBe("Ask Zawadi");
+    agentSurfaceState.AssistantAvatar.ShouldBe(ZawadiAvatar);
   }
 
   public static async Task Skip_The_Reload_When_The_Rename_Fails()
   {
-    ScriptedWebServer server = new(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar));
-    server.Outcomes[typeof(UpdateAssistantName.Response)] = new SharedProblemDetails { Status = 409, Title = "Conflict" };
-    using AskSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    ScriptedWebServer scriptedWebServer = new(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar));
+    scriptedWebServer.Outcomes[typeof(UpdateAssistantName.Response)] = new SharedProblemDetails { Status = 409, Title = "Conflict" };
+    using AskSpa askSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
 
-    await scope.Send
+    await spaTestScope.Send
     (
       new SiteSettingsState.UpdateAssistantNameActionSet.Action
       (
@@ -172,22 +158,22 @@ internal class AssistantIdentity_Should_
       )
     );
 
-    scope.Store.GetState<SiteSettingsState>().AssistantNameSaveFailed.ShouldBeTrue();
-    scope.Store.GetState<AgentSurfaceState>().AssistantName.ShouldBe("Akili");
-    server.Calls.ShouldBe(1);
+    spaTestScope.Store.GetState<SiteSettingsState>().AssistantNameSaveFailed.ShouldBeTrue();
+    spaTestScope.Store.GetState<AgentSurfaceState>().AssistantName.ShouldBe("Akili");
+    scriptedWebServer.Calls.ShouldBe(1);
   }
 
   public static async Task Reload_The_Identity_After_A_Store_Reset()
   {
-    using AskSpa spa = new(new ScriptedWebServer(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar)));
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
+    using AskSpa askSpa = new(new ScriptedWebServer(new GetAssistantIdentity.Response("Zawadi", ZawadiAvatar)));
+    using SpaTestScope spaTestScope = SpaTestScope.Create(askSpa);
+    await spaTestScope.Send(new AgentSurfaceState.LoadAssistantIdentityActionSet.Action());
 
-    await scope.Send(new ApplicationState.ResetStoreActionSet.Action());
+    await spaTestScope.Send(new ApplicationState.ResetStoreActionSet.Action());
 
-    AgentSurfaceState state = scope.Store.GetState<AgentSurfaceState>();
-    state.AssistantName.ShouldBe("Zawadi");
-    state.AssistantAvatar.ShouldBe(ZawadiAvatar);
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.AssistantName.ShouldBe("Zawadi");
+    agentSurfaceState.AssistantAvatar.ShouldBe(ZawadiAvatar);
   }
 
   private sealed class ScriptedWebServer(object outcome) : IWebServerApiService
@@ -200,7 +186,7 @@ internal class AssistantIdentity_Should_
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
@@ -209,7 +195,7 @@ internal class AssistantIdentity_Should_
       OneOf<TResponse, FileResponse, SharedProblemDetails> result = outcome switch
       {
         TResponse response => response,
-        SharedProblemDetails problem => problem,
+        SharedProblemDetails sharedProblemDetails => sharedProblemDetails,
         _ => new SharedProblemDetails { Status = 500, Title = $"No scripted outcome for {typeof(TResponse).Name}." },
       };
       return Task.FromResult(result);
@@ -220,13 +206,13 @@ internal class AssistantIdentity_Should_
   {
     public IServiceProvider ServiceProvider { get; }
 
-    public AskSpa(IWebServerApiService webServer)
+    public AskSpa(IWebServerApiService webServerApiService)
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -237,19 +223,19 @@ internal class AssistantIdentity_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
-      services.AddScoped(_ => A.Fake<IJSRuntime>());
-      services.AddScoped<NavigationManager, TestNavigationManager>();
-      services.AddScoped<PageAgentRoute>();
-      services.AddScoped(_ => webServer);
-      services.AddScoped<AskConversationThreads>();
-      services.AddScoped<AskAgentSession>();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
+      serviceCollection.AddScoped(_ => A.Fake<IJSRuntime>());
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<PageAgentRoute>();
+      serviceCollection.AddScoped(_ => webServerApiService);
+      serviceCollection.AddScoped<AskConversationThreads>();
+      serviceCollection.AddScoped<AskAgentSession>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()

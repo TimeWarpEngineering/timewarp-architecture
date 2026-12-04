@@ -9,34 +9,32 @@
 
 namespace PrincipalStoreContract_;
 
-using TimeWarp.Identity;
-
 public abstract class QuarantineLossRace
 {
-  protected abstract IPrincipalStoreFactory Factory { get; }
+  protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
   protected virtual bool ShouldSkip() => false;
 
   public async Task Stale_update_throws_and_store_stays_quarantined()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
-    Principal? a = await store.GetPrincipalAsync(principal.Id);
-    Principal? b = await store.GetPrincipalAsync(principal.Id);
-    a.ShouldNotBeNull();
-    b.ShouldNotBeNull();
+    Principal? aPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    Principal? bPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    aPrincipal.ShouldNotBeNull();
+    bPrincipal.ShouldNotBeNull();
 
-    a.Quarantine();
-    await store.UpdatePrincipalAsync(a);
+    aPrincipal.Quarantine();
+    await principalStore.UpdatePrincipalAsync(aPrincipal);
 
-    b.SetDisplayName("stale writer");
-    await Should.ThrowAsync<ConcurrencyConflictException>(() => store.UpdatePrincipalAsync(b));
+    bPrincipal.SetDisplayName("stale writer");
+    await Should.ThrowAsync<ConcurrencyConflictException>(() => principalStore.UpdatePrincipalAsync(bPrincipal));
 
-    Principal? reloaded = await store.GetPrincipalAsync(principal.Id);
-    reloaded.ShouldNotBeNull();
-    reloaded.IsQuarantined.ShouldBeTrue();
+    Principal? reloadedPrincipal = await principalStore.GetPrincipalAsync(principal.Id);
+    reloadedPrincipal.ShouldNotBeNull();
+    reloadedPrincipal.IsQuarantined.ShouldBeTrue();
   }
 }

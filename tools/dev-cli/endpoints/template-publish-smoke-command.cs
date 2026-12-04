@@ -82,14 +82,14 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<TemplatePublishSmokeCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private CancellationToken Ct;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
     private string SmokeRoot = null!;
     private string CliHomeDir = null!;
     private string NugetPackagesDir = null!;
     private string WorkDir = null!;
     private string Version = null!;
-    private TemplateSmokeHarness Harness = null!;
+    private TemplateSmokeHarness TemplateSmokeHarness = null!;
     private Dictionary<string, string> IsolationEnv = null!;
 
     public Handler(ITerminal terminal)
@@ -99,7 +99,7 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(TemplatePublishSmokeCommand command, CancellationToken ct)
     {
-      Ct = ct;
+      CancellationToken = ct;
 
       if (!FindRepoRoot()) return Unit.Value;
 
@@ -116,7 +116,7 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
       CliHomeDir = Path.Combine(SmokeRoot, "cli-home");
       NugetPackagesDir = Path.Combine(SmokeRoot, "nuget-packages");
       WorkDir = Path.Combine(SmokeRoot, "work");
-      Harness = new TemplateSmokeHarness(Terminal, RepoRoot);
+      TemplateSmokeHarness = new TemplateSmokeHarness(Terminal, RepoRoot);
       IsolationEnv = new Dictionary<string, string>(StringComparer.Ordinal)
       {
         ["DOTNET_CLI_HOME"] = CliHomeDir,
@@ -126,7 +126,7 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
       Terminal.WriteLine($"\nTemplate publish smoke — version {Version}".Cyan());
       Terminal.WriteLine($"Work root: {SmokeRoot}\n");
 
-      if (!Harness.Pins.AssertNoUnsafePlatformNamespaceLiterals()) return Unit.Value;
+      if (!TemplateSmokeHarness.TemplateSmokePlatformPins.AssertNoUnsafePlatformNamespaceLiterals()) return Unit.Value;
 
       PrepareArtifactDirs();
 
@@ -177,11 +177,11 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
       if (!File.Exists(propsPath))
         return null;
 
-      var doc = XDocument.Load(propsPath);
-      XNamespace ns = "http://schemas.microsoft.com/developer/msbuild/2003";
-      XElement? versionElement = doc.Descendants(ns + "Version").FirstOrDefault()
-        ?? doc.Descendants("Version").FirstOrDefault();
-      return versionElement?.Value?.Trim();
+      var xDocument = XDocument.Load(propsPath);
+      XNamespace nsXNamespace = "http://schemas.microsoft.com/developer/msbuild/2003";
+      XElement? versionXElement = xDocument.Descendants(nsXNamespace + "Version").FirstOrDefault()
+        ?? xDocument.Descendants("Version").FirstOrDefault();
+      return versionXElement?.Value?.Trim();
     }
 
     private void PrepareArtifactDirs()
@@ -257,8 +257,8 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
       Terminal.WriteLine(
         $"Waiting for nuget.org flatcontainer availability of {Version} (budget {FlatcontainerWaitBudget.TotalMinutes:0} min)...");
 
-      using System.Net.Http.HttpClient http = new();
-      http.Timeout = TimeSpan.FromSeconds(30);
+      using System.Net.Http.HttpClient httpClient = new();
+      httpClient.Timeout = TimeSpan.FromSeconds(30);
 
       DateTimeOffset deadline = DateTimeOffset.UtcNow + FlatcontainerWaitBudget;
       int delaySeconds = 5;
@@ -274,12 +274,12 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
           var nupkgUri = new Uri(FlatcontainerNupkgUrl(packageId, Version));
           try
           {
-            using System.Net.Http.HttpResponseMessage response =
-              await http.GetAsync(nupkgUri, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, Ct);
-            if (!response.IsSuccessStatusCode)
+            using System.Net.Http.HttpResponseMessage httpResponseMessage =
+              await httpClient.GetAsync(nupkgUri, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, CancellationToken);
+            if (!httpResponseMessage.IsSuccessStatusCode)
               missing.Add(packageId);
           }
-          catch (Exception ex) when (ex is not OperationCanceledException)
+          catch (Exception exception) when (exception is not OperationCanceledException)
           {
             missing.Add(packageId);
           }
@@ -305,7 +305,7 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
 
         try
         {
-          await Task.Delay(TimeSpan.FromSeconds(delaySeconds), Ct);
+          await Task.Delay(TimeSpan.FromSeconds(delaySeconds), CancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -329,14 +329,14 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
       string packageRef = $"{TemplatePackageId}@{Version}";
       Terminal.WriteLine($"Installing published template {packageRef} (isolated hive)...");
 
-      CommandOutput uninstall = await DotNet.New()
+      CommandOutput uninstallCommandOutput = await DotNet.New()
         .WithWorkingDirectory(RepoRoot)
         .WithEnvironmentVariable("DOTNET_CLI_HOME", CliHomeDir)
         .WithEnvironmentVariable("NUGET_PACKAGES", NugetPackagesDir)
         .Uninstall(TemplatePackageId)
         .WithNoValidation()
-        .CaptureAsync(Ct);
-      _ = uninstall;
+        .CaptureAsync(CancellationToken);
+      _ = uninstallCommandOutput;
 
       Terminal.WriteLine(
         $"Installing (template install / registration index, budget {InstallRetryBudget.TotalMinutes:0} min)...");
@@ -349,17 +349,17 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
       {
         installAttempt++;
 
-        CommandOutput result = await DotNet.New()
+        CommandOutput resultCommandOutput = await DotNet.New()
           .WithWorkingDirectory(RepoRoot)
           .WithEnvironmentVariable("DOTNET_CLI_HOME", CliHomeDir)
           .WithEnvironmentVariable("NUGET_PACKAGES", NugetPackagesDir)
           .Install(packageRef)
           .WithNoValidation()
-          .CaptureAsync(Ct);
+          .CaptureAsync(CancellationToken);
 
-        if (result.Success)
+        if (resultCommandOutput.Success)
         {
-          Terminal.WriteLine(result.Combined);
+          Terminal.WriteLine(resultCommandOutput.Combined);
           Terminal.WriteLine(
             $"Template install (registration index) succeeded (attempt {installAttempt}).".Green());
           return true;
@@ -367,10 +367,10 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
 
         if (DateTimeOffset.UtcNow >= installDeadline)
         {
-          Terminal.WriteErrorLine(result.Combined);
+          Terminal.WriteErrorLine(resultCommandOutput.Combined);
           Terminal.WriteErrorLine(
             $"Template install (registration index) timed out after {InstallRetryBudget.TotalMinutes:0} min (attempt {installAttempt}).".Red());
-          Environment.ExitCode = result.ExitCode == 0 ? 1 : result.ExitCode;
+          Environment.ExitCode = resultCommandOutput.ExitCode == 0 ? 1 : resultCommandOutput.ExitCode;
           return false;
         }
 
@@ -379,7 +379,7 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
 
         try
         {
-          await Task.Delay(TimeSpan.FromSeconds(installDelaySeconds), Ct);
+          await Task.Delay(TimeSpan.FromSeconds(installDelaySeconds), CancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -392,18 +392,18 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
     }
 
     private Task<bool> SmokeOneAsync(string name, string[] extraArgs) =>
-      Harness.Generation.SmokeOneAsync(
+      TemplateSmokeHarness.TemplateSmokeGeneration.SmokeOneAsync(
         name,
         WorkDir,
         extraArgs,
         TemplateShortName,
-        Ct,
+        CancellationToken,
         afterGenerateAsync: async outputDir =>
         {
-          if (!Harness.Pins.AssertPlatformPinsEqualVersion(outputDir, Version))
+          if (!TemplateSmokeHarness.TemplateSmokePlatformPins.AssertPlatformPinsEqualVersion(outputDir, Version))
             return false;
 
-          if (!Harness.Content.AssertSkillsShipped(outputDir))
+          if (!TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertSkillsShipped(outputDir))
             return false;
 
           WriteNugetOrgOnlyConfig(outputDir);
@@ -418,20 +418,20 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
 
     private async Task<bool> GitInitAsync(string outputDir)
     {
-      CommandOutput init = await Shell.Builder("git")
+      CommandOutput initCommandOutput = await Shell.Builder("git")
         .WithArguments("init")
         .WithWorkingDirectory(outputDir)
         .WithNoValidation()
-        .CaptureAsync(Ct);
+        .CaptureAsync(CancellationToken);
 
-      if (!init.Success)
+      if (!initCommandOutput.Success)
       {
-        Terminal.WriteErrorLine(init.Combined);
+        Terminal.WriteErrorLine(initCommandOutput.Combined);
         Terminal.WriteErrorLine($"git init failed in {outputDir}.".Red());
         return false;
       }
 
-      CommandOutput commit = await Shell.Builder("git")
+      CommandOutput commitCommandOutput = await Shell.Builder("git")
         .WithArguments(
           "-c", "user.email=template-publish-smoke@local",
           "-c", "user.name=template-publish-smoke",
@@ -440,11 +440,11 @@ internal sealed class TemplatePublishSmokeCommand : ICommand<Unit>
           "-m", "template-publish-smoke")
         .WithWorkingDirectory(outputDir)
         .WithNoValidation()
-        .CaptureAsync(Ct);
+        .CaptureAsync(CancellationToken);
 
-      if (!commit.Success)
+      if (!commitCommandOutput.Success)
       {
-        Terminal.WriteErrorLine(commit.Combined);
+        Terminal.WriteErrorLine(commitCommandOutput.Combined);
         Terminal.WriteErrorLine($"git commit failed in {outputDir}.".Red());
         return false;
       }

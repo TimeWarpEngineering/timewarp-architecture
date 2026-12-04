@@ -14,7 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Identity;
 using static GetAssistantIdentity;
 
 partial class AgentSurfaceState
@@ -53,7 +52,7 @@ partial class AgentSurfaceState
       protected override Task HandleFileResponse(FileResponse fileResponse, CancellationToken cancellationToken) =>
         Task.CompletedTask;
 
-      protected override Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken) =>
+      protected override Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken) =>
         Task.CompletedTask;
     }
   }

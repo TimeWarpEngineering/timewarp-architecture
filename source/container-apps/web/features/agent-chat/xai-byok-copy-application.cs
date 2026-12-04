@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using TimeWarp.Identity;
-
 public static class XaiByokCopy
 {
   public const string SetYourKey = "Set your xAI API key on Profile.";
@@ -23,8 +21,8 @@ public static class XaiByokCopy
 
   public const string AskAdmin = "Ask an admin to set the site xAI API key.";
 
-  public static string MissingKeyDetail(XaiByokMode mode, bool development) =>
-    mode switch
+  public static string MissingKeyDetail(XaiByokMode xaiByokMode, bool development) =>
+    xaiByokMode switch
     {
       XaiByokMode.Required => SetYourKey,
       XaiByokMode.Allow => SetYourKeyOrAskAdmin,

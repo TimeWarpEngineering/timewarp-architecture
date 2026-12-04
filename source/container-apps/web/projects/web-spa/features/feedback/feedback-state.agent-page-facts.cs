@@ -11,40 +11,37 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-using System.Text.Json.Nodes;
-using TimeWarp.Architecture.Features.Applications;
-
 partial class FeedbackState : IAgentPageFacts
 {
   private const int AgentFilingCap = 20;
 
-  public void AddAgentPageFacts(JsonObject document, string path)
+  public void AddAgentPageFacts(JsonObject documentJsonObject, string path)
   {
-    ArgumentNullException.ThrowIfNull(document);
+    ArgumentNullException.ThrowIfNull(documentJsonObject);
     ArgumentNullException.ThrowIfNull(path);
-    document["page"] = "Feedback";
-    JsonArray filings = [];
+    documentJsonObject["page"] = "Feedback";
+    JsonArray filingsJsonArray = [];
     foreach (ListMyFeedback.Item item in Items.Take(AgentFilingCap))
     {
-      filings.Add
+      filingsJsonArray.Add
       (
         new JsonObject
         {
           ["id"] = item.FeedbackItemId.ToString("D"),
           ["title"] = item.Title,
-          ["kind"] = item.Kind.ToString(),
+          ["kind"] = item.FeedbackKind.ToString(),
         }
       );
     }
 
-    document["filingsLoaded"] = FilingsLoaded;
-    document["filingCount"] = Items.Count;
-    document["filings"] = filings;
-    document["emailCopyAvailable"] = EmailCopyAvailable;
-    document["draftAttachmentCount"] = DraftAttachments.Count;
+    documentJsonObject["filingsLoaded"] = FilingsLoaded;
+    documentJsonObject["filingCount"] = Items.Count;
+    documentJsonObject["filings"] = filingsJsonArray;
+    documentJsonObject["emailCopyAvailable"] = EmailCopyAvailable;
+    documentJsonObject["draftAttachmentCount"] = DraftAttachments.Count;
     if (ComposerActive)
     {
-      document["draft"] = new JsonObject
+      documentJsonObject["draft"] = new JsonObject
       {
         ["kind"] = DraftKind,
         ["hasTitle"] = DraftHasTitle,
@@ -58,15 +55,15 @@ partial class FeedbackState : IAgentPageFacts
       return;
     }
 
-    document["purpose"] = "One feedback item you filed.";
-    document["openFeedbackId"] = openId.ToString("D");
-    if (Current is not null && Current.FeedbackItemId == openId)
+    documentJsonObject["purpose"] = "One feedback item you filed.";
+    documentJsonObject["openFeedbackId"] = openId.ToString("D");
+    if (CurrentResponse is not null && CurrentResponse.FeedbackItemId == openId)
     {
-      document["openItem"] = new JsonObject
+      documentJsonObject["openItem"] = new JsonObject
       {
-        ["id"] = Current.FeedbackItemId.ToString("D"),
-        ["title"] = Current.Title,
-        ["kind"] = Current.Kind.ToString(),
+        ["id"] = CurrentResponse.FeedbackItemId.ToString("D"),
+        ["title"] = CurrentResponse.Title,
+        ["kind"] = CurrentResponse.FeedbackKind.ToString(),
       };
     }
   }

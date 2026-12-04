@@ -38,7 +38,7 @@ internal sealed class DetailsMember
   public string ElementDisplay { get; set; } = "";
   public string KeyDisplay { get; set; } = "";
   public string ValueDisplay { get; set; } = "";
-  public DetailsCollectionKind Collection { get; set; }
+  public DetailsCollectionKind DetailsCollectionKind { get; set; }
   public bool Nullable { get; set; }
   public bool ElementCloneable { get; set; }
   public bool ElementNullable { get; set; }
@@ -47,7 +47,7 @@ internal sealed class DetailsMember
   public bool ValueCloneable { get; set; }
   public bool ValueNullable { get; set; }
   public bool CloneableReference { get; set; }
-  public DetailsWriteKind WriteKind { get; set; }
+  public DetailsWriteKind DetailsWriteKind { get; set; }
   public string FieldOwnerDisplay { get; set; } = "";
   public string FieldName { get; set; } = "";
   public string InterfaceDisplay { get; set; } = "";
@@ -75,5 +75,5 @@ internal sealed class DetailsPlan
 
 internal readonly record struct DetailsCopyOutput(string HintName, string Source)
 {
-  public static DetailsCopyOutput None { get; } = new("", "");
+  public static DetailsCopyOutput NoneDetailsCopyOutput { get; } = new("", "");
 }

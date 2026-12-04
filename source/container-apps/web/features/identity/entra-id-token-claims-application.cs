@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Security.Claims;
-
 public readonly record struct EntraIdTokenClaims(
   Guid TenantId,
   Guid ObjectId,
@@ -41,62 +39,62 @@ public readonly record struct EntraIdTokenClaims(
 
   public static bool TryRead
   (
-    ClaimsPrincipal principal,
-    out EntraIdTokenClaims claims,
-    out EntraIdTokenClaimReadFailure failure
+    ClaimsPrincipal claimsPrincipal,
+    out EntraIdTokenClaims entraIdTokenClaims,
+    out EntraIdTokenClaimReadFailure entraIdTokenClaimReadFailure
   )
   {
-    ArgumentNullException.ThrowIfNull(principal);
-    claims = default;
-    failure = EntraIdTokenClaimReadFailure.None;
+    ArgumentNullException.ThrowIfNull(claimsPrincipal);
+    entraIdTokenClaims = default;
+    entraIdTokenClaimReadFailure = EntraIdTokenClaimReadFailure.None;
 
-    string? tenantText = FirstClaim(principal, TenantIdClaim, TenantIdSchemaClaim);
+    string? tenantText = FirstClaim(claimsPrincipal, TenantIdClaim, TenantIdSchemaClaim);
     if (string.IsNullOrWhiteSpace(tenantText))
     {
-      failure = EntraIdTokenClaimReadFailure.MissingTenantId;
+      entraIdTokenClaimReadFailure = EntraIdTokenClaimReadFailure.MissingTenantId;
       return false;
     }
 
     if (!Guid.TryParse(tenantText, out Guid tenantId))
     {
-      failure = EntraIdTokenClaimReadFailure.UnparsableTenantId;
+      entraIdTokenClaimReadFailure = EntraIdTokenClaimReadFailure.UnparsableTenantId;
       return false;
     }
 
-    string? objectText = FirstClaim(principal, ObjectIdClaim, ObjectIdSchemaClaim);
+    string? objectText = FirstClaim(claimsPrincipal, ObjectIdClaim, ObjectIdSchemaClaim);
     if (string.IsNullOrWhiteSpace(objectText))
     {
-      failure = EntraIdTokenClaimReadFailure.MissingObjectId;
+      entraIdTokenClaimReadFailure = EntraIdTokenClaimReadFailure.MissingObjectId;
       return false;
     }
 
     if (!Guid.TryParse(objectText, out Guid objectId))
     {
-      failure = EntraIdTokenClaimReadFailure.UnparsableObjectId;
+      entraIdTokenClaimReadFailure = EntraIdTokenClaimReadFailure.UnparsableObjectId;
       return false;
     }
 
-    string? issuer = FirstClaim(principal, IssuerClaim);
+    string? issuer = FirstClaim(claimsPrincipal, IssuerClaim);
     if (string.IsNullOrWhiteSpace(issuer))
     {
-      failure = EntraIdTokenClaimReadFailure.MissingIssuer;
+      entraIdTokenClaimReadFailure = EntraIdTokenClaimReadFailure.MissingIssuer;
       return false;
     }
 
-    string? displayName = FirstClaim(principal, NameClaim);
-    string? preferredUsername = FirstClaim(principal, PreferredUsernameClaim);
-    claims = new EntraIdTokenClaims(tenantId, objectId, issuer.Trim(), displayName, preferredUsername);
+    string? displayName = FirstClaim(claimsPrincipal, NameClaim);
+    string? preferredUsername = FirstClaim(claimsPrincipal, PreferredUsernameClaim);
+    entraIdTokenClaims = new EntraIdTokenClaims(tenantId, objectId, issuer.Trim(), displayName, preferredUsername);
     return true;
   }
 
-  private static string? FirstClaim(ClaimsPrincipal principal, string claimType, string? alternateClaimType = null)
+  private static string? FirstClaim(ClaimsPrincipal claimsPrincipal, string claimType, string? alternateClaimType = null)
   {
-    string? value = principal.FindFirst(claimType)?.Value;
+    string? value = claimsPrincipal.FindFirst(claimType)?.Value;
     if (!string.IsNullOrWhiteSpace(value))
     {
       return value;
     }
 
-    return alternateClaimType is null ? null : principal.FindFirst(alternateClaimType)?.Value;
+    return alternateClaimType is null ? null : claimsPrincipal.FindFirst(alternateClaimType)?.Value;
   }
 }

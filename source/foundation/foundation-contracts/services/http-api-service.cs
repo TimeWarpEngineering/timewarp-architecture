@@ -33,8 +33,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.Net.Http.Headers;
-
 public sealed class HttpApiService : IApiService
 {
   public const string UnhandledErrorTitle = "Unhandled Error";
@@ -57,14 +55,14 @@ public sealed class HttpApiService : IApiService
 
   public async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
-    IApiRequest request,
+    IApiRequest apiRequest,
     CancellationToken cancellationToken
   ) where TResponse : class
   {
     try
     {
       HttpResponseMessage httpResponseMessage =
-        await GetHttpResponseMessage(request, cancellationToken).ConfigureAwait(false);
+        await GetHttpResponseMessage(apiRequest, cancellationToken).ConfigureAwait(false);
 
       if (httpResponseMessage.StatusCode == HttpStatusCode.NoContent)
       {
@@ -97,52 +95,52 @@ public sealed class HttpApiService : IApiService
     CancellationToken cancellationToken
   )
   {
-    Uri route = new(PrepareRoute(apiRequest), UriKind.RelativeOrAbsolute);
+    Uri routeUri = new(PrepareRoute(apiRequest), UriKind.RelativeOrAbsolute);
     await ApplyBearerTokenAsync(cancellationToken).ConfigureAwait(false);
-    if (apiRequest is IFileUploadRequest fileUpload
+    if (apiRequest is IFileUploadRequest fileUploadRequest
       && apiRequest.GetHttpVerb() is HttpVerb.Post or HttpVerb.Put or HttpVerb.Patch)
     {
-      return await SendFileAsync(route, fileUpload, apiRequest.GetHttpVerb(), cancellationToken)
+      return await SendFileAsync(routeUri, fileUploadRequest, apiRequest.GetHttpVerb(), cancellationToken)
         .ConfigureAwait(false);
     }
 
-    using StringContent? httpContent = PrepareContent(apiRequest);
+    using StringContent? httpStringContent = PrepareContent(apiRequest);
     return apiRequest.GetHttpVerb() switch
     {
-      HttpVerb.Get => await HttpClient.GetAsync(route, cancellationToken).ConfigureAwait(false),
-      HttpVerb.Delete => await HttpClient.DeleteAsync(route, cancellationToken).ConfigureAwait(false),
-      HttpVerb.Post => await HttpClient.PostAsync(route, httpContent, cancellationToken).ConfigureAwait(false),
-      HttpVerb.Put => await HttpClient.PutAsync(route, httpContent, cancellationToken).ConfigureAwait(false),
-      HttpVerb.Patch => await HttpClient.PatchAsync(route, httpContent, cancellationToken).ConfigureAwait(false),
+      HttpVerb.Get => await HttpClient.GetAsync(routeUri, cancellationToken).ConfigureAwait(false),
+      HttpVerb.Delete => await HttpClient.DeleteAsync(routeUri, cancellationToken).ConfigureAwait(false),
+      HttpVerb.Post => await HttpClient.PostAsync(routeUri, httpStringContent, cancellationToken).ConfigureAwait(false),
+      HttpVerb.Put => await HttpClient.PutAsync(routeUri, httpStringContent, cancellationToken).ConfigureAwait(false),
+      HttpVerb.Patch => await HttpClient.PatchAsync(routeUri, httpStringContent, cancellationToken).ConfigureAwait(false),
       HttpVerb.Head or HttpVerb.Options => throw new NotSupportedException($"HttpVerb: {apiRequest.GetHttpVerb()} is not supported."),
-      var verb => throw new NotSupportedException($"HttpVerb: {verb} is not supported.")
+      var httpVerb => throw new NotSupportedException($"HttpVerb: {httpVerb} is not supported.")
     };
   }
 
   private async Task<HttpResponseMessage> SendFileAsync(
-    Uri route,
-    IFileUploadRequest fileUpload,
-    HttpVerb verb,
+    Uri routeUri,
+    IFileUploadRequest fileUploadRequest,
+    HttpVerb httpVerb,
     CancellationToken cancellationToken)
   {
-    HttpMethod method = verb switch
+    HttpMethod httpMethod = httpVerb switch
     {
       HttpVerb.Post => HttpMethod.Post,
       HttpVerb.Put => HttpMethod.Put,
       HttpVerb.Patch => HttpMethod.Patch,
       HttpVerb.Get or HttpVerb.Delete or HttpVerb.Head or HttpVerb.Options =>
-        throw new NotSupportedException($"HttpVerb: {verb} is not supported for a file upload."),
-      var unsupported => throw new NotSupportedException($"HttpVerb: {unsupported} is not supported for a file upload."),
+        throw new NotSupportedException($"HttpVerb: {httpVerb} is not supported for a file upload."),
+      var unsupportedHttpVerb => throw new NotSupportedException($"HttpVerb: {unsupportedHttpVerb} is not supported for a file upload."),
     };
 
-    using HttpRequestMessage message = new(method, route);
-    StreamContent content = new(fileUpload.Content);
-    content.Headers.ContentType = new MediaTypeHeaderValue(fileUpload.ContentType);
-    message.Content = content;
-    message.Headers.TryAddWithoutValidation(
+    using HttpRequestMessage httpRequestMessage = new(httpMethod, routeUri);
+    StreamContent streamContent = new(fileUploadRequest.ContentStream);
+    streamContent.Headers.ContentType = new MediaTypeHeaderValue(fileUploadRequest.ContentType);
+    httpRequestMessage.Content = streamContent;
+    httpRequestMessage.Headers.TryAddWithoutValidation(
       FileUploadHeaders.FileName,
-      Uri.EscapeDataString(fileUpload.FileName));
-    return await HttpClient.SendAsync(message, cancellationToken).ConfigureAwait(false);
+      Uri.EscapeDataString(fileUploadRequest.FileName));
+    return await HttpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
   }
 
   private async Task ApplyBearerTokenAsync(CancellationToken cancellationToken)
@@ -195,9 +193,9 @@ public sealed class HttpApiService : IApiService
     }
   }
 
-  private static SharedProblemDetails SynthesizeProblemFromStatus(HttpStatusCode statusCode)
+  private static SharedProblemDetails SynthesizeProblemFromStatus(HttpStatusCode httpStatusCode)
   {
-    int status = (int)statusCode;
+    int status = (int)httpStatusCode;
     return status switch
     {
       (int)HttpStatusCode.Unauthorized => new SharedProblemDetails

@@ -48,11 +48,11 @@
     {
       <p data-qa="FeedbackLoadError">@FeedbackState.LoadError</p>
     }
-    else if (FeedbackState.Current is { } item)
+    else if (FeedbackState.CurrentResponse is { } item)
     {
       <p data-qa="FeedbackReceiptId">@item.FeedbackItemId</p>
-      <p>@item.Kind</p>
-      <p data-qa="FeedbackStatus">Status: @FeedbackState.CurrentStatus</p>
+      <p>@item.FeedbackKind</p>
+      <p data-qa="FeedbackStatus">Status: @FeedbackState.CurrentFeedbackStatus</p>
       <h2>@item.Title</h2>
       <FeedbackBody Body="@item.Body" Attachments="@item.Attachments"
         BodyDataQa="FeedbackItemBody" AttachmentDataQa="FeedbackItemAttachment" />
@@ -62,12 +62,12 @@
         <ul class="feedback-item-thread" data-qa="FeedbackThread">
           @foreach (FeedbackActivityEntry entry in FeedbackState.CurrentActivity)
           {
-            <li @key="entry.Sequence" data-qa="@($"Feedback{entry.Kind}")">
-              <strong>@ActivityLabel(entry.Kind)</strong>
+            <li @key="entry.Sequence" data-qa="@($"Feedback{entry.FeedbackActivityKind}")">
+              <strong>@ActivityLabel(entry.FeedbackActivityKind)</strong>
               <span>@entry.At.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)</span>
-              @if (entry.Kind == FeedbackActivityKind.StatusChange)
+              @if (entry.FeedbackActivityKind == FeedbackActivityKind.StatusChange)
               {
-                <p>@entry.FromStatus → @entry.ToStatus</p>
+                <p>@entry.FromFeedbackStatus → @entry.ToFeedbackStatus</p>
               }
               else
               {

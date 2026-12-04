@@ -7,3 +7,7 @@ global using System.Text;
 global using System.Text.Json;
 global using TimeWarp.X402;
 global using static TimeWarp.Jaribu.TestRunner;
+global using System.Net;
+global using System.Net.Http.Json;
+global using TimeWarp.Identity;
+global using TimeWarp.X402.TestSupport;

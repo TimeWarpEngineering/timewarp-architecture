@@ -45,43 +45,43 @@ partial class RoleState
       IPublisher<ClientPipeline> publisher
     ) : DefaultApiHandler<Action, Command, Response>(store, webServerApiService, logger, publisher)
     {
-      private Command? Submitted { get; set; }
+      private Command? SubmittedCommand { get; set; }
 
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
-        Command submitted = new()
+        Command submittedCommand = new()
         {
           RoleId = action.Command.RoleId,
           Name = action.Command.Name,
           Description = action.Command.Description
         };
-        Submitted = submitted;
-        return Task.FromResult<Command?>(submitted);
+        SubmittedCommand = submittedCommand;
+        return Task.FromResult<Command?>(submittedCommand);
       }
 
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         _ = response;
         _ = cancellationToken;
-        if (Submitted is not Command submitted)
+        if (SubmittedCommand is not Command submittedCommand)
         {
           return Task.CompletedTask;
         }
 
-        GetRole.Response? previous = RoleState.RoleSnapshot;
+        GetRole.Response? previousResponse = RoleState.RoleSnapshotResponse;
         List<string> permissions = [];
         List<string> agentScopes = [];
-        if (previous is not null && previous.RoleId == submitted.RoleId)
+        if (previousResponse is not null && previousResponse.RoleId == submittedCommand.RoleId)
         {
-          permissions = [.. previous.Permissions];
-          agentScopes = [.. previous.AgentScopes];
+          permissions = [.. previousResponse.Permissions];
+          agentScopes = [.. previousResponse.AgentScopes];
         }
 
-        RoleState.RoleSnapshot = new GetRole.Response
+        RoleState.RoleSnapshotResponse = new GetRole.Response
         (
-          roleId: submitted.RoleId,
-          name: submitted.Name,
-          description: submitted.Description,
+          roleId: submittedCommand.RoleId,
+          name: submittedCommand.Name,
+          description: submittedCommand.Description,
           permissions: permissions,
           agentScopes: agentScopes
         );

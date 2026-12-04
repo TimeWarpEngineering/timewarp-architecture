@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal class Should_Require_Iso_Date_Rendering
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -40,13 +38,13 @@ internal class Should_Require_Iso_Date_Rendering
     string sourcePath = "Feature.cs"
   )
   {
-    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> test = new()
+    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new()
     {
       ReferenceAssemblies = ReferenceAssemblies.Net.Net80
     };
-    test.TestState.Sources.Add(("Stubs.cs", RenderTreeBuilderStub));
-    test.TestState.Sources.Add((sourcePath, source));
-    return test;
+    csharpAnalyzerTest.TestState.Sources.Add(("Stubs.cs", RenderTreeBuilderStub));
+    csharpAnalyzerTest.TestState.Sources.Add((sourcePath, source));
+    return csharpAnalyzerTest;
   }
 
   private static DiagnosticResult Flag(int line, int startColumn, int endColumn, string what, string path = "Feature.cs") =>
@@ -76,13 +74,13 @@ internal class Should_Require_Iso_Date_Rendering
       }
       """;
 
-    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(10, 5, 27, "ToShortDateString()"));
-    test.ExpectedDiagnostics.Add(Flag(11, 5, 26, "ToLongTimeString()"));
-    test.ExpectedDiagnostics.Add(Flag(12, 5, 27, "ToLongDateString()"));
-    test.ExpectedDiagnostics.Add(Flag(13, 5, 29, "ToShortTimeString()"));
-    test.ExpectedDiagnostics.Add(Flag(14, 11, 31, "ToShortDateString()"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(10, 5, 27, "ToShortDateString()"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(11, 5, 26, "ToLongTimeString()"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(12, 5, 27, "ToLongDateString()"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(13, 5, 29, "ToShortTimeString()"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(14, 11, 31, "ToShortDateString()"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_ToString_Without_Format_Flags()
@@ -106,11 +104,11 @@ internal class Should_Require_Iso_Date_Rendering
       }
       """;
 
-    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(11, 5, 18, "ToString() without a format"));
-    test.ExpectedDiagnostics.Add(Flag(12, 5, 46, "ToString() without a format"));
-    test.ExpectedDiagnostics.Add(Flag(13, 5, 21, "ToString() without a format"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(11, 5, 18, "ToString() without a format"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(12, 5, 46, "ToString() without a format"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(13, 5, 21, "ToString() without a format"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Non_Iso_Formats_Flags()
@@ -135,12 +133,12 @@ internal class Should_Require_Iso_Date_Rendering
       }
       """;
 
-    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(11, 5, 21, "ToString(\"u\")"));
-    test.ExpectedDiagnostics.Add(Flag(12, 5, 31, "ToString(\"MM/dd/yyyy\")"));
-    test.ExpectedDiagnostics.Add(Flag(13, 5, 49, "ToString(\"t\")"));
-    test.ExpectedDiagnostics.Add(Flag(14, 5, 70, "ToString(\"yyyy-MM-dd HH:mm:ss\")"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(11, 5, 21, "ToString(\"u\")"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(12, 5, 31, "ToString(\"MM/dd/yyyy\")"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(13, 5, 49, "ToString(\"t\")"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(14, 5, 70, "ToString(\"yyyy-MM-dd HH:mm:ss\")"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Iso_Formats_Does_Not_Flag()
@@ -211,15 +209,15 @@ internal class Should_Require_Iso_Date_Rendering
       }
       """;
 
-    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(11, 5, 30, "ToString(\"yyyy-MM-dd\") without CultureInfo.InvariantCulture"));
-    test.ExpectedDiagnostics.Add(Flag(12, 5, 58, "ToString(\"yyyy-MM-dd\") without CultureInfo.InvariantCulture"));
-    test.ExpectedDiagnostics.Add(Flag(13, 5, 41, "ToString(\"yyyy-MM-dd\") without CultureInfo.InvariantCulture"));
-    test.ExpectedDiagnostics.Add(Flag(14, 11, 52, "Interpolation format \":yyyy-MM-dd'T'HH:mm:ss'Z'\" without CultureInfo.InvariantCulture"));
-    test.ExpectedDiagnostics.Add(Flag(15, 53, 69, "Interpolation format \":yyyy-MM-dd\" without CultureInfo.InvariantCulture"));
-    test.ExpectedDiagnostics.Add(Flag(16, 55, 71, "Interpolation format \":yyyy-MM-dd\" without CultureInfo.InvariantCulture"));
-    test.ExpectedDiagnostics.Add(Flag(17, 49, 65, "Interpolation format \":yyyy-MM-dd\" without CultureInfo.InvariantCulture"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(11, 5, 30, "ToString(\"yyyy-MM-dd\") without CultureInfo.InvariantCulture"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(12, 5, 58, "ToString(\"yyyy-MM-dd\") without CultureInfo.InvariantCulture"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(13, 5, 41, "ToString(\"yyyy-MM-dd\") without CultureInfo.InvariantCulture"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(14, 11, 52, "Interpolation format \":yyyy-MM-dd'T'HH:mm:ss'Z'\" without CultureInfo.InvariantCulture"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(15, 53, 69, "Interpolation format \":yyyy-MM-dd\" without CultureInfo.InvariantCulture"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(16, 55, 71, "Interpolation format \":yyyy-MM-dd\" without CultureInfo.InvariantCulture"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(17, 49, 65, "Interpolation format \":yyyy-MM-dd\" without CultureInfo.InvariantCulture"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Interpolated_String_Handler_Flags_Each_Non_Iso_Hole_Once()
@@ -249,12 +247,12 @@ internal class Should_Require_Iso_Date_Rendering
       }
       """;
 
-    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(13, 22, 26, "An interpolation hole without a format"));
-    test.ExpectedDiagnostics.Add(Flag(14, 22, 28, "Interpolation format \":u\""));
-    test.ExpectedDiagnostics.Add(Flag(15, 22, 37, "Interpolation format \":yyyy-MM-dd\" without CultureInfo.InvariantCulture"));
-    test.ExpectedDiagnostics.Add(Flag(16, 22, 29, "An interpolation hole without a format"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(13, 22, 26, "An interpolation hole without a format"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(14, 22, 28, "Interpolation format \":u\""));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(15, 22, 37, "Interpolation format \":yyyy-MM-dd\" without CultureInfo.InvariantCulture"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(16, 22, 29, "An interpolation hole without a format"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Interpolation_And_Concatenation_Flags()
@@ -284,13 +282,13 @@ internal class Should_Require_Iso_Date_Rendering
       }
       """;
 
-    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag(10, 11, 15, "An interpolation hole without a format"));
-    test.ExpectedDiagnostics.Add(Flag(11, 11, 17, "Interpolation format \":u\""));
-    test.ExpectedDiagnostics.Add(Flag(12, 30, 35, "An interpolation hole without a format"));
-    test.ExpectedDiagnostics.Add(Flag(13, 13, 16, "String concatenation of a date"));
-    test.ExpectedDiagnostics.Add(Flag(18, 13, 16, "String concatenation of a date"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(10, 11, 15, "An interpolation hole without a format"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(11, 11, 17, "Interpolation format \":u\""));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(12, 30, 35, "An interpolation hole without a format"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(13, 13, 16, "String concatenation of a date"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(18, 13, 16, "String concatenation of a date"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Razor_Content_Of_A_Date_Flags()
@@ -315,10 +313,10 @@ internal class Should_Require_Iso_Date_Rendering
       }
       """;
 
-    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<IsoDateRenderingAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       Test(source, sourcePath: "Pages_ForecastPage_razor.g.cs");
-    test.ExpectedDiagnostics.Add(Flag(13, 5, 32, "Razor content of a date value", "Pages_ForecastPage_razor.g.cs"));
-    await test.RunAsync();
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(13, 5, 32, "Razor content of a date value", "Pages_ForecastPage_razor.g.cs"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Non_Razor_Generated_Tree_Does_Not_Flag()

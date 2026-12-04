@@ -23,8 +23,6 @@
 
 namespace Aspire.Tests;
 
-using System.Text.RegularExpressions;
-
 [TestTag("Integration")]
 internal partial class AcaNeonPublish_Given_
 {
@@ -156,16 +154,16 @@ internal partial class AcaNeonPublish_Given_
   {
     foreach ((string module, string text) in Modules)
     {
-      foreach (Match parameter in ParameterDeclaration().Matches(text))
+      foreach (Match parameterMatch in ParameterDeclaration().Matches(text))
       {
-        string name = parameter.Groups["name"].Value;
+        string name = parameterMatch.Groups["name"].Value;
         if (!name.Contains("neon", StringComparison.OrdinalIgnoreCase))
         {
           continue;
         }
 
-        parameter.Groups["secure"].Success.ShouldBeTrue($"{module} parameter '{name}' is not @secure()");
-        parameter.Groups["default"].Success.ShouldBeFalse($"{module} parameter '{name}' ships a default");
+        parameterMatch.Groups["secure"].Success.ShouldBeTrue($"{module} parameter '{name}' is not @secure()");
+        parameterMatch.Groups["default"].Success.ShouldBeFalse($"{module} parameter '{name}' ships a default");
       }
     }
 
@@ -203,33 +201,33 @@ internal partial class AcaNeonPublish_Given_
 
   public static async Task RunMode_Should_CarryNoAzureWiring()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(["--Publish:Target=aca-neon"]);
 
-    appHost.Resources.ShouldNotContain(
+    appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(
       resource => resource.GetType().Namespace!.StartsWith("Aspire.Hosting.Azure", StringComparison.Ordinal),
       "run mode declared an Azure resource");
-    if (appHost.Resources.SingleOrDefault(resource => resource.Name == "postgres") is { } postgres)
+    if (appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == "postgres") is { } postgresResource)
     {
-      postgres.GetType().Name.ShouldBe("PostgresServerResource");
+      postgresResource.GetType().Name.ShouldBe("PostgresServerResource");
     }
   }
 
   private static async Task PublishInProcAsync(string outputDirectory)
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-azure-environment", "--output-path", outputDirectory, "--Publish:Target=aca-neon", SigNozUrlArgument, SecondaryOtlpEndpointArgument],
         (_, settings) => settings.EnvironmentName = "Production");
 
-    await using DistributedApplication app = await appHost.BuildAsync();
-    await app.RunAsync();
+    await using DistributedApplication distributedApplication = await appHostDistributedApplicationTestingBuilder.BuildAsync();
+    await distributedApplication.RunAsync();
   }
 
   private static string ModuleContaining(string needle)
   {
-    KeyValuePair<string, string> module = Modules.Single(candidate => candidate.Value.Contains(needle, StringComparison.Ordinal));
-    return module.Value;
+    KeyValuePair<string, string> moduleKeyValuePair = Modules.Single(candidate => candidate.Value.Contains(needle, StringComparison.Ordinal));
+    return moduleKeyValuePair.Value;
   }
 
   private static bool HasModule(string appName) =>

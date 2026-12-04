@@ -14,3 +14,4 @@ global using TimeWarp.Foundation.Features;
 global using TimeWarp.Contracts;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Mediator;
+global using TimeWarp.Identity;

@@ -15,11 +15,9 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Architecture.Features.AgentChats;
-
 public sealed record ChatProbeResult
 (
-  CatalogAgentReadiness Readiness,
+  CatalogAgentReadiness CatalogAgentReadiness,
   string SetupCommand,
   string? Model,
   string? Problem,
@@ -45,12 +43,12 @@ public static class ChatReadinessProbe
     );
   }
 
-  public static ChatProbeResult FromProblem(SharedProblemDetails problem)
+  public static ChatProbeResult FromProblem(SharedProblemDetails sharedProblemDetails)
   {
-    ArgumentNullException.ThrowIfNull(problem);
-    return problem.Status == UnauthorizedStatus
+    ArgumentNullException.ThrowIfNull(sharedProblemDetails);
+    return sharedProblemDetails.Status == UnauthorizedStatus
       ? new ChatProbeResult(CatalogAgentReadiness.Unauthenticated, XaiChatDefaults.DeployedSetupHint, null, null)
-      : new ChatProbeResult(CatalogAgentReadiness.Error, XaiChatDefaults.DeployedSetupHint, null, Describe(problem));
+      : new ChatProbeResult(CatalogAgentReadiness.Error, XaiChatDefaults.DeployedSetupHint, null, Describe(sharedProblemDetails));
   }
 
   public static ChatProbeResult FromFileResponse() =>
@@ -62,14 +60,14 @@ public static class ChatReadinessProbe
       "The server returned a file instead of the assistant configuration."
     );
 
-  public static string Describe(SharedProblemDetails problem)
+  public static string Describe(SharedProblemDetails sharedProblemDetails)
   {
-    ArgumentNullException.ThrowIfNull(problem);
-    string status = problem.Status is { } code ? code.ToString(System.Globalization.CultureInfo.InvariantCulture) : "No status";
-    string title = string.IsNullOrWhiteSpace(problem.Title) ? "Request failed" : problem.Title.Trim();
+    ArgumentNullException.ThrowIfNull(sharedProblemDetails);
+    string status = sharedProblemDetails.Status is { } code ? code.ToString(System.Globalization.CultureInfo.InvariantCulture) : "No status";
+    string title = string.IsNullOrWhiteSpace(sharedProblemDetails.Title) ? "Request failed" : sharedProblemDetails.Title.Trim();
     string head = $"{status} {title}";
-    return string.IsNullOrWhiteSpace(problem.Detail) || string.Equals(problem.Detail.Trim(), title, StringComparison.Ordinal)
+    return string.IsNullOrWhiteSpace(sharedProblemDetails.Detail) || string.Equals(sharedProblemDetails.Detail.Trim(), title, StringComparison.Ordinal)
       ? head
-      : $"{head}: {problem.Detail.Trim()}";
+      : $"{head}: {sharedProblemDetails.Detail.Trim()}";
   }
 }

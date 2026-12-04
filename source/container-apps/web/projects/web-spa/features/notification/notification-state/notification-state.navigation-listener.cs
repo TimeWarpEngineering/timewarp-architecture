@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Architecture.Features;
 
-using Microsoft.AspNetCore.Components.Routing;
-
 partial class NotificationState
 {
   public sealed class NavigationListener : IDisposable
@@ -33,10 +31,10 @@ partial class NotificationState
 
     public Task LastDispatch { get; private set; } = Task.CompletedTask;
 
-    private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs locationChangedEventArgs)
     {
       _ = sender;
-      _ = args;
+      _ = locationChangedEventArgs;
       LastDispatch = Store.GetState<NotificationState>().ClearOnNavigation();
     }
 

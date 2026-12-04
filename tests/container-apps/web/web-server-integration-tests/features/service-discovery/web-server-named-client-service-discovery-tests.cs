@@ -15,39 +15,35 @@
 
 namespace WebServerNamedClientServiceDiscovery_;
 
-using Microsoft.Extensions.DependencyInjection;
-using System.Net;
-using TimeWarp.Foundation.Configuration;
-
 internal class Resolves_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Resolves_>();
 
   public static async Task SetupOnce()
   {
-    Graph = await HostGraphFactory.CreateWebAsync(serviceEndpoints: WebTestServerApplication.HttpOnlyServiceEndpoints);
+    HostGraph = await HostGraphFactory.CreateWebAsync(serviceEndpoints: WebTestServerApplication.HttpOnlyServiceEndpoints);
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Web_Server_Client_Over_Http_When_Only_Http_Is_Published()
   {
-    IHttpClientFactory httpClientFactory = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IHttpClientFactory>();
-    using HttpClient webServerClient = httpClientFactory.CreateClient(ServiceNames.WebServiceName);
+    IHttpClientFactory httpClientFactory = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IHttpClientFactory>();
+    using HttpClient webServerHttpClient = httpClientFactory.CreateClient(ServiceNames.WebServiceName);
 
-    using HttpResponseMessage response = await webServerClient.GetAsync("api/health");
+    using HttpResponseMessage httpResponseMessage = await webServerHttpClient.GetAsync("api/health");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
   }
 }

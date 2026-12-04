@@ -35,53 +35,53 @@ internal class Browser_Given_
 
   public static Task NoOpener_Should_PrintTheUrlAndNotFail()
   {
-    BrowserOpenChoice choice = DeployBrowserChoice.ChooseBrowserOpen(
+    BrowserOpenChoice browserOpenChoice = DeployBrowserChoice.ChooseBrowserOpen(
       noBrowser: false,
       hasTerminal: true,
       DeployBrowserChoice.BrowserLaunchers(isWindows: false, isMacOs: false, isWsl: true),
       _ => false,
       "http://localhost:36371");
-    choice.Launchers.ShouldBeEmpty();
-    choice.Fallback.ShouldBe(DeployBrowserChoice.NoBrowserMessage("http://localhost:36371"));
+    browserOpenChoice.Launchers.ShouldBeEmpty();
+    browserOpenChoice.Fallback.ShouldBe(DeployBrowserChoice.NoBrowserMessage("http://localhost:36371"));
     return Task.CompletedTask;
   }
 
   public static Task NoTerminal_Should_PrintTheUrlAndNotOpen()
   {
-    BrowserOpenChoice choice = DeployBrowserChoice.ChooseBrowserOpen(
+    BrowserOpenChoice browserOpenChoice = DeployBrowserChoice.ChooseBrowserOpen(
       noBrowser: false,
       hasTerminal: false,
       DeployBrowserChoice.BrowserLaunchers(isWindows: false, isMacOs: false, isWsl: true),
       _ => true,
       "http://localhost:36371");
-    choice.Launchers.ShouldBeEmpty();
-    choice.Fallback.ShouldBeNull();
+    browserOpenChoice.Launchers.ShouldBeEmpty();
+    browserOpenChoice.Fallback.ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task NoBrowser_Should_OpenNothing()
   {
-    BrowserOpenChoice choice = DeployBrowserChoice.ChooseBrowserOpen(
+    BrowserOpenChoice browserOpenChoice = DeployBrowserChoice.ChooseBrowserOpen(
       noBrowser: true,
       hasTerminal: true,
       DeployBrowserChoice.BrowserLaunchers(isWindows: true, isMacOs: false, isWsl: false),
       _ => true,
       "http://localhost:36371");
-    choice.Launchers.ShouldBeEmpty();
-    choice.Fallback.ShouldBeNull();
+    browserOpenChoice.Launchers.ShouldBeEmpty();
+    browserOpenChoice.Fallback.ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Wsl_Should_TryWslviewBeforeExplorerWhenBothAreOnPath()
   {
-    BrowserOpenChoice choice = DeployBrowserChoice.ChooseBrowserOpen(
+    BrowserOpenChoice browserOpenChoice = DeployBrowserChoice.ChooseBrowserOpen(
       noBrowser: false,
       hasTerminal: true,
       DeployBrowserChoice.BrowserLaunchers(isWindows: false, isMacOs: false, isWsl: true),
       executable => executable is "wslview" or "explorer.exe",
       "http://localhost:36371");
-    choice.Fallback.ShouldBeNull();
-    choice.Launchers.Select(launcher => launcher.Executable).ShouldBe(["wslview", "explorer.exe"]);
+    browserOpenChoice.Fallback.ShouldBeNull();
+    browserOpenChoice.Launchers.Select(launcher => launcher.Executable).ShouldBe(["wslview", "explorer.exe"]);
     DeployBrowserChoice.BrowserLaunchSucceeded("explorer.exe", processSuccess: false, timedOut: false).ShouldBeTrue();
     DeployBrowserChoice.BrowserLaunchSucceeded("explorer.exe", processSuccess: false, timedOut: true).ShouldBeFalse();
     DeployBrowserChoice.BrowserLaunchSucceeded("wslview", processSuccess: false, timedOut: false).ShouldBeFalse();

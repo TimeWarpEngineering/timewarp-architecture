@@ -24,11 +24,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-using Microsoft.AspNetCore.Http.Metadata;
-using TimeWarp.Architecture.Features.Feedback.Application;
-using TimeWarp.Foundation;
-using TimeWarp.Foundation.Features;
-
 internal sealed class UploadFeedbackAttachmentEndpoint
   : BaseFastEndpoint<UploadFeedbackAttachment.Command, UploadFeedbackAttachment.Response>
 {
@@ -62,8 +57,8 @@ internal sealed class UploadFeedbackAttachmentEndpoint
     {
       await base.HandleAsync(request, cancellationToken).ConfigureAwait(false);
     }
-    catch (BadHttpRequestException exception)
-      when (exception.StatusCode == StatusCodes.Status413PayloadTooLarge && !HttpContext.Response.HasStarted)
+    catch (BadHttpRequestException badHttpRequestException)
+      when (badHttpRequestException.StatusCode == StatusCodes.Status413PayloadTooLarge && !HttpContext.Response.HasStarted)
     {
       await SharedProblemDetailsHttp.WriteAsync(HttpContext.Response, FeedbackAttachmentHttp.TooLarge(), cancellationToken)
         .ConfigureAwait(false);

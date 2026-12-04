@@ -19,7 +19,7 @@ internal class Steps_Given_
   public static Task NoDatabase_Should_SkipMigrate()
   {
     DeployPipeline.Steps(hasDatabase: false).ShouldBe(["publish", "deploy", "smoke"]);
-    string message = DeployPipeline.SkipMigrateMessage(AspireDeploy.Compose);
+    string message = DeployPipeline.SkipMigrateMessage(AspireDeploy.ComposeDeployTarget);
     message.ShouldContain("compose");
     message.ShouldContain("no database");
     message.ShouldContain("migrate is skipped");
@@ -34,7 +34,7 @@ internal class Stop_Given_
 
   public static Task PublishFailure_Should_NamePublishAndNothingElse()
   {
-    string message = DeployPipeline.FailureMessage(DeployPipeline.Publish, AspireDeploy.ContainerAppsNeon, 2);
+    string message = DeployPipeline.FailureMessage(DeployPipeline.Publish, AspireDeploy.ContainerAppsNeonDeployTarget, 2);
     message.ShouldContain("exit 2");
     message.ShouldContain("Nothing else ran");
     message.ShouldContain("dev publish aca-neon");
@@ -45,7 +45,7 @@ internal class Stop_Given_
 
   public static Task DeployFailure_Should_NameDeployAfterPublishFinished()
   {
-    string message = DeployPipeline.FailureMessage(DeployPipeline.Deploy, AspireDeploy.ContainerAppsNeon, 3);
+    string message = DeployPipeline.FailureMessage(DeployPipeline.Deploy, AspireDeploy.ContainerAppsNeonDeployTarget, 3);
     message.ShouldContain("exit 3");
     message.ShouldContain("Publish already finished");
     message.ShouldContain("dev deploy --target aca-neon");
@@ -55,7 +55,7 @@ internal class Stop_Given_
 
   public static Task MigrateFailure_Should_NameMigrateOnly()
   {
-    string message = DeployPipeline.FailureMessage(DeployPipeline.Migrate, AspireDeploy.Kubernetes, 4);
+    string message = DeployPipeline.FailureMessage(DeployPipeline.Migrate, AspireDeploy.KubernetesDeployTarget, 4);
     message.ShouldContain("exit 4");
     message.ShouldContain("Publish and deploy already finished");
     message.ShouldContain("dev deploy migrate --target kubernetes");
@@ -64,7 +64,7 @@ internal class Stop_Given_
 
   public static Task SmokeFailure_Should_SayTheDeploymentIsUp()
   {
-    string message = DeployPipeline.FailureMessage(DeployPipeline.Smoke, AspireDeploy.ContainerApps, 1);
+    string message = DeployPipeline.FailureMessage(DeployPipeline.Smoke, AspireDeploy.ContainerAppsDeployTarget, 1);
     message.ShouldContain("The deployment is up");
     message.ShouldContain("/web-server/alive");
     message.ShouldContain("/api/identity/sign-in-methods");
@@ -191,28 +191,28 @@ internal class FollowUp_Given_
 
   public static Task ReachableIngress_Should_OpenAfterSmoke()
   {
-    SmokeFollowUp compose = DeployPipeline.FollowUpAfterSmoke(
-      AspireDeploy.Compose, "http://localhost:36371", noBrowser: false);
-    compose.OpenBrowser.ShouldBeTrue();
-    compose.Summary.ShouldContain("http://localhost:36371");
+    SmokeFollowUp composeSmokeFollowUp = DeployPipeline.FollowUpAfterSmoke(
+      AspireDeploy.ComposeDeployTarget, "http://localhost:36371", noBrowser: false);
+    composeSmokeFollowUp.OpenBrowser.ShouldBeTrue();
+    composeSmokeFollowUp.Summary.ShouldContain("http://localhost:36371");
 
-    SmokeFollowUp external = DeployPipeline.FollowUpAfterSmoke(
-      AspireDeploy.Kubernetes, "http://203.0.113.10", noBrowser: false);
-    external.OpenBrowser.ShouldBeTrue();
-    external.Summary.ShouldContain("http://203.0.113.10");
+    SmokeFollowUp externalSmokeFollowUp = DeployPipeline.FollowUpAfterSmoke(
+      AspireDeploy.KubernetesDeployTarget, "http://203.0.113.10", noBrowser: false);
+    externalSmokeFollowUp.OpenBrowser.ShouldBeTrue();
+    externalSmokeFollowUp.Summary.ShouldContain("http://203.0.113.10");
 
-    SmokeFollowUp containerApps = DeployPipeline.FollowUpAfterSmoke(
-      AspireDeploy.ContainerApps, "https://ingress.example", noBrowser: false);
-    containerApps.OpenBrowser.ShouldBeTrue();
+    SmokeFollowUp containerAppsSmokeFollowUp = DeployPipeline.FollowUpAfterSmoke(
+      AspireDeploy.ContainerAppsDeployTarget, "https://ingress.example", noBrowser: false);
+    containerAppsSmokeFollowUp.OpenBrowser.ShouldBeTrue();
     return Task.CompletedTask;
   }
 
   public static Task NoBrowser_Should_PrintTheUrlAndNotOpen()
   {
-    SmokeFollowUp followUp = DeployPipeline.FollowUpAfterSmoke(
-      AspireDeploy.ContainerAppsNeon, "https://ingress.example", noBrowser: true);
-    followUp.OpenBrowser.ShouldBeFalse();
-    followUp.Summary.ShouldContain("https://ingress.example");
+    SmokeFollowUp smokeFollowUp = DeployPipeline.FollowUpAfterSmoke(
+      AspireDeploy.ContainerAppsNeonDeployTarget, "https://ingress.example", noBrowser: true);
+    smokeFollowUp.OpenBrowser.ShouldBeFalse();
+    smokeFollowUp.Summary.ShouldContain("https://ingress.example");
 
     string prompt = DeployPipeline.ConfirmPrompt(hasDatabase: true, noBrowser: true);
     prompt.ShouldContain("print the URL");
@@ -223,7 +223,7 @@ internal class FollowUp_Given_
 
   public static Task KubernetesWithoutAnExternalAddress_Should_HintDevOpenAndNotOpen()
   {
-    string stopped = DeployPipeline.TemporaryForwardStopped(AspireDeploy.Kubernetes);
+    string stopped = DeployPipeline.TemporaryForwardStopped(AspireDeploy.KubernetesDeployTarget);
     stopped.ShouldContain("dev open --target kubernetes");
     stopped.ShouldContain("temporary port-forward");
     return Task.CompletedTask;

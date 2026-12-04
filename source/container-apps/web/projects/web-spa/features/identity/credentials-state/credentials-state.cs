@@ -39,7 +39,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using TimeWarp.Identity;
 using static GetCredentials;
 
 [StateAccess]
@@ -53,14 +52,14 @@ public sealed partial class CredentialsState : State<CredentialsState>
     CredentialsList is null
       ? []
       : [.. CredentialsList
-          .Where(c => c.Type == CredentialType.Passkey && c.IsActive)
+          .Where(c => c.CredentialType == CredentialType.Passkey && c.IsActive)
           .OrderByDescending(c => c.CreatedAt)];
 
   public IReadOnlyList<CredentialSummary> ActiveEntraAccounts =>
     CredentialsList is null
       ? []
       : [.. CredentialsList
-          .Where(c => c.Type == CredentialType.EntraAccount && c.IsActive)
+          .Where(c => c.CredentialType == CredentialType.EntraAccount && c.IsActive)
           .OrderByDescending(c => c.CreatedAt)];
 
   public bool CanLinkMicrosoft365 { get; private set; }

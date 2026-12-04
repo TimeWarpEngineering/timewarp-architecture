@@ -15,12 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Identity;
-
 internal static class SiteSettingsSeedRegistration
 {
   public static void ConfigureServices(IServiceCollection serviceCollection)
@@ -31,15 +25,15 @@ internal static class SiteSettingsSeedRegistration
         "SiteSettingsSeedRegistration.ConfigureServices was already called; a second call would wrap the decorator in itself.");
     }
 
-    ServiceDescriptor current = serviceCollection.LastOrDefault(IsUnkeyedStore)
+    ServiceDescriptor currentServiceDescriptor = serviceCollection.LastOrDefault(IsUnkeyedStore)
       ?? throw new InvalidOperationException(
         "Register an ISiteSettingsStore backend before SiteSettingsSeedRegistration.ConfigureServices.");
-    foreach (ServiceDescriptor descriptor in serviceCollection.Where(IsUnkeyedStore).ToList())
+    foreach (ServiceDescriptor serviceDescriptor in serviceCollection.Where(IsUnkeyedStore).ToList())
     {
-      serviceCollection.Remove(descriptor);
+      serviceCollection.Remove(serviceDescriptor);
     }
 
-    serviceCollection.Add(ToInnerStore(current));
+    serviceCollection.Add(ToInnerStore(currentServiceDescriptor));
     serviceCollection.AddScoped(serviceProvider => new SiteSettingsSeeder(
       serviceProvider.GetRequiredKeyedService<ISiteSettingsStore>(SeedOnReadSiteSettingsStore.InnerStoreKey),
       serviceProvider.GetRequiredService<IOptions<EntraAuthenticationOptions>>(),
@@ -53,36 +47,36 @@ internal static class SiteSettingsSeedRegistration
     serviceCollection.AddHostedService<SiteSettingsSeedHostedService>();
   }
 
-  private static bool IsUnkeyedStore(ServiceDescriptor descriptor) =>
-    descriptor.ServiceType == typeof(ISiteSettingsStore) && !descriptor.IsKeyedService;
+  private static bool IsUnkeyedStore(ServiceDescriptor serviceDescriptor) =>
+    serviceDescriptor.ServiceType == typeof(ISiteSettingsStore) && !serviceDescriptor.IsKeyedService;
 
-  private static bool IsInnerStore(ServiceDescriptor descriptor) =>
-    descriptor.ServiceType == typeof(ISiteSettingsStore)
-      && descriptor.IsKeyedService
-      && Equals(descriptor.ServiceKey, SeedOnReadSiteSettingsStore.InnerStoreKey);
+  private static bool IsInnerStore(ServiceDescriptor serviceDescriptor) =>
+    serviceDescriptor.ServiceType == typeof(ISiteSettingsStore)
+      && serviceDescriptor.IsKeyedService
+      && Equals(serviceDescriptor.ServiceKey, SeedOnReadSiteSettingsStore.InnerStoreKey);
 
-  private static ServiceDescriptor ToInnerStore(ServiceDescriptor current)
+  private static ServiceDescriptor ToInnerStore(ServiceDescriptor currentServiceDescriptor)
   {
     const string key = SeedOnReadSiteSettingsStore.InnerStoreKey;
-    if (current.ImplementationInstance is { } instance)
+    if (currentServiceDescriptor.ImplementationInstance is { } instance)
     {
       return ServiceDescriptor.KeyedSingleton(typeof(ISiteSettingsStore), key, instance);
     }
 
-    if (current.ImplementationFactory is { } factory)
+    if (currentServiceDescriptor.ImplementationFactory is { } factory)
     {
       return ServiceDescriptor.DescribeKeyed(
         typeof(ISiteSettingsStore),
         key,
         (serviceProvider, _) => factory(serviceProvider),
-        current.Lifetime);
+        currentServiceDescriptor.Lifetime);
     }
 
     return ServiceDescriptor.DescribeKeyed(
       typeof(ISiteSettingsStore),
       key,
-      current.ImplementationType
+      currentServiceDescriptor.ImplementationType
         ?? throw new InvalidOperationException("ISiteSettingsStore registration has no implementation."),
-      current.Lifetime);
+      currentServiceDescriptor.Lifetime);
   }
 }

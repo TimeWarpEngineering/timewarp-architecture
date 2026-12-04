@@ -14,15 +14,6 @@
 
 namespace OpenApiDiscoveryCoverage_;
 
-using System.Net;
-using System.Text.Json;
-using FastEndpoints;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Foundation;
-using TimeWarp.Foundation.Configuration;
-
 [TestTag("OpenApi")]
 internal class Document_Given_
 {
@@ -36,23 +27,23 @@ internal class Document_Given_
     "/.well-known/webmcp.json",
   ];
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Document_Given_>();
 
   public static async Task SetupOnce()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Production,
       }
     );
-    builder.WebHost.UseTestServer();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(TipGetEndpoint).Assembly];
@@ -61,31 +52,31 @@ internal class Document_Given_
     });
     CommonServerModule.AddOpenApi
     (
-      builder.Services,
+      webApplicationBuilder.Services,
       "v1",
       "Test API",
-      agentBearer: null,
+      openApiAgentBearer: null,
       documentPublicWebRoutes: true
     );
-    App = builder.Build();
-    App.UseFastEndpoints(config =>
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    CommonServerModule.UseScalarApiReference(App, "v1", "Test API");
-    await App.StartAsync();
-    Client = App.GetTestClient();
+    CommonServerModule.UseScalarApiReference(WebApplication, "v1", "Test API");
+    await WebApplication.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
@@ -118,8 +109,8 @@ internal class Document_Given_
 
   public static async Task WellKnown_Documents_Should_Be_Excluded_And_Listed()
   {
-    using JsonDocument document = await DocumentAsync();
-    JsonElement root = document.RootElement;
+    using JsonDocument jsonDocument = await DocumentAsync();
+    JsonElement root = jsonDocument.RootElement;
     JsonElement paths = root.GetProperty("paths");
     foreach (string path in ExcludedPaths)
     {
@@ -147,8 +138,8 @@ internal class Document_Given_
 
   public static async Task Liveness_Should_Be_Listed_Not_An_Operation()
   {
-    using JsonDocument document = await DocumentAsync();
-    JsonElement root = document.RootElement;
+    using JsonDocument jsonDocument = await DocumentAsync();
+    JsonElement root = jsonDocument.RootElement;
     root.GetProperty("paths").TryGetProperty(IngressPaths.WebServerAlivePath, out _).ShouldBeFalse();
 
     JsonElement entry = root.GetProperty("x-timewarp-excluded-routes").EnumerateArray()
@@ -166,8 +157,8 @@ internal class Document_Given_
 
   public static async Task Unlisted_Families_Should_Name_What_The_Route_Walk_Skips()
   {
-    using JsonDocument document = await DocumentAsync();
-    string description = document.RootElement.GetProperty("info").GetProperty("description").GetString()!;
+    using JsonDocument jsonDocument = await DocumentAsync();
+    string description = jsonDocument.RootElement.GetProperty("info").GetProperty("description").GetString()!;
     foreach (string family in new[] { "Razor pages", "static files", "Blazor framework routes", "/openapi/v1.json", "/scalar/v1", "Development-only routes" })
     {
       description.ShouldContain(family);
@@ -176,10 +167,10 @@ internal class Document_Given_
 
   public static async Task ScalarPage_Should_Load_The_Document()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/scalar/v1");
-    string html = await response.Content.ReadAsStringAsync();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/scalar/v1");
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     html.ShouldContain("openapi/v1.json");
   }
 
@@ -235,25 +226,25 @@ internal class Document_Given_
 
   public static async Task Without_The_Opt_In_Should_Omit_Web_Only_Routes()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Production,
       }
     );
-    builder.WebHost.UseTestServer();
-    CommonServerModule.AddOpenApi(builder.Services, "v1", "Test API");
-    WebApplication app = builder.Build();
-    CommonServerModule.UseScalarApiReference(app, "v1", "Test API");
-    await app.StartAsync();
+    webApplicationBuilder.WebHost.UseTestServer();
+    CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API");
+    WebApplication webApplication = webApplicationBuilder.Build();
+    CommonServerModule.UseScalarApiReference(webApplication, "v1", "Test API");
+    await webApplication.StartAsync();
     try
     {
-      using HttpClient client = app.GetTestClient();
-      using HttpResponseMessage response = await client.GetAsync("/openapi/v1.json");
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-      JsonElement root = document.RootElement;
+      using HttpClient httpClient = webApplication.GetTestClient();
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/openapi/v1.json");
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+      JsonElement root = jsonDocument.RootElement;
       bool hasHealth = root.TryGetProperty("paths", out JsonElement paths)
         && paths.TryGetProperty("/api/health", out _);
       hasHealth.ShouldBeFalse();
@@ -261,7 +252,7 @@ internal class Document_Given_
     }
     finally
     {
-      await app.DisposeAsync();
+      await webApplication.DisposeAsync();
     }
   }
 
@@ -275,29 +266,29 @@ internal class Document_Given_
 
   private static async Task<JsonElement> OperationAsync(string path, string method)
   {
-    using JsonDocument document = await DocumentAsync();
-    return document.RootElement.GetProperty("paths").GetProperty(path).GetProperty(method).Clone();
+    using JsonDocument jsonDocument = await DocumentAsync();
+    return jsonDocument.RootElement.GetProperty("paths").GetProperty(path).GetProperty(method).Clone();
   }
 
   private static async Task<JsonDocument> DocumentAsync()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/openapi/v1.json");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
     return JsonDocument.Parse(json);
   }
 
   private static string FindRepoRoot()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(dir.FullName, "source", "Directory.Build.props")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source", "Directory.Build.props")))
       {
-        return dir.FullName;
+        return directoryInfo.FullName;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate repo root from " + AppContext.BaseDirectory);

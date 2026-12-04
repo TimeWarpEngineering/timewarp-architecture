@@ -13,18 +13,13 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
 
-using Microsoft.EntityFrameworkCore;
-using TimeWarp.Architecture.Authorization;
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-using TimeWarp.Architecture.Persistence;
-
 public sealed class EfRolePermissionStore : IRolePermissionStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfRolePermissionStore(PostgresDbContext db)
+  public EfRolePermissionStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
   public async Task<IReadOnlyList<string>> GetPermissionIdsForRoleAsync(
@@ -32,11 +27,11 @@ public sealed class EfRolePermissionStore : IRolePermissionStore
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    var id = RoleId.From(roleId);
+    var idRoleId = RoleId.From(roleId);
 
-    return await Db.Roles
+    return await PostgresDbContext.RolesDbSet
       .AsNoTracking()
-      .Where(role => role.Id == id)
+      .Where(role => role.Id == idRoleId)
       .SelectMany(role => role.Permissions)
       .Select(permission => permission.PermissionId)
       .ToListAsync(cancellationToken)

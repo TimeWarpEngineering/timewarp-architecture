@@ -107,21 +107,21 @@ internal partial class AcaPublish_Given_
     string? publicApp = ContainerApps.Any(app => app.Name == IngressApp) ? IngressApp
       : ContainerApps.Any(app => app.Name == WebServerApp) ? WebServerApp
       : null;
-    foreach (ContainerApp app in ContainerApps)
+    foreach (ContainerApp containerApp in ContainerApps)
     {
-      bool expected = app.Name == publicApp;
-      if (app.Ingress is { } ingress)
+      bool expected = containerApp.Name == publicApp;
+      if (containerApp.Ingress is { } ingress)
       {
-        string external = Field(ingress, "external").ShouldNotBeNull($"container app '{app.Name}' has an ingress block without an `external` field");
-        external.ShouldBeOneOf(["true", "false"], $"container app '{app.Name}' ingress external is '{external}', not a literal");
-        (external == "true").ShouldBe(expected, $"container app '{app.Name}' external ingress is {external}; only '{publicApp}' may be external");
+        string external = Field(ingress, "external").ShouldNotBeNull($"container app '{containerApp.Name}' has an ingress block without an `external` field");
+        external.ShouldBeOneOf(["true", "false"], $"container app '{containerApp.Name}' ingress external is '{external}', not a literal");
+        (external == "true").ShouldBe(expected, $"container app '{containerApp.Name}' external ingress is {external}; only '{publicApp}' may be external");
       }
       else
       {
-        expected.ShouldBeFalse($"container app '{app.Name}' has no ingress block; it must be the external app");
+        expected.ShouldBeFalse($"container app '{containerApp.Name}' has no ingress block; it must be the external app");
       }
 
-      app.Text.ShouldNotContain("additionalPortMappings", Case.Sensitive, $"container app '{app.Name}' opens extra ports");
+      containerApp.Text.ShouldNotContain("additionalPortMappings", Case.Sensitive, $"container app '{containerApp.Name}' opens extra ports");
     }
 
     await Task.CompletedTask;
@@ -177,12 +177,12 @@ internal partial class AcaPublish_Given_
 
   public static async Task Publish_Should_NotRunAnyAppAsDevelopmentOrTesting()
   {
-    foreach (ContainerApp app in ContainerApps)
+    foreach (ContainerApp containerApp in ContainerApps)
     {
-      foreach (EnvironmentEntry entry in app.Environment.Where(entry => entry.Name is "ASPNETCORE_ENVIRONMENT" or "DOTNET_ENVIRONMENT"))
+      foreach (EnvironmentEntry environmentEntry in containerApp.Environment.Where(entry => entry.Name is "ASPNETCORE_ENVIRONMENT" or "DOTNET_ENVIRONMENT"))
       {
         new[] { "'Development'", "'Testing'" }.ShouldNotContain(
-          environment => string.Equals(environment, entry.Expression, StringComparison.OrdinalIgnoreCase), $"{app.Name}:{entry.Name}={entry.Expression}");
+          environment => string.Equals(environment, environmentEntry.Expression, StringComparison.OrdinalIgnoreCase), $"{containerApp.Name}:{environmentEntry.Name}={environmentEntry.Expression}");
       }
     }
 
@@ -191,12 +191,12 @@ internal partial class AcaPublish_Given_
 
   public static async Task Publish_Should_NotLogBelowInformation()
   {
-    foreach (ContainerApp app in ContainerApps)
+    foreach (ContainerApp containerApp in ContainerApps)
     {
-      foreach (EnvironmentEntry entry in app.Environment.Where(entry => entry.Name.StartsWith("Logging__LogLevel__", StringComparison.OrdinalIgnoreCase)))
+      foreach (EnvironmentEntry environmentEntry in containerApp.Environment.Where(entry => entry.Name.StartsWith("Logging__LogLevel__", StringComparison.OrdinalIgnoreCase)))
       {
         new[] { "'Debug'", "'Trace'" }.ShouldNotContain(
-          level => string.Equals(level, entry.Expression, StringComparison.OrdinalIgnoreCase), $"{app.Name}:{entry.Name}={entry.Expression}");
+          level => string.Equals(level, environmentEntry.Expression, StringComparison.OrdinalIgnoreCase), $"{containerApp.Name}:{environmentEntry.Name}={environmentEntry.Expression}");
       }
     }
 

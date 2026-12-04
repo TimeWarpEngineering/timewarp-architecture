@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Buffers.Text;
-
 internal static class WebAuthnPayloadDecoder
 {
   public static bool TryDecode(string? value, out byte[] result)

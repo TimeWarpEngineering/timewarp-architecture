@@ -35,7 +35,7 @@ partial class AgentSurfaceState
         AgentSurfaceState.IsPanelOpen = false;
         AgentSurfaceState.IsPanelExpanded = false;
         AgentSurfaceState.ComposerFocusPending = false;
-        AgentSurfaceState.EditMode = AgentEditMode.AskBeforeEditing;
+        AgentSurfaceState.AgentEditMode = AgentEditMode.AskBeforeEditing;
       }
     }
   }

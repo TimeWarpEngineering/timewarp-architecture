@@ -14,17 +14,17 @@
 
 namespace AgentToken_;
 
-using Microsoft.Extensions.DependencyInjection;
-using System.Buffers.Text;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using CompleteAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.CompleteAgentKeyRegistration;
+using GetCredentials = TimeWarp.Architecture.Features.Identity.GetCredentials;
+using StartAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.StartAgentKeyRegistration;
+using StartAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.StartAgentTokenIssuance;
+using CompleteAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.CompleteAgentTokenIssuance;
 
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -32,30 +32,30 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Ok_With_Bearer_Token_Given_Valid_Issuance()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    string keyId = await RegisterAgentKey(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string keyId = await RegisterAgentKey(integrationSoftwareAgentKey);
 
-    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(key, keyId, [AgentScopes.IdentityRead]);
+    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(integrationSoftwareAgentKey, keyId, [AgentScopes.IdentityRead]);
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
 
     result.IsT0.ShouldBeTrue("Token issuance should succeed.");
     result.AsT0.AccessToken.ShouldNotBeNullOrEmpty();
@@ -66,48 +66,48 @@ internal class Returns_
 
   public static async Task Stamps_Key_LastUsedAt_On_Issuance_And_Coalesces_Bearer_Validation()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    (string keyId, PrincipalId principalId) = await RegisterAgentKeyWithPrincipal(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    (string keyId, PrincipalId principalId) = await RegisterAgentKeyWithPrincipal(integrationSoftwareAgentKey);
     await AgentScopeApprovals.ApproveAsync(
-      Web.WebApplicationHost.ServiceProvider,
+      WebTestServerApplication.WebApplicationHost.ServiceProvider,
       principalId,
       [AgentScopes.CredentialManage]);
-    IPrincipalStore store = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    Credential registered = (await store.ListCredentialsAsync(principalId)).Single();
-    registered.LastUsedAt.ShouldBeNull();
+    IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    Credential registeredCredential = (await principalStore.ListCredentialsAsync(principalId)).Single();
+    registeredCredential.LastUsedAt.ShouldBeNull();
 
-    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(key, keyId, [AgentScopes.CredentialManage]);
+    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(integrationSoftwareAgentKey, keyId, [AgentScopes.CredentialManage]);
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> issued =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
     issued.IsT0.ShouldBeTrue("Token issuance should succeed.");
 
-    Credential afterIssuance = (await store.ListCredentialsAsync(principalId)).Single();
-    afterIssuance.LastUsedAt.ShouldNotBeNull("issuance stamps the key");
-    afterIssuance.Version.ShouldBe(registered.Version + 1);
+    Credential afterIssuanceCredential = (await principalStore.ListCredentialsAsync(principalId)).Single();
+    afterIssuanceCredential.LastUsedAt.ShouldNotBeNull("issuance stamps the key");
+    afterIssuanceCredential.Version.ShouldBe(registeredCredential.Version + 1);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", issued.AsT0.AccessToken);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", issued.AsT0.AccessToken);
     var query = new GetCredentials.Query();
-    (await client.GetAsync(query.GetRouteWithQueryString())).StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
-    (await client.GetAsync(query.GetRouteWithQueryString())).StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
+    (await httpClient.GetAsync(query.GetRouteWithQueryString())).StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
+    (await httpClient.GetAsync(query.GetRouteWithQueryString())).StatusCode.ShouldBe(System.Net.HttpStatusCode.OK);
 
-    Credential afterRequests = (await store.ListCredentialsAsync(principalId)).Single();
-    afterRequests.Version.ShouldBe(afterIssuance.Version, "bearer validation inside the interval performs no write");
-    afterRequests.LastUsedAt.ShouldBe(afterIssuance.LastUsedAt);
+    Credential afterRequestsCredential = (await principalStore.ListCredentialsAsync(principalId)).Single();
+    afterRequestsCredential.Version.ShouldBe(afterIssuanceCredential.Version, "bearer validation inside the interval performs no write");
+    afterRequestsCredential.LastUsedAt.ShouldBe(afterIssuanceCredential.LastUsedAt);
 
-    string json = await (await client.GetAsync(query.GetRouteWithQueryString())).Content.ReadAsStringAsync();
+    string json = await (await httpClient.GetAsync(query.GetRouteWithQueryString())).Content.ReadAsStringAsync();
     json.ShouldContain("\"lastUsedAt\":\"");
   }
 
   public static async Task BadRequest_Given_Unknown_KeyId()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    string neverRegisteredKeyId = Base64Url.EncodeToString(key.KeyId);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string neverRegisteredKeyId = Base64Url.EncodeToString(integrationSoftwareAgentKey.KeyId);
 
-    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(key, neverRegisteredKeyId, [AgentScopes.IdentityRead]);
+    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(integrationSoftwareAgentKey, neverRegisteredKeyId, [AgentScopes.IdentityRead]);
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue("Issuance with an unregistered key should fail.");
     result.AsT2.Status.ShouldBe(400);
@@ -116,13 +116,13 @@ internal class Returns_
 
   public static async Task BadRequest_Given_Bad_Signature_Identical_To_Unknown_KeyId()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    string keyId = await RegisterAgentKey(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string keyId = await RegisterAgentKey(integrationSoftwareAgentKey);
 
     OneOf<StartAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
     byte[] challenge = Base64Url.DecodeFromChars(start.AsT0.Challenge);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
+    byte[] signature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
     signature[0] ^= 0xFF;
 
     var tokenCommand = new CompleteAgentTokenIssuance.Command
@@ -134,7 +134,7 @@ internal class Returns_
     };
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue("Issuance with a tampered signature should fail.");
     result.AsT2.Status.ShouldBe(400);
@@ -143,13 +143,13 @@ internal class Returns_
 
   public static async Task BadRequest_InvalidScope_Given_Unknown_Scope()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    string keyId = await RegisterAgentKey(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string keyId = await RegisterAgentKey(integrationSoftwareAgentKey);
 
-    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(key, keyId, ["not-a-real-scope"]);
+    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(integrationSoftwareAgentKey, keyId, ["not-a-real-scope"]);
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue("Issuance with an unknown scope should fail.");
     result.AsT2.Status.ShouldBe(400);
@@ -158,13 +158,13 @@ internal class Returns_
 
   public static async Task ValidationError_Given_Null_Scopes()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    string keyId = await RegisterAgentKey(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string keyId = await RegisterAgentKey(integrationSoftwareAgentKey);
 
     OneOf<StartAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
     byte[] challenge = Base64Url.DecodeFromChars(start.AsT0.Challenge);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
+    byte[] signature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
 
     var tokenCommand = new CompleteAgentTokenIssuance.Command
     {
@@ -174,23 +174,23 @@ internal class Returns_
       Scopes = null!
     };
 
-    await Web.ConfirmEndpointValidationError<CompleteAgentTokenIssuance.Response>
+    await WebTestServerApplication.ConfirmEndpointValidationError<CompleteAgentTokenIssuance.Response>
       (tokenCommand, nameof(CompleteAgentTokenIssuance.Command.Scopes));
   }
 
   public static async Task BadRequest_Given_Reused_Challenge()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    string keyId = await RegisterAgentKey(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    string keyId = await RegisterAgentKey(integrationSoftwareAgentKey);
 
-    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(key, keyId, [AgentScopes.IdentityRead]);
+    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(integrationSoftwareAgentKey, keyId, [AgentScopes.IdentityRead]);
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> first =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
     first.IsT0.ShouldBeTrue("First issuance should succeed.");
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> replay =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
 
     replay.IsT2.ShouldBeTrue("Replayed issuance should fail.");
     replay.AsT2.Status.ShouldBe(400);
@@ -198,14 +198,14 @@ internal class Returns_
 
   public static async Task Forbidden_Given_Quarantined_Principal()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    (string keyId, PrincipalId principalId) = await RegisterAgentKeyWithPrincipal(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    (string keyId, PrincipalId principalId) = await RegisterAgentKeyWithPrincipal(integrationSoftwareAgentKey);
     await QuarantinePrincipal(principalId);
 
-    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(key, keyId, [AgentScopes.IdentityRead]);
+    CompleteAgentTokenIssuance.Command tokenCommand = await BuildValidTokenCommand(integrationSoftwareAgentKey, keyId, [AgentScopes.IdentityRead]);
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue("Token issuance for a quarantined principal should return a problem.");
     result.AsT2.Status.ShouldBe(403);
@@ -214,48 +214,48 @@ internal class Returns_
 
   private static async Task QuarantinePrincipal(PrincipalId principalId)
   {
-    IPrincipalStore store =
-      Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    Principal? principal = await store.GetPrincipalAsync(principalId);
+    IPrincipalStore principalStore =
+      WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    Principal? principal = await principalStore.GetPrincipalAsync(principalId);
     principal.ShouldNotBeNull();
     principal.Quarantine();
-    await store.UpdatePrincipalAsync(principal);
+    await principalStore.UpdatePrincipalAsync(principal);
   }
 
-  private static async Task<string> RegisterAgentKey(IntegrationSoftwareAgentKey key)
+  private static async Task<string> RegisterAgentKey(IntegrationSoftwareAgentKey integrationSoftwareAgentKey)
   {
-    (string keyId, PrincipalId _) = await RegisterAgentKeyWithPrincipal(key);
+    (string keyId, PrincipalId _) = await RegisterAgentKeyWithPrincipal(integrationSoftwareAgentKey);
     return keyId;
   }
 
-  private static async Task<(string KeyId, PrincipalId PrincipalId)> RegisterAgentKeyWithPrincipal(IntegrationSoftwareAgentKey key)
+  private static async Task<(string KeyId, PrincipalId PrincipalId)> RegisterAgentKeyWithPrincipal(IntegrationSoftwareAgentKey integrationSoftwareAgentKey)
   {
     OneOf<StartAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
     byte[] challenge = Base64Url.DecodeFromChars(start.AsT0.Challenge);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.Registration, challenge);
+    byte[] signature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.Registration, challenge);
 
     var registerCommand = new CompleteAgentKeyRegistration.Command
     {
-      PublicKey = Base64Url.EncodeToString(key.SpkiPublicKey),
+      PublicKey = Base64Url.EncodeToString(integrationSoftwareAgentKey.SpkiPublicKey),
       Challenge = Base64Url.EncodeToString(challenge),
       Signature = Base64Url.EncodeToString(signature)
     };
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
 
     result.IsT0.ShouldBeTrue("Registration setup for a token test should succeed.");
     return (result.AsT0.KeyId, result.AsT0.PrincipalId);
   }
 
-  private static async Task<CompleteAgentTokenIssuance.Command> BuildValidTokenCommand(IntegrationSoftwareAgentKey key, string keyId, List<string> scopes)
+  private static async Task<CompleteAgentTokenIssuance.Command> BuildValidTokenCommand(IntegrationSoftwareAgentKey integrationSoftwareAgentKey, string keyId, List<string> scopes)
   {
     OneOf<StartAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
 
     byte[] challenge = Base64Url.DecodeFromChars(start.AsT0.Challenge);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
+    byte[] signature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
 
     return new CompleteAgentTokenIssuance.Command
     {

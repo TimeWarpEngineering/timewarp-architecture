@@ -12,18 +12,13 @@
 
 namespace LinkPreviewMeta_;
 
-using System.Buffers.Binary;
-using System.Net;
-using System.Net.Http.Headers;
-using TimeWarp.Architecture.Configuration;
-
 [TestTag("Integration")]
 internal class Serve_Given_
 {
   private const string TestTitle = "Integration Test Site";
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Serve_Given_>();
@@ -31,18 +26,18 @@ internal class Serve_Given_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -74,11 +69,11 @@ internal class Serve_Given_
     pageUrl.ShouldBe(origin + "/");
     imageUrl.ShouldBe(origin + "/images/og-image.png");
 
-    using HttpResponseMessage image = await Web.HttpClient.GetAsync(imageUrl);
-    image.StatusCode.ShouldBe(HttpStatusCode.OK);
-    image.Content.Headers.ContentType.ShouldNotBeNull();
-    image.Content.Headers.ContentType.MediaType.ShouldBe("image/png");
-    byte[] bytes = await image.Content.ReadAsByteArrayAsync();
+    using HttpResponseMessage imageHttpResponseMessage = await WebTestServerApplication.HttpClient.GetAsync(imageUrl);
+    imageHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    imageHttpResponseMessage.Content.Headers.ContentType.ShouldNotBeNull();
+    imageHttpResponseMessage.Content.Headers.ContentType.MediaType.ShouldBe("image/png");
+    byte[] bytes = await imageHttpResponseMessage.Content.ReadAsByteArrayAsync();
     bytes.Length.ShouldBeLessThan(300 * 1024);
     ReadPngSize(bytes).ShouldBe((SiteMetadata.DefaultImageWidth, SiteMetadata.DefaultImageHeight));
   }
@@ -116,16 +111,16 @@ internal class Serve_Given_
   }
 
   private static string Origin() =>
-    Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
   private static async Task<string> GetHtmlAsync(string path, Action<HttpRequestMessage>? configure = null)
   {
-    using HttpRequestMessage request = new(HttpMethod.Get, path);
-    request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
-    configure?.Invoke(request);
-    using HttpResponseMessage response = await Web.HttpClient.SendAsync(request);
-    string html = await response.Content.ReadAsStringAsync();
-    response.StatusCode.ShouldBe(HttpStatusCode.OK, html);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, path);
+    httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
+    configure?.Invoke(httpRequestMessage);
+    using HttpResponseMessage httpResponseMessage = await WebTestServerApplication.HttpClient.SendAsync(httpRequestMessage);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, html);
     return html;
   }
 

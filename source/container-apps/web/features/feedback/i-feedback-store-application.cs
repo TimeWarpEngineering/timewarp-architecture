@@ -15,21 +15,19 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
-
 public interface IFeedbackStore
 {
-  Task AddAsync(FeedbackItem item, CancellationToken cancellationToken = default);
+  Task AddAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default);
 
-  Task<FeedbackItem?> FindAsync(FeedbackItemId id, CancellationToken cancellationToken = default);
+  Task<FeedbackItem?> FindAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default);
 
   Task<IReadOnlyList<FeedbackItem>> ListByOwnerAsync(
     Guid ownerPrincipalId,
     CancellationToken cancellationToken = default);
 
-  Task<FeedbackPage> ListAllAsync(FeedbackListFilter filter, CancellationToken cancellationToken = default);
+  Task<FeedbackPage> ListAllAsync(FeedbackListFilter feedbackListFilter, CancellationToken cancellationToken = default);
 
-  Task<bool> UpdateAsync(FeedbackItem item, CancellationToken cancellationToken = default);
+  Task<bool> UpdateAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default);
 
-  Task RemoveAsync(FeedbackItemId id, CancellationToken cancellationToken = default);
+  Task RemoveAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default);
 }

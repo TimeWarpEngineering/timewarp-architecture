@@ -96,9 +96,9 @@ internal sealed class WorkflowCommand : ICommand<Unit>
 #if templateRepository
     private readonly IPackableProjectService PackableProjectService;
     private readonly NuGetVersionService NuGetVersionService;
-    private readonly IRepoConfigService ConfigService;
+    private readonly IRepoConfigService ConfigServiceRepoConfigService;
 #endif
-    private CancellationToken Ct;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
 
 #if templateRepository
@@ -107,16 +107,16 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       IRepoCleanService repoCleanService,
       IPackableProjectService packableProjectService,
       NuGetVersionService nuGetVersionService,
-      IRepoConfigService configService)
+      IRepoConfigService repoConfigService)
     {
       Terminal = terminal;
       RepoCleanService = repoCleanService;
       PackableProjectService = packableProjectService;
       NuGetVersionService = nuGetVersionService;
-      ConfigService = configService;
+      ConfigServiceRepoConfigService = repoConfigService;
     }
 
-    private WorkflowTemplatePackages Packages => new(Terminal, RepoCleanService, PackableProjectService, RepoRoot, Ct);
+    private WorkflowTemplatePackages WorkflowTemplatePackages => new(Terminal, RepoCleanService, PackableProjectService, RepoRoot, CancellationToken);
 #else
     public Handler(ITerminal terminal, IRepoCleanService repoCleanService)
     {
@@ -127,22 +127,22 @@ internal sealed class WorkflowCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(WorkflowCommand command, CancellationToken ct)
     {
-      Ct = ct;
+      CancellationToken = ct;
 
       if (!FindRepoRoot()) return Unit.Value;
 
-      CiMode mode = DetermineMode(command.Mode, command.Phase);
-      Terminal.WriteLine($"\nCI/CD Pipeline — Mode: {mode}\n".Cyan());
+      CiMode ciMode = DetermineMode(command.Mode, command.Phase);
+      Terminal.WriteLine($"\nCI/CD Pipeline — Mode: {ciMode}\n".Cyan());
 
-      if (!ValidatePhase(command, mode)) return Unit.Value;
+      if (!ValidatePhase(command, ciMode)) return Unit.Value;
 
-      if (mode == CiMode.Release)
+      if (ciMode == CiMode.Release)
       {
 #if templateRepository
-        await new WorkflowTemplateRelease(Terminal, ConfigService, NuGetVersionService, PackableProjectService, Packages, RepoRoot, Ct)
+        await new WorkflowTemplateRelease(Terminal, ConfigServiceRepoConfigService, NuGetVersionService, PackableProjectService, WorkflowTemplatePackages, RepoRoot, CancellationToken)
           .RunAsync(command.ApiKey, command.Attestation);
 #else
-        Terminal.WriteErrorLine("Error: release mode packs and pushes the template's NuGet packages. This app publishes no packages: its workflow's deploy job, or an operator, deploys it with this CLI's deploy command.".Red());
+        Terminal.WriteErrorLine("Error: release ciMode packs and pushes the template's NuGet packages. This app publishes no packages: its workflow's deploy job, or an operator, deploys it with this CLI's deploy command.".Red());
         Environment.ExitCode = 1;
 #endif
         return Unit.Value;
@@ -152,29 +152,29 @@ internal sealed class WorkflowCommand : ICommand<Unit>
 #if templateRepository
       if (phase == PhasePack)
       {
-        await Packages.RunPackOnlyAsync(command.CarryRun is null ? null : long.Parse(command.CarryRun, System.Globalization.CultureInfo.InvariantCulture));
+        await WorkflowTemplatePackages.RunPackOnlyAsync(command.CarryRun is null ? null : long.Parse(command.CarryRun, System.Globalization.CultureInfo.InvariantCulture));
         return Unit.Value;
       }
 
 #endif
       if (phase is PhaseAll or PhaseClassify)
       {
-        PullRequestBuildDecision decision = await PullRequestBuildClassifier.DecideAsync(RepoRoot, ct);
-        Terminal.WriteLine(decision.Message);
+        PullRequestBuildDecision pullRequestBuildDecision = await PullRequestBuildClassifier.DecideAsync(RepoRoot, ct);
+        Terminal.WriteLine(pullRequestBuildDecision.Message);
         if (phase == PhaseClassify)
         {
 #if templateRepository
-          await new WorkflowTemplateRepository(Terminal, RepoRoot, Ct).ClassifyAsync(decision, command.Attestation);
+          await new WorkflowTemplateRepository(Terminal, RepoRoot, CancellationToken).ClassifyAsync(pullRequestBuildDecision, command.Attestation);
 #else
-          var pathJobs = new WorkflowJobs(Ci: decision.RequiresBuild, Skill: false, Template: false);
-          GreenKeyObservation green = await GreenKeyLedger.ObserveAsync(Terminal, RepoRoot, pathJobs, Ct);
-          WorkflowJobs jobs = GreenKey.ApplyHits(pathJobs, green.HitGates);
-          await WriteOutputsAsync(Terminal, [$"ci={Bool(jobs.Ci)}", .. GreenKey.OutputLines(green, jobs)], Ct);
+          var pathWorkflowJobs = new WorkflowJobs(Ci: pullRequestBuildDecision.RequiresBuild, Skill: false, Template: false);
+          GreenKeyObservation greenKeyObservation = await GreenKeyLedger.ObserveAsync(Terminal, RepoRoot, pathWorkflowJobs, CancellationToken);
+          WorkflowJobs workflowJobs = GreenKey.ApplyHits(pathWorkflowJobs, greenKeyObservation.HitGates);
+          await WriteOutputsAsync(Terminal, [$"ci={Bool(workflowJobs.Ci)}", .. GreenKey.OutputLines(greenKeyObservation, workflowJobs)], CancellationToken);
 #endif
           return Unit.Value;
         }
 
-        if (!decision.RequiresBuild) return Unit.Value;
+        if (!pullRequestBuildDecision.RequiresBuild) return Unit.Value;
       }
 
 #if templateRepository
@@ -207,28 +207,28 @@ internal sealed class WorkflowCommand : ICommand<Unit>
     private const string PhasePack = "pack";
 #endif
 
-    private bool ValidatePhase(WorkflowCommand command, CiMode mode)
+    private bool ValidatePhase(WorkflowCommand workflowCommand, CiMode ciMode)
     {
       string? error = null;
-      if (mode == CiMode.Release && (command.Phase is not null || command.Group is not null))
+      if (ciMode == CiMode.Release && (workflowCommand.Phase is not null || workflowCommand.Group is not null))
         error = "--phase and --group apply to pr/merge only; release runs as one job.";
 #if templateRepository
-      else if (command.Phase is not null && command.Phase is not (PhaseClassify or PhaseTest or PhasePublish or PhasePack))
-        error = $"Unknown phase '{command.Phase}'. Phases: {PhaseClassify}, {PhaseTest}, {PhasePublish}, {PhasePack}.";
-      else if (command.Pack && command.Phase != PhasePublish)
+      else if (workflowCommand.Phase is not null && workflowCommand.Phase is not (PhaseClassify or PhaseTest or PhasePublish or PhasePack))
+        error = $"Unknown phase '{workflowCommand.Phase}'. Phases: {PhaseClassify}, {PhaseTest}, {PhasePublish}, {PhasePack}.";
+      else if (workflowCommand.Pack && workflowCommand.Phase != PhasePublish)
         error = "--pack requires --phase publish.";
-      else if (command.CarryRun is not null && command.Phase != PhasePack)
+      else if (workflowCommand.CarryRun is not null && workflowCommand.Phase != PhasePack)
         error = "--carry-run requires --phase pack.";
-      else if (command.CarryRun is not null && !long.TryParse(command.CarryRun, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
-        error = $"--carry-run takes a workflow run id, not '{command.CarryRun}'.";
+      else if (workflowCommand.CarryRun is not null && !long.TryParse(workflowCommand.CarryRun, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
+        error = $"--carry-run takes a workflow run id, not '{workflowCommand.CarryRun}'.";
 #else
-      else if (command.Phase is not null && command.Phase is not (PhaseClassify or PhaseTest or PhasePublish))
-        error = $"Unknown phase '{command.Phase}'. Phases: {PhaseClassify}, {PhaseTest}, {PhasePublish}.";
+      else if (workflowCommand.Phase is not null && workflowCommand.Phase is not (PhaseClassify or PhaseTest or PhasePublish))
+        error = $"Unknown phase '{workflowCommand.Phase}'. Phases: {PhaseClassify}, {PhaseTest}, {PhasePublish}.";
 #endif
-      else if (command.Group is not null && command.Phase != PhaseTest)
+      else if (workflowCommand.Group is not null && workflowCommand.Phase != PhaseTest)
         error = "--group requires --phase test.";
-      else if (command.Group is not null && !TestGroups.IsGroup(command.Group))
-        error = $"Unknown test group '{command.Group}'. Groups: {string.Join(", ", TestGroups.Names)}.";
+      else if (workflowCommand.Group is not null && !TestGroups.IsGroup(workflowCommand.Group))
+        error = $"Unknown test group '{workflowCommand.Group}'. Groups: {string.Join(", ", TestGroups.Names)}.";
 
       if (error is null) return true;
 
@@ -289,15 +289,15 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       Terminal.WriteLine($"Pipeline: clean -> build -> {steps}\n");
       Environment.ExitCode = 0;
 
-      if (!await RunStepAsync("Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), Ct))) return;
-      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), Ct))) return;
-      if (test && !await RunStepAsync("Test", new TestCommand.Handler(Terminal).Handle(new TestCommand { NoBuild = true, Group = group }, Ct))) return;
+      if (!await RunStepAsync("Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), CancellationToken))) return;
+      if (!await RunStepAsync("Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), CancellationToken))) return;
+      if (test && !await RunStepAsync("Test", new TestCommand.Handler(Terminal).Handle(new TestCommand { NoBuild = true, Group = group }, CancellationToken))) return;
 #if templateRepository
-      if (golden && !await new WorkflowTemplateRepository(Terminal, RepoRoot, Ct).VerifyGeneratedFilesAsync()) return;
+      if (golden && !await new WorkflowTemplateRepository(Terminal, RepoRoot, CancellationToken).VerifyGeneratedFilesAsync()) return;
 #endif
-      if (publish && !await RunStepAsync("Publish all", new PublishAllCommand.Handler(Terminal).Handle(new PublishAllCommand { NoBuild = true }, Ct))) return;
+      if (publish && !await RunStepAsync("Publish all", new PublishAllCommand.Handler(Terminal).Handle(new PublishAllCommand { NoBuild = true }, CancellationToken))) return;
 #if templateRepository
-      if (pack && !await Packages.PackAsync()) return;
+      if (pack && !await WorkflowTemplatePackages.PackAsync()) return;
 #endif
 
       Terminal.WriteLine("\nPipeline SUCCEEDED".Green());
@@ -307,13 +307,13 @@ internal sealed class WorkflowCommand : ICommand<Unit>
       WorkflowCommand.RunStepAsync(Terminal, stepName, step);
   }
 
-  internal static async Task WriteOutputsAsync(ITerminal terminal, string[] outputs, CancellationToken ct)
+  internal static async Task WriteOutputsAsync(ITerminal terminal, string[] outputs, CancellationToken cancellationToken)
   {
     string? outputPath = Environment.GetEnvironmentVariable("GITHUB_OUTPUT");
     foreach (string line in outputs)
     {
       terminal.WriteLine(line);
-      if (!string.IsNullOrEmpty(outputPath)) await File.AppendAllTextAsync(outputPath, line + "\n", ct);
+      if (!string.IsNullOrEmpty(outputPath)) await File.AppendAllTextAsync(outputPath, line + "\n", cancellationToken);
     }
   }
 

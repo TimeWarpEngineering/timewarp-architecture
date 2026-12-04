@@ -9,13 +9,13 @@ internal class NextUtcNow_Returns
   {
     var dateTimeService = new DateTimeService();
 
-    var trigger = new ManualResetEvent(false);
+    var triggerManualResetEvent = new ManualResetEvent(false);
     Task<List<DateTime>>[] tasks =
       Enumerable.Range(1, 10)
-      .Select(_ => Task.Run(() => GetDates(trigger))).ToArray();
+      .Select(_ => Task.Run(() => GetDates(triggerManualResetEvent))).ToArray();
 
     Thread.Sleep(1000);
-    trigger.Set();
+    triggerManualResetEvent.Set();
 
     Task.WaitAll(tasks);
     DateTime[] allDates = tasks.SelectMany(x => x.Result).ToArray();

@@ -8,8 +8,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using TimeWarp.Architecture.Features.Identity.Application;
-
 public sealed class HttpEntraChoiceTicketAccessor : IEntraChoiceTicketAccessor
 {
   private readonly IHttpContextAccessor HttpContextAccessor;

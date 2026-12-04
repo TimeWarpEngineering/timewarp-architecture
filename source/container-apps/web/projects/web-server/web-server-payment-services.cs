@@ -19,13 +19,13 @@ internal static class WebServerPaymentServices
     serviceCollection.AddSingleton<ICreditLedger, InMemoryCreditLedger>();
     serviceCollection.AddSingleton<IFacilitatorClient>(static serviceProvider =>
     {
-      TipOptions tip = serviceProvider.GetRequiredService<IOptions<TipOptions>>().Value;
-      MeteredCapabilityOptions metered = serviceProvider
+      TipOptions tipOptions = serviceProvider.GetRequiredService<IOptions<TipOptions>>().Value;
+      MeteredCapabilityOptions meteredCapabilityOptions = serviceProvider
         .GetRequiredService<IOptions<MeteredCapabilityOptions>>()
         .Value;
       string facilitatorBase =
-        !string.IsNullOrWhiteSpace(tip.FacilitatorBase) ? tip.FacilitatorBase
-        : !string.IsNullOrWhiteSpace(metered.FacilitatorBase) ? metered.FacilitatorBase
+        !string.IsNullOrWhiteSpace(tipOptions.FacilitatorBase) ? tipOptions.FacilitatorBase
+        : !string.IsNullOrWhiteSpace(meteredCapabilityOptions.FacilitatorBase) ? meteredCapabilityOptions.FacilitatorBase
         : FacilitatorUrls.X402Org;
       return new HttpFacilitatorClient(facilitatorBase);
     });

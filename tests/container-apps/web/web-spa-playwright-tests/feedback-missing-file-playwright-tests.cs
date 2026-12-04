@@ -16,8 +16,6 @@
 
 namespace FeedbackAttachmentPlaywright_;
 
-using TimeWarp.Architecture.Features.Feedback.Application;
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using static FeedbackAttachmentPlaywright_.FeedbackAttachmentTestFixture;
 
 internal class FeedbackMissingFile_Given_Wasm
@@ -33,21 +31,21 @@ internal class FeedbackMissingFile_Given_Wasm
 
   public static async Task ItemPages_Should_ShowMissingFiles_InsteadOfBrokenImages()
   {
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync();
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
 
-    await SignInWithNewPasskeyAsync(page, context);
-    await OpenFeedbackAsync(page, console);
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await OpenFeedbackAsync(page, consoleConcurrentQueue);
     await page.Locator("[data-qa=FeedbackTitle]").Locator("input").FillAsync("Dark theme broken");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").FillAsync("The header is unreadable in dark mode.");
     await page.Locator("[data-qa=FeedbackBody]").Locator("textarea").PressAsync("Tab");
@@ -61,19 +59,19 @@ internal class FeedbackMissingFile_Given_Wasm
     await Assertions.Expect(page.Locator("[data-qa=FeedbackAttachment]"))
       .ToHaveCountAsync(2, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
 
-    ILocator details = page.Locator("[data-qa=FeedbackBody]").Locator("textarea");
-    string body = await details.InputValueAsync();
+    ILocator detailsLocator = page.Locator("[data-qa=FeedbackBody]").Locator("textarea");
+    string body = await detailsLocator.InputValueAsync();
     string kept = string.Join('\n', body.Split('\n').Where(static line => !line.Contains("console-log.txt", StringComparison.Ordinal)));
     kept.ShouldContain("/api/feedback/attachments/");
     kept.ShouldContain("The header is unreadable in dark mode.");
-    await details.FillAsync(kept);
-    await details.PressAsync("Tab");
+    await detailsLocator.FillAsync(kept);
+    await detailsLocator.PressAsync("Tab");
     await SubmitFeedbackAsync<FeedbackMissingFile_Given_Wasm>(page);
     await page.Locator("[data-qa=FeedbackPermalink]").ClickAsync();
     await page.WaitForURLAsync("**/Feedback/*", new PageWaitForURLOptions { Timeout = 30_000 });
     Guid itemId = Guid.Parse(new Uri(page.Url).Segments[^1]);
 
-    (await DeleteFileBytesAsync(graph, itemId)).ShouldBe(2);
+    (await DeleteFileBytesAsync(hostGraph, itemId)).ShouldBe(2);
 
     await page.ReloadAsync(new PageReloadOptions { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 120_000 });
     await AssertMissingFilesAsync(page, "FeedbackItemBody", "FeedbackItemAttachment");
@@ -87,7 +85,7 @@ internal class FeedbackMissingFile_Given_Wasm
     await AssertMissingFilesAsync(page, "AdminFeedbackBody", "AdminFeedbackAttachment");
     await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("admin-item-missing-files.png"), FullPage = true });
 
-    string log = string.Join('\n', console);
+    string log = string.Join('\n', consoleConcurrentQueue);
     log.ShouldNotContain("Unhandled exception rendering component");
   }
 
@@ -114,16 +112,16 @@ internal class FeedbackMissingFile_Given_Wasm
     await page.Locator("[data-qa=FeedbackAttachment]").First.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
   }
 
-  private static async Task<int> DeleteFileBytesAsync(HostGraph graph, Guid itemId)
+  private static async Task<int> DeleteFileBytesAsync(HostGraph hostGraph, Guid itemId)
   {
-    await using AsyncServiceScope scope = graph.Web!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IFeedbackAttachmentStore rows = scope.ServiceProvider.GetRequiredService<IFeedbackAttachmentStore>();
-    IFeedbackAttachmentBlobStore bytes = scope.ServiceProvider.GetRequiredService<IFeedbackAttachmentBlobStore>();
-    IReadOnlyList<FeedbackAttachment> linked = await rows.ListByItemAsync(FeedbackItemId.From(itemId));
-    foreach (FeedbackAttachment attachment in linked)
+    await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IFeedbackAttachmentStore rowsFeedbackAttachmentStore = asyncServiceScope.ServiceProvider.GetRequiredService<IFeedbackAttachmentStore>();
+    IFeedbackAttachmentBlobStore bytesFeedbackAttachmentBlobStore = asyncServiceScope.ServiceProvider.GetRequiredService<IFeedbackAttachmentBlobStore>();
+    IReadOnlyList<FeedbackAttachment> linked = await rowsFeedbackAttachmentStore.ListByItemAsync(FeedbackItemId.From(itemId));
+    foreach (FeedbackAttachment feedbackAttachment in linked)
     {
-      await bytes.DeleteAsync(attachment.StorageKey);
-      (await bytes.ExistsAsync(attachment.StorageKey)).ShouldBeFalse();
+      await bytesFeedbackAttachmentBlobStore.DeleteAsync(feedbackAttachment.StorageKey);
+      (await bytesFeedbackAttachmentBlobStore.ExistsAsync(feedbackAttachment.StorageKey)).ShouldBeFalse();
     }
 
     return linked.Count;
@@ -131,16 +129,16 @@ internal class FeedbackMissingFile_Given_Wasm
 
   private static async Task AssertMissingFilesAsync(IPage page, string bodyQa, string attachmentQa)
   {
-    ILocator missing = page.Locator("[data-qa=MissingFile]");
-    await Assertions.Expect(missing).ToHaveCountAsync(2, new LocatorAssertionsToHaveCountOptions { Timeout = 120_000 });
+    ILocator missingLocator = page.Locator("[data-qa=MissingFile]");
+    await Assertions.Expect(missingLocator).ToHaveCountAsync(2, new LocatorAssertionsToHaveCountOptions { Timeout = 120_000 });
     await Assertions.Expect(page.Locator($"[data-qa={bodyQa}]")).ToContainTextAsync("The header is unreadable in dark mode.");
-    ILocator inline = page.Locator($"[data-qa={bodyQa}] [data-qa=MissingFile]");
-    await Assertions.Expect(inline).ToHaveCountAsync(1);
-    await Assertions.Expect(inline).ToContainTextAsync("dark-header.png");
-    await Assertions.Expect(inline).ToContainTextAsync("file no longer stored");
-    ILocator listed = page.Locator($"[data-qa={attachmentQa}] [data-qa=MissingFile]");
-    await Assertions.Expect(listed).ToHaveCountAsync(1);
-    await Assertions.Expect(listed).ToContainTextAsync("console-log.txt");
+    ILocator inlineLocator = page.Locator($"[data-qa={bodyQa}] [data-qa=MissingFile]");
+    await Assertions.Expect(inlineLocator).ToHaveCountAsync(1);
+    await Assertions.Expect(inlineLocator).ToContainTextAsync("dark-header.png");
+    await Assertions.Expect(inlineLocator).ToContainTextAsync("file no longer stored");
+    ILocator listedLocator = page.Locator($"[data-qa={attachmentQa}] [data-qa=MissingFile]");
+    await Assertions.Expect(listedLocator).ToHaveCountAsync(1);
+    await Assertions.Expect(listedLocator).ToContainTextAsync("console-log.txt");
     (await page.Locator("img[src*='/api/feedback/attachments/']").CountAsync()).ShouldBe(0);
     (await page.Locator("a[href*='/api/feedback/attachments/']").CountAsync()).ShouldBe(0);
   }

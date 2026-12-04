@@ -57,10 +57,10 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       World world = new();
       SubmitContract.Response response = await world.SubmitAsync(
-        world.Owner,
+        world.OwnerPrincipalId,
         new SubmitContract.Command
         {
-          Kind = ContractKind.Complaint,
+          FeedbackKind = ContractKind.Complaint,
           Title = "  The export failed  ",
           Body = "  Nothing came back.  ",
           EmailCopy = false,
@@ -69,107 +69,107 @@ namespace TimeWarp.Architecture.Features.Feedback
       response.FeedbackItemId.ShouldNotBe(Guid.Empty);
       response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId));
       response.Permalink.ShouldBe($"/Feedback/{response.FeedbackItemId:D}");
-      response.Kind.ShouldBe(ContractKind.Complaint);
+      response.FeedbackKind.ShouldBe(ContractKind.Complaint);
       response.Title.ShouldBe("The export failed");
       response.Body.ShouldBe("Nothing came back.");
       response.EmailCopySent.ShouldBeFalse();
-      world.Mail.Messages.ShouldBeEmpty();
+      world.MailRecordingEmailSender.Messages.ShouldBeEmpty();
       Console.WriteLine($"FILING-PROOF id={response.FeedbackItemId:D} permalink={response.Permalink}");
     }
 
     public static async Task TwoSubmits_Should_ReceiveDistinctIds()
     {
       World world = new();
-      SubmitContract.Response first = await world.SubmitAsync(world.Owner, Complaint("First"));
-      SubmitContract.Response second = await world.SubmitAsync(world.Owner, Complaint("Second"));
-      second.FeedbackItemId.ShouldNotBe(first.FeedbackItemId);
-      second.Permalink.ShouldNotBe(first.Permalink);
+      SubmitContract.Response firstResponse = await world.SubmitAsync(world.OwnerPrincipalId, Complaint("First"));
+      SubmitContract.Response secondResponse = await world.SubmitAsync(world.OwnerPrincipalId, Complaint("Second"));
+      secondResponse.FeedbackItemId.ShouldNotBe(firstResponse.FeedbackItemId);
+      secondResponse.Permalink.ShouldNotBe(firstResponse.Permalink);
     }
 
     public static async Task OwnerGet_Should_ReturnTheFiledItem()
     {
       World world = new();
-      SubmitContract.Response filed = await world.SubmitAsync(world.Owner, Complaint("Receipt"));
-      GetContract.Response opened = await world.GetAsync(world.Owner, filed.FeedbackItemId);
-      opened.FeedbackItemId.ShouldBe(filed.FeedbackItemId);
-      opened.Permalink.ShouldBe(filed.Permalink);
-      opened.Kind.ShouldBe(ContractKind.Complaint);
-      opened.Title.ShouldBe("Receipt");
-      opened.Body.ShouldBe("Body for Receipt");
+      SubmitContract.Response filedResponse = await world.SubmitAsync(world.OwnerPrincipalId, Complaint("Receipt"));
+      GetContract.Response openedResponse = await world.GetAsync(world.OwnerPrincipalId, filedResponse.FeedbackItemId);
+      openedResponse.FeedbackItemId.ShouldBe(filedResponse.FeedbackItemId);
+      openedResponse.Permalink.ShouldBe(filedResponse.Permalink);
+      openedResponse.FeedbackKind.ShouldBe(ContractKind.Complaint);
+      openedResponse.Title.ShouldBe("Receipt");
+      openedResponse.Body.ShouldBe("Body for Receipt");
     }
 
     public static async Task OtherPrincipal_Should_Receive404()
     {
       World world = new();
-      SubmitContract.Response filed = await world.SubmitAsync(world.Owner, Complaint("Private"));
-      SharedProblemDetails problem = await world.GetProblemAsync(PrincipalId.New(), filed.FeedbackItemId);
-      problem.Status.ShouldBe(404);
+      SubmitContract.Response filedResponse = await world.SubmitAsync(world.OwnerPrincipalId, Complaint("Private"));
+      SharedProblemDetails sharedProblemDetails = await world.GetProblemAsync(PrincipalId.New(), filedResponse.FeedbackItemId);
+      sharedProblemDetails.Status.ShouldBe(404);
     }
 
     public static async Task MissingId_Should_Receive404()
     {
       World world = new();
-      SharedProblemDetails problem = await world.GetProblemAsync(world.Owner, Guid.NewGuid());
-      problem.Status.ShouldBe(404);
+      SharedProblemDetails sharedProblemDetails = await world.GetProblemAsync(world.OwnerPrincipalId, Guid.NewGuid());
+      sharedProblemDetails.Status.ShouldBe(404);
     }
 
     public static async Task List_Should_ReturnOnlyTheOwnersItemsNewestFirst()
     {
       World world = new();
-      PrincipalId other = PrincipalId.New();
-      FeedbackItem older = FeedbackItem.File(
-        world.Owner.Value,
+      PrincipalId otherPrincipalId = PrincipalId.New();
+      FeedbackItem olderFeedbackItem = FeedbackItem.File(
+        world.OwnerPrincipalId.Value,
         DomainKind.Complaint,
         "Older",
         "older body",
         new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero));
-      FeedbackItem newer = FeedbackItem.File(
-        world.Owner.Value,
+      FeedbackItem newerFeedbackItem = FeedbackItem.File(
+        world.OwnerPrincipalId.Value,
         DomainKind.BugReport,
         "Newer",
         "newer body",
         new DateTimeOffset(2026, 10, 2, 0, 0, 0, TimeSpan.Zero));
-      FeedbackItem foreign = FeedbackItem.File(
-        other.Value,
+      FeedbackItem foreignFeedbackItem = FeedbackItem.File(
+        otherPrincipalId.Value,
         DomainKind.Other,
         "Foreign",
         "foreign body",
         new DateTimeOffset(2026, 10, 3, 0, 0, 0, TimeSpan.Zero));
-      await world.Feedback.AddAsync(older);
-      await world.Feedback.AddAsync(newer);
-      await world.Feedback.AddAsync(foreign);
+      await world.PostgresFeedbackTestStore.AddAsync(olderFeedbackItem);
+      await world.PostgresFeedbackTestStore.AddAsync(newerFeedbackItem);
+      await world.PostgresFeedbackTestStore.AddAsync(foreignFeedbackItem);
 
-      ListContract.Response list = await world.ListAsync(world.Owner);
-      list.Items.Count.ShouldBe(2);
-      list.Items[0].FeedbackItemId.ShouldBe(newer.Id.Value);
-      list.Items[0].Permalink.ShouldBe(FeedbackPermalink.For(newer.Id.Value));
-      list.Items[0].Kind.ShouldBe(ContractKind.BugReport);
-      list.Items[1].FeedbackItemId.ShouldBe(older.Id.Value);
-      list.Items.ShouldNotContain(item => item.FeedbackItemId == foreign.Id.Value);
-      list.EmailCopyAvailable.ShouldBeFalse();
+      ListContract.Response listResponse = await world.ListAsync(world.OwnerPrincipalId);
+      listResponse.Items.Count.ShouldBe(2);
+      listResponse.Items[0].FeedbackItemId.ShouldBe(newerFeedbackItem.Id.Value);
+      listResponse.Items[0].Permalink.ShouldBe(FeedbackPermalink.For(newerFeedbackItem.Id.Value));
+      listResponse.Items[0].FeedbackKind.ShouldBe(ContractKind.BugReport);
+      listResponse.Items[1].FeedbackItemId.ShouldBe(olderFeedbackItem.Id.Value);
+      listResponse.Items.ShouldNotContain(item => item.FeedbackItemId == foreignFeedbackItem.Id.Value);
+      listResponse.EmailCopyAvailable.ShouldBeFalse();
     }
 
     public static async Task ListSearch_Should_MatchOnlyTheOwnersTitles()
     {
       World world = new();
-      PrincipalId other = PrincipalId.New();
+      PrincipalId otherPrincipalId = PrincipalId.New();
       DateTimeOffset filedAt = new(2026, 10, 1, 0, 0, 0, TimeSpan.Zero);
-      FeedbackItem printer = FeedbackItem.File(world.Owner.Value, DomainKind.BugReport, "Printer jams", "body", filedAt);
-      FeedbackItem login = FeedbackItem.File(world.Owner.Value, DomainKind.Complaint, "Login is slow", "body", filedAt);
-      FeedbackItem foreign = FeedbackItem.File(other.Value, DomainKind.BugReport, "Printer on fire", "body", filedAt);
-      await world.Feedback.AddAsync(printer);
-      await world.Feedback.AddAsync(login);
-      await world.Feedback.AddAsync(foreign);
+      FeedbackItem printerFeedbackItem = FeedbackItem.File(world.OwnerPrincipalId.Value, DomainKind.BugReport, "Printer jams", "body", filedAt);
+      FeedbackItem loginFeedbackItem = FeedbackItem.File(world.OwnerPrincipalId.Value, DomainKind.Complaint, "Login is slow", "body", filedAt);
+      FeedbackItem foreignFeedbackItem = FeedbackItem.File(otherPrincipalId.Value, DomainKind.BugReport, "Printer on fire", "body", filedAt);
+      await world.PostgresFeedbackTestStore.AddAsync(printerFeedbackItem);
+      await world.PostgresFeedbackTestStore.AddAsync(loginFeedbackItem);
+      await world.PostgresFeedbackTestStore.AddAsync(foreignFeedbackItem);
 
-      ListContract.Response list = (await world.ListAs(world.Owner)
+      ListContract.Response listResponse = (await world.ListAs(world.OwnerPrincipalId)
           .Handle(new ListContract.Query { Search = "  PRINTER " }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
-      list.Items.Select(item => item.FeedbackItemId).ShouldBe([printer.Id.Value]);
+      listResponse.Items.Select(item => item.FeedbackItemId).ShouldBe([printerFeedbackItem.Id.Value]);
 
-      ListContract.Response blank = (await world.ListAs(world.Owner)
+      ListContract.Response blankResponse = (await world.ListAs(world.OwnerPrincipalId)
           .Handle(new ListContract.Query { Search = " " }, CancellationToken.None))
         .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
-      blank.Items.Count.ShouldBe(2);
+      blankResponse.Items.Count.ShouldBe(2);
       new ListContract.Query { Search = "printer" }.GetRouteWithQueryString().ShouldBe("api/feedback?Search=printer");
       new ListContract.Query().GetRouteWithQueryString().ShouldBe("api/feedback");
     }
@@ -179,28 +179,28 @@ namespace TimeWarp.Architecture.Features.Feedback
       World world = new();
       await world.SetEmailAsync("ada@example.com");
       SubmitContract.Response response = await world.SubmitAsync(
-        world.Owner,
+        world.OwnerPrincipalId,
         new SubmitContract.Command
         {
-          Kind = ContractKind.FeatureRequest,
+          FeedbackKind = ContractKind.FeatureRequest,
           Title = "Export receipt",
           Body = "Include the id.",
           EmailCopy = true,
         });
 
       response.EmailCopySent.ShouldBeTrue();
-      world.Mail.Messages.Count.ShouldBe(1);
-      EmailMessage message = world.Mail.Messages[0];
-      message.To.ShouldBe("ada@example.com");
-      message.Subject.ShouldBe($"Feedback {response.FeedbackItemId:D}");
-      message.Body.ShouldContain(response.FeedbackItemId.ToString("D"));
-      message.Body.ShouldContain("FeatureRequest");
-      message.Body.ShouldContain("Export receipt");
-      message.Body.ShouldContain("Include the id.");
-      message.Body.ShouldContain($"https://app.example{response.Permalink}");
+      world.MailRecordingEmailSender.Messages.Count.ShouldBe(1);
+      EmailMessage emailMessage = world.MailRecordingEmailSender.Messages[0];
+      emailMessage.To.ShouldBe("ada@example.com");
+      emailMessage.Subject.ShouldBe($"Feedback {response.FeedbackItemId:D}");
+      emailMessage.Body.ShouldContain(response.FeedbackItemId.ToString("D"));
+      emailMessage.Body.ShouldContain("FeatureRequest");
+      emailMessage.Body.ShouldContain("Export receipt");
+      emailMessage.Body.ShouldContain("Include the id.");
+      emailMessage.Body.ShouldContain($"https://app.example{response.Permalink}");
 
-      ListContract.Response list = await world.ListAsync(world.Owner);
-      list.EmailCopyAvailable.ShouldBeTrue();
+      ListContract.Response listResponse = await world.ListAsync(world.OwnerPrincipalId);
+      listResponse.EmailCopyAvailable.ShouldBeTrue();
       Console.WriteLine(
         $"FILING-PROOF id={response.FeedbackItemId:D} permalink={response.Permalink} emailCopySent=true");
     }
@@ -211,13 +211,13 @@ namespace TimeWarp.Architecture.Features.Feedback
       await world.SetEmailAsync("ada@example.com");
       SubmitContract.Command command = Complaint("Mail is down");
       command.EmailCopy = true;
-      SubmitContract.Response response = await world.SubmitAsync(world.Owner, command);
+      SubmitContract.Response response = await world.SubmitAsync(world.OwnerPrincipalId, command);
 
       response.FeedbackItemId.ShouldNotBe(Guid.Empty);
       response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId));
       response.EmailCopySent.ShouldBeFalse();
-      GetContract.Response stored = await world.GetAsync(world.Owner, response.FeedbackItemId);
-      stored.Title.ShouldBe("Mail is down");
+      GetContract.Response storedResponse = await world.GetAsync(world.OwnerPrincipalId, response.FeedbackItemId);
+      storedResponse.Title.ShouldBe("Mail is down");
       Console.WriteLine(
         $"FILING-PROOF id={response.FeedbackItemId:D} permalink={response.Permalink} emailCopySent=false (sender threw)");
     }
@@ -234,10 +234,10 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       World world = new();
       await world.SetEmailAsync("ada@example.com");
-      SubmitContract.Response response = await world.SubmitAsync(world.Owner, Complaint("No copy"));
+      SubmitContract.Response response = await world.SubmitAsync(world.OwnerPrincipalId, Complaint("No copy"));
       response.EmailCopySent.ShouldBeFalse();
       response.FeedbackItemId.ShouldNotBe(Guid.Empty);
-      world.Mail.Messages.ShouldBeEmpty();
+      world.MailRecordingEmailSender.Messages.ShouldBeEmpty();
     }
 
     public static async Task OptedInWithoutEmail_Should_SucceedAndSendNothing()
@@ -246,10 +246,10 @@ namespace TimeWarp.Architecture.Features.Feedback
       await world.AddProfileAsync(email: null);
       SubmitContract.Command command = Complaint("Still filed");
       command.EmailCopy = true;
-      SubmitContract.Response response = await world.SubmitAsync(world.Owner, command);
+      SubmitContract.Response response = await world.SubmitAsync(world.OwnerPrincipalId, command);
       response.EmailCopySent.ShouldBeFalse();
       response.Permalink.ShouldBe(FeedbackPermalink.For(response.FeedbackItemId));
-      world.Mail.Messages.ShouldBeEmpty();
+      world.MailRecordingEmailSender.Messages.ShouldBeEmpty();
     }
 
     public static async Task NoProfile_Should_SucceedAndSendNothing()
@@ -257,32 +257,32 @@ namespace TimeWarp.Architecture.Features.Feedback
       World world = new();
       SubmitContract.Command command = Complaint("No profile");
       command.EmailCopy = true;
-      SubmitContract.Response response = await world.SubmitAsync(world.Owner, command);
+      SubmitContract.Response response = await world.SubmitAsync(world.OwnerPrincipalId, command);
       response.EmailCopySent.ShouldBeFalse();
-      world.Mail.Messages.ShouldBeEmpty();
-      (await world.ListAsync(world.Owner)).EmailCopyAvailable.ShouldBeFalse();
+      world.MailRecordingEmailSender.Messages.ShouldBeEmpty();
+      (await world.ListAsync(world.OwnerPrincipalId)).EmailCopyAvailable.ShouldBeFalse();
     }
 
     public static async Task UnsignedSubmit_Should_Return401()
     {
       World world = new();
-      SharedProblemDetails problem = (await world.SubmitAs(null).Handle(Complaint("Nope"), CancellationToken.None))
+      SharedProblemDetails sharedProblemDetails = (await world.SubmitAs(null).Handle(Complaint("Nope"), CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), details => details);
-      problem.Status.ShouldBe(401);
-      world.Mail.Messages.ShouldBeEmpty();
+      sharedProblemDetails.Status.ShouldBe(401);
+      world.MailRecordingEmailSender.Messages.ShouldBeEmpty();
     }
 
     public static async Task UnsignedGetAndList_Should_Return401()
     {
       World world = new();
-      SharedProblemDetails get = (await world.GetAs(null).Handle(
+      SharedProblemDetails getSharedProblemDetails = (await world.GetAs(null).Handle(
           new GetContract.Query { FeedbackItemId = Guid.NewGuid() },
           CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), details => details);
-      SharedProblemDetails list = (await world.ListAs(null).Handle(new ListContract.Query(), CancellationToken.None))
+      SharedProblemDetails listSharedProblemDetails = (await world.ListAs(null).Handle(new ListContract.Query(), CancellationToken.None))
         .Match(_ => throw new InvalidOperationException("Expected unauthenticated problem"), details => details);
-      get.Status.ShouldBe(401);
-      list.Status.ShouldBe(401);
+      getSharedProblemDetails.Status.ShouldBe(401);
+      listSharedProblemDetails.Status.ShouldBe(401);
     }
 
     public static Task KindNames_Should_MatchBetweenContractAndDomain()
@@ -295,20 +295,20 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       SubmitContract.Command command = new()
       {
-        Kind = ContractKind.Complaint,
+        FeedbackKind = ContractKind.Complaint,
         Title = "Export",
         Body = "Failed",
         EmailCopy = true,
       };
-      string commandJson = JsonSerializer.Serialize(command, ContractSerializationDefaults.Options);
-      commandJson.ShouldContain("\"kind\":\"Complaint\"");
-      commandJson.ShouldNotContain("\"kind\":2");
-      SubmitContract.Command commandRoundTrip = JsonSerializer.Deserialize<SubmitContract.Command>(
+      string commandJson = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
+      commandJson.ShouldContain("\"feedbackKind\":\"Complaint\"");
+      commandJson.ShouldNotContain("\"feedbackKind\":2");
+      SubmitContract.Command commandRoundTripCommand = JsonSerializer.Deserialize<SubmitContract.Command>(
         commandJson,
-        ContractSerializationDefaults.Options).ShouldNotBeNull();
-      commandRoundTrip.Kind.ShouldBe(ContractKind.Complaint);
-      commandRoundTrip.Title.ShouldBe("Export");
-      commandRoundTrip.EmailCopy.ShouldBeTrue();
+        ContractSerializationDefaults.JsonSerializerOptions).ShouldNotBeNull();
+      commandRoundTripCommand.FeedbackKind.ShouldBe(ContractKind.Complaint);
+      commandRoundTripCommand.Title.ShouldBe("Export");
+      commandRoundTripCommand.EmailCopy.ShouldBeTrue();
 
       SubmitContract.Response response = new(
         Guid.Parse("11111111-1111-1111-1111-111111111111"),
@@ -317,86 +317,86 @@ namespace TimeWarp.Architecture.Features.Feedback
         "Export",
         "Failed",
         emailCopySent: false);
-      string responseJson = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
+      string responseJson = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       responseJson.ShouldContain("11111111-1111-1111-1111-111111111111");
       responseJson.ShouldContain("\"permalink\":\"/Feedback/11111111-1111-1111-1111-111111111111\"");
-      SubmitContract.Response responseRoundTrip = JsonSerializer.Deserialize<SubmitContract.Response>(
+      SubmitContract.Response responseRoundTripResponse = JsonSerializer.Deserialize<SubmitContract.Response>(
         responseJson,
-        ContractSerializationDefaults.Options).ShouldNotBeNull();
-      responseRoundTrip.FeedbackItemId.ShouldBe(response.FeedbackItemId);
-      responseRoundTrip.Permalink.ShouldBe(response.Permalink);
-      responseRoundTrip.EmailCopySent.ShouldBeFalse();
+        ContractSerializationDefaults.JsonSerializerOptions).ShouldNotBeNull();
+      responseRoundTripResponse.FeedbackItemId.ShouldBe(response.FeedbackItemId);
+      responseRoundTripResponse.Permalink.ShouldBe(response.Permalink);
+      responseRoundTripResponse.EmailCopySent.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
     public static Task Validator_Should_RejectAnEmptyTitle()
     {
-      ValidationResult result = new SubmitContract.Validator().Validate(new SubmitContract.Command
+      ValidationResult validationResult = new SubmitContract.Validator().Validate(new SubmitContract.Command
       {
-        Kind = ContractKind.Other,
+        FeedbackKind = ContractKind.Other,
         Title = "  ",
         Body = "Details",
       });
-      result.IsValid.ShouldBeFalse();
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
     private static SubmitContract.Command Complaint(string title) => new()
     {
-      Kind = ContractKind.Complaint,
+      FeedbackKind = ContractKind.Complaint,
       Title = title,
       Body = $"Body for {title}",
     };
 
     private sealed class World
     {
-      private readonly FeedbackTestStores Stores = new();
+      private readonly FeedbackTestStores FeedbackTestStores = new();
 
-      public PostgresFeedbackTestStore Feedback => Stores.Feedback;
-      public PostgresFeedbackAttachmentTestStore Attachments => Stores.Attachments;
-      public InMemoryProfileStore Profiles { get; } = new();
-      public ProfileEmailLookup Lookup { get; }
-      public RecordingEmailSender Mail { get; } = new();
-      public PrincipalId Owner { get; } = PrincipalId.New();
-      private readonly IEmailSender Sender;
+      public PostgresFeedbackTestStore PostgresFeedbackTestStore => FeedbackTestStores.PostgresFeedbackTestStore;
+      public PostgresFeedbackAttachmentTestStore PostgresFeedbackAttachmentTestStore => FeedbackTestStores.PostgresFeedbackAttachmentTestStore;
+      public InMemoryProfileStore InMemoryProfileStore { get; } = new();
+      public ProfileEmailLookup ProfileEmailLookup { get; }
+      public RecordingEmailSender MailRecordingEmailSender { get; } = new();
+      public PrincipalId OwnerPrincipalId { get; } = PrincipalId.New();
+      private readonly IEmailSender EmailSender;
 
-      public World(IEmailSender? sender = null)
+      public World(IEmailSender? emailSender = null)
       {
-        Lookup = new ProfileEmailLookup(Profiles);
-        Sender = sender ?? Mail;
+        ProfileEmailLookup = new ProfileEmailLookup(InMemoryProfileStore);
+        EmailSender = emailSender ?? MailRecordingEmailSender;
       }
 
-      public SubmitHandler SubmitAs(PrincipalId? principal) =>
+      public SubmitHandler SubmitAs(PrincipalId? principalId) =>
         new(
-          new StubCurrentPrincipalAccessor(principal),
-          Feedback,
-          Lookup,
-          Sender,
+          new StubCurrentPrincipalAccessor(principalId),
+          PostgresFeedbackTestStore,
+          ProfileEmailLookup,
+          EmailSender,
           new FixedBaseUrl(new Uri("https://app.example")),
           NullLogger<SubmitHandler>.Instance,
-          Attachments,
+          PostgresFeedbackAttachmentTestStore,
           new NoVersion());
 
-      public GetHandler GetAs(PrincipalId? principal) =>
-        new(new StubCurrentPrincipalAccessor(principal), Feedback, Attachments, Stores.Blobs);
+      public GetHandler GetAs(PrincipalId? principalId) =>
+        new(new StubCurrentPrincipalAccessor(principalId), PostgresFeedbackTestStore, PostgresFeedbackAttachmentTestStore, FeedbackTestStores.PostgresFeedbackAttachmentBlobTestStore);
 
-      public ListHandler ListAs(PrincipalId? principal) =>
-        new(new StubCurrentPrincipalAccessor(principal), Feedback, Lookup);
+      public ListHandler ListAs(PrincipalId? principalId) =>
+        new(new StubCurrentPrincipalAccessor(principalId), PostgresFeedbackTestStore, ProfileEmailLookup);
 
-      public async Task<SubmitContract.Response> SubmitAsync(PrincipalId principal, SubmitContract.Command command) =>
-        (await SubmitAs(principal).Handle(command, CancellationToken.None))
+      public async Task<SubmitContract.Response> SubmitAsync(PrincipalId principalId, SubmitContract.Command command) =>
+        (await SubmitAs(principalId).Handle(command, CancellationToken.None))
           .Match(ok => ok, _ => throw new InvalidOperationException("Expected submit success"));
 
-      public async Task<GetContract.Response> GetAsync(PrincipalId principal, Guid feedbackItemId) =>
-        (await GetAs(principal).Handle(new GetContract.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
+      public async Task<GetContract.Response> GetAsync(PrincipalId principalId, Guid feedbackItemId) =>
+        (await GetAs(principalId).Handle(new GetContract.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
           .Match(ok => ok, _ => throw new InvalidOperationException("Expected get success"));
 
-      public async Task<SharedProblemDetails> GetProblemAsync(PrincipalId principal, Guid feedbackItemId) =>
-        (await GetAs(principal).Handle(new GetContract.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
+      public async Task<SharedProblemDetails> GetProblemAsync(PrincipalId principalId, Guid feedbackItemId) =>
+        (await GetAs(principalId).Handle(new GetContract.Query { FeedbackItemId = feedbackItemId }, CancellationToken.None))
           .Match(_ => throw new InvalidOperationException("Expected get problem"), problem => problem);
 
-      public async Task<ListContract.Response> ListAsync(PrincipalId principal) =>
-        (await ListAs(principal).Handle(new ListContract.Query(), CancellationToken.None))
+      public async Task<ListContract.Response> ListAsync(PrincipalId principalId) =>
+        (await ListAs(principalId).Handle(new ListContract.Query(), CancellationToken.None))
           .Match(ok => ok, _ => throw new InvalidOperationException("Expected list success"));
 
       public async Task SetEmailAsync(string email)
@@ -406,9 +406,9 @@ namespace TimeWarp.Architecture.Features.Feedback
 
       public async Task AddProfileAsync(string? email)
       {
-        Profile profile = Profile.Create(ProfileId.From(Owner.Value), "Ada Lovelace", "en-US", "US", "dark");
+        Profile profile = Profile.Create(ProfileId.From(OwnerPrincipalId.Value), "Ada Lovelace", "en-US", "US", "dark");
         profile.SetEmail(email);
-        await Profiles.AddAsync(profile);
+        await InMemoryProfileStore.AddAsync(profile);
       }
     }
 
@@ -426,17 +426,17 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       public List<EmailMessage> Messages { get; } = [];
 
-      public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+      public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default)
       {
         cancellationToken.ThrowIfCancellationRequested();
-        Messages.Add(message);
+        Messages.Add(emailMessage);
         return Task.CompletedTask;
       }
     }
 
     private sealed class ThrowingEmailSender : IEmailSender
     {
-      public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default) =>
+      public Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException("Mail transport is down");
     }
 
@@ -447,11 +447,11 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     private sealed class FixedBaseUrl : IAppBaseUrlAccessor
     {
-      private readonly Uri? BaseUrl;
+      private readonly Uri? BaseUrlUri;
 
-      public FixedBaseUrl(Uri? baseUrl) => BaseUrl = baseUrl;
+      public FixedBaseUrl(Uri? baseUrlUri) => BaseUrlUri = baseUrlUri;
 
-      public Uri? GetBaseUrl() => BaseUrl;
+      public Uri? GetBaseUrl() => BaseUrlUri;
     }
   }
 

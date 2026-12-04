@@ -19,12 +19,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using System.Globalization;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.OpenApi;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Foundation.Features;
 using Contracts = TimeWarp.Architecture.Features.Identity;
 
 internal static class OpenApiAgentReviewerGuide
@@ -41,20 +35,20 @@ internal static class OpenApiAgentReviewerGuide
 
   private static Task DescribeAsync
   (
-    OpenApiDocument document,
-    OpenApiDocumentTransformerContext context,
+    OpenApiDocument openApiDocument,
+    OpenApiDocumentTransformerContext openApiDocumentTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    int lifetimeMinutes = context.ApplicationServices
+    int lifetimeMinutes = openApiDocumentTransformerContext.ApplicationServices
       .GetRequiredService<IOptions<AgentTokenOptions>>()
       .Value
       .TokenLifetimeMinutes;
 
-    if (document.Components?.SecuritySchemes is not { } schemes
-      || !schemes.TryGetValue(SchemeName, out IOpenApiSecurityScheme? scheme)
-      || scheme is not OpenApiSecurityScheme concrete)
+    if (openApiDocument.Components?.SecuritySchemes is not { } schemes
+      || !schemes.TryGetValue(SchemeName, out IOpenApiSecurityScheme? openApiSecurityScheme)
+      || openApiSecurityScheme is not OpenApiSecurityScheme concreteOpenApiSecurityScheme)
     {
       throw new InvalidOperationException
       (
@@ -62,7 +56,7 @@ internal static class OpenApiAgentReviewerGuide
       );
     }
 
-    concrete.Description = WithGuide(concrete.Description, lifetimeMinutes);
+    concreteOpenApiSecurityScheme.Description = WithGuide(concreteOpenApiSecurityScheme.Description, lifetimeMinutes);
     return Task.CompletedTask;
   }
 

@@ -5,8 +5,6 @@
 
 namespace InMemoryAgentTokenStore_;
 
-using InMemoryWebAuthnChallengeStore_;
-
 internal class Issue_And_Validate
 {
 
@@ -15,65 +13,65 @@ internal class Issue_And_Validate
 
   public static Task Round_trips_principal_id_credential_id_and_scopes()
   {
-    var store = new InMemoryAgentTokenStore();
+    var inMemoryAgentTokenStore = new InMemoryAgentTokenStore();
     PrincipalId principalId = PrincipalId.New();
     CredentialId credentialId = CredentialId.New();
     string[] scopes = [AgentScopes.IdentityRead];
 
-    string token = store.Issue(principalId, credentialId, scopes, TimeSpan.FromMinutes(15));
-    AgentTokenGrant? grant = store.Validate(token);
+    string token = inMemoryAgentTokenStore.Issue(principalId, credentialId, scopes, TimeSpan.FromMinutes(15));
+    AgentTokenGrant? agentTokenGrant = inMemoryAgentTokenStore.Validate(token);
 
-    grant.ShouldNotBeNull();
-    grant.PrincipalId.ShouldBe(principalId);
-    grant.CredentialId.ShouldBe(credentialId);
-    grant.Scopes.ShouldBe(scopes);
+    agentTokenGrant.ShouldNotBeNull();
+    agentTokenGrant.PrincipalId.ShouldBe(principalId);
+    agentTokenGrant.CredentialId.ShouldBe(credentialId);
+    agentTokenGrant.Scopes.ShouldBe(scopes);
     return Task.CompletedTask;
   }
 
   public static Task Scopes_are_copied_not_aliased()
   {
-    var store = new InMemoryAgentTokenStore();
+    var inMemoryAgentTokenStore = new InMemoryAgentTokenStore();
     List<string> scopes = [AgentScopes.IdentityRead];
 
-    string token = store.Issue(PrincipalId.New(), CredentialId.New(), scopes, TimeSpan.FromMinutes(15));
+    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), scopes, TimeSpan.FromMinutes(15));
     scopes.Add(AgentScopes.DemoInvoke);
 
-    AgentTokenGrant? grant = store.Validate(token);
-    grant.ShouldNotBeNull();
-    grant.Scopes.Count.ShouldBe(1);
-    grant.Scopes.ShouldBe([AgentScopes.IdentityRead]);
+    AgentTokenGrant? agentTokenGrant = inMemoryAgentTokenStore.Validate(token);
+    agentTokenGrant.ShouldNotBeNull();
+    agentTokenGrant.Scopes.Count.ShouldBe(1);
+    agentTokenGrant.Scopes.ShouldBe([AgentScopes.IdentityRead]);
     return Task.CompletedTask;
   }
 
   public static Task Unknown_token_returns_null()
   {
-    var store = new InMemoryAgentTokenStore();
+    var inMemoryAgentTokenStore = new InMemoryAgentTokenStore();
 
-    store.Validate("never-issued-token").ShouldBeNull();
+    inMemoryAgentTokenStore.Validate("never-issued-token").ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Garbage_token_returns_null_without_throwing()
   {
-    var store = new InMemoryAgentTokenStore();
+    var inMemoryAgentTokenStore = new InMemoryAgentTokenStore();
 
-    store.Validate("!!!not-even-base64url!!!").ShouldBeNull();
+    inMemoryAgentTokenStore.Validate("!!!not-even-base64url!!!").ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Empty_token_returns_null_without_throwing()
   {
-    var store = new InMemoryAgentTokenStore();
+    var inMemoryAgentTokenStore = new InMemoryAgentTokenStore();
 
-    store.Validate("").ShouldBeNull();
+    inMemoryAgentTokenStore.Validate("").ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Distinct_issues_return_distinct_tokens()
   {
-    var store = new InMemoryAgentTokenStore();
-    string first = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
-    string second = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    var inMemoryAgentTokenStore = new InMemoryAgentTokenStore();
+    string first = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    string second = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
 
     first.ShouldNotBe(second);
     return Task.CompletedTask;
@@ -88,35 +86,35 @@ internal class Expiry
 
   public static Task Expired_token_is_not_valid()
   {
-    var timeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
-    var store = new InMemoryAgentTokenStore(timeProvider);
+    var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
+    var inMemoryAgentTokenStore = new InMemoryAgentTokenStore(manualTimeProvider);
 
-    string token = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
-    timeProvider.Advance(TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(1));
+    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    manualTimeProvider.Advance(TimeSpan.FromMinutes(15) + TimeSpan.FromSeconds(1));
 
-    store.Validate(token).ShouldBeNull();
+    inMemoryAgentTokenStore.Validate(token).ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Not_yet_expired_token_is_valid()
   {
-    var timeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
-    var store = new InMemoryAgentTokenStore(timeProvider);
+    var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
+    var inMemoryAgentTokenStore = new InMemoryAgentTokenStore(manualTimeProvider);
 
-    string token = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
-    timeProvider.Advance(TimeSpan.FromMinutes(14));
+    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    manualTimeProvider.Advance(TimeSpan.FromMinutes(14));
 
-    store.Validate(token).ShouldNotBeNull();
+    inMemoryAgentTokenStore.Validate(token).ShouldNotBeNull();
     return Task.CompletedTask;
   }
 
   public static Task Validate_does_not_consume_the_token()
   {
-    var store = new InMemoryAgentTokenStore();
-    string token = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    var inMemoryAgentTokenStore = new InMemoryAgentTokenStore();
+    string token = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
 
-    store.Validate(token).ShouldNotBeNull();
-    store.Validate(token).ShouldNotBeNull();
+    inMemoryAgentTokenStore.Validate(token).ShouldNotBeNull();
+    inMemoryAgentTokenStore.Validate(token).ShouldNotBeNull();
     return Task.CompletedTask;
   }
 }
@@ -129,18 +127,18 @@ internal class CapEviction
 
   public static Task Oldest_entry_is_evicted_when_at_capacity()
   {
-    var timeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
-    var store = new InMemoryAgentTokenStore(timeProvider, maxEntries: 2);
+    var manualTimeProvider = new ManualTimeProvider(DateTimeOffset.UtcNow);
+    var inMemoryAgentTokenStore = new InMemoryAgentTokenStore(manualTimeProvider, maxEntries: 2);
 
-    string first = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
-    timeProvider.Advance(TimeSpan.FromSeconds(1));
-    string second = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
-    timeProvider.Advance(TimeSpan.FromSeconds(1));
-    string third = store.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    string first = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    manualTimeProvider.Advance(TimeSpan.FromSeconds(1));
+    string second = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
+    manualTimeProvider.Advance(TimeSpan.FromSeconds(1));
+    string third = inMemoryAgentTokenStore.Issue(PrincipalId.New(), CredentialId.New(), [AgentScopes.IdentityRead], TimeSpan.FromMinutes(15));
 
-    store.Validate(first).ShouldBeNull();
-    store.Validate(second).ShouldNotBeNull();
-    store.Validate(third).ShouldNotBeNull();
+    inMemoryAgentTokenStore.Validate(first).ShouldBeNull();
+    inMemoryAgentTokenStore.Validate(second).ShouldNotBeNull();
+    inMemoryAgentTokenStore.Validate(third).ShouldNotBeNull();
     return Task.CompletedTask;
   }
 }

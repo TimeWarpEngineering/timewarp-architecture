@@ -17,7 +17,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<VerifySamplesCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private CancellationToken Ct;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
 
     public Handler(ITerminal terminal)
@@ -27,7 +27,7 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(VerifySamplesCommand command, CancellationToken ct)
     {
-      Ct = ct;
+      CancellationToken = ct;
 
       if (!FindRepoRoot()) return Unit.Value;
       if (!await VerifyAsync()) return Unit.Value;
@@ -72,13 +72,13 @@ internal sealed class VerifySamplesCommand : ICommand<Unit>
       {
         string relativePath = Path.GetRelativePath(RepoRoot, samplePath);
         Terminal.WriteLine($"\nBuilding {relativePath}...");
-        CommandResult command = DotNet.Build()
+        CommandResult commandResult = DotNet.Build()
           .WithProject(samplePath)
           .WithConfiguration("Release")
           .WithNoValidation()
           .Build();
 
-        int exitCode = await command.RunAsync(Ct);
+        int exitCode = await commandResult.RunAsync(CancellationToken);
         if (exitCode != 0)
         {
           Terminal.WriteErrorLine($"Sample failed to compile: {relativePath}".Red());

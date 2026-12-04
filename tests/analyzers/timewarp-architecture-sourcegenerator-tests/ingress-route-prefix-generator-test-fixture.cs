@@ -9,8 +9,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using System.Linq;
-
 internal static class IngressRoutePrefixGeneratorTestFixture
 {
   internal const string WebContracts = """
@@ -118,6 +116,6 @@ internal static class IngressRoutePrefixGeneratorTestFixture
     ["IngressReservedPathPrefixes"] = "grpc",
   };
 
-  internal static string GeneratedSource(GeneratorDriverRunResult runResult)
-    => runResult.Results.SelectMany(r => r.GeneratedSources).Single().SourceText.ToString();
+  internal static string GeneratedSource(GeneratorDriverRunResult generatorDriverRunResult)
+    => generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Single().SourceText.ToString();
 }

@@ -44,7 +44,7 @@ partial class FeedbackAdminState
 
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        FeedbackAdminState.Current = response.Item;
+        FeedbackAdminState.CurrentFeedbackAdminView = response.ItemFeedbackAdminView;
         FeedbackAdminState.LastReplySucceeded = true;
         string title = response.FilerEmailed ? "Reply sent. The filer was emailed." : "Reply sent.";
         await Publisher.Publish(new OutcomeNotification(MessageBarIntent.Success, title), cancellationToken);

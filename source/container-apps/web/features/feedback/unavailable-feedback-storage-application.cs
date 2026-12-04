@@ -16,20 +16,18 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
-
 public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttachmentStore, IFeedbackAttachmentBlobStore
 {
   private const string Unavailable =
     "Feedback storage is not available on this host. Configure a Postgres connection string.";
 
-  public Task AddAsync(FeedbackItem item, CancellationToken cancellationToken = default)
+  public Task AddAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(item);
+    ArgumentNullException.ThrowIfNull(feedbackItem);
     throw new InvalidOperationException(Unavailable);
   }
 
-  public Task<FeedbackItem?> FindAsync(FeedbackItemId id, CancellationToken cancellationToken = default)
+  public Task<FeedbackItem?> FindAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult<FeedbackItem?>(null);
@@ -43,39 +41,39 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.FromResult<IReadOnlyList<FeedbackItem>>([]);
   }
 
-  public Task<FeedbackPage> ListAllAsync(FeedbackListFilter filter, CancellationToken cancellationToken = default)
+  public Task<FeedbackPage> ListAllAsync(FeedbackListFilter feedbackListFilter, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(filter);
+    ArgumentNullException.ThrowIfNull(feedbackListFilter);
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult(new FeedbackPage([], 0));
   }
 
-  public Task<bool> UpdateAsync(FeedbackItem item, CancellationToken cancellationToken = default)
+  public Task<bool> UpdateAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(item);
+    ArgumentNullException.ThrowIfNull(feedbackItem);
     throw new InvalidOperationException(Unavailable);
   }
 
-  public Task RemoveAsync(FeedbackItemId id, CancellationToken cancellationToken = default)
+  public Task RemoveAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.CompletedTask;
   }
 
-  public Task AddAsync(FeedbackAttachment attachment, CancellationToken cancellationToken = default)
+  public Task AddAsync(FeedbackAttachment feedbackAttachment, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(attachment);
+    ArgumentNullException.ThrowIfNull(feedbackAttachment);
     throw new InvalidOperationException(Unavailable);
   }
 
-  public Task<FeedbackAttachment?> FindAsync(FeedbackAttachmentId id, CancellationToken cancellationToken = default)
+  public Task<FeedbackAttachment?> FindAsync(FeedbackAttachmentId feedbackAttachmentId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult<FeedbackAttachment?>(null);
   }
 
   public Task<IReadOnlyList<FeedbackAttachment>> ListByItemAsync(
-    FeedbackItemId itemId,
+    FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
@@ -89,16 +87,16 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
   }
 
   public Task<bool> TryLinkAsync(
-    FeedbackAttachmentId id,
+    FeedbackAttachmentId feedbackAttachmentId,
     Guid ownerPrincipalId,
-    FeedbackItemId itemId,
+    FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.FromResult(false);
   }
 
-  public Task UnlinkAllAsync(FeedbackItemId itemId, CancellationToken cancellationToken = default)
+  public Task UnlinkAllAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.CompletedTask;
@@ -113,7 +111,7 @@ public sealed class UnavailableFeedbackStorage : IFeedbackStore, IFeedbackAttach
     return Task.FromResult<IReadOnlyList<FeedbackAttachment>>([]);
   }
 
-  public Task RemoveAsync(FeedbackAttachmentId id, CancellationToken cancellationToken = default)
+  public Task RemoveAsync(FeedbackAttachmentId feedbackAttachmentId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
     return Task.CompletedTask;

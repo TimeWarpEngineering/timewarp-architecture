@@ -33,7 +33,7 @@ partial class PrincipalState
         Task.FromResult<Query?>(new Query
         {
           Search = PrincipalState.Search,
-          SortBy = PrincipalState.SortBy,
+          SortByPrincipalListSortColumn = PrincipalState.SortByPrincipalListSortColumn,
           SortDescending = PrincipalState.SortDescending,
         });
 
@@ -44,11 +44,11 @@ partial class PrincipalState
         return Task.CompletedTask;
       }
 
-      protected override async Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken)
+      protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
         PrincipalState.PrincipalsList = null;
         PrincipalState.ListLoadError = "The principals list could not be loaded.";
-        await base.HandleError(problemDetails, cancellationToken);
+        await base.HandleError(sharedProblemDetails, cancellationToken);
       }
     }
   }

@@ -21,18 +21,18 @@ namespace TimeWarp.Architecture.Features.Feedback;
 
 public static class FeedbackPagePath
 {
-  public static string? From(Uri appBase, Uri current, IEnumerable<string> visited)
+  public static string? From(Uri appBaseUri, Uri currentUri, IEnumerable<string> visited)
   {
-    ArgumentNullException.ThrowIfNull(appBase);
-    ArgumentNullException.ThrowIfNull(current);
+    ArgumentNullException.ThrowIfNull(appBaseUri);
+    ArgumentNullException.ThrowIfNull(currentUri);
     ArgumentNullException.ThrowIfNull(visited);
     IEnumerable<Uri> candidates = visited
-      .Select(static address => Uri.TryCreate(address, UriKind.Absolute, out Uri? parsed) ? parsed : null)
+      .Select(static address => Uri.TryCreate(address, UriKind.Absolute, out Uri? parsedUri) ? parsedUri : null)
       .OfType<Uri>()
-      .Prepend(current);
-    foreach (Uri candidate in candidates)
+      .Prepend(currentUri);
+    foreach (Uri candidateUri in candidates)
     {
-      string? path = PathOf(appBase, candidate);
+      string? path = PathOf(appBaseUri, candidateUri);
       if (path is not null && !IsFeedbackPage(path))
       {
         return SubmitFeedback.IsPagePath(path) ? path : null;
@@ -42,17 +42,17 @@ public static class FeedbackPagePath
     return null;
   }
 
-  public static string? PathOf(Uri appBase, Uri address)
+  public static string? PathOf(Uri appBaseUri, Uri addressUri)
   {
-    ArgumentNullException.ThrowIfNull(appBase);
-    ArgumentNullException.ThrowIfNull(address);
-    if (!appBase.IsBaseOf(address))
+    ArgumentNullException.ThrowIfNull(appBaseUri);
+    ArgumentNullException.ThrowIfNull(addressUri);
+    if (!appBaseUri.IsBaseOf(addressUri))
     {
       return null;
     }
 
-    string basePath = appBase.AbsolutePath;
-    string path = address.AbsolutePath;
+    string basePath = appBaseUri.AbsolutePath;
+    string path = addressUri.AbsolutePath;
     string relative = path.StartsWith(basePath, StringComparison.OrdinalIgnoreCase) ? path[basePath.Length..] : path;
     return "/" + relative.TrimStart('/');
   }

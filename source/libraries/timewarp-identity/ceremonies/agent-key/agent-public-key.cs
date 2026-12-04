@@ -91,26 +91,26 @@ public static class AgentPublicKey
       return false;
     }
 
-    ECDsa? candidate = null;
+    ECDsa? candidateECDsa = null;
     try
     {
-      candidate = ECDsa.Create();
-      candidate.ImportSubjectPublicKeyInfo(spkiDer, out int bytesRead);
+      candidateECDsa = ECDsa.Create();
+      candidateECDsa.ImportSubjectPublicKeyInfo(spkiDer, out int bytesRead);
 
       if (bytesRead != spkiDer.Length)
       {
-        candidate.Dispose();
+        candidateECDsa.Dispose();
         return false;
       }
 
-      ECParameters parameters = candidate.ExportParameters(includePrivateParameters: false);
-      isP256 = string.Equals(parameters.Curve.Oid.Value, ECCurve.NamedCurves.nistP256.Oid.Value, StringComparison.Ordinal);
-      ecdsa = candidate;
+      ECParameters ecParameters = candidateECDsa.ExportParameters(includePrivateParameters: false);
+      isP256 = string.Equals(ecParameters.Curve.Oid.Value, ECCurve.NamedCurves.nistP256.Oid.Value, StringComparison.Ordinal);
+      ecdsa = candidateECDsa;
       return true;
     }
     catch (CryptographicException)
     {
-      candidate?.Dispose();
+      candidateECDsa?.Dispose();
       ecdsa = null;
       return false;
     }

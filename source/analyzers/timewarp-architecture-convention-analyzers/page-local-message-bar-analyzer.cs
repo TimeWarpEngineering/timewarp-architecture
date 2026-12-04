@@ -52,8 +52,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using Microsoft.CodeAnalysis.Operations;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 {
@@ -73,7 +71,7 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
   private const string TypeCheckMethodName = "TypeCheck";
   private const string PageLocalMessageBarAttributeName = "PageLocalMessageBarAttribute";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -85,7 +83,7 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
       description: "Each page has exactly one notification region: the shell's MessageBars.razor component, fed by NotificationState. Pages and feature components must dispatch operation outcomes through NotificationState (AddNotification / ReportProblem from a component, or OutcomeNotification / ProblemDetailsNotification published from a handler), never render their own Error/Success message bars."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -99,39 +97,39 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
     });
   }
 
-  private static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions options) =>
-    options.AnalyzerConfigOptionsProvider.GlobalOptions
+  private static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions analyzerOptions) =>
+    analyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions
       .TryGetValue(BlazorWasmSdkProperty, out string? value)
     && string.Equals(value?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
 
-  private static void AnalyzeOpenComponent(OperationAnalysisContext context)
+  private static void AnalyzeOpenComponent(OperationAnalysisContext operationAnalysisContext)
   {
-    var invocation = (IInvocationOperation)context.Operation;
+    var invocationOperation = (IInvocationOperation)operationAnalysisContext.Operation;
 
-    if (!string.Equals(invocation.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
+    if (!string.Equals(invocationOperation.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
       return;
 
-    if (invocation.TargetMethod.TypeParameters.Length != 1)
+    if (invocationOperation.TargetMethod.TypeParameters.Length != 1)
       return;
 
-    ITypeSymbol componentType = invocation.TargetMethod.TypeArguments[0];
-    if (!IsFluentMessageBarType(componentType))
+    ITypeSymbol componentTypeSymbol = invocationOperation.TargetMethod.TypeArguments[0];
+    if (!IsFluentMessageBarType(componentTypeSymbol))
       return;
 
-    if (IsExemptGeneratedCode(context))
+    if (IsExemptGeneratedCode(operationAnalysisContext))
       return;
 
-    if (HasPageLocalMessageBarOptOut(context.ContainingSymbol))
+    if (HasPageLocalMessageBarOptOut(operationAnalysisContext.ContainingSymbol))
       return;
 
-    IBlockOperation? block = GetEnclosingBlock(invocation);
-    if (block is null)
+    IBlockOperation? blockOperation = GetEnclosingBlock(invocationOperation);
+    if (blockOperation is null)
       return;
 
     int openComponentIndex = -1;
-    for (int i = 0; i < block.Operations.Length; i++)
+    for (int i = 0; i < blockOperation.Operations.Length; i++)
     {
-      if (OperationContains(block.Operations[i], invocation))
+      if (OperationContains(blockOperation.Operations[i], invocationOperation))
       {
         openComponentIndex = i;
         break;
@@ -141,31 +139,31 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
     if (openComponentIndex < 0)
       return;
 
-    for (int i = openComponentIndex + 1; i < block.Operations.Length; i++)
+    for (int i = openComponentIndex + 1; i < blockOperation.Operations.Length; i++)
     {
-      IOperation operation = block.Operations[i];
+      IOperation operation = blockOperation.Operations[i];
 
-      IInvocationOperation? invocationOp = ExtractInvocationFromStatement(operation);
-      if (invocationOp is null)
+      IInvocationOperation? invocationOpInvocationOperation = ExtractInvocationFromStatement(operation);
+      if (invocationOpInvocationOperation is null)
         continue;
 
-      if (string.Equals(invocationOp.TargetMethod.Name, CloseComponentMethodName, StringComparison.Ordinal))
+      if (string.Equals(invocationOpInvocationOperation.TargetMethod.Name, CloseComponentMethodName, StringComparison.Ordinal))
       {
         break;
       }
 
-      CheckIntentParameter(invocationOp, context);
+      CheckIntentParameter(invocationOpInvocationOperation, operationAnalysisContext);
     }
   }
 
-  private static bool OperationContains(IOperation parent, IOperation child)
+  private static bool OperationContains(IOperation parentOperation, IOperation childOperation)
   {
-    if (parent == child)
+    if (parentOperation == childOperation)
       return true;
 
-    foreach (IOperation childOp in parent.ChildOperations)
+    foreach (IOperation childOpOperation in parentOperation.ChildOperations)
     {
-      if (OperationContains(childOp, child))
+      if (OperationContains(childOpOperation, childOperation))
         return true;
     }
 
@@ -174,34 +172,34 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 
   private static IInvocationOperation? ExtractInvocationFromStatement(IOperation operation)
   {
-    if (operation is IInvocationOperation invocation)
-      return invocation;
+    if (operation is IInvocationOperation invocationOperation)
+      return invocationOperation;
 
-    if (operation is IExpressionStatementOperation exprStmt)
-      return exprStmt.Operation as IInvocationOperation;
+    if (operation is IExpressionStatementOperation exprStmtExpressionStatementOperation)
+      return exprStmtExpressionStatementOperation.Operation as IInvocationOperation;
 
     return null;
   }
 
-  private static void CheckIntentParameter(IInvocationOperation invocation, OperationAnalysisContext context)
+  private static void CheckIntentParameter(IInvocationOperation invocationOperation, OperationAnalysisContext operationAnalysisContext)
   {
-    string methodName = invocation.TargetMethod.Name;
+    string methodName = invocationOperation.TargetMethod.Name;
     if (!string.Equals(methodName, AddComponentParameterMethodName, StringComparison.Ordinal)
       && !string.Equals(methodName, AddAttributeMethodName, StringComparison.Ordinal))
     {
       return;
     }
 
-    if (invocation.Arguments.Length < 3)
+    if (invocationOperation.Arguments.Length < 3)
       return;
 
-    IArgumentOperation paramNameArg = invocation.Arguments[1];
-    string paramName = ExtractConstantString(paramNameArg.Value);
+    IArgumentOperation paramNameArgArgumentOperation = invocationOperation.Arguments[1];
+    string paramName = ExtractConstantString(paramNameArgArgumentOperation.Value);
     if (!string.Equals(paramName, IntentParameterName, StringComparison.Ordinal))
       return;
 
-    IArgumentOperation valueArg = invocation.Arguments[2];
-    IOperation valueOperation = UnwrapOperation(valueArg.Value);
+    IArgumentOperation valueArgArgumentOperation = invocationOperation.Arguments[2];
+    IOperation valueOperation = UnwrapOperation(valueArgArgumentOperation.Value);
 
     string? resolvedEnumMember = ResolveEnumMember(valueOperation);
     if (resolvedEnumMember is not null and ("Error" or "Success"))
@@ -209,7 +207,7 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
       if (IsMessageBarsHostForOperation(valueOperation))
         return;
 
-      context.ReportDiagnostic(Diagnostic.Create(Rule, valueOperation.Syntax.GetLocation(), resolvedEnumMember));
+      operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, valueOperation.Syntax.GetLocation(), resolvedEnumMember));
     }
   }
 
@@ -220,10 +218,10 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
     if (IsMessageBarsHostPath(filePath))
       return true;
 
-    FileLinePositionSpan span = operation.Syntax.GetLocation().GetMappedLineSpan();
-    if (span.HasMappedPath)
+    FileLinePositionSpan fileLinePositionSpan = operation.Syntax.GetLocation().GetMappedLineSpan();
+    if (fileLinePositionSpan.HasMappedPath)
     {
-      if (IsMessageBarsHostPath(span.Path))
+      if (IsMessageBarsHostPath(fileLinePositionSpan.Path))
         return true;
     }
 
@@ -232,11 +230,11 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 
   private static string? ResolveEnumMember(IOperation operation)
   {
-    if (operation is IFieldReferenceOperation fieldRef)
+    if (operation is IFieldReferenceOperation fieldRefFieldReferenceOperation)
     {
-      if (IsMessageBarIntentEnum(fieldRef.Field.ContainingType))
+      if (IsMessageBarIntentEnum(fieldRefFieldReferenceOperation.Field.ContainingType))
       {
-        return fieldRef.Field.Name;
+        return fieldRefFieldReferenceOperation.Field.Name;
       }
 
       return null;
@@ -244,15 +242,15 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 
     if (operation.ConstantValue.HasValue && operation.Type is not null)
     {
-      ITypeSymbol checkType = operation.Type;
-      if (checkType is INamedTypeSymbol namedType
-        && namedType.OriginalDefinition?.Name == "Nullable`1"
-        && namedType.TypeArguments.Length == 1)
+      ITypeSymbol checkTypeSymbol = operation.Type;
+      if (checkTypeSymbol is INamedTypeSymbol namedTypeSymbol
+        && namedTypeSymbol.OriginalDefinition?.Name == "Nullable`1"
+        && namedTypeSymbol.TypeArguments.Length == 1)
       {
-        checkType = namedType.TypeArguments[0];
+        checkTypeSymbol = namedTypeSymbol.TypeArguments[0];
       }
 
-      if (IsMessageBarIntentEnum(checkType))
+      if (IsMessageBarIntentEnum(checkTypeSymbol))
       {
         object? constVal = operation.ConstantValue.Value;
         if (constVal is int enumInt)
@@ -275,9 +273,9 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
       _ => null
     };
 
-  private static bool IsExemptGeneratedCode(OperationAnalysisContext context)
+  private static bool IsExemptGeneratedCode(OperationAnalysisContext operationAnalysisContext)
   {
-    string path = context.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
+    string path = operationAnalysisContext.Operation.Syntax.SyntaxTree.FilePath ?? string.Empty;
 
     if (IsRazorGeneratedPath(path))
       return false;
@@ -301,41 +299,41 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 
   private static IOperation UnwrapOperation(IOperation operation)
   {
-    while (operation is IConversionOperation conversion)
+    while (operation is IConversionOperation conversionOperation)
     {
-      operation = conversion.Operand;
+      operation = conversionOperation.Operand;
     }
 
-    while (operation is IParenthesizedOperation paren)
+    while (operation is IParenthesizedOperation parenParenthesizedOperation)
     {
-      operation = paren.Operand;
+      operation = parenParenthesizedOperation.Operand;
     }
 
-    if (operation is IInvocationOperation invocation
-      && string.Equals(invocation.TargetMethod.Name, TypeCheckMethodName, StringComparison.Ordinal)
-      && invocation.Arguments.Length > 0)
+    if (operation is IInvocationOperation invocationOperation
+      && string.Equals(invocationOperation.TargetMethod.Name, TypeCheckMethodName, StringComparison.Ordinal)
+      && invocationOperation.Arguments.Length > 0)
     {
-      operation = UnwrapOperation(invocation.Arguments[0].Value);
+      operation = UnwrapOperation(invocationOperation.Arguments[0].Value);
     }
 
     return operation;
   }
 
-  private static bool IsFluentMessageBarType(ITypeSymbol type)
+  private static bool IsFluentMessageBarType(ITypeSymbol typeSymbol)
   {
-    if (type.Name == FluentMessageBarTypeName)
-      return type.ContainingNamespace.ToDisplayString() == FluentUiNamespace;
+    if (typeSymbol.Name == FluentMessageBarTypeName)
+      return typeSymbol.ContainingNamespace.ToDisplayString() == FluentUiNamespace;
 
-    return type.Name == SharedMessageBarTypeName
-      && type.ContainingNamespace is { IsGlobalNamespace: false } containingNamespace
-      && containingNamespace.Name == SharedComponentsNamespaceSegment
-      && containingNamespace.ToDisplayString() != FluentUiNamespace;
+    return typeSymbol.Name == SharedMessageBarTypeName
+      && typeSymbol.ContainingNamespace is { IsGlobalNamespace: false } containingNamespaceSymbol
+      && containingNamespaceSymbol.Name == SharedComponentsNamespaceSegment
+      && containingNamespaceSymbol.ToDisplayString() != FluentUiNamespace;
   }
 
-  private static bool IsMessageBarIntentEnum(ITypeSymbol? type)
+  private static bool IsMessageBarIntentEnum(ITypeSymbol? typeSymbol)
   {
-    return type?.Name == MessageBarIntentTypeName
-      && type?.ContainingNamespace.ToDisplayString() == FluentUiNamespace;
+    return typeSymbol?.Name == MessageBarIntentTypeName
+      && typeSymbol?.ContainingNamespace.ToDisplayString() == FluentUiNamespace;
   }
 
   private static string ExtractConstantString(IOperation operation)
@@ -348,17 +346,17 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
     return string.Empty;
   }
 
-  private static IBlockOperation? GetEnclosingBlock(IInvocationOperation invocation)
+  private static IBlockOperation? GetEnclosingBlock(IInvocationOperation invocationOperation)
   {
-    IOperation? current = invocation;
-    while (current is not null)
+    IOperation? currentOperation = invocationOperation;
+    while (currentOperation is not null)
     {
-      if (current is IBlockOperation block)
+      if (currentOperation is IBlockOperation blockOperation)
       {
-        return block;
+        return blockOperation;
       }
 
-      current = current.Parent;
+      currentOperation = currentOperation.Parent;
     }
 
     return null;
@@ -383,14 +381,14 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
 
   private static bool HasPageLocalMessageBarOptOut(ISymbol? symbol)
   {
-    for (ISymbol? current = symbol; current is not null; current = current.ContainingSymbol)
+    for (ISymbol? currentSymbol = symbol; currentSymbol is not null; currentSymbol = currentSymbol.ContainingSymbol)
     {
-      if (current is INamespaceSymbol)
+      if (currentSymbol is INamespaceSymbol)
         break;
 
-      if (current is INamedTypeSymbol namedType)
+      if (currentSymbol is INamedTypeSymbol namedTypeSymbol)
       {
-        if (HasOptOutAttribute(namedType))
+        if (HasOptOutAttribute(namedTypeSymbol))
           return true;
       }
     }
@@ -398,16 +396,16 @@ public sealed class PageLocalMessageBarAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
-  private static bool HasOptOutAttribute(INamedTypeSymbol type)
+  private static bool HasOptOutAttribute(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (AttributeData attribute in type.GetAttributes())
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes())
     {
-      if (attribute.AttributeClass?.Name == PageLocalMessageBarAttributeName)
+      if (attributeData.AttributeClass?.Name == PageLocalMessageBarAttributeName)
       {
-        if (attribute.ConstructorArguments.Length > 0)
+        if (attributeData.ConstructorArguments.Length > 0)
         {
-          TypedConstant reasonArg = attribute.ConstructorArguments[0];
-          if (reasonArg.Value is string reason && !string.IsNullOrWhiteSpace(reason))
+          TypedConstant reasonArgTypedConstant = attributeData.ConstructorArguments[0];
+          if (reasonArgTypedConstant.Value is string reason && !string.IsNullOrWhiteSpace(reason))
           {
             return true;
           }

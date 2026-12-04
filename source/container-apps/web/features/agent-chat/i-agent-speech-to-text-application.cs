@@ -54,4 +54,4 @@ public enum SpeechEventKind
   Ignored = 5
 }
 
-public readonly record struct SpeechEvent(SpeechEventKind Kind, string Text);
+public readonly record struct SpeechEvent(SpeechEventKind SpeechEventKind, string Text);

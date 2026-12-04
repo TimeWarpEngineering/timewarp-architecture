@@ -29,8 +29,8 @@ internal sealed class TemplateInstallCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<TemplateInstallCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private TemplateInstallCommand Command = null!;
-    private CancellationToken Ct;
+    private TemplateInstallCommand TemplateInstallCommand = null!;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
     private string PackagesDir = null!;
 
@@ -41,8 +41,8 @@ internal sealed class TemplateInstallCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(TemplateInstallCommand command, CancellationToken ct)
     {
-      Command = command;
-      Ct = ct;
+      TemplateInstallCommand = command;
+      CancellationToken = ct;
 
       string? root = Git.FindRoot();
       if (root is null)
@@ -63,7 +63,7 @@ internal sealed class TemplateInstallCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      if (Command.DryRun)
+      if (TemplateInstallCommand.DryRun)
       {
         Terminal.WriteLine($"Would pack {TemplateProject}");
         Terminal.WriteLine($"  output: {PackagesDir}");
@@ -84,7 +84,7 @@ internal sealed class TemplateInstallCommand : ICommand<Unit>
         .WithConfiguration("Release")
         .WithOutput(PackagesDir)
         .WithNoValidation()
-        .RunAsync(Ct)
+        .RunAsync(CancellationToken)
         .ConfigureAwait(false);
 
       if (packExit != 0)
@@ -103,19 +103,19 @@ internal sealed class TemplateInstallCommand : ICommand<Unit>
       }
 
       Terminal.WriteLine($"Installing template from {nupkg}...");
-      CommandOutput uninstall = await DotNet.New()
+      CommandOutput uninstallCommandOutput = await DotNet.New()
         .WithWorkingDirectory(RepoRoot)
         .Uninstall(TemplatePackageId)
         .WithNoValidation()
-        .CaptureAsync(Ct)
+        .CaptureAsync(CancellationToken)
         .ConfigureAwait(false);
-      _ = uninstall;
+      _ = uninstallCommandOutput;
 
       int installExit = await DotNet.New()
         .WithWorkingDirectory(RepoRoot)
         .Install(nupkg)
         .WithNoValidation()
-        .RunAsync(Ct)
+        .RunAsync(CancellationToken)
         .ConfigureAwait(false);
 
       if (installExit != 0)

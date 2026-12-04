@@ -18,76 +18,73 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-using System.Text;
-using System.Text.Json;
-
 public static class BrandDocument
 {
   public const string Path = "/brand.json";
 
-  public static string Render(BrandOptions brand)
+  public static string Render(BrandOptions brandOptions)
   {
-    ArgumentNullException.ThrowIfNull(brand);
-    ArgumentNullException.ThrowIfNull(brand.Tokens);
-    using MemoryStream stream = new();
-    using (Utf8JsonWriter json = new(stream))
+    ArgumentNullException.ThrowIfNull(brandOptions);
+    ArgumentNullException.ThrowIfNull(brandOptions.BrandTokenOptions);
+    using MemoryStream memoryStream = new();
+    using (Utf8JsonWriter utf8JsonWriter = new(memoryStream))
     {
-      json.WriteStartObject();
-      json.WriteStartObject(BrandOptions.SectionName);
-      json.WriteString(nameof(BrandOptions.ProductName), brand.ProductName);
-      json.WriteString(nameof(BrandOptions.LogoSrc), brand.LogoSrc);
-      json.WriteString(nameof(BrandOptions.LogoAlt), brand.LogoAlt);
-      json.WriteNumber(nameof(BrandOptions.LogoWidth), brand.LogoWidth);
-      json.WriteNumber(nameof(BrandOptions.LogoHeight), brand.LogoHeight);
-      json.WriteString(nameof(BrandOptions.SeedColor), brand.SeedColor);
-      json.WriteBoolean(nameof(BrandOptions.ExactRamp), brand.ExactRamp);
-      json.WriteString(nameof(BrandOptions.FaviconSrc), brand.FaviconSrc);
-      json.WriteString(nameof(BrandOptions.AppleTouchIconSrc), brand.AppleTouchIconSrc);
-      json.WriteString(nameof(BrandOptions.Icon192Src), brand.Icon192Src);
-      json.WriteString(nameof(BrandOptions.Icon512Src), brand.Icon512Src);
-      json.WriteString(nameof(BrandOptions.OgImageSrc), brand.OgImageSrc);
-      json.WriteString(nameof(BrandOptions.ThemeColor), brand.ThemeColor);
-      json.WriteString(nameof(BrandOptions.BackgroundColor), brand.BackgroundColor);
-      WriteTokens(json, brand.Tokens);
-      json.WriteEndObject();
-      json.WriteEndObject();
+      utf8JsonWriter.WriteStartObject();
+      utf8JsonWriter.WriteStartObject(BrandOptions.SectionName);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.ProductName), brandOptions.ProductName);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.LogoSrc), brandOptions.LogoSrc);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.LogoAlt), brandOptions.LogoAlt);
+      utf8JsonWriter.WriteNumber(nameof(BrandOptions.LogoWidth), brandOptions.LogoWidth);
+      utf8JsonWriter.WriteNumber(nameof(BrandOptions.LogoHeight), brandOptions.LogoHeight);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.SeedColor), brandOptions.SeedColor);
+      utf8JsonWriter.WriteBoolean(nameof(BrandOptions.ExactRamp), brandOptions.ExactRamp);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.FaviconSrc), brandOptions.FaviconSrc);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.AppleTouchIconSrc), brandOptions.AppleTouchIconSrc);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.Icon192Src), brandOptions.Icon192Src);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.Icon512Src), brandOptions.Icon512Src);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.OgImageSrc), brandOptions.OgImageSrc);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.ThemeColor), brandOptions.ThemeColor);
+      utf8JsonWriter.WriteString(nameof(BrandOptions.BackgroundColor), brandOptions.BackgroundColor);
+      WriteTokens(utf8JsonWriter, brandOptions.BrandTokenOptions);
+      utf8JsonWriter.WriteEndObject();
+      utf8JsonWriter.WriteEndObject();
     }
 
-    return Encoding.UTF8.GetString(stream.ToArray());
+    return Encoding.UTF8.GetString(memoryStream.ToArray());
   }
 
   public static async Task LoadAsync
   (
-    IConfigurationBuilder configuration,
-    Uri baseAddress,
+    IConfigurationBuilder configurationBuilder,
+    Uri baseAddressUri,
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(configuration);
-    ArgumentNullException.ThrowIfNull(baseAddress);
-    using HttpClient client = new() { BaseAddress = baseAddress };
-    byte[] body = await client.GetByteArrayAsync(Path.TrimStart('/'), cancellationToken).ConfigureAwait(false);
-    configuration.AddJsonStream(new MemoryStream(body, writable: false));
+    ArgumentNullException.ThrowIfNull(configurationBuilder);
+    ArgumentNullException.ThrowIfNull(baseAddressUri);
+    using HttpClient httpClient = new() { BaseAddress = baseAddressUri };
+    byte[] body = await httpClient.GetByteArrayAsync(Path.TrimStart('/'), cancellationToken).ConfigureAwait(false);
+    configurationBuilder.AddJsonStream(new MemoryStream(body, writable: false));
   }
 
-  private static void WriteTokens(Utf8JsonWriter json, BrandTokenOptions tokens)
+  private static void WriteTokens(Utf8JsonWriter utf8JsonWriter, BrandTokenOptions brandTokenOptions)
   {
-    json.WriteStartObject(nameof(BrandOptions.Tokens));
-    json.WriteString(nameof(BrandTokenOptions.Primary), tokens.Primary);
-    json.WriteString(nameof(BrandTokenOptions.PrimaryHover), tokens.PrimaryHover);
-    json.WriteString(nameof(BrandTokenOptions.PrimaryActive), tokens.PrimaryActive);
-    json.WriteString(nameof(BrandTokenOptions.PrimarySoft), tokens.PrimarySoft);
-    json.WriteString(nameof(BrandTokenOptions.OnPrimary), tokens.OnPrimary);
-    json.WriteString(nameof(BrandTokenOptions.Secondary), tokens.Secondary);
-    json.WriteString(nameof(BrandTokenOptions.SecondaryHover), tokens.SecondaryHover);
-    json.WriteString(nameof(BrandTokenOptions.SecondaryActive), tokens.SecondaryActive);
-    json.WriteString(nameof(BrandTokenOptions.SecondaryBright), tokens.SecondaryBright);
-    json.WriteString(nameof(BrandTokenOptions.Highlight), tokens.Highlight);
-    json.WriteString(nameof(BrandTokenOptions.HighlightSoft), tokens.HighlightSoft);
-    json.WriteString(nameof(BrandTokenOptions.Info), tokens.Info);
-    json.WriteString(nameof(BrandTokenOptions.PrimaryDark), tokens.PrimaryDark);
-    json.WriteString(nameof(BrandTokenOptions.SecondaryDark), tokens.SecondaryDark);
-    json.WriteString(nameof(BrandTokenOptions.HighlightDark), tokens.HighlightDark);
-    json.WriteEndObject();
+    utf8JsonWriter.WriteStartObject(BrandOptions.TokensKey);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.Primary), brandTokenOptions.Primary);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.PrimaryHover), brandTokenOptions.PrimaryHover);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.PrimaryActive), brandTokenOptions.PrimaryActive);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.PrimarySoft), brandTokenOptions.PrimarySoft);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.OnPrimary), brandTokenOptions.OnPrimary);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.Secondary), brandTokenOptions.Secondary);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.SecondaryHover), brandTokenOptions.SecondaryHover);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.SecondaryActive), brandTokenOptions.SecondaryActive);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.SecondaryBright), brandTokenOptions.SecondaryBright);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.Highlight), brandTokenOptions.Highlight);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.HighlightSoft), brandTokenOptions.HighlightSoft);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.Info), brandTokenOptions.Info);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.PrimaryDark), brandTokenOptions.PrimaryDark);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.SecondaryDark), brandTokenOptions.SecondaryDark);
+    utf8JsonWriter.WriteString(nameof(BrandTokenOptions.HighlightDark), brandTokenOptions.HighlightDark);
+    utf8JsonWriter.WriteEndObject();
   }
 }

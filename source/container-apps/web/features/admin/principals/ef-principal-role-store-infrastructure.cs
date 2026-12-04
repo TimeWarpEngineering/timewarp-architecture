@@ -30,19 +30,13 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Infrastructure;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Persistence;
-using TimeWarp.Identity;
-
 public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfPrincipalRoleStore(PostgresDbContext db)
+  public EfPrincipalRoleStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
   public async Task<IReadOnlyList<Guid>> GetRoleIdsAsync(
@@ -51,7 +45,7 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    List<Guid> roles = await Db.Set<PrincipalRoleAssignment>()
+    List<Guid> roles = await PostgresDbContext.Set<PrincipalRoleAssignment>()
       .AsNoTracking()
       .Where(row => row.PrincipalId == principalId)
       .Select(row => row.RoleId)
@@ -69,27 +63,27 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
     ArgumentNullException.ThrowIfNull(roleIds);
     cancellationToken.ThrowIfCancellationRequested();
 
-    List<PrincipalRoleAssignment> existing = await Db.Set<PrincipalRoleAssignment>()
+    List<PrincipalRoleAssignment> existing = await PostgresDbContext.Set<PrincipalRoleAssignment>()
       .Where(row => row.PrincipalId == principalId)
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
 
     if (existing.Count > 0)
     {
-      Db.Set<PrincipalRoleAssignment>().RemoveRange(existing);
+      PostgresDbContext.Set<PrincipalRoleAssignment>().RemoveRange(existing);
     }
 
     Guid[] distinct = roleIds.Distinct().ToArray();
     foreach (Guid roleId in distinct)
     {
-      Db.Set<PrincipalRoleAssignment>().Add(new PrincipalRoleAssignment
+      PostgresDbContext.Set<PrincipalRoleAssignment>().Add(new PrincipalRoleAssignment
       {
         PrincipalId = principalId,
         RoleId = roleId
       });
     }
 
-    await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
   }
 
   public async Task<bool> TryClaimFirstAdministratorAsync(
@@ -98,35 +92,35 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    IExecutionStrategy executionStrategy = Db.Database.CreateExecutionStrategy();
+    IExecutionStrategy executionStrategy = PostgresDbContext.Database.CreateExecutionStrategy();
     int attempt = 0;
     return await executionStrategy.ExecuteAsync(
       async () =>
       {
         if (attempt++ > 0)
         {
-          Db.ChangeTracker.Clear();
+          PostgresDbContext.ChangeTracker.Clear();
         }
 
-        await using IDbContextTransaction transaction = await Db.Database
+        await using IDbContextTransaction dbContextTransaction = await PostgresDbContext.Database
           .BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken)
           .ConfigureAwait(false);
 
-        bool administratorExists = await Db.Set<PrincipalRoleAssignment>()
+        bool administratorExists = await PostgresDbContext.Set<PrincipalRoleAssignment>()
           .AsNoTracking()
           .AnyAsync(row => row.RoleId == RoleIds.Administrator, cancellationToken)
           .ConfigureAwait(false);
 
         if (administratorExists)
         {
-          await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+          await dbContextTransaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
           return false;
         }
 
         await SetRoleIdsAsync(principalId, [RoleIds.Administrator, RoleIds.Member], cancellationToken)
           .ConfigureAwait(false);
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await dbContextTransaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return true;
       }
     ).ConfigureAwait(false);

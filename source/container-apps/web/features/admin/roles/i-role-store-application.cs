@@ -18,11 +18,9 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-
 public interface IRoleStore
 {
-  Task<Role?> FindAsync(RoleId id, CancellationToken cancellationToken = default);
+  Task<Role?> FindAsync(RoleId roleId, CancellationToken cancellationToken = default);
 
   Task<IReadOnlyList<Role>> FindManyAsync(IReadOnlyCollection<RoleId> ids, CancellationToken cancellationToken = default);
 
@@ -32,5 +30,5 @@ public interface IRoleStore
 
   Task UpdateAsync(Role role, CancellationToken cancellationToken = default);
 
-  Task RemoveAsync(RoleId id, CancellationToken cancellationToken = default);
+  Task RemoveAsync(RoleId roleId, CancellationToken cancellationToken = default);
 }

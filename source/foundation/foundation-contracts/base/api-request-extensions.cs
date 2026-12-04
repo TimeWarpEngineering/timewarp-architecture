@@ -17,15 +17,15 @@ namespace TimeWarp.Foundation.Features;
 
 public static class ApiRequestExtensions
 {
-  public static string GetQueryString(this IApiRequest _, NameValueCollection parameters)
+  public static string GetQueryString(this IApiRequest _, NameValueCollection parametersNameValueCollection)
   {
-    ArgumentNullException.ThrowIfNull(parameters);
+    ArgumentNullException.ThrowIfNull(parametersNameValueCollection);
 
     List<string> queryString = [];
-    foreach (string? key in parameters.AllKeys)
+    foreach (string? key in parametersNameValueCollection.AllKeys)
     {
       if (key == null) continue;
-      string[] values = parameters.GetValues(key) ?? Array.Empty<string>();
+      string[] values = parametersNameValueCollection.GetValues(key) ?? Array.Empty<string>();
       IEnumerable<string> encodedValues = values
         .SelectMany(v => v.Split(','))
         .Where(v => !string.IsNullOrEmpty(v))

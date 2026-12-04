@@ -19,9 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Options;
-
 public sealed class EntraAuthenticationOptionsValidator : AbstractValidator<EntraAuthenticationOptions>
 {
   public const string TrustedTenantsRemovedMessage =
@@ -61,9 +58,9 @@ public sealed class EntraAuthenticationOptionsValidator : AbstractValidator<Entr
 
   internal static bool HasObsoleteTrustedTenants(IConfiguration configuration)
   {
-    foreach (KeyValuePair<string, string?> pair in configuration.AsEnumerable())
+    foreach (KeyValuePair<string, string?> keyValuePair in configuration.AsEnumerable())
     {
-      if (pair.Key.StartsWith($"{EntraAuthenticationOptions.SectionKey}:TrustedTenants", StringComparison.OrdinalIgnoreCase))
+      if (keyValuePair.Key.StartsWith($"{EntraAuthenticationOptions.SectionKey}:TrustedTenants", StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }
@@ -118,13 +115,13 @@ public sealed class EntraAuthenticationOptionsStartupValidator : IValidateOption
 
   public ValidateOptionsResult Validate(string? name, EntraAuthenticationOptions options)
   {
-    FluentValidation.Results.ValidationResult result =
+    FluentValidation.Results.ValidationResult validationResult =
       new EntraAuthenticationOptionsValidator(Configuration).Validate(options);
-    if (result.IsValid)
+    if (validationResult.IsValid)
     {
       return ValidateOptionsResult.Success;
     }
 
-    return ValidateOptionsResult.Fail(result.Errors.Select(static error => error.ErrorMessage));
+    return ValidateOptionsResult.Fail(validationResult.Errors.Select(static error => error.ErrorMessage));
   }
 }

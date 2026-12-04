@@ -14,9 +14,6 @@
 
 namespace FluentSelectJsOverlay_;
 
-using System.Net;
-using System.Net.Http.Headers;
-
 [TestTag("Build")]
 internal class OverlaySource_Given_
 {
@@ -88,15 +85,15 @@ internal class OverlaySource_Given_
 
   private static string FindRepoRoot()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(dir.FullName, "source", "Directory.Build.props")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source", "Directory.Build.props")))
       {
-        return dir.FullName;
+        return directoryInfo.FullName;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate repo root from " + AppContext.BaseDirectory);
@@ -106,8 +103,8 @@ internal class OverlaySource_Given_
 [TestTag("Integration")]
 internal class Serve_Given_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Serve_Given_>();
@@ -115,35 +112,35 @@ internal class Serve_Given_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task ContentUrl_Should_ReturnJavascriptModule()
   {
     const string requestPath = "/_content/Microsoft.FluentUI.AspNetCore.Components/Components/List/FluentSelect.razor.js";
-    using HttpResponseMessage response = await Web.HttpClient.GetAsync(requestPath);
-    string body = await response.Content.ReadAsStringAsync();
+    using HttpResponseMessage httpResponseMessage = await WebTestServerApplication.HttpClient.GetAsync(requestPath);
+    string body = await httpResponseMessage.Content.ReadAsStringAsync();
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK, body);
-    MediaTypeHeaderValue? mediaType = response.Content.Headers.ContentType;
-    mediaType.ShouldNotBeNull();
-    string? type = mediaType.MediaType;
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, body);
+    MediaTypeHeaderValue? mediaTypeHeaderValue = httpResponseMessage.Content.Headers.ContentType;
+    mediaTypeHeaderValue.ShouldNotBeNull();
+    string? type = mediaTypeHeaderValue.MediaType;
     type.ShouldNotBeNull();
     (type.Contains("javascript", StringComparison.OrdinalIgnoreCase)
       || type.Contains("ecmascript", StringComparison.OrdinalIgnoreCase)).ShouldBeTrue(
-      $"Expected a JS content type, got {mediaType}");
+      $"Expected a JS content type, got {mediaTypeHeaderValue}");
 
     body.Length.ShouldBeGreaterThan(0);
     body.TrimStart().ShouldNotStartWith("<");

@@ -1,8 +1,5 @@
 namespace TimeWarp.Architecture.Testing;
 
-using System.Net;
-using System.Net.Sockets;
-
 #region Purpose
 // C-create factory: builds correctly ordered, per-class-owned in-proc host graphs for Jaribu tests.
 #endregion
@@ -50,9 +47,9 @@ public static class HostGraphFactory
   public static async Task<HostGraph> CreateApiAsync(Action<IServiceCollection>? configureApi = null)
   {
     EnsurePortIsFree(ApiTestServerApplication.ApiPort, "Api.Server (ApiTestServerApplication)");
-    ApiTestServerApplication api = new(configureApi);
+    ApiTestServerApplication apiTestServerApplication = new(configureApi);
     await Task.CompletedTask.ConfigureAwait(false);
-    return new HostGraph { Api = api };
+    return new HostGraph { ApiTestServerApplication = apiTestServerApplication };
   }
 #endif
 #if(web)
@@ -64,9 +61,9 @@ public static class HostGraphFactory
   )
   {
     EnsureWebPortsAreFree();
-    WebTestServerApplication web = new(configureWeb, serviceEndpoints);
+    WebTestServerApplication webTestServerApplication = new(configureWeb, serviceEndpoints);
     await Task.CompletedTask.ConfigureAwait(false);
-    return new HostGraph { Web = web };
+    return new HostGraph { WebTestServerApplication = webTestServerApplication };
   }
 #endif
 #if(web && api)
@@ -80,16 +77,16 @@ public static class HostGraphFactory
     EnsurePortIsFree(ApiTestServerApplication.ApiPort, "Api.Server (ApiTestServerApplication)");
     EnsureWebPortsAreFree();
 
-    ApiTestServerApplication api = new(configureApi);
+    ApiTestServerApplication apiTestServerApplication = new(configureApi);
     try
     {
-      WebTestServerApplication web = new(configureWeb);
+      WebTestServerApplication webTestServerApplication = new(configureWeb);
       await Task.CompletedTask.ConfigureAwait(false);
-      return new HostGraph { Api = api, Web = web };
+      return new HostGraph { ApiTestServerApplication = apiTestServerApplication, WebTestServerApplication = webTestServerApplication };
     }
     catch
     {
-      await api.DisposeAsync().ConfigureAwait(false);
+      await apiTestServerApplication.DisposeAsync().ConfigureAwait(false);
       throw;
     }
   }
@@ -107,20 +104,20 @@ public static class HostGraphFactory
     EnsureWebPortsAreFree();
     EnsureYarpPortsAreFree();
 
-    ApiTestServerApplication api = new(configureApi);
-    WebTestServerApplication? web = null;
+    ApiTestServerApplication apiTestServerApplication = new(configureApi);
+    WebTestServerApplication? webTestServerApplication = null;
     try
     {
-      web = new(configureWeb);
-      YarpTestServerApplication yarp = new(web, api, configureYarp);
+      webTestServerApplication = new(configureWeb);
+      YarpTestServerApplication yarpTestServerApplication = new(webTestServerApplication, apiTestServerApplication, configureYarp);
       await Task.CompletedTask.ConfigureAwait(false);
-      return new HostGraph { Api = api, Web = web, Yarp = yarp };
+      return new HostGraph { ApiTestServerApplication = apiTestServerApplication, WebTestServerApplication = webTestServerApplication, YarpTestServerApplication = yarpTestServerApplication };
     }
     catch
     {
-      if (web is not null)
-        await web.DisposeAsync().ConfigureAwait(false);
-      await api.DisposeAsync().ConfigureAwait(false);
+      if (webTestServerApplication is not null)
+        await webTestServerApplication.DisposeAsync().ConfigureAwait(false);
+      await apiTestServerApplication.DisposeAsync().ConfigureAwait(false);
       throw;
     }
   }
@@ -136,16 +133,16 @@ public static class HostGraphFactory
     EnsureWebPortsAreFree();
     EnsureYarpPortsAreFree();
 
-    WebTestServerApplication web = new(configureWeb);
+    WebTestServerApplication webTestServerApplication = new(configureWeb);
     try
     {
-      YarpTestServerApplication yarp = new(web, configureServices: configureYarp);
+      YarpTestServerApplication yarpTestServerApplication = new(webTestServerApplication, configureServices: configureYarp);
       await Task.CompletedTask.ConfigureAwait(false);
-      return new HostGraph { Web = web, Yarp = yarp };
+      return new HostGraph { WebTestServerApplication = webTestServerApplication, YarpTestServerApplication = yarpTestServerApplication };
     }
     catch
     {
-      await web.DisposeAsync().ConfigureAwait(false);
+      await webTestServerApplication.DisposeAsync().ConfigureAwait(false);
       throw;
     }
   }
@@ -174,20 +171,20 @@ public static class HostGraphFactory
       EnsurePortIsFree(IPAddress.IPv6Loopback, port, hostLabel, required: false);
   }
 
-  private static void EnsurePortIsFree(IPAddress address, int port, string hostLabel, bool required)
+  private static void EnsurePortIsFree(IPAddress ipAddress, int port, string hostLabel, bool required)
   {
     try
     {
-      using TcpListener listener = new(address, port);
-      listener.Start();
-      listener.Stop();
+      using TcpListener tcpListener = new(ipAddress, port);
+      tcpListener.Start();
+      tcpListener.Stop();
     }
-    catch (SocketException exception) when (!required && exception.SocketErrorCode == SocketError.AddressNotAvailable)
+    catch (SocketException socketException) when (!required && socketException.SocketErrorCode == SocketError.AddressNotAvailable)
     {
     }
-    catch (SocketException exception)
+    catch (SocketException exceptionSocketException)
     {
-      throw new InvalidOperationException(PortInUseMessage(port, hostLabel, InProcTestPorts.Describe()), exception);
+      throw new InvalidOperationException(PortInUseMessage(port, hostLabel, InProcTestPorts.Describe()), exceptionSocketException);
     }
   }
 

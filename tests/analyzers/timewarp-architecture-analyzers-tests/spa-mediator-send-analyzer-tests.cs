@@ -22,8 +22,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal class Should_Ban_Direct_Mediator_Send_In_Spa
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -82,15 +80,15 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
     string? globalConfig = SpaGlobalConfig
   )
   {
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test = new();
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
     if (globalConfig is not null)
     {
-      test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
+      csharpAnalyzerTest.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
     }
 
-    test.TestState.Sources.Add(("Stubs.cs", MediatorStubs));
-    test.TestState.Sources.Add((sourcePath, source));
-    return test;
+    csharpAnalyzerTest.TestState.Sources.Add(("Stubs.cs", MediatorStubs));
+    csharpAnalyzerTest.TestState.Sources.Add((sourcePath, source));
+    return csharpAnalyzerTest;
   }
 
   private static DiagnosticResult Flag(string path, int line, int startColumn, int endColumn, string receiver) =>
@@ -125,9 +123,9 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("Feature.cs", 19, 11, 55, "IMediator"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("Feature.cs", 19, 11, 55, "IMediator"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_NonComponent_Client_Service_Flags_Every_Send_Overload()
@@ -158,11 +156,11 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("Feature.cs", 18, 11, 34, "ISender"));
-    test.ExpectedDiagnostics.Add(Flag("Feature.cs", 19, 11, 35, "ISender"));
-    test.ExpectedDiagnostics.Add(Flag("Feature.cs", 20, 11, 42, "ISender"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("Feature.cs", 18, 11, 34, "ISender"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("Feature.cs", 19, 11, 35, "ISender"));
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("Feature.cs", 20, 11, 42, "ISender"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Concrete_Receiver_Implementing_ISender_Flags()
@@ -188,9 +186,9 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("Feature.cs", 15, 11, 36, "Mediator"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("Feature.cs", 15, 11, 36, "Mediator"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Razor_Generated_Tree_Flags()
@@ -216,10 +214,10 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       Test(source, sourcePath: "Pages_DesignSystemPage_razor.g.cs");
-    test.ExpectedDiagnostics.Add(Flag("Pages_DesignSystemPage_razor.g.cs", 15, 11, 36, "IMediator"));
-    await test.RunAsync();
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("Pages_DesignSystemPage_razor.g.cs", 15, 11, 36, "IMediator"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Generated_ActionSet_Dispatcher_Does_Not_Flag()
@@ -246,9 +244,9 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       Test(source, sourcePath: "App.CounterState.ThrowExceptionActionSet_Method.g.cs");
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_No_Blazor_WebAssembly_Property_Does_Not_Flag()
@@ -274,9 +272,9 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       Test(source, globalConfig: null);
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Blazor_WebAssembly_Property_False_Does_Not_Flag()
@@ -308,9 +306,9 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       Test(source, globalConfig: globalConfig);
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Unrelated_Send_Does_Not_Flag()
@@ -341,8 +339,8 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test = Test(source);
-    await test.RunAsync();
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Nameof_Mediator_Send_Does_Not_Flag()
@@ -365,8 +363,8 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test = Test(source);
-    await test.RunAsync();
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Method_Group_Reference_To_Send_Flags()
@@ -395,9 +393,9 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("Feature.cs", 17, 57, 70, "IMediator"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("Feature.cs", 17, 57, 70, "IMediator"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Conditional_Access_Send_Flags()
@@ -423,9 +421,9 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("Feature.cs", 15, 14, 31, "IMediator"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("Feature.cs", 15, 14, 31, "IMediator"));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Dispatch_Through_Public_State_Sender_Flags()
@@ -455,8 +453,8 @@ internal class Should_Ban_Direct_Mediator_Send_In_Spa
       }
       """;
 
-    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("Feature.cs", 19, 11, 62, "ISender"));
-    await test.RunAsync();
+    CSharpAnalyzerTest<SpaMediatorSendAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("Feature.cs", 19, 11, 62, "ISender"));
+    await csharpAnalyzerTest.RunAsync();
   }
 }

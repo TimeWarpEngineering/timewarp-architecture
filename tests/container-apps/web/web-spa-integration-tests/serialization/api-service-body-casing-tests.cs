@@ -12,11 +12,6 @@
 
 namespace ApiService_;
 
-using System.Net;
-using System.Net.Http;
-using System.Text;
-using TimeWarp.Architecture.Features.TodoItems;
-
 internal class RequestBody_Should
 {
   private sealed class CapturingHandler : HttpMessageHandler
@@ -29,7 +24,7 @@ internal class RequestBody_Should
         ? null
         : await request.Content.ReadAsStringAsync(cancellationToken);
 
-      string responseJson = JsonSerializer.Serialize(new CreateTodoItem.Response(), ContractSerializationDefaults.Options);
+      string responseJson = JsonSerializer.Serialize(new CreateTodoItem.Response(), ContractSerializationDefaults.JsonSerializerOptions);
       return new HttpResponseMessage(HttpStatusCode.OK)
       {
         Content = new StringContent(responseJson, Encoding.UTF8, "application/json")
@@ -42,18 +37,18 @@ internal class RequestBody_Should
 
   public static async Task Serialize_With_The_Seam_Options()
   {
-    using var handler = new CapturingHandler();
-    using var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://localhost/") };
-    var apiService = new ApiServerApiService(httpClient, new MockAccessTokenProvider(), ContractSerializationDefaults.Options);
+    using var capturingHandler = new CapturingHandler();
+    using var httpClient = new HttpClient(capturingHandler) { BaseAddress = new Uri("https://localhost/") };
+    var apiServerApiService = new ApiServerApiService(httpClient, new MockAccessTokenProvider(), ContractSerializationDefaults.JsonSerializerOptions);
 
     var command = new CreateTodoItem.Command { ListId = 7, Title = "Seam check", Priority = 1 };
 
-    await apiService.GetResponse<CreateTodoItem.Response>(command, CancellationToken.None);
+    await apiServerApiService.GetResponse<CreateTodoItem.Response>(command, CancellationToken.None);
 
-    handler.CapturedBody.ShouldNotBeNull();
-    handler.CapturedBody.ShouldContain("\"title\"", Case.Sensitive);
-    handler.CapturedBody.ShouldContain("\"listId\"", Case.Sensitive);
-    handler.CapturedBody.ShouldNotContain("\"Title\"", Case.Sensitive);
-    handler.CapturedBody.ShouldNotContain("\"ListId\"", Case.Sensitive);
+    capturingHandler.CapturedBody.ShouldNotBeNull();
+    capturingHandler.CapturedBody.ShouldContain("\"title\"", Case.Sensitive);
+    capturingHandler.CapturedBody.ShouldContain("\"listId\"", Case.Sensitive);
+    capturingHandler.CapturedBody.ShouldNotContain("\"Title\"", Case.Sensitive);
+    capturingHandler.CapturedBody.ShouldNotContain("\"ListId\"", Case.Sensitive);
   }
 }

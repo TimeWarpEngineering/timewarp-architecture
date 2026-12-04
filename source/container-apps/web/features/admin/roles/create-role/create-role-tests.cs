@@ -56,12 +56,12 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Description = "Read-only access to financial modules."
       };
 
-      string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.Options);
-      CreateRole.Command? parsed = JsonSerializer.Deserialize<CreateRole.Command>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
+      CreateRole.Command? parsedCommand = JsonSerializer.Deserialize<CreateRole.Command>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.Name.ShouldBe(command.Name);
-      parsed.Description.ShouldBe(command.Description);
+      parsedCommand.ShouldNotBeNull();
+      parsedCommand.Name.ShouldBe(command.Name);
+      parsedCommand.Description.ShouldBe(command.Description);
       return Task.CompletedTask;
     }
   }
@@ -76,11 +76,11 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       CreateRole.Response response = new(RoleIds.Administrator);
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      CreateRole.Response? parsed = JsonSerializer.Deserialize<CreateRole.Response>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      CreateRole.Response? parsedResponse = JsonSerializer.Deserialize<CreateRole.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.RoleId.ShouldBe(RoleIds.Administrator);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.RoleId.ShouldBe(RoleIds.Administrator);
       return Task.CompletedTask;
     }
 
@@ -88,7 +88,7 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       const string json = """{"roleId":"00000000-0000-0000-0000-000000000000"}""";
       Should.Throw<Exception>(() =>
-        JsonSerializer.Deserialize<CreateRole.Response>(json, ContractSerializationDefaults.Options));
+        JsonSerializer.Deserialize<CreateRole.Response>(json, ContractSerializationDefaults.JsonSerializerOptions));
       return Task.CompletedTask;
     }
   }
@@ -107,10 +107,10 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Description = "Read-only access to financial modules."
       };
 
-      ValidationResult result = new CreateRole.Validator().Validate(command);
+      ValidationResult validationResult = new CreateRole.Validator().Validate(command);
 
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => error.PropertyName == nameof(CreateRole.Command.Name));
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => error.PropertyName == nameof(CreateRole.Command.Name));
       return Task.CompletedTask;
     }
 
@@ -122,9 +122,9 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         Description = "Read-only access to financial modules."
       };
 
-      ValidationResult result = new CreateRole.Validator().Validate(command);
+      ValidationResult validationResult = new CreateRole.Validator().Validate(command);
 
-      result.IsValid.ShouldBeTrue();
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
   }
@@ -143,15 +143,15 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
       List<string> scopes = ["scope"];
       GetRole.Response response = new(roleId, "Admin", "desc", permissions, scopes);
 
-      GetRole.Response clone;
-      clone = (GetRole.Response)((System.ICloneable)response).Clone();
-      clone.RoleId.ShouldBe(roleId);
-      clone.Name.ShouldBe("Admin");
-      clone.Permissions.ShouldNotBeSameAs(permissions);
-      clone.AgentScopes.ShouldNotBeSameAs(scopes);
-      clone.Permissions.ShouldBe(["read"]);
+      GetRole.Response cloneResponse;
+      cloneResponse = (GetRole.Response)((System.ICloneable)response).Clone();
+      cloneResponse.RoleId.ShouldBe(roleId);
+      cloneResponse.Name.ShouldBe("Admin");
+      cloneResponse.Permissions.ShouldNotBeSameAs(permissions);
+      cloneResponse.AgentScopes.ShouldNotBeSameAs(scopes);
+      cloneResponse.Permissions.ShouldBe(["read"]);
       permissions.Add("write");
-      clone.Permissions.Count.ShouldBe(1);
+      cloneResponse.Permissions.Count.ShouldBe(1);
       return Task.CompletedTask;
     }
   }

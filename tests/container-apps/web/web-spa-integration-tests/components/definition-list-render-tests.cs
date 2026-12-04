@@ -12,12 +12,6 @@
 
 namespace DefinitionListRender_;
 
-using System.Net;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging.Abstractions;
-using TimeWarp.Architecture.Components;
-
 [TestTag("Unit")]
 internal class DefinitionList_Should_
 {
@@ -109,13 +103,13 @@ internal class DefinitionList_Should_
   private static RenderFragment Item(string? term, string text, string? cssClass = null, string? qa = null) =>
     Item(term, value => value.AddContent(0, text), cssClass, qa);
 
-  private static RenderFragment Item(string? term, RenderFragment value, string? cssClass = null, string? qa = null)
+  private static RenderFragment Item(string? term, RenderFragment valueRenderFragment, string? cssClass = null, string? qa = null)
   {
     return builder =>
     {
       builder.OpenComponent<DefinitionItem>(0);
       builder.AddAttribute(1, "Term", term);
-      builder.AddAttribute(2, "ChildContent", value);
+      builder.AddAttribute(2, "ChildContent", valueRenderFragment);
       if (cssClass is not null)
       {
         builder.AddAttribute(3, "Class", cssClass);
@@ -148,9 +142,9 @@ internal class DefinitionList_Should_
     {
       ["ChildContent"] = (RenderFragment)(builder =>
       {
-        foreach (RenderFragment item in items)
+        foreach (RenderFragment itemRenderFragment in items)
         {
-          builder.AddContent(0, item);
+          builder.AddContent(0, itemRenderFragment);
         }
       })
     };
@@ -164,10 +158,10 @@ internal class DefinitionList_Should_
       parameters["data-qa"] = qa;
     }
 
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    return await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<DefinitionList>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<DefinitionList>(ParameterView.FromDictionary(parameters))).ToHtmlString());
   }
 
   private static string RootTag(string html, string marker)

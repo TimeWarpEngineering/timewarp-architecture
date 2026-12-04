@@ -50,9 +50,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Models;
 
-using System.Collections.Generic;
-using TimeWarp.Architecture.Analyzers;
-
 internal sealed record EndpointEmitModel(
   string Namespace,
   string ClassName,
@@ -152,15 +149,15 @@ internal sealed record EndpointEmitModel(
     return hashCode.ToHashCode();
   }
 
-  public static EndpointEmitModel FromSymbol(INamedTypeSymbol symbol)
+  public static EndpointEmitModel FromSymbol(INamedTypeSymbol namedTypeSymbol)
   {
-    string className = symbol.Name;
-    string ns = symbol.ContainingNamespace.ToDisplayString();
+    string className = namedTypeSymbol.Name;
+    string ns = namedTypeSymbol.ContainingNamespace.ToDisplayString();
 
-    INamedTypeSymbol? requestClass = symbol.GetTypeMembers()
+    INamedTypeSymbol? requestClassNamedTypeSymbol = namedTypeSymbol.GetTypeMembers()
       .FirstOrDefault(static m => m.Name is "Query" or "Command");
 
-    if (requestClass is null)
+    if (requestClassNamedTypeSymbol is null)
     {
       return new EndpointEmitModel(
         Namespace: ns,
@@ -188,18 +185,18 @@ internal sealed record EndpointEmitModel(
         AnonymousReason: null);
     }
 
-    string requestTypeName = requestClass.Name;
+    string requestTypeName = requestClassNamedTypeSymbol.Name;
     string route = string.Empty;
     string httpVerb = string.Empty;
     bool verbUnresolved = false;
     string unresolvedVerbDisplay = string.Empty;
 
-    AttributeData? apiRouteAttribute = requestClass.GetAttributes()
+    AttributeData? apiRouteAttributeData = requestClassNamedTypeSymbol.GetAttributes()
       .FirstOrDefault(static attr => HostedRouteDiscovery.IsApiRouteAttribute(attr));
 
-    if (apiRouteAttribute?.ConstructorArguments.Length >= 2)
+    if (apiRouteAttributeData?.ConstructorArguments.Length >= 2)
     {
-      route = apiRouteAttribute.ConstructorArguments[0].Value?.ToString() ?? string.Empty;
+      route = apiRouteAttributeData.ConstructorArguments[0].Value?.ToString() ?? string.Empty;
       if (string.IsNullOrWhiteSpace(route))
       {
         verbUnresolved = true;
@@ -208,7 +205,7 @@ internal sealed record EndpointEmitModel(
       }
       else
       {
-        string? resolvedName = HostedRouteDiscovery.ResolveHttpVerbName(apiRouteAttribute.ConstructorArguments[1]);
+        string? resolvedName = HostedRouteDiscovery.ResolveHttpVerbName(apiRouteAttributeData.ConstructorArguments[1]);
         string? methodName = resolvedName is null
           ? null
           : HostedRouteDiscovery.ConvertHttpVerbToMethodName(resolvedName);
@@ -217,7 +214,7 @@ internal sealed record EndpointEmitModel(
         {
           verbUnresolved = true;
           unresolvedVerbDisplay = resolvedName
-            ?? apiRouteAttribute.ConstructorArguments[1].Value?.ToString()
+            ?? apiRouteAttributeData.ConstructorArguments[1].Value?.ToString()
             ?? "<missing>";
         }
         else
@@ -232,7 +229,7 @@ internal sealed record EndpointEmitModel(
       unresolvedVerbDisplay = "<missing ApiRoute>";
     }
 
-    bool isEmptyRequest = !requestClass
+    bool isEmptyRequest = !requestClassNamedTypeSymbol
       .GetMembers()
       .OfType<IPropertySymbol>()
       .Any(static property =>
@@ -245,25 +242,25 @@ internal sealed record EndpointEmitModel(
     bool allowAnonymous = false;
     string? anonymousReason = null;
 
-    AttributeData? endpointAuthorize = symbol.GetAttributes()
+    AttributeData? endpointAuthorizeAttributeData = namedTypeSymbol.GetAttributes()
       .FirstOrDefault(static attr => attr.AttributeClass?.Name == "EndpointAuthorizeAttribute");
-    AttributeData? endpointAllowAnonymous = symbol.GetAttributes()
+    AttributeData? endpointAllowAnonymousAttributeData = namedTypeSymbol.GetAttributes()
       .FirstOrDefault(static attr => attr.AttributeClass?.Name == "EndpointAllowAnonymousAttribute");
 
-    if (endpointAuthorize is not null)
+    if (endpointAuthorizeAttributeData is not null)
     {
       allowAnonymous = false;
-      authorizationPolicy = GetNamedStringArgument(endpointAuthorize, "Policy");
-      authenticationSchemes = GetNamedStringArgument(endpointAuthorize, "AuthenticationSchemes");
-      roles = GetNamedStringArgument(endpointAuthorize, "Roles");
+      authorizationPolicy = GetNamedStringArgument(endpointAuthorizeAttributeData, "Policy");
+      authenticationSchemes = GetNamedStringArgument(endpointAuthorizeAttributeData, "AuthenticationSchemes");
+      roles = GetNamedStringArgument(endpointAuthorizeAttributeData, "Roles");
     }
-    else if (endpointAllowAnonymous is not null)
+    else if (endpointAllowAnonymousAttributeData is not null)
     {
       allowAnonymous = true;
-      anonymousReason = ReadAnonymousReason(endpointAllowAnonymous);
+      anonymousReason = ReadAnonymousReason(endpointAllowAnonymousAttributeData);
     }
 
-    ImmutableArray<string> tags = CollectTags(symbol);
+    ImmutableArray<string> tags = CollectTags(namedTypeSymbol);
     (
       string? operationName,
       string? operationDescription,
@@ -272,7 +269,7 @@ internal sealed record EndpointEmitModel(
       string? operationTitle,
       bool? operationDestructive,
       bool? operationOpenWorld
-    ) = ReadOperation(requestClass);
+    ) = ReadOperation(requestClassNamedTypeSymbol);
     string summary = operationDescription?.Trim() ?? string.Empty;
     string description = operationDetails ?? string.Empty;
 
@@ -302,30 +299,30 @@ internal sealed record EndpointEmitModel(
       AnonymousReason: anonymousReason);
   }
 
-  private static string? ReadAnonymousReason(AttributeData attribute)
+  private static string? ReadAnonymousReason(AttributeData attributeData)
   {
-    if (attribute.ConstructorArguments.Length == 0)
+    if (attributeData.ConstructorArguments.Length == 0)
     {
       return null;
     }
 
-    string? reason = attribute.ConstructorArguments[0].Value as string;
+    string? reason = attributeData.ConstructorArguments[0].Value as string;
     return string.IsNullOrWhiteSpace(reason) ? null : reason;
   }
 
   private static (string? Name, string? Description, string? Details, string? Group, string? Title, bool? Destructive, bool? OpenWorld) ReadOperation(
-    INamedTypeSymbol requestClass)
+    INamedTypeSymbol requestClassNamedTypeSymbol)
   {
-    AttributeData? operation = requestClass.GetAttributes()
+    AttributeData? operationAttributeData = requestClassNamedTypeSymbol.GetAttributes()
       .FirstOrDefault(static attr =>
         HostedRouteDiscovery.HasMetadataName(attr.AttributeClass, OperationAttributeFullName));
-    if (operation is null)
+    if (operationAttributeData is null)
     {
       return (null, null, null, null, null, null, null);
     }
 
-    string? name = operation.ConstructorArguments.Length > 0
-      ? operation.ConstructorArguments[0].Value as string
+    string? name = operationAttributeData.ConstructorArguments.Length > 0
+      ? operationAttributeData.ConstructorArguments[0].Value as string
       : null;
     if (string.IsNullOrWhiteSpace(name))
     {
@@ -334,64 +331,64 @@ internal sealed record EndpointEmitModel(
 
     return (
       name,
-      GetNamedStringArgument(operation, "Description"),
-      GetNamedStringArgument(operation, "Details"),
-      GetNamedStringArgument(operation, "Group"),
-      GetNamedStringArgument(operation, "Title"),
-      ReadBoolHint(requestClass, DestructiveAttributeFullName),
-      ReadBoolHint(requestClass, OpenWorldAttributeFullName));
+      GetNamedStringArgument(operationAttributeData, "Description"),
+      GetNamedStringArgument(operationAttributeData, "Details"),
+      GetNamedStringArgument(operationAttributeData, "Group"),
+      GetNamedStringArgument(operationAttributeData, "Title"),
+      ReadBoolHint(requestClassNamedTypeSymbol, DestructiveAttributeFullName),
+      ReadBoolHint(requestClassNamedTypeSymbol, OpenWorldAttributeFullName));
   }
 
-  private static bool? ReadBoolHint(INamedTypeSymbol requestClass, string attributeFullName)
+  private static bool? ReadBoolHint(INamedTypeSymbol requestClassNamedTypeSymbol, string attributeFullName)
   {
-    foreach (AttributeData attribute in requestClass.GetAttributes())
+    foreach (AttributeData attributeData in requestClassNamedTypeSymbol.GetAttributes())
     {
-      if (!HostedRouteDiscovery.HasMetadataName(attribute.AttributeClass, attributeFullName))
+      if (!HostedRouteDiscovery.HasMetadataName(attributeData.AttributeClass, attributeFullName))
       {
         continue;
       }
 
-      return attribute.ConstructorArguments.Length == 0
-        || attribute.ConstructorArguments[0].Value is not false;
+      return attributeData.ConstructorArguments.Length == 0
+        || attributeData.ConstructorArguments[0].Value is not false;
     }
 
     return null;
   }
 
-  private static ImmutableArray<string> CollectTags(INamedTypeSymbol symbol)
+  private static ImmutableArray<string> CollectTags(INamedTypeSymbol namedTypeSymbol)
   {
     var tags = new List<string>();
 
-    INamespaceSymbol? walk = symbol.ContainingNamespace;
+    INamespaceSymbol? walkNamespaceSymbol = namedTypeSymbol.ContainingNamespace;
     bool underFeatures = false;
-    while (walk is not null)
+    while (walkNamespaceSymbol is not null)
     {
-      if (walk.Name == "Features")
+      if (walkNamespaceSymbol.Name == "Features")
       {
         underFeatures = true;
         break;
       }
 
-      walk = walk.ContainingNamespace;
+      walkNamespaceSymbol = walkNamespaceSymbol.ContainingNamespace;
     }
 
     if (underFeatures
-        && symbol.ContainingNamespace is { IsGlobalNamespace: false } leaf
-        && !string.IsNullOrEmpty(leaf.Name))
+        && namedTypeSymbol.ContainingNamespace is { IsGlobalNamespace: false } leafNamespaceSymbol
+        && !string.IsNullOrEmpty(leafNamespaceSymbol.Name))
     {
-      tags.Add(leaf.Name);
+      tags.Add(leafNamespaceSymbol.Name);
     }
 
-    AttributeData? openApiTagsAttribute = symbol.GetAttributes()
+    AttributeData? openApiTagsAttributeData = namedTypeSymbol.GetAttributes()
       .FirstOrDefault(static attr => attr.AttributeClass?.Name == "OpenApiTags");
 
-    if (openApiTagsAttribute is not null)
+    if (openApiTagsAttributeData is not null)
     {
-      foreach (TypedConstant arg in openApiTagsAttribute.ConstructorArguments)
+      foreach (TypedConstant argTypedConstant in openApiTagsAttributeData.ConstructorArguments)
       {
-        if (arg.Values.Length > 0)
+        if (argTypedConstant.Values.Length > 0)
         {
-          tags.AddRange(arg.Values.Select(static v => v.Value?.ToString() ?? string.Empty));
+          tags.AddRange(argTypedConstant.Values.Select(static v => v.Value?.ToString() ?? string.Empty));
         }
       }
     }
@@ -399,13 +396,13 @@ internal sealed record EndpointEmitModel(
     return tags.Where(static t => !string.IsNullOrEmpty(t)).Distinct().ToImmutableArray();
   }
 
-  private static string? GetNamedStringArgument(AttributeData attribute, string name)
+  private static string? GetNamedStringArgument(AttributeData attributeData, string name)
   {
-    foreach (KeyValuePair<string, TypedConstant> arg in attribute.NamedArguments)
+    foreach (KeyValuePair<string, TypedConstant> argKeyValuePair in attributeData.NamedArguments)
     {
-      if (arg.Key == name)
+      if (argKeyValuePair.Key == name)
       {
-        string? value = arg.Value.Value?.ToString();
+        string? value = argKeyValuePair.Value.Value?.ToString();
         return string.IsNullOrWhiteSpace(value) ? null : value;
       }
     }

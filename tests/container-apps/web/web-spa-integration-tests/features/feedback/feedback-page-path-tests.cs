@@ -12,8 +12,6 @@
 
 namespace FeedbackPagePath_;
 
-using TimeWarp.Architecture.Features.Feedback;
-
 [TestTag("Unit")]
 internal class FeedbackPagePath_Should_
 {
@@ -39,14 +37,14 @@ internal class FeedbackPagePath_Should_
 
   public static Task Use_The_Page_Left_When_Feedback_Is_Opened_Again()
   {
-    TestNavigationManager navigation = new();
-    using NavigationHistory history = new(navigation);
-    navigation.NavigateTo("/Counter");
-    navigation.NavigateTo("/Feedback");
-    navigation.NavigateTo("/Weather?city=x");
-    navigation.NavigateTo("/Feedback");
+    TestNavigationManager testNavigationManager = new();
+    using NavigationHistory navigationHistory = new(testNavigationManager);
+    testNavigationManager.NavigateTo("/Counter");
+    testNavigationManager.NavigateTo("/Feedback");
+    testNavigationManager.NavigateTo("/Weather?city=x");
+    testNavigationManager.NavigateTo("/Feedback");
 
-    FeedbackPagePath.From(new Uri(navigation.BaseUri), new Uri(navigation.Uri), history.Visits).ShouldBe("/Weather");
+    FeedbackPagePath.From(new Uri(testNavigationManager.BaseUri), new Uri(testNavigationManager.Uri), navigationHistory.Visits).ShouldBe("/Weather");
     return Task.CompletedTask;
   }
 
@@ -65,8 +63,8 @@ internal class FeedbackPagePath_Should_
 
   public static Task Keep_The_Path_Under_A_Path_Base()
   {
-    Uri hosted = new("https://app.example/tenant/");
-    FeedbackPagePath.From(hosted, new Uri("https://app.example/tenant/Counter?x=1"), []).ShouldBe("/Counter");
+    Uri hostedUri = new("https://app.example/tenant/");
+    FeedbackPagePath.From(hostedUri, new Uri("https://app.example/tenant/Counter?x=1"), []).ShouldBe("/Counter");
     return Task.CompletedTask;
   }
 

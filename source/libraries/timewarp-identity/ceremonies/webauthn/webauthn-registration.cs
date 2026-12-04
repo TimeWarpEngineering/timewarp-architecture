@@ -65,14 +65,14 @@ public static class WebAuthnRegistration
   private const int Es256 = -7;
   private const int Rs256 = -257;
 
-  public static string BuildOptionsJson(WebAuthnRelyingParty rp, byte[] challenge, byte[] userHandle, string userName, string userDisplayName)
+  public static string BuildOptionsJson(WebAuthnRelyingParty webAuthnRelyingParty, byte[] challenge, byte[] userHandle, string userName, string userDisplayName)
   {
-    ArgumentNullException.ThrowIfNull(rp);
+    ArgumentNullException.ThrowIfNull(webAuthnRelyingParty);
 
     var options = new
     {
       challenge = Base64Url.EncodeToString(challenge),
-      rp = new { id = rp.Id, name = rp.Name },
+      rp = new { id = webAuthnRelyingParty.Id, name = webAuthnRelyingParty.Name },
       user = new
       {
         id = Base64Url.EncodeToString(userHandle),
@@ -93,9 +93,9 @@ public static class WebAuthnRegistration
     return JsonSerializer.Serialize(options);
   }
 
-  public static WebAuthnRegistrationResult Verify(WebAuthnRelyingParty rp, byte[] expectedChallenge, byte[] clientDataJson, byte[] attestationObject, byte[] credentialId)
+  public static WebAuthnRegistrationResult Verify(WebAuthnRelyingParty webAuthnRelyingParty, byte[] expectedChallenge, byte[] clientDataJson, byte[] attestationObject, byte[] credentialId)
   {
-    ArgumentNullException.ThrowIfNull(rp);
+    ArgumentNullException.ThrowIfNull(webAuthnRelyingParty);
     ArgumentNullException.ThrowIfNull(expectedChallenge);
     ArgumentNullException.ThrowIfNull(clientDataJson);
     ArgumentNullException.ThrowIfNull(attestationObject);
@@ -113,44 +113,44 @@ public static class WebAuthnRegistration
       return WebAuthnRegistrationResult.Failure(WebAuthnFailureReason.ChallengeMismatch);
     }
 
-    if (!WebAuthnOrigin.IsAllowed(rp, clientData.Origin))
+    if (!WebAuthnOrigin.IsAllowed(webAuthnRelyingParty, clientData.Origin))
       return WebAuthnRegistrationResult.Failure(WebAuthnFailureReason.OriginMismatch);
 
     if (!AttestationObject.TryParse(attestationObject, out byte[]? authDataBytes) || authDataBytes is null)
       return WebAuthnRegistrationResult.Failure(WebAuthnFailureReason.MalformedAttestationObject);
 
-    if (!AuthenticatorData.TryParse(authDataBytes, out AuthenticatorData authData))
+    if (!AuthenticatorData.TryParse(authDataBytes, out AuthenticatorData authAuthenticatorData))
       return WebAuthnRegistrationResult.Failure(WebAuthnFailureReason.MalformedAuthenticatorData);
 
-    byte[] expectedRpIdHash = SHA256.HashData(Encoding.UTF8.GetBytes(rp.Id));
-    if (!authData.RpIdHash.AsSpan().SequenceEqual(expectedRpIdHash))
+    byte[] expectedRpIdHash = SHA256.HashData(Encoding.UTF8.GetBytes(webAuthnRelyingParty.Id));
+    if (!authAuthenticatorData.RpIdHash.AsSpan().SequenceEqual(expectedRpIdHash))
       return WebAuthnRegistrationResult.Failure(WebAuthnFailureReason.RpIdHashMismatch);
 
-    if (!authData.UserPresent)
+    if (!authAuthenticatorData.UserPresent)
       return WebAuthnRegistrationResult.Failure(WebAuthnFailureReason.UserPresenceRequired);
 
-    if (!authData.HasAttestedCredentialData || authData.CredentialId is null || authData.CosePublicKey is null)
+    if (!authAuthenticatorData.HasAttestedCredentialData || authAuthenticatorData.CredentialId is null || authAuthenticatorData.CosePublicKey is null)
       return WebAuthnRegistrationResult.Failure(WebAuthnFailureReason.MissingAttestedCredentialData);
 
-    if (!authData.CredentialId.AsSpan().SequenceEqual(credentialId))
+    if (!authAuthenticatorData.CredentialId.AsSpan().SequenceEqual(credentialId))
       return WebAuthnRegistrationResult.Failure(WebAuthnFailureReason.CredentialIdMismatch);
 
-    if (!CoseKey.TryParse(new CborReader(authData.CosePublicKey), out CoseKey? coseKey) || coseKey is null)
+    if (!CoseKey.TryParse(new CborReader(authAuthenticatorData.CosePublicKey), out CoseKey? coseKey) || coseKey is null)
       return WebAuthnRegistrationResult.Failure(WebAuthnFailureReason.MalformedCoseKey);
 
-    AsymmetricAlgorithm? algorithm = null;
+    AsymmetricAlgorithm? asymmetricAlgorithm = null;
     try
     {
-      if (!coseKey.TryCreateVerifier(out algorithm, out _))
+      if (!coseKey.TryCreateVerifier(out asymmetricAlgorithm, out _))
       {
         return WebAuthnRegistrationResult.Failure(WebAuthnFailureReason.UnsupportedAlgorithm);
       }
 
-      return WebAuthnRegistrationResult.Success(credentialId, authData.CosePublicKey, authData.Aaguid);
+      return WebAuthnRegistrationResult.Success(credentialId, authAuthenticatorData.CosePublicKey, authAuthenticatorData.Aaguid);
     }
     finally
     {
-      algorithm?.Dispose();
+      asymmetricAlgorithm?.Dispose();
     }
   }
 }

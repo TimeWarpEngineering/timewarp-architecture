@@ -33,9 +33,9 @@ partial class ScreenshotState
       {
         ScreenshotState.Rebase(AgentSurfaceState.ConversationGeneration);
         ScreenshotState.AskSentId = action.CaptureId;
-        if (ScreenshotState.AskAttached?.Id == action.CaptureId)
+        if (ScreenshotState.AskAttachedScreenshotCapture?.Id == action.CaptureId)
         {
-          ScreenshotState.AskAttached = null;
+          ScreenshotState.AskAttachedScreenshotCapture = null;
         }
 
         return ValueTask.CompletedTask;

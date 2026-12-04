@@ -40,7 +40,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Logging;
 using static TimeWarp.Architecture.Features.Identity.CompletePasskeyAuthentication;
 
 public sealed partial class CompletePasskeyAuthentication
@@ -56,30 +55,30 @@ public sealed partial class CompletePasskeyAuthentication
       );
 
     private readonly IPrincipalStore PrincipalStore;
-    private readonly IWebAuthnChallengeStore ChallengeStore;
+    private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly IBrowserSessionService BrowserSessionService;
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IOptions<WebAuthnOptions> Options;
-    private readonly CredentialUsageRecorder UsageRecorder;
+    private readonly CredentialUsageRecorder CredentialUsageRecorder;
     private readonly ILogger<Handler> Logger;
 
     public Handler
     (
       IPrincipalStore principalStore,
-      IWebAuthnChallengeStore challengeStore,
+      IWebAuthnChallengeStore webAuthnChallengeStore,
       IBrowserSessionService browserSessionService,
       IRequestHostAccessor requestHostAccessor,
       IOptions<WebAuthnOptions> options,
-      CredentialUsageRecorder usageRecorder,
+      CredentialUsageRecorder credentialUsageRecorder,
       ILogger<Handler> logger
     )
     {
       PrincipalStore = principalStore;
-      ChallengeStore = challengeStore;
+      WebAuthnChallengeStore = webAuthnChallengeStore;
       BrowserSessionService = browserSessionService;
       RequestHostAccessor = requestHostAccessor;
       Options = options;
-      UsageRecorder = usageRecorder;
+      CredentialUsageRecorder = credentialUsageRecorder;
       Logger = logger;
     }
 
@@ -92,7 +91,7 @@ public sealed partial class CompletePasskeyAuthentication
         return relyingPartyResult.AsT1;
       }
 
-      WebAuthnRelyingParty relyingParty = relyingPartyResult.AsT0;
+      WebAuthnRelyingParty webAuthnRelyingParty = relyingPartyResult.AsT0;
 
       if (!WebAuthnPayloadDecoder.TryDecode(command.CredentialId, out byte[] credentialIdBytes)
         || !WebAuthnPayloadDecoder.TryDecode(command.ClientDataJson, out byte[] clientDataJsonBytes)
@@ -103,7 +102,7 @@ public sealed partial class CompletePasskeyAuthentication
       }
 
       if (!WebAuthnChallengeReader.TryReadChallenge(clientDataJsonBytes, out byte[] challenge)
-        || !ChallengeStore.TryConsume(WebAuthnCeremonyType.Authentication, challenge))
+        || !WebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Authentication, challenge))
       {
         return IdentityProblems.ChallengeInvalid("authentication");
       }
@@ -120,12 +119,12 @@ public sealed partial class CompletePasskeyAuthentication
         return IdentityProblems.AuthenticationFailed();
       }
 
-      WebAuthnAssertionResult verifyResult =
-        WebAuthnAuthentication.Verify(relyingParty, challenge, credential.PublicMaterial, clientDataJsonBytes, authenticatorDataBytes, signatureBytes);
+      WebAuthnAssertionResult verifyWebAuthnAssertionResult =
+        WebAuthnAuthentication.Verify(webAuthnRelyingParty, challenge, credential.PublicMaterial, clientDataJsonBytes, authenticatorDataBytes, signatureBytes);
 
-      if (!verifyResult.IsValid)
+      if (!verifyWebAuthnAssertionResult.IsValid)
       {
-        LogVerificationFailed(Logger, verifyResult.FailureReason, relyingParty.Id, null);
+        LogVerificationFailed(Logger, verifyWebAuthnAssertionResult.WebAuthnFailureReason, webAuthnRelyingParty.Id, null);
         return IdentityProblems.AuthenticationFailed();
       }
 
@@ -134,7 +133,7 @@ public sealed partial class CompletePasskeyAuthentication
         return IdentityProblems.Quarantined();
       }
 
-      await UsageRecorder.RecordAsync(PrincipalStore, credential, cancellationToken);
+      await CredentialUsageRecorder.RecordAsync(PrincipalStore, credential, cancellationToken);
 
       await BrowserSessionService.IssueAsync(principal.Id, principal.DisplayName, cancellationToken);
 

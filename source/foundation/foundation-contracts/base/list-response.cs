@@ -17,7 +17,7 @@ namespace TimeWarp.Foundation.Features;
 
 public abstract class ListResponse<T>
 {
-  public static readonly ListResponse<T> Empty = EmptyListResponse<T>.Instance;
+  public static readonly ListResponse<T> OtherEmptyListResponse = EmptyListResponse<T>.InstanceEmptyListResponse;
 
   [System.ComponentModel.Description("Gets the total number of items available. This count reflects the total number of items that match the criteria from the data source, not just the number of items in the Items array. Useful for client-side pagination controls.")]
   public int TotalCount { get; }
@@ -33,7 +33,7 @@ public abstract class ListResponse<T>
 
   private class EmptyListResponse<_> : ListResponse<_>
   {
-    public static readonly EmptyListResponse<_> Instance = new();
+    public static readonly EmptyListResponse<_> InstanceEmptyListResponse = new();
     private EmptyListResponse() : base(0, Array.Empty<_>()) { }
   }
 }

@@ -6,9 +6,6 @@
 
 namespace ReleasePackages_;
 
-using System.Text.Json;
-using TimeWarp.Amuru;
-
 internal class CandidateProjectPaths_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -41,13 +38,13 @@ internal class CandidateProjectPaths_Given_
     List<string> packageIds = [];
     await Parallel.ForEachAsync(ReleasePackages.CandidateProjectPaths(root), async (project, ct) =>
     {
-      CommandOutput output = await DotNet.Builder()
+      CommandOutput commandOutput = await DotNet.Builder()
         .WithArguments("msbuild", project, "-nologo", "-nodeReuse:false", "-getProperty:IsPackable,PackageId")
         .WithNoValidation()
         .CaptureAsync(ct);
-      output.ExitCode.ShouldBe(0, project);
+      commandOutput.ExitCode.ShouldBe(0, project);
 
-      JsonElement properties = JsonElement.Parse(output.Stdout).GetProperty("Properties");
+      JsonElement properties = JsonElement.Parse(commandOutput.Stdout).GetProperty("Properties");
       if (properties.GetProperty("IsPackable").GetString() == "true")
       {
         lock (packageIds) packageIds.Add(properties.GetProperty("PackageId").GetString().ShouldNotBeNull());
@@ -240,12 +237,12 @@ internal static class Repository
 {
   internal static string Root()
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null && !Path.Exists(Path.Combine(directory.FullName, ".git")))
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null && !Path.Exists(Path.Combine(directoryInfo.FullName, ".git")))
     {
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
-    return directory.ShouldNotBeNull().FullName;
+    return directoryInfo.ShouldNotBeNull().FullName;
   }
 }

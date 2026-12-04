@@ -20,7 +20,7 @@ public sealed record CatalogAgentTool
   string Description,
   string InputSchema,
   bool RequiresApproval,
-  ActionCatalogEntry? Entry,
+  ActionCatalogEntry? ActionCatalogEntry,
   string? OffPageRoute = null,
   bool Prefill = false
 );

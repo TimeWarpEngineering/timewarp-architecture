@@ -26,7 +26,7 @@ public static partial class SetFeedbackSeverity
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
     [Description("The review severity to set.")]
-    public FeedbackSeverity Severity { get; set; }
+    public FeedbackSeverity FeedbackSeverity { get; set; }
   }
 
   public sealed class Validator : AbstractValidator<Command>
@@ -34,7 +34,7 @@ public static partial class SetFeedbackSeverity
     public Validator()
     {
       RuleFor(command => command.FeedbackItemId).NotEmpty();
-      RuleFor(command => command.Severity)
+      RuleFor(command => command.FeedbackSeverity)
         .IsInEnum()
         .NotEqual(FeedbackSeverity.Unset)
         .WithMessage("An item cannot return to Unset.");
@@ -44,11 +44,11 @@ public static partial class SetFeedbackSeverity
   public sealed class Response : BaseResponse
   {
     [Description("The feedback item after the severity change.")]
-    public FeedbackAdminView Item { get; }
+    public FeedbackAdminView ItemFeedbackAdminView { get; }
 
-    public Response(FeedbackAdminView item)
+    public Response(FeedbackAdminView itemFeedbackAdminView)
     {
-      Item = Guard.Against.Null(item);
+      ItemFeedbackAdminView = Guard.Against.Null(itemFeedbackAdminView);
     }
   }
 

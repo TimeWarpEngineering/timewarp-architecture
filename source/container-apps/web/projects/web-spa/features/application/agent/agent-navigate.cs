@@ -25,10 +25,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text;
-using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
-
 public static class AgentNavigate
 {
   public const string ToolName = "navigate";
@@ -51,18 +47,18 @@ public static class AgentNavigate
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [property: JsonPropertyName("title")] string? Title = null);
 
-  public static CatalogAgentTool Create(IReadOnlyList<AgentSiteMap.Destination> destinations, AgentEditMode editMode)
+  public static CatalogAgentTool Create(IReadOnlyList<AgentSiteMap.Destination> destinations, AgentEditMode agentEditMode)
   {
     ArgumentNullException.ThrowIfNull(destinations);
-    bool approval = editMode == AgentEditMode.AskBeforeEditing;
-    JsonArray urls = [];
+    bool approval = agentEditMode == AgentEditMode.AskBeforeEditing;
+    JsonArray urlsJsonArray = [];
     HashSet<string> seen = [];
-    StringBuilder described = new("Go to a page this person may open (the site_map destinations). ");
-    described.Append("Pass url as one permitted destination. ");
-    described.Append(approval
+    StringBuilder describedStringBuilder = new("Go to a page this person may open (the site_map destinations). ");
+    describedStringBuilder.Append("Pass url as one permitted destination. ");
+    describedStringBuilder.Append(approval
       ? "The person approves the move first. "
       : "It runs without a prompt in this conversation. ");
-    described.Append("Destinations: ");
+    describedStringBuilder.Append("Destinations: ");
     bool first = true;
     foreach (AgentSiteMap.Destination destination in destinations)
     {
@@ -71,7 +67,7 @@ public static class AgentNavigate
         continue;
       }
 
-      urls.Add(destination.Route);
+      urlsJsonArray.Add(destination.Route);
       if (destination.Parent is not null)
       {
         continue;
@@ -79,19 +75,19 @@ public static class AgentNavigate
 
       if (!first)
       {
-        described.Append("; ");
+        describedStringBuilder.Append("; ");
       }
 
       first = false;
-      described.Append(destination.Route).Append(" (").Append(destination.Title).Append(')');
+      describedStringBuilder.Append(destination.Route).Append(" (").Append(destination.Title).Append(')');
     }
 
     foreach (string line in AgentSiteMap.DeepLinkLines(destinations))
     {
-      described.Append("; ").Append(line);
+      describedStringBuilder.Append("; ").Append(line);
     }
 
-    JsonObject schema = new()
+    JsonObject schemaJsonObject = new()
     {
       ["type"] = "object",
       ["properties"] = new JsonObject
@@ -99,7 +95,7 @@ public static class AgentNavigate
         ["url"] = new JsonObject
         {
           ["type"] = "string",
-          ["enum"] = urls,
+          ["enum"] = urlsJsonArray,
           ["description"] = "A destination URL from this tool's description.",
         },
       },
@@ -110,18 +106,18 @@ public static class AgentNavigate
     return new CatalogAgentTool
     (
       ToolName,
-      described.ToString(),
-      schema.ToJsonString(),
+      describedStringBuilder.ToString(),
+      schemaJsonObject.ToJsonString(),
       approval,
-      Entry: null
+      ActionCatalogEntry: null
     );
   }
 
-  public static Offer OfferFor(ActionCatalogEntry entry, string pageRoute)
+  public static Offer OfferFor(ActionCatalogEntry actionCatalogEntry, string pageRoute)
   {
-    ArgumentNullException.ThrowIfNull(entry);
+    ArgumentNullException.ThrowIfNull(actionCatalogEntry);
     ArgumentException.ThrowIfNullOrWhiteSpace(pageRoute);
-    string labeled = CommandPaletteRoster.Label(entry);
+    string labeled = CommandPaletteRoster.Label(actionCatalogEntry);
     int split = labeled.IndexOf(": ", StringComparison.Ordinal);
     string action = split < 0 ? labeled : labeled[(split + 2)..];
     string page = PageTitle(pageRoute);
@@ -133,7 +129,7 @@ public static class AgentNavigate
 
   public static async Task<Result> InvokeAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IStore store,
     string? path,
@@ -141,14 +137,14 @@ public static class AgentNavigate
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
     ArgumentNullException.ThrowIfNull(store);
     cancellationToken.ThrowIfCancellationRequested();
 
     string? denial = AgentConversationAuthority.Denial(
-      store.GetState<AgentSurfaceState>().Conversation,
-      user,
+      store.GetState<AgentSurfaceState>().AgentConversationCredential,
+      userClaimsPrincipal,
       []);
     if (denial is not null)
     {
@@ -161,29 +157,29 @@ public static class AgentNavigate
       return new Result(Navigated: false, Destination: null, UrlRequired);
     }
 
-    AgentSiteMap.Destination? permitted = await FindAsync(user, authorizationService, path, destination);
-    if (permitted is null)
+    AgentSiteMap.Destination? permittedDestination = await FindAsync(userClaimsPrincipal, authorizationService, path, destination);
+    if (permittedDestination is null)
     {
       return new Result(Navigated: false, Destination: null, Refusal);
     }
 
     await store.GetState<RouteState>().ChangeRoute(destination, externalCancellationToken: cancellationToken);
-    return new Result(Navigated: true, destination, Error: null, permitted.Title);
+    return new Result(Navigated: true, destination, Error: null, permittedDestination.Title);
   }
 
   public static async Task<AgentSiteMap.Destination?> FindAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     string? path,
     string route
   )
   {
-    foreach (AgentSiteMap.Destination candidate in await AgentSiteMap.DestinationsAsync(user, authorizationService, path))
+    foreach (AgentSiteMap.Destination candidateDestination in await AgentSiteMap.DestinationsAsync(userClaimsPrincipal, authorizationService, path))
     {
-      if (string.Equals(candidate.Route, route, StringComparison.Ordinal))
+      if (string.Equals(candidateDestination.Route, route, StringComparison.Ordinal))
       {
-        return candidate;
+        return candidateDestination;
       }
     }
 
@@ -212,11 +208,11 @@ public static class AgentNavigate
 
   private static string PageTitle(string pageRoute)
   {
-    foreach (PageRegistryEntry entry in PageRegistry.All)
+    foreach (PageRegistryEntry pageRegistryEntry in PageRegistry.All)
     {
-      if (string.Equals(entry.Url, pageRoute, StringComparison.OrdinalIgnoreCase))
+      if (string.Equals(pageRegistryEntry.Url, pageRoute, StringComparison.OrdinalIgnoreCase))
       {
-        return entry.Title;
+        return pageRegistryEntry.Title;
       }
     }
 

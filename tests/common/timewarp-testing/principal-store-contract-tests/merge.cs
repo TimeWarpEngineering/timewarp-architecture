@@ -9,128 +9,126 @@
 
 namespace PrincipalStoreContract_;
 
-using TimeWarp.Identity;
-
 public abstract class Merge
 {
-  protected abstract IPrincipalStoreFactory Factory { get; }
+  protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
   protected virtual bool ShouldSkip() => false;
 
   public async Task Moves_active_credentials_and_retires_source()
   {
     if (ShouldSkip()) return;
-    IPrincipalStore store = Factory.CreateStore();
-    Principal source = Principal.Create(PrincipalKind.Human);
-    source.SetDisplayName("Source");
-    Principal target = Principal.Create(PrincipalKind.Human);
-    target.SetDisplayName("Target");
-    await store.AddPrincipalAsync(source);
-    await store.AddPrincipalAsync(target);
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    sourcePrincipal.SetDisplayName("Source");
+    Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+    targetPrincipal.SetDisplayName("Target");
+    await principalStore.AddPrincipalAsync(sourcePrincipal);
+    await principalStore.AddPrincipalAsync(targetPrincipal);
 
-    Credential passkey = Credential.Create(source.Id, CredentialType.Passkey, [1], [2], "pk");
-    Credential entra = Credential.Create(source.Id, CredentialType.EntraAccount, [3], [4], "m365");
-    Credential revoked = Credential.Create(source.Id, CredentialType.AgentKey, [5], [6], "old");
-    await store.AddCredentialAsync(passkey);
-    await store.AddCredentialAsync(entra);
-    await store.AddCredentialAsync(revoked);
-    Credential? loadedRevoked = await store.GetCredentialAsync(revoked.Id);
-    loadedRevoked.ShouldNotBeNull();
-    loadedRevoked.Revoke();
-    await store.UpdateCredentialAsync(loadedRevoked);
+    Credential passkeyCredential = Credential.Create(sourcePrincipal.Id, CredentialType.Passkey, [1], [2], "pk");
+    Credential entraCredential = Credential.Create(sourcePrincipal.Id, CredentialType.EntraAccount, [3], [4], "m365");
+    Credential revokedCredential = Credential.Create(sourcePrincipal.Id, CredentialType.AgentKey, [5], [6], "old");
+    await principalStore.AddCredentialAsync(passkeyCredential);
+    await principalStore.AddCredentialAsync(entraCredential);
+    await principalStore.AddCredentialAsync(revokedCredential);
+    Credential? loadedRevokedCredential = await principalStore.GetCredentialAsync(revokedCredential.Id);
+    loadedRevokedCredential.ShouldNotBeNull();
+    loadedRevokedCredential.Revoke();
+    await principalStore.UpdateCredentialAsync(loadedRevokedCredential);
 
-    await store.MergePrincipalAsync(source.Id, target.Id);
+    await principalStore.MergePrincipalAsync(sourcePrincipal.Id, targetPrincipal.Id);
 
-    Credential? movedPasskey = await store.GetCredentialAsync(passkey.Id);
-    movedPasskey.ShouldNotBeNull();
-    movedPasskey.PrincipalId.ShouldBe(target.Id);
-    movedPasskey.IsRevoked.ShouldBeFalse();
+    Credential? movedPasskeyCredential = await principalStore.GetCredentialAsync(passkeyCredential.Id);
+    movedPasskeyCredential.ShouldNotBeNull();
+    movedPasskeyCredential.PrincipalId.ShouldBe(targetPrincipal.Id);
+    movedPasskeyCredential.IsRevoked.ShouldBeFalse();
 
-    Credential? movedEntra = await store.GetCredentialAsync(entra.Id);
-    movedEntra.ShouldNotBeNull();
-    movedEntra.PrincipalId.ShouldBe(target.Id);
+    Credential? movedEntraCredential = await principalStore.GetCredentialAsync(entraCredential.Id);
+    movedEntraCredential.ShouldNotBeNull();
+    movedEntraCredential.PrincipalId.ShouldBe(targetPrincipal.Id);
 
-    Credential? stayedRevoked = await store.GetCredentialAsync(revoked.Id);
-    stayedRevoked.ShouldNotBeNull();
-    stayedRevoked.PrincipalId.ShouldBe(source.Id);
-    stayedRevoked.IsRevoked.ShouldBeTrue();
+    Credential? stayedRevokedCredential = await principalStore.GetCredentialAsync(revokedCredential.Id);
+    stayedRevokedCredential.ShouldNotBeNull();
+    stayedRevokedCredential.PrincipalId.ShouldBe(sourcePrincipal.Id);
+    stayedRevokedCredential.IsRevoked.ShouldBeTrue();
 
-    Principal? retired = await store.GetPrincipalAsync(source.Id);
-    retired.ShouldNotBeNull();
-    retired.IsActive.ShouldBeFalse();
-    retired.MergedIntoPrincipalId.ShouldBe(target.Id);
-    retired.Version.ShouldBeGreaterThan(0);
+    Principal? retiredPrincipal = await principalStore.GetPrincipalAsync(sourcePrincipal.Id);
+    retiredPrincipal.ShouldNotBeNull();
+    retiredPrincipal.IsActive.ShouldBeFalse();
+    retiredPrincipal.MergedIntoPrincipalId.ShouldBe(targetPrincipal.Id);
+    retiredPrincipal.Version.ShouldBeGreaterThan(0);
 
-    Principal? surviving = await store.GetPrincipalAsync(target.Id);
-    surviving.ShouldNotBeNull();
-    surviving.IsActive.ShouldBeTrue();
-    surviving.DisplayName.ShouldBe("Target");
-    (await store.ListCredentialsAsync(target.Id)).Count.ShouldBe(2);
+    Principal? survivingPrincipal = await principalStore.GetPrincipalAsync(targetPrincipal.Id);
+    survivingPrincipal.ShouldNotBeNull();
+    survivingPrincipal.IsActive.ShouldBeTrue();
+    survivingPrincipal.DisplayName.ShouldBe("Target");
+    (await principalStore.ListCredentialsAsync(targetPrincipal.Id)).Count.ShouldBe(2);
   }
 
   public async Task Target_trust_is_max_and_empty_display_name_is_copied()
   {
     if (ShouldSkip()) return;
-    IPrincipalStore store = Factory.CreateStore();
-    Principal source = Principal.Create(PrincipalKind.Human);
-    source.SetDisplayName("Ada");
-    Principal target = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(source);
-    await store.AddPrincipalAsync(target);
-    await store.AddCredentialAsync(Credential.Create(source.Id, CredentialType.Passkey, [1], [2]));
-    Principal? loadedSource = await store.GetPrincipalAsync(source.Id);
-    loadedSource.ShouldNotBeNull();
-    loadedSource.Promote(TrustTier.Established);
-    await store.UpdatePrincipalAsync(loadedSource);
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    sourcePrincipal.SetDisplayName("Ada");
+    Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(sourcePrincipal);
+    await principalStore.AddPrincipalAsync(targetPrincipal);
+    await principalStore.AddCredentialAsync(Credential.Create(sourcePrincipal.Id, CredentialType.Passkey, [1], [2]));
+    Principal? loadedSourcePrincipal = await principalStore.GetPrincipalAsync(sourcePrincipal.Id);
+    loadedSourcePrincipal.ShouldNotBeNull();
+    loadedSourcePrincipal.Promote(TrustTier.Established);
+    await principalStore.UpdatePrincipalAsync(loadedSourcePrincipal);
 
-    await store.MergePrincipalAsync(source.Id, target.Id);
+    await principalStore.MergePrincipalAsync(sourcePrincipal.Id, targetPrincipal.Id);
 
-    Principal? surviving = await store.GetPrincipalAsync(target.Id);
-    surviving.ShouldNotBeNull();
-    surviving.TrustTier.ShouldBe(TrustTier.Established);
-    surviving.DisplayName.ShouldBe("Ada");
+    Principal? survivingPrincipal = await principalStore.GetPrincipalAsync(targetPrincipal.Id);
+    survivingPrincipal.ShouldNotBeNull();
+    survivingPrincipal.TrustTier.ShouldBe(TrustTier.Established);
+    survivingPrincipal.DisplayName.ShouldBe("Ada");
   }
 
   public async Task Second_merge_of_same_source_fails()
   {
     if (ShouldSkip()) return;
-    IPrincipalStore store = Factory.CreateStore();
-    Principal source = Principal.Create(PrincipalKind.Human);
-    Principal first = Principal.Create(PrincipalKind.Human);
-    Principal second = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(source);
-    await store.AddPrincipalAsync(first);
-    await store.AddPrincipalAsync(second);
-    await store.AddCredentialAsync(Credential.Create(source.Id, CredentialType.Passkey, [1], [2]));
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    Principal firstPrincipal = Principal.Create(PrincipalKind.Human);
+    Principal secondPrincipal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(sourcePrincipal);
+    await principalStore.AddPrincipalAsync(firstPrincipal);
+    await principalStore.AddPrincipalAsync(secondPrincipal);
+    await principalStore.AddCredentialAsync(Credential.Create(sourcePrincipal.Id, CredentialType.Passkey, [1], [2]));
 
-    await store.MergePrincipalAsync(source.Id, first.Id);
-    await Should.ThrowAsync<InvalidOperationException>(() => store.MergePrincipalAsync(source.Id, second.Id));
+    await principalStore.MergePrincipalAsync(sourcePrincipal.Id, firstPrincipal.Id);
+    await Should.ThrowAsync<InvalidOperationException>(() => principalStore.MergePrincipalAsync(sourcePrincipal.Id, secondPrincipal.Id));
   }
 
   public async Task Stale_source_update_after_merge_conflicts()
   {
     if (ShouldSkip()) return;
-    IPrincipalStore store = Factory.CreateStore();
-    Principal source = Principal.Create(PrincipalKind.Human);
-    Principal target = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(source);
-    await store.AddPrincipalAsync(target);
-    await store.AddCredentialAsync(Credential.Create(source.Id, CredentialType.Passkey, [1], [2]));
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
+    Principal sourcePrincipal = Principal.Create(PrincipalKind.Human);
+    Principal targetPrincipal = Principal.Create(PrincipalKind.Human);
+    await principalStore.AddPrincipalAsync(sourcePrincipal);
+    await principalStore.AddPrincipalAsync(targetPrincipal);
+    await principalStore.AddCredentialAsync(Credential.Create(sourcePrincipal.Id, CredentialType.Passkey, [1], [2]));
 
-    Principal? stale = await store.GetPrincipalAsync(source.Id);
-    stale.ShouldNotBeNull();
-    await store.MergePrincipalAsync(source.Id, target.Id);
+    Principal? stalePrincipal = await principalStore.GetPrincipalAsync(sourcePrincipal.Id);
+    stalePrincipal.ShouldNotBeNull();
+    await principalStore.MergePrincipalAsync(sourcePrincipal.Id, targetPrincipal.Id);
 
-    stale.SetDisplayName("stale");
-    await Should.ThrowAsync<ConcurrencyConflictException>(() => store.UpdatePrincipalAsync(stale));
+    stalePrincipal.SetDisplayName("stale");
+    await Should.ThrowAsync<ConcurrencyConflictException>(() => principalStore.UpdatePrincipalAsync(stalePrincipal));
   }
 
   public async Task Same_id_is_rejected()
   {
     if (ShouldSkip()) return;
-    IPrincipalStore store = Factory.CreateStore();
+    IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
-    await Should.ThrowAsync<ArgumentException>(() => store.MergePrincipalAsync(principal.Id, principal.Id));
+    await principalStore.AddPrincipalAsync(principal);
+    await Should.ThrowAsync<ArgumentException>(() => principalStore.MergePrincipalAsync(principal.Id, principal.Id));
   }
 }

@@ -35,9 +35,6 @@
 
 namespace DevCli.Commands;
 
-using System.Net;
-using System.Net.Sockets;
-
 [NuruRoute("open", Description = "Open the deployed app in the browser (kubernetes: port-forwards the ingress controller unless it has an external address; operator-run)")]
 [NuruRouteExample("open --target kubernetes", Description = "Forward localhost:<ingress-port> (the ingress-port parameter committed in the AppHost appsettings.json) to the kind ingress-nginx controller and open the browser (Ctrl+C stops the forward)")]
 [NuruRouteExample("open --target kubernetes --port 9090", Description = "Forward a different local port than ingress-port")]
@@ -78,34 +75,34 @@ internal sealed class OpenCommand : ICommand<Unit>
     {
       Environment.ExitCode = 0;
       bool needsIngress = AspireDeploy.ServesThroughIngress(command.Target);
-      if (needsIngress && !AppFeatures.Require(Terminal, "dev open on compose or kubernetes", AppFeatures.Yarp)) return Unit.Value;
+      if (needsIngress && !AppFeatures.Require(Terminal, "dev open on compose or kubernetes", AppFeatures.YarpAppFeature)) return Unit.Value;
 
-      DeployPreflight? preflight = await AspireDeployPreflight.RunAsync(Terminal, "dev open", command.Target, PreflightScope.Open, ct);
-      if (preflight is null) return Unit.Value;
-      Terminal.WriteLine(preflight.Detail);
+      DeployPreflight? deployPreflight = await AspireDeployPreflight.RunAsync(Terminal, "dev open", command.Target, PreflightScope.OpenPreflightScope, ct);
+      if (deployPreflight is null) return Unit.Value;
+      Terminal.WriteLine(deployPreflight.Detail);
 
-      if (preflight.Target == AspireDeploy.Kubernetes)
+      if (deployPreflight.DeployTarget == AspireDeploy.KubernetesDeployTarget)
       {
-        await OpenKubernetesAsync(command, preflight, ct);
+        await OpenKubernetesAsync(command, deployPreflight, ct);
       }
-      else if (AspireDeploy.IsAzureContainerApps(preflight.Target))
+      else if (AspireDeploy.IsAzureContainerApps(deployPreflight.DeployTarget))
       {
-        await OpenContainerAppsAsync(command, preflight, ct);
+        await OpenContainerAppsAsync(command, deployPreflight, ct);
       }
       else
       {
-        await OpenComposeAsync(command, preflight, ct);
+        await OpenComposeAsync(command, deployPreflight, ct);
       }
 
       return Unit.Value;
     }
 
-    private async Task OpenKubernetesAsync(OpenCommand command, DeployPreflight preflight, CancellationToken ct)
+    private async Task OpenKubernetesAsync(OpenCommand openCommand, DeployPreflight deployPreflight, CancellationToken cancellationToken)
     {
-      ResolvedDeployParameter? parameter = string.IsNullOrWhiteSpace(command.Port)
-        ? await AspireDeployPreflight.ResolveParameterAsync(preflight.AppHostProject, DeployOperate.IngressPortParameter, ct)
+      ResolvedDeployParameter? resolvedDeployParameter = string.IsNullOrWhiteSpace(openCommand.Port)
+        ? await AspireDeployPreflight.ResolveParameterAsync(deployPreflight.AppHostProject, DeployOperate.IngressPortParameter, cancellationToken)
         : null;
-      (int? port, string portDetail) = DeployKubernetes.ChooseForwardPort(command.Port, parameter, preflight.AppHostProject);
+      (int? port, string portDetail) = DeployKubernetes.ChooseForwardPort(openCommand.Port, resolvedDeployParameter, deployPreflight.AppHostProject);
       if (port is null)
       {
         Fail(portDetail);
@@ -114,30 +111,30 @@ internal sealed class OpenCommand : ICommand<Unit>
 
       Terminal.WriteLine($"Ingress port: {port} ({portDetail})");
 
-      string context = preflight.KubectlContext!;
-      string controllerNamespace = string.IsNullOrWhiteSpace(command.ControllerNamespace) ? DeployKubernetes.IngressControllerNamespace : command.ControllerNamespace.Trim();
-      string controllerService = string.IsNullOrWhiteSpace(command.ControllerService) ? DeployKubernetes.IngressControllerService : command.ControllerService.Trim();
+      string context = deployPreflight.KubectlContext!;
+      string controllerNamespace = string.IsNullOrWhiteSpace(openCommand.ControllerNamespace) ? DeployKubernetes.IngressControllerNamespace : openCommand.ControllerNamespace.Trim();
+      string controllerService = string.IsNullOrWhiteSpace(openCommand.ControllerService) ? DeployKubernetes.IngressControllerService : openCommand.ControllerService.Trim();
 
-      CommandOutput? service = await AspireDeployPreflight.ProbeAsync(
-        "kubectl", DeployKubernetes.BuildControllerServiceArguments(context, controllerNamespace, controllerService), ct);
-      if (service is not { Success: true })
+      CommandOutput? serviceCommandOutput = await AspireDeployPreflight.ProbeAsync(
+        "kubectl", DeployKubernetes.BuildControllerServiceArguments(context, controllerNamespace, controllerService), cancellationToken);
+      if (serviceCommandOutput is not { Success: true })
       {
-        string reason = service switch
+        string reason = serviceCommandOutput switch
         {
           null => "kubectl is not on PATH",
           { TimedOut: true } => $"timed out after {AspireDeployCluster.ProbeTimeout.TotalSeconds:0}s",
-          _ => AspireDeployCluster.FirstLine(service.Stderr, $"exit {service.ExitCode}"),
+          _ => AspireDeployCluster.FirstLine(serviceCommandOutput.Stderr, $"exit {serviceCommandOutput.ExitCode}"),
         };
         Fail(DeployKubernetes.ControllerServiceMissingMessage(context, controllerNamespace, controllerService, reason));
         return;
       }
 
-      OpenPlan plan = DeployKubernetes.DecideKubernetesOpen(
-        DeployKubernetes.ParseLoadBalancerAddress(service.Stdout), controllerNamespace, controllerService, port.Value);
-      Terminal.WriteLine(plan.Detail);
-      if (!plan.PortForward)
+      OpenPlan openPlan = DeployKubernetes.DecideKubernetesOpen(
+        DeployKubernetes.ParseLoadBalancerAddress(serviceCommandOutput.Stdout), controllerNamespace, controllerService, port.Value);
+      Terminal.WriteLine(openPlan.Detail);
+      if (!openPlan.PortForward)
       {
-        await DeployBrowser.OpenAsync(Terminal, plan.Url, command.NoBrowser, ct);
+        await DeployBrowser.OpenAsync(Terminal, openPlan.Url, openCommand.NoBrowser, cancellationToken);
         return;
       }
 
@@ -152,50 +149,50 @@ internal sealed class OpenCommand : ICommand<Unit>
       Task<CommandOutput> forward = Shell.Builder("kubectl")
         .WithArguments(forwardArguments)
         .WithNoValidation()
-        .TtyPassthroughAsync(ct);
+        .TtyPassthroughAsync(cancellationToken);
 
-      if (await WaitForListenerAsync(port.Value, forward, ct))
+      if (await WaitForListenerAsync(port.Value, forward, cancellationToken))
       {
-        await DeployBrowser.OpenAsync(Terminal, plan.Url, command.NoBrowser, ct);
+        await DeployBrowser.OpenAsync(Terminal, openPlan.Url, openCommand.NoBrowser, cancellationToken);
       }
-      else if (!forward.IsCompleted && !ct.IsCancellationRequested)
+      else if (!forward.IsCompleted && !cancellationToken.IsCancellationRequested)
       {
-        Terminal.WriteLine(DeployKubernetes.ForwardNotReadyMessage(plan.Url, ListenerTimeoutSeconds).Yellow());
+        Terminal.WriteLine(DeployKubernetes.ForwardNotReadyMessage(openPlan.Url, ListenerTimeoutSeconds).Yellow());
       }
 
-      CommandOutput result;
+      CommandOutput resultCommandOutput;
       try
       {
-        result = await forward;
+        resultCommandOutput = await forward;
       }
-      catch (OperationCanceledException) when (ct.IsCancellationRequested)
+      catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
       {
         return;
       }
 
-      if (!result.Success && !ct.IsCancellationRequested && result.ExitCode is not (130 or -1))
+      if (!resultCommandOutput.Success && !cancellationToken.IsCancellationRequested && resultCommandOutput.ExitCode is not (130 or -1))
       {
-        Fail($"kubectl port-forward failed (exit {result.ExitCode}).", result.ExitCode);
+        Fail($"kubectl port-forward failed (exit {resultCommandOutput.ExitCode}).", resultCommandOutput.ExitCode);
       }
     }
 
-    private async Task OpenComposeAsync(OpenCommand command, DeployPreflight preflight, CancellationToken ct)
+    private async Task OpenComposeAsync(OpenCommand openCommand, DeployPreflight deployPreflight, CancellationToken cancellationToken)
     {
-      if (!string.IsNullOrWhiteSpace(command.Port) && DeployKubernetes.ParsePort(command.Port, "--port").Error is { } portError)
+      if (!string.IsNullOrWhiteSpace(openCommand.Port) && DeployKubernetes.ParsePort(openCommand.Port, "--port").Error is { } portError)
       {
         Fail(portError);
         return;
       }
 
-      string envFile = Path.Combine(preflight.RepoRoot, DeployOperate.PublishedOutputDirectory(preflight.Target), ".env");
-      string? envValue = File.Exists(envFile) ? DeployCompose.ParseEnvValue(await File.ReadAllTextAsync(envFile, ct), DeployOperate.IngressPortVariable) : null;
-      ResolvedDeployParameter? parameter = envValue is null && string.IsNullOrWhiteSpace(command.Port)
-        ? await AspireDeployPreflight.ResolveParameterAsync(preflight.AppHostProject, DeployOperate.IngressPortParameter, ct)
+      string envFile = Path.Combine(deployPreflight.RepoRoot, DeployOperate.PublishedOutputDirectory(deployPreflight.DeployTarget), ".env");
+      string? envValue = File.Exists(envFile) ? DeployCompose.ParseEnvValue(await File.ReadAllTextAsync(envFile, cancellationToken), DeployOperate.IngressPortVariable) : null;
+      ResolvedDeployParameter? resolvedDeployParameter = envValue is null && string.IsNullOrWhiteSpace(openCommand.Port)
+        ? await AspireDeployPreflight.ResolveParameterAsync(deployPreflight.AppHostProject, DeployOperate.IngressPortParameter, cancellationToken)
         : null;
-      (string? port, string? source) = DeployCompose.ChooseComposePort(command.Port, envValue, parameter);
+      (string? port, string? source) = DeployCompose.ChooseComposePort(openCommand.Port, envValue, resolvedDeployParameter);
       if (port is null)
       {
-        Fail(DeployKubernetes.NoIngressPortMessage(preflight.AppHostProject));
+        Fail(DeployKubernetes.NoIngressPortMessage(deployPreflight.AppHostProject));
         return;
       }
 
@@ -206,47 +203,47 @@ internal sealed class OpenCommand : ICommand<Unit>
       }
 
       Terminal.WriteLine($"Ingress port: {port} ({source})");
-      await DeployBrowser.OpenAsync(Terminal, $"http://localhost:{port}", command.NoBrowser, ct);
+      await DeployBrowser.OpenAsync(Terminal, $"http://localhost:{port}", openCommand.NoBrowser, cancellationToken);
     }
 
-    private async Task OpenContainerAppsAsync(OpenCommand command, DeployPreflight preflight, CancellationToken ct)
+    private async Task OpenContainerAppsAsync(OpenCommand openCommand, DeployPreflight deployPreflight, CancellationToken cancellationToken)
     {
-      ResourceGroupChoice resourceGroup = DeployAca.ChooseResourceGroup(
-        command.ResourceGroup,
+      ResourceGroupChoice resourceGroupChoice = DeployAca.ChooseResourceGroup(
+        openCommand.ResourceGroup,
         Environment.GetEnvironmentVariable(AspireDeployAzure.AzureResourceGroupVariable),
-        string.IsNullOrWhiteSpace(command.ResourceGroup) && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AspireDeployAzure.AzureResourceGroupVariable))
-          ? await AspireDeployPreflight.ReadUserSecretAsync(preflight.AppHostProject, DeployAca.AzureResourceGroupConfigurationKey, ct)
+        string.IsNullOrWhiteSpace(openCommand.ResourceGroup) && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AspireDeployAzure.AzureResourceGroupVariable))
+          ? await AspireDeployPreflight.ReadUserSecretAsync(deployPreflight.AppHostProject, DeployAca.AzureResourceGroupConfigurationKey, cancellationToken)
           : null);
-      if (resourceGroup.Name is null)
+      if (resourceGroupChoice.Name is null)
       {
-        Fail(DeployAca.NoResourceGroupMessage("dev open", preflight.AppHostProject));
+        Fail(DeployAca.NoResourceGroupMessage("dev open", deployPreflight.AppHostProject));
         return;
       }
 
-      Terminal.WriteLine(resourceGroup.Detail);
-      string[] arguments = DeployAca.BuildPublicAppArguments(resourceGroup.Name, preflight.AzureSubscriptionId!);
-      CommandOutput? list = await AspireDeployPreflight.ProbeAsync("az", arguments, ct);
-      AcaPublicApp? publicApp = DeployAca.ParsePublicApp(list?.Success == true, list?.Stdout ?? "");
-      if (publicApp is null)
+      Terminal.WriteLine(resourceGroupChoice.Detail);
+      string[] arguments = DeployAca.BuildPublicAppArguments(resourceGroupChoice.Name, deployPreflight.AzureSubscriptionId!);
+      CommandOutput? listCommandOutput = await AspireDeployPreflight.ProbeAsync("az", arguments, cancellationToken);
+      AcaPublicApp? acaPublicApp = DeployAca.ParsePublicApp(listCommandOutput?.Success == true, listCommandOutput?.Stdout ?? "");
+      if (acaPublicApp is null)
       {
-        string reason = list?.TimedOut == true
+        string reason = listCommandOutput?.TimedOut == true
           ? AspireDeployCluster.ProbeTimedOutMessage("az", arguments)
-          : DeployAca.NoPublicAppReason(list?.Success == true, list?.Stdout ?? "", list is null ? "az is not on PATH" : AspireDeployCluster.FirstLine(list.Stderr, $"exit {list.ExitCode}"));
-        Fail($"Could not read the public container app's FQDN (`az {string.Join(' ', arguments)}`: {reason}). Is the app deployed to {resourceGroup.Name}?");
+          : DeployAca.NoPublicAppReason(listCommandOutput?.Success == true, listCommandOutput?.Stdout ?? "", listCommandOutput is null ? "az is not on PATH" : AspireDeployCluster.FirstLine(listCommandOutput.Stderr, $"exit {listCommandOutput.ExitCode}"));
+        Fail($"Could not read the public container app's FQDN (`az {string.Join(' ', arguments)}`: {reason}). Is the app deployed to {resourceGroupChoice.Name}?");
         return;
       }
 
-      Terminal.WriteLine($"Public container app: {publicApp.Name}");
-      await DeployBrowser.OpenAsync(Terminal, $"https://{publicApp.Fqdn}", command.NoBrowser, ct);
+      Terminal.WriteLine($"Public container app: {acaPublicApp.Name}");
+      await DeployBrowser.OpenAsync(Terminal, $"https://{acaPublicApp.Fqdn}", openCommand.NoBrowser, cancellationToken);
     }
 
     private static bool IsPortFree(int port)
     {
       try
       {
-        using TcpListener listener = new(IPAddress.Loopback, port);
-        listener.Start();
-        listener.Stop();
+        using TcpListener tcpListener = new(IPAddress.Loopback, port);
+        tcpListener.Start();
+        tcpListener.Stop();
         return true;
       }
       catch (SocketException)
@@ -255,20 +252,20 @@ internal sealed class OpenCommand : ICommand<Unit>
       }
     }
 
-    private static async Task<bool> WaitForListenerAsync(int port, Task forward, CancellationToken ct)
+    private static async Task<bool> WaitForListenerAsync(int port, Task forward, CancellationToken cancellationToken)
     {
       DateTime deadline = DateTime.UtcNow.AddSeconds(ListenerTimeoutSeconds);
-      while (DateTime.UtcNow < deadline && !forward.IsCompleted && !ct.IsCancellationRequested)
+      while (DateTime.UtcNow < deadline && !forward.IsCompleted && !cancellationToken.IsCancellationRequested)
       {
         try
         {
-          using TcpClient client = new();
-          await client.ConnectAsync(IPAddress.Loopback, port, ct);
+          using TcpClient tcpClient = new();
+          await tcpClient.ConnectAsync(IPAddress.Loopback, port, cancellationToken);
           return true;
         }
         catch (SocketException)
         {
-          await Task.Delay(250, ct).ContinueWith(_ => { }, TaskScheduler.Default);
+          await Task.Delay(250, cancellationToken).ContinueWith(_ => { }, TaskScheduler.Default);
         }
         catch (OperationCanceledException)
         {

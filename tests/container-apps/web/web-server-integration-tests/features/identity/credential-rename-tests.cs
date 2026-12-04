@@ -14,18 +14,14 @@
 
 namespace CredentialRename_;
 
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using RenameCredential = TimeWarp.Architecture.Features.Identity.RenameCredential;
+using GetCredentials = TimeWarp.Architecture.Features.Identity.GetCredentials;
 
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -33,127 +29,127 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Unauthorized_Given_Anonymous_Rename()
   {
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
     var command = new RenameCredential.Command { CredentialId = Guid.NewGuid(), Nickname = "x" };
 
-    HttpResponseMessage response = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
+    HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
   public static async Task Ok_And_Reflected_Given_Own_Credential_Via_Cookie()
   {
-    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
-    GetCredentials.Response before = await ListAsync(client);
-    GetCredentials.CredentialSummary target = before.Credentials.Single();
-    target.Nickname.ShouldBeNull();
+    GetCredentials.Response beforeResponse = await ListAsync(httpClient);
+    GetCredentials.CredentialSummary targetCredentialSummary = beforeResponse.Credentials.Single();
+    targetCredentialSummary.Nickname.ShouldBeNull();
 
-    var command = new RenameCredential.Command { CredentialId = target.Id.Value, Nickname = "  Work laptop " };
-    HttpResponseMessage response = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    var command = new RenameCredential.Command { CredentialId = targetCredentialSummary.CredentialId.Value, Nickname = "  Work laptop " };
+    HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
-    GetCredentials.CredentialSummary after = (await ListAsync(client)).Credentials.Single();
-    after.Nickname.ShouldBe("Work laptop");
-    after.Label.ShouldBe(target.Label);
-    after.Fingerprint.ShouldBe(target.Fingerprint);
+    GetCredentials.CredentialSummary afterCredentialSummary = (await ListAsync(httpClient)).Credentials.Single();
+    afterCredentialSummary.Nickname.ShouldBe("Work laptop");
+    afterCredentialSummary.Label.ShouldBe(targetCredentialSummary.Label);
+    afterCredentialSummary.Fingerprint.ShouldBe(targetCredentialSummary.Fingerprint);
   }
 
   public static async Task Ok_Given_Own_Credential_Via_Agent_Bearer_Token()
   {
-    var key = new IntegrationSoftwareAgentKey();
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (PrincipalId _, string _, string accessToken) =
-      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(Web, key, [AgentScopes.CredentialManage]);
+      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, integrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
-    GetCredentials.CredentialSummary target = (await ListAsync(client)).Credentials.Single();
-    var command = new RenameCredential.Command { CredentialId = target.Id.Value, Nickname = "ci-runner" };
+    GetCredentials.CredentialSummary targetCredentialSummary = (await ListAsync(httpClient)).Credentials.Single();
+    var command = new RenameCredential.Command { CredentialId = targetCredentialSummary.CredentialId.Value, Nickname = "ci-runner" };
 
-    HttpResponseMessage response = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
+    HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    (await ListAsync(client)).Credentials.Single().Nickname.ShouldBe("ci-runner");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    (await ListAsync(httpClient)).Credentials.Single().Nickname.ShouldBe("ci-runner");
   }
 
   public static async Task ValidationError_Given_Oversize_Nickname()
   {
-    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
-    GetCredentials.CredentialSummary target = (await ListAsync(client)).Credentials.Single();
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
+    GetCredentials.CredentialSummary targetCredentialSummary = (await ListAsync(httpClient)).Credentials.Single();
 
     var command = new RenameCredential.Command
     {
-      CredentialId = target.Id.Value,
+      CredentialId = targetCredentialSummary.CredentialId.Value,
       Nickname = new string('x', Credential.MaxNicknameLength + 1)
     };
 
-    HttpResponseMessage response = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
+    HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage(command, CancellationToken.None);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    (await ListAsync(client)).Credentials.Single().Nickname.ShouldBeNull();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    (await ListAsync(httpClient)).Credentials.Single().Nickname.ShouldBeNull();
   }
 
   public static async Task NotFound_Given_Another_Principals_Credential_And_Unknown_Id_Alike()
   {
-    (PrincipalId _, string victimCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    using HttpClient victim = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    victim.DefaultRequestHeaders.Add("Cookie", victimCookie);
-    GetCredentials.CredentialSummary victimCredential = (await ListAsync(victim)).Credentials.Single();
+    (PrincipalId _, string victimCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    using HttpClient victimHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    victimHttpClient.DefaultRequestHeaders.Add("Cookie", victimCookie);
+    GetCredentials.CredentialSummary victimCredentialSummary = (await ListAsync(victimHttpClient)).Credentials.Single();
 
-    (PrincipalId _, string attackerCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    using HttpClient attacker = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    attacker.DefaultRequestHeaders.Add("Cookie", attackerCookie);
-    var testApiService = new TestApiService(attacker, ContractSerializationDefaults.Options, bearerToken: null);
+    (PrincipalId _, string attackerCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    using HttpClient attackerHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    attackerHttpClient.DefaultRequestHeaders.Add("Cookie", attackerCookie);
+    var testApiService = new TestApiService(attackerHttpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
-    HttpResponseMessage crossPrincipal = await testApiService.GetHttpResponseMessage(
-      new RenameCredential.Command { CredentialId = victimCredential.Id.Value, Nickname = "hijacked" },
+    HttpResponseMessage crossPrincipalHttpResponseMessage = await testApiService.GetHttpResponseMessage(
+      new RenameCredential.Command { CredentialId = victimCredentialSummary.CredentialId.Value, Nickname = "hijacked" },
       CancellationToken.None);
-    HttpResponseMessage unknown = await testApiService.GetHttpResponseMessage(
+    HttpResponseMessage unknownHttpResponseMessage = await testApiService.GetHttpResponseMessage(
       new RenameCredential.Command { CredentialId = Guid.NewGuid(), Nickname = "ghost" },
       CancellationToken.None);
 
-    crossPrincipal.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-    unknown.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-    (await crossPrincipal.Content.ReadAsStringAsync()).ShouldBe(await unknown.Content.ReadAsStringAsync());
-    (await ListAsync(victim)).Credentials.Single().Nickname.ShouldBeNull();
+    crossPrincipalHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    unknownHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    (await crossPrincipalHttpResponseMessage.Content.ReadAsStringAsync()).ShouldBe(await unknownHttpResponseMessage.Content.ReadAsStringAsync());
+    (await ListAsync(victimHttpClient)).Credentials.Single().Nickname.ShouldBeNull();
   }
 
-  private static async Task<GetCredentials.Response> ListAsync(HttpClient client)
+  private static async Task<GetCredentials.Response> ListAsync(HttpClient httpClient)
   {
     var query = new GetCredentials.Query { IncludeRevoked = true };
-    HttpResponseMessage response = await client.GetAsync(query.GetRouteWithQueryString());
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    GetCredentials.Response? parsed =
-      JsonSerializer.Deserialize<GetCredentials.Response>(await response.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    parsed.ShouldNotBeNull();
-    return parsed;
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(query.GetRouteWithQueryString());
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    GetCredentials.Response? parsedResponse =
+      JsonSerializer.Deserialize<GetCredentials.Response>(await httpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    parsedResponse.ShouldNotBeNull();
+    return parsedResponse;
   }
 }

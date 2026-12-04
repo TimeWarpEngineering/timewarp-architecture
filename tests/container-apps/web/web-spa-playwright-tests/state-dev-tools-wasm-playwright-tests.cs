@@ -24,14 +24,6 @@
 
 namespace StateDevToolsWasmPlaywright_;
 
-using System.Reflection;
-using System.Text.Json;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.AspNetCore.Http;
-
 internal class StateDevToolsWasm_Given_InspectorEndpoint
 {
   private const string EndpointVariable = "TIMEWARP_STATE_DEVTOOLS_ENDPOINT";
@@ -47,25 +39,25 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
   public static async Task Browser_Should_ExportWasmStoreSpans_OnlyInDebug()
   {
     string webOrigin = new Uri(InProcTestPorts.WebHostUrl).GetLeftPart(UriPartial.Authority);
-    await using StandInInspector inspector = await StandInInspector.StartAsync(webOrigin);
+    await using StandInInspector standInInspector = await StandInInspector.StartAsync(webOrigin);
     string? previous = Environment.GetEnvironmentVariable(EndpointVariable);
-    Environment.SetEnvironmentVariable(EndpointVariable, inspector.Origin);
+    Environment.SetEnvironmentVariable(EndpointVariable, standInInspector.Origin);
     try
     {
-      await using HostGraph graph = await HostGraphFactory.CreateWebAsync();
-      PlaywrightBrowserSession session = await PlaywrightBrowserSession.GetAsync();
+      await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
+      PlaywrightBrowserSession playwrightBrowserSession = await PlaywrightBrowserSession.GetAsync();
 
-      await AssertDiscoveryRouteAsync(session.Playwright, inspector.Origin);
+      await AssertDiscoveryRouteAsync(playwrightBrowserSession.Playwright, standInInspector.Origin);
 
-      await using IBrowserContext context = await session.Inner.NewContextAsync(new BrowserNewContextOptions
+      await using IBrowserContext browserContext = await playwrightBrowserSession.Inner.NewContextAsync(new BrowserNewContextOptions
       {
         IgnoreHTTPSErrors = true,
         Locale = "en-US",
       });
-      ConcurrentQueue<string> requestUrls = new();
-      context.Request += (_, request) => requestUrls.Enqueue(request.Url);
+      ConcurrentQueue<string> requestUrlsConcurrentQueue = new();
+      browserContext.Request += (_, request) => requestUrlsConcurrentQueue.Enqueue(request.Url);
 
-      IPage page = await context.NewPageAsync();
+      IPage page = await browserContext.NewPageAsync();
       await page.GotoAsync(InProcTestPorts.WebHostUrl, new PageGotoOptions { WaitUntil = WaitUntilState.Load, Timeout = 120_000 });
       await page.WaitForFunctionAsync(
         "() => { const e = document.querySelector('[data-qa=RenderMode]'); return e && e.dataset.mode !== 'Static'; }",
@@ -74,21 +66,21 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
 
       if (IsWebSpaDebugBuild())
       {
-        JsonElement span = await WaitForWasmSpanAsync(inspector, TimeSpan.FromSeconds(30));
+        JsonElement span = await WaitForWasmSpanAsync(standInInspector, TimeSpan.FromSeconds(30));
         Console.WriteLine($"[335-002] wasm span from the browser: {span}");
         JsonElement attributes = span.GetProperty("Attributes");
         attributes.GetProperty(ActionAttribute).GetString().ShouldNotBeNullOrWhiteSpace();
         attributes.GetProperty(RenderAttribute).GetString().ShouldBe("interactive");
-        requestUrls.ShouldContain(url => url.Contains(DiscoveryPath, StringComparison.Ordinal));
+        requestUrlsConcurrentQueue.ShouldContain(url => url.Contains(DiscoveryPath, StringComparison.Ordinal));
       }
       else
       {
         await Task.Delay(TimeSpan.FromSeconds(5));
-        requestUrls.ShouldNotContain(url => url.Contains(DiscoveryPath, StringComparison.Ordinal),
+        requestUrlsConcurrentQueue.ShouldNotContain(url => url.Contains(DiscoveryPath, StringComparison.Ordinal),
           "a Release WASM bundle asked for the DevTools inspector");
-        requestUrls.ShouldNotContain(url => url.Contains("DevTools.Wasm", StringComparison.OrdinalIgnoreCase),
+        requestUrlsConcurrentQueue.ShouldNotContain(url => url.Contains("DevTools.Wasm", StringComparison.OrdinalIgnoreCase),
           "a Release WASM bundle loaded TimeWarp.State.DevTools.Wasm");
-        inspector.Documents.ShouldBeEmpty("a Release WASM bundle posted spans to the inspector");
+        standInInspector.DocumentsConcurrentQueue.ShouldBeEmpty("a Release WASM bundle posted spans to the inspector");
       }
     }
     finally
@@ -105,25 +97,25 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
 
   private static async Task AssertDiscoveryRouteAsync(IPlaywright playwright, string expectedOrigin)
   {
-    await using IAPIRequestContext request = await playwright.APIRequest.NewContextAsync(new APIRequestNewContextOptions
+    await using IAPIRequestContext apiRequestContext = await playwright.APIRequest.NewContextAsync(new APIRequestNewContextOptions
     {
       IgnoreHTTPSErrors = true,
     });
-    IAPIResponse response = await request.GetAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + DiscoveryPath);
-    response.Status.ShouldBe(200, $"GET {DiscoveryPath}");
-    using JsonDocument body = JsonDocument.Parse(await response.TextAsync());
-    body.RootElement.GetProperty("endpoint").GetString().ShouldBe(expectedOrigin);
+    IAPIResponse apiResponse = await apiRequestContext.GetAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + DiscoveryPath);
+    apiResponse.Status.ShouldBe(200, $"GET {DiscoveryPath}");
+    using JsonDocument bodyJsonDocument = JsonDocument.Parse(await apiResponse.TextAsync());
+    bodyJsonDocument.RootElement.GetProperty("endpoint").GetString().ShouldBe(expectedOrigin);
   }
 
-  private static async Task<JsonElement> WaitForWasmSpanAsync(StandInInspector inspector, TimeSpan timeout)
+  private static async Task<JsonElement> WaitForWasmSpanAsync(StandInInspector standInInspector, TimeSpan timeout)
   {
     DateTime deadline = DateTime.UtcNow + timeout;
     while (DateTime.UtcNow < deadline)
     {
-      foreach (string document in inspector.Documents)
+      foreach (string document in standInInspector.DocumentsConcurrentQueue)
       {
-        using JsonDocument parsed = JsonDocument.Parse(document);
-        foreach (JsonElement span in parsed.RootElement.GetProperty("Spans").EnumerateArray())
+        using JsonDocument parsedJsonDocument = JsonDocument.Parse(document);
+        foreach (JsonElement span in parsedJsonDocument.RootElement.GetProperty("Spans").EnumerateArray())
         {
           if (span.TryGetProperty("Attributes", out JsonElement attributes)
             && attributes.TryGetProperty(RuntimeAttribute, out JsonElement runtime)
@@ -138,54 +130,54 @@ internal class StateDevToolsWasm_Given_InspectorEndpoint
     }
 
     throw new ShouldAssertException(
-      $"No span with {RuntimeAttribute}=wasm reached the inspector within {timeout}. Documents: {inspector.Documents.Count}");
+      $"No span with {RuntimeAttribute}=wasm reached the inspector within {timeout}. Documents: {standInInspector.DocumentsConcurrentQueue.Count}");
   }
 
   private sealed class StandInInspector : IAsyncDisposable
   {
     private const string PolicyName = "ingest";
-    private readonly WebApplication Application;
+    private readonly WebApplication WebApplication;
 
-    private StandInInspector(WebApplication application, string origin)
+    private StandInInspector(WebApplication webApplication, string origin)
     {
-      Application = application;
+      WebApplication = webApplication;
       Origin = origin;
     }
 
     public string Origin { get; }
 
-    public ConcurrentQueue<string> Documents { get; } = new();
+    public ConcurrentQueue<string> DocumentsConcurrentQueue { get; } = new();
 
     public static async Task<StandInInspector> StartAsync(string allowedOrigin)
     {
-      WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
-      builder.WebHost.UseUrls("http://127.0.0.1:0");
-      builder.Services.AddCors(options => options.AddPolicy(PolicyName, policy => policy
+      WebApplicationBuilder webApplicationBuilder = WebApplication.CreateSlimBuilder();
+      webApplicationBuilder.WebHost.UseUrls("http://127.0.0.1:0");
+      webApplicationBuilder.Services.AddCors(options => options.AddPolicy(PolicyName, policy => policy
         .WithOrigins(allowedOrigin)
         .WithMethods(HttpMethods.Post)
         .WithHeaders("Content-Type")));
-      WebApplication application = builder.Build();
-      application.UseCors();
+      WebApplication webApplication = webApplicationBuilder.Build();
+      webApplication.UseCors();
 
-      StandInInspector? inspector = null;
-      application.MapPost(IngestPath, async (HttpRequest request) =>
+      StandInInspector? standInInspector = null;
+      webApplication.MapPost(IngestPath, async (HttpRequest request) =>
       {
-        using StreamReader reader = new(request.Body);
-        inspector!.Documents.Enqueue(await reader.ReadToEndAsync());
+        using StreamReader streamReader = new(request.Body);
+        standInInspector!.DocumentsConcurrentQueue.Enqueue(await streamReader.ReadToEndAsync());
         return Results.Accepted();
       }).RequireCors(PolicyName);
 
-      await application.StartAsync();
-      string address = application.Services.GetRequiredService<IServer>().Features
+      await webApplication.StartAsync();
+      string address = webApplication.Services.GetRequiredService<IServer>().Features
         .Get<IServerAddressesFeature>()!.Addresses.Single();
-      inspector = new StandInInspector(application, new Uri(address).GetLeftPart(UriPartial.Authority));
-      return inspector;
+      standInInspector = new StandInInspector(webApplication, new Uri(address).GetLeftPart(UriPartial.Authority));
+      return standInInspector;
     }
 
     public async ValueTask DisposeAsync()
     {
-      await Application.StopAsync();
-      await Application.DisposeAsync();
+      await WebApplication.StopAsync();
+      await WebApplication.DisposeAsync();
     }
   }
 }

@@ -12,8 +12,6 @@
 
 namespace WorkflowPathClasses_;
 
-using System.Text.Json;
-
 internal class IsSkillPath_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -174,18 +172,18 @@ internal class Classify_Given_
 
   public static Task UnknownDiff_Should_RunEveryJob()
   {
-    WorkflowJobs jobs = WorkflowPathClasses.Classify(
+    WorkflowJobs workflowJobs = WorkflowPathClasses.Classify(
       null,
       _ => throw new InvalidOperationException("An unknown diff must not reach the build rule."));
 
-    jobs.ShouldBe(new WorkflowJobs(Ci: true, Skill: true, Template: true));
+    workflowJobs.ShouldBe(new WorkflowJobs(Ci: true, Skill: true, Template: true));
     return Task.CompletedTask;
   }
 
   public static Task SkillOnlyDiff_Should_TakeCiFromTheBuildRule()
   {
     IReadOnlyList<string>? ruleInput = null;
-    WorkflowJobs jobs = WorkflowPathClasses.Classify(
+    WorkflowJobs workflowJobs = WorkflowPathClasses.Classify(
       SkillOnlyPush,
       paths =>
       {
@@ -194,26 +192,26 @@ internal class Classify_Given_
       });
 
     ruleInput.ShouldBe(SkillOnlyPush);
-    jobs.ShouldBe(new WorkflowJobs(Ci: false, Skill: true, Template: false));
+    workflowJobs.ShouldBe(new WorkflowJobs(Ci: false, Skill: true, Template: false));
     return Task.CompletedTask;
   }
 
   public static Task BuildDiff_Should_RunCiAndTemplateSmoke()
   {
     string[] changed = ["source/container-apps/web/projects/web-spa/program.cs", "timewarp-architecture.slnx"];
-    WorkflowJobs jobs = WorkflowPathClasses.Classify(changed, _ => true);
+    WorkflowJobs workflowJobs = WorkflowPathClasses.Classify(changed, _ => true);
 
-    jobs.ShouldBe(new WorkflowJobs(Ci: true, Skill: false, Template: true));
+    workflowJobs.ShouldBe(new WorkflowJobs(Ci: true, Skill: false, Template: true));
     return Task.CompletedTask;
   }
 
   public static Task RepoBuildConfig_Should_SkipSkillPathsAndBuildTheSetupAction()
   {
     string path = Path.Combine(RepoRoot(), ".timewarp", "dev.jsonc");
-    using var document = JsonDocument.Parse(
+    using var jsonDocument = JsonDocument.Parse(
       File.ReadAllText(path),
       new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-    JsonElement pullRequestBuild = document.RootElement.GetProperty("pullRequestBuild");
+    JsonElement pullRequestBuild = jsonDocument.RootElement.GetProperty("pullRequestBuild");
 
     string[] nonBuild = Entries(pullRequestBuild, "nonBuildPaths");
     nonBuild.ShouldContain("skills/**");
@@ -231,13 +229,13 @@ internal class Classify_Given_
 
   internal static string RepoRoot()
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null && !Path.Exists(Path.Combine(directory.FullName, ".git")))
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null && !Path.Exists(Path.Combine(directoryInfo.FullName, ".git")))
     {
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
-    return directory.ShouldNotBeNull().FullName;
+    return directoryInfo.ShouldNotBeNull().FullName;
   }
 }
 
@@ -256,7 +254,7 @@ internal class ClassifyCiLegs_Given_
 
   public static Task DevCliReleaseAndWorkflowServiceDiff_Should_RunFastOnly()
   {
-    CiLegs legs = PullRequest(
+    CiLegs ciLegs = PullRequest(
       "tools/dev-cli/services/release-packages.cs",
       "tools/dev-cli/endpoints/workflow-template-release.cs",
       "tools/dev-cli/endpoints/workflow-template-packages.cs",
@@ -264,8 +262,8 @@ internal class ClassifyCiLegs_Given_
       "documentation/developer/guides/release.md",
       "kanban/in-progress/534-task/task.md");
 
-    legs.Names.ShouldBe(Fast);
-    legs.Full.ShouldBeFalse();
+    ciLegs.Names.ShouldBe(Fast);
+    ciLegs.Full.ShouldBeFalse();
     return Task.CompletedTask;
   }
 
@@ -313,7 +311,7 @@ internal class ClassifyCiLegs_Given_
 
     foreach (string path in paths)
     {
-      PullRequest("tools/dev-cli/services/release-packages.cs", path).ShouldBe(CiLegs.All, path);
+      PullRequest("tools/dev-cli/services/release-packages.cs", path).ShouldBe(CiLegs.AllCiLegs, path);
     }
 
     return Task.CompletedTask;
@@ -350,16 +348,16 @@ internal class ClassifyCiLegs_Given_
   public static Task UnknownDiffOrPush_Should_RunEveryLeg()
   {
     WorkflowPathClasses.ClassifyCiLegs(null, pullRequest: true, _ => throw new InvalidOperationException("unknown diff"))
-      .ShouldBe(CiLegs.All);
+      .ShouldBe(CiLegs.AllCiLegs);
     WorkflowPathClasses.ClassifyCiLegs(["tools/dev-cli/services/release-packages.cs"], pullRequest: false, _ => throw new InvalidOperationException("push"))
-      .ShouldBe(CiLegs.All);
+      .ShouldBe(CiLegs.AllCiLegs);
     return Task.CompletedTask;
   }
 
   public static Task OutputLines_Should_WriteTheMatrixAndGateTheCiMarker()
   {
-    CiLegs.All.OutputLines(ci: true).ShouldBe(["ci_legs=[\"fast\",\"integration\",\"publish\"]", "ci_marker=true"]);
-    CiLegs.All.OutputLines(ci: false).ShouldBe(["ci_legs=[\"fast\",\"integration\",\"publish\"]", "ci_marker=false"]);
+    CiLegs.AllCiLegs.OutputLines(ci: true).ShouldBe(["ci_legs=[\"fast\",\"integration\",\"publish\"]", "ci_marker=true"]);
+    CiLegs.AllCiLegs.OutputLines(ci: false).ShouldBe(["ci_legs=[\"fast\",\"integration\",\"publish\"]", "ci_marker=false"]);
     new CiLegs(Integration: false, Publish: false).OutputLines(ci: true).ShouldBe(["ci_legs=[\"fast\"]", "ci_marker=false"]);
     new CiLegs(Integration: true, Publish: false).OutputLines(ci: true).ShouldBe(["ci_legs=[\"fast\",\"integration\"]", "ci_marker=false"]);
     return Task.CompletedTask;

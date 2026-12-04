@@ -16,8 +16,6 @@
 
 namespace CredentialRowPresenter_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Identity.GetCredentials;
 
 [TestTag("Unit")]
@@ -36,41 +34,41 @@ internal class Row_Should_
 
   public static Task Context_Line_Is_Provider_Attachment_And_Client_Skipping_Unknowns()
   {
-    CredentialSummary full = Summary(nickname: "Work laptop", label: "1Password", registeredWith: new RegisteredWith(AuthenticatorAttachment.Platform, "Chrome", "Windows"));
-    CredentialRowPresenter.ContextLine(full, "Passkey").ShouldBe("1Password · Built-in · Chrome on Windows");
+    CredentialSummary fullCredentialSummary = Summary(nickname: "Work laptop", label: "1Password", registeredWith: new RegisteredWith(AuthenticatorAttachment.Platform, "Chrome", "Windows"));
+    CredentialRowPresenter.ContextLine(fullCredentialSummary, "Passkey").ShouldBe("1Password · Built-in · Chrome on Windows");
 
-    CredentialSummary roamingNoOs = Summary(nickname: "Key", label: null, registeredWith: new RegisteredWith(AuthenticatorAttachment.CrossPlatform, "Safari", null));
-    CredentialRowPresenter.ContextLine(roamingNoOs, "Passkey").ShouldBe("Passkey · Roaming · Safari");
+    CredentialSummary roamingNoOsCredentialSummary = Summary(nickname: "Key", label: null, registeredWith: new RegisteredWith(AuthenticatorAttachment.CrossPlatform, "Safari", null));
+    CredentialRowPresenter.ContextLine(roamingNoOsCredentialSummary, "Passkey").ShouldBe("Passkey · Roaming · Safari");
 
-    CredentialSummary unknown = Summary(nickname: "Phone", label: "Proton Pass", registeredWith: RegisteredWith.Unknown);
-    CredentialRowPresenter.ContextLine(unknown, "Passkey").ShouldBe("Proton Pass");
+    CredentialSummary unknownCredentialSummary = Summary(nickname: "Phone", label: "Proton Pass", registeredWith: RegisteredWith.UnknownRegisteredWith);
+    CredentialRowPresenter.ContextLine(unknownCredentialSummary, "Passkey").ShouldBe("Proton Pass");
     return Task.CompletedTask;
   }
 
   public static Task Context_Line_Drops_Provider_That_Repeats_The_Title()
   {
-    CredentialSummary unrenamed = Summary(label: "Proton Pass", registeredWith: RegisteredWith.Unknown);
-    CredentialRowPresenter.Title(unrenamed, "Passkey").ShouldBe("Proton Pass");
-    CredentialRowPresenter.ContextLine(unrenamed, "Passkey").ShouldBe(string.Empty);
+    CredentialSummary unrenamedCredentialSummary = Summary(label: "Proton Pass", registeredWith: RegisteredWith.UnknownRegisteredWith);
+    CredentialRowPresenter.Title(unrenamedCredentialSummary, "Passkey").ShouldBe("Proton Pass");
+    CredentialRowPresenter.ContextLine(unrenamedCredentialSummary, "Passkey").ShouldBe(string.Empty);
 
-    CredentialSummary sameCase = Summary(nickname: "proton pass", label: "Proton Pass",
+    CredentialSummary sameCaseCredentialSummary = Summary(nickname: "proton pass", label: "Proton Pass",
       registeredWith: new RegisteredWith(AuthenticatorAttachment.Platform, null, null));
-    CredentialRowPresenter.ContextLine(sameCase, "Passkey").ShouldBe("Built-in");
+    CredentialRowPresenter.ContextLine(sameCaseCredentialSummary, "Passkey").ShouldBe("Built-in");
 
-    CredentialSummary withContext = Summary(label: "1Password",
+    CredentialSummary withContextCredentialSummary = Summary(label: "1Password",
       registeredWith: new RegisteredWith(AuthenticatorAttachment.Platform, "Chrome", "Windows"));
-    CredentialRowPresenter.ContextLine(withContext, "Passkey").ShouldBe("Built-in · Chrome on Windows");
+    CredentialRowPresenter.ContextLine(withContextCredentialSummary, "Passkey").ShouldBe("Built-in · Chrome on Windows");
     return Task.CompletedTask;
   }
 
   public static Task Entra_Row_Context_Line_Is_The_Account_Hint_Only()
   {
-    CredentialSummary linked = Entra(accountHint: "steve@contoso.com");
-    CredentialRowPresenter.Title(linked, "Microsoft 365").ShouldBe("Microsoft 365");
-    CredentialRowPresenter.ContextLine(linked, "Microsoft 365").ShouldBe("steve@contoso.com");
+    CredentialSummary linkedCredentialSummary = Entra(accountHint: "steve@contoso.com");
+    CredentialRowPresenter.Title(linkedCredentialSummary, "Microsoft 365").ShouldBe("Microsoft 365");
+    CredentialRowPresenter.ContextLine(linkedCredentialSummary, "Microsoft 365").ShouldBe("steve@contoso.com");
 
-    CredentialSummary noHint = Entra(accountHint: null);
-    CredentialRowPresenter.ContextLine(noHint, "Microsoft 365").ShouldBe(string.Empty, "a link made before task 250 has no hint until the next sign-in");
+    CredentialSummary noHintCredentialSummary = Entra(accountHint: null);
+    CredentialRowPresenter.ContextLine(noHintCredentialSummary, "Microsoft 365").ShouldBe(string.Empty, "a link made before task 250 has no hint until the next sign-in");
     return Task.CompletedTask;
   }
 
@@ -111,12 +109,12 @@ internal class Row_Should_
   public static Task Revoke_Confirmation_Restates_Title_Provider_Created_Last_Used_And_Fingerprint()
   {
     DateTimeOffset now = new(2026, 9, 23, 12, 0, 0, TimeSpan.Zero);
-    CredentialSummary credential = Summary(nickname: "Work laptop", label: "1Password", fingerprint: "3f9a1c2e", lastUsedAt: now.AddHours(-2));
+    CredentialSummary credentialSummary = Summary(nickname: "Work laptop", label: "1Password", fingerprint: "3f9a1c2e", lastUsedAt: now.AddHours(-2));
 
-    string text = CredentialRowPresenter.RevokeConfirmation(credential, "Passkey", "Delete", now);
+    string text = CredentialRowPresenter.RevokeConfirmation(credentialSummary, "Passkey", "Delete", now);
 
     text.ShouldStartWith("Delete “Work laptop”? 1Password, created ");
-    text.ShouldContain(CredentialRowPresenter.CreatedText(credential));
+    text.ShouldContain(CredentialRowPresenter.CreatedText(credentialSummary));
     text.ShouldContain(", last used 2 hours ago, fingerprint 3f9a1c2e.");
     text.ShouldEndWith("fingerprint 3f9a1c2e. This cannot be undone.");
 
@@ -127,12 +125,12 @@ internal class Row_Should_
 
   public static Task Created_Text_Is_A_Local_Iso_Instant()
   {
-    CredentialSummary credential = Summary();
+    CredentialSummary credentialSummary = Summary();
 
-    string created = CredentialRowPresenter.CreatedText(credential);
+    string created = CredentialRowPresenter.CreatedText(credentialSummary);
 
     created.ShouldMatch(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$");
-    DateTimeOffset.Parse(created, System.Globalization.CultureInfo.InvariantCulture).ShouldBe(credential.CreatedAt);
+    DateTimeOffset.Parse(created, System.Globalization.CultureInfo.InvariantCulture).ShouldBe(credentialSummary.CreatedAt);
     return Task.CompletedTask;
   }
 
@@ -164,8 +162,8 @@ internal class Row_Should_
 
   public static Task Fingerprint_Is_Shown_Verbatim_And_Never_The_Handle()
   {
-    CredentialSummary credential = Summary(fingerprint: "b71e04dd");
-    credential.Fingerprint.ShouldBe("b71e04dd");
+    CredentialSummary credentialSummary = Summary(fingerprint: "b71e04dd");
+    credentialSummary.Fingerprint.ShouldBe("b71e04dd");
     typeof(CredentialSummary).GetProperties().Select(p => p.Name).ShouldNotContain(nameof(Credential.Handle));
     return Task.CompletedTask;
   }
@@ -180,7 +178,7 @@ internal class Row_Should_
       new DateTimeOffset(2026, 9, 23, 12, 0, 0, TimeSpan.Zero),
       revokedAt: null,
       isActive: true,
-      RegisteredWith.Unknown,
+      RegisteredWith.UnknownRegisteredWith,
       fingerprint,
       accountHint: accountHint
     );
@@ -202,7 +200,7 @@ internal class Row_Should_
       new DateTimeOffset(2026, 9, 23, 12, 0, 0, TimeSpan.Zero),
       revokedAt: null,
       isActive: true,
-      registeredWith ?? RegisteredWith.Unknown,
+      registeredWith ?? RegisteredWith.UnknownRegisteredWith,
       fingerprint,
       lastUsedAt
     );

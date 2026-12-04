@@ -24,20 +24,20 @@ public static class CatalogAgentApproval
     "Feedback.OpenFeedback",
   ];
 
-  public static bool RequiresApproval(ActionCatalogEntry entry)
+  public static bool RequiresApproval(ActionCatalogEntry actionCatalogEntry)
   {
-    ArgumentNullException.ThrowIfNull(entry);
-    return !ReadOnlyActions.Contains(entry.Name);
+    ArgumentNullException.ThrowIfNull(actionCatalogEntry);
+    return !ReadOnlyActions.Contains(actionCatalogEntry.Name);
   }
 
-  public static bool RequiresApproval(ActionCatalogEntry entry, AgentEditMode mode)
+  public static bool RequiresApproval(ActionCatalogEntry actionCatalogEntry, AgentEditMode agentEditMode)
   {
-    ArgumentNullException.ThrowIfNull(entry);
-    if (mode == AgentEditMode.AutomaticallyEdit)
+    ArgumentNullException.ThrowIfNull(actionCatalogEntry);
+    if (agentEditMode == AgentEditMode.AutomaticallyEdit)
     {
       return false;
     }
 
-    return RequiresApproval(entry);
+    return RequiresApproval(actionCatalogEntry);
   }
 }

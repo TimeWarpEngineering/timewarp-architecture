@@ -16,30 +16,27 @@
 
 namespace NotificationState_;
 
-using Microsoft.AspNetCore.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Features.Routing;
 using static TimeWarp.Architecture.Features.NotificationState;
 
 [TestTag("Integration")]
 internal class Should
 {
-  private static SpaSessionFixture? Session;
-  private static AspireSpaTestApplication? Spa;
+  private static SpaSessionFixture? SpaSessionFixture;
+  private static AspireSpaTestApplication? AspireSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Should>();
 
   public static async Task SetupOnce()
   {
-    Session = await SessionFixture.GetAsync<SpaSessionFixture>();
-    Spa = new AspireSpaTestApplication(Session.Inner);
+    SpaSessionFixture = await SessionFixture.GetAsync<SpaSessionFixture>();
+    AspireSpaTestApplication = new AspireSpaTestApplication(SpaSessionFixture.Inner);
   }
 
   public static Task CleanUpOnce()
   {
-    Session = null;
-    Spa = null;
+    SpaSessionFixture = null;
+    AspireSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
@@ -53,23 +50,23 @@ internal class Should
 
   public static async Task Put_Problem_Title_And_Detail_In_Title_And_Body()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
-    await scope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
+    await spaTestScope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
 
-    NotificationState state = scope.Store.GetState<NotificationState>();
-    state.Messages.Count.ShouldBe(1);
-    state.Messages[0].Intent.ShouldBe(MessageBarIntent.Error);
-    state.Messages[0].Title.ShouldBe("Already on this account");
-    state.Messages[0].Body.ShouldBe("This passkey is already on this account.");
-    state.Messages[0].AutoDismissAt.ShouldBeNull();
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.Messages.Count.ShouldBe(1);
+    notificationState.Messages[0].MessageBarIntent.ShouldBe(MessageBarIntent.Error);
+    notificationState.Messages[0].Title.ShouldBe("Already on this account");
+    notificationState.Messages[0].Body.ShouldBe("This passkey is already on this account.");
+    notificationState.Messages[0].AutoDismissAt.ShouldBeNull();
   }
 
   public static async Task Drop_Body_When_Detail_Repeats_Title()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
-    await scope.Send
+    await spaTestScope.Send
     (
       new ReportProblemActionSet.Action
       (
@@ -77,87 +74,87 @@ internal class Should
       )
     );
 
-    NotificationState state = scope.Store.GetState<NotificationState>();
-    state.Messages.Count.ShouldBe(1);
-    state.Messages[0].Title.ShouldBe("Passkey rejected.");
-    state.Messages[0].Body.ShouldBeNull();
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.Messages.Count.ShouldBe(1);
+    notificationState.Messages[0].Title.ShouldBe("Passkey rejected.");
+    notificationState.Messages[0].Body.ShouldBeNull();
   }
 
   public static async Task Render_The_Same_Problem_Once_When_Reported_By_Page_And_Handler()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
-    await scope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
+    await spaTestScope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
     IPublisher<ClientPipeline> publisher =
-      scope.ServiceProvider.GetRequiredService<IPublisher<ClientPipeline>>();
+      spaTestScope.ServiceProvider.GetRequiredService<IPublisher<ClientPipeline>>();
     await publisher.Publish(new ProblemDetailsNotification(AlreadyOnThisAccount()));
-    await scope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
+    await spaTestScope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
 
-    NotificationState state = scope.Store.GetState<NotificationState>();
-    state.Messages.Count.ShouldBe(1);
-    state.Messages[0].Title.ShouldBe("Already on this account");
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.Messages.Count.ShouldBe(1);
+    notificationState.Messages[0].Title.ShouldBe("Already on this account");
   }
 
   public static async Task Keep_Distinct_Messages_And_Cap_The_Visible_Stack()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
 
     for (int i = 1; i <= MaxVisible + 2; i++)
     {
-      await scope.Send(new AddNotificationActionSet.Action(MessageBarIntent.Error, $"Failure {i}"));
+      await spaTestScope.Send(new AddNotificationActionSet.Action(MessageBarIntent.Error, $"Failure {i}"));
     }
 
-    NotificationState state = scope.Store.GetState<NotificationState>();
-    state.Messages.Count.ShouldBe(MaxVisible + 2);
-    state.VisibleMessages.Count.ShouldBe(MaxVisible);
-    state.HiddenCount.ShouldBe(2);
-    state.VisibleMessages[^1].Title.ShouldBe($"Failure {MaxVisible + 2}");
-    state.VisibleMessages[0].Title.ShouldBe("Failure 3");
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.Messages.Count.ShouldBe(MaxVisible + 2);
+    notificationState.VisibleMessages.Count.ShouldBe(MaxVisible);
+    notificationState.HiddenCount.ShouldBe(2);
+    notificationState.VisibleMessages[^1].Title.ShouldBe($"Failure {MaxVisible + 2}");
+    notificationState.VisibleMessages[0].Title.ShouldBe("Failure 3");
   }
 
   public static async Task Clear_Errors_When_The_Route_Changes()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    NavigationListener listener = scope.ServiceProvider.GetRequiredService<NavigationListener>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    NavigationListener navigationListener = spaTestScope.ServiceProvider.GetRequiredService<NavigationListener>();
 
-    await scope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
-    scope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(1);
+    await spaTestScope.Send(new ReportProblemActionSet.Action(AlreadyOnThisAccount()));
+    spaTestScope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(1);
 
-    await scope.Send(new RouteState.ChangeRouteActionSet.Action("/Counter"));
-    await listener.LastDispatch;
+    await spaTestScope.Send(new RouteState.ChangeRouteActionSet.Action("/Counter"));
+    await navigationListener.LastDispatch;
 
-    scope.Store.GetState<NotificationState>().Messages.ShouldBeEmpty();
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/Counter");
+    spaTestScope.Store.GetState<NotificationState>().Messages.ShouldBeEmpty();
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/Counter");
   }
 
   public static async Task Auto_Dismiss_Success_But_Keep_Errors()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
     DateTimeOffset before = DateTimeOffset.UtcNow;
 
-    await scope.Send(new AddNotificationActionSet.Action(MessageBarIntent.Success, "Passkey added."));
-    await scope.Send(new AddNotificationActionSet.Action(MessageBarIntent.Error, "Passkey rejected."));
+    await spaTestScope.Send(new AddNotificationActionSet.Action(MessageBarIntent.Success, "Passkey added."));
+    await spaTestScope.Send(new AddNotificationActionSet.Action(MessageBarIntent.Error, "Passkey rejected."));
 
-    NotificationState state = scope.Store.GetState<NotificationState>();
-    NotificationMessage success = state.Messages.Single(message => message.Intent == MessageBarIntent.Success);
-    success.Title.ShouldBe("Passkey added.");
-    success.AutoDismissAt.ShouldNotBeNull();
-    success.AutoDismissAt.Value.ShouldBeGreaterThanOrEqualTo(before + SuccessAutoDismissInterval);
-    state.NextExpiry.ShouldBe(success.AutoDismissAt);
+    NotificationState notificationState = spaTestScope.Store.GetState<NotificationState>();
+    NotificationMessage successNotificationMessage = notificationState.Messages.Single(message => message.MessageBarIntent == MessageBarIntent.Success);
+    successNotificationMessage.Title.ShouldBe("Passkey added.");
+    successNotificationMessage.AutoDismissAt.ShouldNotBeNull();
+    successNotificationMessage.AutoDismissAt.Value.ShouldBeGreaterThanOrEqualTo(before + SuccessAutoDismissInterval);
+    notificationState.NextExpiry.ShouldBe(successNotificationMessage.AutoDismissAt);
 
-    await scope.Send(new ExpireMessagesActionSet.Action(DateTimeOffset.UtcNow));
-    scope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(2);
+    await spaTestScope.Send(new ExpireMessagesActionSet.Action(DateTimeOffset.UtcNow));
+    spaTestScope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(2);
 
-    await scope.Send
+    await spaTestScope.Send
     (
-      new ExpireMessagesActionSet.Action(success.AutoDismissAt.Value + TimeSpan.FromSeconds(1))
+      new ExpireMessagesActionSet.Action(successNotificationMessage.AutoDismissAt.Value + TimeSpan.FromSeconds(1))
     );
-    state = scope.Store.GetState<NotificationState>();
-    state.Messages.Count.ShouldBe(1);
-    state.Messages[0].Intent.ShouldBe(MessageBarIntent.Error);
-    state.NextExpiry.ShouldBeNull();
+    notificationState = spaTestScope.Store.GetState<NotificationState>();
+    notificationState.Messages.Count.ShouldBe(1);
+    notificationState.Messages[0].MessageBarIntent.ShouldBe(MessageBarIntent.Error);
+    notificationState.NextExpiry.ShouldBeNull();
 
-    await scope.Send(new DismissMessageActionSet.Action(state.Messages[0].Id));
-    scope.Store.GetState<NotificationState>().Messages.ShouldBeEmpty();
+    await spaTestScope.Send(new DismissMessageActionSet.Action(notificationState.Messages[0].Id));
+    spaTestScope.Store.GetState<NotificationState>().Messages.ShouldBeEmpty();
   }
 }

@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using static TimeWarp.Architecture.Features.Feedback.ReplyAsFiler;
 
 public sealed class ReplyAsFiler
@@ -43,24 +42,24 @@ public sealed class ReplyAsFiler
         return FeedbackProblems.InvalidMessage();
       }
 
-      FeedbackItem? item = await FeedbackStore
+      FeedbackItem? feedbackItem = await FeedbackStore
         .FindAsync(FeedbackItemId.From(request.FeedbackItemId), cancellationToken)
         .ConfigureAwait(false);
-      if (item is null || item.OwnerPrincipalId != principalId.Value.Value)
+      if (feedbackItem is null || feedbackItem.OwnerPrincipalId != principalId.Value.Value)
       {
         return FeedbackProblems.NotFound();
       }
 
-      item.AddFilerReply(principalId.Value.Value, request.Body, DateTimeOffset.UtcNow);
-      if (!await FeedbackStore.UpdateAsync(item, cancellationToken).ConfigureAwait(false))
+      feedbackItem.AddFilerReply(principalId.Value.Value, request.Body, DateTimeOffset.UtcNow);
+      if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();
       }
 
       return new Response(
-        feedbackItemId: item.Id.Value,
-        status: FeedbackContractMap.ToContract(item.Status),
-        activity: FeedbackContractMap.FilerThread(item));
+        feedbackItemId: feedbackItem.Id.Value,
+        feedbackStatus: FeedbackContractMap.ToContract(feedbackItem.FeedbackStatus),
+        activity: FeedbackContractMap.FilerThread(feedbackItem));
     }
   }
 }

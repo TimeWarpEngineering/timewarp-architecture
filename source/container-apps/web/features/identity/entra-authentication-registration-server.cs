@@ -33,12 +33,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Microsoft.IdentityModel.Tokens;
-using System.Security.Claims;
-
 public static class EntraAuthenticationRegistration
 {
   public static void AddNamedEntraScheme(AuthenticationBuilder authenticationBuilder, IConfiguration configuration)
@@ -52,18 +46,18 @@ public static class EntraAuthenticationRegistration
       EntraLinkDefaults.Scheme,
       options =>
       {
-        EntraAuthenticationOptions entra = new();
-        configuration.GetSection(EntraAuthenticationOptions.SectionKey).Bind(entra);
+        EntraAuthenticationOptions entraAuthenticationOptions = new();
+        configuration.GetSection(EntraAuthenticationOptions.SectionKey).Bind(entraAuthenticationOptions);
 
-        string instance = string.IsNullOrWhiteSpace(entra.Instance)
+        string instance = string.IsNullOrWhiteSpace(entraAuthenticationOptions.Instance)
           ? "https://login.microsoftonline.com/"
-          : entra.Instance.TrimEnd('/');
-        string tenant = string.IsNullOrWhiteSpace(entra.TenantId) ? "organizations" : entra.TenantId.Trim();
+          : entraAuthenticationOptions.Instance.TrimEnd('/');
+        string tenant = string.IsNullOrWhiteSpace(entraAuthenticationOptions.TenantId) ? "organizations" : entraAuthenticationOptions.TenantId.Trim();
 
         options.Authority = $"{instance}/{tenant}/v2.0";
-        options.ClientId = entra.ClientId;
-        options.ClientSecret = entra.ClientSecret;
-        options.CallbackPath = string.IsNullOrWhiteSpace(entra.CallbackPath) ? "/signin-oidc" : entra.CallbackPath;
+        options.ClientId = entraAuthenticationOptions.ClientId;
+        options.ClientSecret = entraAuthenticationOptions.ClientSecret;
+        options.CallbackPath = string.IsNullOrWhiteSpace(entraAuthenticationOptions.CallbackPath) ? "/signin-oidc" : entraAuthenticationOptions.CallbackPath;
         options.ResponseType = "code";
         options.UsePkce = true;
         options.SaveTokens = false;
@@ -107,14 +101,14 @@ public static class EntraAuthenticationRegistration
     );
   }
 
-  private static void CopyIssuerClaimIfMissing(ClaimsPrincipal? principal, SecurityToken? securityToken)
+  private static void CopyIssuerClaimIfMissing(ClaimsPrincipal? claimsPrincipal, SecurityToken? securityToken)
   {
-    if (principal is null || securityToken is null)
+    if (claimsPrincipal is null || securityToken is null)
     {
       return;
     }
 
-    if (principal.FindFirst("iss") is not null)
+    if (claimsPrincipal.FindFirst("iss") is not null)
     {
       return;
     }
@@ -125,7 +119,7 @@ public static class EntraAuthenticationRegistration
       return;
     }
 
-    if (principal.Identity is not ClaimsIdentity claimsIdentity)
+    if (claimsPrincipal.Identity is not ClaimsIdentity claimsIdentity)
     {
       return;
     }
@@ -133,18 +127,18 @@ public static class EntraAuthenticationRegistration
     claimsIdentity.AddClaim(new Claim("iss", issuer));
   }
 
-  private static void ApplyPublicRedirectUri(HttpContext httpContext, OpenIdConnectMessage? message)
+  private static void ApplyPublicRedirectUri(HttpContext httpContext, OpenIdConnectMessage? openIdConnectMessage)
   {
-    if (message is null)
+    if (openIdConnectMessage is null)
     {
       return;
     }
 
-    EntraAuthenticationOptions entraOptions = httpContext.RequestServices
+    EntraAuthenticationOptions entraAuthenticationOptions = httpContext.RequestServices
       .GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
-    if (entraOptions.TryGetPublicRedirectUri(out string? redirectUri))
+    if (entraAuthenticationOptions.TryGetPublicRedirectUri(out string? redirectUri))
     {
-      message.RedirectUri = redirectUri;
+      openIdConnectMessage.RedirectUri = redirectUri;
     }
   }
 }

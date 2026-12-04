@@ -1,8 +1,4 @@
 namespace TimeWarp.Architecture.Testing;
-#if(web)
-
-using global::Yarp.ReverseProxy.Configuration;
-#endif
 
 #region Purpose
 // In-proc host for the standalone YARP gateway used by C-create HostGraphFactory.
@@ -86,7 +82,7 @@ public class YarpTestServerApplication : TestServerApplication<Yarp.Server.Progr
   }
 
   protected override IWebApiTestService CreateWebApiTestService(WebApplicationHost<Yarp.Server.Program> webApplicationHost) =>
-    new WebApiTestService(new TestApiService(HttpClient, ContractSerializationDefaults.Options));
+    new WebApiTestService(new TestApiService(HttpClient, ContractSerializationDefaults.JsonSerializerOptions));
 }
 
 #if(web)

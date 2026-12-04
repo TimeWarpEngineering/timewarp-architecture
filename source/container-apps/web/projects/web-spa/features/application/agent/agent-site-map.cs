@@ -31,9 +31,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text;
-using System.Text.Json.Serialization;
-
 public static class AgentSiteMap
 {
   public const string ToolName = "site_map";
@@ -61,39 +58,39 @@ public static class AgentSiteMap
 
   public static async Task<IReadOnlyList<Destination>> DestinationsAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     string? path
   )
   {
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
     List<Destination> destinations = [];
-    if (user.Identity?.IsAuthenticated != true)
+    if (userClaimsPrincipal.Identity?.IsAuthenticated != true)
     {
-      CommandPaletteRow signIn = CommandPaletteRoster.SignInRow(PageAgentScope.Normalize(path));
-      destinations.Add(new Destination(signIn.Name, signIn.Target, "", Icon: null, signIn.Description));
+      CommandPaletteRow signInCommandPaletteRow = CommandPaletteRoster.SignInRow(PageAgentScope.Normalize(path));
+      destinations.Add(new Destination(signInCommandPaletteRow.Name, signInCommandPaletteRow.Target, "", Icon: null, signInCommandPaletteRow.Description));
     }
 
     List<Destination> deepLinks = [];
-    foreach (PageRegistryEntry page in await NavigationDestinations.ForAsync(user, authorizationService))
+    foreach (PageRegistryEntry pageRegistryEntry in await NavigationDestinations.ForAsync(userClaimsPrincipal, authorizationService))
     {
-      string group = page.NavPlacements.Count > 0 ? page.NavPlacements[0].GroupTitle : "";
-      destinations.Add(new Destination(page.Title, page.Url, group, page.NavIcon?.Name, page.Description));
-      foreach (CommandPaletteRoster.PageDeepLink link in CommandPaletteRoster.DeepLinks(page))
+      string group = pageRegistryEntry.NavPlacements.Count > 0 ? pageRegistryEntry.NavPlacements[0].GroupTitle : "";
+      destinations.Add(new Destination(pageRegistryEntry.Title, pageRegistryEntry.Url, group, pageRegistryEntry.NavIcon?.Name, pageRegistryEntry.Description));
+      foreach (CommandPaletteRoster.PageDeepLink pageDeepLink in CommandPaletteRoster.DeepLinks(pageRegistryEntry))
       {
-        deepLinks.Add(new Destination(link.Title, link.Route, group, Icon: null, link.Description, page.Url));
+        deepLinks.Add(new Destination(pageDeepLink.Title, pageDeepLink.Route, group, Icon: null, pageDeepLink.Description, pageRegistryEntry.Url));
       }
     }
 
-    await AppendStaticActionPagesAsync(user, authorizationService, destinations, deepLinks);
+    await AppendStaticActionPagesAsync(userClaimsPrincipal, authorizationService, destinations, deepLinks);
     destinations.AddRange(deepLinks);
     return destinations;
   }
 
   private static async Task AppendStaticActionPagesAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     List<Destination> destinations,
     List<Destination> deepLinks
@@ -105,26 +102,26 @@ public static class AgentSiteMap
       taken.Add(destination.Route);
     }
 
-    foreach (Destination link in deepLinks)
+    foreach (Destination linkDestination in deepLinks)
     {
-      taken.Add(link.Route);
+      taken.Add(linkDestination.Route);
     }
 
-    foreach (PageActionScope scope in PageRegistry.ActionScopes)
+    foreach (PageActionScope pageActionScope in PageRegistry.ActionScopes)
     {
-      if (!await NavigationDestinations.IsAuthorizedAsync(user, authorizationService, scope.Policy))
+      if (!await NavigationDestinations.IsAuthorizedAsync(userClaimsPrincipal, authorizationService, pageActionScope.Policy))
       {
         continue;
       }
 
-      foreach (string template in scope.RouteTemplates)
+      foreach (string template in pageActionScope.RouteTemplates)
       {
         if (template.Contains('{', StringComparison.Ordinal) || !taken.Add(template))
         {
           continue;
         }
 
-        destinations.Add(new Destination(scope.Title, template, "", Icon: null, scope.Description));
+        destinations.Add(new Destination(pageActionScope.Title, template, "", Icon: null, pageActionScope.Description));
       }
     }
   }
@@ -136,32 +133,32 @@ public static class AgentSiteMap
       ToolDescription,
       PageAgentContext.EmptyInputSchema,
       RequiresApproval: false,
-      Entry: null
+      ActionCatalogEntry: null
     );
 
   public static async Task<Result> InvokeAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IStore store,
     string? path,
     CancellationToken cancellationToken
   )
   {
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(store);
     cancellationToken.ThrowIfCancellationRequested();
     string current = PageAgentScope.Normalize(path);
     string? denial = AgentConversationAuthority.Denial(
-      store.GetState<AgentSurfaceState>().Conversation,
-      user,
+      store.GetState<AgentSurfaceState>().AgentConversationCredential,
+      userClaimsPrincipal,
       []);
     if (denial is not null)
     {
       return new Result(current, [], denial);
     }
 
-    return new Result(current, await DestinationsAsync(user, authorizationService, current));
+    return new Result(current, await DestinationsAsync(userClaimsPrincipal, authorizationService, current));
   }
 
   public static string Summary(IReadOnlyList<Destination> destinations, int maxLength)
@@ -186,7 +183,7 @@ public static class AgentSiteMap
 
   private static string Render(IReadOnlyList<Destination> destinations, bool withDescriptions)
   {
-    StringBuilder text = new();
+    StringBuilder textStringBuilder = new();
     foreach (Destination destination in destinations)
     {
       if (destination.Parent is not null)
@@ -194,26 +191,26 @@ public static class AgentSiteMap
         continue;
       }
 
-      text.Append("- ").Append(destination.Title).Append(": ").Append(destination.Route);
+      textStringBuilder.Append("- ").Append(destination.Title).Append(": ").Append(destination.Route);
       if (destination.Group.Length > 0)
       {
-        text.Append(" [").Append(destination.Group).Append(']');
+        textStringBuilder.Append(" [").Append(destination.Group).Append(']');
       }
 
       if (withDescriptions && destination.Description.Length > 0)
       {
-        text.Append(" - ").Append(destination.Description);
+        textStringBuilder.Append(" - ").Append(destination.Description);
       }
 
-      text.Append('\n');
+      textStringBuilder.Append('\n');
     }
 
     foreach (string line in DeepLinkLines(destinations))
     {
-      text.Append("- ").Append(line).Append('\n');
+      textStringBuilder.Append("- ").Append(line).Append('\n');
     }
 
-    return text.ToString();
+    return textStringBuilder.ToString();
   }
 
   public static IEnumerable<string> DeepLinkLines(IReadOnlyList<Destination> destinations)

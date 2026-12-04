@@ -26,101 +26,101 @@ internal sealed class AgentHttpClient
 
   public const string PaymentResponseHeader = "PAYMENT-RESPONSE";
 
-  private readonly CliJson Json;
+  private readonly CliJson CliJson;
 
-  public AgentHttpClient(CliJson json)
+  public AgentHttpClient(CliJson cliJson)
   {
-    Json = json;
+    CliJson = cliJson;
   }
 
-  public Task<HttpResult<ChallengeResponse>> PostRegisterOptionsAsync(string server, CancellationToken ct)
-    => PostAsync<ChallengeResponse>(server, RegisterOptionsPath, body: new { }, bearer: null, ct);
+  public Task<HttpResult<ChallengeResponse>> PostRegisterOptionsAsync(string server, CancellationToken cancellationToken)
+    => PostAsync<ChallengeResponse>(server, RegisterOptionsPath, body: new { }, bearer: null, cancellationToken);
 
-  public Task<HttpResult<RegisterResponse>> PostRegisterAsync(string server, RegisterRequest request, CancellationToken ct)
-    => PostAsync<RegisterResponse>(server, RegisterPath, request, bearer: null, ct);
+  public Task<HttpResult<RegisterResponse>> PostRegisterAsync(string server, RegisterRequest registerRequest, CancellationToken cancellationToken)
+    => PostAsync<RegisterResponse>(server, RegisterPath, registerRequest, bearer: null, cancellationToken);
 
-  public Task<HttpResult<ChallengeResponse>> PostTokenOptionsAsync(string server, CancellationToken ct)
-    => PostAsync<ChallengeResponse>(server, TokenOptionsPath, body: new { }, bearer: null, ct);
+  public Task<HttpResult<ChallengeResponse>> PostTokenOptionsAsync(string server, CancellationToken cancellationToken)
+    => PostAsync<ChallengeResponse>(server, TokenOptionsPath, body: new { }, bearer: null, cancellationToken);
 
-  public Task<HttpResult<TokenResponse>> PostTokenAsync(string server, TokenRequest request, CancellationToken ct)
-    => PostAsync<TokenResponse>(server, TokenPath, request, bearer: null, ct);
+  public Task<HttpResult<TokenResponse>> PostTokenAsync(string server, TokenRequest tokenRequest, CancellationToken cancellationToken)
+    => PostAsync<TokenResponse>(server, TokenPath, tokenRequest, bearer: null, cancellationToken);
 
-  public Task<HttpResult<WhoAmIResponse>> GetMeAsync(string server, string accessToken, CancellationToken ct)
-    => GetAsync<WhoAmIResponse>(server, MePath, accessToken, ct);
+  public Task<HttpResult<WhoAmIResponse>> GetMeAsync(string server, string accessToken, CancellationToken cancellationToken)
+    => GetAsync<WhoAmIResponse>(server, MePath, accessToken, cancellationToken);
 
   public async Task<MeteredHttpResult> GetMeteredAsync(
     string server,
     string accessToken,
     string? paymentSignature,
-    CancellationToken ct)
+    CancellationToken cancellationToken)
   {
-    using HttpClient client = CreateClient(server);
-    using HttpRequestMessage request = new(HttpMethod.Get, MeteredCapabilityPath);
-    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    using HttpClient httpClient = CreateClient(server);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, MeteredCapabilityPath);
+    httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
     if (!string.IsNullOrWhiteSpace(paymentSignature))
     {
-      request.Headers.TryAddWithoutValidation(PaymentSignatureHeader, paymentSignature);
+      httpRequestMessage.Headers.TryAddWithoutValidation(PaymentSignatureHeader, paymentSignature);
     }
 
-    using HttpResponseMessage response = await client.SendAsync(request, ct).ConfigureAwait(false);
-    string raw = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-    string? paymentRequired = ReadHeader(response, PaymentRequiredHeader);
-    string? paymentResponse = ReadHeader(response, PaymentResponseHeader);
-    MeteredCapabilityWireResponse? value = null;
-    if (response.IsSuccessStatusCode && !string.IsNullOrWhiteSpace(raw))
+    using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
+    string raw = await httpResponseMessage.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+    string? paymentRequired = ReadHeader(httpResponseMessage, PaymentRequiredHeader);
+    string? paymentResponse = ReadHeader(httpResponseMessage, PaymentResponseHeader);
+    MeteredCapabilityWireResponse? meteredCapabilityWireResponse = null;
+    if (httpResponseMessage.IsSuccessStatusCode && !string.IsNullOrWhiteSpace(raw))
     {
-      value = Json.Deserialize<MeteredCapabilityWireResponse>(raw);
+      meteredCapabilityWireResponse = CliJson.Deserialize<MeteredCapabilityWireResponse>(raw);
     }
 
     return new MeteredHttpResult(
-      (int)response.StatusCode,
-      response.IsSuccessStatusCode,
-      value,
+      (int)httpResponseMessage.StatusCode,
+      httpResponseMessage.IsSuccessStatusCode,
+      meteredCapabilityWireResponse,
       raw,
       paymentRequired,
       paymentResponse);
   }
 
-  private async Task<HttpResult<T>> PostAsync<T>(string server, string path, object? body, string? bearer, CancellationToken ct)
+  private async Task<HttpResult<T>> PostAsync<T>(string server, string path, object? body, string? bearer, CancellationToken cancellationToken)
   {
-    using HttpClient client = CreateClient(server);
-    using HttpRequestMessage request = new(HttpMethod.Post, path);
+    using HttpClient httpClient = CreateClient(server);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, path);
     if (bearer is not null)
     {
-      request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+      httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
     }
 
-    string json = body is null ? "{}" : Json.Serialize(body);
-    request.Content = new StringContent(json, Encoding.UTF8, "application/json");
+    string json = body is null ? "{}" : CliJson.Serialize(body);
+    httpRequestMessage.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
-    using HttpResponseMessage response = await client.SendAsync(request, ct).ConfigureAwait(false);
-    string raw = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-    return ParseResult<T>(response, raw);
+    using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
+    string raw = await httpResponseMessage.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+    return ParseResult<T>(httpResponseMessage, raw);
   }
 
-  private async Task<HttpResult<T>> GetAsync<T>(string server, string path, string? bearer, CancellationToken ct)
+  private async Task<HttpResult<T>> GetAsync<T>(string server, string path, string? bearer, CancellationToken cancellationToken)
   {
-    using HttpClient client = CreateClient(server);
-    using HttpRequestMessage request = new(HttpMethod.Get, path);
+    using HttpClient httpClient = CreateClient(server);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, path);
     if (bearer is not null)
     {
-      request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
+      httpRequestMessage.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
     }
 
-    using HttpResponseMessage response = await client.SendAsync(request, ct).ConfigureAwait(false);
-    string raw = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-    return ParseResult<T>(response, raw);
+    using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage, cancellationToken).ConfigureAwait(false);
+    string raw = await httpResponseMessage.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+    return ParseResult<T>(httpResponseMessage, raw);
   }
 
-  private HttpResult<T> ParseResult<T>(HttpResponseMessage response, string raw)
+  private HttpResult<T> ParseResult<T>(HttpResponseMessage httpResponseMessage, string raw)
   {
-    int status = (int)response.StatusCode;
-    if (!response.IsSuccessStatusCode)
+    int status = (int)httpResponseMessage.StatusCode;
+    if (!httpResponseMessage.IsSuccessStatusCode)
     {
       return HttpResult<T>.Fail(status, raw);
     }
 
-    T? value = string.IsNullOrWhiteSpace(raw) ? default : Json.Deserialize<T>(raw);
+    T? value = string.IsNullOrWhiteSpace(raw) ? default : CliJson.Deserialize<T>(raw);
     if (value is null)
     {
       return HttpResult<T>.Fail(status, string.IsNullOrWhiteSpace(raw) ? "(empty success body)" : raw);
@@ -129,8 +129,8 @@ internal sealed class AgentHttpClient
     return HttpResult<T>.Ok(status, value, raw);
   }
 
-  private static string? ReadHeader(HttpResponseMessage response, string name) =>
-    response.Headers.TryGetValues(name, out System.Collections.Generic.IEnumerable<string>? values)
+  private static string? ReadHeader(HttpResponseMessage httpResponseMessage, string name) =>
+    httpResponseMessage.Headers.TryGetValues(name, out System.Collections.Generic.IEnumerable<string>? values)
       ? values.FirstOrDefault()
       : null;
 
@@ -170,14 +170,14 @@ internal sealed class MeteredHttpResult
   public MeteredHttpResult(
     int statusCode,
     bool success,
-    MeteredCapabilityWireResponse? value,
+    MeteredCapabilityWireResponse? meteredCapabilityWireResponse,
     string rawBody,
     string? paymentRequiredHeader,
     string? paymentResponseHeader)
   {
     StatusCode = statusCode;
     Success = success;
-    Value = value;
+    MeteredCapabilityWireResponse = meteredCapabilityWireResponse;
     RawBody = rawBody;
     PaymentRequiredHeader = paymentRequiredHeader;
     PaymentResponseHeader = paymentResponseHeader;
@@ -185,7 +185,7 @@ internal sealed class MeteredHttpResult
 
   public int StatusCode { get; }
   public bool Success { get; }
-  public MeteredCapabilityWireResponse? Value { get; }
+  public MeteredCapabilityWireResponse? MeteredCapabilityWireResponse { get; }
   public string RawBody { get; }
   public string? PaymentRequiredHeader { get; }
   public string? PaymentResponseHeader { get; }

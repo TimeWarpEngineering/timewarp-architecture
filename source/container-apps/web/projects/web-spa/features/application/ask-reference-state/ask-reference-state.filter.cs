@@ -37,17 +37,17 @@ partial class AskReferenceState
           return;
         }
 
-        if (AskReferenceState.SelectedType is null)
+        if (AskReferenceState.SelectedResourceReferenceTypeRow is null)
         {
-          ResourceReferenceTypeRow? exact = ExactPrefix(AskReferenceState.Types, action.Term);
-          if (exact is null)
+          ResourceReferenceTypeRow? exactResourceReferenceTypeRow = ExactPrefix(AskReferenceState.Types, action.Term);
+          if (exactResourceReferenceTypeRow is null)
           {
             AskReferenceState.SearchGeneration++;
             AskReferenceState.ShowTypes(action.Term);
             return;
           }
 
-          AskReferenceState.SelectedType = exact;
+          AskReferenceState.SelectedResourceReferenceTypeRow = exactResourceReferenceTypeRow;
           AskReferenceState.Items = [];
           int chosen = AskReferenceState.BeginSearch("");
           await SearchAsync(() => AskReferenceState, webServerApiService, chosen, TimeSpan.Zero, cancellationToken);
@@ -66,11 +66,11 @@ partial class AskReferenceState
         }
 
         string prefix = term[..^1].Trim();
-        foreach (ResourceReferenceTypeRow type in types)
+        foreach (ResourceReferenceTypeRow resourceReferenceTypeRow in types)
         {
-          if (string.Equals(type.Prefix, prefix, StringComparison.OrdinalIgnoreCase))
+          if (string.Equals(resourceReferenceTypeRow.Prefix, prefix, StringComparison.OrdinalIgnoreCase))
           {
-            return type;
+            return resourceReferenceTypeRow;
           }
         }
 

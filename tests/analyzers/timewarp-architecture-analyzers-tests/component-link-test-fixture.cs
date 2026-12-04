@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal static class ComponentLinkTestFixture
 {
   internal const string SpaGlobalConfig =
@@ -101,15 +99,15 @@ internal static class ComponentLinkTestFixture
     string? globalConfig = SpaGlobalConfig
   )
   {
-    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> test = new();
+    CSharpAnalyzerTest<ComponentLinkAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
     if (globalConfig is not null)
     {
-      test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
+      csharpAnalyzerTest.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
     }
 
-    test.TestState.Sources.Add(("Stubs.cs", Stubs));
-    test.TestState.Sources.Add((sourcePath, source));
-    return test;
+    csharpAnalyzerTest.TestState.Sources.Add(("Stubs.cs", Stubs));
+    csharpAnalyzerTest.TestState.Sources.Add((sourcePath, source));
+    return csharpAnalyzerTest;
   }
 
   internal static DiagnosticResult Flag(int location, string subject) =>

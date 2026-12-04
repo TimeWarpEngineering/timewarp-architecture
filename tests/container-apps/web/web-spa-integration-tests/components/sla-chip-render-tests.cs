@@ -10,12 +10,6 @@
 
 namespace SlaChipRender_;
 
-using System.Net;
-using Microsoft.AspNetCore.Components;
-using TimeWarp.Architecture.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging.Abstractions;
-
 [TestTag("Unit")]
 internal class SlaChip_Should_
 {
@@ -107,10 +101,10 @@ internal class SlaChip_Should_
 
   private static async Task<string> RenderRawAsync(Dictionary<string, object?> parameters)
   {
-    await using ServiceProvider services = new ServiceCollection().BuildServiceProvider();
-    await using HtmlRenderer renderer = new(services, NullLoggerFactory.Instance);
-    return await renderer.Dispatcher.InvokeAsync(async () =>
-      (await renderer.RenderComponentAsync<SlaChip>(ParameterView.FromDictionary(parameters))).ToHtmlString());
+    await using ServiceProvider serviceProvider = new ServiceCollection().BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, NullLoggerFactory.Instance);
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
+      (await htmlRenderer.RenderComponentAsync<SlaChip>(ParameterView.FromDictionary(parameters))).ToHtmlString());
   }
 
   private static string RootTag(string html)

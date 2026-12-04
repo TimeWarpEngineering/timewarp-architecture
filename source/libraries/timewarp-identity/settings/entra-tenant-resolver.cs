@@ -30,10 +30,6 @@
 
 namespace TimeWarp.Identity;
 
-using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-
 public sealed class EntraTenantResolver
 {
   public const string HttpClientName = "entra-tenant-discovery";
@@ -69,46 +65,46 @@ public sealed class EntraTenantResolver
       "Entra tenant lookup for {Domain} returned an unexpected issuer ({Failure}).");
 
   private readonly IHttpClientFactory HttpClientFactory;
-  private readonly IMemoryCache Cache;
+  private readonly IMemoryCache CacheMemoryCache;
   private readonly ILogger<EntraTenantResolver> Logger;
   private readonly TimeSpan LookupTimeout;
   private readonly TimeSpan CacheDuration;
 
   public EntraTenantResolver(
     IHttpClientFactory httpClientFactory,
-    IMemoryCache cache,
+    IMemoryCache memoryCache,
     ILogger<EntraTenantResolver> logger)
-    : this(httpClientFactory, cache, logger, DefaultLookupTimeout, DefaultCacheDuration)
+    : this(httpClientFactory, memoryCache, logger, DefaultLookupTimeout, DefaultCacheDuration)
   {
   }
 
   public EntraTenantResolver(
     IHttpClientFactory httpClientFactory,
-    IMemoryCache cache,
+    IMemoryCache memoryCache,
     ILogger<EntraTenantResolver> logger,
     TimeSpan lookupTimeout,
     TimeSpan cacheDuration)
   {
     ArgumentNullException.ThrowIfNull(httpClientFactory);
-    ArgumentNullException.ThrowIfNull(cache);
+    ArgumentNullException.ThrowIfNull(memoryCache);
     ArgumentNullException.ThrowIfNull(logger);
     HttpClientFactory = httpClientFactory;
-    Cache = cache;
+    CacheMemoryCache = memoryCache;
     Logger = logger;
     LookupTimeout = lookupTimeout;
     CacheDuration = cacheDuration;
   }
 
-  public static void Register(IServiceCollection services)
+  public static void Register(IServiceCollection serviceCollection)
   {
-    ArgumentNullException.ThrowIfNull(services);
-    services.AddMemoryCache();
-    services
+    ArgumentNullException.ThrowIfNull(serviceCollection);
+    serviceCollection.AddMemoryCache();
+    serviceCollection
       .AddHttpClient(
         HttpClientName,
         static client => client.Timeout = Timeout.InfiniteTimeSpan)
       .ConfigureAdditionalHttpMessageHandlers(static (handlers, _) => RemoveResilienceHandlers(handlers));
-    services.AddSingleton<EntraTenantResolver>();
+    serviceCollection.AddSingleton<EntraTenantResolver>();
   }
 
   public async Task<EntraTenantLookupResult> ResolveAsync(string? domain, CancellationToken cancellationToken)
@@ -118,40 +114,40 @@ public sealed class EntraTenantResolver
       return EntraTenantLookupResult.InvalidDomain(domain?.Trim());
     }
 
-    if (Cache.TryGetValue(CacheKey(normalized), out EntraTenantLookupResult? cached) && cached is not null)
+    if (CacheMemoryCache.TryGetValue(CacheKey(normalized), out EntraTenantLookupResult? cachedEntraTenantLookupResult) && cachedEntraTenantLookupResult is not null)
     {
-      return cached;
+      return cachedEntraTenantLookupResult;
     }
 
-    EntraTenantLookupResult result = await LookupAsync(normalized, cancellationToken).ConfigureAwait(false);
-    if (result.Outcome is EntraTenantLookupOutcome.Found or EntraTenantLookupOutcome.NotFound)
+    EntraTenantLookupResult entraTenantLookupResult = await LookupAsync(normalized, cancellationToken).ConfigureAwait(false);
+    if (entraTenantLookupResult.EntraTenantLookupOutcome is EntraTenantLookupOutcome.Found or EntraTenantLookupOutcome.NotFound)
     {
-      MemoryCacheEntryOptions entryOptions = new()
+      MemoryCacheEntryOptions memoryCacheEntryOptions = new()
       {
         AbsoluteExpirationRelativeToNow = CacheDuration,
         Size = 1
       };
-      Cache.Set(CacheKey(normalized), result, entryOptions);
+      CacheMemoryCache.Set(CacheKey(normalized), entraTenantLookupResult, memoryCacheEntryOptions);
     }
 
-    return result;
+    return entraTenantLookupResult;
   }
 
   private async Task<EntraTenantLookupResult> LookupAsync(string domain, CancellationToken cancellationToken)
   {
-    HttpClient client = HttpClientFactory.CreateClient(HttpClientName);
-    client.Timeout = Timeout.InfiniteTimeSpan;
-    Uri url = new($"https://login.microsoftonline.com/{domain}/.well-known/openid-configuration");
-    using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-    timeoutSource.CancelAfter(LookupTimeout);
+    HttpClient httpClient = HttpClientFactory.CreateClient(HttpClientName);
+    httpClient.Timeout = Timeout.InfiniteTimeSpan;
+    Uri urlUri = new($"https://login.microsoftonline.com/{domain}/.well-known/openid-configuration");
+    using var timeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    timeoutCancellationTokenSource.CancelAfter(LookupTimeout);
     try
     {
-      using HttpResponseMessage response = await client
-        .GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeoutSource.Token)
+      using HttpResponseMessage httpResponseMessage = await httpClient
+        .GetAsync(urlUri, HttpCompletionOption.ResponseHeadersRead, timeoutCancellationTokenSource.Token)
         .ConfigureAwait(false);
-      string body = await response.Content.ReadAsStringAsync(timeoutSource.Token).ConfigureAwait(false);
-      int status = (int)response.StatusCode;
-      if (response.IsSuccessStatusCode)
+      string body = await httpResponseMessage.Content.ReadAsStringAsync(timeoutCancellationTokenSource.Token).ConfigureAwait(false);
+      int status = (int)httpResponseMessage.StatusCode;
+      if (httpResponseMessage.IsSuccessStatusCode)
       {
         return ParseDiscovery(domain, body);
       }
@@ -183,25 +179,25 @@ public sealed class EntraTenantResolver
   {
     try
     {
-      using var document = JsonDocument.Parse(body);
-      if (!document.RootElement.TryGetProperty("issuer", out JsonElement issuerElement)
+      using var jsonDocument = JsonDocument.Parse(body);
+      if (!jsonDocument.RootElement.TryGetProperty("issuer", out JsonElement issuerElement)
         || issuerElement.ValueKind != JsonValueKind.String)
       {
         LogUnexpectedIssuer(Logger, domain, EntraIssuerParseFailure.Missing, null);
         return EntraTenantLookupResult.UnexpectedIssuer(domain, EntraIssuerParseFailure.Missing);
       }
 
-      if (!EntraIssuer.TryParse(issuerElement.GetString(), out Guid tenantId, out EntraIssuerParseFailure failure))
+      if (!EntraIssuer.TryParse(issuerElement.GetString(), out Guid tenantId, out EntraIssuerParseFailure entraIssuerParseFailure))
       {
-        LogUnexpectedIssuer(Logger, domain, failure, null);
-        return EntraTenantLookupResult.UnexpectedIssuer(domain, failure);
+        LogUnexpectedIssuer(Logger, domain, entraIssuerParseFailure, null);
+        return EntraTenantLookupResult.UnexpectedIssuer(domain, entraIssuerParseFailure);
       }
 
       return EntraTenantLookupResult.Found(tenantId, domain);
     }
-    catch (JsonException exception)
+    catch (JsonException jsonException)
     {
-      LogUnexpectedIssuer(Logger, domain, EntraIssuerParseFailure.Malformed, exception);
+      LogUnexpectedIssuer(Logger, domain, EntraIssuerParseFailure.Malformed, jsonException);
       return EntraTenantLookupResult.UnexpectedIssuer(domain, EntraIssuerParseFailure.Malformed);
     }
   }
@@ -215,15 +211,15 @@ public sealed class EntraTenantResolver
 
     try
     {
-      using var document = JsonDocument.Parse(body);
-      if (document.RootElement.TryGetProperty("error", out JsonElement error)
+      using var jsonDocument = JsonDocument.Parse(body);
+      if (jsonDocument.RootElement.TryGetProperty("error", out JsonElement error)
         && error.ValueKind == JsonValueKind.String
         && string.Equals(error.GetString(), "invalid_tenant", StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }
 
-      if (document.RootElement.TryGetProperty("error_codes", out JsonElement codes)
+      if (jsonDocument.RootElement.TryGetProperty("error_codes", out JsonElement codes)
         && codes.ValueKind == JsonValueKind.Array)
       {
         foreach (JsonElement code in codes.EnumerateArray())
@@ -258,9 +254,9 @@ public sealed class EntraTenantResolver
     }
   }
 
-  private static bool IsResilienceHandler(DelegatingHandler handler)
+  private static bool IsResilienceHandler(DelegatingHandler delegatingHandler)
   {
-    for (Type? type = handler.GetType(); type is not null; type = type.BaseType)
+    for (Type? type = delegatingHandler.GetType(); type is not null; type = type.BaseType)
     {
       if (type.Name == "ResilienceHandler"
         && type.Namespace == "Microsoft.Extensions.Http.Resilience")

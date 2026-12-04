@@ -12,7 +12,7 @@
   private static string Accept => string.Join(',', FeedbackAttachmentRules.AllowedContentTypes);
   private const string ChooseFilesButtonId = "feedback-choose-files";
 
-  private readonly SubmitFeedback.Command Draft = new() { Kind = FeedbackKind.Complaint };
+  private readonly SubmitFeedback.Command Draft = new() { FeedbackKind = FeedbackKind.Complaint };
   private readonly Dictionary<Guid, string> Previews = new();
 
   private ElementReference DetailsHost;
@@ -35,7 +35,7 @@
   // It is offered until a draft attachment carries its file name, so removing that attachment
   // offers it again.
   private ScreenshotCapture? PageBehind =>
-    ScreenshotState.Latest is { } capture
+    ScreenshotState.LatestScreenshotCapture is { } capture
       && FeedbackState.DraftAttachments.All(draft => !string.Equals(draft.FileName, capture.FileName, StringComparison.Ordinal))
       && !string.Equals(capture.Path, PageAgentScope.Normalize(GetPageUrl()), StringComparison.OrdinalIgnoreCase)
       ? capture
@@ -101,7 +101,7 @@
       return;
     }
 
-    string baseline = FormDraftJson.Of(new SubmitFeedback.Command { Kind = FeedbackKind.Complaint });
+    string baseline = FormDraftJson.Of(new SubmitFeedback.Command { FeedbackKind = FeedbackKind.Complaint });
     if (!FilingDraftRestored)
     {
       string? draft = await session.RestoreAsync(FeedbackFilingDirty.FormKey, baseline);
@@ -119,7 +119,7 @@
 
   private async Task NoteComposerAsync()
   {
-    string kind = Draft.Kind.ToString();
+    string kind = Draft.FeedbackKind.ToString();
     bool hasTitle = !string.IsNullOrWhiteSpace(Draft.Title);
     bool hasBody = !string.IsNullOrWhiteSpace(Draft.Body);
     if (NotedComposer && NotedKind == kind && NotedTitle == hasTitle && NotedBody == hasBody)
@@ -239,9 +239,9 @@
   // an agent capture landing meanwhile (it moves Latest) is never uploaded as "this page".
   private async Task CaptureThisPageAsync()
   {
-    int before = ScreenshotState.ForFeedback?.Id ?? 0;
+    int before = ScreenshotState.ForFeedbackScreenshotCapture?.Id ?? 0;
     await ScreenshotState.CaptureForFeedback();
-    if (ScreenshotState.ForFeedback is { } capture && capture.Id != before)
+    if (ScreenshotState.ForFeedbackScreenshotCapture is { } capture && capture.Id != before)
     {
       await AttachCaptureAsync(capture);
     }
@@ -313,7 +313,7 @@
     }
 
     HashSet<string> errorsBefore = NotificationState.Messages
-      .Where(message => message.Intent == MessageBarIntent.Error)
+      .Where(message => message.MessageBarIntent == MessageBarIntent.Error)
       .Select(message => message.Id)
       .ToHashSet();
     HashSet<Guid> before = FeedbackState.DraftAttachments.Select(draft => draft.AttachmentId).ToHashSet();
@@ -323,7 +323,7 @@
     if (added is null)
     {
       bool explained = NotificationState.Messages.Any(message =>
-        message.Intent == MessageBarIntent.Error
+        message.MessageBarIntent == MessageBarIntent.Error
         && !errorsBefore.Contains(message.Id)
         && !string.Equals(message.Title, HttpApiService.UnhandledErrorTitle, StringComparison.Ordinal));
       if (!explained)
@@ -381,20 +381,20 @@
 
   private async Task SubmitAsync()
   {
-    Guid? before = FeedbackState.LastReceipt?.FeedbackItemId;
+    Guid? before = FeedbackState.LastReceiptResponse?.FeedbackItemId;
     List<Guid> drafted = FeedbackState.DraftAttachments.Select(draft => draft.AttachmentId).ToList();
     await FeedbackState.SubmitFeedback(
-      Draft.Kind,
+      Draft.FeedbackKind,
       Draft.Title,
       Draft.Body,
       Draft.EmailCopy,
       includeDraftAttachments: true);
-    if (FeedbackState.LastReceipt is { } receipt && receipt.FeedbackItemId != before)
+    if (FeedbackState.LastReceiptResponse is { } receipt && receipt.FeedbackItemId != before)
     {
       Draft.Title = null!;
       Draft.Body = null!;
       Draft.EmailCopy = false;
-      Draft.Kind = FeedbackKind.Complaint;
+      Draft.FeedbackKind = FeedbackKind.Complaint;
       Previews.Clear();
       return;
     }
@@ -432,12 +432,12 @@
               <FluentSelect TOption="FeedbackKind" TValue="FeedbackKind"
                 Items="KindChoices"
                 OptionText="@(static kind => KindLabel(kind))"
-                @bind-Value="Draft.Kind"
+                @bind-Value="Draft.FeedbackKind"
                 Name="Kind"
                 AriaLabel="Kind"
                 Width="100%"
                 data-qa="FeedbackKind" />
-              <ValidationMessage For="@(() => Draft.Kind)" />
+              <ValidationMessage For="@(() => Draft.FeedbackKind)" />
             </FormField>
             <FormField Label="Title">
               <FluentTextInput @bind-Value="Draft.Title" Name="Title" AriaLabel="Title" data-qa="FeedbackTitle" Width="100%" />
@@ -512,7 +512,7 @@
           <FluentButton Type="ButtonType.Submit" Appearance="ButtonAppearance.Primary" Disabled="@IsBusy" data-qa="FeedbackSubmit">File feedback</FluentButton>
         </FormActions>
       </EditForm>
-      @if (FeedbackState.LastReceipt is { } receipt)
+      @if (FeedbackState.LastReceiptResponse is { } receipt)
       {
         <p data-qa="FeedbackReceiptId">Filed as @receipt.FeedbackItemId</p>
         <RouteLink Route="@receipt.Permalink" data-qa="FeedbackPermalink">@receipt.Permalink</RouteLink>
@@ -533,8 +533,8 @@
           {
             <li @attributes="RowMark(item)">
               <RouteLink Route="@item.Permalink" data-qa="FeedbackList">@item.Title</RouteLink>
-              <span>@item.Kind</span>
-              <span data-qa="FeedbackListStatus">@item.Status</span>
+              <span>@item.FeedbackKind</span>
+              <span data-qa="FeedbackListStatus">@item.FeedbackStatus</span>
             </li>
           }
         </ul>

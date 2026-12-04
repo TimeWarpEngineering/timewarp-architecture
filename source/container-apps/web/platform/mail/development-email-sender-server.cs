@@ -14,46 +14,42 @@
 
 namespace TimeWarp.Architecture.Mail;
 
-using System.Globalization;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Compliance;
-
 public sealed partial class DevelopmentEmailSender : IEmailSender
 {
   private const string FromAddress = "no-reply@localhost";
 
   private readonly ILogger<DevelopmentEmailSender> Logger;
-  private readonly MailOptions Options;
+  private readonly MailOptions MailOptions;
 
   public DevelopmentEmailSender(ILogger<DevelopmentEmailSender> logger, IOptions<MailOptions> options)
   {
     Logger = logger;
-    Options = options.Value;
+    MailOptions = options.Value;
   }
 
-  public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+  public async Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(message);
+    ArgumentNullException.ThrowIfNull(emailMessage);
     cancellationToken.ThrowIfCancellationRequested();
-    LogMail(Logger, message.To, message.Subject);
-    LogMailBody(Logger, message.Body);
+    LogMail(Logger, emailMessage.To, emailMessage.Subject);
+    LogMailBody(Logger, emailMessage.Body);
 
-    if (string.IsNullOrWhiteSpace(Options.PickupDirectory))
+    if (string.IsNullOrWhiteSpace(MailOptions.PickupDirectory))
     {
       return;
     }
 
-    Directory.CreateDirectory(Options.PickupDirectory);
+    Directory.CreateDirectory(MailOptions.PickupDirectory);
     string path = Path.Combine(
-      Options.PickupDirectory,
+      MailOptions.PickupDirectory,
       $"{DateTime.UtcNow.ToString("yyyyMMdd'T'HHmmss.fff'Z'", CultureInfo.InvariantCulture)}-{Guid.NewGuid():N}.eml");
     string content =
       $"""
       From: {FromAddress}
-      To: {message.To}
-      Subject: {message.Subject}
+      To: {emailMessage.To}
+      Subject: {emailMessage.Subject}
 
-      {message.Body}
+      {emailMessage.Body}
       """;
     await File.WriteAllTextAsync(path, content, cancellationToken).ConfigureAwait(false);
   }

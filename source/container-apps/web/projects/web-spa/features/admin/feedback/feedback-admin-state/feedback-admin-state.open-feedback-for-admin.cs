@@ -38,9 +38,9 @@ partial class FeedbackAdminState
     {
       protected override Task<Query?> GetRequest(Action action, CancellationToken cancellationToken)
       {
-        if (FeedbackAdminState.Current?.FeedbackItemId != action.FeedbackItemId)
+        if (FeedbackAdminState.CurrentFeedbackAdminView?.FeedbackItemId != action.FeedbackItemId)
         {
-          FeedbackAdminState.Current = null;
+          FeedbackAdminState.CurrentFeedbackAdminView = null;
           FeedbackAdminState.LoadError = null;
         }
 
@@ -51,20 +51,20 @@ partial class FeedbackAdminState
 
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        FeedbackAdminState.Current = response.Item;
+        FeedbackAdminState.CurrentFeedbackAdminView = response.ItemFeedbackAdminView;
         FeedbackAdminState.LoadError = null;
         return Task.CompletedTask;
       }
 
-      protected override async Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken)
+      protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        if (problemDetails.Status == 404)
+        if (sharedProblemDetails.Status == 404)
         {
-          FeedbackAdminState.Current = null;
+          FeedbackAdminState.CurrentFeedbackAdminView = null;
           FeedbackAdminState.LoadError = "This feedback item is not available.";
         }
 
-        await base.HandleError(problemDetails, cancellationToken);
+        await base.HandleError(sharedProblemDetails, cancellationToken);
       }
     }
   }

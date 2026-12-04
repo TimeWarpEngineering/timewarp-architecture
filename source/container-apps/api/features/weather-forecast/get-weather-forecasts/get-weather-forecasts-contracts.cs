@@ -29,9 +29,9 @@ public static partial class GetWeatherForecasts
 
     public string GetRouteWithQueryString()
     {
-      var parameters = new NameValueCollection { { nameof(Days), Days?.ToString() } };
+      var parametersNameValueCollection = new NameValueCollection { { nameof(Days), Days?.ToString() } };
 
-      return $"{GetRoute()}?{this.GetQueryString(parameters)}";
+      return $"{GetRoute()}?{this.GetQueryString(parametersNameValueCollection)}";
     }
   }
 

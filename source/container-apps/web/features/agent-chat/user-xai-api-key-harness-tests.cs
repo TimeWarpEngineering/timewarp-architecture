@@ -20,56 +20,56 @@ namespace TimeWarp.Architecture.Features.AgentChats
   internal sealed class XaiKeyTestHarness
   {
     private XaiKeyTestHarness(
-      UserXaiApiKey users,
-      XaiApiKeyResolver resolver,
-      XaiKeyTestStore store,
-      XaiKeyTestLogger<UserXaiApiKey> logger,
-      InMemorySiteSettingsStore settings,
-      XaiKeyTestProbe probe)
+      UserXaiApiKey userXaiApiKey,
+      XaiApiKeyResolver xaiApiKeyResolver,
+      XaiKeyTestStore xaiKeyTestStore,
+      XaiKeyTestLogger<UserXaiApiKey> xaiKeyTestLogger,
+      InMemorySiteSettingsStore inMemorySiteSettingsStore,
+      XaiKeyTestProbe xaiKeyTestProbe)
     {
-      Users = users;
-      Resolver = resolver;
-      Store = store;
-      Logger = logger;
-      Settings = settings;
-      Probe = probe;
+      UserXaiApiKey = userXaiApiKey;
+      XaiApiKeyResolver = xaiApiKeyResolver;
+      XaiKeyTestStore = xaiKeyTestStore;
+      XaiKeyTestLogger = xaiKeyTestLogger;
+      InMemorySiteSettingsStore = inMemorySiteSettingsStore;
+      XaiKeyTestProbe = xaiKeyTestProbe;
     }
 
-    public UserXaiApiKey Users { get; }
+    public UserXaiApiKey UserXaiApiKey { get; }
 
-    public XaiApiKeyResolver Resolver { get; }
+    public XaiApiKeyResolver XaiApiKeyResolver { get; }
 
-    public XaiKeyTestStore Store { get; }
+    public XaiKeyTestStore XaiKeyTestStore { get; }
 
-    public XaiKeyTestLogger<UserXaiApiKey> Logger { get; }
+    public XaiKeyTestLogger<UserXaiApiKey> XaiKeyTestLogger { get; }
 
-    public XaiKeyTestProbe Probe { get; }
+    public XaiKeyTestProbe XaiKeyTestProbe { get; }
 
-    private InMemorySiteSettingsStore Settings { get; }
+    private InMemorySiteSettingsStore InMemorySiteSettingsStore { get; }
 
     public static readonly Guid UserA = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
-    public static async Task<XaiKeyTestHarness> OpenAsync(Guid? principalId, string? hostKey, XaiByokMode mode)
+    public static async Task<XaiKeyTestHarness> OpenAsync(Guid? principalId, string? hostKey, XaiByokMode xaiByokMode)
     {
-      XaiKeyTestStore store = new();
-      XaiKeyTestProbe probe = new();
-      XaiKeyTestLogger<UserXaiApiKey> logger = new();
-      XaiKeyTestMonitor monitor = new(new XaiChatOptions { ApiKey = hostKey });
-      XaiKeyTestHostEnvironment environment = new("Production");
-      InMemorySiteSettingsStore settings = new();
-      await settings.AddAsync(SiteSettings.Create(xaiByokMode: mode));
-      UserXaiApiKey users = new(store, probe, monitor, environment, logger, settings);
-      XaiKeyTestLogger<SiteXaiApiKey> siteLogger = new();
-      SiteXaiApiKey site = new(store, monitor, environment, siteLogger);
-      XaiKeyTestPrincipal? principal = principalId is Guid id
+      XaiKeyTestStore xaiKeyTestStore = new();
+      XaiKeyTestProbe xaiKeyTestProbe = new();
+      XaiKeyTestLogger<UserXaiApiKey> xaiKeyTestLogger = new();
+      XaiKeyTestMonitor xaiKeyTestMonitor = new(new XaiChatOptions { ApiKey = hostKey });
+      XaiKeyTestHostEnvironment xaiKeyTestHostEnvironment = new("Production");
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create(xaiByokMode: xaiByokMode));
+      UserXaiApiKey userXaiApiKey = new(xaiKeyTestStore, xaiKeyTestProbe, xaiKeyTestMonitor, xaiKeyTestHostEnvironment, xaiKeyTestLogger, inMemorySiteSettingsStore);
+      XaiKeyTestLogger<SiteXaiApiKey> siteXaiKeyTestLogger = new();
+      SiteXaiApiKey siteXaiApiKey = new(xaiKeyTestStore, xaiKeyTestMonitor, xaiKeyTestHostEnvironment, siteXaiKeyTestLogger);
+      XaiKeyTestPrincipal? xaiKeyTestPrincipal = principalId is Guid id
         ? new XaiKeyTestPrincipal(PrincipalId.From(id))
         : null;
-      XaiApiKeyResolver resolver = new(monitor, users, site, settings, principal);
-      return new XaiKeyTestHarness(users, resolver, store, logger, settings, probe);
+      XaiApiKeyResolver xaiApiKeyResolver = new(xaiKeyTestMonitor, userXaiApiKey, siteXaiApiKey, inMemorySiteSettingsStore, xaiKeyTestPrincipal);
+      return new XaiKeyTestHarness(userXaiApiKey, xaiApiKeyResolver, xaiKeyTestStore, xaiKeyTestLogger, inMemorySiteSettingsStore, xaiKeyTestProbe);
     }
 
     public Task<ProtectedSecretWrite> StoreUserAsync(Guid userId, string apiKey) =>
-      Store.SetAsync(
+      XaiKeyTestStore.SetAsync(
         UserXaiApiKeyNames.NameFor(userId),
         UserXaiApiKeyNames.PurposeFor(userId),
         apiKey,
@@ -78,7 +78,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
         CancellationToken.None);
 
     public Task<ProtectedSecretWrite> StoreSiteAsync(string apiKey) =>
-      Store.SetAsync(
+      XaiKeyTestStore.SetAsync(
         SiteXaiApiKeyNames.Name,
         SiteXaiApiKeyNames.Purpose,
         apiKey,
@@ -86,18 +86,18 @@ namespace TimeWarp.Architecture.Features.AgentChats
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
 
-    public async Task SetModeAsync(XaiByokMode mode)
+    public async Task SetModeAsync(XaiByokMode xaiByokMode)
     {
-      SiteSettings? current = await Settings.GetAsync();
-      current.ShouldNotBeNull();
-      current.SetXaiByokMode(mode);
-      await Settings.UpdateAsync(current);
+      SiteSettings? currentSiteSettings = await InMemorySiteSettingsStore.GetAsync();
+      currentSiteSettings.ShouldNotBeNull();
+      currentSiteSettings.SetXaiByokMode(xaiByokMode);
+      await InMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
     }
   }
 
   internal sealed class XaiKeyTestProbe : IXaiApiKeyProbe
   {
-    public SharedProblemDetails? Problem { get; set; }
+    public SharedProblemDetails? SharedProblemDetails { get; set; }
 
     public Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(
       string apiKey,
@@ -105,26 +105,26 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       _ = apiKey;
       cancellationToken.ThrowIfCancellationRequested();
-      if (Problem is not null)
+      if (SharedProblemDetails is not null)
       {
-        return Task.FromResult<OneOf<bool, SharedProblemDetails>>(Problem);
+        return Task.FromResult<OneOf<bool, SharedProblemDetails>>(SharedProblemDetails);
       }
 
       return Task.FromResult<OneOf<bool, SharedProblemDetails>>(true);
     }
   }
 
-  internal sealed class XaiKeyTestPrincipal(PrincipalId id) : ICurrentPrincipalAccessor
+  internal sealed class XaiKeyTestPrincipal(PrincipalId principalId) : ICurrentPrincipalAccessor
   {
     public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
-      Task.FromResult<PrincipalId?>(id);
+      Task.FromResult<PrincipalId?>(principalId);
   }
 
   internal sealed class XaiKeyTestMonitor : IOptionsMonitor<XaiChatOptions>
   {
-    public XaiKeyTestMonitor(XaiChatOptions value)
+    public XaiKeyTestMonitor(XaiChatOptions valueXaiChatOptions)
     {
-      CurrentValue = value;
+      CurrentValue = valueXaiChatOptions;
     }
 
     public XaiChatOptions CurrentValue { get; }

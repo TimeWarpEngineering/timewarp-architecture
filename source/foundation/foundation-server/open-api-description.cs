@@ -18,9 +18,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.ComponentModel;
-using Microsoft.OpenApi;
-
 internal static class OpenApiDescription
 {
   private const string SchemaIdKey = "x-schema-id";
@@ -34,46 +31,46 @@ internal static class OpenApiDescription
 
   private static Task TransformSchemaAsync
   (
-    OpenApiSchema schema,
-    OpenApiSchemaTransformerContext context,
+    OpenApiSchema openApiSchema,
+    OpenApiSchemaTransformerContext openApiSchemaTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    if (context.JsonPropertyInfo?.AttributeProvider is PropertyInfo property)
+    if (openApiSchemaTransformerContext.JsonPropertyInfo?.AttributeProvider is PropertyInfo propertyInfo)
     {
-      ApplyProperty(schema, Text(property.GetCustomAttributes(inherit: true)));
+      ApplyProperty(openApiSchema, Text(propertyInfo.GetCustomAttributes(inherit: true)));
     }
 
-    if (string.IsNullOrWhiteSpace(schema.Description))
+    if (string.IsNullOrWhiteSpace(openApiSchema.Description))
     {
-      Type type = Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) ?? context.JsonTypeInfo.Type;
+      Type type = Nullable.GetUnderlyingType(openApiSchemaTransformerContext.JsonTypeInfo.Type) ?? openApiSchemaTransformerContext.JsonTypeInfo.Type;
       string? typeDescription = Text(type.GetCustomAttributes(inherit: false));
       if (typeDescription is not null)
       {
-        schema.Description = typeDescription;
+        openApiSchema.Description = typeDescription;
       }
     }
 
     return Task.CompletedTask;
   }
 
-  private static void ApplyProperty(OpenApiSchema schema, string? description)
+  private static void ApplyProperty(OpenApiSchema openApiSchema, string? description)
   {
     if (description is null)
     {
       return;
     }
 
-    bool isReference = schema.Metadata?.TryGetValue(SchemaIdKey, out object? id) == true
+    bool isReference = openApiSchema.Metadata?.TryGetValue(SchemaIdKey, out object? id) == true
       && id is string { Length: > 0 };
     if (isReference)
     {
-      schema.Metadata![RefDescriptionKey] = description;
+      openApiSchema.Metadata![RefDescriptionKey] = description;
       return;
     }
 
-    schema.Description = description;
+    openApiSchema.Description = description;
   }
 
   private static string? Text(object[] attributes) =>

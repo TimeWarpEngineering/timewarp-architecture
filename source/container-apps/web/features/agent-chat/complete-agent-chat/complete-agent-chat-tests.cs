@@ -53,21 +53,21 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Forwards_Tool_Call_And_Does_Not_Invoke_It()
     {
-      RecordingUpstream upstream = new(new Response
+      RecordingUpstream recordingUpstream = new(new Response
       {
         ToolCalls =
         [
           new ToolCall { Name = "page_context", CallId = "call-1", ArgumentsJson = "{}" }
         ]
       });
-      Handler handler = new(new FixedPrincipal(), upstream, new AgentChatAdmission(), Development());
+      Handler handler = new(new FixedPrincipal(), recordingUpstream, new AgentChatAdmission(), Development());
 
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(UserTurn(), CancellationToken.None);
 
       result.IsT0.ShouldBeTrue();
       result.AsT0.ToolCalls.Single().Name.ShouldBe("page_context");
-      upstream.Calls.ShouldBe(1);
-      upstream.LastCommand!.Tools.ShouldBeEmpty();
+      recordingUpstream.Calls.ShouldBe(1);
+      recordingUpstream.LastCommand!.Tools.ShouldBeEmpty();
     }
 
     public static async Task Missing_Key_Returns_Setup_Command()
@@ -86,8 +86,8 @@ namespace TimeWarp.Architecture.Features.AgentChats
     public static async Task Missing_Key_Uses_The_Upstream_Detail()
     {
       const string detail = "Set your xAI API key on Profile.";
-      RecordingUpstream upstream = new(configured: false) { Detail = detail };
-      Handler handler = new(new FixedPrincipal(), upstream, new AgentChatAdmission(), Development());
+      RecordingUpstream recordingUpstream = new(configured: false) { Detail = detail };
+      Handler handler = new(new FixedPrincipal(), recordingUpstream, new AgentChatAdmission(), Development());
 
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(UserTurn(), CancellationToken.None);
 
@@ -117,21 +117,21 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Anonymous_Returns_401()
     {
-      RecordingUpstream upstream = new(new Response { Text = "nope" });
-      Handler handler = new(new FixedPrincipal(null), upstream, new AgentChatAdmission(), Development());
+      RecordingUpstream recordingUpstream = new(new Response { Text = "nope" });
+      Handler handler = new(new FixedPrincipal(null), recordingUpstream, new AgentChatAdmission(), Development());
 
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(UserTurn(), CancellationToken.None);
 
       result.IsT1.ShouldBeTrue();
       result.AsT1.Status.ShouldBe(401);
-      upstream.Calls.ShouldBe(0);
+      recordingUpstream.Calls.ShouldBe(0);
     }
 
     public static async Task Rate_Cap_Returns_429()
     {
-      RecordingUpstream upstream = new(new Response { Text = "ok" });
-      using AgentChatAdmission admission = new();
-      Handler handler = new(new FixedPrincipal(), upstream, admission, Development());
+      RecordingUpstream recordingUpstream = new(new Response { Text = "ok" });
+      using AgentChatAdmission agentChatAdmission = new();
+      Handler handler = new(new FixedPrincipal(), recordingUpstream, agentChatAdmission, Development());
       for (int index = 0; index < MaxRequestsPerMinute; index++)
       {
         OneOf<Response, SharedProblemDetails> ok = await handler.Handle(UserTurn(), CancellationToken.None);
@@ -153,11 +153,11 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     private sealed class FixedPrincipal : ICurrentPrincipalAccessor
     {
-      private readonly PrincipalId? Id;
+      private readonly PrincipalId? FixedPrincipalId;
 
-      public FixedPrincipal(PrincipalId? id)
+      public FixedPrincipal(PrincipalId? principalId)
       {
-        Id = id;
+        FixedPrincipalId = principalId;
       }
 
       public FixedPrincipal() : this(PrincipalId.From(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")))
@@ -165,16 +165,16 @@ namespace TimeWarp.Architecture.Features.AgentChats
       }
 
       public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(Id);
+        Task.FromResult(FixedPrincipalId);
     }
 
     private sealed class RecordingUpstream : IAgentChatUpstream
     {
-      private readonly Response? Reply;
+      private readonly Response? ReplyResponse;
 
-      public RecordingUpstream(Response reply)
+      public RecordingUpstream(Response replyResponse)
       {
-        Reply = reply;
+        ReplyResponse = replyResponse;
         Configured = true;
       }
 
@@ -210,7 +210,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
       {
         Calls++;
         LastCommand = command;
-        return Task.FromResult<OneOf<Response, SharedProblemDetails>>(Reply!);
+        return Task.FromResult<OneOf<Response, SharedProblemDetails>>(ReplyResponse!);
       }
     }
 
@@ -355,13 +355,13 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static Task Bytes_That_Do_Not_Match_The_Media_Type_Are_Rejected()
     {
-      Command jpegAsPng = WithImages(new TurnImage { MediaType = "image/png", Data = Convert.ToBase64String(Jpeg) });
-      Command pngAsJpeg = WithImages(new TurnImage { MediaType = "image/jpeg", Data = Convert.ToBase64String(Png) });
-      Command text = WithImages(new TurnImage { MediaType = "image/png", Data = Convert.ToBase64String("hello, world"u8.ToArray()) });
+      Command jpegAsPngCommand = WithImages(new TurnImage { MediaType = "image/png", Data = Convert.ToBase64String(Jpeg) });
+      Command pngAsJpegCommand = WithImages(new TurnImage { MediaType = "image/jpeg", Data = Convert.ToBase64String(Png) });
+      Command textCommand = WithImages(new TurnImage { MediaType = "image/png", Data = Convert.ToBase64String("hello, world"u8.ToArray()) });
 
-      ShouldReject(jpegAsPng, "Image bytes must match the declared media type.");
-      ShouldReject(pngAsJpeg, "Image bytes must match the declared media type.");
-      ShouldReject(text, "Image bytes must match the declared media type.");
+      ShouldReject(jpegAsPngCommand, "Image bytes must match the declared media type.");
+      ShouldReject(pngAsJpegCommand, "Image bytes must match the declared media type.");
+      ShouldReject(textCommand, "Image bytes must match the declared media type.");
       return Task.CompletedTask;
     }
 
@@ -374,43 +374,43 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     private static void ShouldReject(Command command, string message)
     {
-      FluentValidation.Results.ValidationResult result = Should.NotThrow(() => new Validator().Validate(command));
-      result.IsValid.ShouldBeFalse();
-      result.Errors.Select(error => error.ErrorMessage).ShouldContain(message);
+      FluentValidation.Results.ValidationResult validationResult = Should.NotThrow(() => new Validator().Validate(command));
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.Select(error => error.ErrorMessage).ShouldContain(message);
     }
   }
 
   [TestTag("Integration")]
   internal class CompleteAgentChatEndpoint_Given_
   {
-    private static HostGraph? Graph;
-    private static WebTestServerApplication Web => Graph!.Web!;
+    private static HostGraph? HostGraph;
+    private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<CompleteAgentChatEndpoint_Given_>();
 
     public static async Task SetupOnce()
     {
-      Graph = await HostGraphFactory.CreateWebAsync();
+      HostGraph = await HostGraphFactory.CreateWebAsync();
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Graph is not null)
+      if (HostGraph is not null)
       {
-        await Graph.DisposeAsync();
-        Graph = null;
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
       }
     }
 
     public static async Task Unauthenticated_Post_Is_401()
     {
-      using HttpRequestMessage request = new(HttpMethod.Post, "/api/agent-chat/completions")
+      using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, "/api/agent-chat/completions")
       {
         Content = JsonContent.Create(new { messages = new[] { new { role = "user", text = "hi" } } })
       };
-      using HttpResponseMessage response = await Web.HttpClient.SendAsync(request);
-      ((int)response.StatusCode).ShouldBe(401);
+      using HttpResponseMessage httpResponseMessage = await WebTestServerApplication.HttpClient.SendAsync(httpRequestMessage);
+      ((int)httpResponseMessage.StatusCode).ShouldBe(401);
     }
 
     public static Task Appsettings_Do_Not_Contain_An_Api_Key()
@@ -446,13 +446,13 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       static string? Walk(string start)
       {
-        DirectoryInfo? directory = new(start);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "timewarp-architecture.slnx")))
+        DirectoryInfo? directoryInfo = new(start);
+        while (directoryInfo is not null && !File.Exists(Path.Combine(directoryInfo.FullName, "timewarp-architecture.slnx")))
         {
-          directory = directory.Parent;
+          directoryInfo = directoryInfo.Parent;
         }
 
-        return directory?.FullName;
+        return directoryInfo?.FullName;
       }
     }
   }

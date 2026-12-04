@@ -27,9 +27,6 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.OpenApi;
-using TimeWarp.Foundation.Features;
-
 internal static class OpenApiBinaryContent
 {
   private const string Json = "application/json";
@@ -65,43 +62,43 @@ internal static class OpenApiBinaryContent
 
   private static async Task TransformOperationAsync
   (
-    OpenApiOperation operation,
-    OpenApiOperationTransformerContext context,
+    OpenApiOperation openApiOperation,
+    OpenApiOperationTransformerContext openApiOperationTransformerContext,
     CancellationToken cancellationToken
   )
   {
-    EndpointDefinition? endpoint = context.Description.ActionDescriptor.EndpointMetadata
+    EndpointDefinition? endpointDefinition = openApiOperationTransformerContext.Description.ActionDescriptor.EndpointMetadata
       .OfType<EndpointDefinition>()
       .FirstOrDefault();
-    if (endpoint is null)
+    if (endpointDefinition is null)
     {
       return;
     }
 
-    FileContentMetadata? metadata = context.Description.ActionDescriptor.EndpointMetadata
+    FileContentMetadata? fileContentMetadata = openApiOperationTransformerContext.Description.ActionDescriptor.EndpointMetadata
       .OfType<FileContentMetadata>()
       .FirstOrDefault();
-    if (IsFileUpload(endpoint.ReqDtoType))
+    if (IsFileUpload(endpointDefinition.ReqDtoType))
     {
-      await TransformUploadAsync(operation, context, metadata, cancellationToken).ConfigureAwait(false);
+      await TransformUploadAsync(openApiOperation, openApiOperationTransformerContext, fileContentMetadata, cancellationToken).ConfigureAwait(false);
     }
 
-    if (IsFileDownload(endpoint.ResDtoType))
+    if (IsFileDownload(endpointDefinition.ResDtoType))
     {
-      TransformDownload(operation, metadata);
+      TransformDownload(openApiOperation, fileContentMetadata);
     }
   }
 
   private static async Task TransformUploadAsync
   (
-    OpenApiOperation operation,
-    OpenApiOperationTransformerContext context,
-    FileContentMetadata? metadata,
+    OpenApiOperation openApiOperation,
+    OpenApiOperationTransformerContext openApiOperationTransformerContext,
+    FileContentMetadata? fileContentMetadata,
     CancellationToken cancellationToken
   )
   {
-    string label = $"{context.Description.HttpMethod} /{context.Description.RelativePath}";
-    List<string> mediaTypes = [.. operation.RequestBody?.Content?.Keys ?? []];
+    string label = $"{openApiOperationTransformerContext.Description.HttpMethod} /{openApiOperationTransformerContext.Description.RelativePath}";
+    List<string> mediaTypes = [.. openApiOperation.RequestBody?.Content?.Keys ?? []];
     if (mediaTypes.Any(IsJson))
     {
       throw new InvalidOperationException
@@ -116,22 +113,22 @@ internal static class OpenApiBinaryContent
       mediaTypes.Add(OctetStream);
     }
 
-    operation.RequestBody = new OpenApiRequestBody
+    openApiOperation.RequestBody = new OpenApiRequestBody
     {
       Description = "The file bytes. Content-Type is the file's media type.",
       Required = true,
       Content = BinaryContent(mediaTypes)
     };
 
-    if (operation.Parameters?.IsReadOnly != false)
+    if (openApiOperation.Parameters?.IsReadOnly != false)
     {
-      operation.Parameters = operation.Parameters is null ? [] : [.. operation.Parameters];
+      openApiOperation.Parameters = openApiOperation.Parameters is null ? [] : [.. openApiOperation.Parameters];
     }
 
-    string limit = metadata?.MaxFileNameLength is int maxLength
+    string limit = fileContentMetadata?.MaxFileNameLength is int maxLength
       ? $" At most {maxLength} characters after decoding."
       : string.Empty;
-    operation.Parameters.Add
+    openApiOperation.Parameters.Add
     (
       new OpenApiParameter
       {
@@ -143,34 +140,34 @@ internal static class OpenApiBinaryContent
       }
     );
 
-    operation.Responses ??= [];
-    if (!operation.Responses.ContainsKey(TooLargeStatus))
+    openApiOperation.Responses ??= [];
+    if (!openApiOperation.Responses.ContainsKey(TooLargeStatus))
     {
-      string size = metadata?.MaxBytes is long maxBytes ? $" of {maxBytes} bytes" : string.Empty;
-      OpenApiResponse tooLarge = new() { Description = $"The file is larger than the limit{size}." };
+      string size = fileContentMetadata?.MaxBytes is long maxBytes ? $" of {maxBytes} bytes" : string.Empty;
+      OpenApiResponse tooLargeOpenApiResponse = new() { Description = $"The file is larger than the limit{size}." };
       OpenApiProblemDetails.SetContent
       (
-        tooLarge,
-        await OpenApiProblemDetails.ReferenceAsync(context, cancellationToken).ConfigureAwait(false)
+        tooLargeOpenApiResponse,
+        await OpenApiProblemDetails.ReferenceAsync(openApiOperationTransformerContext, cancellationToken).ConfigureAwait(false)
       );
-      operation.Responses[TooLargeStatus] = tooLarge;
+      openApiOperation.Responses[TooLargeStatus] = tooLargeOpenApiResponse;
     }
   }
 
-  private static void TransformDownload(OpenApiOperation operation, FileContentMetadata? metadata)
+  private static void TransformDownload(OpenApiOperation openApiOperation, FileContentMetadata? fileContentMetadata)
   {
-    List<string> mediaTypes = metadata is { ContentTypes.Count: > 0 } ? [.. metadata.ContentTypes] : [OctetStream];
-    foreach (KeyValuePair<string, IOpenApiResponse> response in operation.Responses ?? [])
+    List<string> mediaTypes = fileContentMetadata is { ContentTypes.Count: > 0 } ? [.. fileContentMetadata.ContentTypes] : [OctetStream];
+    foreach (KeyValuePair<string, IOpenApiResponse> responseKeyValuePair in openApiOperation.Responses ?? [])
     {
-      if (response.Key.Length != 3 || response.Key[0] != '2' || response.Value is not OpenApiResponse success)
+      if (responseKeyValuePair.Key.Length != 3 || responseKeyValuePair.Key[0] != '2' || responseKeyValuePair.Value is not OpenApiResponse successOpenApiResponse)
       {
         continue;
       }
 
-      success.Description = "The file bytes. Content-Type is the file's media type.";
-      success.Content = BinaryContent(mediaTypes);
-      success.Headers ??= new Dictionary<string, IOpenApiHeader>(StringComparer.OrdinalIgnoreCase);
-      success.Headers[ContentDisposition] = new OpenApiHeader
+      successOpenApiResponse.Description = "The file bytes. Content-Type is the file's media type.";
+      successOpenApiResponse.Content = BinaryContent(mediaTypes);
+      successOpenApiResponse.Headers ??= new Dictionary<string, IOpenApiHeader>(StringComparer.OrdinalIgnoreCase);
+      successOpenApiResponse.Headers[ContentDisposition] = new OpenApiHeader
       {
         Description = "inline or attachment, with the file name in filename and the UTF-8 name in filename*.",
         Required = true,
@@ -200,21 +197,21 @@ internal static class OpenApiBinaryContent
 
   private static async Task RemoveStreamComponentsAsync
   (
-    OpenApiDocument document,
-    OpenApiDocumentTransformerContext context,
+    OpenApiDocument openApiDocument,
+    OpenApiDocumentTransformerContext openApiDocumentTransformerContext,
     CancellationToken cancellationToken
   )
   {
-    IDictionary<string, IOpenApiSchema>? components = document.Components?.Schemas;
+    IDictionary<string, IOpenApiSchema>? components = openApiDocument.Components?.Schemas;
     if (components is null || components.Count == 0)
     {
       return;
     }
 
-    OpenApiSchema streamSchema = await context
+    OpenApiSchema streamOpenApiSchema = await openApiDocumentTransformerContext
       .GetOrCreateSchemaAsync(typeof(Stream), parameterDescription: null, cancellationToken)
       .ConfigureAwait(false);
-    if (streamSchema.Metadata?.TryGetValue(SchemaIdKey, out object? value) != true
+    if (streamOpenApiSchema.Metadata?.TryGetValue(SchemaIdKey, out object? value) != true
       || value is not string streamId
       || !components.ContainsKey(streamId))
     {
@@ -222,11 +219,11 @@ internal static class OpenApiBinaryContent
     }
 
     Dictionary<string, HashSet<string>> edges = new(StringComparer.Ordinal);
-    foreach (KeyValuePair<string, IOpenApiSchema> component in components)
+    foreach (KeyValuePair<string, IOpenApiSchema> componentKeyValuePair in components)
     {
       HashSet<string> references = new(StringComparer.Ordinal);
-      OpenApiProblemDetails.CollectReferences(component.Value, references, component.Key);
-      edges[component.Key] = references;
+      OpenApiProblemDetails.CollectReferences(componentKeyValuePair.Value, references, componentKeyValuePair.Key);
+      edges[componentKeyValuePair.Key] = references;
     }
 
     HashSet<string> carriesStream = new(StringComparer.Ordinal) { streamId };
@@ -234,22 +231,22 @@ internal static class OpenApiBinaryContent
     while (grew)
     {
       grew = false;
-      foreach (KeyValuePair<string, HashSet<string>> edge in edges)
+      foreach (KeyValuePair<string, HashSet<string>> edgeKeyValuePair in edges)
       {
-        if (!carriesStream.Contains(edge.Key) && edge.Value.Overlaps(carriesStream))
+        if (!carriesStream.Contains(edgeKeyValuePair.Key) && edgeKeyValuePair.Value.Overlaps(carriesStream))
         {
-          carriesStream.Add(edge.Key);
+          carriesStream.Add(edgeKeyValuePair.Key);
           grew = true;
         }
       }
     }
 
     HashSet<string> reachable = new(StringComparer.Ordinal);
-    foreach (KeyValuePair<string, IOpenApiPathItem> path in document.Paths ?? [])
+    foreach (KeyValuePair<string, IOpenApiPathItem> pathKeyValuePair in openApiDocument.Paths ?? [])
     {
-      foreach (OpenApiOperation operation in path.Value.Operations?.Values ?? Enumerable.Empty<OpenApiOperation>())
+      foreach (OpenApiOperation openApiOperation in pathKeyValuePair.Value.Operations?.Values ?? Enumerable.Empty<OpenApiOperation>())
       {
-        OpenApiProblemDetails.CollectOperationReferences(operation, reachable);
+        OpenApiProblemDetails.CollectOperationReferences(openApiOperation, reachable);
       }
     }
 

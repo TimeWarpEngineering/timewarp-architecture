@@ -41,10 +41,10 @@ public sealed class ProtectedSecret
     DateTimeOffset setAt,
     Guid setByPrincipalId)
   {
-    ProtectedSecret row = new();
-    row.Name = Require(name, nameof(name));
-    row.Replace(purpose, ciphertext, suffix, setAt, setByPrincipalId);
-    return row;
+    ProtectedSecret rowProtectedSecret = new();
+    rowProtectedSecret.Name = Require(name, nameof(name));
+    rowProtectedSecret.Replace(purpose, ciphertext, suffix, setAt, setByPrincipalId);
+    return rowProtectedSecret;
   }
 
   public void Replace(

@@ -20,31 +20,25 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-using TimeWarp.Architecture.Secrets;
-
 public static class XaiChatRegistration
 {
-  public static void ConfigureServices(IServiceCollection services, IConfiguration configuration)
+  public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(serviceCollection);
     ArgumentNullException.ThrowIfNull(configuration);
-    services
+    serviceCollection
       .AddOptions<XaiChatOptions>()
       .Bind(configuration.GetSection(XaiChatOptions.SectionName));
-    services.AddSingleton<AgentChatAdmission>();
-    services.TryAddSingleton<IProtectedSecretStore, UnavailableProtectedSecretStore>();
-    services.TryAddSingleton<IXaiChatClientFactory, OpenAiXaiChatClientFactory>();
-    services.AddHttpClient(XaiApiKeyProbe.HttpClientName);
-    services.TryAddSingleton<IXaiApiKeyProbe, XaiApiKeyProbe>();
-    services.TryAddScoped<ISiteXaiApiKey, SiteXaiApiKey>();
-    services.TryAddScoped<IUserXaiApiKey, UserXaiApiKey>();
-    services.TryAddScoped<IXaiApiKeyResolver, XaiApiKeyResolver>();
-    services.AddSingleton<IAgentChatUpstream, XaiChatUpstream>();
-    services.AddSingleton<IAgentSpeechToText, XaiSpeechToText>();
-    services.TryAddScoped<DictationRelay>();
+    serviceCollection.AddSingleton<AgentChatAdmission>();
+    serviceCollection.TryAddSingleton<IProtectedSecretStore, UnavailableProtectedSecretStore>();
+    serviceCollection.TryAddSingleton<IXaiChatClientFactory, OpenAiXaiChatClientFactory>();
+    serviceCollection.AddHttpClient(XaiApiKeyProbe.HttpClientName);
+    serviceCollection.TryAddSingleton<IXaiApiKeyProbe, XaiApiKeyProbe>();
+    serviceCollection.TryAddScoped<ISiteXaiApiKey, SiteXaiApiKey>();
+    serviceCollection.TryAddScoped<IUserXaiApiKey, UserXaiApiKey>();
+    serviceCollection.TryAddScoped<IXaiApiKeyResolver, XaiApiKeyResolver>();
+    serviceCollection.AddSingleton<IAgentChatUpstream, XaiChatUpstream>();
+    serviceCollection.AddSingleton<IAgentSpeechToText, XaiSpeechToText>();
+    serviceCollection.TryAddScoped<DictationRelay>();
   }
 }

@@ -1,9 +1,5 @@
 namespace PartialClassDeclarationAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Trigger_PartialClassDeclaration
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -27,11 +23,11 @@ internal class Should_Trigger_PartialClassDeclaration
       }
       """;
 
-    DiagnosticResult expectedDiagnostic = new DiagnosticResult(id: "TWA0001", DiagnosticSeverity.Warning)
+    DiagnosticResult expectedDiagnosticResult = new DiagnosticResult(id: "TWA0001", DiagnosticSeverity.Warning)
       .WithSpan("ApplicationState.cs", startLine: 1, startColumn: 15, endLine: 1, endColumn: 31)
       .WithArguments("ApplicationState", "should have full specifiers in the primary file");
 
-    var analyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
     {
       TestState =
       {
@@ -43,9 +39,9 @@ internal class Should_Trigger_PartialClassDeclaration
       }
     };
 
-    analyzerTest.ExpectedDiagnostics.Add(expectedDiagnostic);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(expectedDiagnosticResult);
 
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_SecondaryFileWithExcessiveSpecifiers()
@@ -66,11 +62,11 @@ internal class Should_Trigger_PartialClassDeclaration
       }
       """;
 
-    DiagnosticResult expectedDiagnostic = new DiagnosticResult(id: "TWA0001", DiagnosticSeverity.Warning)
+    DiagnosticResult expectedDiagnosticResult = new DiagnosticResult(id: "TWA0001", DiagnosticSeverity.Warning)
       .WithSpan("ApplicationState.CloseModal.cs", startLine: 1, startColumn: 22, endLine: 1, endColumn: 38)
       .WithArguments("ApplicationState", "should have minimal specifiers in secondary files");
 
-    var analyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
     {
       TestState =
       {
@@ -82,9 +78,9 @@ internal class Should_Trigger_PartialClassDeclaration
       }
     };
 
-    analyzerTest.ExpectedDiagnostics.Add(expectedDiagnostic);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(expectedDiagnosticResult);
 
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_IncorrectNamingConvention()
@@ -105,11 +101,11 @@ internal class Should_Trigger_PartialClassDeclaration
       }
       """;
 
-    DiagnosticResult expectedDiagnostic = new DiagnosticResult(id: "TWA0001", DiagnosticSeverity.Warning)
+    DiagnosticResult expectedDiagnosticResult = new DiagnosticResult(id: "TWA0001", DiagnosticSeverity.Warning)
       .WithSpan("WrongFileName.cs", startLine: 1, startColumn: 15, endLine: 1, endColumn: 31)
       .WithArguments("ApplicationState", "file name 'WrongFileName.cs' does not follow the expected naming convention");
 
-    var analyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
     {
       TestState =
       {
@@ -121,9 +117,9 @@ internal class Should_Trigger_PartialClassDeclaration
       }
     };
 
-    analyzerTest.ExpectedDiagnostics.Add(expectedDiagnostic);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(expectedDiagnosticResult);
 
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_CorrectImplementation()
@@ -152,7 +148,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
       """;
 
-    var analyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
     {
       TestState =
       {
@@ -165,7 +161,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
     };
 
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_KebabCaseFileNaming()
@@ -194,7 +190,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
       """;
 
-    var analyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
     {
       TestState =
       {
@@ -207,7 +203,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
     };
 
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_SecondaryFileWithClassInheritance()
@@ -232,11 +228,11 @@ internal class Should_Trigger_PartialClassDeclaration
       }
       """;
 
-    DiagnosticResult expectedDiagnostic = new DiagnosticResult(id: "TWA0001", DiagnosticSeverity.Warning)
+    DiagnosticResult expectedDiagnosticResult = new DiagnosticResult(id: "TWA0001", DiagnosticSeverity.Warning)
       .WithSpan("ApplicationState.Extensions.cs", startLine: 1, startColumn: 32, endLine: 1, endColumn: 54)
       .WithArguments("ApplicationState", "should not include class inheritance in secondary files");
 
-    var analyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
     {
       TestState =
       {
@@ -248,9 +244,9 @@ internal class Should_Trigger_PartialClassDeclaration
       }
     };
 
-    analyzerTest.ExpectedDiagnostics.Add(expectedDiagnostic);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(expectedDiagnosticResult);
 
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_SecondaryFileWithInterfaceOnly()
@@ -275,7 +271,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
       """;
 
-    var analyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
     {
       TestState =
       {
@@ -287,7 +283,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
     };
 
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_SinglePartialDeclaration()
@@ -300,7 +296,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
       """;
 
-    var analyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
     {
       TestState =
       {
@@ -311,7 +307,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
     };
 
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_SingleAuthoredFileWithGeneratedPartial()
@@ -333,7 +329,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
       """;
 
-    var analyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
     {
       TestState =
       {
@@ -345,7 +341,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
     };
 
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_AutoGeneratedHeaderWithoutGeneratedFileName()
@@ -365,7 +361,7 @@ internal class Should_Trigger_PartialClassDeclaration
       }
       """;
 
-    var analyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
+    var csharpAnalyzerTest = new CSharpAnalyzerTest<PartialClassDeclarationAnalyzer, RoslynTestVerifier>
     {
       TestState =
       {
@@ -377,6 +373,6 @@ internal class Should_Trigger_PartialClassDeclaration
       }
     };
 
-    await analyzerTest.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 }

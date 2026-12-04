@@ -18,5 +18,5 @@ namespace TimeWarp.Architecture.Features.Hellos;
 public interface IHelloService
 {
   [OperationContract]
-  Task<HelloResponse> SayHelloAsync(HelloRequest helloRequest, ServerCallContext callContext);
+  Task<HelloResponse> SayHelloAsync(HelloRequest helloRequest, ServerCallContext serverCallContext);
 }

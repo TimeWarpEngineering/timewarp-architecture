@@ -40,9 +40,9 @@ partial class PrincipalState
     {
       protected override Task<Query?> GetRequest(Action action, CancellationToken cancellationToken)
       {
-        if (PrincipalState.Current?.PrincipalId.Value != action.PrincipalId)
+        if (PrincipalState.CurrentPrincipalDetailDto?.PrincipalId.Value != action.PrincipalId)
         {
-          PrincipalState.Current = null;
+          PrincipalState.CurrentPrincipalDetailDto = null;
           PrincipalState.LoadError = null;
         }
 
@@ -51,24 +51,24 @@ partial class PrincipalState
 
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        PrincipalState.Current = response.Principal;
+        PrincipalState.CurrentPrincipalDetailDto = response.PrincipalDetailDto;
         PrincipalState.LoadError = null;
         return Task.CompletedTask;
       }
 
-      protected override async Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken)
+      protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        if (problemDetails.Status == 404)
+        if (sharedProblemDetails.Status == 404)
         {
-          PrincipalState.Current = null;
+          PrincipalState.CurrentPrincipalDetailDto = null;
           PrincipalState.LoadError = "This principal is not available.";
         }
-        else if (PrincipalState.Current is null)
+        else if (PrincipalState.CurrentPrincipalDetailDto is null)
         {
           PrincipalState.LoadError = "This principal could not be loaded.";
         }
 
-        await base.HandleError(problemDetails, cancellationToken);
+        await base.HandleError(sharedProblemDetails, cancellationToken);
       }
     }
   }

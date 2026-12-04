@@ -54,8 +54,8 @@ namespace TimeWarp.Identity;
 public sealed class Principal : Entity<PrincipalId>
 {
   private Principal(
-    PrincipalId id,
-    PrincipalKind kind,
+    [TypeStemIdentifier("EF Core binds this constructor parameter to Entity<TId>.Id by name")] PrincipalId id,
+    PrincipalKind principalKind,
     TrustTier trustTier,
     bool isQuarantined,
     DateTimeOffset createdAt,
@@ -64,7 +64,7 @@ public sealed class Principal : Entity<PrincipalId>
     long version)
     : base(id, version)
   {
-    Kind = kind;
+    PrincipalKind = principalKind;
     TrustTier = trustTier;
     IsQuarantined = isQuarantined;
     CreatedAt = createdAt;
@@ -72,7 +72,7 @@ public sealed class Principal : Entity<PrincipalId>
     MergedIntoPrincipalId = mergedIntoPrincipalId;
   }
 
-  public PrincipalKind Kind { get; }
+  public PrincipalKind PrincipalKind { get; }
 
   public TrustTier TrustTier { get; private set; }
 
@@ -89,23 +89,23 @@ public sealed class Principal : Entity<PrincipalId>
   public bool IsFundedAndActive =>
     IsActive && TrustTier is TrustTier.Funded or TrustTier.Established;
 
-  public static Principal Create(PrincipalKind kind) => Create(kind, PrincipalId.New());
+  public static Principal Create(PrincipalKind principalKind) => Create(principalKind, PrincipalId.New());
 
-  public static Principal Create(PrincipalKind kind, PrincipalId id)
+  public static Principal Create(PrincipalKind principalKind, PrincipalId principalId)
   {
-    if (!Enum.IsDefined(kind) || kind == PrincipalKind.None)
+    if (!Enum.IsDefined(principalKind) || principalKind == PrincipalKind.None)
     {
-      throw new ArgumentOutOfRangeException(nameof(kind), kind, "PrincipalKind must be a defined non-None value.");
+      throw new ArgumentOutOfRangeException(nameof(principalKind), principalKind, "PrincipalKind must be a defined non-None value.");
     }
 
-    if (id.IsEmpty)
+    if (principalId.IsEmpty)
     {
-      throw new ArgumentException("PrincipalId cannot be empty.", nameof(id));
+      throw new ArgumentException("PrincipalId cannot be empty.", nameof(principalId));
     }
 
     return new Principal(
-      id,
-      kind,
+      principalId,
+      principalKind,
       TrustTier.Provisional,
       isQuarantined: false,
       DateTimeOffset.UtcNow,
@@ -115,7 +115,7 @@ public sealed class Principal : Entity<PrincipalId>
   }
 
   internal Principal Snapshot(long version) =>
-    new(Id, Kind, TrustTier, IsQuarantined, CreatedAt, DisplayName, MergedIntoPrincipalId, version);
+    new(Id, PrincipalKind, TrustTier, IsQuarantined, CreatedAt, DisplayName, MergedIntoPrincipalId, version);
 
   public void SetDisplayName(string? displayName)
   {
@@ -129,11 +129,11 @@ public sealed class Principal : Entity<PrincipalId>
     DisplayName = trimmed.Length == 0 ? null : trimmed;
   }
 
-  public void Promote(TrustTier target)
+  public void Promote(TrustTier targetTrustTier)
   {
-    if (!Enum.IsDefined(target) || target == TrustTier.None)
+    if (!Enum.IsDefined(targetTrustTier) || targetTrustTier == TrustTier.None)
     {
-      throw new ArgumentOutOfRangeException(nameof(target), target, "TrustTier must be a defined non-None progression value.");
+      throw new ArgumentOutOfRangeException(nameof(targetTrustTier), targetTrustTier, "TrustTier must be a defined non-None progression value.");
     }
 
     if (IsQuarantined)
@@ -141,13 +141,13 @@ public sealed class Principal : Entity<PrincipalId>
       throw new InvalidOperationException("Cannot promote a quarantined principal.");
     }
 
-    if ((int)target <= (int)TrustTier)
+    if ((int)targetTrustTier <= (int)TrustTier)
     {
       throw new InvalidOperationException(
-        $"Cannot promote from {TrustTier} to {target}; target must be a strictly higher progression tier.");
+        $"Cannot promote from {TrustTier} to {targetTrustTier}; target must be a strictly higher progression tier.");
     }
 
-    TrustTier = target;
+    TrustTier = targetTrustTier;
   }
 
   public void RecordCredentialAttached()
@@ -168,16 +168,16 @@ public sealed class Principal : Entity<PrincipalId>
     IsQuarantined = false;
   }
 
-  public void MergeInto(PrincipalId target)
+  public void MergeInto(PrincipalId targetPrincipalId)
   {
-    if (target.IsEmpty)
+    if (targetPrincipalId.IsEmpty)
     {
-      throw new ArgumentException("Target PrincipalId cannot be empty.", nameof(target));
+      throw new ArgumentException("Target PrincipalId cannot be empty.", nameof(targetPrincipalId));
     }
 
-    if (target == Id)
+    if (targetPrincipalId == Id)
     {
-      throw new ArgumentException("A principal cannot merge into itself.", nameof(target));
+      throw new ArgumentException("A principal cannot merge into itself.", nameof(targetPrincipalId));
     }
 
     if (MergedIntoPrincipalId is not null)
@@ -185,19 +185,19 @@ public sealed class Principal : Entity<PrincipalId>
       throw new InvalidOperationException("Principal is already merged.");
     }
 
-    MergedIntoPrincipalId = target;
+    MergedIntoPrincipalId = targetPrincipalId;
   }
 
-  public void ApplyTrustAtLeast(TrustTier other)
+  public void ApplyTrustAtLeast(TrustTier otherTrustTier)
   {
-    if (!Enum.IsDefined(other) || other == TrustTier.None)
+    if (!Enum.IsDefined(otherTrustTier) || otherTrustTier == TrustTier.None)
     {
       return;
     }
 
-    if ((int)other > (int)TrustTier)
+    if ((int)otherTrustTier > (int)TrustTier)
     {
-      TrustTier = other;
+      TrustTier = otherTrustTier;
     }
   }
 }

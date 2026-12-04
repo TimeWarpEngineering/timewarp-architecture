@@ -56,7 +56,7 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
       .HasColumnType("jsonb")
       .IsRequired()
       .HasDefaultValueSql("'[]'::jsonb")
-      .HasConversion(AcceptedTenantConverter, AcceptedTenantComparer);
+      .HasConversion(AcceptedTenantValueConverter, AcceptedTenantValueComparer);
     builder.Property(settings => settings.AssistantName)
       .IsRequired()
       .HasMaxLength(AssistantNameRules.MaxLength);
@@ -71,27 +71,27 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
       .HasColumnType("jsonb")
       .IsRequired()
       .HasDefaultValueSql("'[]'::jsonb")
-      .HasConversion(IntendedItemIdConverter, IntendedItemIdComparer);
+      .HasConversion(IntendedItemIdValueConverter, IntendedItemIdValueComparer);
 
     builder.Property(settings => settings.Version)
       .IsConcurrencyToken()
       .UsePropertyAccessMode(PropertyAccessMode.Property);
   }
 
-  private static readonly ValueConverter<IReadOnlyList<string>, string> IntendedItemIdConverter = new(
+  private static readonly ValueConverter<IReadOnlyList<string>, string> IntendedItemIdValueConverter = new(
     ids => IntendedItemIdsToJson(ids),
     json => IntendedItemIdsFromJson(json));
 
-  private static readonly ValueComparer<IReadOnlyList<string>> IntendedItemIdComparer = new(
+  private static readonly ValueComparer<IReadOnlyList<string>> IntendedItemIdValueComparer = new(
     (left, right) => ItemIdsEqual(left, right),
     ids => ItemIdsHash(ids),
     ids => ids.ToArray());
 
-  private static readonly ValueConverter<IReadOnlyList<EntraAcceptedTenant>, string> AcceptedTenantConverter = new(
+  private static readonly ValueConverter<IReadOnlyList<EntraAcceptedTenant>, string> AcceptedTenantValueConverter = new(
     tenants => EntraTenantIds.ToJson(tenants),
     json => EntraTenantIds.FromJson(json));
 
-  private static readonly ValueComparer<IReadOnlyList<EntraAcceptedTenant>> AcceptedTenantComparer = new(
+  private static readonly ValueComparer<IReadOnlyList<EntraAcceptedTenant>> AcceptedTenantValueComparer = new(
     (left, right) => TenantsEqual(left, right),
     tenants => TenantsHash(tenants),
     tenants => tenants.ToArray());
@@ -123,13 +123,13 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
 
   private static int TenantsHash(IReadOnlyList<EntraAcceptedTenant> tenants)
   {
-    HashCode hash = new();
-    foreach (EntraAcceptedTenant tenant in tenants)
+    HashCode hashCode = new();
+    foreach (EntraAcceptedTenant entraAcceptedTenant in tenants)
     {
-      hash.Add(tenant);
+      hashCode.Add(entraAcceptedTenant);
     }
 
-    return hash.ToHashCode();
+    return hashCode.ToHashCode();
   }
 
   private static string IntendedItemIdsToJson(IReadOnlyList<string> ids) =>
@@ -170,12 +170,12 @@ public sealed class SiteSettingsEntityTypeConfiguration : IEntityTypeConfigurati
 
   private static int ItemIdsHash(IReadOnlyList<string> ids)
   {
-    HashCode hash = new();
+    HashCode hashCode = new();
     foreach (string id in ids)
     {
-      hash.Add(id, StringComparer.Ordinal);
+      hashCode.Add(id, StringComparer.Ordinal);
     }
 
-    return hash.ToHashCode();
+    return hashCode.ToHashCode();
   }
 }

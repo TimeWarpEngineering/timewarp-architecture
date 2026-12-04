@@ -17,15 +17,6 @@
 
 namespace ProfileState_;
 
-using System.Text.Json;
-using Microsoft.AspNetCore.Components;
-using TimeWarp.Architecture.Features.Analytics;
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Features.Profiles;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
-
 [TestTag("Integration")]
 internal class FetchAndUpdate_Should_
 {
@@ -34,39 +25,39 @@ internal class FetchAndUpdate_Should_
 
   public static async Task Fetch_Should_StoreTheWholeResponse()
   {
-    using ProfileSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using ProfileSpa profileSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
 
-    await scope.Send(new ProfileState.FetchProfileDataActionSet.Action());
+    await spaTestScope.Send(new ProfileState.FetchProfileDataActionSet.Action());
 
-    GetProfile.Response stored = scope.Store.GetState<ProfileState>().Profile.ShouldNotBeNull();
-    stored.DisplayName.ShouldBe(spa.Api.Fetched.DisplayName);
-    stored.Email.ShouldBeNull();
-    stored.Language.ShouldBe("en-US");
-    stored.Region.ShouldBe("US");
-    stored.Theme.ShouldBe("system");
-    stored.Notifications.ShouldBeFalse();
-    stored.Avatar.ShouldBe(ScriptedProfileApi.FetchedAvatar);
+    GetProfile.Response storedResponse = spaTestScope.Store.GetState<ProfileState>().ProfileResponse.ShouldNotBeNull();
+    storedResponse.DisplayName.ShouldBe(profileSpa.ScriptedProfileApi.FetchedResponse.DisplayName);
+    storedResponse.Email.ShouldBeNull();
+    storedResponse.Language.ShouldBe("en-US");
+    storedResponse.Region.ShouldBe("US");
+    storedResponse.Theme.ShouldBe("system");
+    storedResponse.Notifications.ShouldBeFalse();
+    storedResponse.Avatar.ShouldBe(ScriptedProfileApi.FetchedAvatar);
 
-    UpdateProfile.Command copy = UpdateProfile.Command.From(stored);
-    copy.DisplayName.ShouldBe("Ada");
-    copy.Language.ShouldBe("en-US");
-    copy.DisplayName = "draft";
-    scope.Store.GetState<ProfileState>().Profile!.DisplayName.ShouldBe("Ada");
+    UpdateProfile.Command copyCommand = UpdateProfile.Command.From(storedResponse);
+    copyCommand.DisplayName.ShouldBe("Ada");
+    copyCommand.Language.ShouldBe("en-US");
+    copyCommand.DisplayName = "draft";
+    spaTestScope.Store.GetState<ProfileState>().ProfileResponse!.DisplayName.ShouldBe("Ada");
 
     string json = JsonSerializer.Serialize(
-      scope.Store.GetState<ProfileState>(),
+      spaTestScope.Store.GetState<ProfileState>(),
       StateJsonContext.Default.ProfileState);
     json.ShouldContain("Ada");
   }
 
   public static async Task Update_Should_KeepTheFetchedAvatar()
   {
-    using ProfileSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new ProfileState.FetchProfileDataActionSet.Action());
+    using ProfileSpa profileSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
+    await spaTestScope.Send(new ProfileState.FetchProfileDataActionSet.Action());
 
-    await scope.Send(new ProfileState.UpdateProfileActionSet.Action(new UpdateProfile.Command
+    await spaTestScope.Send(new ProfileState.UpdateProfileActionSet.Action(new UpdateProfile.Command
     {
       DisplayName = "typed-name",
       Email = "typed@example.com",
@@ -76,23 +67,23 @@ internal class FetchAndUpdate_Should_
       Notifications = false,
     }));
 
-    GetProfile.Response stored = scope.Store.GetState<ProfileState>().Profile.ShouldNotBeNull();
-    stored.DisplayName.ShouldBe("Ada Lovelace");
-    stored.Email.ShouldBe("ada@example.com");
-    stored.Language.ShouldBe("fr-FR");
-    stored.Region.ShouldBe("FR");
-    stored.Theme.ShouldBe("dark");
-    stored.Notifications.ShouldBeTrue();
-    stored.Avatar.ShouldBe(ScriptedProfileApi.FetchedAvatar);
+    GetProfile.Response storedResponse = spaTestScope.Store.GetState<ProfileState>().ProfileResponse.ShouldNotBeNull();
+    storedResponse.DisplayName.ShouldBe("Ada Lovelace");
+    storedResponse.Email.ShouldBe("ada@example.com");
+    storedResponse.Language.ShouldBe("fr-FR");
+    storedResponse.Region.ShouldBe("FR");
+    storedResponse.Theme.ShouldBe("dark");
+    storedResponse.Notifications.ShouldBeTrue();
+    storedResponse.Avatar.ShouldBe(ScriptedProfileApi.FetchedAvatar);
   }
 
   public static async Task Update_WithNoSnapshot_Should_UseTheFallbackAvatar()
   {
-    using ProfileSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    scope.Store.GetState<ProfileState>().Profile.ShouldBeNull();
+    using ProfileSpa profileSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
+    spaTestScope.Store.GetState<ProfileState>().ProfileResponse.ShouldBeNull();
 
-    await scope.Send(new ProfileState.UpdateProfileActionSet.Action(new UpdateProfile.Command
+    await spaTestScope.Send(new ProfileState.UpdateProfileActionSet.Action(new UpdateProfile.Command
     {
       DisplayName = "typed-name",
       Language = "en-US",
@@ -100,86 +91,86 @@ internal class FetchAndUpdate_Should_
       Theme = "system",
     }));
 
-    GetProfile.Response stored = scope.Store.GetState<ProfileState>().Profile.ShouldNotBeNull();
-    stored.DisplayName.ShouldBe("Ada Lovelace");
-    stored.Avatar.ShouldBe(ProfileState.FallbackAvatar);
+    GetProfile.Response storedResponse = spaTestScope.Store.GetState<ProfileState>().ProfileResponse.ShouldNotBeNull();
+    storedResponse.DisplayName.ShouldBe("Ada Lovelace");
+    storedResponse.Avatar.ShouldBe(ProfileState.FallbackAvatar);
   }
 
   public static async Task Suggestion_Should_StoreClearAndAsk()
   {
-    using ProfileSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using ProfileSpa profileSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
     string form = FormSuggestionState.KeyFor(typeof(ProfileState.UpdateProfileActionSet.Action));
 
-    await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Ada"}"""));
-    FormSuggestion stored = scope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull();
-    stored.Json.ShouldContain("Ada");
-    string firstId = stored.Id.ShouldNotBeNull();
-    stored.Accepted.ShouldBeFalse();
-    scope.Store.GetState<ProfileState>().Profile.ShouldBeNull();
+    await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Ada"}"""));
+    FormSuggestion storedFormSuggestion = spaTestScope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull();
+    storedFormSuggestion.Json.ShouldContain("Ada");
+    string firstId = storedFormSuggestion.Id.ShouldNotBeNull();
+    storedFormSuggestion.Accepted.ShouldBeFalse();
+    spaTestScope.Store.GetState<ProfileState>().ProfileResponse.ShouldBeNull();
 
-    spa.Confirmation.Answer = true;
-    await scope.Send(new FormSuggestionState.ConfirmFormSuggestionActionSet.Action(form, "profile"));
-    stored = scope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull();
-    stored.Accepted.ShouldBeTrue();
-    stored.Id.ShouldBe(firstId);
-    spa.Confirmation.Title.ShouldBe("Replace unsaved edits?");
-    spa.Confirmation.Message.ShouldBe(
+    profileSpa.RecordingConfirmation.Answer = true;
+    await spaTestScope.Send(new FormSuggestionState.ConfirmFormSuggestionActionSet.Action(form, "profile"));
+    storedFormSuggestion = spaTestScope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull();
+    storedFormSuggestion.Accepted.ShouldBeTrue();
+    storedFormSuggestion.Id.ShouldBe(firstId);
+    profileSpa.RecordingConfirmation.Title.ShouldBe("Replace unsaved edits?");
+    profileSpa.RecordingConfirmation.Message.ShouldBe(
       "An agent drafted new profile values. Applying them replaces unsaved changes on this form.");
-    spa.Confirmation.ConfirmLabel.ShouldBe("Apply draft");
-    spa.Confirmation.CancelLabel.ShouldBe("Keep mine");
+    profileSpa.RecordingConfirmation.ConfirmLabel.ShouldBe("Apply draft");
+    profileSpa.RecordingConfirmation.CancelLabel.ShouldBe("Keep mine");
 
-    await scope.Send(new FormSuggestionState.ClearFormSuggestionActionSet.Action(form, firstId));
-    scope.Store.GetState<FormSuggestionState>().For(form).ShouldBeNull();
+    await spaTestScope.Send(new FormSuggestionState.ClearFormSuggestionActionSet.Action(form, firstId));
+    spaTestScope.Store.GetState<FormSuggestionState>().For(form).ShouldBeNull();
 
-    await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Grace"}"""));
-    spa.Confirmation.Answer = false;
-    await scope.Send(new FormSuggestionState.ConfirmFormSuggestionActionSet.Action(form, "profile"));
-    scope.Store.GetState<FormSuggestionState>().For(form).ShouldBeNull();
+    await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Grace"}"""));
+    profileSpa.RecordingConfirmation.Answer = false;
+    await spaTestScope.Send(new FormSuggestionState.ConfirmFormSuggestionActionSet.Action(form, "profile"));
+    spaTestScope.Store.GetState<FormSuggestionState>().For(form).ShouldBeNull();
 
-    await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Ada"}"""));
-    firstId = scope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull().Id;
-    spa.Confirmation.Answer = true;
-    spa.Confirmation.During = async () =>
-      await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Grace"}"""));
-    await scope.Send(new FormSuggestionState.ConfirmFormSuggestionActionSet.Action(form, "profile"));
-    stored = scope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull();
-    stored.Accepted.ShouldBeFalse();
-    stored.Json.ShouldContain("Grace");
-    stored.Id.ShouldNotBe(firstId);
+    await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Ada"}"""));
+    firstId = spaTestScope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull().Id;
+    profileSpa.RecordingConfirmation.Answer = true;
+    profileSpa.RecordingConfirmation.During = async () =>
+      await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Grace"}"""));
+    await spaTestScope.Send(new FormSuggestionState.ConfirmFormSuggestionActionSet.Action(form, "profile"));
+    storedFormSuggestion = spaTestScope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull();
+    storedFormSuggestion.Accepted.ShouldBeFalse();
+    storedFormSuggestion.Json.ShouldContain("Grace");
+    storedFormSuggestion.Id.ShouldNotBe(firstId);
 
-    await scope.Send(new FormSuggestionState.ClearFormSuggestionActionSet.Action(form, firstId));
-    scope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull().Json.ShouldContain("Grace");
-    await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action("Other.Form", """{"name":"x"}"""));
-    await scope.Send(new FormSuggestionState.ClearFormSuggestionActionSet.Action(form, stored.Id));
-    scope.Store.GetState<FormSuggestionState>().For(form).ShouldBeNull();
-    scope.Store.GetState<FormSuggestionState>().For("Other.Form").ShouldNotBeNull();
+    await spaTestScope.Send(new FormSuggestionState.ClearFormSuggestionActionSet.Action(form, firstId));
+    spaTestScope.Store.GetState<FormSuggestionState>().For(form).ShouldNotBeNull().Json.ShouldContain("Grace");
+    await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action("Other.Form", """{"name":"x"}"""));
+    await spaTestScope.Send(new FormSuggestionState.ClearFormSuggestionActionSet.Action(form, storedFormSuggestion.Id));
+    spaTestScope.Store.GetState<FormSuggestionState>().For(form).ShouldBeNull();
+    spaTestScope.Store.GetState<FormSuggestionState>().For("Other.Form").ShouldNotBeNull();
   }
 
   public static async Task Suggestion_Should_Drop_When_PrincipalChanges()
   {
-    using ProfileSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using ProfileSpa profileSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(profileSpa);
     string form = FormSuggestionState.KeyFor(typeof(ProfileState.UpdateProfileActionSet.Action));
 
-    await scope.Send(new FormSuggestionState.SessionChangedActionSet.Action("ada"));
-    await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Ada"}"""));
-    await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action("Other.Form", """{"name":"x"}"""));
+    await spaTestScope.Send(new FormSuggestionState.SessionChangedActionSet.Action("ada"));
+    await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Ada"}"""));
+    await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action("Other.Form", """{"name":"x"}"""));
 
-    await scope.Send(new FormSuggestionState.SessionChangedActionSet.Action("ada"));
-    scope.Store.GetState<FormSuggestionState>().Suggestions.Count.ShouldBe(2);
+    await spaTestScope.Send(new FormSuggestionState.SessionChangedActionSet.Action("ada"));
+    spaTestScope.Store.GetState<FormSuggestionState>().Suggestions.Count.ShouldBe(2);
 
-    await scope.Send(new FormSuggestionState.SessionChangedActionSet.Action(""));
-    FormSuggestionState state = scope.Store.GetState<FormSuggestionState>();
-    state.Suggestions.ShouldBeEmpty();
-    state.SessionPrincipalId.ShouldBeEmpty();
+    await spaTestScope.Send(new FormSuggestionState.SessionChangedActionSet.Action(""));
+    FormSuggestionState formSuggestionState = spaTestScope.Store.GetState<FormSuggestionState>();
+    formSuggestionState.Suggestions.ShouldBeEmpty();
+    formSuggestionState.SessionPrincipalId.ShouldBeEmpty();
 
-    await scope.Send(new FormSuggestionState.SessionChangedActionSet.Action("ada"));
-    await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Ada"}"""));
-    await scope.Send(new FormSuggestionState.SessionChangedActionSet.Action("grace"));
-    state = scope.Store.GetState<FormSuggestionState>();
-    state.For(form).ShouldBeNull();
-    state.SessionPrincipalId.ShouldBe("grace");
+    await spaTestScope.Send(new FormSuggestionState.SessionChangedActionSet.Action("ada"));
+    await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(form, """{"displayName":"Ada"}"""));
+    await spaTestScope.Send(new FormSuggestionState.SessionChangedActionSet.Action("grace"));
+    formSuggestionState = spaTestScope.Store.GetState<FormSuggestionState>();
+    formSuggestionState.For(form).ShouldBeNull();
+    formSuggestionState.SessionPrincipalId.ShouldBe("grace");
   }
 
   public static Task Apply_Should_CopyOnlySuppliedFields_And_LeaveTheBaseline()
@@ -193,7 +184,7 @@ internal class FetchAndUpdate_Should_
       Theme = "system",
       Notifications = true,
     };
-    string baseline = JsonSerializer.Serialize(command, ContractSerializationDefaults.Options);
+    string baseline = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
     Dictionary<string, string> filled = new(StringComparer.Ordinal);
 
     FormPrefill.TryNormalize(
@@ -210,7 +201,7 @@ internal class FetchAndUpdate_Should_
     command.Email.ShouldBeNull();
     command.Notifications.ShouldBeTrue();
     command.Language.ShouldBe("en-US");
-    JsonSerializer.Serialize(command, ContractSerializationDefaults.Options).ShouldNotBe(baseline);
+    JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions).ShouldNotBe(baseline);
     baseline.ShouldContain("Ada");
     FormPrefill.Matches(command, nameof(UpdateProfile.Command.DisplayName), filled["DisplayName"]).ShouldBeTrue();
     command.DisplayName = "Ada";
@@ -263,15 +254,15 @@ internal class FetchAndUpdate_Should_
   private sealed class ProfileSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
-    public ScriptedProfileApi Api { get; } = new();
-    public RecordingConfirmation Confirmation { get; } = new();
+    public ScriptedProfileApi ScriptedProfileApi { get; } = new();
+    public RecordingConfirmation RecordingConfirmation { get; } = new();
 
     public ProfileSpa()
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -283,11 +274,11 @@ internal class FetchAndUpdate_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddSingleton<IWebServerApiService>(Api);
-      services.AddSingleton<IConfirmationService>(Confirmation);
-      services.AddScoped<NavigationManager, IdleNavigationManager>();
-      ServiceProvider = services.BuildServiceProvider();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddSingleton<IWebServerApiService>(ScriptedProfileApi);
+      serviceCollection.AddSingleton<IConfirmationService>(RecordingConfirmation);
+      serviceCollection.AddScoped<NavigationManager, IdleNavigationManager>();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()
@@ -303,7 +294,7 @@ internal class FetchAndUpdate_Should_
   {
     public const string FetchedAvatar = "data:image/svg+xml;base64,fetched";
 
-    public GetProfile.Response Fetched { get; } = new(
+    public GetProfile.Response FetchedResponse { get; } = new(
       displayName: "Ada",
       email: null,
       language: "en-US",
@@ -312,7 +303,7 @@ internal class FetchAndUpdate_Should_
       notifications: false,
       avatar: FetchedAvatar);
 
-    public UpdateProfile.Response Updated { get; } = new(
+    public UpdateProfile.Response UpdatedResponse { get; } = new(
       displayName: "Ada Lovelace",
       email: "ada@example.com",
       language: "fr-FR",
@@ -322,29 +313,29 @@ internal class FetchAndUpdate_Should_
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       _ = cancellationToken;
-      TrackEvent.Response tracked = new();
-      if (tracked is TResponse trackedResponse)
+      TrackEvent.Response otherTrackedResponse = new();
+      if (otherTrackedResponse is TResponse trackedResponse)
       {
         return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(trackedResponse);
       }
 
-      object body = request is UpdateProfile.Command ? Updated : Fetched;
+      object body = apiRequest is UpdateProfile.Command ? UpdatedResponse : FetchedResponse;
       if (body is TResponse response)
       {
         return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(response);
       }
 
-      SharedProblemDetails problem = new()
+      SharedProblemDetails sharedProblemDetails = new()
       {
         Status = 500,
         Title = "No scripted response for " + typeof(TResponse).Name + ".",
       };
-      return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(problem);
+      return Task.FromResult<OneOf<TResponse, FileResponse, SharedProblemDetails>>(sharedProblemDetails);
     }
   }
 

@@ -12,196 +12,185 @@
 
 namespace AdminFeedbackAuthorization_;
 
-using Microsoft.Extensions.DependencyInjection;
-using System.Buffers.Text;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Feedback;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Profiles.Application;
-using TimeWarp.Architecture.Features.Profiles.Domain;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Identity;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
+using UploadFeedbackAttachment = TimeWarp.Architecture.Features.Feedback.UploadFeedbackAttachment;
 
 internal static class AdminFeedbackAuthorizationFixture
 {
   public static Task<HostGraph> CreateHostAsync() => PostgresWebHost.CreateWebAsync();
 
-  public static async Task<string> IssueTokenAsync(WebTestServerApplication web, params string[] scopes)
+  public static async Task<string> IssueTokenAsync(WebTestServerApplication webTestServerApplication, params string[] scopes)
   {
-    (PrincipalId _, string token) = await IssueTokenForPrincipalAsync(web, scopes);
+    (PrincipalId _, string token) = await IssueTokenForPrincipalAsync(webTestServerApplication, scopes);
     return token;
   }
 
-  public static async Task<(PrincipalId PrincipalId, string AccessToken)> IssueTokenForPrincipalAsync(WebTestServerApplication web, params string[] scopes)
+  public static async Task<(PrincipalId PrincipalId, string AccessToken)> IssueTokenForPrincipalAsync(WebTestServerApplication webTestServerApplication, params string[] scopes)
   {
     (PrincipalId principalId, string _, string accessToken) =
       await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(
-        web,
+        webTestServerApplication,
         new IntegrationSoftwareAgentKey(),
         [.. scopes]);
     return (principalId, accessToken);
   }
 
-  public static HttpClient Bearer(WebTestServerApplication web, string accessToken)
+  public static HttpClient Bearer(WebTestServerApplication webTestServerApplication, string accessToken)
   {
-    HttpClient client = new() { BaseAddress = web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-    return client;
+    HttpClient httpClient = new() { BaseAddress = webTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    return httpClient;
   }
 
-  public static Task<HttpResponseMessage> PostNoteAsync(HttpClient client, Guid itemId, string body) =>
-    PostAsync(client, $"api/admin/feedback/{itemId}/notes", new { body });
+  public static Task<HttpResponseMessage> PostNoteAsync(HttpClient httpClient, Guid itemId, string body) =>
+    PostAsync(httpClient, $"api/admin/feedback/{itemId}/notes", new { body });
 
-  public static Task<HttpResponseMessage> PostReplyAsync(HttpClient client, Guid itemId) =>
-    PostAsync(client, $"api/admin/feedback/{itemId}/replies", new { body = "Hello filer" });
+  public static Task<HttpResponseMessage> PostReplyAsync(HttpClient httpClient, Guid itemId) =>
+    PostAsync(httpClient, $"api/admin/feedback/{itemId}/replies", new { body = "Hello filer" });
 
-  public static async Task<string> EnsureProfileAsync(WebTestServerApplication web, PrincipalId principalId)
+  public static async Task<string> EnsureProfileAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId)
   {
-    await using AsyncServiceScope scope = web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IProfileStore profiles = scope.ServiceProvider.GetRequiredService<IProfileStore>();
+    await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IProfileStore profileStore = asyncServiceScope.ServiceProvider.GetRequiredService<IProfileStore>();
     ProfileId profileId = ProfileId.From(principalId.Value);
-    if (await profiles.FindAsync(profileId) is { } existing)
+    if (await profileStore.FindAsync(profileId) is { } existingProfile)
     {
-      return existing.DisplayName;
+      return existingProfile.DisplayName;
     }
 
     string displayName = $"Filer {principalId.Value:N}";
-    await profiles.AddAsync(TimeWarp.Architecture.Features.Profiles.Domain.Profile.Create(
+    await profileStore.AddAsync(TimeWarp.Architecture.Features.Profiles.Domain.Profile.Create(
       profileId, displayName, "en-US", "US", "system"));
     return displayName;
   }
 
-  public static async Task<T> ReadAsync<T>(HttpResponseMessage response)
+  public static async Task<T> ReadAsync<T>(HttpResponseMessage httpResponseMessage)
   {
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
-    return JsonSerializer.Deserialize<T>(json, ContractSerializationDefaults.Options)
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    return JsonSerializer.Deserialize<T>(json, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException($"{typeof(T).Name} deserialized to null.");
   }
 
-  public static HttpClient Client(WebTestServerApplication web, string cookie)
+  public static HttpClient Client(WebTestServerApplication webTestServerApplication, string cookie)
   {
-    HttpClient client = new() { BaseAddress = web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", cookie);
-    return client;
+    HttpClient httpClient = new() { BaseAddress = webTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", cookie);
+    return httpClient;
   }
 
-  public static async Task<Guid> FileFeedbackAsync(HttpClient client, string title, params Guid[] attachmentIds)
+  public static async Task<Guid> FileFeedbackAsync(HttpClient httpClient, string title, params Guid[] attachmentIds)
   {
-    HttpResponseMessage response = await PostAsync(
-      client,
+    HttpResponseMessage httpResponseMessage = await PostAsync(
+      httpClient,
       "api/feedback",
-      new { kind = "BugReport", title, body = "Body for " + title, emailCopy = false, attachmentIds });
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-    return document.RootElement.GetProperty("feedbackItemId").GetGuid();
+      new { feedbackKind = "BugReport", title, body = "Body for " + title, emailCopy = false, attachmentIds });
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+    return jsonDocument.RootElement.GetProperty("feedbackItemId").GetGuid();
   }
 
-  public static async Task<Guid> FileFeedbackFromPageAsync(HttpClient client, string title, string pagePath)
+  public static async Task<Guid> FileFeedbackFromPageAsync(HttpClient httpClient, string title, string pagePath)
   {
-    HttpResponseMessage response = await PostAsync(
-      client,
+    HttpResponseMessage httpResponseMessage = await PostAsync(
+      httpClient,
       "api/feedback",
-      new { kind = "BugReport", title, body = "Body for " + title, emailCopy = false, pagePath });
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-    return document.RootElement.GetProperty("feedbackItemId").GetGuid();
+      new { feedbackKind = "BugReport", title, body = "Body for " + title, emailCopy = false, pagePath });
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+    return jsonDocument.RootElement.GetProperty("feedbackItemId").GetGuid();
   }
 
-  public static async Task<Guid> UploadAttachmentAsync(HttpClient client, string fileName, byte[] body)
+  public static async Task<Guid> UploadAttachmentAsync(HttpClient httpClient, string fileName, byte[] body)
   {
-    using HttpRequestMessage request = new(HttpMethod.Post, UploadFeedbackAttachment.Command.RouteTemplate);
-    ByteArrayContent content = new(body);
-    content.Headers.ContentType = new MediaTypeHeaderValue("text/plain");
-    request.Content = content;
-    request.Headers.TryAddWithoutValidation(FileUploadHeaders.FileName, Uri.EscapeDataString(fileName));
-    using HttpResponseMessage response = await client.SendAsync(request);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-    return document.RootElement.GetProperty("attachmentId").GetGuid();
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Post, UploadFeedbackAttachment.Command.RouteTemplate);
+    ByteArrayContent byteArrayContent = new(body);
+    byteArrayContent.Headers.ContentType = new MediaTypeHeaderValue("text/plain");
+    httpRequestMessage.Content = byteArrayContent;
+    httpRequestMessage.Headers.TryAddWithoutValidation(FileUploadHeaders.FileName, Uri.EscapeDataString(fileName));
+    using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+    return jsonDocument.RootElement.GetProperty("attachmentId").GetGuid();
   }
 
-  public static Task<HttpResponseMessage> PutStatusAsync(HttpClient client, Guid itemId, FeedbackStatus status) =>
-    client.PutAsync(
+  public static Task<HttpResponseMessage> PutStatusAsync(HttpClient httpClient, Guid itemId, FeedbackStatus feedbackStatus) =>
+    httpClient.PutAsync(
       $"api/admin/feedback/{itemId}/status",
       new StringContent(
-        JsonSerializer.Serialize(new { status }, ContractSerializationDefaults.Options),
+        JsonSerializer.Serialize(new { feedbackStatus }, ContractSerializationDefaults.JsonSerializerOptions),
         Encoding.UTF8,
         "application/json"));
 
-  public static Task<HttpResponseMessage> PutSeverityAsync(HttpClient client, Guid itemId, FeedbackSeverity severity) =>
-    client.PutAsync(
+  public static Task<HttpResponseMessage> PutSeverityAsync(HttpClient httpClient, Guid itemId, FeedbackSeverity feedbackSeverity) =>
+    httpClient.PutAsync(
       $"api/admin/feedback/{itemId}/severity",
       new StringContent(
-        JsonSerializer.Serialize(new { severity }, ContractSerializationDefaults.Options),
+        JsonSerializer.Serialize(new { feedbackSeverity }, ContractSerializationDefaults.JsonSerializerOptions),
         Encoding.UTF8,
         "application/json"));
 
-  public static Task<HttpResponseMessage> PostAsync(HttpClient client, string route, object body) =>
-    client.PostAsync(
+  public static Task<HttpResponseMessage> PostAsync(HttpClient httpClient, string route, object body) =>
+    httpClient.PostAsync(
       route,
-      new StringContent(JsonSerializer.Serialize(body, ContractSerializationDefaults.Options), Encoding.UTF8, "application/json"));
+      new StringContent(JsonSerializer.Serialize(body, ContractSerializationDefaults.JsonSerializerOptions), Encoding.UTF8, "application/json"));
 
-  public static async Task SetRolesAsync(WebTestServerApplication web, PrincipalId principalId, params Guid[] roleIds)
+  public static async Task SetRolesAsync(WebTestServerApplication webTestServerApplication, PrincipalId principalId, params Guid[] roleIds)
   {
-    await using AsyncServiceScope scope = web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalRoleStore roleStore = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    await roleStore.SetRoleIdsAsync(principalId, roleIds);
+    await using AsyncServiceScope asyncServiceScope = webTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    await principalRoleStore.SetRoleIdsAsync(principalId, roleIds);
   }
 
-  public static async Task<(string Cookie, PrincipalId PrincipalId)> MintIdentitySessionCookie(WebTestServerApplication web)
+  public static async Task<(string Cookie, PrincipalId PrincipalId)> MintIdentitySessionCookie(WebTestServerApplication webTestServerApplication)
   {
-    var authenticator = new IntegrationSoftwareAuthenticator();
-    var testApiService = new TestApiService(web.HttpClient, ContractSerializationDefaults.Options);
+    var integrationSoftwareAuthenticator = new IntegrationSoftwareAuthenticator();
+    var testApiService = new TestApiService(webTestServerApplication.HttpClient, ContractSerializationDefaults.JsonSerializerOptions);
 
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await web.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
+      await webTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    string origin = web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    string origin = webTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData("localhost", includeAttestedCredentialData: true);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData("localhost", includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, origin);
 
     var registerCommand = new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject)
     };
 
-    HttpResponseMessage registerResponse = await testApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
-    registerResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    HttpResponseMessage registerHttpResponseMessage = await testApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
+    registerHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     string? sessionCookie = setCookieValues!.FirstOrDefault
       (value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     sessionCookie.ShouldNotBeNull("Expected the passkey registration to issue an identity-session cookie.");
 
     string cookieHeader = sessionCookie.Split(';')[0];
 
-    using HttpClient sessionClient = new() { BaseAddress = web.HttpClient.BaseAddress };
-    sessionClient.DefaultRequestHeaders.Add("Cookie", cookieHeader);
-    HttpResponseMessage sessionResponse = await sessionClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
-    sessionResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string sessionJson = await sessionResponse.Content.ReadAsStringAsync();
-    GetCurrentSession.Response session =
-      JsonSerializer.Deserialize<GetCurrentSession.Response>(sessionJson, ContractSerializationDefaults.Options)
+    using HttpClient sessionHttpClient = new() { BaseAddress = webTestServerApplication.HttpClient.BaseAddress };
+    sessionHttpClient.DefaultRequestHeaders.Add("Cookie", cookieHeader);
+    HttpResponseMessage sessionHttpResponseMessage = await sessionHttpClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
+    sessionHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string sessionJson = await sessionHttpResponseMessage.Content.ReadAsStringAsync();
+    GetCurrentSession.Response response =
+      JsonSerializer.Deserialize<GetCurrentSession.Response>(sessionJson, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetCurrentSession deserialized to null.");
-    session.IsAuthenticated.ShouldBeTrue();
-    session.PrincipalId.ShouldNotBeNull();
+    response.IsAuthenticated.ShouldBeTrue();
+    response.PrincipalId.ShouldNotBeNull();
 
-    return (cookieHeader, session.PrincipalId.Value);
+    return (cookieHeader, response.PrincipalId.Value);
   }
 
   public static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 }

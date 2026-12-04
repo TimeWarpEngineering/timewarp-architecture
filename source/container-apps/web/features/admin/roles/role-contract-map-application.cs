@@ -14,8 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-
 internal static class RoleContractMap
 {
   public readonly record struct RoleProjection

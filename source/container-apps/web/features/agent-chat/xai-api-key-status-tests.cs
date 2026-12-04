@@ -44,10 +44,10 @@ namespace TimeWarp.Architecture.Features.AgentChats
         setByPrincipalId: Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
         setupHint: XaiChatDefaults.DeployedSetupHint);
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       json.ShouldNotContain("xai-");
-      using JsonDocument document = JsonDocument.Parse(json);
-      string[] names = [.. document.RootElement.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal)];
+      using JsonDocument jsonDocument = JsonDocument.Parse(json);
+      string[] names = [.. jsonDocument.RootElement.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal)];
       names.ShouldNotContain("apiKey");
       names.ShouldBe(
       [
@@ -62,13 +62,13 @@ namespace TimeWarp.Architecture.Features.AgentChats
         "suffix"
       ]);
 
-      GetXaiApiKeyStatus.Response? parsed =
-        JsonSerializer.Deserialize<GetXaiApiKeyStatus.Response>(json, ContractSerializationDefaults.Options);
-      parsed.ShouldNotBeNull();
-      parsed.Suffix.ShouldBe("aaaa");
-      parsed.Configured.ShouldBeTrue();
-      parsed.SetByPrincipalId.ShouldBe(response.SetByPrincipalId);
-      parsed.SetupHint.ShouldBe(response.SetupHint);
+      GetXaiApiKeyStatus.Response? parsedResponse =
+        JsonSerializer.Deserialize<GetXaiApiKeyStatus.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.Suffix.ShouldBe("aaaa");
+      parsedResponse.Configured.ShouldBeTrue();
+      parsedResponse.SetByPrincipalId.ShouldBe(response.SetByPrincipalId);
+      parsedResponse.SetupHint.ShouldBe(response.SetupHint);
       return Task.CompletedTask;
     }
 
@@ -76,7 +76,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       GetUserXaiApiKeyStatus.Response response = new(
         visible: true,
-        mode: XaiByokMode.Allow,
+        xaiByokMode: XaiByokMode.Allow,
         configured: true,
         needsReplacement: false,
         canChange: true,
@@ -84,30 +84,30 @@ namespace TimeWarp.Architecture.Features.AgentChats
         supersededByHost: false,
         suffix: "aaaa");
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
       json.ShouldNotContain("xai-");
-      using JsonDocument document = JsonDocument.Parse(json);
-      string[] names = [.. document.RootElement.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal)];
+      using JsonDocument jsonDocument = JsonDocument.Parse(json);
+      string[] names = [.. jsonDocument.RootElement.EnumerateObject().Select(static property => property.Name).Order(StringComparer.Ordinal)];
       names.ShouldNotContain("apiKey");
       names.ShouldBe(
       [
         "canChange",
         "configured",
-        "mode",
         "needsReplacement",
         "storageAvailable",
         "suffix",
         "supersededByHost",
-        "visible"
+        "visible",
+        "xaiByokMode"
       ]);
 
-      GetUserXaiApiKeyStatus.Response? parsed =
-        JsonSerializer.Deserialize<GetUserXaiApiKeyStatus.Response>(json, ContractSerializationDefaults.Options);
-      parsed.ShouldNotBeNull();
-      parsed.Visible.ShouldBeTrue();
-      parsed.Mode.ShouldBe(XaiByokMode.Allow);
-      parsed.Suffix.ShouldBe("aaaa");
-      parsed.SupersededByHost.ShouldBeFalse();
+      GetUserXaiApiKeyStatus.Response? parsedResponse =
+        JsonSerializer.Deserialize<GetUserXaiApiKeyStatus.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.Visible.ShouldBeTrue();
+      parsedResponse.XaiByokMode.ShouldBe(XaiByokMode.Allow);
+      parsedResponse.Suffix.ShouldBe("aaaa");
+      parsedResponse.SupersededByHost.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
@@ -115,12 +115,12 @@ namespace TimeWarp.Architecture.Features.AgentChats
     {
       const string secret = "xai-test-key-398-aaaa";
       SetXaiApiKey.Command command = new() { ApiKey = secret };
-      string commandJson = JsonSerializer.Serialize(command, ContractSerializationDefaults.Options);
+      string commandJson = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
       commandJson.ShouldContain("apiKey");
-      SetXaiApiKey.Command? parsed =
-        JsonSerializer.Deserialize<SetXaiApiKey.Command>(commandJson, ContractSerializationDefaults.Options);
-      parsed.ShouldNotBeNull();
-      parsed.ApiKey.ShouldBe(secret);
+      SetXaiApiKey.Command? parsedCommand =
+        JsonSerializer.Deserialize<SetXaiApiKey.Command>(commandJson, ContractSerializationDefaults.JsonSerializerOptions);
+      parsedCommand.ShouldNotBeNull();
+      parsedCommand.ApiKey.ShouldBe(secret);
 
       string responseJson = JsonSerializer.Serialize(
         new SetXaiApiKey.Response(
@@ -133,10 +133,10 @@ namespace TimeWarp.Architecture.Features.AgentChats
           setAt: null,
           setByPrincipalId: null,
           setupHint: XaiChatDefaults.DeployedSetupHint),
-        ContractSerializationDefaults.Options);
+        ContractSerializationDefaults.JsonSerializerOptions);
       responseJson.ShouldNotContain(secret);
-      using JsonDocument responseDocument = JsonDocument.Parse(responseJson);
-      responseDocument.RootElement.EnumerateObject().Select(static property => property.Name)
+      using JsonDocument responseJsonDocument = JsonDocument.Parse(responseJson);
+      responseJsonDocument.RootElement.EnumerateObject().Select(static property => property.Name)
         .ShouldNotContain("apiKey");
       return Task.CompletedTask;
     }

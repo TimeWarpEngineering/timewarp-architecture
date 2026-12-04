@@ -44,33 +44,33 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Set_Status_And_Resolve_Should_RoundTrip_And_Audit_Omits_The_Key()
     {
-      MemoryStore store = new();
-      ListLogger<SiteXaiApiKey> logger = new();
-      SiteXaiApiKey keys = Create(store, logger, hostKey: null, development: true);
+      MemoryStore memoryStore = new();
+      ListLogger<SiteXaiApiKey> listLogger = new();
+      SiteXaiApiKey siteXaiApiKey = Create(memoryStore, listLogger, hostKey: null, development: true);
 
-      OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> set = await keys.SetAsync(Secret, Principal, CancellationToken.None);
+      OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> set = await siteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None);
       set.IsT0.ShouldBeTrue();
       set.AsT0.Configured.ShouldBeTrue();
       set.AsT0.CanChange.ShouldBeTrue();
       set.AsT0.ManagedByHost.ShouldBeFalse();
       set.AsT0.Suffix.ShouldBe("aaaa");
       set.AsT0.SetByPrincipalId.ShouldBe(Principal);
-      (await keys.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(Secret);
+      (await siteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(Secret);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> replaced =
-        await keys.SetAsync(Replacement, Principal, CancellationToken.None);
+        await siteXaiApiKey.SetAsync(Replacement, Principal, CancellationToken.None);
       replaced.IsT0.ShouldBeTrue();
       replaced.AsT0.Suffix.ShouldBe("bbbb");
-      (await keys.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(Replacement);
+      (await siteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(Replacement);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> cleared =
-        await keys.ClearAsync(Principal, CancellationToken.None);
+        await siteXaiApiKey.ClearAsync(Principal, CancellationToken.None);
       cleared.IsT0.ShouldBeTrue();
       cleared.AsT0.Configured.ShouldBeFalse();
       cleared.AsT0.Suffix.ShouldBeNull();
-      (await keys.ResolveApiKeyAsync(CancellationToken.None)).ShouldBeNull();
+      (await siteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None)).ShouldBeNull();
 
-      string audit = string.Join('\n', logger.Lines);
+      string audit = string.Join('\n', listLogger.Lines);
       audit.ShouldContain("set");
       audit.ShouldContain("replace");
       audit.ShouldContain("clear");
@@ -83,57 +83,57 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Host_Key_Should_Win_And_Refuse_Writes()
     {
-      MemoryStore store = new();
-      await store.SetAsync(
+      MemoryStore memoryStore = new();
+      await memoryStore.SetAsync(
         SiteXaiApiKeyNames.Name,
         SiteXaiApiKeyNames.Purpose,
         Secret,
         Principal,
         DateTimeOffset.UnixEpoch,
         CancellationToken.None);
-      ListLogger<SiteXaiApiKey> logger = new();
-      SiteXaiApiKey keys = Create(store, logger, HostSecret, development: false);
+      ListLogger<SiteXaiApiKey> listLogger = new();
+      SiteXaiApiKey siteXaiApiKey = Create(memoryStore, listLogger, HostSecret, development: false);
 
-      (await keys.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(HostSecret);
+      (await siteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(HostSecret);
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> statusResult =
-        await keys.GetStatusAsync(CancellationToken.None);
+        await siteXaiApiKey.GetStatusAsync(CancellationToken.None);
       statusResult.IsT0.ShouldBeTrue();
-      SiteXaiApiKeyStatus status = statusResult.AsT0;
-      status.ManagedByHost.ShouldBeTrue();
-      status.Configured.ShouldBeTrue();
-      status.CanChange.ShouldBeFalse();
-      status.Suffix.ShouldBeNull();
+      SiteXaiApiKeyStatus siteXaiApiKeyStatus = statusResult.AsT0;
+      siteXaiApiKeyStatus.ManagedByHost.ShouldBeTrue();
+      siteXaiApiKeyStatus.Configured.ShouldBeTrue();
+      siteXaiApiKeyStatus.CanChange.ShouldBeFalse();
+      siteXaiApiKeyStatus.Suffix.ShouldBeNull();
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> set =
-        await keys.SetAsync(Replacement, Principal, CancellationToken.None);
+        await siteXaiApiKey.SetAsync(Replacement, Principal, CancellationToken.None);
       set.IsT1.ShouldBeTrue();
       set.AsT1.Status.ShouldBe(409);
       set.AsT1.Detail!.ShouldNotContain(Replacement);
-      (await store.UnprotectAsync(SiteXaiApiKeyNames.Name, SiteXaiApiKeyNames.Purpose, CancellationToken.None))
+      (await memoryStore.UnprotectAsync(SiteXaiApiKeyNames.Name, SiteXaiApiKeyNames.Purpose, CancellationToken.None))
         .ShouldBe(Secret);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> cleared =
-        await keys.ClearAsync(Principal, CancellationToken.None);
+        await siteXaiApiKey.ClearAsync(Principal, CancellationToken.None);
       cleared.IsT1.ShouldBeTrue();
       cleared.AsT1.Status.ShouldBe(409);
-      logger.Lines.ShouldBeEmpty();
+      listLogger.Lines.ShouldBeEmpty();
     }
 
     public static async Task Missing_Storage_Should_Explain_The_Host_And_Not_Store()
     {
-      ListLogger<SiteXaiApiKey> logger = new();
-      SiteXaiApiKey keys = Create(new UnavailableProtectedSecretStore(), logger, hostKey: null, development: false);
+      ListLogger<SiteXaiApiKey> listLogger = new();
+      SiteXaiApiKey siteXaiApiKey = Create(new UnavailableProtectedSecretStore(), listLogger, hostKey: null, development: false);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> statusResult =
-        await keys.GetStatusAsync(CancellationToken.None);
+        await siteXaiApiKey.GetStatusAsync(CancellationToken.None);
       statusResult.IsT0.ShouldBeTrue();
-      SiteXaiApiKeyStatus status = statusResult.AsT0;
-      status.StorageAvailable.ShouldBeFalse();
-      status.CanChange.ShouldBeFalse();
-      status.Configured.ShouldBeFalse();
+      SiteXaiApiKeyStatus siteXaiApiKeyStatus = statusResult.AsT0;
+      siteXaiApiKeyStatus.StorageAvailable.ShouldBeFalse();
+      siteXaiApiKeyStatus.CanChange.ShouldBeFalse();
+      siteXaiApiKeyStatus.Configured.ShouldBeFalse();
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> set =
-        await keys.SetAsync(Secret, Principal, CancellationToken.None);
+        await siteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None);
       set.IsT1.ShouldBeTrue();
       set.AsT1.Status.ShouldBe(503);
       set.AsT1.Detail.ShouldNotBeNull();
@@ -143,16 +143,16 @@ namespace TimeWarp.Architecture.Features.AgentChats
       set.AsT1.Detail.ShouldNotContain(Secret);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> cleared =
-        await keys.ClearAsync(Principal, CancellationToken.None);
+        await siteXaiApiKey.ClearAsync(Principal, CancellationToken.None);
       cleared.IsT1.ShouldBeTrue();
       cleared.AsT1.Status.ShouldBe(503);
       cleared.AsT1.Detail.ShouldNotBeNull();
       cleared.AsT1.Detail!.ShouldNotContain("Admin → AI");
-      logger.Lines.ShouldBeEmpty();
+      listLogger.Lines.ShouldBeEmpty();
 
-      SiteXaiApiKey development = Create(new UnavailableProtectedSecretStore(), new ListLogger<SiteXaiApiKey>(), hostKey: null, development: true);
+      SiteXaiApiKey developmentSiteXaiApiKey = Create(new UnavailableProtectedSecretStore(), new ListLogger<SiteXaiApiKey>(), hostKey: null, development: true);
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> developmentSet =
-        await development.SetAsync(Secret, Principal, CancellationToken.None);
+        await developmentSiteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None);
       developmentSet.IsT1.ShouldBeTrue();
       developmentSet.AsT1.Detail.ShouldBe(XaiChatDefaults.SetupCommand);
       developmentSet.AsT1.Detail!.ShouldNotContain("Admin");
@@ -160,31 +160,31 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Unreadable_Stored_Key_Should_Need_Replacement()
     {
-      MemoryStore store = new();
-      ListLogger<SiteXaiApiKey> logger = new();
-      SiteXaiApiKey keys = Create(store, logger, hostKey: null, development: true);
-      (await keys.SetAsync(Secret, Principal, CancellationToken.None)).IsT0.ShouldBeTrue();
-      store.FailUnprotect = true;
+      MemoryStore memoryStore = new();
+      ListLogger<SiteXaiApiKey> listLogger = new();
+      SiteXaiApiKey siteXaiApiKey = Create(memoryStore, listLogger, hostKey: null, development: true);
+      (await siteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None)).IsT0.ShouldBeTrue();
+      memoryStore.FailUnprotect = true;
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> statusResult =
-        await keys.GetStatusAsync(CancellationToken.None);
+        await siteXaiApiKey.GetStatusAsync(CancellationToken.None);
       statusResult.IsT0.ShouldBeTrue();
       statusResult.AsT0.Configured.ShouldBeFalse();
       statusResult.AsT0.NeedsReplacement.ShouldBeTrue();
       statusResult.AsT0.Suffix.ShouldBe("aaaa");
       statusResult.AsT0.CanChange.ShouldBeTrue();
-      (await keys.ResolveApiKeyAsync(CancellationToken.None)).ShouldBeNull();
+      (await siteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None)).ShouldBeNull();
     }
 
     public static async Task Storage_Failure_Should_Degrade_Ask_And_Return_503()
     {
-      ThrowingStore store = new();
-      ListLogger<SiteXaiApiKey> logger = new();
-      SiteXaiApiKey keys = Create(store, logger, hostKey: null, development: false);
+      ThrowingStore throwingStore = new();
+      ListLogger<SiteXaiApiKey> listLogger = new();
+      SiteXaiApiKey siteXaiApiKey = Create(throwingStore, listLogger, hostKey: null, development: false);
 
-      (await keys.ResolveApiKeyAsync(CancellationToken.None)).ShouldBeNull();
+      (await siteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None)).ShouldBeNull();
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> status =
-        await keys.GetStatusAsync(CancellationToken.None);
+        await siteXaiApiKey.GetStatusAsync(CancellationToken.None);
       status.IsT1.ShouldBeTrue();
       status.AsT1.Status.ShouldBe(503);
       status.AsT1.Detail.ShouldNotBeNull();
@@ -192,27 +192,27 @@ namespace TimeWarp.Architecture.Features.AgentChats
       status.AsT1.Detail.ShouldNotContain(Secret);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> set =
-        await keys.SetAsync(Secret, Principal, CancellationToken.None);
+        await siteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None);
       set.IsT1.ShouldBeTrue();
       set.AsT1.Status.ShouldBe(503);
       set.AsT1.Detail!.ShouldNotContain(Secret);
 
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> cleared =
-        await keys.ClearAsync(Principal, CancellationToken.None);
+        await siteXaiApiKey.ClearAsync(Principal, CancellationToken.None);
       cleared.IsT1.ShouldBeTrue();
       cleared.AsT1.Status.ShouldBe(503);
 
-      string audit = string.Join('\n', logger.Lines);
+      string audit = string.Join('\n', listLogger.Lines);
       audit.ShouldContain(nameof(InvalidOperationException));
       audit.ShouldContain(nameof(TimeoutException));
       audit.ShouldNotContain(Secret);
       audit.ShouldNotContain("key set by");
       audit.ShouldNotContain("key clear by");
 
-      SiteXaiApiKey hosted = Create(store, new ListLogger<SiteXaiApiKey>(), HostSecret, development: false);
-      (await hosted.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(HostSecret);
+      SiteXaiApiKey hostedSiteXaiApiKey = Create(throwingStore, new ListLogger<SiteXaiApiKey>(), HostSecret, development: false);
+      (await hostedSiteXaiApiKey.ResolveApiKeyAsync(CancellationToken.None)).ShouldBe(HostSecret);
       OneOf<SiteXaiApiKeyStatus, SharedProblemDetails> hostStatus =
-        await hosted.GetStatusAsync(CancellationToken.None);
+        await hostedSiteXaiApiKey.GetStatusAsync(CancellationToken.None);
       hostStatus.IsT0.ShouldBeTrue();
       hostStatus.AsT0.Configured.ShouldBeTrue();
       hostStatus.AsT0.ManagedByHost.ShouldBeTrue();
@@ -220,34 +220,34 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
     public static async Task Audit_Label_Should_Follow_The_Store_Write()
     {
-      MemoryStore store = new() { Report = ProtectedSecretWrite.Replaced };
-      ListLogger<SiteXaiApiKey> logger = new();
-      SiteXaiApiKey keys = Create(store, logger, hostKey: null, development: true);
+      MemoryStore memoryStore = new() { ReportProtectedSecretWrite = ProtectedSecretWrite.Replaced };
+      ListLogger<SiteXaiApiKey> listLogger = new();
+      SiteXaiApiKey siteXaiApiKey = Create(memoryStore, listLogger, hostKey: null, development: true);
 
-      (await keys.SetAsync(Secret, Principal, CancellationToken.None)).IsT0.ShouldBeTrue();
+      (await siteXaiApiKey.SetAsync(Secret, Principal, CancellationToken.None)).IsT0.ShouldBeTrue();
 
-      string audit = string.Join('\n', logger.Lines);
+      string audit = string.Join('\n', listLogger.Lines);
       audit.ShouldContain("key replace by");
       audit.ShouldNotContain("key set by");
       audit.ShouldNotContain(Secret);
     }
 
     private static SiteXaiApiKey Create(
-      IProtectedSecretStore store,
-      ListLogger<SiteXaiApiKey> logger,
+      IProtectedSecretStore protectedSecretStore,
+      ListLogger<SiteXaiApiKey> listLogger,
       string? hostKey,
       bool development) =>
       new(
-        store,
+        protectedSecretStore,
         new FixedMonitor(new XaiChatOptions { ApiKey = hostKey }),
         new NamedHostEnvironment(development ? "Development" : "Production"),
-        logger);
+        listLogger);
 
     private sealed class FixedMonitor : IOptionsMonitor<XaiChatOptions>
     {
-      public FixedMonitor(XaiChatOptions value)
+      public FixedMonitor(XaiChatOptions valueXaiChatOptions)
       {
-        CurrentValue = value;
+        CurrentValue = valueXaiChatOptions;
       }
 
       public XaiChatOptions CurrentValue { get; }
@@ -361,7 +361,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
 
       public bool FailUnprotect { get; set; }
 
-      public ProtectedSecretWrite? Report { get; set; }
+      public ProtectedSecretWrite? ReportProtectedSecretWrite { get; set; }
 
       public Task<ProtectedSecretRecord?> FindAsync(string name, CancellationToken cancellationToken)
       {
@@ -387,7 +387,7 @@ namespace TimeWarp.Architecture.Features.AgentChats
           ProtectedSecretSuffix.From(plaintext),
           setAt,
           setByPrincipalId));
-        return Task.FromResult(Report ?? (inserted ? ProtectedSecretWrite.Inserted : ProtectedSecretWrite.Replaced));
+        return Task.FromResult(ReportProtectedSecretWrite ?? (inserted ? ProtectedSecretWrite.Inserted : ProtectedSecretWrite.Replaced));
       }
 
       public Task<string?> UnprotectAsync(string name, string purpose, CancellationToken cancellationToken)

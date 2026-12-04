@@ -16,20 +16,6 @@
 
 namespace AskSendButton_;
 
-using System.Runtime.CompilerServices;
-using System.Security.Claims;
-using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.AI;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Web.Spa;
-
 [TestTag("Unit")]
 internal partial class AskSendButton_Should_
 {
@@ -38,15 +24,15 @@ internal partial class AskSendButton_Should_
 
   public static async Task Show_The_Arrow_Glyph_Over_An_Enabled_Send_When_Idle()
   {
-    using SendSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    using HeldStreamChatClient client = new();
-    using UIAgent agent = new(client);
-    using AgentContext conversation = new(agent);
-    await using HtmlRenderer renderer = new(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+    using SendSpa sendSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(sendSpa);
+    using HeldStreamChatClient heldStreamChatClient = new();
+    using UIAgent uiAgent = new(heldStreamChatClient);
+    using AgentContext conversationAgentContext = new(uiAgent);
+    await using HtmlRenderer htmlRenderer = new(spaTestScope.ServiceProvider, spaTestScope.ServiceProvider.GetRequiredService<ILoggerFactory>());
 
-    HtmlRootComponent composer = await RenderAsync(renderer, conversation);
-    string html = await HtmlAsync(renderer, composer);
+    HtmlRootComponent composerHtmlRootComponent = await RenderAsync(htmlRenderer, conversationAgentContext);
+    string html = await HtmlAsync(htmlRenderer, composerHtmlRootComponent);
 
     string send = SendTag(html);
     send.ShouldContain("aria-label=\"Send message\"");
@@ -58,71 +44,71 @@ internal partial class AskSendButton_Should_
 
   public static async Task Show_Stop_And_Disable_Send_While_Streaming_Then_Return_On_Cancel()
   {
-    using SendSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    using HeldStreamChatClient client = new();
-    using UIAgent agent = new(client);
-    using AgentContext conversation = new(agent);
-    await using HtmlRenderer renderer = new(scope.ServiceProvider, scope.ServiceProvider.GetRequiredService<ILoggerFactory>());
-    HtmlRootComponent composer = await RenderAsync(renderer, conversation);
+    using SendSpa sendSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(sendSpa);
+    using HeldStreamChatClient heldStreamChatClient = new();
+    using UIAgent uiAgent = new(heldStreamChatClient);
+    using AgentContext conversationAgentContext = new(uiAgent);
+    await using HtmlRenderer htmlRenderer = new(spaTestScope.ServiceProvider, spaTestScope.ServiceProvider.GetRequiredService<ILoggerFactory>());
+    HtmlRootComponent composerHtmlRootComponent = await RenderAsync(htmlRenderer, conversationAgentContext);
 
     Task turn = Task.CompletedTask;
-    void Send() => turn = conversation.SendMessageAsync("Hello");
-    await renderer.Dispatcher.InvokeAsync(Send);
-    await client.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
-    string streaming = await WaitForHtmlAsync(renderer, composer, html => html.Contains("data-qa=\"AskStop\"", StringComparison.Ordinal));
+    void Send() => turn = conversationAgentContext.SendMessageAsync("Hello");
+    await htmlRenderer.Dispatcher.InvokeAsync(Send);
+    await heldStreamChatClient.StartedTaskCompletionSource.Task.WaitAsync(TimeSpan.FromSeconds(10));
+    string streaming = await WaitForHtmlAsync(htmlRenderer, composerHtmlRootComponent, html => html.Contains("data-qa=\"AskStop\"", StringComparison.Ordinal));
 
-    conversation.Status.ShouldBe(ConversationStatus.Streaming);
+    conversationAgentContext.Status.ShouldBe(ConversationStatus.Streaming);
     string stop = TagOf(streaming, "AskStop");
     stop.ShouldContain("aria-label=\"Stop\"");
     streaming.ShouldNotContain("data-qa=\"AskSendGlyph\"");
     SendTag(streaming).ShouldContain("disabled");
 
-    await renderer.Dispatcher.InvokeAsync(conversation.CancelAsync);
+    await htmlRenderer.Dispatcher.InvokeAsync(conversationAgentContext.CancelAsync);
     await turn.WaitAsync(TimeSpan.FromSeconds(10));
-    string idle = await WaitForHtmlAsync(renderer, composer, html => html.Contains("data-qa=\"AskSendGlyph\"", StringComparison.Ordinal));
+    string idle = await WaitForHtmlAsync(htmlRenderer, composerHtmlRootComponent, html => html.Contains("data-qa=\"AskSendGlyph\"", StringComparison.Ordinal));
 
-    conversation.Status.ShouldBe(ConversationStatus.Idle);
+    conversationAgentContext.Status.ShouldBe(ConversationStatus.Idle);
     idle.ShouldNotContain("data-qa=\"AskStop\"");
     SendTag(idle).ShouldNotContain("disabled");
   }
 
-  private static Task<HtmlRootComponent> RenderAsync(HtmlRenderer renderer, AgentContext conversation)
+  private static Task<HtmlRootComponent> RenderAsync(HtmlRenderer htmlRenderer, AgentContext conversationAgentContext)
   {
-    RenderFragment leading = builder =>
+    RenderFragment leadingRenderFragment = builder =>
     {
       builder.OpenComponent<AskSendButton>(0);
       builder.CloseComponent();
     };
-    RenderFragment input = builder =>
+    RenderFragment inputRenderFragment = builder =>
     {
       builder.OpenComponent<MessageInput>(0);
-      builder.AddComponentParameter(1, nameof(MessageInput.LeadingActions), leading);
+      builder.AddComponentParameter(1, nameof(MessageInput.LeadingActions), leadingRenderFragment);
       builder.CloseComponent();
     };
-    ParameterView parameters = ParameterView.FromDictionary
+    ParameterView parameterView = ParameterView.FromDictionary
     (
       new Dictionary<string, object?>
       {
-        [nameof(CascadingValue<>.Value)] = conversation,
-        [nameof(CascadingValue<>.ChildContent)] = input,
+        [nameof(CascadingValue<>.Value)] = conversationAgentContext,
+        [nameof(CascadingValue<>.ChildContent)] = inputRenderFragment,
       }
     );
-    return renderer.Dispatcher.InvokeAsync(() => renderer.RenderComponentAsync<CascadingValue<AgentContext>>(parameters));
+    return htmlRenderer.Dispatcher.InvokeAsync(() => htmlRenderer.RenderComponentAsync<CascadingValue<AgentContext>>(parameterView));
   }
 
-  private static Task<string> HtmlAsync(HtmlRenderer renderer, HtmlRootComponent composer) =>
-    renderer.Dispatcher.InvokeAsync(composer.ToHtmlString);
+  private static Task<string> HtmlAsync(HtmlRenderer htmlRenderer, HtmlRootComponent composerHtmlRootComponent) =>
+    htmlRenderer.Dispatcher.InvokeAsync(composerHtmlRootComponent.ToHtmlString);
 
-  private static async Task<string> WaitForHtmlAsync(HtmlRenderer renderer, HtmlRootComponent composer, Func<string, bool> ready)
+  private static async Task<string> WaitForHtmlAsync(HtmlRenderer htmlRenderer, HtmlRootComponent composerHtmlRootComponent, Func<string, bool> ready)
   {
     DateTime deadline = DateTime.UtcNow.AddSeconds(10);
-    string html = await HtmlAsync(renderer, composer);
+    string html = await HtmlAsync(htmlRenderer, composerHtmlRootComponent);
     while (!ready(html))
     {
       DateTime.UtcNow.ShouldBeLessThan(deadline, html);
       await Task.Delay(20);
-      html = await HtmlAsync(renderer, composer);
+      html = await HtmlAsync(htmlRenderer, composerHtmlRootComponent);
     }
 
     return html;
@@ -151,7 +137,7 @@ internal partial class AskSendButton_Should_
 
   private sealed class HeldStreamChatClient : IChatClient
   {
-    public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource StartedTaskCompletionSource { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public Task<ChatResponse> GetResponseAsync
     (
@@ -167,7 +153,7 @@ internal partial class AskSendButton_Should_
       [EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
-      Started.TrySetResult();
+      StartedTaskCompletionSource.TrySetResult();
       await Task.Delay(Timeout.Infinite, cancellationToken);
       yield break;
     }
@@ -185,11 +171,11 @@ internal partial class AskSendButton_Should_
 
     public SendSpa()
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -200,15 +186,15 @@ internal partial class AskSendButton_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
-      services.AddScoped<IJSRuntime, NoJsRuntime>();
-      services.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
+      serviceCollection.AddScoped<IJSRuntime, NoJsRuntime>();
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()

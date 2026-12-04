@@ -13,10 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Feedback.Domain;
-using TimeWarp.Architecture.Mail;
-
 internal static class FeedbackFilerMail
 {
   private static readonly Action<ILogger, Guid, Exception?> LogFilerMailFailed =
@@ -28,47 +24,47 @@ internal static class FeedbackFilerMail
     );
 
   public static Task<bool> SendReplyAsync(
-    FeedbackItem item,
+    FeedbackItem feedbackItem,
     string reply,
     IProfileEmailLookup profileEmailLookup,
     IEmailSender emailSender,
     IAppBaseUrlAccessor appBaseUrlAccessor,
     ILogger logger) =>
     TrySendAsync(
-      item,
-      $"Reply to your feedback {item.Id.Value:D}",
+      feedbackItem,
+      $"Reply to your feedback {feedbackItem.Id.Value:D}",
       $"""
-      An administrator replied to your feedback "{item.Title}".
+      An administrator replied to your feedback "{feedbackItem.Title}".
 
       {reply}
 
-      Open it: {Link(item, appBaseUrlAccessor)}
+      Open it: {Link(feedbackItem, appBaseUrlAccessor)}
       """,
       profileEmailLookup,
       emailSender,
       logger);
 
   public static Task<bool> SendStatusChangeAsync(
-    FeedbackItem item,
-    FeedbackStatus status,
+    FeedbackItem feedbackItem,
+    Domain.FeedbackStatus feedbackStatus,
     IProfileEmailLookup profileEmailLookup,
     IEmailSender emailSender,
     IAppBaseUrlAccessor appBaseUrlAccessor,
     ILogger logger) =>
     TrySendAsync(
-      item,
-      $"Your feedback {item.Id.Value:D} is {status}",
+      feedbackItem,
+      $"Your feedback {feedbackItem.Id.Value:D} is {feedbackStatus}",
       $"""
-      Your feedback "{item.Title}" is now {status}.
+      Your feedback "{feedbackItem.Title}" is now {feedbackStatus}.
 
-      Open it: {Link(item, appBaseUrlAccessor)}
+      Open it: {Link(feedbackItem, appBaseUrlAccessor)}
       """,
       profileEmailLookup,
       emailSender,
       logger);
 
   private static async Task<bool> TrySendAsync(
-    FeedbackItem item,
+    FeedbackItem feedbackItem,
     string subject,
     string body,
     IProfileEmailLookup profileEmailLookup,
@@ -78,7 +74,7 @@ internal static class FeedbackFilerMail
     try
     {
       string? email = await profileEmailLookup
-        .FindEmailAsync(item.OwnerPrincipalId, CancellationToken.None)
+        .FindEmailAsync(feedbackItem.OwnerPrincipalId, CancellationToken.None)
         .ConfigureAwait(false);
       if (string.IsNullOrWhiteSpace(email))
       {
@@ -91,15 +87,15 @@ internal static class FeedbackFilerMail
     }
     catch (Exception exception) when (exception is not OperationCanceledException)
     {
-      LogFilerMailFailed(logger, item.Id.Value, exception);
+      LogFilerMailFailed(logger, feedbackItem.Id.Value, exception);
       return false;
     }
   }
 
-  private static string Link(FeedbackItem item, IAppBaseUrlAccessor appBaseUrlAccessor)
+  private static string Link(FeedbackItem feedbackItem, IAppBaseUrlAccessor appBaseUrlAccessor)
   {
-    string permalink = FeedbackPermalink.For(item.Id.Value);
-    Uri? baseUrl = appBaseUrlAccessor.GetBaseUrl();
-    return baseUrl is null ? permalink : baseUrl.AbsoluteUri.TrimEnd('/') + permalink;
+    string permalink = FeedbackPermalink.For(feedbackItem.Id.Value);
+    Uri? baseUrlUri = appBaseUrlAccessor.GetBaseUrl();
+    return baseUrlUri is null ? permalink : baseUrlUri.AbsoluteUri.TrimEnd('/') + permalink;
   }
 }

@@ -16,26 +16,13 @@
 
 namespace CatalogAgent_;
 
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.Extensions.AI;
-using Microsoft.JSInterop;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Services;
-
 internal partial class CatalogAgent_Should
 {
   public static async Task In_App_And_WebMcp_Tool_Lists_Match_For_Every_Page_Principal_And_Edit_Mode()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    IAuthorizationService authorization = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    IAuthorizationService authorizationService = spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>();
     List<string> routes =
     [
       .. PageAgentScope.KnownRoutes,
@@ -57,11 +44,11 @@ internal partial class CatalogAgent_Should
 
     foreach (string route in routes)
     {
-      foreach (ClaimsPrincipal principal in principals)
+      foreach (ClaimsPrincipal claimsPrincipal in principals)
       {
-        foreach (AgentEditMode mode in modes)
+        foreach (AgentEditMode agentEditMode in modes)
         {
-          await AssertSameSurfaceAsync(principal, authorization, catalog, route, mode);
+          await AssertSameSurfaceAsync(claimsPrincipal, authorizationService, actionCatalog, route, agentEditMode);
         }
       }
     }
@@ -70,7 +57,7 @@ internal partial class CatalogAgent_Should
   public static Task Edit_Mode_Credential_And_Panel_State_Follow_The_Shared_Rules()
   {
     DateTimeOffset evening = new(2026, 10, 9, 20, 0, 0, TimeSpan.Zero);
-    AgentConversationCredential capped = AgentConversationCredentialIssuer.Issue
+    AgentConversationCredential cappedAgentConversationCredential = AgentConversationCredentialIssuer.Issue
     (
       Guid.CreateVersion7(),
       ["a"],
@@ -78,63 +65,63 @@ internal partial class CatalogAgent_Should
       TimeSpan.FromHours(12),
       new string('x', 200)
     );
-    capped.ExpiresAt.ShouldBe(new DateTimeOffset(2026, 10, 10, 0, 0, 0, TimeSpan.Zero));
-    capped.DisplayName.Length.ShouldBe(AgentConversationCredentialIssuer.MaxDisplayNameLength);
-    capped.Id.Version.ShouldBe(7);
+    cappedAgentConversationCredential.ExpiresAt.ShouldBe(new DateTimeOffset(2026, 10, 10, 0, 0, 0, TimeSpan.Zero));
+    cappedAgentConversationCredential.DisplayName.Length.ShouldBe(AgentConversationCredentialIssuer.MaxDisplayNameLength);
+    cappedAgentConversationCredential.Id.Version.ShouldBe(7);
 
     DateTimeOffset morning = new(2026, 10, 9, 1, 0, 0, TimeSpan.Zero);
-    AgentConversationCredential sooner = AgentConversationCredentialIssuer.Issue
+    AgentConversationCredential soonerAgentConversationCredential = AgentConversationCredentialIssuer.Issue
     (
       Guid.Empty,
       [],
       morning,
       TimeSpan.FromHours(2)
     );
-    sooner.ExpiresAt.ShouldBe(new DateTimeOffset(2026, 10, 9, 3, 0, 0, TimeSpan.Zero));
-    sooner.DisplayName.ShouldBe(AgentConversationCredentialIssuer.DefaultDisplayName);
+    soonerAgentConversationCredential.ExpiresAt.ShouldBe(new DateTimeOffset(2026, 10, 9, 3, 0, 0, TimeSpan.Zero));
+    soonerAgentConversationCredential.DisplayName.ShouldBe(AgentConversationCredentialIssuer.DefaultDisplayName);
 
     DateTimeOffset noon = new(2026, 10, 9, 12, 0, 0, TimeSpan.Zero);
     Guid principalId = Guid.NewGuid();
-    ClaimsPrincipal user = new(new ClaimsIdentity(
+    ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity(
       [new Claim(ClaimTypes.NameIdentifier, principalId.ToString())],
       authenticationType: "Test"));
-    AgentConversationCredential credential = AgentConversationCredentialIssuer.Issue
+    AgentConversationCredential agentConversationCredential = AgentConversationCredentialIssuer.Issue
     (
       principalId,
       ["perm.a"],
       noon,
       TimeSpan.FromHours(1)
     );
-    AgentConversationAuthority.Denial(null, user, ["perm.a"], noon).ShouldBeNull();
+    AgentConversationAuthority.Denial(null, userClaimsPrincipal, ["perm.a"], noon).ShouldBeNull();
     AgentConversationAuthority.Denial(null, null, ["perm.a"], noon).ShouldBeNull();
-    AgentConversationAuthority.Denial(credential, user, [], noon).ShouldBeNull();
-    AgentConversationAuthority.Denial(credential, user, ["perm.a"], noon).ShouldBeNull();
-    AgentConversationAuthority.Denial(credential, user, ["perm.missing"], noon)
+    AgentConversationAuthority.Denial(agentConversationCredential, userClaimsPrincipal, [], noon).ShouldBeNull();
+    AgentConversationAuthority.Denial(agentConversationCredential, userClaimsPrincipal, ["perm.a"], noon).ShouldBeNull();
+    AgentConversationAuthority.Denial(agentConversationCredential, userClaimsPrincipal, ["perm.missing"], noon)
       .ShouldBe(AgentConversationAuthority.ScopeError);
-    ClaimsPrincipal other = new(new ClaimsIdentity(
+    ClaimsPrincipal otherClaimsPrincipal = new(new ClaimsIdentity(
       [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())],
       authenticationType: "Test"));
-    AgentConversationAuthority.Denial(credential, other, [], noon).ShouldBe(AgentConversationAuthority.PrincipalError);
-    ClaimsPrincipal nameless = new(new ClaimsIdentity([new Claim(ClaimTypes.Name, "n")], authenticationType: "Test"));
-    AgentConversationAuthority.Denial(credential, nameless, [], noon).ShouldBe(AgentConversationAuthority.PrincipalError);
-    ClaimsPrincipal garbled = new(new ClaimsIdentity(
+    AgentConversationAuthority.Denial(agentConversationCredential, otherClaimsPrincipal, [], noon).ShouldBe(AgentConversationAuthority.PrincipalError);
+    ClaimsPrincipal namelessClaimsPrincipal = new(new ClaimsIdentity([new Claim(ClaimTypes.Name, "n")], authenticationType: "Test"));
+    AgentConversationAuthority.Denial(agentConversationCredential, namelessClaimsPrincipal, [], noon).ShouldBe(AgentConversationAuthority.PrincipalError);
+    ClaimsPrincipal garbledClaimsPrincipal = new(new ClaimsIdentity(
       [new Claim(ClaimTypes.NameIdentifier, "not-a-guid")],
       authenticationType: "Test"));
-    AgentConversationAuthority.Denial(credential, garbled, [], noon).ShouldBe(AgentConversationAuthority.PrincipalError);
-    AgentConversationAuthority.Denial(credential, null, [], noon).ShouldBe(AgentConversationAuthority.PrincipalError);
-    AgentConversationAuthority.IsExpired(credential, noon).ShouldBeFalse();
-    AgentConversationAuthority.IsExpired(credential, credential.ExpiresAt).ShouldBeTrue();
+    AgentConversationAuthority.Denial(agentConversationCredential, garbledClaimsPrincipal, [], noon).ShouldBe(AgentConversationAuthority.PrincipalError);
+    AgentConversationAuthority.Denial(agentConversationCredential, null, [], noon).ShouldBe(AgentConversationAuthority.PrincipalError);
+    AgentConversationAuthority.IsExpired(agentConversationCredential, noon).ShouldBeFalse();
+    AgentConversationAuthority.IsExpired(agentConversationCredential, agentConversationCredential.ExpiresAt).ShouldBeTrue();
     AgentConversationAuthority.IsExpired(null, noon).ShouldBeFalse();
-    AgentConversationAuthority.Denial(credential, user, [], credential.ExpiresAt)
+    AgentConversationAuthority.Denial(agentConversationCredential, userClaimsPrincipal, [], agentConversationCredential.ExpiresAt)
       .ShouldBe(AgentConversationAuthority.ExpiredError);
-    AgentConversationCredential expired = AgentConversationCredentialIssuer.Issue
+    AgentConversationCredential expiredAgentConversationCredential = AgentConversationCredentialIssuer.Issue
     (
       principalId,
       ["perm.a"],
       noon.AddDays(-2),
       TimeSpan.FromHours(1)
     );
-    AgentConversationAuthority.Denial(expired, other, ["perm.missing"], noon)
+    AgentConversationAuthority.Denial(expiredAgentConversationCredential, otherClaimsPrincipal, ["perm.missing"], noon)
       .ShouldBe(AgentConversationAuthority.ExpiredError);
 
     AskPrivacyNotice.ShouldShow(recordChats: true, dismissed: false, "Chats are recorded.").ShouldBeTrue();
@@ -157,277 +144,277 @@ internal partial class CatalogAgent_Should
 
   public static async Task Panel_Actions_Open_Expand_And_Reset_The_Conversation()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    AgentSurfaceState surface = scope.Store.GetState<AgentSurfaceState>();
-    await surface.OpenAskPanel();
-    surface = scope.Store.GetState<AgentSurfaceState>();
-    surface.IsPanelOpen.ShouldBeTrue();
-    await surface.ToggleAskExpand();
-    surface = scope.Store.GetState<AgentSurfaceState>();
-    surface.IsPanelExpanded.ShouldBeTrue();
-    await surface.SetEditMode(AgentEditMode.AutomaticallyEdit);
-    surface = scope.Store.GetState<AgentSurfaceState>();
-    surface.EditMode.ShouldBe(AgentEditMode.AutomaticallyEdit);
-    await surface.NewConversation();
-    surface = scope.Store.GetState<AgentSurfaceState>();
-    surface.EditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
-    surface.Conversation.ShouldBeNull();
-    surface.ConversationGeneration.ShouldBe(1);
-    await surface.CloseAskPanel();
-    surface = scope.Store.GetState<AgentSurfaceState>();
-    surface.IsPanelOpen.ShouldBeFalse();
-    surface.IsPanelExpanded.ShouldBeFalse();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    await agentSurfaceState.OpenAskPanel();
+    agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.IsPanelOpen.ShouldBeTrue();
+    await agentSurfaceState.ToggleAskExpand();
+    agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.IsPanelExpanded.ShouldBeTrue();
+    await agentSurfaceState.SetEditMode(AgentEditMode.AutomaticallyEdit);
+    agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.AgentEditMode.ShouldBe(AgentEditMode.AutomaticallyEdit);
+    await agentSurfaceState.NewConversation();
+    agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.AgentEditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
+    agentSurfaceState.AgentConversationCredential.ShouldBeNull();
+    agentSurfaceState.ConversationGeneration.ShouldBe(1);
+    await agentSurfaceState.CloseAskPanel();
+    agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.IsPanelOpen.ShouldBeFalse();
+    agentSurfaceState.IsPanelExpanded.ShouldBeFalse();
   }
 
   public static async Task Close_Resets_Edit_Mode_But_Keeps_The_Conversation()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    AgentSurfaceState surface = scope.Store.GetState<AgentSurfaceState>();
-    await surface.OpenAskPanel();
-    await RememberConversationAsync(scope, surface, [.. PermissionIds.All], expired: false);
-    await surface.SetEditMode(AgentEditMode.AutomaticallyEdit);
-    surface = scope.Store.GetState<AgentSurfaceState>();
-    Guid? conversationId = surface.ConversationId;
-    int generation = surface.ConversationGeneration;
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    await agentSurfaceState.OpenAskPanel();
+    await RememberConversationAsync(spaTestScope, agentSurfaceState, [.. PermissionIds.All], expired: false);
+    await agentSurfaceState.SetEditMode(AgentEditMode.AutomaticallyEdit);
+    agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    Guid? conversationId = agentSurfaceState.ConversationId;
+    int generation = agentSurfaceState.ConversationGeneration;
 
-    await surface.CloseAskPanel();
+    await agentSurfaceState.CloseAskPanel();
 
-    surface = scope.Store.GetState<AgentSurfaceState>();
-    surface.EditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
-    surface.ConversationId.ShouldBe(conversationId);
-    surface.ConversationGeneration.ShouldBe(generation);
+    agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.AgentEditMode.ShouldBe(AgentEditMode.AskBeforeEditing);
+    agentSurfaceState.ConversationId.ShouldBe(conversationId);
+    agentSurfaceState.ConversationGeneration.ShouldBe(generation);
 
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
-    scope.Store.GetState<CounterState>().Initialize(count: 10);
-    WebMcpDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
-    Task<string> asking = dispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
-    Guid callId = await WaitForPendingAsync(scope, asking);
-    await surface.ResolveApproval(callId, approved: false);
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
+    WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
+    Task<string> asking = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
+    Guid callId = await WaitForPendingAsync(spaTestScope, asking);
+    await agentSurfaceState.ResolveApproval(callId, approved: false);
     await asking.WaitAsync(Timeout);
-    scope.Store.GetState<CounterState>().Count.ShouldBe(10);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
   }
 
   public static async Task Dismiss_Privacy_Notice_Hides_It_Across_New_Conversations()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    AgentSurfaceState surface = scope.Store.GetState<AgentSurfaceState>();
-    surface.PrivacyNoticeDismissed.ShouldBeFalse();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.PrivacyNoticeDismissed.ShouldBeFalse();
 
-    await surface.DismissPrivacyNotice();
+    await agentSurfaceState.DismissPrivacyNotice();
 
-    surface = scope.Store.GetState<AgentSurfaceState>();
-    surface.PrivacyNoticeDismissed.ShouldBeTrue();
-    AskPrivacyNotice.ShouldShow(recordChats: true, surface.PrivacyNoticeDismissed, "Chats are recorded.")
+    agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    agentSurfaceState.PrivacyNoticeDismissed.ShouldBeTrue();
+    AskPrivacyNotice.ShouldShow(recordChats: true, agentSurfaceState.PrivacyNoticeDismissed, "Chats are recorded.")
       .ShouldBeFalse();
-    await surface.NewConversation();
-    scope.Store.GetState<AgentSurfaceState>().PrivacyNoticeDismissed.ShouldBeTrue();
+    await agentSurfaceState.NewConversation();
+    spaTestScope.Store.GetState<AgentSurfaceState>().PrivacyNoticeDismissed.ShouldBeTrue();
   }
 
   public static async Task Published_WebMcp_List_Reads_The_Store_Edit_Mode_And_Matches_In_App()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
-    AgentSurfaceState surface = scope.Store.GetState<AgentSurfaceState>();
-    IServiceProvider services = scope.ServiceProvider;
-    await using JsWebMcpModelContext unused = new
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    await using JsWebMcpModelContext unusedJsWebMcpModelContext = new
     (
-      services.GetRequiredService<IJSRuntime>(),
-      services.GetRequiredService<WebMcpDispatcher>()
+      serviceProvider.GetRequiredService<IJSRuntime>(),
+      serviceProvider.GetRequiredService<WebMcpDispatcher>()
     );
-    WebMcpPublisher publisher = new
+    WebMcpPublisher webMcpPublisher = new
     (
-      unused,
-      services.GetRequiredService<IActionCatalog>(),
-      services.GetRequiredService<IAuthorizationService>(),
-      services.GetRequiredService<AuthenticationStateProvider>(),
-      services.GetRequiredService<NavigationManager>(),
-      services.GetRequiredService<PageAgentRoute>(),
-      scope.Store
+      unusedJsWebMcpModelContext,
+      serviceProvider.GetRequiredService<IActionCatalog>(),
+      serviceProvider.GetRequiredService<IAuthorizationService>(),
+      serviceProvider.GetRequiredService<AuthenticationStateProvider>(),
+      serviceProvider.GetRequiredService<NavigationManager>(),
+      serviceProvider.GetRequiredService<PageAgentRoute>(),
+      spaTestScope.Store
     );
 
-    foreach (AgentEditMode mode in new[] { AgentEditMode.AskBeforeEditing, AgentEditMode.AutomaticallyEdit })
+    foreach (AgentEditMode agentEditMode in new[] { AgentEditMode.AskBeforeEditing, AgentEditMode.AutomaticallyEdit })
     {
-      await surface.SetEditMode(mode);
-      RecordingModelContext recording = new();
-      await publisher.PublishAsync(recording, CancellationToken.None);
+      await agentSurfaceState.SetEditMode(agentEditMode);
+      RecordingModelContext recordingModelContext = new();
+      await webMcpPublisher.PublishAsync(recordingModelContext, CancellationToken.None);
 
-      using CatalogAgentFunctions functions = CatalogAgentFunctions.Create(await SelectForSessionAsync(scope, mode));
-      recording.Tools.Count.ShouldBe(functions.Tools.Count, $"{mode}");
-      recording.Tools.Count.ShouldBeGreaterThan(1, $"{mode}");
-      for (int index = 0; index < recording.Tools.Count; index++)
+      using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope, agentEditMode));
+      recordingModelContext.Tools.Count.ShouldBe(catalogAgentFunctions.Tools.Count, $"{agentEditMode}");
+      recordingModelContext.Tools.Count.ShouldBeGreaterThan(1, $"{agentEditMode}");
+      for (int index = 0; index < recordingModelContext.Tools.Count; index++)
       {
-        WebMcpToolDescriptor published = recording.Tools[index];
-        AITool inApp = functions.Tools[index];
-        published.Name.ShouldBe(inApp.Name, $"{mode}");
-        published.RequiresApproval.ShouldBe(inApp is ApprovalRequiredAIFunction, $"{mode} {published.Name}");
+        WebMcpToolDescriptor publishedWebMcpToolDescriptor = recordingModelContext.Tools[index];
+        AITool inAppAITool = catalogAgentFunctions.Tools[index];
+        publishedWebMcpToolDescriptor.Name.ShouldBe(inAppAITool.Name, $"{agentEditMode}");
+        publishedWebMcpToolDescriptor.RequiresApproval.ShouldBe(inAppAITool is ApprovalRequiredAIFunction, $"{agentEditMode} {publishedWebMcpToolDescriptor.Name}");
       }
 
-      recording.Tools.Single(tool => tool.Name == "Counter.IncrementCounter").RequiresApproval
-        .ShouldBe(mode == AgentEditMode.AskBeforeEditing);
+      recordingModelContext.Tools.Single(tool => tool.Name == "Counter.IncrementCounter").RequiresApproval
+        .ShouldBe(agentEditMode == AgentEditMode.AskBeforeEditing);
     }
   }
 
   public static async Task In_App_Ask_Mode_Expired_Refuses_After_Approval_And_Automatic_Run_Completes()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
-    scope.Store.GetState<CounterState>().Initialize(count: 10);
-    AgentSurfaceState surface = scope.Store.GetState<AgentSurfaceState>();
-    await RememberConversationAsync(scope, surface, [.. PermissionIds.All], expired: true);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    await RememberConversationAsync(spaTestScope, agentSurfaceState, [.. PermissionIds.All], expired: true);
 
-    using (CatalogAgentFunctions asking = CatalogAgentFunctions.Create
+    using (CatalogAgentFunctions askingCatalogAgentFunctions = CatalogAgentFunctions.Create
     (
-      await SelectForSessionAsync(scope, AgentEditMode.AskBeforeEditing)
+      await SelectForSessionAsync(spaTestScope, AgentEditMode.AskBeforeEditing)
     ))
     {
-      AIFunction increment = asking.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
+      AIFunction incrementAIFunction = askingCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
         .ShouldBeOfType<ApprovalRequiredAIFunction>();
-      object? refused = await increment.InvokeAsync(Arguments(scope, """{"amount":5}"""));
+      object? refused = await incrementAIFunction.InvokeAsync(Arguments(spaTestScope, """{"amount":5}"""));
       refused.ShouldNotBeNull().ToString()!.ShouldContain(AgentConversationAuthority.ExpiredError);
-      scope.Store.GetState<CounterState>().Count.ShouldBe(10);
+      spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
     }
 
-    await RememberConversationAsync(scope, surface, [.. PermissionIds.All], expired: false);
-    await surface.SetEditMode(AgentEditMode.AutomaticallyEdit);
-    using CatalogAgentFunctions automatic = CatalogAgentFunctions.Create
+    await RememberConversationAsync(spaTestScope, agentSurfaceState, [.. PermissionIds.All], expired: false);
+    await agentSurfaceState.SetEditMode(AgentEditMode.AutomaticallyEdit);
+    using CatalogAgentFunctions automaticCatalogAgentFunctions = CatalogAgentFunctions.Create
     (
-      await SelectForSessionAsync(scope, AgentEditMode.AutomaticallyEdit)
+      await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction run = automatic.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
+    AIFunction runAIFunction = automaticCatalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
       .ShouldBeAssignableTo<AIFunction>();
-    run.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
-    object? completed = await run.InvokeAsync(Arguments(scope, """{"amount":5}"""));
+    runAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
+    object? completed = await runAIFunction.InvokeAsync(Arguments(spaTestScope, """{"amount":5}"""));
     completed.ShouldNotBeNull().ToString()!.ShouldContain("Completed = True");
-    scope.Store.GetState<CounterState>().Count.ShouldBe(15);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(15);
   }
 
   public static async Task Unwrapped_Function_Refuses_When_The_Mode_Returns_To_Ask()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
-    scope.Store.GetState<CounterState>().Initialize(count: 10);
-    AgentSurfaceState surface = scope.Store.GetState<AgentSurfaceState>();
-    await surface.SetEditMode(AgentEditMode.AutomaticallyEdit);
-    using CatalogAgentFunctions functions = CatalogAgentFunctions.Create
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    await agentSurfaceState.SetEditMode(AgentEditMode.AutomaticallyEdit);
+    using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create
     (
-      await SelectForSessionAsync(scope, AgentEditMode.AutomaticallyEdit)
+      await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction increment = functions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
+    AIFunction incrementAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
       .ShouldBeAssignableTo<AIFunction>();
-    increment.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
+    incrementAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
 
-    await surface.SetEditMode(AgentEditMode.AskBeforeEditing);
-    object? refused = await increment.InvokeAsync(Arguments(scope, """{"amount":5}"""));
+    await agentSurfaceState.SetEditMode(AgentEditMode.AskBeforeEditing);
+    object? refused = await incrementAIFunction.InvokeAsync(Arguments(spaTestScope, """{"amount":5}"""));
 
     refused.ShouldNotBeNull().ToString()!.ShouldContain(CatalogAgentFunctions.ApprovalRequiredError);
-    scope.Store.GetState<CounterState>().Count.ShouldBe(10);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
 
-    AIFunction pageContext = functions.Tools.Single(tool => tool.Name == PageAgentContext.ToolName)
+    AIFunction pageContextAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == PageAgentContext.ToolName)
       .ShouldBeAssignableTo<AIFunction>();
-    (await pageContext.InvokeAsync(Arguments(scope, "{}"))).ShouldNotBeNull().ToString()!
+    (await pageContextAIFunction.InvokeAsync(Arguments(spaTestScope, "{}"))).ShouldNotBeNull().ToString()!
       .ShouldNotContain(CatalogAgentFunctions.ApprovalRequiredError);
   }
 
   public static async Task Automatically_Edit_Runs_Without_A_Prompt()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
-    scope.Store.GetState<CounterState>().Initialize(count: 10);
-    await scope.Store.GetState<AgentSurfaceState>().SetEditMode(AgentEditMode.AutomaticallyEdit);
-    WebMcpDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
+    await spaTestScope.Store.GetState<AgentSurfaceState>().SetEditMode(AgentEditMode.AutomaticallyEdit);
+    WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
-    string result = await dispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""")
+    string result = await webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""")
       .WaitAsync(Timeout);
 
     result.ShouldContain("\"completed\":true");
-    scope.Store.GetState<CounterState>().Count.ShouldBe(15);
-    scope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(15);
+    spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
   }
 
   public static async Task Expired_Credential_Refuses_After_Approval_And_Without_A_Prompt_In_Auto_Mode()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
-    scope.Store.GetState<CounterState>().Initialize(count: 10);
-    AgentSurfaceState surface = scope.Store.GetState<AgentSurfaceState>();
-    await RememberConversationAsync(scope, surface, [.. PermissionIds.All], expired: true);
-    WebMcpDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    await RememberConversationAsync(spaTestScope, agentSurfaceState, [.. PermissionIds.All], expired: true);
+    WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
 
-    Task<string> asking = dispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
-    Guid callId = await WaitForPendingAsync(scope, asking);
-    await surface.ResolveApproval(callId, approved: true);
+    Task<string> asking = webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""");
+    Guid callId = await WaitForPendingAsync(spaTestScope, asking);
+    await agentSurfaceState.ResolveApproval(callId, approved: true);
     string asked = await asking.WaitAsync(Timeout);
     ShouldReport(asked, AgentConversationAuthority.ExpiredError);
-    scope.Store.GetState<CounterState>().Count.ShouldBe(10);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
 
-    await surface.SetEditMode(AgentEditMode.AutomaticallyEdit);
-    string automatic = await dispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""")
+    await agentSurfaceState.SetEditMode(AgentEditMode.AutomaticallyEdit);
+    string automatic = await webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""")
       .WaitAsync(Timeout);
     ShouldReport(automatic, AgentConversationAuthority.ExpiredError);
-    scope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
-    scope.Store.GetState<CounterState>().Count.ShouldBe(10);
+    spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
 
-    using CatalogAgentFunctions functions = CatalogAgentFunctions.Create
+    using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create
     (
-      await SelectForSessionAsync(scope, AgentEditMode.AutomaticallyEdit)
+      await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction increment = functions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
+    AIFunction incrementAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter")
       .ShouldBeAssignableTo<AIFunction>();
-    increment.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
-    object? chat = await increment.InvokeAsync(Arguments(scope, """{"amount":5}"""));
+    incrementAIFunction.ShouldNotBeOfType<ApprovalRequiredAIFunction>();
+    object? chat = await incrementAIFunction.InvokeAsync(Arguments(spaTestScope, """{"amount":5}"""));
     string expiredText = chat.ShouldNotBeNull().ToString()!;
     expiredText.ShouldContain(AgentConversationAuthority.ExpiredError);
-    scope.Store.GetState<CounterState>().Count.ShouldBe(10);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
   }
 
   public static async Task Credential_Scope_And_Principal_Block_Both_Drivers()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    NavigationManager navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
-    navigation.NavigateTo("/Admin/Roles/New");
-    AgentSurfaceState surface = scope.Store.GetState<AgentSurfaceState>();
-    await surface.SetEditMode(AgentEditMode.AutomaticallyEdit);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    navigationManager.NavigateTo("/Admin/Roles/New");
+    AgentSurfaceState agentSurfaceState = spaTestScope.Store.GetState<AgentSurfaceState>();
+    await agentSurfaceState.SetEditMode(AgentEditMode.AutomaticallyEdit);
     string[] scopes = [.. PermissionIds.All.Where(permission => permission != PermissionIds.AdminRolesManage)];
-    await RememberConversationAsync(scope, surface, scopes, expired: false);
-    WebMcpDispatcher dispatcher = scope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
+    await RememberConversationAsync(spaTestScope, agentSurfaceState, scopes, expired: false);
+    WebMcpDispatcher webMcpDispatcher = spaTestScope.ServiceProvider.GetRequiredService<WebMcpDispatcher>();
     const string arguments = """{"command":{"name":"Denied","description":"no"}}""";
 
-    using CatalogAgentFunctions functions = CatalogAgentFunctions.Create
+    using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create
     (
-      await SelectForSessionAsync(scope, AgentEditMode.AutomaticallyEdit)
+      await SelectForSessionAsync(spaTestScope, AgentEditMode.AutomaticallyEdit)
     );
-    AIFunction createRole = functions.Tools.Single(tool => tool.Name == "Role.CreateRole")
+    AIFunction createRoleAIFunction = catalogAgentFunctions.Tools.Single(tool => tool.Name == "Role.CreateRole")
       .ShouldBeAssignableTo<AIFunction>();
-    object? chat = await createRole.InvokeAsync(Arguments(scope, arguments));
+    object? chat = await createRoleAIFunction.InvokeAsync(Arguments(spaTestScope, arguments));
     string scopeText = chat.ShouldNotBeNull().ToString()!;
     scopeText.ShouldContain(AgentConversationAuthority.ScopeError);
 
-    string web = await dispatcher.InvokeTool("Role.CreateRole", arguments).WaitAsync(Timeout);
+    string web = await webMcpDispatcher.InvokeTool("Role.CreateRole", arguments).WaitAsync(Timeout);
     ShouldReport(web, AgentConversationAuthority.ScopeError);
-    scope.Store.GetState<RoleState>().LastCreatedRoleId.ShouldBeNull();
-    scope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
+    spaTestScope.Store.GetState<RoleState>().LastCreatedRoleId.ShouldBeNull();
+    spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
 
-    navigation.NavigateTo("/Counter");
-    scope.Store.GetState<CounterState>().Initialize(count: 10);
-    AgentConversationCredential foreign = AgentConversationCredentialIssuer.Issue
+    navigationManager.NavigateTo("/Counter");
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
+    AgentConversationCredential foreignAgentConversationCredential = AgentConversationCredentialIssuer.Issue
     (
       Guid.NewGuid(),
       [.. PermissionIds.All],
       FutureNoon(),
       TimeSpan.FromHours(1)
     );
-    await surface.SetConversation
+    await agentSurfaceState.SetConversation
     (
-      foreign.Id,
-      foreign.PrincipalId,
-      [.. foreign.Scopes],
-      foreign.ExpiresAt,
-      foreign.DisplayName
+      foreignAgentConversationCredential.Id,
+      foreignAgentConversationCredential.PrincipalId,
+      [.. foreignAgentConversationCredential.Scopes],
+      foreignAgentConversationCredential.ExpiresAt,
+      foreignAgentConversationCredential.DisplayName
     );
-    string mismatch = await dispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""")
+    string mismatch = await webMcpDispatcher.InvokeTool("Counter.IncrementCounter", """{"amount":5}""")
       .WaitAsync(Timeout);
     ShouldReport(mismatch, AgentConversationAuthority.PrincipalError);
-    scope.Store.GetState<CounterState>().Count.ShouldBe(10);
-    scope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
+    spaTestScope.Store.GetState<AgentSurfaceState>().HasPendingApproval.ShouldBeFalse();
   }
 }

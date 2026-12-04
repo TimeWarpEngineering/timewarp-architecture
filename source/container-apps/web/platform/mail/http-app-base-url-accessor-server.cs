@@ -32,28 +32,28 @@ namespace TimeWarp.Architecture.Mail;
 public sealed class HttpAppBaseUrlAccessor : IAppBaseUrlAccessor
 {
   private readonly IHttpContextAccessor HttpContextAccessor;
-  private readonly MailOptions Options;
+  private readonly MailOptions MailOptions;
 
   public HttpAppBaseUrlAccessor(IHttpContextAccessor httpContextAccessor, IOptions<MailOptions> options)
   {
     ArgumentNullException.ThrowIfNull(options);
     HttpContextAccessor = httpContextAccessor;
-    Options = options.Value;
+    MailOptions = options.Value;
   }
 
   public Uri? GetBaseUrl()
   {
-    if (Options.PublicBaseUrl is { IsAbsoluteUri: true } configured)
+    if (MailOptions.PublicBaseUrlUri is { IsAbsoluteUri: true } configuredUri)
     {
-      return configured;
+      return configuredUri;
     }
 
-    return HttpContextAccessor.HttpContext?.Request is { } request ? GetRequestOrigin(request) : null;
+    return HttpContextAccessor.HttpContext?.Request is { } httpRequest ? GetRequestOrigin(httpRequest) : null;
   }
 
-  public static Uri? GetRequestOrigin(HttpRequest request)
+  public static Uri? GetRequestOrigin(HttpRequest httpRequest)
   {
-    ArgumentNullException.ThrowIfNull(request);
-    return PublicRequestOrigin.Resolve(request);
+    ArgumentNullException.ThrowIfNull(httpRequest);
+    return PublicRequestOrigin.Resolve(httpRequest);
   }
 }

@@ -68,7 +68,7 @@ internal class AskSurface_Given_Wasm
 
   private static async Task RunAsync(bool useFakeUpstream)
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
       services.PostConfigure<XaiChatOptions>(options =>
       {
@@ -78,7 +78,7 @@ internal class AskSurface_Given_Wasm
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
@@ -89,11 +89,11 @@ internal class AskSurface_Given_Wasm
         ["X-TimeWarp-Mock-Principal-Id"] = MockPrincipalId,
       },
     });
-    IPage page = await context.NewPageAsync();
-    ConcurrentQueue<string> console = new();
+    IPage page = await browserContext.NewPageAsync();
+    ConcurrentQueue<string> consoleConcurrentQueue = new();
     int sawWasm = 0;
-    page.Console += (_, message) => console.Enqueue($"{message.Type}: {message.Text}");
-    page.PageError += (_, error) => console.Enqueue(error);
+    page.Console += (_, message) => consoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+    page.PageError += (_, error) => consoleConcurrentQueue.Enqueue(error);
     page.Response += (_, response) =>
     {
       if (response.Status == 200 && response.Url.Contains(".wasm", StringComparison.OrdinalIgnoreCase))
@@ -107,15 +107,15 @@ internal class AskSurface_Given_Wasm
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
-    ILocator appBar = page.Locator(".twe-appbar");
+    ILocator appBarLocator = page.Locator(".twe-appbar");
     try
     {
-      await appBar.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+      await appBarLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
-      string startupLog = string.Join('\n', console);
-      throw new TimeoutException($"App bar did not render. Console:\n{startupLog}", exception);
+      string startupLog = string.Join('\n', consoleConcurrentQueue);
+      throw new TimeoutException($"App bar did not render. Console:\n{startupLog}", timeoutException);
     }
 
     Volatile.Read(ref sawWasm).ShouldBe(1, "InteractiveWebAssembly did not download a .wasm");
@@ -123,14 +123,14 @@ internal class AskSurface_Given_Wasm
     html.ShouldContain("webassembly", Case.Insensitive);
     await page.Locator("[data-qa=AskAiButton]").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
 
-    ILocator paletteInput = page.Locator("[data-qa=CommandPaletteInput]");
+    ILocator paletteInputLocator = page.Locator("[data-qa=CommandPaletteInput]");
     bool opened = false;
     for (int attempt = 0; attempt < 15 && !opened; attempt++)
     {
       await page.Keyboard.PressAsync("Control+k");
       try
       {
-        await paletteInput.WaitForAsync(new LocatorWaitForOptions
+        await paletteInputLocator.WaitForAsync(new LocatorWaitForOptions
         {
           Timeout = 2_000,
           State = WaitForSelectorState.Visible,
@@ -159,8 +159,8 @@ internal class AskSurface_Given_Wasm
     await page.Locator("[data-qa=AskAiButton]").ClickAsync();
     if (useFakeUpstream)
     {
-      ILocator input = page.Locator(".sc-ai-input__textarea");
-      await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+      ILocator inputLocator = page.Locator(".sc-ai-input__textarea");
+      await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
       (await page.Locator("[data-qa=AskStarterPrompt]").CountAsync()).ShouldBeGreaterThanOrEqualTo(3);
       (await page.Locator("[data-qa=AskPrivacyNotice]").CountAsync()).ShouldBe(0);
       await page.Locator("[data-qa=AskEditMode]").WaitForAsync();
@@ -168,20 +168,20 @@ internal class AskSurface_Given_Wasm
       (await page.GetByText("Edit behavior").CountAsync()).ShouldBe(0);
       await AssertComposerLayoutAsync(page);
       await AssertAtPickerWithNoTypesAsync(page);
-      await AssertSendMutedThenSolidAsync(page, input, "What is on this page?");
+      await AssertSendMutedThenSolidAsync(page, inputLocator, "What is on this page?");
       await page.Locator(".sc-ai-input__send").ClickAsync();
-      ILocator answer = page.Locator(".sc-ai-root").GetByText("page_context:").Nth(1);
-      await answer.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+      ILocator answerLocator = page.Locator(".sc-ai-root").GetByText("page_context:").Nth(1);
+      await answerLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
       string text = await page.Locator(".sc-ai-root").InnerTextAsync();
       text.ShouldContain("page_context:");
       text.ShouldContain("path");
       text.ShouldNotContain("\\u0022");
-      LocatorBoundingBoxResult? title = await page.Locator(".twe-agent-ask__title").BoundingBoxAsync();
-      LocatorBoundingBoxResult? chat = await page.Locator(".sc-ai-chat-page").BoundingBoxAsync();
-      title.ShouldNotBeNull();
-      chat.ShouldNotBeNull();
-      title.Y.ShouldBeGreaterThanOrEqualTo(0);
-      (chat.Y + chat.Height).ShouldBeLessThanOrEqualTo(page.ViewportSize!.Height);
+      LocatorBoundingBoxResult? titleLocatorBoundingBoxResult = await page.Locator(".twe-agent-ask__title").BoundingBoxAsync();
+      LocatorBoundingBoxResult? chatLocatorBoundingBoxResult = await page.Locator(".sc-ai-chat-page").BoundingBoxAsync();
+      titleLocatorBoundingBoxResult.ShouldNotBeNull();
+      chatLocatorBoundingBoxResult.ShouldNotBeNull();
+      titleLocatorBoundingBoxResult.Y.ShouldBeGreaterThanOrEqualTo(0);
+      (chatLocatorBoundingBoxResult.Y + chatLocatorBoundingBoxResult.Height).ShouldBeLessThanOrEqualTo(page.ViewportSize!.Height);
       await page.Locator("[data-qa=AskCopy]").WaitForAsync();
       await page.Locator("[data-qa=AskThumbsUp]").WaitForAsync();
       await page.Locator("[data-qa=AskThumbsDown]").WaitForAsync();
@@ -196,23 +196,23 @@ internal class AskSurface_Given_Wasm
 
       await ModeShouldBeAsync(page, "AskBeforeEditing");
       await page.Locator("[data-qa=AskEditMode]").ClickAsync();
-      ILocator autoEdit = page.Locator("[data-qa=AskAutomaticallyEdit]");
-      await autoEdit.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10_000 });
+      ILocator autoEditLocator = page.Locator("[data-qa=AskAutomaticallyEdit]");
+      await autoEditLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10_000 });
       (await page.Locator("[data-qa=AskBeforeEditing]").EvaluateAsync<bool>("item => item.checked")).ShouldBeTrue();
-      (await autoEdit.EvaluateAsync<bool>("item => item.checked")).ShouldBeFalse();
+      (await autoEditLocator.EvaluateAsync<bool>("item => item.checked")).ShouldBeFalse();
       await ShowCopyTooltipMustKeepMenuOpenAsync(page, "AskAutomaticallyEdit");
       await page.Locator("[data-qa=AgentAsk]").ScreenshotAsync(new LocatorScreenshotOptions
       {
         Path = ScreenshotPath("ask-edit-mode-menu.png"),
       });
-      await autoEdit.ClickAsync();
+      await autoEditLocator.ClickAsync();
       await ModeShouldBeAsync(page, "AutomaticallyEdit");
-      await autoEdit.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10_000 });
+      await autoEditLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10_000 });
       await page.Locator("[data-qa=AgentAsk][data-built-mode=AutomaticallyEdit]").WaitForAsync(new LocatorWaitForOptions
       {
         Timeout = 30_000,
       });
-      await answer.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+      await answerLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
 
       await AssertDockedPanelAsync(page);
 
@@ -228,9 +228,9 @@ internal class AskSurface_Given_Wasm
     }
     else
     {
-      ILocator missing = page.Locator("[data-qa=AgentAskNotConfigured]");
-      await missing.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-      (await missing.InnerTextAsync()).ShouldBe("AI not configured");
+      ILocator missingLocator = page.Locator("[data-qa=AgentAskNotConfigured]");
+      await missingLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+      (await missingLocator.InnerTextAsync()).ShouldBe("AI not configured");
       string command = await page.Locator("[data-qa=AgentAskSetupCommand]").InnerTextAsync();
       command.ShouldBe(XaiChatDefaults.SetupCommand);
       (await page.Locator("[data-qa=AskEditMode]").CountAsync()).ShouldBe(0);
@@ -246,7 +246,7 @@ internal class AskSurface_Given_Wasm
       await page.ScreenshotAsync(new PageScreenshotOptions { Path = ScreenshotPath("ctrl-k-ask-not-configured-page.png") });
     }
 
-    string log = string.Join('\n', console);
+    string log = string.Join('\n', consoleConcurrentQueue);
     log.ShouldNotContain("PlatformNotSupportedException");
     log.ShouldNotContain("SemaphoreSlim.Wait");
   }

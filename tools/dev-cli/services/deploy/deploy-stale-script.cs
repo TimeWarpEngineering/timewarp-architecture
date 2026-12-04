@@ -27,13 +27,13 @@ internal static partial class DeployStaleScript
   internal static string[] FindSourceMigrationFolders(string appHostProject, string repoRoot)
   {
     string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(repoRoot));
-    for (DirectoryInfo? directory = new FileInfo(Path.GetFullPath(appHostProject)).Directory;
-      directory?.FullName.StartsWith(root, StringComparison.Ordinal) == true;
-      directory = directory.Parent)
+    for (DirectoryInfo? directoryInfo = new FileInfo(Path.GetFullPath(appHostProject)).Directory;
+      directoryInfo?.FullName.StartsWith(root, StringComparison.Ordinal) == true;
+      directoryInfo = directoryInfo.Parent)
     {
       string[] folders =
       [
-        .. directory.EnumerateDirectories()
+        .. directoryInfo.EnumerateDirectories()
           .Select(app => Path.Combine(app.FullName, SourceMigrationsSubpath))
           .Where(Directory.Exists)
           .Order(StringComparer.Ordinal),
@@ -68,15 +68,15 @@ internal static partial class DeployStaleScript
     return [.. sourceIds.Where(id => !published.Contains(id)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
   }
 
-  internal static string StaleScriptWarning(DeployTarget target, IReadOnlyList<string> missing) =>
+  internal static string StaleScriptWarning(DeployTarget deployTarget, IReadOnlyList<string> missing) =>
     $"⚠ Published script is stale: source has {missing.Count} migration(s) the script does not\n"
-    + $"  ({string.Join(", ", missing)}). Run `dev publish {target.Name}` first,\n"
+    + $"  ({string.Join(", ", missing)}). Run `dev publish {deployTarget.Name}` first,\n"
     + "  then redeploy so the app and schema match.";
 
   internal static bool RefuseStaleUnattended(bool stale, bool yes, bool allowStale) => stale && yes && !allowStale;
 
-  internal static string StaleUnattendedRefusal(DeployTarget target) =>
-    $"Not migrating: the published script is stale and --yes was passed. Run `dev publish {target.Name}` and redeploy, "
+  internal static string StaleUnattendedRefusal(DeployTarget deployTarget) =>
+    $"Not migrating: the published script is stale and --yes was passed. Run `dev publish {deployTarget.Name}` and redeploy, "
     + "or pass --allow-stale to apply the old script anyway.";
 
   internal const string BundleStaleCheckUnavailable =

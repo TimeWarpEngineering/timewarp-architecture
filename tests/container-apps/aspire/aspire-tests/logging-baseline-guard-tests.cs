@@ -26,8 +26,6 @@
 
 namespace LoggingBaselineGuard_;
 
-using System.Text.Json;
-
 [TestTag("Unit")]
 internal partial class LoggingBaseline_Should_
 {
@@ -47,7 +45,7 @@ internal partial class LoggingBaseline_Should_
     "Microsoft.EntityFrameworkCore.Database.Command",
   ];
 
-  private static readonly JsonDocumentOptions JsonOptions = new()
+  private static readonly JsonDocumentOptions JsonDocumentOptions = new()
   {
     CommentHandling = JsonCommentHandling.Skip,
     AllowTrailingCommas = true,
@@ -159,14 +157,14 @@ internal partial class LoggingBaseline_Should_
 
   private static Dictionary<string, string> ReadLogLevel(string file)
   {
-    using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file), JsonOptions);
+    using JsonDocument jsonDocument = JsonDocument.Parse(File.ReadAllText(file), JsonDocumentOptions);
     Dictionary<string, string> result = new(StringComparer.Ordinal);
-    if (document.RootElement.TryGetProperty("Logging", out JsonElement logging)
+    if (jsonDocument.RootElement.TryGetProperty("Logging", out JsonElement logging)
       && logging.TryGetProperty("LogLevel", out JsonElement logLevel))
     {
-      foreach (JsonProperty property in logLevel.EnumerateObject())
+      foreach (JsonProperty jsonProperty in logLevel.EnumerateObject())
       {
-        result[property.Name] = property.Value.GetString() ?? string.Empty;
+        result[jsonProperty.Name] = jsonProperty.Value.GetString() ?? string.Empty;
       }
     }
 
@@ -188,15 +186,15 @@ internal partial class LoggingBaseline_Should_
 
   private static string FindRepositoryRoot()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(dir.FullName, "source", "Directory.Build.props")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source", "Directory.Build.props")))
       {
-        return dir.FullName;
+        return directoryInfo.FullName;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate the repository root from " + AppContext.BaseDirectory);

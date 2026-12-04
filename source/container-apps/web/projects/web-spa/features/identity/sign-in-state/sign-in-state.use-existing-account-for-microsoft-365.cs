@@ -14,9 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.AspNetCore.Components;
-using TimeWarp.Architecture.Services;
-
 partial class SignInState
 {
   public static class UseExistingAccountForMicrosoft365ActionSet
@@ -28,7 +25,7 @@ partial class SignInState
     internal sealed class Handler
     (
       IStore store,
-      PasskeyCeremonyClient ceremony,
+      PasskeyCeremonyClient passkeyCeremonyClient,
       NavigationManager navigationManager,
       IPublisher<ClientPipeline> publisher,
       ILogger<Handler> logger
@@ -38,7 +35,7 @@ partial class SignInState
       {
         SignInState.CeremonyFailed = false;
         OneOf<CompleteEntraBootstrapExisting.Response, SharedProblemDetails, PasskeyCeremonyFailure> result =
-          await ceremony.CompleteEntraChoiceExistingAsync(cancellationToken);
+          await passkeyCeremonyClient.CompleteEntraChoiceExistingAsync(cancellationToken);
 
         if (result.IsT1)
         {

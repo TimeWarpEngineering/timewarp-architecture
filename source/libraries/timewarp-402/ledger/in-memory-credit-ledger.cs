@@ -12,9 +12,6 @@
 
 namespace TimeWarp.X402;
 
-using System.Collections.Concurrent;
-using TimeWarp.Identity;
-
 public sealed class InMemoryCreditLedger : ICreditLedger
 {
   private readonly ConcurrentDictionary<PrincipalId, decimal> Balances = new();

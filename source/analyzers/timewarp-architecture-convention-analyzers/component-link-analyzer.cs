@@ -45,9 +45,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Text.RegularExpressions;
-using Microsoft.CodeAnalysis.Operations;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
 {
@@ -87,7 +84,7 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
   [GeneratedRegex(@"(?<name>[^\s=/>""']+)(?:\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s""'=<>`]+)))?", RegexOptions.CultureInvariant)]
   private static partial Regex MarkupAttribute();
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -99,7 +96,7 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
       description: "Every SPA user interaction is a TimeWarp.State action. A Href, NavLink, or <a href> in component markup navigates outside the store, so the action catalog and Ask AI cannot see it. External links that open a new tab or say rel=\"external\" are not reported."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -109,50 +106,50 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
     {
       if (!ComponentSideEffectAnalyzer.IsBlazorWebAssemblyCompilation(startContext.Options)) return;
 
-      INamedTypeSymbol? componentBase = startContext.Compilation.GetTypeByMetadataName(ComponentBaseFullName);
-      if (componentBase is null) return;
+      INamedTypeSymbol? componentBaseNamedTypeSymbol = startContext.Compilation.GetTypeByMetadataName(ComponentBaseFullName);
+      if (componentBaseNamedTypeSymbol is null) return;
 
       startContext.RegisterOperationAction
       (
-        operationContext => Analyze(operationContext, componentBase),
+        operationContext => Analyze(operationContext, componentBaseNamedTypeSymbol),
         OperationKind.Invocation
       );
     });
   }
 
-  private static void Analyze(OperationAnalysisContext context, INamedTypeSymbol componentBase)
+  private static void Analyze(OperationAnalysisContext operationAnalysisContext, INamedTypeSymbol componentBaseNamedTypeSymbol)
   {
-    var invocation = (IInvocationOperation)context.Operation;
-    string name = invocation.TargetMethod.Name;
+    var invocationOperation = (IInvocationOperation)operationAnalysisContext.Operation;
+    string name = invocationOperation.TargetMethod.Name;
     if (name is not (AddAttributeName or AddComponentParameterName or AddMarkupContentName)) return;
-    if (!IsRenderTreeBuilder(invocation.TargetMethod)) return;
-    if (!ComponentSideEffectAnalyzer.IsInComponent(context.ContainingSymbol, componentBase)) return;
-    if (ComponentSideEffectAnalyzer.IsExemptGeneratedCode(context)) return;
-    if (ComponentSideEffectAnalyzer.HasOptOut(context.ContainingSymbol)) return;
+    if (!IsRenderTreeBuilder(invocationOperation.TargetMethod)) return;
+    if (!ComponentSideEffectAnalyzer.IsInComponent(operationAnalysisContext.ContainingSymbol, componentBaseNamedTypeSymbol)) return;
+    if (ComponentSideEffectAnalyzer.IsExemptGeneratedCode(operationAnalysisContext)) return;
+    if (ComponentSideEffectAnalyzer.HasOptOut(operationAnalysisContext.ContainingSymbol)) return;
 
     if (name == AddMarkupContentName)
     {
-      AnalyzeMarkup(context, invocation);
+      AnalyzeMarkup(operationAnalysisContext, invocationOperation);
       return;
     }
 
-    AnalyzeAttribute(context, invocation);
+    AnalyzeAttribute(operationAnalysisContext, invocationOperation);
   }
 
-  private static bool IsRenderTreeBuilder(IMethodSymbol method) =>
-    method.ContainingType?.ToDisplayString() == RenderTreeBuilderFullName;
+  private static bool IsRenderTreeBuilder(IMethodSymbol methodSymbol) =>
+    methodSymbol.ContainingType?.ToDisplayString() == RenderTreeBuilderFullName;
 
-  private static void AnalyzeAttribute(OperationAnalysisContext context, IInvocationOperation invocation)
+  private static void AnalyzeAttribute(OperationAnalysisContext operationAnalysisContext, IInvocationOperation invocationOperation)
   {
-    if (ConstantString(ArgumentAt(invocation, 1)) is not { } attributeName) return;
+    if (ConstantString(ArgumentAt(invocationOperation, 1)) is not { } attributeName) return;
     if (!IsLinkAttributeName(attributeName)) return;
 
-    IOperation? rawValue = ArgumentAt(invocation, 2);
-    if (rawValue is null) return;
-    IOperation value = Unwrap(rawValue);
-    if (IsRemovedValue(value)) return;
+    IOperation? rawValueOperation = ArgumentAt(invocationOperation, 2);
+    if (rawValueOperation is null) return;
+    IOperation valueOperation = Unwrap(rawValueOperation);
+    if (IsRemovedValue(valueOperation)) return;
 
-    if (FindElement(invocation) is not { } element) return;
+    if (FindElement(invocationOperation) is not { } element) return;
 
     string subject;
     if (element.ComponentName is { } componentName)
@@ -166,27 +163,27 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
       subject = "<a href>";
     }
 
-    string? href = value.ConstantValue.HasValue ? value.ConstantValue.Value as string : null;
+    string? href = valueOperation.ConstantValue.HasValue ? valueOperation.ConstantValue.Value as string : null;
     if (IsExternal(href, IsNewTab(element.Attributes), IsRelExternal(element.Attributes))) return;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, value.Syntax.GetLocation(), subject));
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, valueOperation.Syntax.GetLocation(), subject));
   }
 
-  private static void AnalyzeMarkup(OperationAnalysisContext context, IInvocationOperation invocation)
+  private static void AnalyzeMarkup(OperationAnalysisContext operationAnalysisContext, IInvocationOperation invocationOperation)
   {
-    IOperation? markupArgument = ArgumentAt(invocation, 1);
-    if (ConstantString(markupArgument) is not { } markup) return;
+    IOperation? markupArgumentOperation = ArgumentAt(invocationOperation, 1);
+    if (ConstantString(markupArgumentOperation) is not { } markup) return;
 
-    foreach (Match tag in AnchorTag().Matches(markup))
+    foreach (Match tagMatch in AnchorTag().Matches(markup))
     {
       string? href = null;
       bool hasHref = false;
       bool newTab = false;
       bool relExternal = false;
-      foreach (Match attribute in MarkupAttribute().Matches(tag.Groups["attributes"].Value))
+      foreach (Match attributeMatch in MarkupAttribute().Matches(tagMatch.Groups["attributes"].Value))
       {
-        string attributeName = attribute.Groups["name"].Value;
-        string attributeValue = attribute.Groups["value"].Value;
+        string attributeName = attributeMatch.Groups["name"].Value;
+        string attributeValue = attributeMatch.Groups["value"].Value;
         if (string.Equals(attributeName, "href", StringComparison.OrdinalIgnoreCase))
         {
           hasHref = true;
@@ -204,7 +201,7 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
 
       if (!hasHref || IsExternal(href, newTab, relExternal)) continue;
 
-      context.ReportDiagnostic(Diagnostic.Create(Rule, markupArgument!.Syntax.GetLocation(), "<a href>"));
+      operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, markupArgumentOperation!.Syntax.GetLocation(), "<a href>"));
       return;
     }
   }
@@ -235,21 +232,21 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
   private static bool IsBlankTarget(string? target) =>
     string.Equals(target?.Trim(), "_blank", StringComparison.OrdinalIgnoreCase);
 
-  private static bool IsBlankEnumMember(IOperation value) =>
-    Unwrap(value) is IFieldReferenceOperation { Field: { Name: "Blank", ContainingType.TypeKind: TypeKind.Enum } };
+  private static bool IsBlankEnumMember(IOperation valueOperation) =>
+    Unwrap(valueOperation) is IFieldReferenceOperation { Field: { Name: "Blank", ContainingType.TypeKind: TypeKind.Enum } };
 
   private static bool HasExternalRel(string? rel) =>
     rel?.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
       .Any(token => string.Equals(token, "external", StringComparison.OrdinalIgnoreCase)) == true;
 
-  private static bool IsRemovedValue(IOperation value) =>
-    value.ConstantValue.HasValue && (value.ConstantValue.Value is null or false);
+  private static bool IsRemovedValue(IOperation valueOperation) =>
+    valueOperation.ConstantValue.HasValue && (valueOperation.ConstantValue.Value is null or false);
 
-  private static IOperation? ArgumentAt(IInvocationOperation invocation, int ordinal)
+  private static IOperation? ArgumentAt(IInvocationOperation invocationOperation, int ordinal)
   {
-    foreach (IArgumentOperation argument in invocation.Arguments)
+    foreach (IArgumentOperation argumentOperation in invocationOperation.Arguments)
     {
-      if (argument.Parameter?.Ordinal == ordinal) return argument.Value;
+      if (argumentOperation.Parameter?.Ordinal == ordinal) return argumentOperation.Value;
     }
 
     return null;
@@ -258,28 +255,28 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
   private static string? ConstantString(IOperation? operation)
   {
     if (operation is null) return null;
-    IOperation unwrapped = Unwrap(operation);
-    return unwrapped.ConstantValue.HasValue ? unwrapped.ConstantValue.Value as string : null;
+    IOperation unwrappedOperation = Unwrap(operation);
+    return unwrappedOperation.ConstantValue.HasValue ? unwrappedOperation.ConstantValue.Value as string : null;
   }
 
   private static IOperation Unwrap(IOperation operation)
   {
-    IOperation current = operation;
+    IOperation currentOperation = operation;
     while (true)
     {
-      switch (current)
+      switch (currentOperation)
       {
-        case IConversionOperation conversion:
-          current = conversion.Operand;
+        case IConversionOperation conversionOperation:
+          currentOperation = conversionOperation.Operand;
           continue;
-        case IParenthesizedOperation parenthesized:
-          current = parenthesized.Operand;
+        case IParenthesizedOperation parenthesizedOperation:
+          currentOperation = parenthesizedOperation.Operand;
           continue;
-        case IInvocationOperation { TargetMethod.Name: "TypeCheck", Arguments.Length: 1 } typeCheck:
-          current = typeCheck.Arguments[0].Value;
+        case IInvocationOperation { TargetMethod.Name: "TypeCheck", Arguments.Length: 1 } typeCheckInvocationOperation:
+          currentOperation = typeCheckInvocationOperation.Arguments[0].Value;
           continue;
         default:
-          return current;
+          return currentOperation;
       }
     }
   }
@@ -298,46 +295,46 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
     public ImmutableArray<(string Name, IOperation Value)> Attributes { get; }
   }
 
-  private static Element? FindElement(IInvocationOperation invocation)
+  private static Element? FindElement(IInvocationOperation invocationOperation)
   {
-    if (invocation.Parent is not IExpressionStatementOperation statement) return null;
-    if (statement.Parent is not IBlockOperation block) return null;
+    if (invocationOperation.Parent is not IExpressionStatementOperation expressionStatementOperation) return null;
+    if (expressionStatementOperation.Parent is not IBlockOperation blockOperation) return null;
 
-    int index = block.Operations.IndexOf(statement);
+    int index = blockOperation.Operations.IndexOf(expressionStatementOperation);
     if (index < 0) return null;
 
-    int openIndex = FindOpenerIndex(block, index);
+    int openIndex = FindOpenerIndex(blockOperation, index);
     if (openIndex < 0) return null;
-    IInvocationOperation opener = BuilderCall(block.Operations[openIndex])!;
+    IInvocationOperation openerInvocationOperation = BuilderCall(blockOperation.Operations[openIndex])!;
 
-    ImmutableArray<(string Name, IOperation Value)>.Builder attributes = ImmutableArray.CreateBuilder<(string, IOperation)>();
-    for (int i = openIndex + 1; i < block.Operations.Length; i++)
+    ImmutableArray<(string Name, IOperation Value)>.Builder attributesBuilder = ImmutableArray.CreateBuilder<(string, IOperation)>();
+    for (int i = openIndex + 1; i < blockOperation.Operations.Length; i++)
     {
-      if (BuilderCall(block.Operations[i]) is not { } call) break;
-      if (!AttributeFrameMethods.Contains(call.TargetMethod.Name)) break;
-      if (ConstantString(ArgumentAt(call, 1)) is { } attributeName && ArgumentAt(call, 2) is { } attributeValue)
+      if (BuilderCall(blockOperation.Operations[i]) is not { } callInvocationOperation) break;
+      if (!AttributeFrameMethods.Contains(callInvocationOperation.TargetMethod.Name)) break;
+      if (ConstantString(ArgumentAt(callInvocationOperation, 1)) is { } attributeName && ArgumentAt(callInvocationOperation, 2) is { } attributeValueOperation)
       {
-        attributes.Add((attributeName, attributeValue));
+        attributesBuilder.Add((attributeName, attributeValueOperation));
       }
     }
 
-    if (opener.TargetMethod.Name == OpenElementName)
+    if (openerInvocationOperation.TargetMethod.Name == OpenElementName)
     {
-      return new Element(ConstantString(ArgumentAt(opener, 1)), componentName: null, attributes.ToImmutable());
+      return new Element(ConstantString(ArgumentAt(openerInvocationOperation, 1)), componentName: null, attributesBuilder.ToImmutable());
     }
 
-    string componentName = opener.TargetMethod.TypeArguments.Length == 1
-      ? opener.TargetMethod.TypeArguments[0].Name
+    string componentName = openerInvocationOperation.TargetMethod.TypeArguments.Length == 1
+      ? openerInvocationOperation.TargetMethod.TypeArguments[0].Name
       : "Component";
-    return new Element(elementName: null, componentName, attributes.ToImmutable());
+    return new Element(elementName: null, componentName, attributesBuilder.ToImmutable());
   }
 
-  private static int FindOpenerIndex(IBlockOperation block, int attributeIndex)
+  private static int FindOpenerIndex(IBlockOperation blockOperation, int attributeIndex)
   {
     for (int i = attributeIndex - 1; i >= 0; i--)
     {
-      if (BuilderCall(block.Operations[i]) is not { } call) return -1;
-      string name = call.TargetMethod.Name;
+      if (BuilderCall(blockOperation.Operations[i]) is not { } callInvocationOperation) return -1;
+      string name = callInvocationOperation.TargetMethod.Name;
       if (name is OpenElementName or OpenComponentName) return i;
       if (!AttributeFrameMethods.Contains(name)) return -1;
     }
@@ -346,7 +343,7 @@ public sealed partial class ComponentLinkAnalyzer : DiagnosticAnalyzer
   }
 
   private static IInvocationOperation? BuilderCall(IOperation operation) =>
-    operation is IExpressionStatementOperation { Operation: IInvocationOperation call } && IsRenderTreeBuilder(call.TargetMethod)
-      ? call
+    operation is IExpressionStatementOperation { Operation: IInvocationOperation callInvocationOperation } && IsRenderTreeBuilder(callInvocationOperation.TargetMethod)
+      ? callInvocationOperation
       : null;
 }

@@ -31,7 +31,7 @@ internal sealed class PublishComposeCommand : PublishGroup, ICommand<Unit>
     {
       Environment.ExitCode = 0;
 
-      string? outputDirectory = (await AspirePublish.PublishAndCheckAsync(Terminal, [AspirePublishTargets.Compose], noBuild: false, ct))?[0];
+      string? outputDirectory = (await AspirePublish.PublishAndCheckAsync(Terminal, [AspirePublishTargets.ComposeAspirePublishTarget], noBuild: false, ct))?[0];
       if (outputDirectory is not null)
       {
         Terminal.WriteLine($"\nCompose publish output is production-safe: {outputDirectory}".Green());

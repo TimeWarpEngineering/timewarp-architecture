@@ -18,7 +18,7 @@ internal static partial class RouteModeResolver
 
   public static EditMode GetEditMode(string route)
   {
-    EditMode result = EditMode.View;
+    EditMode resultEditMode = EditMode.View;
     Match match = EditModeRegex().Match(route);
 
     if (match.Success)
@@ -26,10 +26,10 @@ internal static partial class RouteModeResolver
       string action = match.Groups[1].Value;
       if (Enum.TryParse(action, ignoreCase: true, out EditMode editMode))
       {
-        result = editMode;
+        resultEditMode = editMode;
       }
     }
 
-    return result;
+    return resultEditMode;
   }
 }

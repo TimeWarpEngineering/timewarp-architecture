@@ -11,10 +11,6 @@
 
 namespace TimeWarp.Architecture.Api.Server;
 
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Foundation;
-using TimeWarp.Identity;
-
 internal static class AgentBearerPolicies
 {
   internal static OpenApiAgentBearer OpenApiBearer()

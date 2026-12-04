@@ -18,18 +18,6 @@
 
 namespace TimeWarpPageRender_;
 
-using System.Net;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Profiles;
-
 [TestTag("Unit")]
 internal partial class TimeWarpPage_Should_
 {
@@ -185,7 +173,7 @@ internal partial class TimeWarpPage_Should_
     html.ShouldContain("width=\"201\"");
     html.ShouldContain("height=\"48\"");
 
-    BrandOptions brand = new()
+    BrandOptions brandOptions = new()
     {
       LogoSrc = "https://cdn.example/mark.svg",
       LogoAlt = "Sample Product",
@@ -199,14 +187,14 @@ internal partial class TimeWarpPage_Should_
         ["Title"] = "Staff",
         ["ChildContent"] = Text("Page body")
       },
-      brand
+      brandOptions
     );
     custom.ShouldContain("src=\"https://cdn.example/mark.svg\"");
     custom.ShouldContain("alt=\"Sample Product\"");
     custom.ShouldContain("width=\"80\"");
     custom.ShouldContain("height=\"32\"");
 
-    string focused = await RenderFocusedAsync(brand);
+    string focused = await RenderFocusedAsync(brandOptions);
     focused.ShouldContain("twe-focused__logo");
     focused.ShouldContain("src=\"https://cdn.example/mark.svg\"");
     focused.ShouldContain("alt=\"Sample Product\"");
@@ -333,7 +321,7 @@ internal partial class TimeWarpPage_Should_
 
   public static async Task Render_A_Static_User_Card_For_A_Signed_In_Person_Without_Profile_Permission()
   {
-    ClaimsPrincipal user = new(new ClaimsIdentity(
+    ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity(
       [new Claim(ClaimTypes.Name, "Ada Lovelace")],
       authenticationType: "Test"));
 
@@ -344,7 +332,7 @@ internal partial class TimeWarpPage_Should_
         ["Title"] = "Staff",
         ["ChildContent"] = Text("Page body")
       },
-      user: user
+      userClaimsPrincipal: userClaimsPrincipal
     );
 
     string root = UserCardTag(html);
@@ -357,9 +345,9 @@ internal partial class TimeWarpPage_Should_
 
   public static async Task Make_The_User_Card_A_Button_When_The_Profile_Policy_Allows_It()
   {
-    ClaimsIdentity identity = new("Test");
-    identity.AddClaim(new Claim(ClaimTypes.Name, "Ada Lovelace"));
-    identity.AddClaim(new Claim(PermissionIds.ClaimType, PermissionIds.ProfileRead));
+    ClaimsIdentity claimsIdentity = new("Test");
+    claimsIdentity.AddClaim(new Claim(ClaimTypes.Name, "Ada Lovelace"));
+    claimsIdentity.AddClaim(new Claim(PermissionIds.ClaimType, PermissionIds.ProfileRead));
 
     string html = await RenderAsync
     (
@@ -368,7 +356,7 @@ internal partial class TimeWarpPage_Should_
         ["Title"] = "Staff",
         ["ChildContent"] = Text("Page body")
       },
-      user: new ClaimsPrincipal(identity)
+      userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity)
     );
 
     string root = UserCardTag(html);
@@ -381,14 +369,14 @@ internal partial class TimeWarpPage_Should_
 
   public static async Task Show_The_Profile_Alias_When_It_Arrives_After_The_First_Render()
   {
-    ClaimsPrincipal user = new(new ClaimsIdentity(
+    ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity(
       [new Claim(ClaimTypes.Name, "Ada Lovelace")],
       authenticationType: "Test"));
 
-    await using ServiceProvider provider = StaticRenderHost.CreateServices(new BrandOptions(), user).BuildServiceProvider();
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    HtmlRootComponent root = await renderer.Dispatcher.InvokeAsync(() =>
-      renderer.RenderComponentAsync<ShellHost>(ParameterView.FromDictionary(new Dictionary<string, object?>
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices(new BrandOptions(), userClaimsPrincipal).BuildServiceProvider();
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    HtmlRootComponent htmlRootComponent = await htmlRenderer.Dispatcher.InvokeAsync(() =>
+      htmlRenderer.RenderComponentAsync<ShellHost>(ParameterView.FromDictionary(new Dictionary<string, object?>
       {
         ["PageParameters"] = new Dictionary<string, object>
         {
@@ -397,14 +385,14 @@ internal partial class TimeWarpPage_Should_
         }
       })));
 
-    string first = WebUtility.HtmlDecode(await renderer.Dispatcher.InvokeAsync(root.ToHtmlString));
+    string first = WebUtility.HtmlDecode(await htmlRenderer.Dispatcher.InvokeAsync(htmlRootComponent.ToHtmlString));
     first.ShouldContain("Ada Lovelace");
     first.ShouldNotContain("Countess");
 
-    ProfileState profile = provider.GetRequiredService<IStore>().GetState<ProfileState>();
+    ProfileState profileState = serviceProvider.GetRequiredService<IStore>().GetState<ProfileState>();
     SetProperty(
-      profile,
-      nameof(ProfileState.Profile),
+      profileState,
+      nameof(ProfileState.ProfileResponse),
       new GetProfile.Response(
         displayName: "Countess",
         email: "ada@example.test",
@@ -413,14 +401,14 @@ internal partial class TimeWarpPage_Should_
         theme: "system",
         notifications: false,
         avatar: ProfileState.FallbackAvatar));
-    await renderer.Dispatcher.InvokeAsync(() =>
-      provider.GetRequiredService<Subscriptions>().ReRenderSubscribers<ProfileState>());
+    await htmlRenderer.Dispatcher.InvokeAsync(() =>
+      serviceProvider.GetRequiredService<Subscriptions>().ReRenderSubscribers<ProfileState>());
 
     string second = "";
     DateTime deadline = DateTime.UtcNow.AddSeconds(2);
     while (DateTime.UtcNow < deadline)
     {
-      second = WebUtility.HtmlDecode(await renderer.Dispatcher.InvokeAsync(root.ToHtmlString));
+      second = WebUtility.HtmlDecode(await htmlRenderer.Dispatcher.InvokeAsync(htmlRootComponent.ToHtmlString));
       if (second.Contains("Countess", StringComparison.Ordinal))
       {
         break;
@@ -436,7 +424,7 @@ internal partial class TimeWarpPage_Should_
 
   public static async Task Omit_The_User_Card_When_ShowUserCard_Is_False()
   {
-    ClaimsPrincipal user = new(new ClaimsIdentity(
+    ClaimsPrincipal userClaimsPrincipal = new(new ClaimsIdentity(
       [new Claim(ClaimTypes.Name, "Ada Lovelace")],
       authenticationType: "Test"));
 
@@ -448,7 +436,7 @@ internal partial class TimeWarpPage_Should_
         ["ShowUserCard"] = false,
         ["ChildContent"] = Text("Page body")
       },
-      user: user
+      userClaimsPrincipal: userClaimsPrincipal
     );
 
     html.ShouldNotContain("twe-user-card");

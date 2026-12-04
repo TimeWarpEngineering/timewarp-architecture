@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using static TimeWarp.Architecture.Features.Feedback.ListMyFeedback;
 
 public sealed class ListMyFeedback
@@ -48,20 +47,20 @@ public sealed class ListMyFeedback
         .ConfigureAwait(false);
       var items = new List<Item>(stored.Count);
       string? search = string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim();
-      foreach (FeedbackItem item in stored)
+      foreach (FeedbackItem feedbackItem in stored)
       {
-        if (search is not null && !item.Title.Contains(search, StringComparison.OrdinalIgnoreCase))
+        if (search is not null && !feedbackItem.Title.Contains(search, StringComparison.OrdinalIgnoreCase))
         {
           continue;
         }
 
         items.Add(new Item(
-          feedbackItemId: item.Id.Value,
-          permalink: FeedbackPermalink.For(item.Id.Value),
-          kind: FeedbackContractMap.ToContract(item.Kind),
-          title: item.Title,
-          filedAt: item.FiledAt,
-          status: FeedbackContractMap.ToContract(item.Status)));
+          feedbackItemId: feedbackItem.Id.Value,
+          permalink: FeedbackPermalink.For(feedbackItem.Id.Value),
+          feedbackKind: FeedbackContractMap.ToContract(feedbackItem.FeedbackKind),
+          title: feedbackItem.Title,
+          filedAt: feedbackItem.FiledAt,
+          feedbackStatus: FeedbackContractMap.ToContract(feedbackItem.FeedbackStatus)));
       }
 
       string? email = await ProfileEmailLookup

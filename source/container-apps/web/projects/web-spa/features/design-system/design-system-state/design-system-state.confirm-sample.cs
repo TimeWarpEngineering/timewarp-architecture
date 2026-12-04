@@ -18,7 +18,7 @@ partial class DesignSystemState
     [CommandPaletteOptOut("Design system sample. The Confirmations card is the opener.")]
     internal sealed class Action : IBaseAction;
 
-    internal sealed class Handler(IStore store, IConfirmationService confirmation, IPublisher<ClientPipeline> publisher)
+    internal sealed class Handler(IStore store, IConfirmationService confirmationService, IPublisher<ClientPipeline> publisher)
       : BaseHandler<Action>(store)
     {
       internal const string ConfirmTitle = "Confirm this sample?";
@@ -29,7 +29,7 @@ partial class DesignSystemState
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         _ = action;
-        bool confirmed = await confirmation.ConfirmAsync(
+        bool confirmed = await confirmationService.ConfirmAsync(
           ConfirmTitle,
           ConfirmMessage,
           ConfirmLabel,

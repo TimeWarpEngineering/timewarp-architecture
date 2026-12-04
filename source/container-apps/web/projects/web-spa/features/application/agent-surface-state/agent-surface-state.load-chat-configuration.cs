@@ -53,17 +53,17 @@ partial class AgentSurfaceState
       protected override Task HandleFileResponse(FileResponse fileResponse, CancellationToken cancellationToken) =>
         Apply(ChatReadinessProbe.FromFileResponse(), response: null);
 
-      protected override Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken) =>
-        Apply(ChatReadinessProbe.FromProblem(problemDetails), response: null);
+      protected override Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken) =>
+        Apply(ChatReadinessProbe.FromProblem(sharedProblemDetails), response: null);
 
-      private Task Apply(ChatProbeResult result, Response? response)
+      private Task Apply(ChatProbeResult chatProbeResult, Response? response)
       {
-        AgentSurfaceState.ChatReadiness = result.Readiness;
-        AgentSurfaceState.ChatSetupCommand = result.SetupCommand;
-        AgentSurfaceState.ChatAdminHint = result.AdminHint;
-        AgentSurfaceState.ChatKeyHint = result.KeyHint;
-        AgentSurfaceState.ChatModel = result.Model;
-        AgentSurfaceState.ChatProblem = result.Problem;
+        AgentSurfaceState.ChatCatalogAgentReadiness = chatProbeResult.CatalogAgentReadiness;
+        AgentSurfaceState.ChatSetupCommand = chatProbeResult.SetupCommand;
+        AgentSurfaceState.ChatAdminHint = chatProbeResult.AdminHint;
+        AgentSurfaceState.ChatKeyHint = chatProbeResult.KeyHint;
+        AgentSurfaceState.ChatModel = chatProbeResult.Model;
+        AgentSurfaceState.ChatProblem = chatProbeResult.Problem;
         if (response is null)
         {
           AgentSurfaceState.RecordChats = XaiChatDefaults.RecordChats;

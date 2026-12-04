@@ -14,17 +14,14 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-using System.Collections.Concurrent;
-using TimeWarp.Architecture.Features.Profiles.Domain;
-
 public sealed class InMemoryProfileStore : IProfileStore
 {
   private readonly ConcurrentDictionary<ProfileId, Profile> Profiles = new();
 
-  public Task<Profile?> FindAsync(ProfileId id, CancellationToken cancellationToken = default)
+  public Task<Profile?> FindAsync(ProfileId profileId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    Profiles.TryGetValue(id, out Profile? profile);
+    Profiles.TryGetValue(profileId, out Profile? profile);
     return Task.FromResult(profile);
   }
 
@@ -35,9 +32,9 @@ public sealed class InMemoryProfileStore : IProfileStore
     ArgumentNullException.ThrowIfNull(ids);
     cancellationToken.ThrowIfCancellationRequested();
     List<Profile> found = [];
-    foreach (ProfileId id in ids.Distinct())
+    foreach (ProfileId profileId in ids.Distinct())
     {
-      if (Profiles.TryGetValue(id, out Profile? profile))
+      if (Profiles.TryGetValue(profileId, out Profile? profile))
       {
         found.Add(profile);
       }

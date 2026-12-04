@@ -12,8 +12,6 @@
 
 namespace ScreenshotPathGuard_;
 
-using System.Text.RegularExpressions;
-
 [TestTag("Unit")]
 internal partial class TestSources_Should_
 {
@@ -57,16 +55,16 @@ internal partial class TestSources_Should_
 
   private static string FindTestsDirectory()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      string tests = Path.Combine(dir.FullName, "tests");
-      if (File.Exists(Path.Combine(dir.FullName, "source", "Directory.Build.props")) && Directory.Exists(tests))
+      string tests = Path.Combine(directoryInfo.FullName, "tests");
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source", "Directory.Build.props")) && Directory.Exists(tests))
       {
         return tests;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate the tests directory from " + AppContext.BaseDirectory);

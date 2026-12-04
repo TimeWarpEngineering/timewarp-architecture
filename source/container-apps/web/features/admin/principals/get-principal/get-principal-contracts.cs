@@ -19,8 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
 
-using TimeWarp.Identity;
-
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -50,11 +48,11 @@ public static partial class GetPrincipal
   public sealed class Response : BaseResponse
   {
     [Description("The principal with its roles and profile.")]
-    public PrincipalDetailDto Principal { get; }
+    public PrincipalDetailDto PrincipalDetailDto { get; }
 
-    public Response(PrincipalDetailDto principal)
+    public Response(PrincipalDetailDto principalDetailDto)
     {
-      Principal = Guard.Against.Null(principal);
+      PrincipalDetailDto = Guard.Against.Null(principalDetailDto);
     }
   }
 
@@ -65,7 +63,7 @@ public static partial class GetPrincipal
     [Description("Id of the principal.")]
     public PrincipalId PrincipalId { get; }
     [Description("Whether the principal is a human or an agent.")]
-    public PrincipalKind Kind { get; }
+    public PrincipalKind PrincipalKind { get; }
     [Description("How the principal proved its identity.")]
     public TrustTier TrustTier { get; }
     [Description("Whether the principal can sign in.")]
@@ -75,7 +73,7 @@ public static partial class GetPrincipal
     [Description("Ids of the roles assigned to the principal.")]
     public List<Guid> RoleIds { get; }
     [Description("Profile fields, present when the caller may read them.")]
-    public PrincipalProfileDto? Profile { get; }
+    public PrincipalProfileDto? PrincipalProfileDto { get; }
 
     [Description("Agent scopes granted on this principal, apart from its roles.")]
     public List<string> AgentScopeGrants { get; }
@@ -85,22 +83,22 @@ public static partial class GetPrincipal
 
     public PrincipalDetailDto(
       PrincipalId principalId,
-      PrincipalKind kind,
+      PrincipalKind principalKind,
       TrustTier trustTier,
       bool isActive,
       bool isQuarantined,
       List<Guid> roleIds,
-      PrincipalProfileDto? profile = null,
+      PrincipalProfileDto? principalProfileDto = null,
       List<string>? agentScopeGrants = null,
       List<ApprovedAgentScopeDto>? approvedAgentScopes = null)
     {
       PrincipalId = principalId;
-      Kind = kind;
+      PrincipalKind = principalKind;
       TrustTier = trustTier;
       IsActive = isActive;
       IsQuarantined = isQuarantined;
       RoleIds = roleIds ?? [];
-      Profile = profile;
+      PrincipalProfileDto = principalProfileDto;
       AgentScopeGrants = agentScopeGrants ?? [];
       ApprovedAgentScopes = approvedAgentScopes ?? [];
     }
@@ -186,7 +184,7 @@ public static partial class GetPrincipal
       isActive: true,
       isQuarantined: false,
       roleIds: [RoleIds.Member],
-      profile: new PrincipalProfileDto("Ada Lovelace", "ada@example.com", "en-US", "US", "system", notifications: true),
+      principalProfileDto: new PrincipalProfileDto("Ada Lovelace", "ada@example.com", "en-US", "US", "system", notifications: true),
       agentScopeGrants: [],
       approvedAgentScopes:
       [

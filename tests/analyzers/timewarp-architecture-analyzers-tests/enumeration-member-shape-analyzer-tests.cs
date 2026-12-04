@@ -9,10 +9,6 @@
 
 namespace EnumerationMemberShapeAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
-
 internal class Should_Enforce_Enumeration_Member_Shape
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -31,10 +27,10 @@ internal class Should_Enforce_Enumeration_Member_Shape
 
   private static CSharpAnalyzerTest<EnumerationMemberShapeAnalyzer, RoslynTestVerifier> Test(string source)
   {
-    CSharpAnalyzerTest<EnumerationMemberShapeAnalyzer, RoslynTestVerifier> test = new();
-    test.TestState.Sources.Add(("EnumerationStub.cs", EnumerationStub));
-    test.TestState.Sources.Add(("Color.cs", source));
-    return test;
+    CSharpAnalyzerTest<EnumerationMemberShapeAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
+    csharpAnalyzerTest.TestState.Sources.Add(("EnumerationStub.cs", EnumerationStub));
+    csharpAnalyzerTest.TestState.Sources.Add(("Color.cs", source));
+    return csharpAnalyzerTest;
   }
 
   public static async Task Given_Public_Static_Readonly_Fields_IsClean()

@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Architecture.Services;
-
 partial class AskTagState
 {
   public static class StartPickActionSet
@@ -47,7 +45,7 @@ partial class AskTagState
       {
         string token = Guid.NewGuid().ToString("N");
         AskTagState.PickToken = token;
-        AskTagCandidate? candidate = await AskTagJsModule.PickAsync(jsRuntime, token, Armed, cancellationToken);
+        AskTagCandidate? askTagCandidate = await AskTagJsModule.PickAsync(jsRuntime, token, Armed, cancellationToken);
         if (AskTagState.PickToken != token)
         {
           return;
@@ -55,7 +53,7 @@ partial class AskTagState
 
         AskTagState.PickToken = null;
         AskTagState.IsPicking = false;
-        if (candidate is null)
+        if (askTagCandidate is null)
         {
           return;
         }
@@ -64,7 +62,7 @@ partial class AskTagState
         (
           () => AskTagState,
           AgentSurfaceState.ConversationGeneration,
-          candidate,
+          askTagCandidate,
           action.Route,
           authenticationStateProvider,
           authorizationService

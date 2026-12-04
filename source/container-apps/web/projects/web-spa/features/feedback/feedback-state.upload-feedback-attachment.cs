@@ -57,7 +57,7 @@ partial class FeedbackState
         {
           FileName = action.FileName,
           ContentType = action.ContentType,
-          Content = new MemoryStream(action.Content),
+          ContentStream = new MemoryStream(action.Content),
         });
       }
 

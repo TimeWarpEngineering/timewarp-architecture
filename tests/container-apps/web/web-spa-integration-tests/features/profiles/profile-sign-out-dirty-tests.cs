@@ -11,9 +11,6 @@
 
 namespace ProfileSignOutDirty_;
 
-using Microsoft.JSInterop;
-using TimeWarp.Architecture.Features.Profiles;
-
 [TestTag("Unit")]
 internal class SignOut_Given_
 {
@@ -26,25 +23,25 @@ internal class SignOut_Given_
   public static async Task DirtyForm_Should_ClearBeforeTheBrowserPost()
   {
     using Host host = new();
-    await host.Unsaved.SetFormDirty(Form, true);
+    await host.UnsavedChangesState.SetFormDirty(Form, true);
 
     await host.SignOut();
 
-    host.Js.DirtyAtImport.ShouldBe(false);
-    host.Unsaved.AnyDirty.ShouldBeFalse();
-    host.Unsaved.IsDirty(Form).ShouldBeFalse();
+    host.JsRecordingJsRuntime.DirtyAtImport.ShouldBe(false);
+    host.UnsavedChangesState.AnyDirty.ShouldBeFalse();
+    host.UnsavedChangesState.IsDirty(Form).ShouldBeFalse();
   }
 
   [Proves(typeof(NavigationPromptGate), nameof(NavigationPromptGate.WaitUntilQuietAsync))]
   public static async Task DirtyForm_Should_WaitUntilTheLockDropsThePrompt()
   {
     using Host host = new();
-    await host.Unsaved.SetFormDirty(Form, true);
-    host.Gate.NoteApplied(true);
+    await host.UnsavedChangesState.SetFormDirty(Form, true);
+    host.NavigationPromptGate.NoteApplied(true);
 
     Task signingOut = host.SignOut();
     DateTime started = DateTime.UtcNow;
-    while (host.Unsaved.AnyDirty || !host.Gate.IsWaiting)
+    while (host.UnsavedChangesState.AnyDirty || !host.NavigationPromptGate.IsWaiting)
     {
       if (signingOut.IsFaulted)
       {
@@ -59,55 +56,55 @@ internal class SignOut_Given_
       await Task.Delay(10);
     }
 
-    host.Js.Imports.ShouldBe(0);
-    host.Gate.NoteApplied(false);
+    host.JsRecordingJsRuntime.Imports.ShouldBe(0);
+    host.NavigationPromptGate.NoteApplied(false);
     await signingOut;
 
-    host.Js.Imports.ShouldBe(1);
-    host.Js.DirtyAtImport.ShouldBe(false);
-    host.Unsaved.AnyDirty.ShouldBeFalse();
+    host.JsRecordingJsRuntime.Imports.ShouldBe(1);
+    host.JsRecordingJsRuntime.DirtyAtImport.ShouldBe(false);
+    host.UnsavedChangesState.AnyDirty.ShouldBeFalse();
   }
 
   private sealed class Host : IDisposable
   {
-    private readonly ServiceProvider Provider;
-    private readonly IServiceScope Scope;
-    private readonly RecordingJsRuntime Runtime = new();
+    private readonly ServiceProvider ServiceProvider;
+    private readonly IServiceScope ServiceScope;
+    private readonly RecordingJsRuntime RecordingJsRuntime = new();
 
     public Host()
     {
-      ServiceCollection services = StaticRenderHost.CreateServices();
-      for (int index = services.Count - 1; index >= 0; index--)
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices();
+      for (int index = serviceCollection.Count - 1; index >= 0; index--)
       {
-        if (services[index].ServiceType == typeof(IJSRuntime))
+        if (serviceCollection[index].ServiceType == typeof(IJSRuntime))
         {
-          services.RemoveAt(index);
+          serviceCollection.RemoveAt(index);
         }
       }
 
-      services.AddScoped<IJSRuntime>(_ => Runtime);
-      Js = Runtime;
-      Provider = services.BuildServiceProvider();
-      Scope = Provider.CreateScope();
-      Store = Scope.ServiceProvider.GetRequiredService<IStore>();
-      Gate = Scope.ServiceProvider.GetRequiredService<NavigationPromptGate>();
-      Runtime.AnyDirty = () => Unsaved.AnyDirty;
+      serviceCollection.AddScoped<IJSRuntime>(_ => RecordingJsRuntime);
+      JsRecordingJsRuntime = RecordingJsRuntime;
+      ServiceProvider = serviceCollection.BuildServiceProvider();
+      ServiceScope = ServiceProvider.CreateScope();
+      Store = ServiceScope.ServiceProvider.GetRequiredService<IStore>();
+      NavigationPromptGate = ServiceScope.ServiceProvider.GetRequiredService<NavigationPromptGate>();
+      RecordingJsRuntime.AnyDirty = () => UnsavedChangesState.AnyDirty;
     }
 
     public IStore Store { get; }
 
-    public NavigationPromptGate Gate { get; }
+    public NavigationPromptGate NavigationPromptGate { get; }
 
-    public RecordingJsRuntime Js { get; }
+    public RecordingJsRuntime JsRecordingJsRuntime { get; }
 
-    public UnsavedChangesState Unsaved => Store.GetState<UnsavedChangesState>();
+    public UnsavedChangesState UnsavedChangesState => Store.GetState<UnsavedChangesState>();
 
     public Task SignOut() => Store.GetState<ProfileState>().SignOut();
 
     public void Dispose()
     {
-      Scope.Dispose();
-      Provider.Dispose();
+      ServiceScope.Dispose();
+      ServiceProvider.Dispose();
     }
   }
 

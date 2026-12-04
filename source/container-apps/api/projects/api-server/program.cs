@@ -44,14 +44,6 @@
 
 namespace TimeWarp.Architecture.Api.Server;
 
-using Microsoft.AspNetCore.Authentication;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Infrastructure;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Identity;
-using TimeWarp.Mediator.Generated;
-
 public class Program : IAspNetProgram
 {
   const string ApiTitle = "TimeWarp.Architecture Api.Server API";
@@ -59,13 +51,13 @@ public class Program : IAspNetProgram
 
   public static async Task<int> Main(string[] argumentArray)
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(argumentArray);
-    builder.AddServiceDefaults();
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(argumentArray);
+    webApplicationBuilder.AddServiceDefaults();
 
-    ConfigureConfiguration(builder.Configuration);
-    ConfigureServices(builder.Services, builder.Configuration);
+    ConfigureConfiguration(webApplicationBuilder.Configuration);
+    ConfigureServices(webApplicationBuilder.Services, webApplicationBuilder.Configuration);
 
-    WebApplication webApplication = builder.Build();
+    WebApplication webApplication = webApplicationBuilder.Build();
 
     webApplication.MapDefaultEndpoints();
 
@@ -86,7 +78,7 @@ public class Program : IAspNetProgram
     CommonServerModule.ConfigureServices(serviceCollection, configuration);
     ConfigureSettings(serviceCollection, configuration);
 
-    CorsPolicy.Any.Apply(serviceCollection);
+    CorsPolicy.AnyCorsPolicy.Apply(serviceCollection);
 
     AgentBearerStoresModule.ConfigureServices(serviceCollection, configuration);
     serviceCollection.AddHttpContextAccessor();
@@ -133,7 +125,7 @@ public class Program : IAspNetProgram
       ApiVersion,
       ApiTitle,
       AgentBearerPolicies.OpenApiBearer(),
-      documentInfo: OpenApiDocumentInfo.FromAssembly(typeof(Program).Assembly, tagDescriptions: null)
+      openApiDocumentInfo: OpenApiDocumentInfo.FromAssembly(typeof(Program).Assembly, tagDescriptions: null)
     );
     serviceCollection.AddGeneratedMediator();
   }
@@ -153,7 +145,7 @@ public class Program : IAspNetProgram
 
     if (webApplication.Environment.IsDevelopment())
     {
-      webApplication.UseCors(CorsPolicy.Any.Name);
+      webApplication.UseCors(CorsPolicy.AnyCorsPolicy.Name);
       CommonServerModule.UseScalarApiReference(webApplication, ApiVersion, ApiTitle);
     }
   }

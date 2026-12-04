@@ -25,7 +25,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Buffers.Text;
 using static TimeWarp.Architecture.Features.Identity.CompleteAgentKeyRegistration;
 
 public sealed partial class CompleteAgentKeyRegistration
@@ -33,13 +32,13 @@ public sealed partial class CompleteAgentKeyRegistration
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly IPrincipalStore PrincipalStore;
-    private readonly IAgentKeyChallengeStore ChallengeStore;
+    private readonly IAgentKeyChallengeStore AgentKeyChallengeStore;
     private readonly IRequestUserAgentAccessor RequestUserAgentAccessor;
 
-    public Handler(IPrincipalStore principalStore, IAgentKeyChallengeStore challengeStore, IRequestUserAgentAccessor requestUserAgentAccessor)
+    public Handler(IPrincipalStore principalStore, IAgentKeyChallengeStore agentKeyChallengeStore, IRequestUserAgentAccessor requestUserAgentAccessor)
     {
       PrincipalStore = principalStore;
-      ChallengeStore = challengeStore;
+      AgentKeyChallengeStore = agentKeyChallengeStore;
       RequestUserAgentAccessor = requestUserAgentAccessor;
     }
 
@@ -50,7 +49,7 @@ public sealed partial class CompleteAgentKeyRegistration
           command.PublicKey,
           command.Challenge,
           command.Signature,
-          ChallengeStore,
+          AgentKeyChallengeStore,
           PrincipalStore,
           cancellationToken);
       if (ceremonyResult.IsT1)

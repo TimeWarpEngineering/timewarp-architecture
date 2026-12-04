@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-using TimeWarp.Identity;
-
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -39,14 +37,14 @@ public static partial class ClearUserXaiApiKey
   {
     public Response(
       bool visible,
-      XaiByokMode mode,
+      XaiByokMode xaiByokMode,
       bool configured,
       bool needsReplacement,
       bool canChange,
       bool storageAvailable,
       bool supersededByHost,
       string? suffix)
-      : base(visible, mode, configured, needsReplacement, canChange, storageAvailable, supersededByHost, suffix)
+      : base(visible, xaiByokMode, configured, needsReplacement, canChange, storageAvailable, supersededByHost, suffix)
     {
     }
   }
@@ -56,7 +54,7 @@ public static partial class ClearUserXaiApiKey
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     static _ => new Response(
       visible: false,
-      mode: XaiByokMode.Allow,
+      xaiByokMode: XaiByokMode.Allow,
       configured: false,
       needsReplacement: false,
       canChange: false,

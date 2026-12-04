@@ -10,10 +10,6 @@
 
 namespace PageBreadcrumbTrail_;
 
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-
 [TestTag("Unit")]
 internal class PageBreadcrumbTrail_Should_
 {

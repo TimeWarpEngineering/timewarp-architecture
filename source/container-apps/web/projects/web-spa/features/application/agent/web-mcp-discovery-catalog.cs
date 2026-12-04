@@ -19,10 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using System.Text.Json.Serialization;
-
 public static class WebMcpDiscoveryCatalog
 {
   public const string DocumentPath = "/.well-known/webmcp.json";
@@ -43,7 +39,7 @@ public static class WebMcpDiscoveryCatalog
     "Backend MCP is a separate transport. The server card is a stub and capabilities.tools is false. "
     + "Do not call that endpoint expecting tools/list.";
 
-  private static readonly JsonSerializerOptions DocumentOptions = new(JsonSerializerDefaults.Web)
+  private static readonly JsonSerializerOptions DocumentJsonSerializerOptions = new(JsonSerializerDefaults.Web)
   {
     WriteIndented = true,
   };
@@ -51,45 +47,45 @@ public static class WebMcpDiscoveryCatalog
   public static string CatalogName(Type actionType)
   {
     ArgumentNullException.ThrowIfNull(actionType);
-    Type set = actionType.DeclaringType ?? actionType;
-    Type owner = set.DeclaringType ?? set;
+    Type setType = actionType.DeclaringType ?? actionType;
+    Type ownerType = setType.DeclaringType ?? setType;
     const string stateSuffix = "State";
     const string setSuffix = "ActionSet";
-    string ownerName = owner.Name.EndsWith(stateSuffix, StringComparison.Ordinal)
-      ? owner.Name[..^stateSuffix.Length]
-      : owner.Name;
-    string actionName = set.Name.EndsWith(setSuffix, StringComparison.Ordinal)
-      ? set.Name[..^setSuffix.Length]
-      : set.Name;
+    string ownerName = ownerType.Name.EndsWith(stateSuffix, StringComparison.Ordinal)
+      ? ownerType.Name[..^stateSuffix.Length]
+      : ownerType.Name;
+    string actionName = setType.Name.EndsWith(setSuffix, StringComparison.Ordinal)
+      ? setType.Name[..^setSuffix.Length]
+      : setType.Name;
     return ownerName + "." + actionName;
   }
 
   public static async Task<string> DocumentJsonAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     IEnumerable<ActionCatalogEntry> entries,
     string? path
   )
   {
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
     ArgumentNullException.ThrowIfNull(entries);
     Dictionary<Type, ActionCatalogEntry> byType = [];
-    foreach (ActionCatalogEntry entry in entries)
+    foreach (ActionCatalogEntry actionCatalogEntry in entries)
     {
-      byType[entry.ActionType] = entry;
+      byType[actionCatalogEntry.ActionType] = actionCatalogEntry;
     }
 
     IReadOnlyList<AgentSiteMap.Destination> destinations =
-      await AgentSiteMap.DestinationsAsync(user, authorizationService, path);
+      await AgentSiteMap.DestinationsAsync(userClaimsPrincipal, authorizationService, path);
     List<WebMcpRouteTools> routes = [];
-    foreach (PageActionScope scope in PageRegistry.ActionScopes)
+    foreach (PageActionScope pageActionScope in PageRegistry.ActionScopes)
     {
       List<string> tools = [];
-      foreach (Type actionType in scope.ActionTypes)
+      foreach (Type actionType in pageActionScope.ActionTypes)
       {
-        if (!byType.TryGetValue(actionType, out ActionCatalogEntry? entry))
+        if (!byType.TryGetValue(actionType, out ActionCatalogEntry? entryActionCatalogEntry))
         {
           throw new InvalidOperationException
           (
@@ -97,12 +93,12 @@ public static class WebMcpDiscoveryCatalog
           );
         }
 
-        if (!entry.Visibility.HasFlag(ActionVisibility.Agent))
+        if (!entryActionCatalogEntry.Visibility.HasFlag(ActionVisibility.Agent))
         {
           continue;
         }
 
-        tools.Add(entry.Name);
+        tools.Add(entryActionCatalogEntry.Name);
       }
 
       if (tools.Count == 0)
@@ -111,13 +107,13 @@ public static class WebMcpDiscoveryCatalog
       }
 
       string[] published = [.. tools];
-      foreach (string routeTemplate in scope.RouteTemplates)
+      foreach (string routeTemplate in pageActionScope.RouteTemplates)
       {
         routes.Add(new WebMcpRouteTools(routeTemplate, published));
       }
     }
 
-    WebMcpDiscoveryDocument document = new
+    WebMcpDiscoveryDocument webMcpDiscoveryDocument = new
     (
       Transport,
       new WebMcpBackendCard(CardPath, CapabilitiesTools: false, BackendNote),
@@ -128,31 +124,31 @@ public static class WebMcpDiscoveryCatalog
       routes,
       new WebMcpInspector(FeatureDetect, ChromeFlag, Polyfill, Trace)
     );
-    return JsonSerializer.Serialize(document, DocumentOptions);
+    return JsonSerializer.Serialize(webMcpDiscoveryDocument, DocumentJsonSerializerOptions);
   }
 
   public static async Task<string> PageLoadJsonAsync
   (
-    ClaimsPrincipal user,
+    ClaimsPrincipal userClaimsPrincipal,
     IAuthorizationService authorizationService,
     string? path
   )
   {
-    ArgumentNullException.ThrowIfNull(user);
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
     ArgumentNullException.ThrowIfNull(authorizationService);
     IReadOnlyList<AgentSiteMap.Destination> destinations =
-      await AgentSiteMap.DestinationsAsync(user, authorizationService, path);
-    CatalogAgentTool tool = AgentNavigate.Create(destinations, AgentEditMode.AskBeforeEditing);
-    var schema = JsonNode.Parse(tool.InputSchema);
-    JsonObject payload = new()
+      await AgentSiteMap.DestinationsAsync(userClaimsPrincipal, authorizationService, path);
+    CatalogAgentTool catalogAgentTool = AgentNavigate.Create(destinations, AgentEditMode.AskBeforeEditing);
+    var schemaJsonNode = JsonNode.Parse(catalogAgentTool.InputSchema);
+    JsonObject payloadJsonObject = new()
     {
-      ["name"] = tool.Name,
-      ["description"] = tool.Description,
-      ["inputSchema"] = schema,
-      ["requiresApproval"] = tool.RequiresApproval,
+      ["name"] = catalogAgentTool.Name,
+      ["description"] = catalogAgentTool.Description,
+      ["inputSchema"] = schemaJsonNode,
+      ["requiresApproval"] = catalogAgentTool.RequiresApproval,
       ["refusal"] = AgentNavigate.Refusal,
     };
-    return payload.ToJsonString().Replace("<", "\\u003c", StringComparison.Ordinal);
+    return payloadJsonObject.ToJsonString().Replace("<", "\\u003c", StringComparison.Ordinal);
   }
 
   internal sealed record WebMcpRouteTools(
@@ -161,13 +157,13 @@ public static class WebMcpDiscoveryCatalog
 
   internal sealed record WebMcpDiscoveryDocument(
     [property: JsonPropertyName("transport")] string Transport,
-    [property: JsonPropertyName("backendMcp")] WebMcpBackendCard BackendMcp,
+    [property: JsonPropertyName("backendMcp")] WebMcpBackendCard WebMcpBackendCard,
     [property: JsonPropertyName("entryPoints")] IReadOnlyList<string> EntryPoints,
     [property: JsonPropertyName("pageLoadTool")] string PageLoadTool,
     [property: JsonPropertyName("everyPageTools")] IReadOnlyList<string> EveryPageTools,
     [property: JsonPropertyName("anonymousDestinations")] IReadOnlyList<AgentSiteMap.Destination> AnonymousDestinations,
     [property: JsonPropertyName("routeScopedTools")] IReadOnlyList<WebMcpRouteTools> RouteScopedTools,
-    [property: JsonPropertyName("inspector")] WebMcpInspector Inspector);
+    [property: JsonPropertyName("inspector")] WebMcpInspector WebMcpInspector);
 
   internal sealed record WebMcpBackendCard(
     [property: JsonPropertyName("card")] string Card,

@@ -79,9 +79,9 @@ internal partial class AppHostAgreement_Given_
 
   private static string AppHostDirectory()
   {
-    for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+    for (DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory); directoryInfo is not null; directoryInfo = directoryInfo.Parent)
     {
-      string candidate = Path.Combine(directory.FullName, "source", "container-apps", "aspire", "projects", "aspire-app-host");
+      string candidate = Path.Combine(directoryInfo.FullName, "source", "container-apps", "aspire", "projects", "aspire-app-host");
       if (File.Exists(Path.Combine(candidate, "constants.cs")))
       {
         return candidate;

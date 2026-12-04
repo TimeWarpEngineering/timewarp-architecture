@@ -10,169 +10,167 @@
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
-using Microsoft.CodeAnalysis;
-
 internal static class DetailsCopySymbols
 {
-  private static readonly SymbolDisplayFormat Format = new(
+  private static readonly SymbolDisplayFormat SymbolDisplayFormat = new(
     globalNamespaceStyle: SymbolDisplayGlobalNamespaceStyle.Included,
     typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
     genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters,
     miscellaneousOptions: SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
-  internal static DetailsMember Describe(ITypeSymbol type)
+  internal static DetailsMember Describe(ITypeSymbol typeSymbol)
   {
-    DetailsMember member = new()
+    DetailsMember detailsMember = new()
     {
-      TypeDisplay = Display(type),
-      Nullable = IsNullable(type)
+      TypeDisplay = Display(typeSymbol),
+      Nullable = IsNullable(typeSymbol)
     };
 
-    if (TryClassifyCollection(type, out DetailsCollectionKind kind, out ITypeSymbol? element, out ITypeSymbol? key, out ITypeSymbol? value))
+    if (TryClassifyCollection(typeSymbol, out DetailsCollectionKind detailsCollectionKind, out ITypeSymbol? elementTypeSymbol, out ITypeSymbol? keyTypeSymbol, out ITypeSymbol? valueTypeSymbol))
     {
-      member.Collection = kind;
-      if (element is not null)
+      detailsMember.DetailsCollectionKind = detailsCollectionKind;
+      if (elementTypeSymbol is not null)
       {
-        member.ElementDisplay = Display(element);
-        member.ElementNullable = IsNullable(element);
-        member.ElementCloneable = IsCloneableReference(element);
+        detailsMember.ElementDisplay = Display(elementTypeSymbol);
+        detailsMember.ElementNullable = IsNullable(elementTypeSymbol);
+        detailsMember.ElementCloneable = IsCloneableReference(elementTypeSymbol);
       }
 
-      if (key is not null && value is not null)
+      if (keyTypeSymbol is not null && valueTypeSymbol is not null)
       {
-        member.KeyDisplay = Display(key);
-        member.ValueDisplay = Display(value);
-        member.KeyNullable = IsNullable(key);
-        member.ValueNullable = IsNullable(value);
-        member.KeyCloneable = IsCloneableReference(key);
-        member.ValueCloneable = IsCloneableReference(value);
+        detailsMember.KeyDisplay = Display(keyTypeSymbol);
+        detailsMember.ValueDisplay = Display(valueTypeSymbol);
+        detailsMember.KeyNullable = IsNullable(keyTypeSymbol);
+        detailsMember.ValueNullable = IsNullable(valueTypeSymbol);
+        detailsMember.KeyCloneable = IsCloneableReference(keyTypeSymbol);
+        detailsMember.ValueCloneable = IsCloneableReference(valueTypeSymbol);
       }
 
-      return member;
+      return detailsMember;
     }
 
-    member.CloneableReference = IsCloneableReference(type);
-    return member;
+    detailsMember.CloneableReference = IsCloneableReference(typeSymbol);
+    return detailsMember;
   }
 
-  internal static bool NeedsDeepCopy(ITypeSymbol type) =>
-    TryClassifyCollection(type, out _, out _, out _, out _) || IsCloneableReference(type);
+  internal static bool NeedsDeepCopy(ITypeSymbol typeSymbol) =>
+    TryClassifyCollection(typeSymbol, out _, out _, out _, out _) || IsCloneableReference(typeSymbol);
 
   internal static bool TryClassifyCollection(
-    ITypeSymbol type,
-    out DetailsCollectionKind kind,
-    out ITypeSymbol? element,
-    out ITypeSymbol? key,
-    out ITypeSymbol? value)
+    ITypeSymbol typeSymbol,
+    out DetailsCollectionKind detailsCollectionKind,
+    out ITypeSymbol? elementTypeSymbol,
+    out ITypeSymbol? keyTypeSymbol,
+    out ITypeSymbol? valueTypeSymbol)
   {
-    kind = DetailsCollectionKind.None;
-    element = null;
-    key = null;
-    value = null;
+    detailsCollectionKind = DetailsCollectionKind.None;
+    elementTypeSymbol = null;
+    keyTypeSymbol = null;
+    valueTypeSymbol = null;
 
-    if (type is IArrayTypeSymbol { Rank: 1 } array)
+    if (typeSymbol is IArrayTypeSymbol { Rank: 1 } arrayTypeSymbol)
     {
-      kind = DetailsCollectionKind.Array;
-      element = array.ElementType;
+      detailsCollectionKind = DetailsCollectionKind.Array;
+      elementTypeSymbol = arrayTypeSymbol.ElementType;
       return true;
     }
 
-    if (type is not INamedTypeSymbol named || named.SpecialType == SpecialType.System_String)
+    if (typeSymbol is not INamedTypeSymbol namedTypeSymbol || namedTypeSymbol.SpecialType == SpecialType.System_String)
     {
       return false;
     }
 
-    INamedTypeSymbol definition = named.OriginalDefinition;
-    if (IsType(definition, "System.Collections.Generic", "List", 1))
+    INamedTypeSymbol definitionNamedTypeSymbol = namedTypeSymbol.OriginalDefinition;
+    if (IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "List", 1))
     {
-      kind = DetailsCollectionKind.List;
-      element = named.TypeArguments[0];
+      detailsCollectionKind = DetailsCollectionKind.List;
+      elementTypeSymbol = namedTypeSymbol.TypeArguments[0];
       return true;
     }
 
-    if (IsType(definition, "System.Collections.Generic", "HashSet", 1))
+    if (IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "HashSet", 1))
     {
-      kind = DetailsCollectionKind.HashSet;
-      element = named.TypeArguments[0];
+      detailsCollectionKind = DetailsCollectionKind.HashSet;
+      elementTypeSymbol = namedTypeSymbol.TypeArguments[0];
       return true;
     }
 
-    if (IsType(definition, "System.Collections.Generic", "Dictionary", 2))
+    if (IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "Dictionary", 2))
     {
-      kind = DetailsCollectionKind.Dictionary;
-      key = named.TypeArguments[0];
-      value = named.TypeArguments[1];
+      detailsCollectionKind = DetailsCollectionKind.Dictionary;
+      keyTypeSymbol = namedTypeSymbol.TypeArguments[0];
+      valueTypeSymbol = namedTypeSymbol.TypeArguments[1];
       return true;
     }
 
-    if (named.TypeKind != TypeKind.Interface)
+    if (namedTypeSymbol.TypeKind != TypeKind.Interface)
     {
       return false;
     }
 
-    if (IsType(definition, "System.Collections.Generic", "IList", 1)
-      || IsType(definition, "System.Collections.Generic", "IReadOnlyList", 1)
-      || IsType(definition, "System.Collections.Generic", "ICollection", 1)
-      || IsType(definition, "System.Collections.Generic", "IReadOnlyCollection", 1)
-      || IsType(definition, "System.Collections.Generic", "IEnumerable", 1))
+    if (IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "IList", 1)
+      || IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "IReadOnlyList", 1)
+      || IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "ICollection", 1)
+      || IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "IReadOnlyCollection", 1)
+      || IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "IEnumerable", 1))
     {
-      kind = DetailsCollectionKind.List;
-      element = named.TypeArguments[0];
+      detailsCollectionKind = DetailsCollectionKind.List;
+      elementTypeSymbol = namedTypeSymbol.TypeArguments[0];
       return true;
     }
 
-    if (IsType(definition, "System.Collections.Generic", "ISet", 1)
-      || IsType(definition, "System.Collections.Generic", "IReadOnlySet", 1))
+    if (IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "ISet", 1)
+      || IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "IReadOnlySet", 1))
     {
-      kind = DetailsCollectionKind.HashSet;
-      element = named.TypeArguments[0];
+      detailsCollectionKind = DetailsCollectionKind.HashSet;
+      elementTypeSymbol = namedTypeSymbol.TypeArguments[0];
       return true;
     }
 
-    if (IsType(definition, "System.Collections.Generic", "IDictionary", 2)
-      || IsType(definition, "System.Collections.Generic", "IReadOnlyDictionary", 2))
+    if (IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "IDictionary", 2)
+      || IsType(definitionNamedTypeSymbol, "System.Collections.Generic", "IReadOnlyDictionary", 2))
     {
-      kind = DetailsCollectionKind.Dictionary;
-      key = named.TypeArguments[0];
-      value = named.TypeArguments[1];
+      detailsCollectionKind = DetailsCollectionKind.Dictionary;
+      keyTypeSymbol = namedTypeSymbol.TypeArguments[0];
+      valueTypeSymbol = namedTypeSymbol.TypeArguments[1];
       return true;
     }
 
     return false;
   }
 
-  internal static bool IsType(INamedTypeSymbol definition, string namespaceName, string name, int arity) =>
-    definition.Name == name
-    && definition.Arity == arity
-    && definition.ContainingNamespace.ToDisplayString() == namespaceName;
+  internal static bool IsType(INamedTypeSymbol definitionNamedTypeSymbol, string namespaceName, string name, int arity) =>
+    definitionNamedTypeSymbol.Name == name
+    && definitionNamedTypeSymbol.Arity == arity
+    && definitionNamedTypeSymbol.ContainingNamespace.ToDisplayString() == namespaceName;
 
-  internal static bool IsCloneableReference(ITypeSymbol type)
+  internal static bool IsCloneableReference(ITypeSymbol typeSymbol)
   {
-    ITypeSymbol current = type;
-    if (current is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
-      && nullable.TypeArguments.Length == 1)
+    ITypeSymbol currentTypeSymbol = typeSymbol;
+    if (currentTypeSymbol is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullableNamedTypeSymbol
+      && nullableNamedTypeSymbol.TypeArguments.Length == 1)
     {
-      current = nullable.TypeArguments[0];
+      currentTypeSymbol = nullableNamedTypeSymbol.TypeArguments[0];
     }
 
-    if (current.IsValueType || current.SpecialType == SpecialType.System_String)
+    if (currentTypeSymbol.IsValueType || currentTypeSymbol.SpecialType == SpecialType.System_String)
     {
       return false;
     }
 
-    return ImplementsCloneable(current);
+    return ImplementsCloneable(currentTypeSymbol);
   }
 
-  internal static bool ImplementsCloneable(ITypeSymbol type)
+  internal static bool ImplementsCloneable(ITypeSymbol typeSymbol)
   {
-    if (type.Name == "ICloneable" && type.ContainingNamespace.ToDisplayString() == "System")
+    if (typeSymbol.Name == "ICloneable" && typeSymbol.ContainingNamespace.ToDisplayString() == "System")
     {
       return true;
     }
 
-    foreach (INamedTypeSymbol iface in type.AllInterfaces)
+    foreach (INamedTypeSymbol ifaceNamedTypeSymbol in typeSymbol.AllInterfaces)
     {
-      if (iface.Name == "ICloneable" && iface.ContainingNamespace.ToDisplayString() == "System")
+      if (ifaceNamedTypeSymbol.Name == "ICloneable" && ifaceNamedTypeSymbol.ContainingNamespace.ToDisplayString() == "System")
       {
         return true;
       }
@@ -181,15 +179,15 @@ internal static class DetailsCopySymbols
     return false;
   }
 
-  internal static bool IsNullable(ITypeSymbol type) =>
-    type.NullableAnnotation == NullableAnnotation.Annotated
-    || type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
+  internal static bool IsNullable(ITypeSymbol typeSymbol) =>
+    typeSymbol.NullableAnnotation == NullableAnnotation.Annotated
+    || typeSymbol is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
 
-  internal static bool HasGenericContainer(INamedTypeSymbol type)
+  internal static bool HasGenericContainer(INamedTypeSymbol namedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = type.ContainingType; current is not null; current = current.ContainingType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol.ContainingType; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.ContainingType)
     {
-      if (current.IsGenericType)
+      if (currentNamedTypeSymbol.IsGenericType)
       {
         return true;
       }
@@ -198,11 +196,11 @@ internal static class DetailsCopySymbols
     return false;
   }
 
-  internal static bool DeclaredOn(INamedTypeSymbol type, INamedTypeSymbol containing)
+  internal static bool DeclaredOn(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol containingNamedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (SymbolEqualityComparer.Default.Equals(current, containing))
+      if (SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol, containingNamedTypeSymbol))
       {
         return true;
       }
@@ -211,39 +209,39 @@ internal static class DetailsCopySymbols
     return false;
   }
 
-  internal static bool CanUse(IMethodSymbol? method, INamedTypeSymbol declaring, INamedTypeSymbol current)
+  internal static bool CanUse(IMethodSymbol? methodSymbol, INamedTypeSymbol declaringNamedTypeSymbol, INamedTypeSymbol currentNamedTypeSymbol)
   {
-    if (method is null)
+    if (methodSymbol is null)
     {
       return false;
     }
 
-    if (SymbolEqualityComparer.Default.Equals(declaring, current))
+    if (SymbolEqualityComparer.Default.Equals(declaringNamedTypeSymbol, currentNamedTypeSymbol))
     {
       return true;
     }
 
-    return method.DeclaredAccessibility switch
+    return methodSymbol.DeclaredAccessibility switch
     {
       Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal => true,
       Accessibility.Internal or Accessibility.ProtectedAndInternal =>
-        SymbolEqualityComparer.Default.Equals(method.ContainingAssembly, current.ContainingAssembly),
+        SymbolEqualityComparer.Default.Equals(methodSymbol.ContainingAssembly, currentNamedTypeSymbol.ContainingAssembly),
       _ => false
     };
   }
 
-  internal static IFieldSymbol? BackingField(IPropertySymbol property)
+  internal static IFieldSymbol? BackingField(IPropertySymbol propertySymbol)
   {
-    foreach (ISymbol member in property.ContainingType.GetMembers())
+    foreach (ISymbol memberSymbol in propertySymbol.ContainingType.GetMembers())
     {
-      if (member is IFieldSymbol field && SymbolEqualityComparer.Default.Equals(field.AssociatedSymbol, property))
+      if (memberSymbol is IFieldSymbol fieldSymbol && SymbolEqualityComparer.Default.Equals(fieldSymbol.AssociatedSymbol, propertySymbol))
       {
-        return field;
+        return fieldSymbol;
       }
     }
 
     return null;
   }
 
-  internal static string Display(ITypeSymbol type) => type.ToDisplayString(Format);
+  internal static string Display(ITypeSymbol typeSymbol) => typeSymbol.ToDisplayString(SymbolDisplayFormat);
 }

@@ -21,9 +21,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Application;
 
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Admin.Principals.SetPrincipalRoles;
 
 public sealed partial class SetPrincipalRoles
@@ -67,14 +64,14 @@ public sealed partial class SetPrincipalRoles
 
       IReadOnlyList<Guid> roleIds = command.RoleIds ?? [];
 
-      SharedProblemDetails? lastAdmin = await CheckLastAdministratorAsync(
+      SharedProblemDetails? lastAdminSharedProblemDetails = await CheckLastAdministratorAsync(
           principal,
           roleIds,
           cancellationToken)
         .ConfigureAwait(false);
-      if (lastAdmin is not null)
+      if (lastAdminSharedProblemDetails is not null)
       {
-        return lastAdmin;
+        return lastAdminSharedProblemDetails;
       }
 
       await PrincipalRoleStore
@@ -89,7 +86,7 @@ public sealed partial class SetPrincipalRoles
     }
 
     private async Task<SharedProblemDetails?> CheckLastAdministratorAsync(
-      Principal target,
+      Principal targetPrincipal,
       IReadOnlyList<Guid> proposedStoredRoleIds,
       CancellationToken cancellationToken)
     {
@@ -98,10 +95,10 @@ public sealed partial class SetPrincipalRoles
         .ConfigureAwait(false);
 
       List<PrincipalId> currentAdmins = [];
-      foreach (Principal candidate in principals)
+      foreach (Principal candidatePrincipal in principals)
       {
         IReadOnlyList<Guid> effective = await EffectiveRolesResolver
-          .GetEffectiveRoleIdsAsync(candidate.Id, cancellationToken)
+          .GetEffectiveRoleIdsAsync(candidatePrincipal.Id, cancellationToken)
           .ConfigureAwait(false);
 
         bool hasManage = await AdminLockoutGuards
@@ -114,11 +111,11 @@ public sealed partial class SetPrincipalRoles
 
         if (hasManage)
         {
-          currentAdmins.Add(candidate.Id);
+          currentAdmins.Add(candidatePrincipal.Id);
         }
       }
 
-      if (currentAdmins.Count != 1 || currentAdmins[0] != target.Id)
+      if (currentAdmins.Count != 1 || currentAdmins[0] != targetPrincipal.Id)
       {
         return null;
       }
@@ -127,10 +124,10 @@ public sealed partial class SetPrincipalRoles
         BootstrapOptions.Value.BootstrapAdministratorPrincipalIds);
 
       IReadOnlyList<Guid> proposedEffective = AdminLockoutGuards.SimulateEffectiveRoles(
-        target.Id,
+        targetPrincipal.Id,
         proposedStoredRoleIds,
         bootstrapIds,
-        target.Kind);
+        targetPrincipal.PrincipalKind);
 
       bool stillHasManage = await AdminLockoutGuards
         .RolesGrantPermissionAsync(

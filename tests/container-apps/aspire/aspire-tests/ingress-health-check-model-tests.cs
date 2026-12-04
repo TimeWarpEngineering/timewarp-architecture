@@ -16,8 +16,6 @@
 
 namespace Aspire.Tests;
 
-using TimeWarp.Foundation.Configuration;
-
 [TestTag("Integration")]
 internal class IngressHealthCheck_Given_
 {
@@ -29,31 +27,31 @@ internal class IngressHealthCheck_Given_
 
   public static async Task RunMode_Should_ProbeWebServerAlivePath()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([]);
 
-    AssertIngressProbe(appHost);
+    AssertIngressProbe(appHostDistributedApplicationTestingBuilder);
   }
 
   public static async Task ComposePublish_Should_ProbeWebServerAlivePath()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreatePublishAsync("publish-compose");
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreatePublishAsync("publish-compose");
 
-    AssertIngressProbe(appHost);
+    AssertIngressProbe(appHostDistributedApplicationTestingBuilder);
   }
 
   public static async Task KubernetesPublish_Should_ProbeWebServerAlivePath()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreatePublishAsync("publish-k8s", "--Publish:Target=kubernetes");
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreatePublishAsync("publish-k8s", "--Publish:Target=kubernetes");
 
-    AssertIngressProbe(appHost);
+    AssertIngressProbe(appHostDistributedApplicationTestingBuilder);
   }
 
   public static async Task AcaPublish_Should_ProbeWebServerAlivePath()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreatePublishAsync("publish-azure-environment", "--Publish:Target=aca");
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreatePublishAsync("publish-azure-environment", "--Publish:Target=aca");
 
-    AssertIngressProbe(appHost);
+    AssertIngressProbe(appHostDistributedApplicationTestingBuilder);
   }
 
   private static Task<IDistributedApplicationTestingBuilder> CreatePublishAsync(string step, params string[] extraArgs) =>
@@ -61,19 +59,19 @@ internal class IngressHealthCheck_Given_
       ["--operation", "publish", "--step", step, .. extraArgs],
       (_, settings) => settings.EnvironmentName = "Production");
 
-  private static void AssertIngressProbe(IDistributedApplicationTestingBuilder appHost)
+  private static void AssertIngressProbe(IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder)
   {
-    IResource? ingress = appHost.Resources.SingleOrDefault(resource => resource.Name == IngressResourceName);
-    if (ingress is null)
+    IResource? ingressResource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == IngressResourceName);
+    if (ingressResource is null)
     {
       return;
     }
 
-    string[] healthCheckKeys = [.. ingress.Annotations.OfType<HealthCheckAnnotation>().Select(annotation => annotation.Key)];
+    string[] healthCheckKeys = [.. ingressResource.Annotations.OfType<HealthCheckAnnotation>().Select(annotation => annotation.Key)];
 
     healthCheckKeys.ShouldNotContain(key => key.Contains("_/_", StringComparison.Ordinal), "the ingress health check probes \"/\" again");
 
-    if (appHost.Resources.Any(resource => resource.Name == WebServerResourceName))
+    if (appHostDistributedApplicationTestingBuilder.Resources.Any(resource => resource.Name == WebServerResourceName))
     {
       healthCheckKeys.ShouldBe([$"{IngressResourceName}_http_{IngressPaths.WebServerAlivePath}_200_check"]);
     }

@@ -30,11 +30,11 @@ internal static class RoleMembershipTrees
       .Select(static group => new PermissionTreeGroup(group.Key, group.Key + ":*", [.. group]))
   ];
 
-  internal static IReadOnlySet<string> LockedPermissions(Guid roleId, IReadOnlySet<string> selected)
+  internal static IReadOnlySet<string> LockedPermissions(Guid roleId, IReadOnlySet<string> selectedReadOnlySet)
   {
-    ArgumentNullException.ThrowIfNull(selected);
+    ArgumentNullException.ThrowIfNull(selectedReadOnlySet);
     HashSet<string> locked = new(StringComparer.Ordinal);
-    foreach (string permissionId in selected)
+    foreach (string permissionId in selectedReadOnlySet)
     {
       if (PermissionIds.IsProtectedCoreLocked(roleId, permissionId, isSelected: true))
       {

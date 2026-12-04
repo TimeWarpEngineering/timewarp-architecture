@@ -12,15 +12,15 @@ namespace AgentIdentityCli.Services;
 
 internal sealed class CliJson
 {
-  public JsonSerializerOptions Options { get; } = CreateOptions();
+  public JsonSerializerOptions JsonSerializerOptions { get; } = CreateOptions();
 
-  public string Serialize<T>(T value) => JsonSerializer.Serialize(value, Options);
+  public string Serialize<T>(T value) => JsonSerializer.Serialize(value, JsonSerializerOptions);
 
-  public T? Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json, Options);
+  public T? Deserialize<T>(string json) => JsonSerializer.Deserialize<T>(json, JsonSerializerOptions);
 
   private static JsonSerializerOptions CreateOptions()
   {
-    JsonSerializerOptions options = new()
+    JsonSerializerOptions jsonSerializerOptions = new()
     {
       PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
       PropertyNameCaseInsensitive = true,
@@ -28,7 +28,7 @@ internal sealed class CliJson
       WriteIndented = false,
       TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver()
     };
-    options.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
-    return options;
+    jsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
+    return jsonSerializerOptions;
   }
 }

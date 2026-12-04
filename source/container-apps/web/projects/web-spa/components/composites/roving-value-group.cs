@@ -39,6 +39,7 @@ public abstract class RovingValueGroup : ComponentBase
 
   protected override void OnParametersSet()
   {
+    base.OnParametersSet();
     IReadOnlyList<string> rows = Rows;
     if (ItemReferenceSlots.Length != rows.Count)
     {
@@ -77,22 +78,22 @@ public abstract class RovingValueGroup : ComponentBase
     return ValueChanged.InvokeAsync(item);
   }
 
-  protected async Task OnKeyDownAsync(KeyboardEventArgs keyboard)
+  protected async Task OnKeyDownAsync(KeyboardEventArgs keyboardEventArgs)
   {
-    if (keyboard.AltKey || keyboard.CtrlKey || keyboard.MetaKey || keyboard.ShiftKey)
+    if (keyboardEventArgs.AltKey || keyboardEventArgs.CtrlKey || keyboardEventArgs.MetaKey || keyboardEventArgs.ShiftKey)
     {
       return;
     }
 
-    if (RovingSelection.FromKey(Rows, Value, keyboard.Key) is not RovingSelection.MoveResult move)
+    if (RovingSelection.FromKey(Rows, Value, keyboardEventArgs.Key) is not RovingSelection.MoveResult moveResult)
     {
       return;
     }
 
-    PendingFocus = move.Index;
-    if (move.Raise)
+    PendingFocus = moveResult.Index;
+    if (moveResult.Raise)
     {
-      await ValueChanged.InvokeAsync(move.Item);
+      await ValueChanged.InvokeAsync(moveResult.Item);
     }
   }
 }

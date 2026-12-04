@@ -15,7 +15,7 @@
 // DI requires public types, and internal services stay out of test discovery.
 #endregion
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("agent")
   .WithDescription("Agent identity demo CLI — keygen, register, token, whoami, money-path")
   .UseMicrosoftDependencyInjection()
@@ -29,4 +29,4 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-return await app.RunAsync(args).ConfigureAwait(false);
+return await nuruApp.RunAsync(args).ConfigureAwait(false);

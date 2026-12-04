@@ -15,8 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings;
 
-using TimeWarp.Identity;
-
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -39,11 +37,11 @@ public static partial class UpdateAssistantName
     [Description("Concurrency token; send back the value last read.")]
     public long Version { get; set; }
 
-    static partial void CopyBeyondDetails(Command command, IAssistantNameDetails source)
+    static partial void CopyBeyondDetails(Command command, IAssistantNameDetails sourceAssistantNameDetails)
     {
-      if (source is GetSiteSettings.Response loaded)
+      if (sourceAssistantNameDetails is GetSiteSettings.Response loadedResponse)
       {
-        command.Version = loaded.Version;
+        command.Version = loadedResponse.Version;
       }
     }
   }

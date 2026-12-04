@@ -37,8 +37,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using Microsoft.CodeAnalysis.Operations;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DirectFluentMessageBarAnalyzer : DiagnosticAnalyzer
 {
@@ -53,7 +51,7 @@ public sealed class DirectFluentMessageBarAnalyzer : DiagnosticAnalyzer
   private const string CloseComponentMethodName = "CloseComponent";
   private static readonly string[] HostNames = ["MessageBar", "MessageBars"];
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -65,7 +63,7 @@ public sealed class DirectFluentMessageBarAnalyzer : DiagnosticAnalyzer
       description: "Every message bar offers an icon-only Copy button that copies its title and body. The shared MessageBar component paints that button once, so pages, feature components, and the shell MessageBars host render <MessageBar>, never a raw FluentMessageBar."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -84,85 +82,85 @@ public sealed class DirectFluentMessageBarAnalyzer : DiagnosticAnalyzer
     });
   }
 
-  private static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions options) =>
-    options.AnalyzerConfigOptionsProvider.GlobalOptions
+  private static bool IsBlazorWebAssemblyCompilation(AnalyzerOptions analyzerOptions) =>
+    analyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions
       .TryGetValue(BlazorWasmSdkProperty, out string? value)
     && string.Equals(value?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
 
-  private static string? ResolveHostNamespace(AnalyzerOptions options) =>
-    options.AnalyzerConfigOptionsProvider.GlobalOptions
+  private static string? ResolveHostNamespace(AnalyzerOptions analyzerOptions) =>
+    analyzerOptions.AnalyzerConfigOptionsProvider.GlobalOptions
       .TryGetValue(RootNamespaceProperty, out string? rootNamespace)
     && !string.IsNullOrWhiteSpace(rootNamespace)
       ? rootNamespace.Trim() + ComponentsNamespaceSuffix
       : null;
 
-  private static void AnalyzeInvocation(OperationAnalysisContext context, string? hostNamespace)
+  private static void AnalyzeInvocation(OperationAnalysisContext operationAnalysisContext, string? hostNamespace)
   {
-    var invocation = (IInvocationOperation)context.Operation;
-    if (!string.Equals(invocation.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
+    var invocationOperation = (IInvocationOperation)operationAnalysisContext.Operation;
+    if (!string.Equals(invocationOperation.TargetMethod.Name, OpenComponentMethodName, StringComparison.Ordinal))
       return;
 
-    if (invocation.TargetMethod.TypeArguments.Length != 1)
+    if (invocationOperation.TargetMethod.TypeArguments.Length != 1)
       return;
 
-    if (!IsFluentMessageBarType(invocation.TargetMethod.TypeArguments[0]))
+    if (!IsFluentMessageBarType(invocationOperation.TargetMethod.TypeArguments[0]))
       return;
 
-    SyntaxTree tree = invocation.Syntax.SyntaxTree;
-    string path = tree.FilePath ?? string.Empty;
+    SyntaxTree syntaxTree = invocationOperation.Syntax.SyntaxTree;
+    string path = syntaxTree.FilePath ?? string.Empty;
     if (!IsRazorGeneratedPath(path) && IsGeneratedPath(path))
       return;
 
-    if (hostNamespace is not null && IsHostType(context.ContainingSymbol, hostNamespace))
+    if (hostNamespace is not null && IsHostType(operationAnalysisContext.ContainingSymbol, hostNamespace))
       return;
 
-    context.ReportDiagnostic(Diagnostic.Create(Rule, ReportLocation(invocation)));
+    operationAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, ReportLocation(invocationOperation)));
   }
 
-  private static Location ReportLocation(IInvocationOperation invocation)
+  private static Location ReportLocation(IInvocationOperation invocationOperation)
   {
-    Location fallback = invocation.Syntax.GetLocation();
-    IOperation? statement = invocation.Parent is IExpressionStatementOperation ? invocation.Parent : invocation;
-    if (statement?.Parent is not IBlockOperation block)
-      return fallback;
+    Location fallbackLocation = invocationOperation.Syntax.GetLocation();
+    IOperation? statementOperation = invocationOperation.Parent is IExpressionStatementOperation ? invocationOperation.Parent : invocationOperation;
+    if (statementOperation?.Parent is not IBlockOperation blockOperation)
+      return fallbackLocation;
 
-    int index = block.Operations.IndexOf(statement);
-    for (int i = index + 1; i < block.Operations.Length; i++)
+    int index = blockOperation.Operations.IndexOf(statementOperation);
+    for (int i = index + 1; i < blockOperation.Operations.Length; i++)
     {
-      IOperation operation = block.Operations[i];
-      if (operation is IExpressionStatementOperation { Operation: IInvocationOperation call }
-        && string.Equals(call.TargetMethod.Name, CloseComponentMethodName, StringComparison.Ordinal))
+      IOperation operation = blockOperation.Operations[i];
+      if (operation is IExpressionStatementOperation { Operation: IInvocationOperation callInvocationOperation }
+        && string.Equals(callInvocationOperation.TargetMethod.Name, CloseComponentMethodName, StringComparison.Ordinal))
       {
         break;
       }
 
-      foreach (SyntaxNode node in operation.Syntax.DescendantNodesAndSelf())
+      foreach (SyntaxNode syntaxNode in operation.Syntax.DescendantNodesAndSelf())
       {
-        Location location = node.GetLocation();
-        if (location.GetMappedLineSpan().HasMappedPath && IsVisibleLine(node))
+        Location location = syntaxNode.GetLocation();
+        if (location.GetMappedLineSpan().HasMappedPath && IsVisibleLine(syntaxNode))
           return location;
       }
     }
 
-    return fallback;
+    return fallbackLocation;
   }
 
-  private static bool IsVisibleLine(SyntaxNode node) =>
-    node.SyntaxTree.GetLineVisibility(node.SpanStart) == LineVisibility.Visible;
+  private static bool IsVisibleLine(SyntaxNode syntaxNode) =>
+    syntaxNode.SyntaxTree.GetLineVisibility(syntaxNode.SpanStart) == LineVisibility.Visible;
 
-  private static bool IsFluentMessageBarType(ITypeSymbol type) =>
-    type.Name == FluentMessageBarTypeName
-    && type.ContainingNamespace.ToDisplayString() == FluentUiNamespace;
+  private static bool IsFluentMessageBarType(ITypeSymbol typeSymbol) =>
+    typeSymbol.Name == FluentMessageBarTypeName
+    && typeSymbol.ContainingNamespace.ToDisplayString() == FluentUiNamespace;
 
   private static bool IsHostType(ISymbol containingSymbol, string hostNamespace)
   {
-    INamedTypeSymbol? type = containingSymbol as INamedTypeSymbol ?? containingSymbol.ContainingType;
-    while (type?.ContainingType is not null)
-      type = type.ContainingType;
+    INamedTypeSymbol? namedTypeSymbol = containingSymbol as INamedTypeSymbol ?? containingSymbol.ContainingType;
+    while (namedTypeSymbol?.ContainingType is not null)
+      namedTypeSymbol = namedTypeSymbol.ContainingType;
 
-    return type is not null
-      && Array.IndexOf(HostNames, type.Name) >= 0
-      && string.Equals(type.ContainingNamespace.ToDisplayString(), hostNamespace, StringComparison.Ordinal);
+    return namedTypeSymbol is not null
+      && Array.IndexOf(HostNames, namedTypeSymbol.Name) >= 0
+      && string.Equals(namedTypeSymbol.ContainingNamespace.ToDisplayString(), hostNamespace, StringComparison.Ordinal);
   }
 
   private static bool IsRazorGeneratedPath(string path) =>

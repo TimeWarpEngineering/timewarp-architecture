@@ -16,18 +16,11 @@
 
 namespace RoleResolutionFailure_;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using System.Net;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
-
 [TestTag("Integration")]
 internal class Returns_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -35,48 +28,48 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: ReplaceRoleStore);
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: ReplaceRoleStore);
 #else
-    Graph = await HostGraphFactory.CreateWebAsync(configureWeb: ReplaceRoleStore);
+    HostGraph = await HostGraphFactory.CreateWebAsync(configureWeb: ReplaceRoleStore);
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Unauthorized_Given_Anonymous_Get_When_RoleStoreThrows()
   {
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
 
-    HttpResponseMessage response = await client.GetAsync("api/admin/roles");
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/admin/roles");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
   public static async Task ServiceUnavailable_Given_AuthenticatedPrincipal_When_RoleStoreThrows()
   {
-    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
 
-    HttpResponseMessage response = await client.GetAsync("api/admin/roles");
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("api/admin/roles");
 
-    response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
-    response.StatusCode.ShouldNotBe(HttpStatusCode.Unauthorized);
-    response.StatusCode.ShouldNotBe(HttpStatusCode.Forbidden);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+    httpResponseMessage.StatusCode.ShouldNotBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldNotBe(HttpStatusCode.Forbidden);
   }
 
-  private static void ReplaceRoleStore(IServiceCollection services)
+  private static void ReplaceRoleStore(IServiceCollection serviceCollection)
   {
-    services.RemoveAll<IPrincipalRoleStore>();
-    services.AddSingleton<IPrincipalRoleStore, ThrowingGetPrincipalRoleStore>();
+    serviceCollection.RemoveAll<IPrincipalRoleStore>();
+    serviceCollection.AddSingleton<IPrincipalRoleStore, ThrowingGetPrincipalRoleStore>();
   }
 
   private sealed class ThrowingGetPrincipalRoleStore : IPrincipalRoleStore

@@ -21,18 +21,18 @@ internal class Compute
 
   public static Task Is_stable_for_one_principal()
   {
-    PrincipalId id = PrincipalId.New();
+    PrincipalId principalId = PrincipalId.New();
 
-    PrincipalFingerprint.Compute(id).ShouldBe(PrincipalFingerprint.Compute(PrincipalId.From(id.Value)));
+    PrincipalFingerprint.Compute(principalId).ShouldBe(PrincipalFingerprint.Compute(PrincipalId.From(principalId.Value)));
     return Task.CompletedTask;
   }
 
   public static Task Is_last_eight_hex_of_sha256_of_guid_bytes()
   {
-    PrincipalId id = PrincipalId.From(Guid.Parse("0197f3a1-2b4c-7d5e-8f60-718293a4b5c6"));
-    string expected = Convert.ToHexStringLower(SHA256.HashData(id.Value.ToByteArray()))[^8..];
+    PrincipalId principalId = PrincipalId.From(Guid.Parse("0197f3a1-2b4c-7d5e-8f60-718293a4b5c6"));
+    string expected = Convert.ToHexStringLower(SHA256.HashData(principalId.Value.ToByteArray()))[^8..];
 
-    PrincipalFingerprint.Compute(id).ShouldBe(expected);
+    PrincipalFingerprint.Compute(principalId).ShouldBe(expected);
     return Task.CompletedTask;
   }
 
@@ -44,10 +44,10 @@ internal class Compute
 
   public static Task Never_contains_the_raw_id()
   {
-    PrincipalId id = PrincipalId.New();
-    string fingerprint = PrincipalFingerprint.Compute(id);
+    PrincipalId principalId = PrincipalId.New();
+    string fingerprint = PrincipalFingerprint.Compute(principalId);
 
-    id.Value.ToString("N").ShouldNotContain(fingerprint);
+    principalId.Value.ToString("N").ShouldNotContain(fingerprint);
     return Task.CompletedTask;
   }
 
@@ -66,11 +66,11 @@ internal class Create_With_Id
 
   public static Task Uses_the_pre_allocated_id_and_keeps_invariants()
   {
-    PrincipalId id = PrincipalId.New();
+    PrincipalId principalId = PrincipalId.New();
 
-    var principal = Principal.Create(PrincipalKind.Human, id);
+    var principal = Principal.Create(PrincipalKind.Human, principalId);
 
-    principal.Id.ShouldBe(id);
+    principal.Id.ShouldBe(principalId);
     principal.TrustTier.ShouldBe(TrustTier.Provisional);
     principal.IsQuarantined.ShouldBeFalse();
     principal.Version.ShouldBe(0);

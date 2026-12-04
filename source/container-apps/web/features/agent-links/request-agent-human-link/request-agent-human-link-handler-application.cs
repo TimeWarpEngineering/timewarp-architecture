@@ -12,9 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Application;
 
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Features.AgentLinks.Domain;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.AgentLinks.RequestAgentHumanLink;
 
 public sealed class RequestAgentHumanLink
@@ -23,58 +20,58 @@ public sealed class RequestAgentHumanLink
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IPrincipalStore PrincipalStore;
-    private readonly IAgentHumanLinkStore LinkStore;
+    private readonly IAgentHumanLinkStore AgentHumanLinkStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IPrincipalStore principalStore,
-      IAgentHumanLinkStore linkStore)
+      IAgentHumanLinkStore agentHumanLinkStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       PrincipalStore = principalStore;
-      LinkStore = linkStore;
+      AgentHumanLinkStore = agentHumanLinkStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Command command,
       CancellationToken cancellationToken)
     {
-      PrincipalId? callerId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
-      if (callerId is null)
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
+      if (callerPrincipalId is null)
       {
         return AgentLinkProblems.Unauthenticated();
       }
 
-      Principal? caller = await PrincipalStore.GetPrincipalAsync(callerId.Value, cancellationToken).ConfigureAwait(false);
-      if (caller is null || caller.Kind != PrincipalKind.Agent)
+      Principal? callerPrincipal = await PrincipalStore.GetPrincipalAsync(callerPrincipalId.Value, cancellationToken).ConfigureAwait(false);
+      if (callerPrincipal is null || callerPrincipal.PrincipalKind != PrincipalKind.Agent)
       {
         return AgentLinkProblems.Forbidden("Only an agent principal can request a human link.");
       }
 
-      var humanId = PrincipalId.From(command.HumanPrincipalId);
-      Principal? human = await PrincipalStore.GetPrincipalAsync(humanId, cancellationToken).ConfigureAwait(false);
-      if (human is null || human.Kind != PrincipalKind.Human)
+      var humanPrincipalId = PrincipalId.From(command.HumanPrincipalId);
+      Principal? humanPrincipal = await PrincipalStore.GetPrincipalAsync(humanPrincipalId, cancellationToken).ConfigureAwait(false);
+      if (humanPrincipal is null || humanPrincipal.PrincipalKind != PrincipalKind.Human)
       {
         return AgentLinkProblems.HumanNotFound();
       }
 
-      AgentHumanLink? open = await LinkStore.FindOpenAsync(callerId.Value, humanId, cancellationToken).ConfigureAwait(false);
-      if (open is not null)
+      AgentHumanLink? openAgentHumanLink = await AgentHumanLinkStore.FindOpenAsync(callerPrincipalId.Value, humanPrincipalId, cancellationToken).ConfigureAwait(false);
+      if (openAgentHumanLink is not null)
       {
         return AgentLinkProblems.AlreadyLinked();
       }
 
-      var link = AgentHumanLink.Create(callerId.Value.Value, humanId.Value);
+      var agentHumanLink = AgentHumanLink.Create(callerPrincipalId.Value.Value, humanPrincipalId.Value);
       try
       {
-        await LinkStore.AddAsync(link, cancellationToken).ConfigureAwait(false);
+        await AgentHumanLinkStore.AddAsync(agentHumanLink, cancellationToken).ConfigureAwait(false);
       }
       catch (InvalidOperationException)
       {
         return AgentLinkProblems.AlreadyLinked();
       }
 
-      return new Response(link.Id.Value, link.Status.ToString());
+      return new Response(agentHumanLink.Id.Value, agentHumanLink.AgentHumanLinkStatus.ToString());
     }
   }
 }

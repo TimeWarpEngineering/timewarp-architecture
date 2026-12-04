@@ -20,32 +20,32 @@ internal sealed class TemplateSmokeHarness
 {
   public TemplateSmokeHarness(ITerminal terminal, string repoRoot)
   {
-    Suffixes = new TemplateSmokeArchitectureSuffixes(terminal, repoRoot);
-    Pins = new TemplateSmokePlatformPins(terminal, repoRoot, Suffixes);
-    Content = new TemplateSmokeGeneratedContent(terminal, repoRoot);
-    TestRuns = new TemplateSmokeTestRuns(terminal, repoRoot);
-    Generation = new TemplateSmokeGeneration(terminal, repoRoot, Pins);
-    InitializerAssets = new TemplateSmokeInitializerAssets(terminal);
-    BrandSurfaces = new TemplateSmokeBrandSurfaces(terminal);
-    DevCli = new TemplateSmokeDevCli(terminal, repoRoot);
-    CiWorkflow = new TemplateSmokeCiWorkflow(terminal, repoRoot);
+    TemplateSmokeArchitectureSuffixes = new TemplateSmokeArchitectureSuffixes(terminal, repoRoot);
+    TemplateSmokePlatformPins = new TemplateSmokePlatformPins(terminal, repoRoot, TemplateSmokeArchitectureSuffixes);
+    TemplateSmokeGeneratedContent = new TemplateSmokeGeneratedContent(terminal, repoRoot);
+    TemplateSmokeTestRuns = new TemplateSmokeTestRuns(terminal, repoRoot);
+    TemplateSmokeGeneration = new TemplateSmokeGeneration(terminal, repoRoot, TemplateSmokePlatformPins);
+    TemplateSmokeInitializerAssets = new TemplateSmokeInitializerAssets(terminal);
+    TemplateSmokeBrandSurfaces = new TemplateSmokeBrandSurfaces(terminal);
+    TemplateSmokeDevCli = new TemplateSmokeDevCli(terminal, repoRoot);
+    TemplateSmokeCiWorkflow = new TemplateSmokeCiWorkflow(terminal, repoRoot);
   }
 
-  public TemplateSmokeArchitectureSuffixes Suffixes { get; }
+  public TemplateSmokeArchitectureSuffixes TemplateSmokeArchitectureSuffixes { get; }
 
-  public TemplateSmokePlatformPins Pins { get; }
+  public TemplateSmokePlatformPins TemplateSmokePlatformPins { get; }
 
-  public TemplateSmokeGeneratedContent Content { get; }
+  public TemplateSmokeGeneratedContent TemplateSmokeGeneratedContent { get; }
 
-  public TemplateSmokeTestRuns TestRuns { get; }
+  public TemplateSmokeTestRuns TemplateSmokeTestRuns { get; }
 
-  public TemplateSmokeGeneration Generation { get; }
+  public TemplateSmokeGeneration TemplateSmokeGeneration { get; }
 
-  public TemplateSmokeInitializerAssets InitializerAssets { get; }
+  public TemplateSmokeInitializerAssets TemplateSmokeInitializerAssets { get; }
 
-  public TemplateSmokeBrandSurfaces BrandSurfaces { get; }
+  public TemplateSmokeBrandSurfaces TemplateSmokeBrandSurfaces { get; }
 
-  public TemplateSmokeDevCli DevCli { get; }
+  public TemplateSmokeDevCli TemplateSmokeDevCli { get; }
 
-  public TemplateSmokeCiWorkflow CiWorkflow { get; }
+  public TemplateSmokeCiWorkflow TemplateSmokeCiWorkflow { get; }
 }

@@ -4,8 +4,6 @@
 
 namespace TimeWarp.Architecture.Foundation.Domain.Tests;
 
-using System.Reflection;
-
 internal sealed class Widget : Entity<Guid>
 {
   public Widget(Guid id) : base(id) { }
@@ -26,13 +24,13 @@ internal class Equality
   public static Task Same_type_and_id_are_equal()
   {
     Guid id = Guid.NewGuid();
-    Widget a = new(id);
-    Widget b = new(id);
+    Widget widget = new(id);
+    Widget bWidget = new(id);
 
-    a.Equals(b).ShouldBeTrue();
-    (a == b).ShouldBeTrue();
-    (a != b).ShouldBeFalse();
-    a.GetHashCode().ShouldBe(b.GetHashCode());
+    widget.Equals(bWidget).ShouldBeTrue();
+    (widget == bWidget).ShouldBeTrue();
+    (widget != bWidget).ShouldBeFalse();
+    widget.GetHashCode().ShouldBe(bWidget.GetHashCode());
     return Task.CompletedTask;
   }
 
@@ -45,12 +43,12 @@ internal class Equality
 
   public static Task Different_ids_are_not_equal()
   {
-    Widget a = new(Guid.NewGuid());
-    Widget b = new(Guid.NewGuid());
+    Widget widget = new(Guid.NewGuid());
+    Widget bWidget = new(Guid.NewGuid());
 
-    a.Equals(b).ShouldBeFalse();
-    (a == b).ShouldBeFalse();
-    (a != b).ShouldBeTrue();
+    widget.Equals(bWidget).ShouldBeFalse();
+    (widget == bWidget).ShouldBeFalse();
+    (widget != bWidget).ShouldBeTrue();
     return Task.CompletedTask;
   }
 
@@ -67,11 +65,11 @@ internal class Equality
   public static Task Null_is_not_equal()
   {
     Widget widget = new(Guid.NewGuid());
-    Widget? other = Null();
+    Widget? otherWidget = Null();
 
-    widget.Equals(other).ShouldBeFalse();
-    (widget == other).ShouldBeFalse();
-    (other == widget).ShouldBeFalse();
+    widget.Equals(otherWidget).ShouldBeFalse();
+    (widget == otherWidget).ShouldBeFalse();
+    (otherWidget == widget).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
@@ -98,9 +96,9 @@ internal class VersionTests
 
   public static Task Has_no_public_setter()
   {
-    PropertyInfo? property = typeof(Widget).GetProperty(nameof(Entity<>.Version));
-    property.ShouldNotBeNull();
-    (property!.SetMethod?.IsPublic ?? false).ShouldBeFalse();
+    PropertyInfo? propertyInfo = typeof(Widget).GetProperty(nameof(Entity<>.Version));
+    propertyInfo.ShouldNotBeNull();
+    (propertyInfo!.SetMethod?.IsPublic ?? false).ShouldBeFalse();
     return Task.CompletedTask;
   }
 
@@ -140,9 +138,9 @@ internal class IdTests
 
   public static Task Has_no_public_setter()
   {
-    PropertyInfo? property = typeof(Widget).GetProperty(nameof(Entity<>.Id));
-    property.ShouldNotBeNull();
-    (property!.SetMethod?.IsPublic ?? false).ShouldBeFalse();
+    PropertyInfo? propertyInfo = typeof(Widget).GetProperty(nameof(Entity<>.Id));
+    propertyInfo.ShouldNotBeNull();
+    (propertyInfo!.SetMethod?.IsPublic ?? false).ShouldBeFalse();
     return Task.CompletedTask;
   }
 }

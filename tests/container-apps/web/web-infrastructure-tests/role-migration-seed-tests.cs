@@ -8,11 +8,6 @@
 
 namespace Role_Migration_Seed_;
 
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles.Application;
-using TimeWarp.Architecture.Persistence.Migrations;
-
 internal class AddRoles
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -47,14 +42,14 @@ internal class AddRoles
 
   private static List<(Guid Id, string Name, string Description)> SeededRows()
   {
-    InsertDataOperation insert = UpOperations().OfType<InsertDataOperation>().Single(operation => operation.Table == "roles");
-    int id = Array.IndexOf(insert.Columns, "Id");
-    int name = Array.IndexOf(insert.Columns, "Name");
-    int description = Array.IndexOf(insert.Columns, "Description");
+    InsertDataOperation insertDataOperation = UpOperations().OfType<InsertDataOperation>().Single(operation => operation.Table == "roles");
+    int id = Array.IndexOf(insertDataOperation.Columns, "Id");
+    int name = Array.IndexOf(insertDataOperation.Columns, "Name");
+    int description = Array.IndexOf(insertDataOperation.Columns, "Description");
     return
     [
-      .. Enumerable.Range(0, insert.Values.GetLength(0))
-        .Select(row => ((Guid)insert.Values[row, id]!, (string)insert.Values[row, name]!, (string)insert.Values[row, description]!))
+      .. Enumerable.Range(0, insertDataOperation.Values.GetLength(0))
+        .Select(row => ((Guid)insertDataOperation.Values[row, id]!, (string)insertDataOperation.Values[row, name]!, (string)insertDataOperation.Values[row, description]!))
     ];
   }
 

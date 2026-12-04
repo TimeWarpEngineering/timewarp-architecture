@@ -31,12 +31,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.Components.Authorization;
-using System.Security.Claims;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Foundation.Types;
-
 public class IdentitySessionAuthenticationStateProvider : AuthenticationStateProvider
 {
   private const string AuthenticationType = "identity-session";
@@ -45,11 +39,11 @@ public class IdentitySessionAuthenticationStateProvider : AuthenticationStatePro
 
   public const string AccountFingerprintClaimType = "timewarp:account_fingerprint";
 
-  private readonly IWebServerApiService ApiService;
+  private readonly IWebServerApiService ApiServiceWebServerApiService;
 
-  public IdentitySessionAuthenticationStateProvider(IWebServerApiService apiService)
+  public IdentitySessionAuthenticationStateProvider(IWebServerApiService webServerApiService)
   {
-    ApiService = apiService;
+    ApiServiceWebServerApiService = webServerApiService;
   }
 
   public override async Task<AuthenticationState> GetAuthenticationStateAsync()
@@ -57,7 +51,7 @@ public class IdentitySessionAuthenticationStateProvider : AuthenticationStatePro
     try
     {
       OneOf<GetCurrentSession.Response, FileResponse, SharedProblemDetails> result =
-        await ApiService.GetResponse<GetCurrentSession.Response>(
+        await ApiServiceWebServerApiService.GetResponse<GetCurrentSession.Response>(
           new GetCurrentSession.Query(),
           CancellationToken.None);
 
@@ -65,7 +59,7 @@ public class IdentitySessionAuthenticationStateProvider : AuthenticationStatePro
         && result.AsT0.IsAuthenticated
         && result.AsT0.PrincipalId is { } principalId)
       {
-        GetCurrentSession.Response session = result.AsT0;
+        GetCurrentSession.Response sessionResponse = result.AsT0;
         string principalIdValue = principalId.ToString();
         List<Claim> claims =
         [
@@ -73,26 +67,26 @@ public class IdentitySessionAuthenticationStateProvider : AuthenticationStatePro
           new(PrincipalIdClaimType, principalIdValue),
         ];
 
-        IEnumerable<Guid> roleIds = session.RoleIds is { Count: > 0 }
-          ? session.RoleIds
+        IEnumerable<Guid> roleIds = sessionResponse.RoleIds is { Count: > 0 }
+          ? sessionResponse.RoleIds
           : [RoleIds.Member];
         foreach (Guid roleId in roleIds)
         {
           claims.Add(new Claim(ClaimTypes.Role, roleId.ToString()));
         }
 
-        if (session.AccountFingerprint is { } accountFingerprint)
+        if (sessionResponse.AccountFingerprint is { } accountFingerprint)
         {
           claims.Add(new Claim(AccountFingerprintClaimType, accountFingerprint));
         }
 
-        foreach (string permissionId in session.Permissions)
+        foreach (string permissionId in sessionResponse.Permissions)
         {
           claims.Add(new Claim(PermissionIds.ClaimType, permissionId));
         }
 
-        ClaimsIdentity identity = new(claims, AuthenticationType);
-        return new AuthenticationState(new ClaimsPrincipal(identity));
+        ClaimsIdentity claimsIdentity = new(claims, AuthenticationType);
+        return new AuthenticationState(new ClaimsPrincipal(claimsIdentity));
       }
     }
     catch

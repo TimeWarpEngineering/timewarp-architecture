@@ -49,10 +49,10 @@ namespace TimeWarp.Architecture.Features
 
     public static Task Admin_Group_Should_Contain_Every_Admin_Star_Id()
     {
-      PermissionIds.PermissionGroup adminGroup = PermissionIds.GroupsByPrefix
+      PermissionIds.PermissionGroup adminPermissionGroup = PermissionIds.GroupsByPrefix
         .Single(group => group.Prefix == "admin");
 
-      adminGroup.PermissionIds.ShouldBe(
+      adminPermissionGroup.PermissionIds.ShouldBe(
       [
         PermissionIds.AdminAccess,
         PermissionIds.AdminRolesRead,
@@ -83,12 +83,12 @@ namespace TimeWarp.Architecture.Features
 
     public static Task CheckStateFor_Should_Be_False_True_Or_Mixed()
     {
-      PermissionIds.PermissionGroup adminGroup = PermissionIds.GroupsByPrefix
+      PermissionIds.PermissionGroup adminPermissionGroup = PermissionIds.GroupsByPrefix
         .Single(group => group.Prefix == "admin");
 
-      adminGroup.CheckStateFor([]).ShouldBe(false);
-      adminGroup.CheckStateFor(adminGroup.PermissionIds.ToHashSet(StringComparer.Ordinal)).ShouldBe(true);
-      adminGroup.CheckStateFor(new HashSet<string>(StringComparer.Ordinal) { PermissionIds.AdminAccess })
+      adminPermissionGroup.CheckStateFor([]).ShouldBe(false);
+      adminPermissionGroup.CheckStateFor(adminPermissionGroup.PermissionIds.ToHashSet(StringComparer.Ordinal)).ShouldBe(true);
+      adminPermissionGroup.CheckStateFor(new HashSet<string>(StringComparer.Ordinal) { PermissionIds.AdminAccess })
         .ShouldBe(null);
       return Task.CompletedTask;
     }
@@ -132,15 +132,15 @@ namespace TimeWarp.Architecture.Features
 
     public static Task Group_Toggle_Off_Should_Keep_Selected_Protected_Core()
     {
-      PermissionIds.PermissionGroup adminGroup = PermissionIds.GroupsByPrefix
+      PermissionIds.PermissionGroup adminPermissionGroup = PermissionIds.GroupsByPrefix
         .Single(group => group.Prefix == "admin");
 
-      HashSet<string> selected = new(adminGroup.PermissionIds, StringComparer.Ordinal)
+      HashSet<string> selected = new(adminPermissionGroup.PermissionIds, StringComparer.Ordinal)
       {
         PermissionIds.ProfileRead
       };
 
-      foreach (string permissionId in adminGroup.PermissionIds)
+      foreach (string permissionId in adminPermissionGroup.PermissionIds)
       {
         if (PermissionIds.IsProtectedCoreLocked(RoleIds.Administrator, permissionId, selected.Contains(permissionId)))
         {
@@ -150,7 +150,7 @@ namespace TimeWarp.Architecture.Features
         selected.Remove(permissionId);
       }
 
-      foreach (string permissionId in adminGroup.PermissionIds)
+      foreach (string permissionId in adminPermissionGroup.PermissionIds)
       {
         selected.ShouldContain(permissionId);
       }

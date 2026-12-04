@@ -33,8 +33,6 @@
 
 namespace Aspire.Tests;
 
-using YamlDotNet.RepresentationModel;
-
 [TestTag("Integration")]
 internal partial class ComposePublish_Given_
 {
@@ -49,8 +47,8 @@ internal partial class ComposePublish_Given_
 
   private static string OutputDirectory = null!;
   private static bool OwnsOutputDirectory;
-  private static YamlMappingNode Services = null!;
-  private static YamlMappingNode? Volumes;
+  private static YamlMappingNode ServicesYamlMappingNode = null!;
+  private static YamlMappingNode? VolumesYamlMappingNode;
   private static Dictionary<string, string> EnvFile = null!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -73,15 +71,15 @@ internal partial class ComposePublish_Given_
     string composePath = Path.Combine(OutputDirectory, "docker-compose.yaml");
     File.Exists(composePath).ShouldBeTrue($"publish produced no {composePath}");
 
-    var yaml = new YamlStream();
-    using (var reader = new StreamReader(composePath))
+    var yamlStream = new YamlStream();
+    using (var streamReader = new StreamReader(composePath))
     {
-      yaml.Load(reader);
+      yamlStream.Load(streamReader);
     }
 
-    var root = (YamlMappingNode)yaml.Documents.Single().RootNode;
-    Services = (YamlMappingNode)root.Children[new YamlScalarNode("services")];
-    Volumes = root.Children.TryGetValue(new YamlScalarNode("volumes"), out YamlNode? volumes) ? (YamlMappingNode)volumes : null;
+    var rootYamlMappingNode = (YamlMappingNode)yamlStream.Documents.Single().RootNode;
+    ServicesYamlMappingNode = (YamlMappingNode)rootYamlMappingNode.Children[new YamlScalarNode("services")];
+    VolumesYamlMappingNode = rootYamlMappingNode.Children.TryGetValue(new YamlScalarNode("volumes"), out YamlNode? volumesYamlNode) ? (YamlMappingNode)volumesYamlNode : null;
     EnvFile = ReadEnvFile(Path.Combine(OutputDirectory, ".env"));
   }
 
@@ -219,9 +217,9 @@ internal partial class ComposePublish_Given_
           value.ShouldContain("Password=${", Case.Insensitive, $"{service}:{key} embeds a literal password");
         }
 
-        foreach (Match credential in UriCredential().Matches(value))
+        foreach (Match credentialMatch in UriCredential().Matches(value))
         {
-          credential.Groups[1].Value.ShouldMatch(@"^\$\{[A-Z0-9_]+\}$", $"{service}:{key} embeds a literal URI password");
+          credentialMatch.Groups[1].Value.ShouldMatch(@"^\$\{[A-Z0-9_]+\}$", $"{service}:{key} embeds a literal URI password");
         }
       }
     }
@@ -248,12 +246,12 @@ internal partial class ComposePublish_Given_
       return;
     }
 
-    YamlMappingNode volume = ((YamlSequenceNode)Service(PostgresService).Children[new YamlScalarNode("volumes")])
+    YamlMappingNode volumeYamlMappingNode = ((YamlSequenceNode)Service(PostgresService).Children[new YamlScalarNode("volumes")])
       .Children.Cast<YamlMappingNode>().ShouldHaveSingleItem();
-    Scalar(volume, "type").ShouldBe("volume");
-    Scalar(volume, "target").ShouldBe("/var/lib/postgresql");
-    Scalar(volume, "source").ShouldBe("postgres-data");
-    Volumes.ShouldNotBeNull().Children.Keys.Select(key => ((YamlScalarNode)key).Value).ShouldContain("postgres-data");
+    Scalar(volumeYamlMappingNode, "type").ShouldBe("volume");
+    Scalar(volumeYamlMappingNode, "target").ShouldBe("/var/lib/postgresql");
+    Scalar(volumeYamlMappingNode, "source").ShouldBe("postgres-data");
+    VolumesYamlMappingNode.ShouldNotBeNull().Children.Keys.Select(key => ((YamlScalarNode)key).Value).ShouldContain("postgres-data");
     ServiceEnvironment(PostgresService)["POSTGRES_DB"].ShouldBe("postgres-db");
 
     await Task.CompletedTask;
@@ -276,51 +274,51 @@ internal partial class ComposePublish_Given_
 
   public static async Task RunMode_Should_CarryNoPublishOnlyWiring()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([]);
 
     string[] publishOnlyParameters =
       ["ingress-port", "entra-enabled", "entra-tenant-id", "entra-client-id", "entra-client-secret", "entra-public-origin"];
-    appHost.Resources.OfType<ParameterResource>().Select(parameter => parameter.Name)
+    appHostDistributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().Select(parameter => parameter.Name)
       .ShouldNotContain(name => publishOnlyParameters.Contains(name));
 
-    IResource? webServer = appHost.Resources.SingleOrDefault(resource => resource.Name == WebServerService);
-    if (webServer is not null)
+    IResource? webServerResource = appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == WebServerService);
+    if (webServerResource is not null)
     {
-      webServer.Annotations.OfType<EndpointAnnotation>().Where(endpoint => endpoint.UriScheme.StartsWith("http", StringComparison.Ordinal))
+      webServerResource.Annotations.OfType<EndpointAnnotation>().Where(endpoint => endpoint.UriScheme.StartsWith("http", StringComparison.Ordinal))
         .ShouldAllBe(endpoint => endpoint.IsExternal);
     }
   }
 
   public static async Task PublishedIngressPort_Should_DefaultToTheCommittedParameter()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-compose"],
         (_, settings) => settings.EnvironmentName = "Production");
 
-    ParameterResource? ingressPort = appHost.Resources.OfType<ParameterResource>().SingleOrDefault(parameter => parameter.Name == "ingress-port");
-    if (ingressPort is null)
+    ParameterResource? ingressPortParameterResource = appHostDistributedApplicationTestingBuilder.Resources.OfType<ParameterResource>().SingleOrDefault(parameter => parameter.Name == "ingress-port");
+    if (ingressPortParameterResource is null)
     {
       ServiceNames().ShouldNotContain(IngressService);
       return;
     }
 
-    string committed = appHost.Configuration["Parameters:ingress-port"].ShouldNotBeNull();
+    string committed = appHostDistributedApplicationTestingBuilder.Configuration["Parameters:ingress-port"].ShouldNotBeNull();
     int.TryParse(committed, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int port).ShouldBeTrue(committed);
     port.ShouldBeInRange(1, 65535);
-    ingressPort.Default.ShouldNotBeNull().GetDefaultValue().ShouldBe(committed);
+    ingressPortParameterResource.Default.ShouldNotBeNull().GetDefaultValue().ShouldBe(committed);
   }
 
   private static async Task PublishInProcAsync(string outputDirectory)
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-compose", "--output-path", outputDirectory, SigNozUrlArgument, SecondaryOtlpEndpointArgument],
         (_, settings) => settings.EnvironmentName = "Production");
 
-    await using DistributedApplication app = await appHost.BuildAsync();
-    await app.RunAsync();
+    await using DistributedApplication distributedApplication = await appHostDistributedApplicationTestingBuilder.BuildAsync();
+    await distributedApplication.RunAsync();
   }
 
   private static Dictionary<string, string> ReadEnvFile(string path)
@@ -333,24 +331,24 @@ internal partial class ComposePublish_Given_
   }
 
   private static List<string> ServiceNames() =>
-    [.. Services.Children.Keys.Select(key => ((YamlScalarNode)key).Value!)];
+    [.. ServicesYamlMappingNode.Children.Keys.Select(key => ((YamlScalarNode)key).Value!)];
 
   private static YamlMappingNode Service(string name) =>
-    (YamlMappingNode)Services.Children[new YamlScalarNode(name)];
+    (YamlMappingNode)ServicesYamlMappingNode.Children[new YamlScalarNode(name)];
 
   private static Dictionary<string, string> ServiceEnvironment(string service) =>
-    Service(service).Children.TryGetValue(new YamlScalarNode("environment"), out YamlNode? node)
-      ? ((YamlMappingNode)node).Children.ToDictionary(pair => ((YamlScalarNode)pair.Key).Value!, pair => ((YamlScalarNode)pair.Value).Value ?? "")
+    Service(service).Children.TryGetValue(new YamlScalarNode("environment"), out YamlNode? yamlNode)
+      ? ((YamlMappingNode)yamlNode).Children.ToDictionary(pair => ((YamlScalarNode)pair.Key).Value!, pair => ((YamlScalarNode)pair.Value).Value ?? "")
       : [];
 
-  private static List<string> Sequence(YamlMappingNode node, string key) =>
-    node.Children.TryGetValue(new YamlScalarNode(key), out YamlNode? value)
-      ? [.. ((YamlSequenceNode)value).Children.Select(item => ((YamlScalarNode)item).Value ?? "")]
+  private static List<string> Sequence(YamlMappingNode yamlMappingNode, string key) =>
+    yamlMappingNode.Children.TryGetValue(new YamlScalarNode(key), out YamlNode? valueYamlNode)
+      ? [.. ((YamlSequenceNode)valueYamlNode).Children.Select(item => ((YamlScalarNode)item).Value ?? "")]
       : [];
 
   [GeneratedRegex(@"://[^/:@\s]+:([^@\s]+)@")]
   private static partial Regex UriCredential();
 
-  private static string? Scalar(YamlMappingNode node, string key) =>
-    node.Children.TryGetValue(new YamlScalarNode(key), out YamlNode? value) ? ((YamlScalarNode)value).Value : null;
+  private static string? Scalar(YamlMappingNode yamlMappingNode, string key) =>
+    yamlMappingNode.Children.TryGetValue(new YamlScalarNode(key), out YamlNode? valueYamlNode) ? ((YamlScalarNode)valueYamlNode).Value : null;
 }

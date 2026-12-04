@@ -46,9 +46,6 @@
 
 namespace AskSignInPlaywright_;
 
-#if postgres
-using TimeWarp.Architecture.Features.Applications;
-#endif
 using static AskSignInPlaywright_.AskSignInTestFixture;
 
 internal class AskSignInReprobe_Given_Wasm
@@ -62,9 +59,9 @@ internal class AskSignInReprobe_Given_Wasm
   public static async Task SignIn_Should_ReprobeAsk_And_NeverShowA401AsNotConfigured()
   {
 #if postgres
-    await using HostGraph graph = await PostgresWebHost.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await PostgresWebHost.CreateWebAsync(services =>
 #else
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
 #endif
       services.PostConfigure<XaiChatOptions>(options =>
       {
@@ -121,38 +118,38 @@ internal class AskSignInReprobe_Given_Wasm
     }
     else
     {
-      ILocator input = session.Page.Locator(".sc-ai-input__textarea");
+      ILocator inputLocator = session.Page.Locator(".sc-ai-input__textarea");
       string token = await AssertAtReferencePickerAsync<AskSignInReprobe_Given_Wasm>(session.Page);
-      await input.PressSequentiallyAsync(" What is on this page?");
+      await inputLocator.PressSequentiallyAsync(" What is on this page?");
       await session.Page.Locator(".sc-ai-input__send").ClickAsync();
       await session.Page.Locator(".sc-ai-message--user").GetByText(token).WaitForAsync(new LocatorWaitForOptions
       {
         Timeout = 30_000,
       });
-      ILocator answer = session.Page.Locator(".sc-ai-root").GetByText("page_context:");
-      await answer.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+      ILocator answerLocator = session.Page.Locator(".sc-ai-root").GetByText("page_context:");
+      await answerLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
       await session.Page.Locator("[data-qa=AgentAsk]").ScreenshotAsync(new LocatorScreenshotOptions
       {
         Path = ScreenshotPath("ask-signed-in-configured-answer.png"),
       });
-      ILocator askSettings = session.Page.Locator("[data-qa=AskSettings]");
-      string? credentialStatus = await askSettings.GetAttributeAsync("data-status");
+      ILocator askSettingsLocator = session.Page.Locator("[data-qa=AskSettings]");
+      string? credentialStatus = await askSettingsLocator.GetAttributeAsync("data-status");
       if (credentialStatus != "Active")
       {
         failures.Add($"Signed in: Ask settings showed credential status '{credentialStatus}', not Active.");
       }
       else
       {
-        await askSettings.FocusAsync();
+        await askSettingsLocator.FocusAsync();
         await session.Page.Keyboard.PressAsync("Enter");
-        ILocator expiry = session.Page.Locator("[data-qa=AskAgentAccessExpiry]");
-        await expiry.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10_000 });
+        ILocator expiryLocator = session.Page.Locator("[data-qa=AskAgentAccessExpiry]");
+        await expiryLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Visible, Timeout = 10_000 });
         (await session.Page.Locator("[data-qa=AskAgentAccessStatus]").InnerTextAsync()).ShouldContain("Agent access active");
 
-        await Assertions.Expect(askSettings).ToHaveAttributeAsync("aria-expanded", "true");
+        await Assertions.Expect(askSettingsLocator).ToHaveAttributeAsync("aria-expanded", "true");
         await session.Page.Keyboard.PressAsync("Escape");
-        await Assertions.Expect(askSettings).ToHaveAttributeAsync("aria-expanded", "false");
-        await expiry.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10_000 });
+        await Assertions.Expect(askSettingsLocator).ToHaveAttributeAsync("aria-expanded", "false");
+        await expiryLocator.WaitForAsync(new LocatorWaitForOptions { State = WaitForSelectorState.Hidden, Timeout = 10_000 });
       }
 
       string settingsAnswer = await session.Page.Locator(".sc-ai-root").InnerTextAsync();
@@ -192,12 +189,12 @@ internal class AskSignInReprobe_Given_Wasm
       else
       {
         string tagReference = await AssertTagPicksTheFeedbackRowAsync<AskSignInReprobe_Given_Wasm>(session.Page);
-        ILocator feedbackInput = session.Page.Locator(".sc-ai-input__textarea");
-        await feedbackInput.FillAsync("Explain this page");
+        ILocator feedbackInputLocator = session.Page.Locator(".sc-ai-input__textarea");
+        await feedbackInputLocator.FillAsync("Explain this page");
         int completionsBefore = session.Completions.Count;
         await session.Page.Locator(".sc-ai-input__send").ClickAsync();
-        ILocator feedbackAnswer = session.Page.Locator(".sc-ai-root").GetByText("page_context:");
-        await feedbackAnswer.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+        ILocator feedbackAnswerLocator = session.Page.Locator(".sc-ai-root").GetByText("page_context:");
+        await feedbackAnswerLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
         string firstUserText = LastUserText(session.Completions[completionsBefore]);
         if (!firstUserText.Contains(AskTagPayload.MessageHeading, StringComparison.Ordinal)
           || !firstUserText.Contains(tagReference, StringComparison.Ordinal))
@@ -235,7 +232,7 @@ internal class AskSignInReprobe_Given_Wasm
         }
 
         int secondTurn = session.Completions.Count;
-        await feedbackInput.FillAsync("And again?");
+        await feedbackInputLocator.FillAsync("And again?");
         await session.Page.Locator(".sc-ai-input__send").ClickAsync();
         await session.Page.Locator(".sc-ai-root").GetByText("And again?").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
         for (int wait = 0; wait < 100 && session.Completions.Count <= secondTurn; wait++)
@@ -273,7 +270,7 @@ internal class AskSignInReprobe_Given_Wasm
 
   public static async Task SignedIn_WithoutKey_Should_ShowTheSetupCommand()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
       services.PostConfigure<XaiChatOptions>(options =>
       {
         options.UseFakeUpstream = false;

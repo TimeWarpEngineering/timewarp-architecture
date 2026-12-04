@@ -19,8 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using static TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration;
 
 public sealed class GetAgentChatConfiguration
@@ -28,25 +26,25 @@ public sealed class GetAgentChatConfiguration
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IAgentChatUpstream Upstream;
+    private readonly IAgentChatUpstream AgentChatUpstream;
     private readonly IOptions<XaiChatOptions> Options;
-    private readonly IHostEnvironment Environment;
-    private readonly ISiteXaiApiKey Keys;
+    private readonly IHostEnvironment HostEnvironment;
+    private readonly ISiteXaiApiKey KeysSiteXaiApiKey;
 
     public Handler
     (
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IAgentChatUpstream upstream,
+      IAgentChatUpstream agentChatUpstream,
       IOptions<XaiChatOptions> options,
-      IHostEnvironment environment,
-      ISiteXaiApiKey keys
+      IHostEnvironment hostEnvironment,
+      ISiteXaiApiKey siteXaiApiKey
     )
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      Upstream = upstream;
+      AgentChatUpstream = agentChatUpstream;
       Options = options;
-      Environment = environment;
-      Keys = keys;
+      HostEnvironment = hostEnvironment;
+      KeysSiteXaiApiKey = siteXaiApiKey;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle
@@ -63,32 +61,32 @@ public sealed class GetAgentChatConfiguration
         return AgentChatProblems.Unauthenticated();
       }
 
-      Upstream.BeginKeyResolution();
-      bool configured = await Upstream.IsConfiguredAsync(cancellationToken).ConfigureAwait(false);
-      XaiChatOptions options = Options.Value;
+      AgentChatUpstream.BeginKeyResolution();
+      bool configured = await AgentChatUpstream.IsConfiguredAsync(cancellationToken).ConfigureAwait(false);
+      XaiChatOptions xaiChatOptions = Options.Value;
       string? model = null;
       if (configured)
       {
-        model = string.IsNullOrWhiteSpace(options.Model) ? XaiChatDefaults.DefaultModel : options.Model;
+        model = string.IsNullOrWhiteSpace(xaiChatOptions.Model) ? XaiChatDefaults.DefaultModel : xaiChatOptions.Model;
       }
 
       return new Response
       {
         Configured = configured,
-        SetupCommand = XaiChatDefaults.HostSetupText(Environment.IsDevelopment()),
-        AdminHint = Keys.StorageAvailable && Upstream.ResolvedMode != XaiByokMode.Required
+        SetupCommand = XaiChatDefaults.HostSetupText(HostEnvironment.IsDevelopment()),
+        AdminHint = KeysSiteXaiApiKey.StorageAvailable && AgentChatUpstream.ResolvedXaiByokMode != XaiByokMode.Required
           ? XaiChatDefaults.AdminAiSentence
           : null,
-        KeyHint = configured ? null : Upstream.MissingKeyDetail(Environment.IsDevelopment()),
+        KeyHint = configured ? null : AgentChatUpstream.MissingKeyDetail(HostEnvironment.IsDevelopment()),
         Model = model,
-        RecordChats = options.RecordChats,
-        PrivacyNotice = string.IsNullOrWhiteSpace(options.PrivacyNotice)
+        RecordChats = xaiChatOptions.RecordChats,
+        PrivacyNotice = string.IsNullOrWhiteSpace(xaiChatOptions.PrivacyNotice)
           ? XaiChatDefaults.PrivacyNotice
-          : options.PrivacyNotice.Trim(),
-        PrivacyUrl = string.IsNullOrWhiteSpace(options.PrivacyUrl) ? null : options.PrivacyUrl.Trim(),
+          : xaiChatOptions.PrivacyNotice.Trim(),
+        PrivacyUrl = string.IsNullOrWhiteSpace(xaiChatOptions.PrivacyUrl) ? null : xaiChatOptions.PrivacyUrl.Trim(),
         SupportUrl = XaiChatDefaults.SupportUrl,
         CredentialLifetimeMinutes = XaiChatDefaults.CredentialLifetimeMinutes,
-        StarterPrompts = AgentChatStarterPrompts.Normalize(options.StarterPrompts)
+        StarterPrompts = AgentChatStarterPrompts.Normalize(xaiChatOptions.StarterPrompts)
       };
     }
   }

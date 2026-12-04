@@ -14,19 +14,6 @@
 
 namespace AskPrivacyBanner_;
 
-using Blazored.LocalStorage;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
-using System.Security.Claims;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
-
 [TestTag("Unit")]
 internal class AskPrivacyBanner_Should_
 {
@@ -35,11 +22,11 @@ internal class AskPrivacyBanner_Should_
 
   public static async Task Render_The_Configured_Notice_With_A_Privacy_Link_And_Dismiss()
   {
-    using BannerSpa spa = new(Response(recordChats: true, privacyUrl: "/Privacy"), new BrowserStorage());
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+    using BannerSpa bannerSpa = new(Response(recordChats: true, privacyUrl: "/Privacy"), new BrowserStorage());
+    using SpaTestScope spaTestScope = SpaTestScope.Create(bannerSpa);
+    await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
 
-    string html = await RenderAsync(scope);
+    string html = await RenderAsync(spaTestScope);
 
     html.ShouldContain("data-qa=\"AskPrivacyNotice\"");
     html.ShouldContain(XaiChatDefaults.PrivacyNotice);
@@ -50,23 +37,23 @@ internal class AskPrivacyBanner_Should_
 
   public static async Task Render_Nothing_When_The_App_Does_Not_Record_Chats()
   {
-    using BannerSpa spa = new(Response(recordChats: false, privacyUrl: "/Privacy"), new BrowserStorage());
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+    using BannerSpa bannerSpa = new(Response(recordChats: false, privacyUrl: "/Privacy"), new BrowserStorage());
+    using SpaTestScope spaTestScope = SpaTestScope.Create(bannerSpa);
+    await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
 
-    (await RenderAsync(scope)).ShouldNotContain("AskPrivacyNotice");
+    (await RenderAsync(spaTestScope)).ShouldNotContain("AskPrivacyNotice");
   }
 
   public static async Task Omit_The_Link_When_PrivacyUrl_Is_Blank_Or_Unsafe()
   {
     foreach (string? privacyUrl in new[] { null, "  ", "javascript:alert(1)", "//evil.example" })
     {
-      using BannerSpa spa = new(Response(recordChats: true, privacyUrl), new BrowserStorage());
-      using SpaTestScope scope = SpaTestScope.Create(spa);
-      await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+      using BannerSpa bannerSpa = new(Response(recordChats: true, privacyUrl), new BrowserStorage());
+      using SpaTestScope spaTestScope = SpaTestScope.Create(bannerSpa);
+      await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
 
-      scope.Store.GetState<AgentSurfaceState>().PrivacyUrl.ShouldBeNull();
-      string html = await RenderAsync(scope);
+      spaTestScope.Store.GetState<AgentSurfaceState>().PrivacyUrl.ShouldBeNull();
+      string html = await RenderAsync(spaTestScope);
       html.ShouldContain("data-qa=\"AskPrivacyNotice\"");
       html.ShouldNotContain("data-qa=\"AskPrivacyLink\"");
     }
@@ -74,30 +61,30 @@ internal class AskPrivacyBanner_Should_
 
   public static async Task Hide_On_Dismiss_And_Stay_Dismissed_After_Reload()
   {
-    BrowserStorage browser = new();
-    using (BannerSpa spa = new(Response(recordChats: true, privacyUrl: null), browser))
-    using (SpaTestScope scope = SpaTestScope.Create(spa))
+    BrowserStorage browserStorage = new();
+    using (BannerSpa bannerSpa = new(Response(recordChats: true, privacyUrl: null), browserStorage))
+    using (SpaTestScope spaTestScope = SpaTestScope.Create(bannerSpa))
     {
-      await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
-      await scope.Send(new AgentSurfaceState.LoadPrivacyNoticeDismissalActionSet.Action());
-      (await RenderAsync(scope)).ShouldContain("data-qa=\"AskPrivacyNotice\"");
+      await spaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+      await spaTestScope.Send(new AgentSurfaceState.LoadPrivacyNoticeDismissalActionSet.Action());
+      (await RenderAsync(spaTestScope)).ShouldContain("data-qa=\"AskPrivacyNotice\"");
 
-      await scope.Send(new AgentSurfaceState.DismissPrivacyNoticeActionSet.Action());
+      await spaTestScope.Send(new AgentSurfaceState.DismissPrivacyNoticeActionSet.Action());
 
-      (await RenderAsync(scope)).ShouldNotContain("AskPrivacyNotice");
-      browser.Items.ShouldContainKey(AskPrivacyNotice.DismissedStorageKey);
+      (await RenderAsync(spaTestScope)).ShouldNotContain("AskPrivacyNotice");
+      browserStorage.Items.ShouldContainKey(AskPrivacyNotice.DismissedStorageKey);
     }
 
-    using (BannerSpa reloaded = new(Response(recordChats: true, privacyUrl: null), browser))
-    using (SpaTestScope scope = SpaTestScope.Create(reloaded))
+    using (BannerSpa reloadedBannerSpa = new(Response(recordChats: true, privacyUrl: null), browserStorage))
+    using (SpaTestScope scopeSpaTestScope = SpaTestScope.Create(reloadedBannerSpa))
     {
-      await scope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
-      scope.Store.GetState<AgentSurfaceState>().PrivacyNoticeDismissed.ShouldBeFalse();
+      await scopeSpaTestScope.Send(new AgentSurfaceState.LoadChatConfigurationActionSet.Action());
+      scopeSpaTestScope.Store.GetState<AgentSurfaceState>().PrivacyNoticeDismissed.ShouldBeFalse();
 
-      await scope.Send(new AgentSurfaceState.LoadPrivacyNoticeDismissalActionSet.Action());
+      await scopeSpaTestScope.Send(new AgentSurfaceState.LoadPrivacyNoticeDismissalActionSet.Action());
 
-      scope.Store.GetState<AgentSurfaceState>().PrivacyNoticeDismissed.ShouldBeTrue();
-      (await RenderAsync(scope)).ShouldNotContain("AskPrivacyNotice");
+      scopeSpaTestScope.Store.GetState<AgentSurfaceState>().PrivacyNoticeDismissed.ShouldBeTrue();
+      (await RenderAsync(scopeSpaTestScope)).ShouldNotContain("AskPrivacyNotice");
     }
   }
 
@@ -112,18 +99,18 @@ internal class AskPrivacyBanner_Should_
       PrivacyUrl = privacyUrl,
     };
 
-  private static async Task<string> RenderAsync(SpaTestScope scope)
+  private static async Task<string> RenderAsync(SpaTestScope spaTestScope)
   {
-    IServiceProvider services = scope.ServiceProvider;
-    await using HtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<AskPrivacyBanner>()).ToHtmlString());
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () => (await htmlRenderer.RenderComponentAsync<AskPrivacyBanner>()).ToHtmlString());
   }
 
   private sealed class ScriptedWebServer(GetAgentChatConfiguration.Response response) : IWebServerApiService
   {
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
@@ -162,13 +149,13 @@ internal class AskPrivacyBanner_Should_
   {
     public IServiceProvider ServiceProvider { get; }
 
-    public BannerSpa(GetAgentChatConfiguration.Response response, BrowserStorage browser)
+    public BannerSpa(GetAgentChatConfiguration.Response response, BrowserStorage browserStorage)
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -179,17 +166,17 @@ internal class AskPrivacyBanner_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddBlazoredLocalStorage();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
-      services.AddScoped<IJSRuntime>(_ => browser);
-      services.AddScoped<NavigationManager, TestNavigationManager>();
-      services.AddScoped<IWebServerApiService>(_ => new ScriptedWebServer(response));
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddBlazoredLocalStorage();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new AnonymousAuthenticationStateProvider());
+      serviceCollection.AddScoped<IJSRuntime>(_ => browserStorage);
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<IWebServerApiService>(_ => new ScriptedWebServer(response));
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()

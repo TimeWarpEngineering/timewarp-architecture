@@ -5,8 +5,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using System.Linq;
-
 internal class FastEndpointSourceGenerator_RouteConflicts_Tests
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -37,23 +35,23 @@ internal class FastEndpointSourceGenerator_RouteConflicts_Tests
 
   public static Task Should_Detect_Route_Conflicts_On_All_Parties_And_Generate_None()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(ConflictingContracts);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(ConflictingContracts);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = runResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
     ImmutableArray<Diagnostic> conflicts = diagnostics.Where(d => d.Id == "TWE003").ToImmutableArray();
     conflicts.Length.ShouldBe(2, "TWE003 must fire once per party in the conflict group");
 
-    foreach (Diagnostic conflict in conflicts)
+    foreach (Diagnostic conflictDiagnostic in conflicts)
     {
-      string message = conflict.GetMessage(System.Globalization.CultureInfo.InvariantCulture);
+      string message = conflictDiagnostic.GetMessage(System.Globalization.CultureInfo.InvariantCulture);
       message.ShouldContain("api/weather");
       message.ShouldContain("GetWeatherForecasts");
       message.ShouldContain("GetCurrentWeather");
     }
 
-    int generatedCount = runResult.Results.Sum(r => r.GeneratedSources.Length);
+    int generatedCount = generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length);
     generatedCount.ShouldBe(0, "no endpoint in a conflict group is generated");
 
     return Task.CompletedTask;
@@ -61,7 +59,7 @@ internal class FastEndpointSourceGenerator_RouteConflicts_Tests
 
   public static Task Should_Be_Stable_Across_Dual_Runs_Without_Phantom_Conflicts()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture;
       using TimeWarp.Architecture.Attributes;
 
@@ -76,37 +74,37 @@ internal class FastEndpointSourceGenerator_RouteConflicts_Tests
       }
       """);
 
-    CSharpCompilation compilation = CSharpCompilation.Create(
+    CSharpCompilation csharpCompilation = CSharpCompilation.Create(
       "Test.Server",
       syntaxTrees: [CSharpSyntaxTree.ParseText(GeneratorTestHarness.HostSupportStubs)],
       references: new[]
       {
         MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
         MetadataReference.CreateFromFile(typeof(ApiEndpointAttribute).Assembly.Location),
-        contract,
+        contractMetadataReference,
       },
       new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    var generator = new FastEndpointSourceGenerator();
+    var fastEndpointSourceGenerator = new FastEndpointSourceGenerator();
     Dictionary<string, string> options = new()
     {
       ["build_property.EnableApiEndpointGeneration"] = "true",
       ["build_property.ApiEndpointContractAssemblies"] = "Test.Contracts",
     };
 
-    GeneratorDriver driver = CSharpGeneratorDriver.Create(
-      generators: ImmutableArray.Create(generator.AsSourceGenerator()),
+    GeneratorDriver generatorDriver = CSharpGeneratorDriver.Create(
+      generators: ImmutableArray.Create(fastEndpointSourceGenerator.AsSourceGenerator()),
       optionsProvider: new TestAnalyzerConfigOptionsProvider(options));
 
-    driver = driver.RunGenerators(compilation);
-    GeneratorDriverRunResult first = driver.GetRunResult();
-    first.Results.SelectMany(r => r.Diagnostics).ShouldNotContain(d => d.Id == "TWE003");
-    first.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(1);
+    generatorDriver = generatorDriver.RunGenerators(csharpCompilation);
+    GeneratorDriverRunResult firstGeneratorDriverRunResult = generatorDriver.GetRunResult();
+    firstGeneratorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ShouldNotContain(d => d.Id == "TWE003");
+    firstGeneratorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(1);
 
-    driver = driver.RunGenerators(compilation);
-    GeneratorDriverRunResult second = driver.GetRunResult();
-    second.Results.SelectMany(r => r.Diagnostics).ShouldNotContain(d => d.Id == "TWE003");
-    second.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(1);
+    generatorDriver = generatorDriver.RunGenerators(csharpCompilation);
+    GeneratorDriverRunResult secondGeneratorDriverRunResult = generatorDriver.GetRunResult();
+    secondGeneratorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ShouldNotContain(d => d.Id == "TWE003");
+    secondGeneratorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(1);
 
     return Task.CompletedTask;
   }
@@ -117,7 +115,7 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<FastEndpointSourceGenerator_OpenApi_Tests>();
 
-  private static readonly MetadataReference OperationAttributeReference =
+  private static readonly MetadataReference OperationAttributeMetadataReference =
     MetadataReference.CreateFromFile(typeof(TimeWarp.Contracts.OperationAttribute).Assembly.Location);
 
   private const string DocumentedContract = """
@@ -148,13 +146,13 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
 
   public static Task Should_Generate_OpenApi_Documentation()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly(DocumentedContract);
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly(DocumentedContract);
 
-    GeneratorDriverRunResult runResult =
-      GeneratorTestHarness.Run([contract, OperationAttributeReference], enabled: true, "Test.Contracts");
+    GeneratorDriverRunResult generatorDriverRunResult =
+      GeneratorTestHarness.Run([contractMetadataReference, OperationAttributeMetadataReference], enabled: true, "Test.Contracts");
 
     ImmutableArray<GeneratedSourceResult> generated =
-      runResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(1);
 
     string generatedCode = generated[0].SourceText.ToString();
@@ -177,7 +175,7 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
 
   public static Task Should_Append_Anonymous_Reason_To_Operation_Details()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture;
       using TimeWarp.Architecture.Attributes;
 
@@ -200,9 +198,9 @@ internal class FastEndpointSourceGenerator_OpenApi_Tests
       }
       """);
 
-    GeneratorDriverRunResult runResult =
-      GeneratorTestHarness.Run([contract, OperationAttributeReference], enabled: true, "Test.Contracts");
-    string generatedCode = runResult.Results
+    GeneratorDriverRunResult generatorDriverRunResult =
+      GeneratorTestHarness.Run([contractMetadataReference, OperationAttributeMetadataReference], enabled: true, "Test.Contracts");
+    string generatedCode = generatorDriverRunResult.Results
       .SelectMany(static result => result.GeneratedSources)
       .Single()
       .SourceText.ToString();
@@ -224,7 +222,7 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
   public static Task Should_Report_TWE002_When_Missing_Query_Or_Command()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture.Attributes;
 
       namespace Test.Features.Broken;
@@ -236,18 +234,18 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
       }
       """);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = runResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
     diagnostics.ShouldContain(d => d.Id == "TWE002" && d.Severity == DiagnosticSeverity.Error);
-    runResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
 
     return Task.CompletedTask;
   }
 
   public static Task Should_Report_TWE007_For_Unknown_HttpVerb()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture;
       using TimeWarp.Architecture.Attributes;
 
@@ -262,12 +260,12 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
       }
       """);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = runResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
     diagnostics.ShouldContain(d => d.Id == "TWE007" && d.Severity == DiagnosticSeverity.Error);
-    runResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
-    string allSources = string.Join("\n", runResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
+    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    string allSources = string.Join("\n", generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
     allSources.ShouldNotContain("""Get("api/items/trace")""");
 
     return Task.CompletedTask;
@@ -275,7 +273,7 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
   public static Task Should_Report_TWE007_When_ApiRoute_Missing()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture.Attributes;
 
       namespace Test.Features.Broken;
@@ -288,20 +286,20 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
       }
       """);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = runResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
     diagnostics.ShouldContain(d =>
       d.Id == "TWE007"
       && d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("missing ApiRoute"));
-    runResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
 
     return Task.CompletedTask;
   }
 
   public static Task Should_Ignore_Foreign_ApiRouteAttribute_Same_Simple_Name()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture.Attributes;
 
       namespace Other.Lib
@@ -324,14 +322,14 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
       }
       """);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = runResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
     diagnostics.ShouldContain(d =>
       d.Id == "TWE007"
       && d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("missing ApiRoute"));
-    runResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
-    string allSources = string.Join("\n", runResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
+    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    string allSources = string.Join("\n", generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).Select(s => s.SourceText.ToString()));
     allSources.ShouldNotContain("api/collided");
 
     return Task.CompletedTask;
@@ -339,7 +337,7 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
   public static Task Should_Report_TWE007_When_Route_Template_Empty()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture;
       using TimeWarp.Architecture.Attributes;
 
@@ -354,20 +352,20 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
       }
       """);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    ImmutableArray<Diagnostic> diagnostics = runResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
+    ImmutableArray<Diagnostic> diagnostics = generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics).ToImmutableArray();
     diagnostics.ShouldContain(d =>
       d.Id == "TWE007"
       && d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("empty route"));
-    runResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
 
     return Task.CompletedTask;
   }
 
   public static Task Should_Emit_Head_And_Options_Verbs()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture;
       using TimeWarp.Architecture.Attributes;
 
@@ -390,16 +388,16 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
       }
       """);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
     ImmutableArray<GeneratedSourceResult> generated =
-      runResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
+      generatorDriverRunResult.Results.SelectMany(r => r.GeneratedSources).ToImmutableArray();
     generated.Length.ShouldBe(2);
 
     string all = string.Join("\n", generated.Select(g => g.SourceText.ToString()));
     all.ShouldContain("""Head("api/probe")""");
     all.ShouldContain("""Options("api/probe")""");
-    runResult.Results.SelectMany(r => r.Diagnostics)
+    generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics)
       .ShouldNotContain(d => d.Id == "TWE003" || d.Id == "TWE007");
 
     return Task.CompletedTask;
@@ -407,7 +405,7 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
 
   public static Task Should_Skip_ClientOnly_ApiEndpoint_Without_Emission()
   {
-    MetadataReference contract = GeneratorTestHarness.CompileContractAssembly("""
+    MetadataReference contractMetadataReference = GeneratorTestHarness.CompileContractAssembly("""
       using TimeWarp.Architecture;
       using TimeWarp.Architecture.Attributes;
 
@@ -432,10 +430,10 @@ internal class FastEndpointSourceGenerator_ShapeAndVerb_Tests
       }
       """);
 
-    GeneratorDriverRunResult runResult = GeneratorTestHarness.Run(contract, enabled: true);
+    GeneratorDriverRunResult generatorDriverRunResult = GeneratorTestHarness.Run(contractMetadataReference, enabled: true);
 
-    runResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
-    runResult.Results.SelectMany(r => r.Diagnostics)
+    generatorDriverRunResult.Results.Sum(r => r.GeneratedSources.Length).ShouldBe(0);
+    generatorDriverRunResult.Results.SelectMany(r => r.Diagnostics)
       .ShouldNotContain(d => d.Id == "TWE002" || d.Id == "TWE003" || d.Id == "TWE007");
 
     return Task.CompletedTask;

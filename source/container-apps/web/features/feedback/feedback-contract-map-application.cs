@@ -21,7 +21,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using ContractActivityKind = TimeWarp.Architecture.Features.Feedback.FeedbackActivityKind;
 using ContractKind = TimeWarp.Architecture.Features.Feedback.FeedbackKind;
 using ContractSeverity = TimeWarp.Architecture.Features.Feedback.FeedbackSeverity;
@@ -42,114 +41,114 @@ internal static class FeedbackContractMap
     string DownloadPath
   );
 
-  public static ContractKind ToContract(FeedbackKind kind) => ByName<FeedbackKind, ContractKind>(kind);
+  public static ContractKind ToContract(Domain.FeedbackKind feedbackKind) => ByName<Domain.FeedbackKind, ContractKind>(feedbackKind);
 
-  public static ContractStatus ToContract(DomainStatus status) => ByName<DomainStatus, ContractStatus>(status);
+  public static ContractStatus ToContract(DomainStatus feedbackStatus) => ByName<DomainStatus, ContractStatus>(feedbackStatus);
 
-  public static ContractSeverity ToContract(DomainSeverity severity) =>
-    ByName<DomainSeverity, ContractSeverity>(severity);
+  public static ContractSeverity ToContract(DomainSeverity feedbackSeverity) =>
+    ByName<DomainSeverity, ContractSeverity>(feedbackSeverity);
 
-  public static ContractActivityKind ToContract(FeedbackActivityKind kind) =>
-    ByName<FeedbackActivityKind, ContractActivityKind>(kind);
+  public static ContractActivityKind ToContract(Domain.FeedbackActivityKind feedbackActivityKind) =>
+    ByName<Domain.FeedbackActivityKind, ContractActivityKind>(feedbackActivityKind);
 
-  public static DomainStatus? ToDomain(ContractStatus status) =>
-    Enum.TryParse(status.ToString(), out DomainStatus mapped) && Enum.IsDefined(mapped) ? mapped : null;
+  public static DomainStatus? ToDomain(ContractStatus feedbackStatus) =>
+    Enum.TryParse(feedbackStatus.ToString(), out DomainStatus mappedFeedbackStatus) && Enum.IsDefined(mappedFeedbackStatus) ? mappedFeedbackStatus : null;
 
-  public static DomainSeverity? ToDomain(ContractSeverity severity) =>
-    Enum.TryParse(severity.ToString(), out DomainSeverity mapped) && Enum.IsDefined(mapped) ? mapped : null;
+  public static DomainSeverity? ToDomain(ContractSeverity feedbackSeverity) =>
+    Enum.TryParse(feedbackSeverity.ToString(), out DomainSeverity mappedFeedbackSeverity) && Enum.IsDefined(mappedFeedbackSeverity) ? mappedFeedbackSeverity : null;
 
-  public static FeedbackKind? ToDomain(ContractKind kind) =>
-    Enum.TryParse(kind.ToString(), out FeedbackKind mapped) && Enum.IsDefined(mapped) ? mapped : null;
+  public static Domain.FeedbackKind? ToDomain(ContractKind feedbackKind) =>
+    Enum.TryParse(feedbackKind.ToString(), out Domain.FeedbackKind mappedFeedbackKind) && Enum.IsDefined(mappedFeedbackKind) ? mappedFeedbackKind : null;
 
-  public static List<FeedbackActivityEntry> FilerThread(FeedbackItem item) =>
-    [.. item.Activity.Where(entry => entry.IsVisibleToFiler).Select(entry => ToEntry(entry, includeAuthor: false))];
+  public static List<FeedbackActivityEntry> FilerThread(FeedbackItem feedbackItem) =>
+    [.. feedbackItem.Activity.Where(entry => entry.IsVisibleToFiler).Select(entry => ToEntry(entry, includeAuthor: false))];
 
-  public static List<FeedbackActivityEntry> AdminThread(FeedbackItem item) =>
-    [.. item.Activity.Select(entry => ToEntry(entry, includeAuthor: true))];
+  public static List<FeedbackActivityEntry> AdminThread(FeedbackItem feedbackItem) =>
+    [.. feedbackItem.Activity.Select(entry => ToEntry(entry, includeAuthor: true))];
 
   public static async Task<List<GetFeedbackContract.Attachment>> AttachmentsAsync(
-    IFeedbackAttachmentStore attachmentStore,
-    IFeedbackAttachmentBlobStore blobStore,
-    FeedbackItemId itemId,
+    IFeedbackAttachmentStore feedbackAttachmentStore,
+    IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
+    FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken)
   {
-    IReadOnlyList<FeedbackAttachment> stored = await attachmentStore
-      .ListByItemAsync(itemId, cancellationToken)
+    IReadOnlyList<FeedbackAttachment> stored = await feedbackAttachmentStore
+      .ListByItemAsync(feedbackItemId, cancellationToken)
       .ConfigureAwait(false);
     List<GetFeedbackContract.Attachment> attachments = new(stored.Count);
-    foreach (FeedbackAttachment attachment in stored)
+    foreach (FeedbackAttachment feedbackAttachment in stored)
     {
-      AttachmentProjection projection = Project(attachment);
-      bool isFilePresent = await blobStore
-        .ExistsAsync(attachment.StorageKey, cancellationToken)
+      AttachmentProjection attachmentProjection = Project(feedbackAttachment);
+      bool isFilePresent = await feedbackAttachmentBlobStore
+        .ExistsAsync(feedbackAttachment.StorageKey, cancellationToken)
         .ConfigureAwait(false);
       attachments.Add(new GetFeedbackContract.Attachment(
-        attachmentId: projection.AttachmentId,
-        fileName: projection.FileName,
-        contentType: projection.ContentType,
-        size: projection.Size,
-        downloadPath: projection.DownloadPath,
+        attachmentId: attachmentProjection.AttachmentId,
+        fileName: attachmentProjection.FileName,
+        contentType: attachmentProjection.ContentType,
+        size: attachmentProjection.Size,
+        downloadPath: attachmentProjection.DownloadPath,
         isFilePresent: isFilePresent));
     }
 
     return attachments;
   }
 
-  public static AttachmentProjection Project(FeedbackAttachment attachment) =>
+  public static AttachmentProjection Project(FeedbackAttachment feedbackAttachment) =>
     new
     (
-      AttachmentId: attachment.Id.Value,
-      FileName: attachment.FileName,
-      ContentType: attachment.ContentType,
-      Size: attachment.Size,
-      DownloadPath: DownloadFeedbackAttachmentContract.DownloadPath(attachment.Id.Value)
+      AttachmentId: feedbackAttachment.Id.Value,
+      FileName: feedbackAttachment.FileName,
+      ContentType: feedbackAttachment.ContentType,
+      Size: feedbackAttachment.Size,
+      DownloadPath: DownloadFeedbackAttachmentContract.DownloadPath(feedbackAttachment.Id.Value)
     );
 
   public static async Task<FeedbackAdminView> AdminViewAsync(
-    FeedbackItem item,
-    IFeedbackAttachmentStore attachmentStore,
-    IFeedbackAttachmentBlobStore blobStore,
+    FeedbackItem feedbackItem,
+    IFeedbackAttachmentStore feedbackAttachmentStore,
+    IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
     IProfileEmailLookup profileEmailLookup,
-    FeedbackOwnerNames ownerNames,
+    FeedbackOwnerNames feedbackOwnerNames,
     CancellationToken cancellationToken)
   {
-    List<GetFeedbackContract.Attachment> attachments = await AttachmentsAsync(attachmentStore, blobStore, item.Id, cancellationToken)
+    List<GetFeedbackContract.Attachment> attachments = await AttachmentsAsync(feedbackAttachmentStore, feedbackAttachmentBlobStore, feedbackItem.Id, cancellationToken)
       .ConfigureAwait(false);
     string? email = await profileEmailLookup
-      .FindEmailAsync(item.OwnerPrincipalId, cancellationToken)
+      .FindEmailAsync(feedbackItem.OwnerPrincipalId, cancellationToken)
       .ConfigureAwait(false);
-    string? ownerDisplayName = await ownerNames
-      .FindAsync(item.OwnerPrincipalId, cancellationToken)
+    string? ownerDisplayName = await feedbackOwnerNames
+      .FindAsync(feedbackItem.OwnerPrincipalId, cancellationToken)
       .ConfigureAwait(false);
     return new FeedbackAdminView(
-      feedbackItemId: item.Id.Value,
-      ownerPrincipalId: item.OwnerPrincipalId,
-      kind: ToContract(item.Kind),
-      status: ToContract(item.Status),
-      title: item.Title,
-      body: item.Body,
-      filedAt: item.FiledAt,
-      lastActivityAt: item.LastActivityAt,
+      feedbackItemId: feedbackItem.Id.Value,
+      ownerPrincipalId: feedbackItem.OwnerPrincipalId,
+      feedbackKind: ToContract(feedbackItem.FeedbackKind),
+      feedbackStatus: ToContract(feedbackItem.FeedbackStatus),
+      title: feedbackItem.Title,
+      body: feedbackItem.Body,
+      filedAt: feedbackItem.FiledAt,
+      lastActivityAt: feedbackItem.LastActivityAt,
       filerHasEmail: !string.IsNullOrWhiteSpace(email),
       attachments: attachments,
-      activity: AdminThread(item),
+      activity: AdminThread(feedbackItem),
       ownerDisplayName: ownerDisplayName,
-      severity: ToContract(item.Severity),
-      appVersion: item.AppVersion,
-      pagePath: item.PagePath);
+      feedbackSeverity: ToContract(feedbackItem.FeedbackSeverity),
+      appVersion: feedbackItem.AppVersion,
+      pagePath: feedbackItem.PagePath);
   }
 
-  private static FeedbackActivityEntry ToEntry(FeedbackActivity entry, bool includeAuthor) =>
+  private static FeedbackActivityEntry ToEntry(FeedbackActivity entryFeedbackActivity, bool includeAuthor) =>
     new(
-      sequence: entry.Sequence,
-      kind: ToContract(entry.Kind),
-      authorPrincipalId: includeAuthor ? entry.AuthorPrincipalId : null,
-      body: entry.Body,
-      fromStatus: entry.FromStatus is { } from ? ToContract(from) : null,
-      toStatus: entry.ToStatus is { } to ? ToContract(to) : null,
-      at: entry.At,
-      fromSeverity: entry.FromSeverity is { } fromSeverity ? ToContract(fromSeverity) : null,
-      toSeverity: entry.ToSeverity is { } toSeverity ? ToContract(toSeverity) : null);
+      sequence: entryFeedbackActivity.Sequence,
+      feedbackActivityKind: ToContract(entryFeedbackActivity.FeedbackActivityKind),
+      authorPrincipalId: includeAuthor ? entryFeedbackActivity.AuthorPrincipalId : null,
+      body: entryFeedbackActivity.Body,
+      fromFeedbackStatus: entryFeedbackActivity.FromFeedbackStatus is { } fromFeedbackStatus ? ToContract(fromFeedbackStatus) : null,
+      toFeedbackStatus: entryFeedbackActivity.ToFeedbackStatus is { } toFeedbackStatus ? ToContract(toFeedbackStatus) : null,
+      at: entryFeedbackActivity.At,
+      fromFeedbackSeverity: entryFeedbackActivity.FromFeedbackSeverity is { } fromFeedbackSeverity ? ToContract(fromFeedbackSeverity) : null,
+      toFeedbackSeverity: entryFeedbackActivity.ToFeedbackSeverity is { } toFeedbackSeverity ? ToContract(toFeedbackSeverity) : null);
 
   private static TTarget ByName<TSource, TTarget>(TSource value)
     where TSource : struct, Enum

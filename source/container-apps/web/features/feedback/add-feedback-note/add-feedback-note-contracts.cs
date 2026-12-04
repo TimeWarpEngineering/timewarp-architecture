@@ -42,11 +42,11 @@ public static partial class AddFeedbackNote
   public sealed class Response : BaseResponse
   {
     [Description("The feedback item with its updated thread.")]
-    public FeedbackAdminView Item { get; }
+    public FeedbackAdminView ItemFeedbackAdminView { get; }
 
-    public Response(FeedbackAdminView item)
+    public Response(FeedbackAdminView itemFeedbackAdminView)
     {
-      Item = Guard.Against.Null(item);
+      ItemFeedbackAdminView = Guard.Against.Null(itemFeedbackAdminView);
     }
   }
 

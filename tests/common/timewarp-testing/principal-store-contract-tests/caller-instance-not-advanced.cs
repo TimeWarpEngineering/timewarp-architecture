@@ -9,23 +9,21 @@
 
 namespace PrincipalStoreContract_;
 
-using TimeWarp.Identity;
-
 public abstract class CallerInstanceNotAdvanced
 {
-  protected abstract IPrincipalStoreFactory Factory { get; }
+  protected abstract IPrincipalStoreFactory PrincipalStoreFactory { get; }
 
   protected virtual bool ShouldSkip() => false;
 
   public async Task Version_unchanged_on_callers_instance_after_successful_update()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
     principal.SetDisplayName("first");
-    await store.UpdatePrincipalAsync(principal);
+    await principalStore.UpdatePrincipalAsync(principal);
 
     principal.Version.ShouldBe(0);
   }
@@ -33,14 +31,14 @@ public abstract class CallerInstanceNotAdvanced
   public async Task Second_update_with_same_instance_throws()
   {
 
-    if (ShouldSkip()) return; IPrincipalStore store = Factory.CreateStore();
+    if (ShouldSkip()) return; IPrincipalStore principalStore = PrincipalStoreFactory.CreateStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await principalStore.AddPrincipalAsync(principal);
 
     principal.SetDisplayName("first");
-    await store.UpdatePrincipalAsync(principal);
+    await principalStore.UpdatePrincipalAsync(principal);
 
     principal.SetDisplayName("second");
-    await Should.ThrowAsync<ConcurrencyConflictException>(() => store.UpdatePrincipalAsync(principal));
+    await Should.ThrowAsync<ConcurrencyConflictException>(() => principalStore.UpdatePrincipalAsync(principal));
   }
 }

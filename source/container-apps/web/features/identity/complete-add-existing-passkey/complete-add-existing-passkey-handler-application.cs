@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Abstractions;
 using static TimeWarp.Architecture.Features.Identity.CompleteAddExistingPasskey;
 
 public sealed partial class CompleteAddExistingPasskey
@@ -38,7 +36,7 @@ public sealed partial class CompleteAddExistingPasskey
       );
 
     private readonly IPrincipalStore PrincipalStore;
-    private readonly IWebAuthnChallengeStore ChallengeStore;
+    private readonly IWebAuthnChallengeStore WebAuthnChallengeStore;
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IRequestHostAccessor RequestHostAccessor;
     private readonly IOptions<WebAuthnOptions> Options;
@@ -46,14 +44,14 @@ public sealed partial class CompleteAddExistingPasskey
 
     public Handler(
       IPrincipalStore principalStore,
-      IWebAuthnChallengeStore challengeStore,
+      IWebAuthnChallengeStore webAuthnChallengeStore,
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IRequestHostAccessor requestHostAccessor,
       IOptions<WebAuthnOptions> options,
       ILogger<Handler> logger)
     {
       PrincipalStore = principalStore;
-      ChallengeStore = challengeStore;
+      WebAuthnChallengeStore = webAuthnChallengeStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       RequestHostAccessor = requestHostAccessor;
       Options = options;
@@ -62,8 +60,8 @@ public sealed partial class CompleteAddExistingPasskey
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      PrincipalId? callerId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
-      if (callerId is null)
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
+      if (callerPrincipalId is null)
       {
         return IdentityProblems.Unauthenticated();
       }
@@ -75,7 +73,7 @@ public sealed partial class CompleteAddExistingPasskey
         return relyingPartyResult.AsT1;
       }
 
-      WebAuthnRelyingParty relyingParty = relyingPartyResult.AsT0;
+      WebAuthnRelyingParty webAuthnRelyingParty = relyingPartyResult.AsT0;
       if (!WebAuthnPayloadDecoder.TryDecode(command.CredentialId, out byte[] credentialIdBytes)
         || !WebAuthnPayloadDecoder.TryDecode(command.ClientDataJson, out byte[] clientDataJsonBytes)
         || !WebAuthnPayloadDecoder.TryDecode(command.AuthenticatorData, out byte[] authenticatorDataBytes)
@@ -85,7 +83,7 @@ public sealed partial class CompleteAddExistingPasskey
       }
 
       if (!WebAuthnChallengeReader.TryReadChallenge(clientDataJsonBytes, out byte[] challenge)
-        || !ChallengeStore.TryConsume(WebAuthnCeremonyType.Merge, challenge))
+        || !WebAuthnChallengeStore.TryConsume(WebAuthnCeremonyType.Merge, challenge))
       {
         return IdentityProblems.ChallengeInvalid("merge");
       }
@@ -96,36 +94,36 @@ public sealed partial class CompleteAddExistingPasskey
         return IdentityProblems.AuthenticationFailed();
       }
 
-      WebAuthnAssertionResult verifyResult =
-        WebAuthnAuthentication.Verify(relyingParty, challenge, credential.PublicMaterial, clientDataJsonBytes, authenticatorDataBytes, signatureBytes);
-      if (!verifyResult.IsValid)
+      WebAuthnAssertionResult verifyWebAuthnAssertionResult =
+        WebAuthnAuthentication.Verify(webAuthnRelyingParty, challenge, credential.PublicMaterial, clientDataJsonBytes, authenticatorDataBytes, signatureBytes);
+      if (!verifyWebAuthnAssertionResult.IsValid)
       {
-        LogVerificationFailed(Logger, verifyResult.FailureReason, relyingParty.Id, null);
+        LogVerificationFailed(Logger, verifyWebAuthnAssertionResult.WebAuthnFailureReason, webAuthnRelyingParty.Id, null);
         return IdentityProblems.AuthenticationFailed();
       }
 
-      if (credential.PrincipalId == callerId.Value)
+      if (credential.PrincipalId == callerPrincipalId.Value)
       {
         return IdentityProblems.AlreadyOnThisAccount("passkey");
       }
 
-      Principal? source = await PrincipalStore.GetPrincipalAsync(credential.PrincipalId, cancellationToken);
-      if (source is null)
+      Principal? sourcePrincipal = await PrincipalStore.GetPrincipalAsync(credential.PrincipalId, cancellationToken);
+      if (sourcePrincipal is null)
       {
         return IdentityProblems.AuthenticationFailed();
       }
 
-      if (!source.IsActive || source.MergedIntoPrincipalId is not null)
+      if (!sourcePrincipal.IsActive || sourcePrincipal.MergedIntoPrincipalId is not null)
       {
         return IdentityProblems.AccountNotMergeable();
       }
 
       IReadOnlyList<Credential> sourceActive =
-        await PrincipalStore.ListCredentialsAsync(source.Id, includeRevoked: false, cancellationToken);
+        await PrincipalStore.ListCredentialsAsync(sourcePrincipal.Id, includeRevoked: false, cancellationToken);
       int moved = sourceActive.Count;
       try
       {
-        await PrincipalStore.MergePrincipalAsync(source.Id, callerId.Value, cancellationToken);
+        await PrincipalStore.MergePrincipalAsync(sourcePrincipal.Id, callerPrincipalId.Value, cancellationToken);
       }
       catch (InvalidOperationException)
       {
@@ -136,8 +134,8 @@ public sealed partial class CompleteAddExistingPasskey
         return IdentityProblems.TooMuchContention();
       }
 
-      LogMerged(Logger, source.Id.Value, callerId.Value.Value, credential.Id.Value, null);
-      return new Response(moved, source.Id);
+      LogMerged(Logger, sourcePrincipal.Id.Value, callerPrincipalId.Value.Value, credential.Id.Value, null);
+      return new Response(moved, sourcePrincipal.Id);
     }
   }
 }

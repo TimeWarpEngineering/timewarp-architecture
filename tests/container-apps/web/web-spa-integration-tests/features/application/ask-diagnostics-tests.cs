@@ -13,11 +13,6 @@
 
 namespace AskDiagnostics_;
 
-using System.Text.Json;
-using Microsoft.JSInterop;
-using TimeWarp.Amuru;
-using TimeWarp.Architecture.Features.Applications;
-
 [TestTag("Unit")]
 internal partial class AskDiagnostics_Should_
 {
@@ -155,17 +150,17 @@ internal partial class AskDiagnostics_Should_
 
   public static async Task Write_Outside_Development_Does_Not_Call_Js()
   {
-    RecordingRuntime runtime = new()
+    RecordingRuntime recordingRuntime = new()
     {
-      Failure = new InvalidOperationException("JavaScript interop is not available."),
+      FailureException = new InvalidOperationException("JavaScript interop is not available."),
     };
-    AskDiagnostics diagnostics = new(isDevelopment: false, runtime);
-    diagnostics.IsEnabled.ShouldBeFalse();
-    diagnostics.AgentBuilt("/admin/roles", "AskBeforeEditing", 1, 2, ["Prefill.Role.CreateRole"]);
-    diagnostics.AgentDeferred("Readiness", "/admin/roles", "AskBeforeEditing", 1);
-    diagnostics.Status("Error", "/admin/roles");
-    diagnostics.ToolStart("Prefill.Role.CreateRole", "/admin/roles", wrapped: true);
-    diagnostics.ToolOutcome(
+    AskDiagnostics askDiagnostics = new(isDevelopment: false, recordingRuntime);
+    askDiagnostics.IsEnabled.ShouldBeFalse();
+    askDiagnostics.AgentBuilt("/admin/roles", "AskBeforeEditing", 1, 2, ["Prefill.Role.CreateRole"]);
+    askDiagnostics.AgentDeferred("Readiness", "/admin/roles", "AskBeforeEditing", 1);
+    askDiagnostics.Status("Error", "/admin/roles");
+    askDiagnostics.ToolStart("Prefill.Role.CreateRole", "/admin/roles", wrapped: true);
+    askDiagnostics.ToolOutcome(
       "Prefill.Role.CreateRole",
       "/admin/roles",
       wrapped: true,
@@ -176,29 +171,29 @@ internal partial class AskDiagnostics_Should_
       completed: false,
       error: Person,
       fieldNames: [Secret]);
-    diagnostics.PrefillSeen("form", "draft", true, true, false, false, true, false);
-    diagnostics.PrefillOutcome("form", "draft", "declined", [Person]);
-    await diagnostics.FlushAsync().ConfigureAwait(false);
-    runtime.Calls.Count.ShouldBe(0);
+    askDiagnostics.PrefillSeen("form", "draft", true, true, false, false, true, false);
+    askDiagnostics.PrefillOutcome("form", "draft", "declined", [Person]);
+    await askDiagnostics.FlushAsync().ConfigureAwait(false);
+    recordingRuntime.Calls.Count.ShouldBe(0);
 
-    AskDiagnostics missing = new(isDevelopment: true, jsRuntime: null);
-    missing.IsEnabled.ShouldBeFalse();
-    missing.Status("Idle", "/admin/roles");
-    await missing.FlushAsync().ConfigureAwait(false);
+    AskDiagnostics missingAskDiagnostics = new(isDevelopment: true, jsRuntime: null);
+    missingAskDiagnostics.IsEnabled.ShouldBeFalse();
+    missingAskDiagnostics.Status("Idle", "/admin/roles");
+    await missingAskDiagnostics.FlushAsync().ConfigureAwait(false);
   }
 
   public static async Task Write_In_Development_Posts_Info_And_Swallows_Js_Failures()
   {
-    RecordingRuntime runtime = new();
-    AskDiagnostics diagnostics = new(isDevelopment: true, runtime);
-    diagnostics.IsEnabled.ShouldBeTrue();
-    diagnostics.Status("Streaming", "/admin/roles");
-    await diagnostics.FlushAsync().ConfigureAwait(false);
-    runtime.Calls.Count.ShouldBe(1);
-    JsCall call = runtime.Calls[0];
-    call.Identifier.ShouldBe(AskDiagnostics.HookName);
-    call.Arguments[0].ShouldBe(AskDiagnostics.Level);
-    string message = call.Arguments[1].ShouldBeOfType<string>();
+    RecordingRuntime recordingRuntime = new();
+    AskDiagnostics askDiagnostics = new(isDevelopment: true, recordingRuntime);
+    askDiagnostics.IsEnabled.ShouldBeTrue();
+    askDiagnostics.Status("Streaming", "/admin/roles");
+    await askDiagnostics.FlushAsync().ConfigureAwait(false);
+    recordingRuntime.Calls.Count.ShouldBe(1);
+    JsCall jsCall = recordingRuntime.Calls[0];
+    jsCall.Identifier.ShouldBe(AskDiagnostics.HookName);
+    jsCall.Arguments[0].ShouldBe(AskDiagnostics.Level);
+    string message = jsCall.Arguments[1].ShouldBeOfType<string>();
     message.ShouldContain("event=status");
     message.ShouldContain("status=Streaming");
 
@@ -208,14 +203,14 @@ internal partial class AskDiagnostics_Should_
       new JSDisconnectedException("gone"),
       new InvalidOperationException("prerender"),
     ];
-    foreach (Exception failure in failures)
+    foreach (Exception failureException in failures)
     {
-      runtime.Failure = failure;
-      diagnostics.Status("Idle", "/admin/roles");
-      await diagnostics.FlushAsync().ConfigureAwait(false);
+      recordingRuntime.FailureException = failureException;
+      askDiagnostics.Status("Idle", "/admin/roles");
+      await askDiagnostics.FlushAsync().ConfigureAwait(false);
     }
 
-    runtime.Calls.Count.ShouldBe(1 + failures.Length);
+    recordingRuntime.Calls.Count.ShouldBe(1 + failures.Length);
   }
 
   public static async Task Forwarder_Posts_Info_Diagnostics_And_Ignores_Console_Log_And_Info()
@@ -251,22 +246,22 @@ internal partial class AskDiagnostics_Should_
     await File.WriteAllTextAsync(harnessPath, harness).ConfigureAwait(false);
     try
     {
-      CommandOutput output = await Shell.Builder("node")
+      CommandOutput commandOutput = await Shell.Builder("node")
         .WithArguments(harnessPath)
         .WithTimeout(TimeSpan.FromSeconds(30))
         .WithNoValidation()
         .CaptureAsync()
         .ConfigureAwait(false);
-      output.Success.ShouldBeTrue(output.Combined);
-      ForwarderProbe? probe = JsonSerializer.Deserialize<ForwarderProbe>(output.Stdout);
-      probe.ShouldNotBeNull(output.Combined);
-      probe.Hook.ShouldBe("function");
-      probe.Posted.ShouldContain("\"level\":\"info\"");
-      probe.Posted.ShouldContain("\"source\":\"console\"");
-      probe.Posted.ShouldContain("ask-diag event=status status=Streaming");
-      probe.Posted.ShouldContain("ask-diag event=level-coerced");
-      probe.Posted.ShouldNotContain("plain-log-marker");
-      probe.Posted.ShouldNotContain("plain-info-marker");
+      commandOutput.Success.ShouldBeTrue(commandOutput.Combined);
+      ForwarderProbe? forwarderProbe = JsonSerializer.Deserialize<ForwarderProbe>(commandOutput.Stdout);
+      forwarderProbe.ShouldNotBeNull(commandOutput.Combined);
+      forwarderProbe.Hook.ShouldBe("function");
+      forwarderProbe.Posted.ShouldContain("\"level\":\"info\"");
+      forwarderProbe.Posted.ShouldContain("\"source\":\"console\"");
+      forwarderProbe.Posted.ShouldContain("ask-diag event=status status=Streaming");
+      forwarderProbe.Posted.ShouldContain("ask-diag event=level-coerced");
+      forwarderProbe.Posted.ShouldNotContain("plain-log-marker");
+      forwarderProbe.Posted.ShouldNotContain("plain-info-marker");
     }
     finally
     {
@@ -285,10 +280,10 @@ internal partial class AskDiagnostics_Should_
 
   private static string FindRepoFile(params string[] segments)
   {
-    DirectoryInfo? directory = new(AppContext.BaseDirectory);
-    while (directory is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      string candidate = directory.FullName;
+      string candidate = directoryInfo.FullName;
       foreach (string segment in segments)
       {
         candidate = Path.Combine(candidate, segment);
@@ -299,7 +294,7 @@ internal partial class AskDiagnostics_Should_
         return candidate;
       }
 
-      directory = directory.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new FileNotFoundException(string.Join('/', segments));

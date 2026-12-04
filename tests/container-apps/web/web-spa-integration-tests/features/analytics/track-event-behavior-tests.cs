@@ -14,8 +14,6 @@
 
 namespace TrackEventBehavior_;
 
-using TimeWarp.Architecture.Features.Analytics;
-using TimeWarp.Architecture.Web.Spa.Integration.Tests.Features.Analytics;
 using static TimeWarp.Architecture.Features.Analytics.TrackEvent;
 using static TimeWarp.Architecture.Features.Applications.ApplicationState;
 using static TimeWarp.Architecture.Features.Counters.CounterState;
@@ -23,63 +21,63 @@ using static TimeWarp.Architecture.Features.Counters.CounterState;
 [TestTag("Integration")]
 internal class Handle_Should
 {
-  private static AnalyticsSpaTestApplication? Spa;
+  private static AnalyticsSpaTestApplication? AnalyticsSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Handle_Should>();
 
   public static Task SetupOnce()
   {
-    Spa = new AnalyticsSpaTestApplication();
+    AnalyticsSpaTestApplication = new AnalyticsSpaTestApplication();
     return Task.CompletedTask;
   }
 
   public static Task Setup()
   {
-    Spa!.Recording.Reset();
+    AnalyticsSpaTestApplication!.RecordingWebServerApiService.Reset();
     return Task.CompletedTask;
   }
 
   public static Task CleanUpOnce()
   {
-    Spa?.Dispose();
-    Spa = null;
+    AnalyticsSpaTestApplication?.Dispose();
+    AnalyticsSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
   public static async Task Post_Once_Given_TaggedAction()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AnalyticsSpaTestApplication!);
     Guid correlationId = Guid.NewGuid();
-    scope.Store.GetState<AnalyticsState>().Initialize(correlationId);
-    scope.Store.GetState<CounterState>().Initialize(count: 22);
+    spaTestScope.Store.GetState<AnalyticsState>().Initialize(correlationId);
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 22);
 
-    await scope.Send(new IncrementCounterActionSet.Action(amount: 5));
+    await spaTestScope.Send(new IncrementCounterActionSet.Action(amount: 5));
 
-    scope.Store.GetState<CounterState>().Count.ShouldBe(27);
-    Spa!.Recording.Requests.Count.ShouldBe(1);
-    Command command = Spa.Recording.Requests[0].ShouldBeOfType<Command>();
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(27);
+    AnalyticsSpaTestApplication!.RecordingWebServerApiService.Requests.Count.ShouldBe(1);
+    Command command = AnalyticsSpaTestApplication.RecordingWebServerApiService.Requests[0].ShouldBeOfType<Command>();
     command.EventName.ShouldBe(typeof(IncrementCounterActionSet.Action).FullName);
     command.CorrelationId.ShouldBe(correlationId);
   }
 
   public static async Task NotPost_Given_UntaggedAction()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AnalyticsSpaTestApplication!);
 
-    await scope.Send(new ToggleMenuActionSet.Action());
+    await spaTestScope.Send(new ToggleMenuActionSet.Action());
 
-    Spa!.Recording.Requests.ShouldBeEmpty();
+    AnalyticsSpaTestApplication!.RecordingWebServerApiService.Requests.ShouldBeEmpty();
   }
 
   public static async Task NotFailTracedAction_Given_ApiException()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    scope.Store.GetState<CounterState>().Initialize(count: 22);
-    Spa!.Recording.ExceptionToThrow = new HttpRequestException("analytics unavailable");
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AnalyticsSpaTestApplication!);
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 22);
+    AnalyticsSpaTestApplication!.RecordingWebServerApiService.ExceptionToThrowException = new HttpRequestException("analytics unavailable");
 
-    await scope.Send(new IncrementCounterActionSet.Action(amount: 5));
+    await spaTestScope.Send(new IncrementCounterActionSet.Action(amount: 5));
 
-    scope.Store.GetState<CounterState>().Count.ShouldBe(27);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(27);
   }
 }

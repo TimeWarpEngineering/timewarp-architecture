@@ -28,8 +28,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Diagnostics.CodeAnalysis;
-
 public sealed class EntraAuthenticationOptions
 {
   public const string SectionKey = "Authentication:Entra";

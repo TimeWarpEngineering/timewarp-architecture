@@ -20,15 +20,15 @@ public sealed class AskAssistantDisplayOverride : IActionDisplayOverride
     Store = store;
   }
 
-  public ActionDisplay? Find(ActionRosterEntry action)
+  public ActionDisplay? Find(ActionRosterEntry actionRosterEntry)
   {
-    ArgumentNullException.ThrowIfNull(action);
-    if (action.ActionType != typeof(AgentSurfaceState.OpenAskPanelActionSet.Action))
+    ArgumentNullException.ThrowIfNull(actionRosterEntry);
+    if (actionRosterEntry.ActionType != typeof(AgentSurfaceState.OpenAskPanelActionSet.Action))
     {
       return null;
     }
 
-    AgentSurfaceState surface = Store.GetState<AgentSurfaceState>();
-    return new ActionDisplay(surface.AskLabel, $"Open the {surface.AssistantName} panel to ask about this page or tell the app what to do.");
+    AgentSurfaceState agentSurfaceState = Store.GetState<AgentSurfaceState>();
+    return new ActionDisplay(agentSurfaceState.AskLabel, $"Open the {agentSurfaceState.AssistantName} panel to ask about this page or tell the app what to do.");
   }
 }

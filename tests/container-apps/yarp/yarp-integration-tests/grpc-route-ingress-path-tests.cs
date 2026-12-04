@@ -13,9 +13,6 @@
 
 namespace GrpcRouteIngressPath_;
 
-using Microsoft.Extensions.Configuration;
-using TimeWarp.Foundation.Configuration;
-
 [TestTag("Integration")]
 internal class DevelopmentConfig_
 {
@@ -28,15 +25,15 @@ internal class DevelopmentConfig_
     string settingsPath = Path.Combine(yarpProjectDirectory, "appsettings.Development.json");
     File.Exists(settingsPath).ShouldBeTrue($"Missing {settingsPath}");
 
-    IConfigurationRoot configuration = new ConfigurationBuilder()
+    IConfigurationRoot configurationRoot = new ConfigurationBuilder()
       .AddJsonFile(settingsPath, optional: false, reloadOnChange: false)
       .Build();
 
-    IConfigurationSection grpcRoute = configuration.GetSection("ReverseProxy:Routes:GrpcRoute");
-    grpcRoute.Exists().ShouldBeTrue("ReverseProxy:Routes:GrpcRoute is missing from the yarp Development config.");
+    IConfigurationSection grpcRouteConfigurationSection = configurationRoot.GetSection("ReverseProxy:Routes:GrpcRoute");
+    grpcRouteConfigurationSection.Exists().ShouldBeTrue("ReverseProxy:Routes:GrpcRoute is missing from the yarp Development config.");
 
-    grpcRoute["Match:Path"].ShouldBe($"{IngressPaths.GrpcPathPrefix}/{{**catch-all}}");
-    grpcRoute.GetSection("Transforms").GetChildren()
+    grpcRouteConfigurationSection["Match:Path"].ShouldBe($"{IngressPaths.GrpcPathPrefix}/{{**catch-all}}");
+    grpcRouteConfigurationSection.GetSection("Transforms").GetChildren()
       .Select(transform => transform["PathRemovePrefix"])
       .Where(value => value is not null)
       .ShouldBe([IngressPaths.GrpcPathPrefix]);

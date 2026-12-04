@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-using System.Text.Json.Serialization;
-
 public sealed class FeedbackActivityEntry : ICloneable
 {
   public object Clone() => this;
@@ -25,51 +23,51 @@ public sealed class FeedbackActivityEntry : ICloneable
   [Description("The entry's position in the thread.")]
   public int Sequence { get; }
   [Description("What kind of thread entry this is.")]
-  public FeedbackActivityKind Kind { get; }
+  public FeedbackActivityKind FeedbackActivityKind { get; }
   [Description("The entry's author, projected from the root's Guid. The handler sets it to null on the filer's copy (see Design), so the wire type widens it to Guid?, which TWA0041 accepts on a read.")]
   public Guid? AuthorPrincipalId { get; }
   [Description("The entry text. Present on replies and notes.")]
   public string? Body { get; }
   [Description("The status before the change. Present on status changes.")]
-  public FeedbackStatus? FromStatus { get; }
+  public FeedbackStatus? FromFeedbackStatus { get; }
   [Description("The status after the change. Present on status changes.")]
-  public FeedbackStatus? ToStatus { get; }
+  public FeedbackStatus? ToFeedbackStatus { get; }
   [Description("When the entry was added.")]
   public DateTimeOffset At { get; }
 
   [Description("The severity before the change. Present on severity changes.")]
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-  public FeedbackSeverity? FromSeverity { get; }
+  public FeedbackSeverity? FromFeedbackSeverity { get; }
 
   [Description("The severity after the change. Present on severity changes.")]
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-  public FeedbackSeverity? ToSeverity { get; }
+  public FeedbackSeverity? ToFeedbackSeverity { get; }
 
   public FeedbackActivityEntry(
     int sequence,
-    FeedbackActivityKind kind,
+    FeedbackActivityKind feedbackActivityKind,
     Guid? authorPrincipalId,
     string? body,
-    FeedbackStatus? fromStatus,
-    FeedbackStatus? toStatus,
+    FeedbackStatus? fromFeedbackStatus,
+    FeedbackStatus? toFeedbackStatus,
     DateTimeOffset at,
-    FeedbackSeverity? fromSeverity = null,
-    FeedbackSeverity? toSeverity = null)
+    FeedbackSeverity? fromFeedbackSeverity = null,
+    FeedbackSeverity? toFeedbackSeverity = null)
   {
     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sequence);
-    if (!Enum.IsDefined(kind))
+    if (!Enum.IsDefined(feedbackActivityKind))
     {
-      throw new ArgumentException("Kind must be a defined activity kind.", nameof(kind));
+      throw new ArgumentException("Kind must be a defined activity kind.", nameof(feedbackActivityKind));
     }
 
     Sequence = sequence;
-    Kind = kind;
+    FeedbackActivityKind = feedbackActivityKind;
     AuthorPrincipalId = authorPrincipalId;
     Body = body;
-    FromStatus = fromStatus;
-    ToStatus = toStatus;
+    FromFeedbackStatus = fromFeedbackStatus;
+    ToFeedbackStatus = toFeedbackStatus;
     At = at;
-    FromSeverity = fromSeverity;
-    ToSeverity = toSeverity;
+    FromFeedbackSeverity = fromFeedbackSeverity;
+    ToFeedbackSeverity = toFeedbackSeverity;
   }
 }

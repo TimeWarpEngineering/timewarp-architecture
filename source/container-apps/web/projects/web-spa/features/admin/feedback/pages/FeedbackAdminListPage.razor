@@ -12,9 +12,9 @@
   private static readonly string[] SeverityChoices =
     ["", .. Enum.GetValues<FeedbackSeverity>().Select(static severity => severity.ToString())];
 
-  private string StatusValue => FeedbackAdminState.Status?.ToString() ?? "";
-  private string KindValue => FeedbackAdminState.Kind?.ToString() ?? "";
-  private string SeverityValue => FeedbackAdminState.Severity?.ToString() ?? "";
+  private string StatusValue => FeedbackAdminState.FeedbackStatus?.ToString() ?? "";
+  private string KindValue => FeedbackAdminState.FeedbackKind?.ToString() ?? "";
+  private string SeverityValue => FeedbackAdminState.FeedbackSeverity?.ToString() ?? "";
 
   private static string StatusLabel(string value) => value.Length == 0 ? "Open (default)" : value;
   private static string KindLabel(string value) => value.Length == 0 ? "All kinds" : value;
@@ -48,41 +48,41 @@
   private Task OnStatusChanged(string value) =>
     ApplyFilterAsync(
       Enum.TryParse(value, out FeedbackStatus status) ? status : null,
-      FeedbackAdminState.Kind,
+      FeedbackAdminState.FeedbackKind,
       FeedbackAdminState.IncludeClosed,
-      FeedbackAdminState.Severity,
+      FeedbackAdminState.FeedbackSeverity,
       FeedbackAdminState.Search);
 
   private Task OnKindChanged(string value) =>
     ApplyFilterAsync(
-      FeedbackAdminState.Status,
+      FeedbackAdminState.FeedbackStatus,
       Enum.TryParse(value, out FeedbackKind kind) ? kind : null,
       FeedbackAdminState.IncludeClosed,
-      FeedbackAdminState.Severity,
+      FeedbackAdminState.FeedbackSeverity,
       FeedbackAdminState.Search);
 
   private Task OnSeverityChanged(string value) =>
     ApplyFilterAsync(
-      FeedbackAdminState.Status,
-      FeedbackAdminState.Kind,
+      FeedbackAdminState.FeedbackStatus,
+      FeedbackAdminState.FeedbackKind,
       FeedbackAdminState.IncludeClosed,
       Enum.TryParse(value, out FeedbackSeverity severity) ? severity : null,
       FeedbackAdminState.Search);
 
   private Task OnIncludeClosedChanged(bool value) =>
     ApplyFilterAsync(
-      FeedbackAdminState.Status,
-      FeedbackAdminState.Kind,
+      FeedbackAdminState.FeedbackStatus,
+      FeedbackAdminState.FeedbackKind,
       value,
-      FeedbackAdminState.Severity,
+      FeedbackAdminState.FeedbackSeverity,
       FeedbackAdminState.Search);
 
   private Task OnSearchChanged(string value) =>
     ApplyFilterAsync(
-      FeedbackAdminState.Status,
-      FeedbackAdminState.Kind,
+      FeedbackAdminState.FeedbackStatus,
+      FeedbackAdminState.FeedbackKind,
       FeedbackAdminState.IncludeClosed,
-      FeedbackAdminState.Severity,
+      FeedbackAdminState.FeedbackSeverity,
       value);
 
   private async Task GoToPageAsync(int page)
@@ -95,9 +95,9 @@
   private static readonly GridSort<ListFeedback.Item> TitleSort =
     GridSort<ListFeedback.Item>.ByAscending(static row => row.Title);
   private static readonly GridSort<ListFeedback.Item> KindSort =
-    GridSort<ListFeedback.Item>.ByAscending(static row => row.Kind);
+    GridSort<ListFeedback.Item>.ByAscending(static row => row.FeedbackKind);
   private static readonly GridSort<ListFeedback.Item> StatusSort =
-    GridSort<ListFeedback.Item>.ByAscending(static row => row.Status);
+    GridSort<ListFeedback.Item>.ByAscending(static row => row.FeedbackStatus);
   private static readonly GridSort<ListFeedback.Item> FiledSort =
     GridSort<ListFeedback.Item>.ByAscending(static row => row.FiledAt);
 
@@ -109,7 +109,7 @@
 
   private IQueryable<ListFeedback.Item>? GridItems => FeedbackAdminState.Items?.AsQueryable();
 
-  private bool IsSortColumn(FeedbackListSortColumn column) => FeedbackAdminState.SortBy == column;
+  private bool IsSortColumn(FeedbackListSortColumn column) => FeedbackAdminState.SortByFeedbackListSortColumn == column;
 
   private DataGridSortDirection SortDirection =>
     FeedbackAdminState.SortDescending ? DataGridSortDirection.Descending : DataGridSortDirection.Ascending;
@@ -121,7 +121,7 @@
         && Enum.TryParse(primary.Column.ColumnId, out FeedbackListSortColumn column)
         ? (column, !primary.Ascending)
         : (FeedbackListSortColumn.FiledAt, true);
-    if (sortBy == FeedbackAdminState.SortBy && sortDescending == FeedbackAdminState.SortDescending)
+    if (sortBy == FeedbackAdminState.SortByFeedbackListSortColumn && sortDescending == FeedbackAdminState.SortDescending)
     {
       return;
     }
@@ -190,15 +190,15 @@
                 <TemplateColumn Title="Kind" ColumnId="@nameof(FeedbackListSortColumn.Kind)"
                   Sortable="true" SortBy="@KindSort"
                   IsDefaultSortColumn="@IsSortColumn(FeedbackListSortColumn.Kind)" InitialSortDirection="@SortDirection">
-                  @context.Kind
+                  @context.FeedbackKind
                 </TemplateColumn>
                 <TemplateColumn Title="Status" ColumnId="@nameof(FeedbackListSortColumn.Status)"
                   Sortable="true" SortBy="@StatusSort"
                   IsDefaultSortColumn="@IsSortColumn(FeedbackListSortColumn.Status)" InitialSortDirection="@SortDirection">
-                  @context.Status
+                  @context.FeedbackStatus
                 </TemplateColumn>
                 <TemplateColumn Title="Severity">
-                  <span data-qa="AdminFeedbackRowSeverity">@context.Severity</span>
+                  <span data-qa="AdminFeedbackRowSeverity">@context.FeedbackSeverity</span>
                 </TemplateColumn>
                 <TemplateColumn Title="Filed" ColumnId="@nameof(FeedbackListSortColumn.FiledAt)"
                   Sortable="true" SortBy="@FiledSort"

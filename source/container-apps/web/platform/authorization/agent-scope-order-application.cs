@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Identity;
-
 public static class AgentScopeOrder
 {
   public static List<string> OrderKnown(IReadOnlyList<string> scopes)

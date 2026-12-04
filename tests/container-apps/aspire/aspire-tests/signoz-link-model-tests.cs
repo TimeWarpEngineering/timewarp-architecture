@@ -26,21 +26,21 @@ internal class SigNozLinkModel_Given_
 
   public static async Task RunMode_Should_AddSigNozLinkWhenUrlIsSet()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync(ValidUrl);
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync(ValidUrl);
 
-    ExternalServiceResource signoz = appHost.Resources.OfType<ExternalServiceResource>()
+    ExternalServiceResource signozExternalServiceResource = appHostDistributedApplicationTestingBuilder.Resources.OfType<ExternalServiceResource>()
       .Single(resource => resource.Name == ResourceName);
-    ResourceUrlAnnotation link = signoz.Annotations.OfType<ResourceUrlAnnotation>().Single();
-    link.Url.ShouldBe(new Uri(ValidUrl).ToString());
-    link.DisplayText.ShouldBe(DisplayText);
-    signoz.Annotations.OfType<HealthCheckAnnotation>().ShouldBeEmpty();
+    ResourceUrlAnnotation linkResourceUrlAnnotation = signozExternalServiceResource.Annotations.OfType<ResourceUrlAnnotation>().Single();
+    linkResourceUrlAnnotation.Url.ShouldBe(new Uri(ValidUrl).ToString());
+    linkResourceUrlAnnotation.DisplayText.ShouldBe(DisplayText);
+    signozExternalServiceResource.Annotations.OfType<HealthCheckAnnotation>().ShouldBeEmpty();
   }
 
   public static async Task RunMode_Should_AddNothingWhenUrlIsUnset()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await CreateRunModeAsync("");
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await CreateRunModeAsync("");
 
-    appHost.Resources.ShouldNotContain(resource => resource.Name == ResourceName);
+    appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(resource => resource.Name == ResourceName);
   }
 
   [Input("http://observability.example")]
@@ -48,21 +48,21 @@ internal class SigNozLinkModel_Given_
   [Input("https://")]
   public static async Task InvalidUrl_Should_FailStartup(string candidate)
   {
-    InvalidOperationException exception = await Should.ThrowAsync<InvalidOperationException>(
+    InvalidOperationException invalidOperationException = await Should.ThrowAsync<InvalidOperationException>(
       async () => await CreateRunModeAsync(candidate));
 
-    exception.Message.ShouldContain("Observability:SigNoz:Url");
-    exception.Message.ShouldContain("https");
+    invalidOperationException.Message.ShouldContain("Observability:SigNoz:Url");
+    invalidOperationException.Message.ShouldContain("https");
   }
 
   public static async Task PublishMode_Should_OmitSigNozWhenUrlIsSet()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-compose", ConfigurationArgumentPrefix + ValidUrl],
         (_, settings) => settings.EnvironmentName = "Production");
 
-    appHost.Resources.ShouldNotContain(resource => resource.Name == ResourceName);
+    appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(resource => resource.Name == ResourceName);
   }
 
   private static Task<IDistributedApplicationTestingBuilder> CreateRunModeAsync(string url) =>

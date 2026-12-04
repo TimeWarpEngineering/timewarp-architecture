@@ -15,14 +15,14 @@ internal class MockApiService : IApiService
 {
   public async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
-    IApiRequest request, CancellationToken cancellationToken
+    IApiRequest apiRequest, CancellationToken cancellationToken
   ) where TResponse : class
   {
     try
     {
       await Task.Delay(10, cancellationToken);
 
-      if (request is GetWeatherForecasts.Query)
+      if (apiRequest is GetWeatherForecasts.Query)
       {
         var response =
             new GetWeatherForecasts.Response

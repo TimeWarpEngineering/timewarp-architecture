@@ -62,8 +62,8 @@ namespace TimeWarp.Architecture.Features.Hellos
     private const string ProblemJson = "application/problem+json";
     private const string ProblemComponent = "TimeWarpFoundationTypesSharedProblemDetails";
 
-    private static HostGraph? Graph;
-    private static WebTestServerApplication Web => Graph!.Web!;
+    private static HostGraph? HostGraph;
+    private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<HelloEndpoint_Given_>();
@@ -71,18 +71,18 @@ namespace TimeWarp.Architecture.Features.Hellos
     public static async Task SetupOnce()
     {
 #if(api)
-      Graph = await HostGraphFactory.CreateWebWithApiAsync();
+      HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-      Graph = await HostGraphFactory.CreateWebAsync();
+      HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Graph is not null)
+      if (HostGraph is not null)
       {
-        await Graph.DisposeAsync();
-        Graph = null;
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
       }
     }
 
@@ -91,7 +91,7 @@ namespace TimeWarp.Architecture.Features.Hellos
       Query query = new() { Name = "Bob" };
 
       OneOf<Response, FileResponse, SharedProblemDetails> response =
-        await Web.GetResponse<Response>(query, CancellationToken.None);
+        await WebTestServerApplication.GetResponse<Response>(query, CancellationToken.None);
 
       response.Switch
       (
@@ -110,27 +110,27 @@ namespace TimeWarp.Architecture.Features.Hellos
     {
       Query query = new() { Name = "" };
 
-      await Web.ConfirmEndpointValidationError<Response>(query, nameof(Query.Name));
+      await WebTestServerApplication.ConfirmEndpointValidationError<Response>(query, nameof(Query.Name));
     }
 
     public static async Task ProblemJson_Given_Missing_Name()
     {
-      using HttpResponseMessage response = await Web.HttpClient.GetAsync(Query.RouteTemplate);
+      using HttpResponseMessage httpResponseMessage = await WebTestServerApplication.HttpClient.GetAsync(Query.RouteTemplate);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-      response.Content.Headers.ContentType?.MediaType.ShouldBe(ProblemJson);
-      using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-      body.RootElement.GetProperty("status").GetInt32().ShouldBe(400);
-      body.RootElement.GetProperty("errors").ValueKind.ShouldBe(JsonValueKind.Object);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+      httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe(ProblemJson);
+      using var bodyJsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
+      bodyJsonDocument.RootElement.GetProperty("status").GetInt32().ShouldBe(400);
+      bodyJsonDocument.RootElement.GetProperty("errors").ValueKind.ShouldBe(JsonValueKind.Object);
     }
 
     public static async Task Published_Document_Should_List_Errors_On_The_Validation_Problem()
     {
-      using HttpResponseMessage response = await Web.HttpClient.GetAsync("/openapi/v1.json");
-      string json = await response.Content.ReadAsStringAsync();
-      response.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
-      using var document = JsonDocument.Parse(json);
-      JsonElement schemas = document.RootElement.GetProperty("components").GetProperty("schemas");
+      using HttpResponseMessage httpResponseMessage = await WebTestServerApplication.HttpClient.GetAsync("/openapi/v1.json");
+      string json = await httpResponseMessage.Content.ReadAsStringAsync();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
+      using var jsonDocument = JsonDocument.Parse(json);
+      JsonElement schemas = jsonDocument.RootElement.GetProperty("components").GetProperty("schemas");
 
       schemas.GetProperty(ProblemComponent).GetProperty("properties").TryGetProperty("errors", out _).ShouldBeTrue();
       schemas.EnumerateObject()
@@ -139,7 +139,7 @@ namespace TimeWarp.Architecture.Features.Hellos
         .ToList()
         .ShouldBe([ProblemComponent]);
 
-      JsonElement badRequest = document.RootElement.GetProperty("paths").EnumerateObject()
+      JsonElement badRequest = jsonDocument.RootElement.GetProperty("paths").EnumerateObject()
         .Single(static path => string.Equals(path.Name, "/" + Query.RouteTemplate, StringComparison.OrdinalIgnoreCase))
         .Value.GetProperty("get").GetProperty("responses").GetProperty("400");
       badRequest.GetProperty("content").GetProperty(ProblemJson).GetProperty("schema").GetProperty("$ref").GetString()

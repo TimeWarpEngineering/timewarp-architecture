@@ -16,13 +16,13 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public sealed class WebMcpApprovalGate
 {
-  private readonly Lock Sync = new();
+  private readonly Lock SyncLock = new();
   private Guid? PendingId;
-  private TaskCompletionSource<bool>? PendingDecision;
+  private TaskCompletionSource<bool>? PendingDecisionTaskCompletionSource;
 
   public bool TryBegin(out Guid callId, out Task<bool> decision)
   {
-    lock (Sync)
+    lock (SyncLock)
     {
       if (PendingId is not null)
       {
@@ -33,28 +33,28 @@ public sealed class WebMcpApprovalGate
 
       callId = Guid.NewGuid();
       PendingId = callId;
-      PendingDecision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-      decision = PendingDecision.Task;
+      PendingDecisionTaskCompletionSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+      decision = PendingDecisionTaskCompletionSource.Task;
       return true;
     }
   }
 
   public bool Complete(Guid callId, bool approved)
   {
-    TaskCompletionSource<bool>? decision;
-    lock (Sync)
+    TaskCompletionSource<bool>? decisionTaskCompletionSource;
+    lock (SyncLock)
     {
       if (PendingId != callId)
       {
         return false;
       }
 
-      decision = PendingDecision;
+      decisionTaskCompletionSource = PendingDecisionTaskCompletionSource;
       PendingId = null;
-      PendingDecision = null;
+      PendingDecisionTaskCompletionSource = null;
     }
 
-    decision?.TrySetResult(approved);
+    decisionTaskCompletionSource?.TrySetResult(approved);
     return true;
   }
 }

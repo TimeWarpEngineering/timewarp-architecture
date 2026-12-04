@@ -14,11 +14,6 @@
 
 namespace UnsavedChangesState_;
 
-using System.Reflection;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Routing;
-using TimeWarp.Architecture.Features.Applications;
-
 [TestTag("Unit")]
 internal class HandleLocationChanging_Given_
 {
@@ -31,105 +26,105 @@ internal class HandleLocationChanging_Given_
   public static async Task CleanRegistry_Should_AllowNavigationWithoutPrompting()
   {
     using Host host = new();
-    LocationChangingContext context = Context();
+    LocationChangingContext locationChangingContext = Context();
 
-    await host.Listener.HandleLocationChangingAsync(context);
+    await host.NavigationListener.HandleLocationChangingAsync(locationChangingContext);
 
-    Prevented(context).ShouldBeFalse();
-    host.State.LeavePromptOpen.ShouldBeFalse();
+    Prevented(locationChangingContext).ShouldBeFalse();
+    host.UnsavedChangesState.LeavePromptOpen.ShouldBeFalse();
   }
 
   [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task DirtyStay_Should_PreventNavigation()
   {
     using Host host = new();
-    await host.State.SetFormDirty(Form, true);
-    LocationChangingContext context = Context();
+    await host.UnsavedChangesState.SetFormDirty(Form, true);
+    LocationChangingContext locationChangingContext = Context();
 
-    Task handling = host.Listener.HandleLocationChangingAsync(context).AsTask();
+    Task handling = host.NavigationListener.HandleLocationChangingAsync(locationChangingContext).AsTask();
     int promptId = await WaitForPrompt(host, handling);
-    await host.State.AnswerLeavePrompt(promptId, leave: false);
+    await host.UnsavedChangesState.AnswerLeavePrompt(promptId, leave: false);
     await handling;
 
-    Prevented(context).ShouldBeTrue();
-    host.State.LeavePromptOpen.ShouldBeFalse();
+    Prevented(locationChangingContext).ShouldBeTrue();
+    host.UnsavedChangesState.LeavePromptOpen.ShouldBeFalse();
   }
 
   [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task DirtyLeave_Should_AllowNavigation()
   {
     using Host host = new();
-    await host.State.SetFormDirty(Form, true);
-    LocationChangingContext context = Context();
+    await host.UnsavedChangesState.SetFormDirty(Form, true);
+    LocationChangingContext locationChangingContext = Context();
 
-    Task handling = host.Listener.HandleLocationChangingAsync(context).AsTask();
+    Task handling = host.NavigationListener.HandleLocationChangingAsync(locationChangingContext).AsTask();
     int promptId = await WaitForPrompt(host, handling);
-    await host.State.AnswerLeavePrompt(promptId, leave: true);
+    await host.UnsavedChangesState.AnswerLeavePrompt(promptId, leave: true);
     await handling;
 
-    Prevented(context).ShouldBeFalse();
-    host.State.LeavePromptOpen.ShouldBeFalse();
-    host.State.IsDirty(Form).ShouldBeTrue();
+    Prevented(locationChangingContext).ShouldBeFalse();
+    host.UnsavedChangesState.LeavePromptOpen.ShouldBeFalse();
+    host.UnsavedChangesState.IsDirty(Form).ShouldBeTrue();
   }
 
   [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task CancelledToken_Should_ClearThePromptAndPreventNavigation()
   {
     using Host host = new();
-    await host.State.SetFormDirty(Form, true);
-    using CancellationTokenSource cancellation = new();
-    LocationChangingContext context = Context(cancellation.Token);
+    await host.UnsavedChangesState.SetFormDirty(Form, true);
+    using CancellationTokenSource cancellationTokenSource = new();
+    LocationChangingContext locationChangingContext = Context(cancellationTokenSource.Token);
 
-    Task handling = host.Listener.HandleLocationChangingAsync(context).AsTask();
+    Task handling = host.NavigationListener.HandleLocationChangingAsync(locationChangingContext).AsTask();
     int promptId = await WaitForPrompt(host, handling);
-    cancellation.Cancel();
+    cancellationTokenSource.Cancel();
     await handling;
 
-    Prevented(context).ShouldBeTrue();
-    host.State.LeavePromptOpen.ShouldBeFalse();
+    Prevented(locationChangingContext).ShouldBeTrue();
+    host.UnsavedChangesState.LeavePromptOpen.ShouldBeFalse();
 
-    await host.State.AnswerLeavePrompt(promptId, leave: true);
-    host.State.LeavePromptOpen.ShouldBeFalse();
-    Prevented(context).ShouldBeTrue();
+    await host.UnsavedChangesState.AnswerLeavePrompt(promptId, leave: true);
+    host.UnsavedChangesState.LeavePromptOpen.ShouldBeFalse();
+    Prevented(locationChangingContext).ShouldBeTrue();
   }
 
   [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task AlreadyCancelledToken_Should_PreventNavigationWithoutPrompting()
   {
     using Host host = new();
-    await host.State.SetFormDirty(Form, true);
-    using CancellationTokenSource cancellation = new();
-    cancellation.Cancel();
-    LocationChangingContext context = Context(cancellation.Token);
+    await host.UnsavedChangesState.SetFormDirty(Form, true);
+    using CancellationTokenSource cancellationTokenSource = new();
+    cancellationTokenSource.Cancel();
+    LocationChangingContext locationChangingContext = Context(cancellationTokenSource.Token);
 
-    await host.Listener.HandleLocationChangingAsync(context);
+    await host.NavigationListener.HandleLocationChangingAsync(locationChangingContext);
 
-    Prevented(context).ShouldBeTrue();
-    host.State.LeavePromptOpen.ShouldBeFalse();
-    host.State.LeavePromptId.ShouldBe(0);
+    Prevented(locationChangingContext).ShouldBeTrue();
+    host.UnsavedChangesState.LeavePromptOpen.ShouldBeFalse();
+    host.UnsavedChangesState.LeavePromptId.ShouldBe(0);
   }
 
   [Proves(typeof(UnsavedChangesState.NavigationListener), nameof(UnsavedChangesState.NavigationListener.HandleLocationChangingAsync))]
   public static async Task PromptPathException_Should_PreventNavigation()
   {
     using Host host = new(throwOnOpen: true);
-    await host.State.SetFormDirty(Form, true);
-    LocationChangingContext context = Context();
+    await host.UnsavedChangesState.SetFormDirty(Form, true);
+    LocationChangingContext locationChangingContext = Context();
 
-    await host.Listener.HandleLocationChangingAsync(context);
+    await host.NavigationListener.HandleLocationChangingAsync(locationChangingContext);
 
-    Prevented(context).ShouldBeTrue();
-    host.State.LeavePromptOpen.ShouldBeFalse();
+    Prevented(locationChangingContext).ShouldBeTrue();
+    host.UnsavedChangesState.LeavePromptOpen.ShouldBeFalse();
   }
 
-  private static bool Prevented(LocationChangingContext context)
+  private static bool Prevented(LocationChangingContext locationChangingContext)
   {
-    PropertyInfo property = typeof(LocationChangingContext).GetProperty
+    PropertyInfo propertyInfo = typeof(LocationChangingContext).GetProperty
     (
       "DidPreventNavigation",
       BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic
     ) ?? throw new InvalidOperationException("DidPreventNavigation");
-    return (bool)(property.GetValue(context) ?? false);
+    return (bool)(propertyInfo.GetValue(locationChangingContext) ?? false);
   }
 
   private static LocationChangingContext Context(CancellationToken cancellationToken = default) =>
@@ -143,7 +138,7 @@ internal class HandleLocationChanging_Given_
   private static async Task<int> WaitForPrompt(Host host, Task handling)
   {
     DateTime started = DateTime.UtcNow;
-    while (!host.State.LeavePromptOpen)
+    while (!host.UnsavedChangesState.LeavePromptOpen)
     {
       if (handling.IsFaulted)
       {
@@ -158,39 +153,39 @@ internal class HandleLocationChanging_Given_
       await Task.Delay(10);
     }
 
-    return host.State.LeavePromptId;
+    return host.UnsavedChangesState.LeavePromptId;
   }
 
   private sealed class Host : IDisposable
   {
-    private readonly ServiceProvider Provider;
-    private readonly IServiceScope Scope;
+    private readonly ServiceProvider ServiceProvider;
+    private readonly IServiceScope ServiceScope;
 
     public Host(bool throwOnOpen = false)
     {
-      ServiceCollection services = StaticRenderHost.CreateServices();
-      services.AddScoped<NavigationManager, LockingTestNavigationManager>();
-      services.AddScoped<UnsavedChangesState.NavigationListener>();
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices();
+      serviceCollection.AddScoped<NavigationManager, LockingTestNavigationManager>();
+      serviceCollection.AddScoped<UnsavedChangesState.NavigationListener>();
       if (throwOnOpen)
       {
-        ReplaceOpenHandler(services);
+        ReplaceOpenHandler(serviceCollection);
       }
 
-      Provider = services.BuildServiceProvider();
-      Scope = Provider.CreateScope();
-      Store = Scope.ServiceProvider.GetRequiredService<IStore>();
-      Listener = Scope.ServiceProvider.GetRequiredService<UnsavedChangesState.NavigationListener>();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
+      ServiceScope = ServiceProvider.CreateScope();
+      Store = ServiceScope.ServiceProvider.GetRequiredService<IStore>();
+      NavigationListener = ServiceScope.ServiceProvider.GetRequiredService<UnsavedChangesState.NavigationListener>();
     }
 
-    private static void ReplaceOpenHandler(ServiceCollection services)
+    private static void ReplaceOpenHandler(ServiceCollection serviceCollection)
     {
-      Type handler = typeof(UnsavedChangesState.OpenLeavePromptActionSet.Handler);
+      Type handlerType = typeof(UnsavedChangesState.OpenLeavePromptActionSet.Handler);
       bool removed = false;
-      for (int index = services.Count - 1; index >= 0; index--)
+      for (int index = serviceCollection.Count - 1; index >= 0; index--)
       {
-        if (services[index].ServiceType == handler)
+        if (serviceCollection[index].ServiceType == handlerType)
         {
-          services.RemoveAt(index);
+          serviceCollection.RemoveAt(index);
           removed = true;
         }
       }
@@ -200,21 +195,21 @@ internal class HandleLocationChanging_Given_
         throw new InvalidOperationException("OpenLeavePrompt handler is not registered.");
       }
 
-      services.AddScoped<UnsavedChangesState.OpenLeavePromptActionSet.Handler>(
+      serviceCollection.AddScoped<UnsavedChangesState.OpenLeavePromptActionSet.Handler>(
         provider => new ThrowingOpenLeavePromptHandler(provider.GetRequiredService<IStore>())
       );
     }
 
     public IStore Store { get; }
 
-    public UnsavedChangesState.NavigationListener Listener { get; }
+    public UnsavedChangesState.NavigationListener NavigationListener { get; }
 
-    public UnsavedChangesState State => Store.GetState<UnsavedChangesState>();
+    public UnsavedChangesState UnsavedChangesState => Store.GetState<UnsavedChangesState>();
 
     public void Dispose()
     {
-      Scope.Dispose();
-      Provider.Dispose();
+      ServiceScope.Dispose();
+      ServiceProvider.Dispose();
     }
   }
 

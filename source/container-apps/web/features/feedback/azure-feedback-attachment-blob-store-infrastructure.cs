@@ -11,21 +11,17 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
-using TimeWarp.Architecture.Features.Feedback.Application;
-
 public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore, IDisposable
 {
-  private readonly BlobContainerClient Container;
-  private readonly SemaphoreSlim Gate = new(1, 1);
+  private readonly BlobContainerClient BlobContainerClient;
+  private readonly SemaphoreSlim GateSemaphoreSlim = new(1, 1);
   private int Ready;
 
   public AzureFeedbackAttachmentBlobStore(string connectionString, string containerName)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
     ArgumentException.ThrowIfNullOrWhiteSpace(containerName);
-    Container = new BlobContainerClient(connectionString, containerName);
+    BlobContainerClient = new BlobContainerClient(connectionString, containerName);
   }
 
   public async Task PutAsync(
@@ -38,45 +34,45 @@ public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobSt
     ArgumentNullException.ThrowIfNull(content);
     ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
     await EnsureContainerAsync(cancellationToken).ConfigureAwait(false);
-    BlobClient blob = Container.GetBlobClient(key);
-    await using MemoryStream stream = new(content, writable: false);
-    BlobUploadOptions options = new()
+    BlobClient blobClient = BlobContainerClient.GetBlobClient(key);
+    await using MemoryStream memoryStream = new(content, writable: false);
+    BlobUploadOptions blobUploadOptions = new()
     {
       HttpHeaders = new BlobHttpHeaders { ContentType = contentType },
     };
-    await blob.UploadAsync(stream, options, cancellationToken).ConfigureAwait(false);
+    await blobClient.UploadAsync(memoryStream, blobUploadOptions, cancellationToken).ConfigureAwait(false);
   }
 
   public async Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
     await EnsureContainerAsync(cancellationToken).ConfigureAwait(false);
-    BlobClient blob = Container.GetBlobClient(key);
-    Azure.Response<bool> exists = await blob.ExistsAsync(cancellationToken).ConfigureAwait(false);
-    if (!exists.Value)
+    BlobClient blobClient = BlobContainerClient.GetBlobClient(key);
+    Azure.Response<bool> existsResponse = await blobClient.ExistsAsync(cancellationToken).ConfigureAwait(false);
+    if (!existsResponse.Value)
     {
       return null;
     }
 
-    return await blob.OpenReadAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    return await blobClient.OpenReadAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
   }
 
   public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
     await EnsureContainerAsync(cancellationToken).ConfigureAwait(false);
-    Azure.Response<bool> exists = await Container.GetBlobClient(key)
+    Azure.Response<bool> existsResponse = await BlobContainerClient.GetBlobClient(key)
       .ExistsAsync(cancellationToken)
       .ConfigureAwait(false);
-    return exists.Value;
+    return existsResponse.Value;
   }
 
   public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
     await EnsureContainerAsync(cancellationToken).ConfigureAwait(false);
-    BlobClient blob = Container.GetBlobClient(key);
-    await blob.DeleteIfExistsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    BlobClient blobClient = BlobContainerClient.GetBlobClient(key);
+    await blobClient.DeleteIfExistsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
   }
 
   private async Task EnsureContainerAsync(CancellationToken cancellationToken)
@@ -86,7 +82,7 @@ public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobSt
       return;
     }
 
-    await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+    await GateSemaphoreSlim.WaitAsync(cancellationToken).ConfigureAwait(false);
     try
     {
       if (Ready == 1)
@@ -94,15 +90,15 @@ public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobSt
         return;
       }
 
-      await Container.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken)
+      await BlobContainerClient.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken)
         .ConfigureAwait(false);
       Volatile.Write(ref Ready, 1);
     }
     finally
     {
-      Gate.Release();
+      GateSemaphoreSlim.Release();
     }
   }
 
-  public void Dispose() => Gate.Dispose();
+  public void Dispose() => GateSemaphoreSlim.Dispose();
 }

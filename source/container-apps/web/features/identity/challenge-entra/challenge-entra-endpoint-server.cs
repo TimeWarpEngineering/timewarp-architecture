@@ -26,11 +26,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using System.Security.Claims;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Foundation;
-using TimeWarp.Foundation.Features;
-
 public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
 {
   public override void Configure()
@@ -98,24 +93,24 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
 
   public override async Task HandleAsync(CancellationToken cancellationToken)
   {
-    SignInOptions signIn = HttpContext.RequestServices
+    SignInOptions signInOptions = HttpContext.RequestServices
       .GetRequiredService<IOptions<SignInOptions>>().Value;
-    if (!signIn.Lists(SignInMethod.Microsoft365))
+    if (!signInOptions.Lists(SignInMethod.Microsoft365))
     {
       await Send.NotFoundAsync(cancellation: cancellationToken);
       return;
     }
 
-    IEntraSignInPolicy policy = HttpContext.RequestServices.GetRequiredService<IEntraSignInPolicy>();
-    EntraSignInDecision decision = await policy.EvaluateAsync(
+    IEntraSignInPolicy entraSignInPolicy = HttpContext.RequestServices.GetRequiredService<IEntraSignInPolicy>();
+    EntraSignInDecision entraSignInDecision = await entraSignInPolicy.EvaluateAsync(
       EntraSignInMode.Challenge,
       tenantId: null,
       cancellationToken);
-    if (!decision.Allowed)
+    if (!entraSignInDecision.Allowed)
     {
       await EntraTicketHttp.WriteProblemAsync(
         HttpContext,
-        decision.Problem ?? IdentityProblems.SignInDisabled(),
+        entraSignInDecision.SharedProblemDetails ?? IdentityProblems.SignInDisabled(),
         cancellationToken);
       return;
     }
@@ -130,20 +125,20 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
     }
 
     string returnUrl = LocalReturnUrl.Sanitize(HttpContext.Request.Query["returnUrl"].ToString());
-    AuthenticationProperties properties = new()
+    AuthenticationProperties authenticationProperties = new()
     {
       RedirectUri = returnUrl
     };
-    properties.Items[EntraLinkDefaults.ReturnUrlItemKey] = returnUrl;
-    properties.Items[EntraLinkDefaults.ModeItemKey] = isLink
+    authenticationProperties.Items[EntraLinkDefaults.ReturnUrlItemKey] = returnUrl;
+    authenticationProperties.Items[EntraLinkDefaults.ModeItemKey] = isLink
       ? EntraTicketProcessor.ModeLink
       : EntraTicketProcessor.ModeBootstrap;
 
     if (isLink)
     {
-      AuthenticateResult session = await HttpContext.AuthenticateAsync(IdentitySessionDefaults.Scheme);
-      string? principalClaim = session.Principal?.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
-      if (!session.Succeeded
+      AuthenticateResult sessionAuthenticateResult = await HttpContext.AuthenticateAsync(IdentitySessionDefaults.Scheme);
+      string? principalClaim = sessionAuthenticateResult.Principal?.FindFirstValue(IdentitySessionDefaults.PrincipalIdClaimType);
+      if (!sessionAuthenticateResult.Succeeded
         || !Guid.TryParse(principalClaim, out Guid principalGuid)
         || principalGuid == Guid.Empty)
       {
@@ -151,10 +146,10 @@ public sealed class ChallengeEntraEndpoint : EndpointWithoutRequest
         return;
       }
 
-      properties.Items[EntraLinkDefaults.LinkCallerPrincipalIdItemKey] = principalGuid.ToString();
+      authenticationProperties.Items[EntraLinkDefaults.LinkCallerPrincipalIdItemKey] = principalGuid.ToString();
     }
 
-    await HttpContext.ChallengeAsync(EntraLinkDefaults.Scheme, properties);
+    await HttpContext.ChallengeAsync(EntraLinkDefaults.Scheme, authenticationProperties);
     HttpContext.MarkResponseStart();
   }
 }

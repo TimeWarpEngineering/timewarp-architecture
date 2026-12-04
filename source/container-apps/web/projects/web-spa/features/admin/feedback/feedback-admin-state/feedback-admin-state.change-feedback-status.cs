@@ -9,7 +9,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Feedback;
 
-using TimeWarp.Architecture.Features.Feedback;
 using static ChangeFeedbackStatus;
 
 partial class FeedbackAdminState
@@ -19,14 +18,14 @@ partial class FeedbackAdminState
     [TrackAction]
     public sealed class Action : IBaseAction
     {
-      public Action(Guid feedbackItemId, FeedbackStatus status)
+      public Action(Guid feedbackItemId, FeedbackStatus feedbackStatus)
       {
         FeedbackItemId = feedbackItemId;
-        Status = status;
+        FeedbackStatus = feedbackStatus;
       }
 
       public Guid FeedbackItemId { get; }
-      public FeedbackStatus Status { get; }
+      public FeedbackStatus FeedbackStatus { get; }
     }
 
     internal class Handler
@@ -38,11 +37,11 @@ partial class FeedbackAdminState
     ) : DefaultApiHandler<Action, Command, Response>(store, webServerApiService, logger, publisher)
     {
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken) =>
-        Task.FromResult<Command?>(new Command { FeedbackItemId = action.FeedbackItemId, Status = action.Status });
+        Task.FromResult<Command?>(new Command { FeedbackItemId = action.FeedbackItemId, FeedbackStatus = action.FeedbackStatus });
 
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        FeedbackAdminState.Current = response.Item;
+        FeedbackAdminState.CurrentFeedbackAdminView = response.ItemFeedbackAdminView;
         string title = response.FilerEmailed ? "Status changed. The filer was emailed." : "Status changed.";
         await Publisher.Publish(new OutcomeNotification(MessageBarIntent.Success, title), cancellationToken);
       }

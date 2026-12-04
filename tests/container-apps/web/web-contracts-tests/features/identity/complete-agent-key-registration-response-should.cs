@@ -4,10 +4,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-using TimeWarp.Identity;
-
 internal class CompleteAgentKeyRegistration_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -17,10 +13,10 @@ internal class CompleteAgentKeyRegistration_Response_Should
   {
     CompleteAgentKeyRegistration.Response response = new(PrincipalId.New(), "a1b2c3");
 
-    CompleteAgentKeyRegistration.Response parsed = ContractSerialization.RoundTrip(response);
+    CompleteAgentKeyRegistration.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.PrincipalId.ShouldBe(response.PrincipalId);
-    parsed.KeyId.ShouldBe(response.KeyId);
+    parsedResponse.PrincipalId.ShouldBe(response.PrincipalId);
+    parsedResponse.KeyId.ShouldBe(response.KeyId);
     return Task.CompletedTask;
   }
 
@@ -29,7 +25,7 @@ internal class CompleteAgentKeyRegistration_Response_Should
     const string json = """{"principalId":"00000000-0000-0000-0000-000000000000","keyId":"a1b2c3"}""";
 
     Should.Throw<Exception>(() =>
-      JsonSerializer.Deserialize<CompleteAgentKeyRegistration.Response>(json, ContractSerialization.Options));
+      JsonSerializer.Deserialize<CompleteAgentKeyRegistration.Response>(json, ContractSerialization.JsonSerializerOptions));
     return Task.CompletedTask;
   }
 }

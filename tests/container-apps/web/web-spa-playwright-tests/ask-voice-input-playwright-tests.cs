@@ -21,15 +21,13 @@
 
 namespace AskVoiceInputPlaywright_;
 
-using System.Text.RegularExpressions;
-
 internal class AskVoiceInput_Given_Wasm
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
   private const string ComposerSelector = ".twe-agent-ask .sc-ai-input__textarea";
   private const string MicSelector = "[data-qa=AskVoiceInput]";
 
-  private static readonly Regex StreamUrl = new(Regex.Escape(TranscribeAgentAudio.StreamPath), RegexOptions.None, TimeSpan.FromSeconds(1));
+  private static readonly Regex StreamUrlRegex = new(Regex.Escape(TranscribeAgentAudio.StreamPath), RegexOptions.None, TimeSpan.FromSeconds(1));
 
   private const string DeniedScript = """
     (() => {
@@ -70,7 +68,7 @@ internal class AskVoiceInput_Given_Wasm
 
   public static async Task Button_Shows_Denied_Streams_A_Preview_And_Inserts_On_Stop()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
       services.PostConfigure<XaiChatOptions>(options =>
       {
@@ -80,69 +78,69 @@ internal class AskVoiceInput_Given_Wasm
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using (IBrowserContext denied = await OpenAsync(browser, DeniedScript))
+    await using (IBrowserContext deniedBrowserContext = await OpenAsync(browser, DeniedScript))
     {
-      IPage page = denied.Pages[0];
-      ILocator mic = page.Locator(MicSelector);
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Dictate);
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-pressed", "false");
-      await mic.ClickAsync();
+      IPage page = deniedBrowserContext.Pages[0];
+      ILocator micLocator = page.Locator(MicSelector);
+      await Assertions.Expect(micLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Dictate);
+      await Assertions.Expect(micLocator).ToHaveAttributeAsync("aria-pressed", "false");
+      await micLocator.ClickAsync();
       await Assertions.Expect(page.Locator("[data-qa=AskVoiceStatus]")).ToHaveTextAsync(AskVoiceCopy.Denied);
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Retry);
+      await Assertions.Expect(micLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Retry);
       (await page.Locator(ComposerSelector).InputValueAsync()).ShouldBeEmpty();
     }
 
-    await using (IBrowserContext dropped = await OpenAsync(browser, MicrophoneScript))
+    await using (IBrowserContext droppedBrowserContext = await OpenAsync(browser, MicrophoneScript))
     {
-      IPage page = dropped.Pages[0];
+      IPage page = droppedBrowserContext.Pages[0];
       int sockets = 0;
-      await page.RouteWebSocketAsync(StreamUrl, async socket =>
+      await page.RouteWebSocketAsync(StreamUrlRegex, async socket =>
       {
         Interlocked.Increment(ref sockets);
         await socket.CloseAsync();
       });
-      ILocator mic = page.Locator(MicSelector);
-      await mic.ClickAsync();
+      ILocator locator = page.Locator(MicSelector);
+      await locator.ClickAsync();
       await Assertions.Expect(page.Locator("[data-qa=AskVoiceStatus]")).ToHaveTextAsync(AskVoiceCopy.Failed);
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Retry);
-      await mic.ClickAsync();
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
+      await Assertions.Expect(locator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Retry);
+      await locator.ClickAsync();
+      await Assertions.Expect(locator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
       await Assertions.Expect(page.Locator("[data-qa=AskVoiceStatus]")).ToHaveTextAsync(AskVoiceCopy.Failed);
       sockets.ShouldBe(2);
     }
 
-    await using IBrowserContext recorded = await OpenAsync(browser, MicrophoneScript);
-    IPage ask = recorded.Pages[0];
-    ILocator input = ask.Locator(ComposerSelector);
-    await input.FillAsync("Please");
-    ILocator micButton = ask.Locator(MicSelector);
-    await micButton.ClickAsync();
-    await Assertions.Expect(micButton).ToHaveAttributeAsync("aria-pressed", "true");
-    await Assertions.Expect(micButton).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
-    string elapsed = await ask.Locator("[data-qa=AskVoiceElapsed]").InnerTextAsync();
+    await using IBrowserContext recordedBrowserContext = await OpenAsync(browser, MicrophoneScript);
+    IPage askPage = recordedBrowserContext.Pages[0];
+    ILocator inputLocator = askPage.Locator(ComposerSelector);
+    await inputLocator.FillAsync("Please");
+    ILocator micButtonLocator = askPage.Locator(MicSelector);
+    await micButtonLocator.ClickAsync();
+    await Assertions.Expect(micButtonLocator).ToHaveAttributeAsync("aria-pressed", "true");
+    await Assertions.Expect(micButtonLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
+    string elapsed = await askPage.Locator("[data-qa=AskVoiceElapsed]").InnerTextAsync();
     IsElapsed(elapsed).ShouldBeTrue(elapsed);
-    await Assertions.Expect(input).ToHaveValueAsync("Please Voice");
-    await micButton.ClickAsync();
-    await Assertions.Expect(input).ToHaveValueAsync("Please " + TranscribeAgentAudio.FakeTranscript);
-    await Assertions.Expect(input).ToBeFocusedAsync();
-    await Assertions.Expect(micButton).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Dictate);
-    (await ask.Locator("[data-qa=AskVoiceStatus]").CountAsync()).ShouldBe(0);
+    await Assertions.Expect(inputLocator).ToHaveValueAsync("Please Voice");
+    await micButtonLocator.ClickAsync();
+    await Assertions.Expect(inputLocator).ToHaveValueAsync("Please " + TranscribeAgentAudio.FakeTranscript);
+    await Assertions.Expect(inputLocator).ToBeFocusedAsync();
+    await Assertions.Expect(micButtonLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Dictate);
+    (await askPage.Locator("[data-qa=AskVoiceStatus]").CountAsync()).ShouldBe(0);
 
-    await ask.RouteAsync("**/api/agent-chat/completions", async route =>
+    await askPage.RouteAsync("**/api/agent-chat/completions", async route =>
     {
       await Task.Delay(1500);
       await route.ContinueAsync();
     });
-    await ask.Locator(".twe-agent-ask .sc-ai-input__send").ClickAsync();
-    await Assertions.Expect(ask.Locator("[data-qa=AskStop]")).ToBeVisibleAsync();
-    await Assertions.Expect(micButton).ToBeDisabledAsync();
-    await Assertions.Expect(ask.Locator("[data-qa=AskStop]")).ToBeHiddenAsync();
-    await Assertions.Expect(micButton).ToBeEnabledAsync();
+    await askPage.Locator(".twe-agent-ask .sc-ai-input__send").ClickAsync();
+    await Assertions.Expect(askPage.Locator("[data-qa=AskStop]")).ToBeVisibleAsync();
+    await Assertions.Expect(micButtonLocator).ToBeDisabledAsync();
+    await Assertions.Expect(askPage.Locator("[data-qa=AskStop]")).ToBeHiddenAsync();
+    await Assertions.Expect(micButtonLocator).ToBeEnabledAsync();
   }
 
   public static async Task Server_Errors_Show_Their_Sentence_And_Stop_Works_While_Streaming()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
       services.PostConfigure<XaiChatOptions>(options =>
       {
@@ -152,11 +150,11 @@ internal class AskVoiceInput_Given_Wasm
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using (IBrowserContext refused = await OpenAsync(browser, MicrophoneScript))
+    await using (IBrowserContext refusedBrowserContext = await OpenAsync(browser, MicrophoneScript))
     {
-      IPage ask = refused.Pages[0];
+      IPage askPage = refusedBrowserContext.Pages[0];
       string answer = TranscribeAgentAudio.ErrorCodes.NoSpeech;
-      await ask.RouteWebSocketAsync(StreamUrl, socket =>
+      await askPage.RouteWebSocketAsync(StreamUrlRegex, socket =>
       {
         socket.OnMessage(frame =>
         {
@@ -167,84 +165,84 @@ internal class AskVoiceInput_Given_Wasm
         });
         socket.Send(Ready);
       });
-      await ask.RouteAsync("**/api/agent-chat/completions", async route =>
+      await askPage.RouteAsync("**/api/agent-chat/completions", async route =>
       {
         await Task.Delay(5000);
         await route.ContinueAsync();
       });
 
-      ILocator input = ask.Locator(ComposerSelector);
-      await input.FillAsync("Please");
-      ILocator mic = ask.Locator(MicSelector);
-      await mic.ClickAsync();
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
-      await mic.ClickAsync();
-      await Assertions.Expect(ask.Locator("[data-qa=AskVoiceStatus]")).ToHaveTextAsync(AskVoiceCopy.NoSpeech);
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Retry);
+      ILocator inputLocator = askPage.Locator(ComposerSelector);
+      await inputLocator.FillAsync("Please");
+      ILocator micLocator = askPage.Locator(MicSelector);
+      await micLocator.ClickAsync();
+      await Assertions.Expect(micLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
+      await micLocator.ClickAsync();
+      await Assertions.Expect(askPage.Locator("[data-qa=AskVoiceStatus]")).ToHaveTextAsync(AskVoiceCopy.NoSpeech);
+      await Assertions.Expect(micLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Retry);
 
       answer = TranscribeAgentAudio.ErrorCodes.TimedOut;
-      await mic.ClickAsync();
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
-      await mic.ClickAsync();
-      await Assertions.Expect(ask.Locator("[data-qa=AskVoiceStatus]")).ToHaveTextAsync(AskVoiceCopy.TimedOut);
+      await micLocator.ClickAsync();
+      await Assertions.Expect(micLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
+      await micLocator.ClickAsync();
+      await Assertions.Expect(askPage.Locator("[data-qa=AskVoiceStatus]")).ToHaveTextAsync(AskVoiceCopy.TimedOut);
 
-      await mic.ClickAsync();
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-pressed", "true");
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
-      await ask.Locator(".twe-agent-ask .sc-ai-input__send").ClickAsync();
-      await Assertions.Expect(ask.Locator("[data-qa=AskStop]")).ToBeVisibleAsync();
-      await Assertions.Expect(mic).ToBeEnabledAsync();
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
-      await mic.ClickAsync();
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-pressed", "false");
-      await Assertions.Expect(mic).ToBeDisabledAsync();
-      await Assertions.Expect(ask.Locator("[data-qa=AskStop]")).ToBeVisibleAsync();
+      await micLocator.ClickAsync();
+      await Assertions.Expect(micLocator).ToHaveAttributeAsync("aria-pressed", "true");
+      await Assertions.Expect(micLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
+      await askPage.Locator(".twe-agent-ask .sc-ai-input__send").ClickAsync();
+      await Assertions.Expect(askPage.Locator("[data-qa=AskStop]")).ToBeVisibleAsync();
+      await Assertions.Expect(micLocator).ToBeEnabledAsync();
+      await Assertions.Expect(micLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
+      await micLocator.ClickAsync();
+      await Assertions.Expect(micLocator).ToHaveAttributeAsync("aria-pressed", "false");
+      await Assertions.Expect(micLocator).ToBeDisabledAsync();
+      await Assertions.Expect(askPage.Locator("[data-qa=AskStop]")).ToBeVisibleAsync();
     }
 
-    await using (IBrowserContext keyless = await OpenAsync(browser, MicrophoneScript))
+    await using (IBrowserContext keylessBrowserContext = await OpenAsync(browser, MicrophoneScript))
     {
-      IPage ask = keyless.Pages[0];
-      await ask.RouteWebSocketAsync(StreamUrl, socket => socket.Send(Error(TranscribeAgentAudio.ErrorCodes.NeedsKey)));
-      ILocator mic = ask.Locator(MicSelector);
-      await mic.ClickAsync();
-      await Assertions.Expect(ask.Locator("[data-qa=AskVoiceStatus]")).ToHaveTextAsync(AskVoiceCopy.NeedsKey);
-      await Assertions.Expect(mic).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Retry);
+      IPage otherAskPage = keylessBrowserContext.Pages[0];
+      await otherAskPage.RouteWebSocketAsync(StreamUrlRegex, socket => socket.Send(Error(TranscribeAgentAudio.ErrorCodes.NeedsKey)));
+      ILocator locator = otherAskPage.Locator(MicSelector);
+      await locator.ClickAsync();
+      await Assertions.Expect(otherAskPage.Locator("[data-qa=AskVoiceStatus]")).ToHaveTextAsync(AskVoiceCopy.NeedsKey);
+      await Assertions.Expect(locator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Retry);
     }
 
-    await using IBrowserContext closing = await OpenAsync(browser, MicrophoneScript);
-    IPage page = closing.Pages[0];
-    TaskCompletionSource released = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    await page.RouteWebSocketAsync(StreamUrl, socket =>
+    await using IBrowserContext closingBrowserContext = await OpenAsync(browser, MicrophoneScript);
+    IPage page = closingBrowserContext.Pages[0];
+    TaskCompletionSource releasedTaskCompletionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    await page.RouteWebSocketAsync(StreamUrlRegex, socket =>
     {
       socket.OnMessage(frame =>
       {
         if (frame.Text == TranscribeAgentAudio.ClientMessages.Done)
         {
-          _ = released.Task.ContinueWith(_ => socket.Send(Done(TranscribeAgentAudio.FakeTranscript)), TaskScheduler.Default);
+          _ = releasedTaskCompletionSource.Task.ContinueWith(_ => socket.Send(Done(TranscribeAgentAudio.FakeTranscript)), TaskScheduler.Default);
         }
       });
       socket.Send(Ready);
     });
-    ILocator composer = page.Locator(ComposerSelector);
-    await composer.FillAsync("Keep");
-    ILocator microphone = page.Locator(MicSelector);
-    await microphone.ClickAsync();
-    await Assertions.Expect(microphone).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
-    await microphone.ClickAsync();
-    await Assertions.Expect(microphone).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Transcribing);
+    ILocator composerLocator = page.Locator(ComposerSelector);
+    await composerLocator.FillAsync("Keep");
+    ILocator microphoneLocator = page.Locator(MicSelector);
+    await microphoneLocator.ClickAsync();
+    await Assertions.Expect(microphoneLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Stop);
+    await microphoneLocator.ClickAsync();
+    await Assertions.Expect(microphoneLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Transcribing);
     await page.Locator("[data-qa=AskNewConversation]").ClickAsync();
-    await Assertions.Expect(microphone).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Dictate);
-    released.SetResult();
+    await Assertions.Expect(microphoneLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Dictate);
+    releasedTaskCompletionSource.SetResult();
     await Task.Delay(500);
-    await Assertions.Expect(microphone).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Dictate);
-    string value = await composer.InputValueAsync();
+    await Assertions.Expect(microphoneLocator).ToHaveAttributeAsync("aria-label", AskVoiceCopy.Dictate);
+    string value = await composerLocator.InputValueAsync();
     value.ShouldNotContain(TranscribeAgentAudio.FakeTranscript);
     (await page.Locator("[data-qa=AskVoiceStatus]").CountAsync()).ShouldBe(0);
   }
 
   private static async Task<IBrowserContext> OpenAsync(IBrowser browser, string script)
   {
-    IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
@@ -254,24 +252,24 @@ internal class AskVoiceInput_Given_Wasm
         ["X-TimeWarp-Mock-Principal-Id"] = MockPrincipalId,
       },
     });
-    await context.AddInitScriptAsync(script);
-    IPage page = await context.NewPageAsync();
+    await browserContext.AddInitScriptAsync(script);
+    IPage page = await browserContext.NewPageAsync();
     page.SetDefaultTimeout(30_000);
     await page.GotoAsync(InProcTestPorts.WebHostUrl, new PageGotoOptions
     {
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
-    ILocator button = page.Locator("[data-qa=AskAiButton]");
-    await button.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
-    ILocator input = page.Locator(ComposerSelector);
+    ILocator buttonLocator = page.Locator("[data-qa=AskAiButton]");
+    await buttonLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+    ILocator inputLocator = page.Locator(ComposerSelector);
     bool opened = false;
     for (int attempt = 0; attempt < 15 && !opened; attempt++)
     {
-      await button.ClickAsync();
+      await buttonLocator.ClickAsync();
       try
       {
-        await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 4_000 });
+        await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 4_000 });
         opened = true;
       }
       catch (TimeoutException)
@@ -281,7 +279,7 @@ internal class AskVoiceInput_Given_Wasm
 
     opened.ShouldBeTrue("The top-bar Ask button did not open the panel with a composer");
     await page.Locator(MicSelector).WaitForAsync();
-    return context;
+    return browserContext;
   }
 
   private static bool IsElapsed(string text)

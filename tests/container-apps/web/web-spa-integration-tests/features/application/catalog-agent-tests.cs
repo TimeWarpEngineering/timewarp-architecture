@@ -35,50 +35,39 @@
 
 namespace CatalogAgent_;
 
-using System.Reflection;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.Extensions.AI;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Settings;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Identity;
-
 [TestTag("Integration")]
 internal partial class CatalogAgent_Should
 {
   private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
-  private static SpaSessionFixture? Session;
-  private static AspireSpaTestApplication? Spa;
+  private static SpaSessionFixture? SpaSessionFixture;
+  private static AspireSpaTestApplication? AspireSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<CatalogAgent_Should>();
 
   public static async Task SetupOnce()
   {
-    Session = await SessionFixture.GetAsync<SpaSessionFixture>();
-    Spa = new AspireSpaTestApplication(Session.Inner);
+    SpaSessionFixture = await SessionFixture.GetAsync<SpaSessionFixture>();
+    AspireSpaTestApplication = new AspireSpaTestApplication(SpaSessionFixture.Inner);
   }
 
   public static Task CleanUpOnce()
   {
-    Session = null;
-    Spa = null;
+    SpaSessionFixture = null;
+    AspireSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
   public static Task Schema_Names_Increment_Amount_And_Omits_CreateRole_UserId()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
 
-    string increment = CatalogAgentSchema.For(catalog.Find("Counter.IncrementCounter").ShouldNotBeNull());
+    string increment = CatalogAgentSchema.For(actionCatalog.Find("Counter.IncrementCounter").ShouldNotBeNull());
     increment.ShouldContain("amount");
     increment.ShouldContain("integer");
 
-    string createRole = CatalogAgentSchema.For(catalog.Find("Role.CreateRole").ShouldNotBeNull());
+    string createRole = CatalogAgentSchema.For(actionCatalog.Find("Role.CreateRole").ShouldNotBeNull());
     createRole.ShouldContain("name");
     createRole.ShouldNotContain("userId");
     createRole.ShouldNotContain("UserId");
@@ -87,14 +76,14 @@ internal partial class CatalogAgent_Should
 
   public static Task Binds_Json_Amount_To_Int()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    ActionCatalogEntry increment = catalog.Find("Counter.IncrementCounter").ShouldNotBeNull();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    ActionCatalogEntry incrementActionCatalogEntry = actionCatalog.Find("Counter.IncrementCounter").ShouldNotBeNull();
     JsonElement amount = JsonSerializer.SerializeToElement(5);
 
     object?[] bound = CatalogAgentArguments.Bind
     (
-      increment,
+      incrementActionCatalogEntry,
       new Dictionary<string, object?> { ["Amount"] = amount }
     );
 
@@ -105,24 +94,24 @@ internal partial class CatalogAgent_Should
 
   public static Task Binds_UpdateSiteSettings_With_String_Enum_And_Schema_Lists_Enum_Members()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    ActionCatalogEntry update = catalog.Find("SiteSettings.UpdateSiteSettings").ShouldNotBeNull();
-    string parameter = update.Parameters[0].Name;
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    ActionCatalogEntry updateActionCatalogEntry = actionCatalog.Find("SiteSettings.UpdateSiteSettings").ShouldNotBeNull();
+    string parameter = updateActionCatalogEntry.Parameters[0].Name;
     JsonElement command = JsonSerializer.Deserialize<JsonElement>
     (
       """{"entraSignInEnabled":true,"entraAllowBootstrap":false,"passkeyPromptMode":"Required","version":3}"""
     );
 
-    object?[] bound = CatalogAgentArguments.Bind(update, new Dictionary<string, object?> { [parameter] = command });
+    object?[] bound = CatalogAgentArguments.Bind(updateActionCatalogEntry, new Dictionary<string, object?> { [parameter] = command });
 
     bound.Length.ShouldBe(1);
-    UpdateSiteSettings.Command bind = bound[0].ShouldBeOfType<UpdateSiteSettings.Command>();
-    bind.EntraSignInEnabled.ShouldBeTrue();
-    bind.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
-    bind.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Restricted);
-    bind.EntraAcceptedTenants.ShouldBeEmpty();
-    bind.Version.ShouldBe(3);
+    UpdateSiteSettings.Command bindCommand = bound[0].ShouldBeOfType<UpdateSiteSettings.Command>();
+    bindCommand.EntraSignInEnabled.ShouldBeTrue();
+    bindCommand.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
+    bindCommand.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Restricted);
+    bindCommand.EntraAcceptedTenants.ShouldBeEmpty();
+    bindCommand.Version.ShouldBe(3);
 
     JsonElement integer = JsonSerializer.Deserialize<JsonElement>
     (
@@ -130,11 +119,11 @@ internal partial class CatalogAgent_Should
     );
     Should.Throw<JsonException>
     (
-      () => CatalogAgentArguments.Bind(update, new Dictionary<string, object?> { [parameter] = integer })
+      () => CatalogAgentArguments.Bind(updateActionCatalogEntry, new Dictionary<string, object?> { [parameter] = integer })
     );
 
-    using JsonDocument schema = JsonDocument.Parse(CatalogAgentSchema.For(update));
-    JsonElement mode = schema.RootElement
+    using JsonDocument schemaJsonDocument = JsonDocument.Parse(CatalogAgentSchema.For(updateActionCatalogEntry));
+    JsonElement mode = schemaJsonDocument.RootElement
       .GetProperty("properties")
       .GetProperty(parameter)
       .GetProperty("properties")
@@ -142,7 +131,7 @@ internal partial class CatalogAgent_Should
     mode.GetProperty("type").GetString().ShouldBe("string");
     string[] members = [.. mode.GetProperty("enum").EnumerateArray().Select(member => member.GetString() ?? "")];
     members.ShouldBe(Enum.GetNames<PasskeyPromptMode>());
-    JsonElement acceptance = schema.RootElement
+    JsonElement acceptance = schemaJsonDocument.RootElement
       .GetProperty("properties")
       .GetProperty(parameter)
       .GetProperty("properties")
@@ -150,13 +139,13 @@ internal partial class CatalogAgent_Should
     acceptance.GetProperty("type").GetString().ShouldBe("string");
     string[] acceptanceMembers = [.. acceptance.GetProperty("enum").EnumerateArray().Select(member => member.GetString() ?? "")];
     acceptanceMembers.ShouldBe(Enum.GetNames<EntraTenantAcceptanceMode>());
-    schema.RootElement
+    schemaJsonDocument.RootElement
       .GetProperty("properties")
       .GetProperty(parameter)
       .GetProperty("properties")
       .TryGetProperty("assistantName", out _)
       .ShouldBeFalse();
-    schema.RootElement
+    schemaJsonDocument.RootElement
       .GetProperty("properties")
       .GetProperty(parameter)
       .GetProperty("properties")
@@ -167,24 +156,24 @@ internal partial class CatalogAgent_Should
 
   public static Task Binds_UpdateXaiByokMode_With_Mode_And_Version()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    ActionCatalogEntry update = catalog.Find("SiteSettings.UpdateXaiByokMode").ShouldNotBeNull();
-    string parameter = update.Parameters[0].Name;
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    ActionCatalogEntry updateActionCatalogEntry = actionCatalog.Find("SiteSettings.UpdateXaiByokMode").ShouldNotBeNull();
+    string parameter = updateActionCatalogEntry.Parameters[0].Name;
     JsonElement command = JsonSerializer.Deserialize<JsonElement>
     (
       """{"xaiByokMode":"Required","version":2}"""
     );
 
-    object?[] bound = CatalogAgentArguments.Bind(update, new Dictionary<string, object?> { [parameter] = command });
+    object?[] bound = CatalogAgentArguments.Bind(updateActionCatalogEntry, new Dictionary<string, object?> { [parameter] = command });
 
     bound.Length.ShouldBe(1);
-    UpdateXaiByokMode.Command bind = bound[0].ShouldBeOfType<UpdateXaiByokMode.Command>();
-    bind.XaiByokMode.ShouldBe(XaiByokMode.Required);
-    bind.Version.ShouldBe(2);
+    UpdateXaiByokMode.Command bindCommand = bound[0].ShouldBeOfType<UpdateXaiByokMode.Command>();
+    bindCommand.XaiByokMode.ShouldBe(XaiByokMode.Required);
+    bindCommand.Version.ShouldBe(2);
 
-    using JsonDocument modeSchema = JsonDocument.Parse(CatalogAgentSchema.For(update));
-    JsonElement properties = modeSchema.RootElement
+    using JsonDocument modeSchemaJsonDocument = JsonDocument.Parse(CatalogAgentSchema.For(updateActionCatalogEntry));
+    JsonElement properties = modeSchemaJsonDocument.RootElement
       .GetProperty("properties")
       .GetProperty(parameter)
       .GetProperty("properties");
@@ -198,24 +187,24 @@ internal partial class CatalogAgent_Should
 
   public static Task Binds_UpdateAssistantName_With_Name_And_Version()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    ActionCatalogEntry rename = catalog.Find("SiteSettings.UpdateAssistantName").ShouldNotBeNull();
-    string parameter = rename.Parameters[0].Name;
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    ActionCatalogEntry renameActionCatalogEntry = actionCatalog.Find("SiteSettings.UpdateAssistantName").ShouldNotBeNull();
+    string parameter = renameActionCatalogEntry.Parameters[0].Name;
     JsonElement command = JsonSerializer.Deserialize<JsonElement>
     (
       """{"assistantName":"Zawadi","version":2}"""
     );
 
-    object?[] bound = CatalogAgentArguments.Bind(rename, new Dictionary<string, object?> { [parameter] = command });
+    object?[] bound = CatalogAgentArguments.Bind(renameActionCatalogEntry, new Dictionary<string, object?> { [parameter] = command });
 
     bound.Length.ShouldBe(1);
-    UpdateAssistantName.Command bind = bound[0].ShouldBeOfType<UpdateAssistantName.Command>();
-    bind.AssistantName.ShouldBe("Zawadi");
-    bind.Version.ShouldBe(2);
+    UpdateAssistantName.Command bindCommand = bound[0].ShouldBeOfType<UpdateAssistantName.Command>();
+    bindCommand.AssistantName.ShouldBe("Zawadi");
+    bindCommand.Version.ShouldBe(2);
 
-    using JsonDocument schema = JsonDocument.Parse(CatalogAgentSchema.For(rename));
-    JsonElement properties = schema.RootElement
+    using JsonDocument schemaJsonDocument = JsonDocument.Parse(CatalogAgentSchema.For(renameActionCatalogEntry));
+    JsonElement properties = schemaJsonDocument.RootElement
       .GetProperty("properties")
       .GetProperty(parameter)
       .GetProperty("properties");
@@ -226,18 +215,18 @@ internal partial class CatalogAgent_Should
 
   public static async Task Select_Is_Page_Scoped_Permission_Filtered_And_Drops_Human()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog catalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    IAuthorizationService authorization = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
-    ClaimsPrincipal everyone = Principal([.. PermissionIds.All]);
-    ClaimsPrincipal developer = Principal(PermissionIds.DeveloperAccess);
-    ClaimsPrincipal anonymous = new(new ClaimsIdentity());
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    IAuthorizationService authorizationService = spaTestScope.ServiceProvider.GetRequiredService<IAuthorizationService>();
+    ClaimsPrincipal everyoneClaimsPrincipal = Principal([.. PermissionIds.All]);
+    ClaimsPrincipal developerClaimsPrincipal = Principal(PermissionIds.DeveloperAccess);
+    ClaimsPrincipal anonymousClaimsPrincipal = new(new ClaimsIdentity());
 
     IReadOnlyList<CatalogAgentTool> counter = await CatalogAgentToolSet.SelectAsync
     (
-      everyone, authorization, catalog.Entries, "/Counter?from=palette", CancellationToken.None
+      everyoneClaimsPrincipal, authorizationService, actionCatalog.Entries, "/Counter?from=palette", CancellationToken.None
     );
-    Names(counter).ShouldBe(await ExpectedNamesAsync(everyone, authorization, catalog, "/Counter?from=palette"));
+    Names(counter).ShouldBe(await ExpectedNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Counter?from=palette"));
     counter.Single(tool => tool.Name == "Counter.IncrementCounter").RequiresApproval.ShouldBeTrue();
     counter.ShouldContain(tool => tool.Name == AgentNavigate.ToolName && tool.RequiresApproval);
     counter.ShouldContain(tool => tool.Name == AgentSiteMap.ToolName && !tool.RequiresApproval);
@@ -245,9 +234,9 @@ internal partial class CatalogAgent_Should
 
     IReadOnlyList<CatalogAgentTool> settings = await CatalogAgentToolSet.SelectAsync
     (
-      everyone, authorization, catalog.Entries, "/Settings/", CancellationToken.None
+      everyoneClaimsPrincipal, authorizationService, actionCatalog.Entries, "/Settings/", CancellationToken.None
     );
-    Names(settings).ShouldBe(await ExpectedNamesAsync(everyone, authorization, catalog, "/Settings/"));
+    Names(settings).ShouldBe(await ExpectedNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Settings/"));
     settings.Single(tool => tool.Name == "Credentials.FetchCredentials").RequiresApproval.ShouldBeFalse();
     settings.Single(tool => tool.Name == "Credentials.RevokeCredential").RequiresApproval.ShouldBeTrue();
     settings.Single(tool => tool.Name == "Credentials.AddPasskey").OffPageRoute.ShouldBeNull();
@@ -259,14 +248,14 @@ internal partial class CatalogAgent_Should
 
     IReadOnlyList<CatalogAgentTool> newRole = await CatalogAgentToolSet.SelectAsync
     (
-      everyone, authorization, catalog.Entries, "/Admin/Roles/New", CancellationToken.None
+      everyoneClaimsPrincipal, authorizationService, actionCatalog.Entries, "/Admin/Roles/New", CancellationToken.None
     );
-    Names(newRole).ShouldBe(await ExpectedNamesAsync(everyone, authorization, catalog, "/Admin/Roles/New"));
+    Names(newRole).ShouldBe(await ExpectedNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/Admin/Roles/New"));
     newRole.ShouldContain(tool => tool.Name == "Role.CreateRole");
 
     IReadOnlyList<CatalogAgentTool> developerNewRole = await CatalogAgentToolSet.SelectAsync
     (
-      developer, authorization, catalog.Entries, "/Admin/Roles/New", CancellationToken.None
+      developerClaimsPrincipal, authorizationService, actionCatalog.Entries, "/Admin/Roles/New", CancellationToken.None
     );
     Names(developerNewRole).ShouldBe(["Screenshot.CaptureScreenshot", AgentNavigate.ToolName, AgentSiteMap.ToolName]);
     developerNewRole.ShouldNotContain(tool => tool.Name == "Role.CreateRole");
@@ -275,48 +264,48 @@ internal partial class CatalogAgent_Should
     (
       await CatalogAgentToolSet.SelectAsync
       (
-        everyone, authorization, catalog.Entries, "/", CancellationToken.None
+        everyoneClaimsPrincipal, authorizationService, actionCatalog.Entries, "/", CancellationToken.None
       )
-    ).ShouldBe(await ExpectedNamesAsync(everyone, authorization, catalog, "/"));
+    ).ShouldBe(await ExpectedNamesAsync(everyoneClaimsPrincipal, authorizationService, actionCatalog, "/"));
 
     (
       await CatalogAgentToolSet.SelectAsync
       (
-        anonymous, authorization, catalog.Entries, "/", CancellationToken.None
+        anonymousClaimsPrincipal, authorizationService, actionCatalog.Entries, "/", CancellationToken.None
       )
     ).Select(tool => tool.Name).ShouldBe([AgentNavigate.ToolName, AgentSiteMap.ToolName]);
 
     (
       await CatalogAgentToolSet.SelectAsync
       (
-        anonymous, authorization, catalog.Entries, "/Counter", CancellationToken.None
+        anonymousClaimsPrincipal, authorizationService, actionCatalog.Entries, "/Counter", CancellationToken.None
       )
     ).Select(tool => tool.Name).ShouldBe([AgentNavigate.ToolName, AgentSiteMap.ToolName]);
   }
 
   public static async Task Fake_Client_Dispatches_Increment_Only_After_Approval()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    scope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
-    scope.Store.GetState<CounterState>().Initialize(count: 10);
-    using CatalogAgentFunctions functions = CatalogAgentFunctions.Create(await SelectForSessionAsync(scope));
-    ChatOptions options = new() { Tools = [.. functions.Tools] };
-    functions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter").ShouldBeOfType<ApprovalRequiredAIFunction>();
-    functions.Tools.Single(tool => tool.Name == AgentNavigate.ToolName).ShouldBeOfType<ApprovalRequiredAIFunction>();
-    functions.Tools.Single(tool => tool.Name == AgentSiteMap.ToolName).ShouldNotBeOfType<ApprovalRequiredAIFunction>();
-    functions.Tools.Single(tool => tool.Name == PageAgentContext.ToolName).ShouldNotBeOfType<ApprovalRequiredAIFunction>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>().NavigateTo("/Counter");
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
+    using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope));
+    ChatOptions chatOptions = new() { Tools = [.. catalogAgentFunctions.Tools] };
+    catalogAgentFunctions.Tools.Single(tool => tool.Name == "Counter.IncrementCounter").ShouldBeOfType<ApprovalRequiredAIFunction>();
+    catalogAgentFunctions.Tools.Single(tool => tool.Name == AgentNavigate.ToolName).ShouldBeOfType<ApprovalRequiredAIFunction>();
+    catalogAgentFunctions.Tools.Single(tool => tool.Name == AgentSiteMap.ToolName).ShouldNotBeOfType<ApprovalRequiredAIFunction>();
+    catalogAgentFunctions.Tools.Single(tool => tool.Name == PageAgentContext.ToolName).ShouldNotBeOfType<ApprovalRequiredAIFunction>();
 
-    using ScriptedChatClient rejecting = new();
-    string rejected = await RunAsync(rejecting, scope.ServiceProvider, options, static _ => false)
+    using ScriptedChatClient rejectingScriptedChatClient = new();
+    string rejected = await RunAsync(rejectingScriptedChatClient, spaTestScope.ServiceProvider, chatOptions, static _ => false)
       .WaitAsync(Timeout);
-    scope.Store.GetState<CounterState>().Count.ShouldBe(10);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
     rejected.ShouldBe("Done.");
 
-    using ScriptedChatClient approving = new();
-    string approved = await RunAsync(approving, scope.ServiceProvider, options, static _ => true)
+    using ScriptedChatClient approvingScriptedChatClient = new();
+    string approved = await RunAsync(approvingScriptedChatClient, spaTestScope.ServiceProvider, chatOptions, static _ => true)
       .WaitAsync(Timeout);
 
-    int count = scope.Store.GetState<CounterState>().Count;
+    int count = spaTestScope.Store.GetState<CounterState>().Count;
     count.ShouldBe(15);
     approved.ShouldBe("Done.");
     Console.WriteLine
@@ -327,33 +316,33 @@ internal partial class CatalogAgent_Should
 
   public static async Task Fake_Client_Refuses_Tool_No_Longer_Offered_On_Current_Page()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    NavigationManager navigation = scope.ServiceProvider.GetRequiredService<NavigationManager>();
-    navigation.NavigateTo("/Counter");
-    scope.Store.GetState<CounterState>().Initialize(count: 10);
-    using CatalogAgentFunctions functions = CatalogAgentFunctions.Create(await SelectForSessionAsync(scope));
-    ChatOptions options = new() { Tools = [.. functions.Tools] };
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    NavigationManager navigationManager = spaTestScope.ServiceProvider.GetRequiredService<NavigationManager>();
+    navigationManager.NavigateTo("/Counter");
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
+    using CatalogAgentFunctions catalogAgentFunctions = CatalogAgentFunctions.Create(await SelectForSessionAsync(spaTestScope));
+    ChatOptions chatOptions = new() { Tools = [.. catalogAgentFunctions.Tools] };
 
-    navigation.NavigateTo("/Settings");
-    using ScriptedChatClient approving = new();
-    string reply = await RunAsync(approving, scope.ServiceProvider, options, static _ => true)
+    navigationManager.NavigateTo("/Settings");
+    using ScriptedChatClient approvingScriptedChatClient = new();
+    string reply = await RunAsync(approvingScriptedChatClient, spaTestScope.ServiceProvider, chatOptions, static _ => true)
       .WaitAsync(Timeout);
 
-    scope.Store.GetState<CounterState>().Count.ShouldBe(10);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(10);
     reply.ShouldBe("Done.");
   }
 
   public static Task ConfigureServices_Registers_Relay_Without_A_Key()
   {
-    ServiceCollection services = new();
+    ServiceCollection serviceCollection = new();
     Microsoft.Extensions.Configuration.IConfiguration configuration =
       new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();
-    Program.ConfigureServices(services, configuration, "Testing");
+    Program.ConfigureServices(serviceCollection, configuration, "Testing");
 
-    ServiceDescriptor relay = services.Single(descriptor =>
+    ServiceDescriptor relayServiceDescriptor = serviceCollection.Single(descriptor =>
       descriptor.ServiceType == typeof(IChatClient) && descriptor.ServiceKey is null);
-    relay.ImplementationType.ShouldBe(typeof(RelayChatClient));
-    services.Any(descriptor => descriptor.ServiceKey is not null && descriptor.ServiceType == typeof(IChatClient))
+    relayServiceDescriptor.ImplementationType.ShouldBe(typeof(RelayChatClient));
+    serviceCollection.Any(descriptor => descriptor.ServiceKey is not null && descriptor.ServiceType == typeof(IChatClient))
       .ShouldBeFalse();
     typeof(RelayChatClient).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
       .Any(field => field.Name.Contains("ApiKey", StringComparison.Ordinal) || field.Name.Contains("Key", StringComparison.Ordinal))

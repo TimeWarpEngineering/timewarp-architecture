@@ -20,8 +20,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using Microsoft.Extensions.Configuration;
-
 public sealed class SignInOptions
 {
   public const string SectionName = "SignInOptions";
@@ -30,23 +28,23 @@ public sealed class SignInOptions
 
   public List<SignInMethod> Methods { get; set; } = [SignInMethod.Passkey, SignInMethod.Microsoft365];
 
-  public bool Lists(SignInMethod method) => Methods.Contains(method);
+  public bool Lists(SignInMethod signInMethod) => Methods.Contains(signInMethod);
 
   public void ApplyConfiguredMethods(IConfiguration configuration)
   {
-    IConfigurationSection section = configuration.GetSection($"{SectionName}:Methods");
-    if (!section.Exists())
+    IConfigurationSection configurationSection = configuration.GetSection($"{SectionName}:Methods");
+    if (!configurationSection.Exists())
     {
       Methods = [SignInMethod.Passkey, SignInMethod.Microsoft365];
       return;
     }
 
     List<SignInMethod> configured = [];
-    foreach (IConfigurationSection child in section.GetChildren())
+    foreach (IConfigurationSection childConfigurationSection in configurationSection.GetChildren())
     {
-      if (Enum.TryParse(child.Value, ignoreCase: false, out SignInMethod parsed) && Enum.IsDefined(parsed))
+      if (Enum.TryParse(childConfigurationSection.Value, ignoreCase: false, out SignInMethod parsedSignInMethod) && Enum.IsDefined(parsedSignInMethod))
       {
-        configured.Add(parsed);
+        configured.Add(parsedSignInMethod);
       }
     }
 
@@ -54,25 +52,25 @@ public sealed class SignInOptions
     Methods = configured;
   }
 
-  public static bool ConfigurationLists(IConfiguration configuration, SignInMethod method)
+  public static bool ConfigurationLists(IConfiguration configuration, SignInMethod signInMethod)
   {
-    IConfigurationSection section = configuration.GetSection($"{SectionName}:Methods");
-    if (!section.Exists())
+    IConfigurationSection configurationSection = configuration.GetSection($"{SectionName}:Methods");
+    if (!configurationSection.Exists())
     {
-      return method is SignInMethod.Passkey or SignInMethod.Microsoft365;
+      return signInMethod is SignInMethod.Passkey or SignInMethod.Microsoft365;
     }
 
-    foreach (IConfigurationSection child in section.GetChildren())
+    foreach (IConfigurationSection childConfigurationSection in configurationSection.GetChildren())
     {
-      if (Enum.TryParse(child.Value, ignoreCase: false, out SignInMethod parsed)
-        && Enum.IsDefined(parsed)
-        && parsed == method)
+      if (Enum.TryParse(childConfigurationSection.Value, ignoreCase: false, out SignInMethod parsedSignInMethod)
+        && Enum.IsDefined(parsedSignInMethod)
+        && parsedSignInMethod == signInMethod)
       {
         return true;
       }
     }
 
-    return method == SignInMethod.Microsoft365 && RequestsMicrosoft365(configuration);
+    return signInMethod == SignInMethod.Microsoft365 && RequestsMicrosoft365(configuration);
   }
 
   public static bool RequestsMicrosoft365(IConfiguration configuration)

@@ -25,9 +25,9 @@ partial class ScreenshotState
     {
       public override ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        if (ScreenshotState.AskAttached?.Id == action.CaptureId)
+        if (ScreenshotState.AskAttachedScreenshotCapture?.Id == action.CaptureId)
         {
-          ScreenshotState.AskAttached = null;
+          ScreenshotState.AskAttachedScreenshotCapture = null;
         }
 
         return ValueTask.CompletedTask;

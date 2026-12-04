@@ -4,34 +4,18 @@
 
 namespace AskTag_;
 
-using FakeItEasy;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.JSInterop;
-using System.Security.Claims;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation;
-
 [TestTag("Unit")]
 internal partial class AskTag_Should_
 {
 
   private static async Task<string> RenderAdminSectionAsync(string[] permissions)
   {
-    using TagSpa spa = new(permissions);
-    using IServiceScope scope = spa.ServiceProvider.CreateScope();
-    await using HtmlRenderer renderer = new(scope.ServiceProvider, NullLoggerFactory.Instance);
-    return await renderer.Dispatcher.InvokeAsync(async () =>
+    using TagSpa tagSpa = new(permissions);
+    using IServiceScope serviceScope = tagSpa.ServiceProvider.CreateScope();
+    await using HtmlRenderer htmlRenderer = new(serviceScope.ServiceProvider, NullLoggerFactory.Instance);
+    return await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      RenderFragment section = builder =>
+      RenderFragment sectionRenderFragment = builder =>
       {
         builder.OpenComponent<Section>(0);
         builder.AddComponentParameter(1, nameof(Section.Title), "Admin only");
@@ -39,13 +23,13 @@ internal partial class AskTag_Should_
         builder.AddComponentParameter(3, nameof(Section.ChildContent), (RenderFragment)(content => content.AddContent(0, "Secret admin text")));
         builder.CloseComponent();
       };
-      ParameterView parameters = ParameterView.FromDictionary
+      ParameterView parameterView = ParameterView.FromDictionary
       (
-        new Dictionary<string, object?> { [nameof(CascadingAuthenticationState.ChildContent)] = section }
+        new Dictionary<string, object?> { [nameof(CascadingAuthenticationState.ChildContent)] = sectionRenderFragment }
       );
-      Microsoft.AspNetCore.Components.Web.HtmlRendering.HtmlRootComponent root = await renderer.RenderComponentAsync<CascadingAuthenticationState>(parameters);
-      await root.QuiescenceTask;
-      return root.ToHtmlString();
+      Microsoft.AspNetCore.Components.Web.HtmlRendering.HtmlRootComponent htmlRootComponent = await htmlRenderer.RenderComponentAsync<CascadingAuthenticationState>(parameterView);
+      await htmlRootComponent.QuiescenceTask;
+      return htmlRootComponent.ToHtmlString();
     });
   }
 
@@ -55,9 +39,9 @@ internal partial class AskTag_Should_
   private static AskTagCandidate Row(string reference) =>
     new("Feedback row", "Dark theme broken", "Dark theme broken Bug Open", "AdminFeedbackRow", "Card: Feedback", reference);
 
-  private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+  private static readonly JsonSerializerOptions WebJsonSerializerOptions = new(JsonSerializerDefaults.Web);
 
-  private static string RowJson(string prefix) => JsonSerializer.Serialize(Row("@" + prefix + ":" + FeedbackId), WebJson);
+  private static string RowJson(string prefix) => JsonSerializer.Serialize(Row("@" + prefix + ":" + FeedbackId), WebJsonSerializerOptions);
 
   private sealed class RecordingChatClient : IChatClient
   {
@@ -91,10 +75,10 @@ internal partial class AskTag_Should_
       [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default
     )
     {
-      ChatResponse response = await GetResponseAsync(messages, options, cancellationToken);
-      foreach (ChatResponseUpdate update in response.ToChatResponseUpdates())
+      ChatResponse chatResponse = await GetResponseAsync(messages, options, cancellationToken);
+      foreach (ChatResponseUpdate chatResponseUpdate in chatResponse.ToChatResponseUpdates())
       {
-        yield return update;
+        yield return chatResponseUpdate;
       }
     }
 
@@ -106,7 +90,7 @@ internal partial class AskTag_Should_
   private sealed class TagSpa : ISpaTestApplication, IDisposable
   {
     public IServiceProvider ServiceProvider { get; }
-    public ClaimsPrincipal User { get; }
+    public ClaimsPrincipal UserClaimsPrincipal { get; }
 
     private readonly object ModuleFake;
 
@@ -119,7 +103,7 @@ internal partial class AskTag_Should_
 
     public TagSpa(string[]? permissions, Func<ValueTask<string?>>? pick = null, Func<ValueTask<bool>>? start = null)
     {
-      User = permissions is null
+      UserClaimsPrincipal = permissions is null
         ? new ClaimsPrincipal(new ClaimsIdentity())
         : new ClaimsPrincipal(new ClaimsIdentity(
           [
@@ -128,20 +112,20 @@ internal partial class AskTag_Should_
           ],
           authenticationType: "test"));
 
-      IJSObjectReference module = A.Fake<IJSObjectReference>();
-      ModuleFake = module;
+      IJSObjectReference moduleJSObjectReference = A.Fake<IJSObjectReference>();
+      ModuleFake = moduleJSObjectReference;
       Func<ValueTask<string?>> answer = pick ?? (static () => new ValueTask<string?>(""));
       Func<ValueTask<bool>> armed = start ?? (static () => new ValueTask<bool>(true));
-      A.CallTo(module).WithReturnType<ValueTask<string?>>().ReturnsLazily(answer);
-      A.CallTo(module).WithReturnType<ValueTask<bool>>().ReturnsLazily(armed);
+      A.CallTo(moduleJSObjectReference).WithReturnType<ValueTask<string?>>().ReturnsLazily(answer);
+      A.CallTo(moduleJSObjectReference).WithReturnType<ValueTask<bool>>().ReturnsLazily(armed);
       IJSRuntime jsRuntime = A.Fake<IJSRuntime>();
-      A.CallTo(jsRuntime).WithReturnType<ValueTask<IJSObjectReference>>().Returns(new ValueTask<IJSObjectReference>(module));
+      A.CallTo(jsRuntime).WithReturnType<ValueTask<IJSObjectReference>>().Returns(new ValueTask<IJSObjectReference>(moduleJSObjectReference));
 
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -152,21 +136,21 @@ internal partial class AskTag_Should_
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(User));
-      services.AddScoped(_ => jsRuntime);
-      services.AddScoped<NavigationManager, TestNavigationManager>();
-      services.AddScoped<IWebServerApiService>(provider => new MockWebApiService
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped<AuthenticationStateProvider>(_ => new FixedAuthenticationStateProvider(UserClaimsPrincipal));
+      serviceCollection.AddScoped(_ => jsRuntime);
+      serviceCollection.AddScoped<NavigationManager, TestNavigationManager>();
+      serviceCollection.AddScoped<IWebServerApiService>(provider => new MockWebApiService
       (
         A.Fake<IApiService>(),
         provider.GetRequiredService<ILogger<MockWebApiService>>(),
         provider
       ));
 
-      ServiceProvider = services.BuildServiceProvider();
+      ServiceProvider = serviceCollection.BuildServiceProvider();
     }
 
     public void Dispose()
@@ -178,9 +162,9 @@ internal partial class AskTag_Should_
     }
   }
 
-  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal user) : AuthenticationStateProvider
+  private sealed class FixedAuthenticationStateProvider(ClaimsPrincipal userClaimsPrincipal) : AuthenticationStateProvider
   {
     public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
-      Task.FromResult(new AuthenticationState(user));
+      Task.FromResult(new AuthenticationState(userClaimsPrincipal));
   }
 }

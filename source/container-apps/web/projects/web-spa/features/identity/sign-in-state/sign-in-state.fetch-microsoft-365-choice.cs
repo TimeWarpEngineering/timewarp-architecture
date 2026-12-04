@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using TimeWarp.Architecture.Services;
-
 partial class SignInState
 {
   public static class FetchMicrosoft365ChoiceActionSet
@@ -20,7 +18,7 @@ partial class SignInState
     [CommandPaletteOptOut("Page/startup data load; the owning page or shell runs it, a person never needs to.")]
     public sealed class Action : IBaseAction;
 
-    internal sealed class Handler(IStore store, IWebServerApiService apiService) : BaseHandler<Action>(store)
+    internal sealed class Handler(IStore store, IWebServerApiService webServerApiService) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
@@ -28,7 +26,7 @@ partial class SignInState
         try
         {
           OneOf<GetEntraBootstrapChoice.Response, FileResponse, SharedProblemDetails> result =
-            await apiService.GetResponse<GetEntraBootstrapChoice.Response>(
+            await webServerApiService.GetResponse<GetEntraBootstrapChoice.Response>(
               new GetEntraBootstrapChoice.Query(),
               cancellationToken);
           if (result.TryPickT0(out GetEntraBootstrapChoice.Response response, out _))

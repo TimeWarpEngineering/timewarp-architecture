@@ -225,7 +225,7 @@
 
   private void AcceptFromStore(bool force)
   {
-    if (NoSubSiteSettingsState.SiteSettings is not { } stored)
+    if (NoSubSiteSettingsState.SiteSettingsResponse is not { } stored)
     {
       return;
     }
@@ -295,7 +295,7 @@
     }
 
     AppliedTenantLookupCount = count;
-    if (NoSubSiteSettingsState.ResolvedTenant is { } lookedUp)
+    if (NoSubSiteSettingsState.ResolvedEntraAcceptedTenant is { } lookedUp)
     {
       if
       (
@@ -367,7 +367,7 @@
 }
 
 <TimeWarpPage Title="Authentication">
-  @if (SiteSettingsState.SiteSettings?.SetupChecklist is { Count: > 0 } setupItems)
+  @if (SiteSettingsState.SiteSettingsResponse?.SetupChecklist is { Count: > 0 } setupItems)
   {
     <section class="authentication-setup" data-qa="AuthenticationSetupChecklist" aria-label="Setup checklist">
       <h2 class="authentication-setup__title twe-type-section-title">Setup checklist</h2>

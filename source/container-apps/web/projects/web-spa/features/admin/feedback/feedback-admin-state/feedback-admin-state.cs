@@ -17,8 +17,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Feedback;
 
-using TimeWarp.Architecture.Features.Feedback;
-
 [StateAccess]
 public sealed partial class FeedbackAdminState : State<FeedbackAdminState>
 {
@@ -28,14 +26,14 @@ public sealed partial class FeedbackAdminState : State<FeedbackAdminState>
   public int TotalCount { get; private set; }
   public int Page { get; private set; } = 1;
   public int PageSize { get; private set; } = ListFeedback.DefaultPageSize;
-  public FeedbackStatus? Status { get; private set; }
-  public FeedbackKind? Kind { get; private set; }
-  public FeedbackSeverity? Severity { get; private set; }
+  public FeedbackStatus? FeedbackStatus { get; private set; }
+  public FeedbackKind? FeedbackKind { get; private set; }
+  public FeedbackSeverity? FeedbackSeverity { get; private set; }
   public bool IncludeClosed { get; private set; }
   public string? Search { get; private set; }
-  public FeedbackListSortColumn SortBy { get; private set; } = FeedbackListSortColumn.FiledAt;
+  public FeedbackListSortColumn SortByFeedbackListSortColumn { get; private set; } = FeedbackListSortColumn.FiledAt;
   public bool SortDescending { get; private set; } = true;
-  public FeedbackAdminView? Current { get; private set; }
+  public FeedbackAdminView? CurrentFeedbackAdminView { get; private set; }
   public string? LoadError { get; private set; }
   public string? ListLoadError { get; private set; }
   public bool LastReplySucceeded { get; private set; }
@@ -50,14 +48,14 @@ public sealed partial class FeedbackAdminState : State<FeedbackAdminState>
     TotalCount = 0;
     Page = 1;
     PageSize = ListFeedback.DefaultPageSize;
-    Status = null;
-    Kind = null;
-    Severity = null;
+    FeedbackStatus = null;
+    FeedbackKind = null;
+    FeedbackSeverity = null;
     IncludeClosed = false;
     Search = null;
-    SortBy = FeedbackListSortColumn.FiledAt;
+    SortByFeedbackListSortColumn = FeedbackListSortColumn.FiledAt;
     SortDescending = true;
-    Current = null;
+    CurrentFeedbackAdminView = null;
     LoadError = null;
     ListLoadError = null;
     LastReplySucceeded = false;

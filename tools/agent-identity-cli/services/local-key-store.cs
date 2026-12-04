@@ -13,11 +13,11 @@ namespace AgentIdentityCli.Services;
 
 internal sealed class LocalKeyStore
 {
-  private readonly CliJson Json;
+  private readonly CliJson CliJson;
 
-  public LocalKeyStore(CliJson json)
+  public LocalKeyStore(CliJson cliJson)
   {
-    Json = json;
+    CliJson = cliJson;
   }
 
   public AgentStoreRecord? TryLoad(string keyFilePath)
@@ -29,12 +29,12 @@ internal sealed class LocalKeyStore
     }
 
     string text = File.ReadAllText(storePath);
-    return Json.Deserialize<AgentStoreRecord>(text);
+    return CliJson.Deserialize<AgentStoreRecord>(text);
   }
 
-  public void Save(string keyFilePath, AgentStoreRecord record)
+  public void Save(string keyFilePath, AgentStoreRecord agentStoreRecord)
   {
-    ArgumentNullException.ThrowIfNull(record);
+    ArgumentNullException.ThrowIfNull(agentStoreRecord);
     string storePath = PathDefaults.ResolveStorePath(keyFilePath);
     string? directory = Path.GetDirectoryName(storePath);
     if (!string.IsNullOrEmpty(directory))
@@ -42,32 +42,32 @@ internal sealed class LocalKeyStore
       Directory.CreateDirectory(directory);
     }
 
-    string payload = Json.Serialize(record);
+    string payload = CliJson.Serialize(agentStoreRecord);
     File.WriteAllText(storePath, payload);
     TryRestrictPermissions(storePath);
   }
 
   public void UpdateRegistration(string keyFilePath, string principalId, string keyId)
   {
-    AgentStoreRecord record = TryLoad(keyFilePath) ?? new AgentStoreRecord();
-    record.PrincipalId = principalId;
-    record.KeyId = keyId;
-    Save(keyFilePath, record);
+    AgentStoreRecord agentStoreRecord = TryLoad(keyFilePath) ?? new AgentStoreRecord();
+    agentStoreRecord.PrincipalId = principalId;
+    agentStoreRecord.KeyId = keyId;
+    Save(keyFilePath, agentStoreRecord);
   }
 
   public void UpdateToken(string keyFilePath, string accessToken, string tokenType, int expiresInSeconds, IReadOnlyList<string> scopes, string? principalId = null)
   {
-    AgentStoreRecord record = TryLoad(keyFilePath) ?? new AgentStoreRecord();
-    record.AccessToken = accessToken;
-    record.TokenType = tokenType;
-    record.ExpiresAtUtc = DateTimeOffset.UtcNow.AddSeconds(expiresInSeconds);
-    record.Scopes = [.. scopes];
+    AgentStoreRecord agentStoreRecord = TryLoad(keyFilePath) ?? new AgentStoreRecord();
+    agentStoreRecord.AccessToken = accessToken;
+    agentStoreRecord.TokenType = tokenType;
+    agentStoreRecord.ExpiresAtUtc = DateTimeOffset.UtcNow.AddSeconds(expiresInSeconds);
+    agentStoreRecord.Scopes = [.. scopes];
     if (!string.IsNullOrEmpty(principalId))
     {
-      record.PrincipalId = principalId;
+      agentStoreRecord.PrincipalId = principalId;
     }
 
-    Save(keyFilePath, record);
+    Save(keyFilePath, agentStoreRecord);
   }
 
   private static void TryRestrictPermissions(string path)
@@ -78,9 +78,9 @@ internal sealed class LocalKeyStore
       {
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
-        _ = ex;
+        _ = exception;
       }
     }
   }

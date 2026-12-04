@@ -72,13 +72,13 @@ internal sealed class CoseKey
   public byte[]? Modulus { get; init; }
   public byte[]? Exponent { get; init; }
 
-  public static bool TryParse(CborReader reader, out CoseKey? key)
+  public static bool TryParse(CborReader cborReader, out CoseKey? coseKey)
   {
-    key = null;
+    coseKey = null;
 
     try
     {
-      reader.ReadStartMap();
+      cborReader.ReadStartMap();
 
       int? keyType = null;
       int? algorithm = null;
@@ -87,41 +87,41 @@ internal sealed class CoseKey
       byte[]? xOrEBytes = null;
       byte[]? yBytes = null;
 
-      while (reader.PeekState() != CborReaderState.EndMap)
+      while (cborReader.PeekState() != CborReaderState.EndMap)
       {
-        int label = reader.ReadInt32();
+        int label = cborReader.ReadInt32();
         switch (label)
         {
           case LabelKeyType:
-            keyType = reader.ReadInt32();
+            keyType = cborReader.ReadInt32();
             break;
           case LabelAlgorithm:
-            algorithm = reader.ReadInt32();
+            algorithm = cborReader.ReadInt32();
             break;
           case LabelCrvOrN:
-            if (reader.PeekState() is CborReaderState.UnsignedInteger or CborReaderState.NegativeInteger)
+            if (cborReader.PeekState() is CborReaderState.UnsignedInteger or CborReaderState.NegativeInteger)
             {
-              curve = reader.ReadInt32();
+              curve = cborReader.ReadInt32();
             }
             else
             {
-              crvOrNBytes = reader.ReadByteString();
+              crvOrNBytes = cborReader.ReadByteString();
             }
 
             break;
           case LabelXOrE:
-            xOrEBytes = reader.ReadByteString();
+            xOrEBytes = cborReader.ReadByteString();
             break;
           case LabelY:
-            yBytes = reader.ReadByteString();
+            yBytes = cborReader.ReadByteString();
             break;
           default:
-            reader.SkipValue();
+            cborReader.SkipValue();
             break;
         }
       }
 
-      reader.ReadEndMap();
+      cborReader.ReadEndMap();
 
       if (keyType is null || algorithm is null) return false;
 
@@ -129,7 +129,7 @@ internal sealed class CoseKey
       {
         if (curve != CurveP256 || xOrEBytes is null || yBytes is null) return false;
 
-        key = new CoseKey { KeyType = keyType.Value, Algorithm = algorithm.Value, X = xOrEBytes, Y = yBytes };
+        coseKey = new CoseKey { KeyType = keyType.Value, Algorithm = algorithm.Value, X = xOrEBytes, Y = yBytes };
         return true;
       }
 
@@ -137,23 +137,23 @@ internal sealed class CoseKey
       {
         if (crvOrNBytes is null || xOrEBytes is null) return false;
 
-        key = new CoseKey { KeyType = keyType.Value, Algorithm = algorithm.Value, Modulus = crvOrNBytes, Exponent = xOrEBytes };
+        coseKey = new CoseKey { KeyType = keyType.Value, Algorithm = algorithm.Value, Modulus = crvOrNBytes, Exponent = xOrEBytes };
         return true;
       }
 
       return false;
     }
-    catch (Exception ex) when (ex is CborContentException or InvalidOperationException)
+    catch (Exception exception) when (exception is CborContentException or InvalidOperationException)
     {
-      key = null;
+      coseKey = null;
       return false;
     }
   }
 
-  public bool TryCreateVerifier(out AsymmetricAlgorithm? algorithm, out HashAlgorithmName hashAlgorithm)
+  public bool TryCreateVerifier(out AsymmetricAlgorithm? asymmetricAlgorithm, out HashAlgorithmName hashAlgorithmName)
   {
-    algorithm = null;
-    hashAlgorithm = default;
+    asymmetricAlgorithm = null;
+    hashAlgorithmName = default;
 
     try
     {
@@ -165,8 +165,8 @@ internal sealed class CoseKey
           Q = new ECPoint { X = X, Y = Y }
         };
 
-        algorithm = ECDsa.Create(ecParameters);
-        hashAlgorithm = HashAlgorithmName.SHA256;
+        asymmetricAlgorithm = ECDsa.Create(ecParameters);
+        hashAlgorithmName = HashAlgorithmName.SHA256;
         return true;
       }
 
@@ -178,8 +178,8 @@ internal sealed class CoseKey
 
         var rsa = RSA.Create();
         rsa.ImportParameters(new RSAParameters { Modulus = Modulus, Exponent = Exponent });
-        algorithm = rsa;
-        hashAlgorithm = HashAlgorithmName.SHA256;
+        asymmetricAlgorithm = rsa;
+        hashAlgorithmName = HashAlgorithmName.SHA256;
         return true;
       }
 
@@ -187,8 +187,8 @@ internal sealed class CoseKey
     }
     catch (CryptographicException)
     {
-      algorithm = null;
-      hashAlgorithm = default;
+      asymmetricAlgorithm = null;
+      hashAlgorithmName = default;
       return false;
     }
   }

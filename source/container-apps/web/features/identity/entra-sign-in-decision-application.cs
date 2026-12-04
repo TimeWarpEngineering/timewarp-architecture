@@ -10,24 +10,22 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using TimeWarp.Foundation.Types;
-
 public sealed class EntraSignInDecision
 {
-  private EntraSignInDecision(bool allowed, SharedProblemDetails? problem)
+  private EntraSignInDecision(bool allowed, SharedProblemDetails? sharedProblemDetails)
   {
     Allowed = allowed;
-    Problem = problem;
+    SharedProblemDetails = sharedProblemDetails;
   }
 
   public bool Allowed { get; }
-  public SharedProblemDetails? Problem { get; }
+  public SharedProblemDetails? SharedProblemDetails { get; }
 
   public static EntraSignInDecision Allow() => new(true, null);
 
-  public static EntraSignInDecision Refuse(SharedProblemDetails problem)
+  public static EntraSignInDecision Refuse(SharedProblemDetails sharedProblemDetails)
   {
-    ArgumentNullException.ThrowIfNull(problem);
-    return new(false, problem);
+    ArgumentNullException.ThrowIfNull(sharedProblemDetails);
+    return new(false, sharedProblemDetails);
   }
 }

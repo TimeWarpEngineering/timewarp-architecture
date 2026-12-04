@@ -10,10 +10,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-using System.Collections;
-using System.Collections.Generic;
-
 internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnumerable<T>
   where T : IEquatable<T>
 {
@@ -31,7 +27,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
   public bool Equals(EquatableArray<T> other) =>
     AsArray().SequenceEqual(other.AsArray());
 
-  public override bool Equals(object? obj) => obj is EquatableArray<T> other && Equals(other);
+  public override bool Equals(object? obj) => obj is EquatableArray<T> otherEquatableArray && Equals(otherEquatableArray);
 
   public override int GetHashCode()
   {
@@ -50,7 +46,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
 
   private ImmutableArray<T> AsArray() => Items.IsDefault ? ImmutableArray<T>.Empty : Items;
 
-  public static bool operator ==(EquatableArray<T> left, EquatableArray<T> right) => left.Equals(right);
+  public static bool operator ==(EquatableArray<T> leftEquatableArray, EquatableArray<T> rightEquatableArray) => leftEquatableArray.Equals(rightEquatableArray);
 
-  public static bool operator !=(EquatableArray<T> left, EquatableArray<T> right) => !left.Equals(right);
+  public static bool operator !=(EquatableArray<T> leftEquatableArray, EquatableArray<T> rightEquatableArray) => !leftEquatableArray.Equals(rightEquatableArray);
 }

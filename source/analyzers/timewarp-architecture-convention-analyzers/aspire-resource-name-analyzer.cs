@@ -19,8 +19,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class AspireResourceNameAnalyzer : DiagnosticAnalyzer
 {
@@ -28,7 +26,7 @@ public class AspireResourceNameAnalyzer : DiagnosticAnalyzer
 
   private const string ServiceNamesMetadataName = "TimeWarp.Foundation.Configuration.ServiceNames";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -40,7 +38,7 @@ public class AspireResourceNameAnalyzer : DiagnosticAnalyzer
       description: "AppHost AddDotnetProject resource names must equal the ServiceNames constants the applications use to resolve service URIs."
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -48,11 +46,11 @@ public class AspireResourceNameAnalyzer : DiagnosticAnalyzer
     context.EnableConcurrentExecution();
     context.RegisterCompilationStartAction(static startContext =>
     {
-      INamedTypeSymbol? serviceNames = startContext.Compilation.GetTypeByMetadataName(ServiceNamesMetadataName);
-      if (serviceNames is null) return;
+      INamedTypeSymbol? serviceNamesNamedTypeSymbol = startContext.Compilation.GetTypeByMetadataName(ServiceNamesMetadataName);
+      if (serviceNamesNamedTypeSymbol is null) return;
 
       var allowedValues = new HashSet<string>(
-        serviceNames.GetMembers().OfType<IFieldSymbol>()
+        serviceNamesNamedTypeSymbol.GetMembers().OfType<IFieldSymbol>()
           .Where(static f => f is { IsConst: true, HasConstantValue: true })
           .Select(static f => f.ConstantValue)
           .OfType<string>(),
@@ -67,30 +65,30 @@ public class AspireResourceNameAnalyzer : DiagnosticAnalyzer
     });
   }
 
-  private static void AnalyzeInvocation(SyntaxNodeAnalysisContext context, HashSet<string> allowedValues, string allowedDisplay)
+  private static void AnalyzeInvocation(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, HashSet<string> allowedValues, string allowedDisplay)
   {
-    var invocation = (InvocationExpressionSyntax)context.Node;
+    var invocationExpressionSyntax = (InvocationExpressionSyntax)syntaxNodeAnalysisContext.Node;
 
-    if (MethodName(invocation.Expression) != "AddDotnetProject") return;
-    if (!invocation.ArgumentList.Arguments.Any()) return;
+    if (MethodName(invocationExpressionSyntax.Expression) != "AddDotnetProject") return;
+    if (!invocationExpressionSyntax.ArgumentList.Arguments.Any()) return;
 
-    ExpressionSyntax nameArgument = invocation.ArgumentList.Arguments[0].Expression;
-    Optional<object?> constantValue = context.SemanticModel.GetConstantValue(nameArgument, context.CancellationToken);
-    if (constantValue is not { HasValue: true, Value: string resourceName }) return;
+    ExpressionSyntax nameArgumentExpressionSyntax = invocationExpressionSyntax.ArgumentList.Arguments[0].Expression;
+    Optional<object?> constantValueOptional = syntaxNodeAnalysisContext.SemanticModel.GetConstantValue(nameArgumentExpressionSyntax, syntaxNodeAnalysisContext.CancellationToken);
+    if (constantValueOptional is not { HasValue: true, Value: string resourceName }) return;
 
     if (!allowedValues.Contains(resourceName))
     {
-      context.ReportDiagnostic(Diagnostic.Create(Rule, nameArgument.GetLocation(), resourceName, allowedDisplay));
+      syntaxNodeAnalysisContext.ReportDiagnostic(Diagnostic.Create(RuleDiagnosticDescriptor, nameArgumentExpressionSyntax.GetLocation(), resourceName, allowedDisplay));
     }
   }
 
-  private static string? MethodName(ExpressionSyntax expression) =>
-    expression switch
+  private static string? MethodName(ExpressionSyntax expressionSyntax) =>
+    expressionSyntax switch
     {
-      MemberAccessExpressionSyntax memberAccess => Identifier(memberAccess.Name),
-      SimpleNameSyntax simpleName => Identifier(simpleName),
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => Identifier(memberAccessExpressionSyntax.Name),
+      SimpleNameSyntax simpleNameSyntax => Identifier(simpleNameSyntax),
       _ => null
     };
 
-  private static string Identifier(SimpleNameSyntax name) => name.Identifier.ValueText;
+  private static string Identifier(SimpleNameSyntax simpleNameSyntax) => simpleNameSyntax.Identifier.ValueText;
 }

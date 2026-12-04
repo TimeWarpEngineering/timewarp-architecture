@@ -28,8 +28,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.RegularExpressions;
-
 internal static partial class AppCiWorkflowShape
 {
   internal const string SourceRelativePath = ".github/app-workflows/workflow.yml";
@@ -258,14 +256,14 @@ internal static partial class AppCiWorkflowShape
         return paths;
       }
 
-      Match key = KeyLine().Match(text);
-      if (!key.Success)
+      Match keyMatch = KeyLine().Match(text);
+      if (!keyMatch.Success)
       {
         errors.Add(at + "not a key, a sequence item, or a comment.");
         return paths;
       }
 
-      string name = key.Groups["key"].Value.Trim('\'', '"');
+      string name = keyMatch.Groups["key"].Value.Trim('\'', '"');
       if (!frame.Keys.Add(name))
       {
         errors.Add(at + $"duplicate key '{name}'.");
@@ -274,7 +272,7 @@ internal static partial class AppCiWorkflowShape
 
       string path = Join(frame.Path, name);
       paths.Add(path);
-      string value = WithoutComment(key.Groups["value"].Value);
+      string value = WithoutComment(keyMatch.Groups["value"].Value);
       if (value.Length == 0)
       {
         opener = (path, frame.Indent);

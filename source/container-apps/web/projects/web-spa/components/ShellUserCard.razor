@@ -27,7 +27,7 @@
 
   private bool Loaded;
 
-  private string DisplayName => ShellUserName(IdentityName, ProfileState.Profile?.DisplayName);
+  private string DisplayName => ShellUserName(IdentityName, ProfileState.ProfileResponse?.DisplayName);
 
   private Task OpenProfileAsync() => NoSubRouteState.ChangeRoute(newRoute: ProfilePage.GetPageUrl());
 
@@ -77,11 +77,11 @@
   <div class="twe-nav-column__user">
     @if (CanOpenProfile)
     {
-      <UserCard Name="@DisplayName" Detail="@ProfileState.Profile?.Email" OnClick="OpenProfileAsync" data-qa="ShellUserCard" />
+      <UserCard Name="@DisplayName" Detail="@ProfileState.ProfileResponse?.Email" OnClick="OpenProfileAsync" data-qa="ShellUserCard" />
     }
     else
     {
-      <UserCard Name="@DisplayName" Detail="@ProfileState.Profile?.Email" data-qa="ShellUserCard" />
+      <UserCard Name="@DisplayName" Detail="@ProfileState.ProfileResponse?.Email" data-qa="ShellUserCard" />
     }
   </div>
 }

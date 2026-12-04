@@ -18,10 +18,10 @@ internal class Options_Given_
 
   public static Task ForwardPort_Should_PreferOptionThenIngressPortParameter()
   {
-    ResolvedDeployParameter parameter = new("ingress-port", "36371", "AppHost appsettings.json");
-    DeployKubernetes.ChooseForwardPort("9090", parameter, "app/app.csproj").ShouldBe((9090, "--port"));
-    DeployKubernetes.ChooseForwardPort(null, parameter, "app/app.csproj").ShouldBe((36371, "ingress-port from the AppHost appsettings.json"));
-    DeployKubernetes.ChooseForwardPort(" ", parameter, "app/app.csproj").Port.ShouldBe(36371);
+    ResolvedDeployParameter resolvedDeployParameter = new("ingress-port", "36371", "AppHost appsettings.json");
+    DeployKubernetes.ChooseForwardPort("9090", resolvedDeployParameter, "app/app.csproj").ShouldBe((9090, "--port"));
+    DeployKubernetes.ChooseForwardPort(null, resolvedDeployParameter, "app/app.csproj").ShouldBe((36371, "ingress-port from the AppHost appsettings.json"));
+    DeployKubernetes.ChooseForwardPort(" ", resolvedDeployParameter, "app/app.csproj").Port.ShouldBe(36371);
     return Task.CompletedTask;
   }
 
@@ -57,34 +57,34 @@ internal class Options_Given_
 
   public static Task Targets_Should_ResolveLikeDevDeploy()
   {
-    AspireDeploy.ResolveTarget(null).ShouldBe(AspireDeploy.Compose);
-    AspireDeploy.ResolveTarget("KUBERNETES").ShouldBe(AspireDeploy.Kubernetes);
+    AspireDeploy.ResolveTarget(null).ShouldBe(AspireDeploy.ComposeDeployTarget);
+    AspireDeploy.ResolveTarget("KUBERNETES").ShouldBe(AspireDeploy.KubernetesDeployTarget);
     AspireDeploy.ResolveTarget("swarm").ShouldBeNull();
     return Task.CompletedTask;
   }
 
   public static Task OpenAndMigrateScopes_Should_SkipTheToolsTheyDoNotRun()
   {
-    PreflightScope.Open.ShouldBe(new PreflightScope(RequireParameters: false, ProbeRegistry: false, RequireAspire: false, RequireHelm: false));
-    PreflightScope.Migrate.ShouldBe(new PreflightScope(RequireParameters: true, ProbeRegistry: false, RequireAspire: false, RequireHelm: false));
-    PreflightScope.Deploy.ShouldBe(new PreflightScope(RequireParameters: true, ProbeRegistry: true, RequireAspire: true, RequireHelm: true));
-    PreflightScope.Deprovision.ShouldBe(new PreflightScope(RequireParameters: false, ProbeRegistry: false, RequireAspire: true, RequireHelm: true));
+    PreflightScope.OpenPreflightScope.ShouldBe(new PreflightScope(RequireParameters: false, ProbeRegistry: false, RequireAspire: false, RequireHelm: false));
+    PreflightScope.MigratePreflightScope.ShouldBe(new PreflightScope(RequireParameters: true, ProbeRegistry: false, RequireAspire: false, RequireHelm: false));
+    PreflightScope.DeployPreflightScope.ShouldBe(new PreflightScope(RequireParameters: true, ProbeRegistry: true, RequireAspire: true, RequireHelm: true));
+    PreflightScope.DeprovisionPreflightScope.ShouldBe(new PreflightScope(RequireParameters: false, ProbeRegistry: false, RequireAspire: true, RequireHelm: true));
     return Task.CompletedTask;
   }
 
   public static Task ResolveNamedParameters_Should_UseTheDeployPrecedence()
   {
     Func<string, string?> environment = AspireDeployParameters.CaseInsensitiveEnvironment(new Dictionary<string, string> { ["parameters__ingress-port"] = "9000" });
-    DeployParameterResolution fromEnvironment = AspireDeployParameters.ResolveParameters(["ingress-port"], environment, false, "");
-    fromEnvironment.Resolved.Single().ShouldBe(new ResolvedDeployParameter("ingress-port", "9000", "Parameters__ingress-port environment variable"));
+    DeployParameterResolution fromEnvironmentDeployParameterResolution = AspireDeployParameters.ResolveParameters(["ingress-port"], environment, false, "");
+    fromEnvironmentDeployParameterResolution.Resolved.Single().ShouldBe(new ResolvedDeployParameter("ingress-port", "9000", "Parameters__ingress-port environment variable"));
 
     AppSettingsFile[] appSettings = [new("appsettings.json", """{ "Parameters": { "ingress-port": "36371" } }""")];
-    DeployParameterResolution fromAppSettings = AspireDeployParameters.ResolveParameters(["ingress-port"], _ => null, true, "", appSettings);
-    fromAppSettings.Resolved.Single().ShouldBe(new ResolvedDeployParameter("ingress-port", "36371", "AppHost appsettings.json"));
+    DeployParameterResolution fromAppSettingsDeployParameterResolution = AspireDeployParameters.ResolveParameters(["ingress-port"], _ => null, true, "", appSettings);
+    fromAppSettingsDeployParameterResolution.Resolved.Single().ShouldBe(new ResolvedDeployParameter("ingress-port", "36371", "AppHost appsettings.json"));
     AspireDeployParameters.ResolveParameters(["ingress-port"], environment, true, "", appSettings).Resolved.Single().Value.ShouldBe("9000");
 
-    DeployParameterResolution fromSecret = AspireDeployParameters.ResolveParameters(["ingress-port"], _ => null, true, "Parameters:ingress-port = 9100");
-    fromSecret.Resolved.Single().Source.ShouldBe(AspireDeployParameters.UserSecretSource);
+    DeployParameterResolution fromSecretDeployParameterResolution = AspireDeployParameters.ResolveParameters(["ingress-port"], _ => null, true, "Parameters:ingress-port = 9100");
+    fromSecretDeployParameterResolution.Resolved.Single().Source.ShouldBe(AspireDeployParameters.UserSecretSource);
 
     AspireDeployParameters.ResolveParameters(["ingress-port"], _ => null, true, "").Missing.ShouldBe(["ingress-port"]);
     return Task.CompletedTask;

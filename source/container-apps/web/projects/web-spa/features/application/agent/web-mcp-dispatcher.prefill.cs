@@ -14,21 +14,21 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 partial class WebMcpDispatcher
 {
-  private async Task<string> PrefillAsync(string path, string name, CatalogAgentTool tool, string? argumentsJson)
+  private async Task<string> PrefillAsync(string path, string name, CatalogAgentTool catalogAgentTool, string? argumentsJson)
   {
-    if (tool.Entry is null)
+    if (catalogAgentTool.ActionCatalogEntry is null)
     {
       return Error(name, UnavailableError);
     }
 
-    Type? details = FormPrefill.DetailsType(tool.Entry.ActionType);
-    if (details is null)
+    Type? detailsType = FormPrefill.DetailsType(catalogAgentTool.ActionCatalogEntry.ActionType);
+    if (detailsType is null)
     {
       return Error(name, UnavailableError);
     }
 
     if (!FormPrefill.TryNormalize(
-      details,
+      detailsType,
       argumentsJson,
       out string suggestionJson,
       out string? error,
@@ -37,9 +37,9 @@ partial class WebMcpDispatcher
       return Serialize(new FormPrefill.Result(Drafted: false, error, fields));
     }
 
-    if (tool.RequiresApproval)
+    if (catalogAgentTool.RequiresApproval)
     {
-      if (!Gate.TryBegin(out Guid callId, out Task<bool> decision))
+      if (!WebMcpApprovalGate.TryBegin(out Guid callId, out Task<bool> decision))
       {
         return Error(name, BusyError);
       }
@@ -62,8 +62,8 @@ partial class WebMcpDispatcher
         return Serialize(new WebMcpRejected(name, Approved: false));
       }
 
-      CatalogAgentTool? current = await FindOfferedAsync(path, name);
-      if (current?.Entry is null || current.OffPageRoute is not null || !current.Prefill)
+      CatalogAgentTool? currentCatalogAgentTool = await FindOfferedAsync(path, name);
+      if (currentCatalogAgentTool?.ActionCatalogEntry is null || currentCatalogAgentTool.OffPageRoute is not null || !currentCatalogAgentTool.Prefill)
       {
         return Error(name, UnavailableError);
       }
@@ -73,29 +73,29 @@ partial class WebMcpDispatcher
         return Error(name, PageChangedError);
       }
 
-      tool = current;
+      catalogAgentTool = currentCatalogAgentTool;
     }
 
-    if (tool.Entry is null)
+    if (catalogAgentTool.ActionCatalogEntry is null)
     {
       return Error(name, UnavailableError);
     }
 
-    string? denial = await CredentialDenialAsync(tool.Entry.Permissions);
+    string? denial = await CredentialDenialAsync(catalogAgentTool.ActionCatalogEntry.Permissions);
     if (denial is not null)
     {
       return Error(name, denial);
     }
 
-    FormPrefill.Result drafted = await FormPrefill.DispatchAsync
+    FormPrefill.Result draftedResult = await FormPrefill.DispatchAsync
     (
-      Catalog,
+      CatalogActionCatalog,
       Store,
-      tool.Entry,
+      catalogAgentTool.ActionCatalogEntry,
       suggestionJson,
       fields,
       CancellationToken.None
     );
-    return Serialize(drafted);
+    return Serialize(draftedResult);
   }
 }

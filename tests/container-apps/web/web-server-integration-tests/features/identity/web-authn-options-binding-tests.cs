@@ -24,16 +24,11 @@
 
 namespace WebAuthnOptionsBinding_;
 
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Configuration.Json;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -41,18 +36,18 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -60,7 +55,7 @@ internal class Returns_
 
   {
     IOptions<WebAuthnOptions> options =
-      Web.WebApplicationHost.ServiceProvider.GetRequiredService<IOptions<WebAuthnOptions>>();
+      WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IOptions<WebAuthnOptions>>();
 
     options.Value.RpName.ShouldBe("Integration Test RP");
 
@@ -74,13 +69,13 @@ internal class Returns_
 
   {
     IConfigurationRoot configurationRoot =
-      (IConfigurationRoot)Web.WebApplicationHost.Configuration;
+      (IConfigurationRoot)WebTestServerApplication.WebApplicationHost.Configuration;
 
-    foreach (IConfigurationProvider provider in configurationRoot.Providers)
+    foreach (IConfigurationProvider configurationProvider in configurationRoot.Providers)
     {
-      if (provider is JsonConfigurationProvider jsonProvider)
+      if (configurationProvider is JsonConfigurationProvider jsonConfigurationProvider)
       {
-        jsonProvider.Source.Path.ShouldNotEndWith("secrets.json");
+        jsonConfigurationProvider.Source.Path.ShouldNotEndWith("secrets.json");
       }
     }
 

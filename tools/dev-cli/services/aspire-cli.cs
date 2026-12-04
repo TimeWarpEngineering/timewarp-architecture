@@ -22,7 +22,7 @@ internal static class AspireCli
 
   internal static async Task<AspireCliVersionReport> ValidateVersionAsync(
     string repoRoot,
-    Version minimum,
+    Version minimumVersion,
     string requirement,
     CancellationToken cancellationToken)
   {
@@ -32,20 +32,20 @@ internal static class AspireCli
       return new(null, null, AspireRun.ReadRepoAspireVersionError(repoRoot));
     }
 
-    CommandOutput version = await Shell.Builder("aspire")
+    CommandOutput versionCommandOutput = await Shell.Builder("aspire")
       .WithArguments("--version")
       .WithWorkingDirectory(repoRoot)
       .WithNoValidation()
       .CaptureAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    if (!version.Success)
+    if (!versionCommandOutput.Success)
     {
-      return new($"`aspire --version` failed (exit {version.ExitCode}). {AspireRun.UpdateHint}", null, null);
+      return new($"`aspire --version` failed (exit {versionCommandOutput.ExitCode}). {AspireRun.UpdateHint}", null, null);
     }
 
-    AspireRun.CliVersionAssessment assessment = AspireRun.AssessCliVersion(
-      version.Stdout, minimum, requirement, repoVersion);
-    return new(assessment.Error, assessment.Warning, null);
+    AspireRun.CliVersionAssessment cliVersionAssessment = AspireRun.AssessCliVersion(
+      versionCommandOutput.Stdout, minimumVersion, requirement, repoVersion);
+    return new(cliVersionAssessment.Error, cliVersionAssessment.Warning, null);
   }
 }

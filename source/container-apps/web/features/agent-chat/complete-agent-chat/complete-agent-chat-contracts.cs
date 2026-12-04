@@ -239,21 +239,21 @@ public static partial class CompleteAgentChat
 
     private static ReadOnlySpan<byte> JpegSignature => [0xFF, 0xD8, 0xFF];
 
-    private static bool MatchesSignature(TurnImage image)
+    private static bool MatchesSignature(TurnImage turnImage)
     {
-      if (image.Data.Length < 12)
+      if (turnImage.Data.Length < 12)
       {
         return false;
       }
 
       Span<byte> head = stackalloc byte[9];
-      if (!Convert.TryFromBase64String(image.Data[..12], head, out int written))
+      if (!Convert.TryFromBase64String(turnImage.Data[..12], head, out int written))
       {
         return false;
       }
 
       ReadOnlySpan<byte> bytes = head[..written];
-      return image.MediaType switch
+      return turnImage.MediaType switch
       {
         "image/png" => bytes.StartsWith(PngSignature),
         "image/jpeg" => bytes.StartsWith(JpegSignature),
@@ -266,16 +266,16 @@ public static partial class CompleteAgentChat
       int size = command.Instructions?.Length ?? 0;
       if (command.Tools is not null)
       {
-        foreach (ToolDefinition? tool in command.Tools)
+        foreach (ToolDefinition? toolDefinition in command.Tools)
         {
-          if (tool is null)
+          if (toolDefinition is null)
           {
             continue;
           }
 
-          size += tool.Name?.Length ?? 0;
-          size += tool.Description?.Length ?? 0;
-          size += tool.ParametersJson?.Length ?? 0;
+          size += toolDefinition.Name?.Length ?? 0;
+          size += toolDefinition.Description?.Length ?? 0;
+          size += toolDefinition.ParametersJson?.Length ?? 0;
         }
       }
 
@@ -297,16 +297,16 @@ public static partial class CompleteAgentChat
             continue;
           }
 
-          foreach (ToolCall? call in turn.ToolCalls)
+          foreach (ToolCall? toolCall in turn.ToolCalls)
           {
-            if (call is null)
+            if (toolCall is null)
             {
               continue;
             }
 
-            size += call.Name?.Length ?? 0;
-            size += call.CallId?.Length ?? 0;
-            size += call.ArgumentsJson?.Length ?? 0;
+            size += toolCall.Name?.Length ?? 0;
+            size += toolCall.CallId?.Length ?? 0;
+            size += toolCall.ArgumentsJson?.Length ?? 0;
           }
         }
       }

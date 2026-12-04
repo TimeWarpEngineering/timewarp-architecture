@@ -35,7 +35,7 @@ public sealed partial class FormSuggestionState : State<FormSuggestionState>
   public FormSuggestion? For(string form)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(form);
-    return Drafts.TryGetValue(form, out FormSuggestion? suggestion) ? suggestion : null;
+    return Drafts.TryGetValue(form, out FormSuggestion? formSuggestion) ? formSuggestion : null;
   }
 
   public override void Initialize()
@@ -44,8 +44,8 @@ public sealed partial class FormSuggestionState : State<FormSuggestionState>
     SessionPrincipalId = "";
   }
 
-  private void Put(string form, FormSuggestion suggestion) =>
-    Drafts = new(Drafts, StringComparer.Ordinal) { [form] = suggestion };
+  private void Put(string form, FormSuggestion formSuggestion) =>
+    Drafts = new(Drafts, StringComparer.Ordinal) { [form] = formSuggestion };
 
   private void Remove(string form)
   {

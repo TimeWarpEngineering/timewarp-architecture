@@ -4,24 +4,17 @@
 
 namespace SiteSettingsStore_.Ef;
 
-using Npgsql;
-using TimeWarp.Architecture.Features.Settings.Infrastructure;
-using TimeWarp.Architecture.Persistence;
-using TimeWarp.Architecture.Testing;
-using TimeWarp.Foundation.Entities;
-using TimeWarp.Identity;
-
 file sealed class EfSiteSettingsStoreFactory
 {
-  private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
+  private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_site_settings_store_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
   public static bool IsAvailable
   {
     get
     {
-      PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-      if (availability.AdminConnectionString is not null)
+      PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+      if (postgresTestAvailability.AdminConnectionString is not null)
       {
         return true;
       }
@@ -30,36 +23,36 @@ file sealed class EfSiteSettingsStoreFactory
       {
         throw new InvalidOperationException(
           "EfSiteSettingsStore tests require a connection string or Docker under CI. " +
-          (availability.SkipReason ?? "no connection"));
+          (postgresTestAvailability.SkipReason ?? "no connection"));
       }
 
-      Console.WriteLine($"[SKIP] SiteSettingsStore_.Ef: {availability.SkipReason ?? "no connection"}");
+      Console.WriteLine($"[SKIP] SiteSettingsStore_.Ef: {postgresTestAvailability.SkipReason ?? "no connection"}");
       return false;
     }
   }
 
   public static ISiteSettingsStore CreateStore()
   {
-    PostgresTestAvailability availability = Availability.Value.GetAwaiter().GetResult();
-    if (availability.AdminConnectionString is null)
+    PostgresTestAvailability postgresTestAvailability = AvailabilityLazy.Value.GetAwaiter().GetResult();
+    if (postgresTestAvailability.AdminConnectionString is null)
     {
       throw new InvalidOperationException(
-        availability.SkipReason ?? "Postgres is not available for EfSiteSettingsStore tests.");
+        postgresTestAvailability.SkipReason ?? "Postgres is not available for EfSiteSettingsStore tests.");
     }
 
     string databaseName = "ef_settings_" + Guid.NewGuid().ToString("N");
-    CreateDatabase(availability.AdminConnectionString, databaseName);
-    string connectionString = new NpgsqlConnectionStringBuilder(availability.AdminConnectionString)
+    CreateDatabase(postgresTestAvailability.AdminConnectionString, databaseName);
+    string connectionString = new NpgsqlConnectionStringBuilder(postgresTestAvailability.AdminConnectionString)
     {
       Database = databaseName
     }.ConnectionString;
 
-    DbContextOptions<PostgresDbContext> options = new DbContextOptionsBuilder<PostgresDbContext>()
+    DbContextOptions<PostgresDbContext> dbContextOptions = new DbContextOptionsBuilder<PostgresDbContext>()
       .UseNpgsql(connectionString, PostgresRetryPolicy.Configure)
       .Options;
-    PostgresDbContext db = new(options);
-    db.Database.Migrate();
-    return new EfSiteSettingsStore(db);
+    PostgresDbContext postgresDbContext = new(dbContextOptions);
+    postgresDbContext.Database.Migrate();
+    return new EfSiteSettingsStore(postgresDbContext);
   }
 
   private static void CreateDatabase(string adminConnectionString, string databaseName)
@@ -71,13 +64,13 @@ file sealed class EfSiteSettingsStoreFactory
       throw new ArgumentException("Database name must be the CreateStore-minted form.", nameof(databaseName));
     }
 
-    using NpgsqlConnection connection = new(adminConnectionString);
-    connection.Open();
-    using NpgsqlCommand command = connection.CreateCommand();
+    using NpgsqlConnection npgsqlConnection = new(adminConnectionString);
+    npgsqlConnection.Open();
+    using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();
 #pragma warning disable CA2100
-    command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+    npgsqlCommand.CommandText = $"CREATE DATABASE \"{databaseName}\"";
 #pragma warning restore CA2100
-    command.ExecuteNonQuery();
+    npgsqlCommand.ExecuteNonQuery();
   }
 }
 
@@ -93,30 +86,30 @@ internal class Round_Trip
       return;
     }
 
-    ISiteSettingsStore store = EfSiteSettingsStoreFactory.CreateStore();
-    await store.AddAsync(
+    ISiteSettingsStore siteSettingsStore = EfSiteSettingsStoreFactory.CreateStore();
+    await siteSettingsStore.AddAsync(
       SiteSettings.Create(true, true, PasskeyPromptMode.Soft));
 
-    SiteSettings? found = await store.GetAsync();
-    found.ShouldNotBeNull();
-    found!.EntraSignInEnabled.ShouldBeTrue();
-    found.Version.ShouldBe(0);
+    SiteSettings? foundSiteSettings = await siteSettingsStore.GetAsync();
+    foundSiteSettings.ShouldNotBeNull();
+    foundSiteSettings!.EntraSignInEnabled.ShouldBeTrue();
+    foundSiteSettings.Version.ShouldBe(0);
 
-    SiteSettings? a = await store.GetAsync();
-    SiteSettings? b = await store.GetAsync();
+    SiteSettings? siteSettings = await siteSettingsStore.GetAsync();
+    SiteSettings? bSiteSettings = await siteSettingsStore.GetAsync();
     Guid accepted = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    a!.ReplacePolicy(false, false, PasskeyPromptMode.Required);
-    a.ReplaceEntraTenantAcceptance(EntraTenantAcceptanceMode.Any, [EntraAcceptedTenant.IdOnly(accepted)]);
-    await store.UpdateAsync(a);
-    SiteSettings? after = await store.GetAsync();
-    after!.Version.ShouldBe(EntityVersion.Next(0));
-    after.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
-    after.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Any);
-    after.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(accepted)]);
-    after.AcceptsEntraTenant(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")).ShouldBeTrue();
+    siteSettings!.ReplacePolicy(false, false, PasskeyPromptMode.Required);
+    siteSettings.ReplaceEntraTenantAcceptance(EntraTenantAcceptanceMode.Any, [EntraAcceptedTenant.IdOnly(accepted)]);
+    await siteSettingsStore.UpdateAsync(siteSettings);
+    SiteSettings? afterSiteSettings = await siteSettingsStore.GetAsync();
+    afterSiteSettings!.Version.ShouldBe(EntityVersion.Next(0));
+    afterSiteSettings.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
+    afterSiteSettings.EntraTenantAcceptanceMode.ShouldBe(EntraTenantAcceptanceMode.Any);
+    afterSiteSettings.EntraAcceptedTenants.ShouldBe([EntraAcceptedTenant.IdOnly(accepted)]);
+    afterSiteSettings.AcceptsEntraTenant(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")).ShouldBeTrue();
 
-    b!.ReplacePolicy(true, true, PasskeyPromptMode.Soft);
-    await Should.ThrowAsync<ConcurrencyConflictException>(() => store.UpdateAsync(b));
+    bSiteSettings!.ReplacePolicy(true, true, PasskeyPromptMode.Soft);
+    await Should.ThrowAsync<ConcurrencyConflictException>(() => siteSettingsStore.UpdateAsync(bSiteSettings));
   }
 
   public static async Task Add_false_allow_new_passkey_accounts_reads_back_false()
@@ -126,11 +119,11 @@ internal class Round_Trip
       return;
     }
 
-    ISiteSettingsStore store = EfSiteSettingsStoreFactory.CreateStore();
-    await store.AddAsync(SiteSettings.Create(allowNewPasskeyAccounts: false));
+    ISiteSettingsStore siteSettingsStore = EfSiteSettingsStoreFactory.CreateStore();
+    await siteSettingsStore.AddAsync(SiteSettings.Create(allowNewPasskeyAccounts: false));
 
-    SiteSettings? found = await store.GetAsync();
-    found.ShouldNotBeNull();
-    found!.AllowNewPasskeyAccounts.ShouldBeFalse();
+    SiteSettings? foundSiteSettings = await siteSettingsStore.GetAsync();
+    foundSiteSettings.ShouldNotBeNull();
+    foundSiteSettings!.AllowNewPasskeyAccounts.ShouldBeFalse();
   }
 }

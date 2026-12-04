@@ -19,8 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using TimeWarp.Architecture.Services;
-
 partial class AgentSurfaceState
 {
   internal static class DictateActionSet
@@ -45,13 +43,13 @@ partial class AgentSurfaceState
         AgentSurfaceState.VoiceBusy = true;
         try
         {
-          if (AgentSurfaceState.VoicePhase == AskVoicePhase.Recording)
+          if (AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording)
           {
             await StopAndInsertAsync();
             return;
           }
 
-          if (AgentSurfaceState.VoicePhase == AskVoicePhase.Error && AgentSurfaceState.VoiceTranscript is not null)
+          if (AgentSurfaceState.AskVoicePhase == AskVoicePhase.Error && AgentSurfaceState.VoiceTranscript is not null)
           {
             await InsertStoredAsync();
             return;
@@ -69,7 +67,7 @@ partial class AgentSurfaceState
       {
         AgentSurfaceState.ClearVoice();
         int epoch = AgentSurfaceState.VoiceEpoch;
-        AskVoiceCaptureResult started = await AskAiJsModule.StartVoiceCaptureAsync
+        AskVoiceCaptureResult startedAskVoiceCaptureResult = await AskAiJsModule.StartVoiceCaptureAsync
         (
           jsRuntime,
           new AskVoiceStreamOptions { Epoch = epoch }
@@ -85,14 +83,14 @@ partial class AgentSurfaceState
           return;
         }
 
-        if (!string.IsNullOrEmpty(started.Error))
+        if (!string.IsNullOrEmpty(startedAskVoiceCaptureResult.Error))
         {
-          AgentSurfaceState.VoicePhase = AskVoicePhase.Error;
-          AgentSurfaceState.VoiceError = StartError(started.Error);
+          AgentSurfaceState.AskVoicePhase = AskVoicePhase.Error;
+          AgentSurfaceState.VoiceError = StartError(startedAskVoiceCaptureResult.Error);
           return;
         }
 
-        AgentSurfaceState.VoicePhase = AskVoicePhase.Recording;
+        AgentSurfaceState.AskVoicePhase = AskVoicePhase.Recording;
         AgentSurfaceState.VoiceStartedAt = DateTimeOffset.UtcNow;
         AgentSurfaceState.VoiceError = null;
         subscriptions.ReRenderSubscribers<AgentSurfaceState>();
@@ -104,30 +102,30 @@ partial class AgentSurfaceState
 
       private async Task StopAndInsertAsync()
       {
-        AgentSurfaceState.VoicePhase = AskVoicePhase.Transcribing;
+        AgentSurfaceState.AskVoicePhase = AskVoicePhase.Transcribing;
         AgentSurfaceState.VoiceStartedAt = null;
         AgentSurfaceState.VoiceError = null;
         subscriptions.ReRenderSubscribers<AgentSurfaceState>();
         int epoch = AgentSurfaceState.VoiceEpoch;
-        AskVoiceCaptureResult stopped = await AskAiJsModule.StopVoiceCaptureAsync(jsRuntime);
+        AskVoiceCaptureResult stoppedAskVoiceCaptureResult = await AskAiJsModule.StopVoiceCaptureAsync(jsRuntime);
         if (!StillTranscribing(epoch))
         {
           return;
         }
 
-        if (!string.IsNullOrEmpty(stopped.Error))
+        if (!string.IsNullOrEmpty(stoppedAskVoiceCaptureResult.Error))
         {
-          Fail(AskVoiceCopy.ForCode(stopped.Error));
+          Fail(AskVoiceCopy.ForCode(stoppedAskVoiceCaptureResult.Error));
           return;
         }
 
-        if (string.IsNullOrWhiteSpace(stopped.Text))
+        if (string.IsNullOrWhiteSpace(stoppedAskVoiceCaptureResult.Text))
         {
           Fail(AskVoiceCopy.NoSpeech);
           return;
         }
 
-        AgentSurfaceState.VoiceTranscript = stopped.Text;
+        AgentSurfaceState.VoiceTranscript = stoppedAskVoiceCaptureResult.Text;
         await InsertStoredAsync();
       }
 
@@ -140,7 +138,7 @@ partial class AgentSurfaceState
           return;
         }
 
-        AgentSurfaceState.VoicePhase = AskVoicePhase.Transcribing;
+        AgentSurfaceState.AskVoicePhase = AskVoicePhase.Transcribing;
         AgentSurfaceState.VoiceStartedAt = null;
         AgentSurfaceState.VoiceError = null;
         subscriptions.ReRenderSubscribers<AgentSurfaceState>();
@@ -159,7 +157,7 @@ partial class AgentSurfaceState
 
         if (!inserted)
         {
-          AgentSurfaceState.VoicePhase = AskVoicePhase.Error;
+          AgentSurfaceState.AskVoicePhase = AskVoicePhase.Error;
           AgentSurfaceState.VoiceError = AskVoiceCopy.InsertFailed;
           return;
         }
@@ -168,12 +166,12 @@ partial class AgentSurfaceState
       }
 
       private bool StillTranscribing(int epoch) =>
-        AgentSurfaceState.VoicePhase == AskVoicePhase.Transcribing && AgentSurfaceState.VoiceEpoch == epoch;
+        AgentSurfaceState.AskVoicePhase == AskVoicePhase.Transcribing && AgentSurfaceState.VoiceEpoch == epoch;
 
       private void Fail(string sentence)
       {
         AgentSurfaceState.ClearVoice();
-        AgentSurfaceState.VoicePhase = AskVoicePhase.Error;
+        AgentSurfaceState.AskVoicePhase = AskVoicePhase.Error;
         AgentSurfaceState.VoiceError = sentence;
       }
 
@@ -185,12 +183,12 @@ partial class AgentSurfaceState
   internal ValueTask ReleaseVoiceCaptureAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
-    if (VoicePhase == AskVoicePhase.Recording)
+    if (AskVoicePhase == AskVoicePhase.Recording)
     {
       return ReleaseRecordingAsync(jsRuntime);
     }
 
-    bool dropInsert = VoicePhase == AskVoicePhase.Transcribing;
+    bool dropInsert = AskVoicePhase == AskVoicePhase.Transcribing;
     ClearVoice();
     if (!dropInsert)
     {
@@ -214,7 +212,7 @@ partial class AgentSurfaceState
   private void ClearVoice()
   {
     VoiceEpoch++;
-    VoicePhase = AskVoicePhase.Idle;
+    AskVoicePhase = AskVoicePhase.Idle;
     VoiceError = null;
     VoiceStartedAt = null;
     VoiceTranscript = null;

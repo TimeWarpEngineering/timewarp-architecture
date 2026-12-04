@@ -13,5 +13,5 @@ namespace TimeWarp.Architecture.Mail;
 
 public interface IEmailSender
 {
-  Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default);
+  Task SendAsync(EmailMessage emailMessage, CancellationToken cancellationToken = default);
 }

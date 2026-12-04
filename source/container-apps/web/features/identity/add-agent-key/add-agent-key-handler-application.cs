@@ -26,7 +26,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Buffers.Text;
 using static TimeWarp.Architecture.Features.Identity.AddAgentKey;
 
 public sealed partial class AddAgentKey
@@ -34,28 +33,28 @@ public sealed partial class AddAgentKey
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly IPrincipalStore PrincipalStore;
-    private readonly IAgentKeyChallengeStore ChallengeStore;
+    private readonly IAgentKeyChallengeStore AgentKeyChallengeStore;
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IRequestUserAgentAccessor RequestUserAgentAccessor;
 
     public Handler
     (
       IPrincipalStore principalStore,
-      IAgentKeyChallengeStore challengeStore,
+      IAgentKeyChallengeStore agentKeyChallengeStore,
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IRequestUserAgentAccessor requestUserAgentAccessor
     )
     {
       PrincipalStore = principalStore;
-      ChallengeStore = challengeStore;
+      AgentKeyChallengeStore = agentKeyChallengeStore;
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       RequestUserAgentAccessor = requestUserAgentAccessor;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      PrincipalId? callerId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
-      if (callerId is null)
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken);
+      if (callerPrincipalId is null)
       {
         return IdentityProblems.Unauthenticated();
       }
@@ -65,7 +64,7 @@ public sealed partial class AddAgentKey
           command.PublicKey,
           command.Challenge,
           command.Signature,
-          ChallengeStore,
+          AgentKeyChallengeStore,
           PrincipalStore,
           cancellationToken);
       if (ceremonyResult.IsT1)
@@ -76,7 +75,7 @@ public sealed partial class AddAgentKey
       AgentKeyRegistrationCeremony.Materials materials = ceremonyResult.AsT0;
 
       var credential = Credential.Create(
-        callerId.Value,
+        callerPrincipalId.Value,
         CredentialType.AgentKey,
         materials.KeyId,
         materials.PublicKeyBytes,

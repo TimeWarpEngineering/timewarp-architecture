@@ -16,11 +16,6 @@
 
 namespace ClearXaiApiKeyPlaywright_;
 
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Secrets;
-using TimeWarp.Identity;
-
 internal class ClearXaiApiKey_Given_Wasm
 {
   private const string Secret = "xai-playwright-3799";
@@ -30,7 +25,7 @@ internal class ClearXaiApiKey_Given_Wasm
 
   public static async Task ClearKey_Should_Ask_And_LeaveTheKey_Until_Confirmed()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
       services.PostConfigure<XaiChatOptions>(options => options.ApiKey = "");
       services.RemoveAll<IProtectedSecretStore>();
@@ -38,30 +33,30 @@ internal class ClearXaiApiKey_Given_Wasm
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
 
-    await SignInWithNewPasskeyAsync(page, context);
+    await SignInWithNewPasskeyAsync(page, browserContext);
     await page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/Admin/AI", new PageGotoOptions
     {
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
 
-    ILocator input = page.Locator("[data-qa=XaiApiKeyInput]");
+    ILocator inputLocator = page.Locator("[data-qa=XaiApiKeyInput]");
     try
     {
-      await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+      await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
       string text = await page.Locator("body").InnerTextAsync();
-      throw new TimeoutException($"Admin AI key field was not shown at {page.Url}. Page:\n{text}", exception);
+      throw new TimeoutException($"Admin AI key field was not shown at {page.Url}. Page:\n{text}", timeoutException);
     }
 
     await Assertions.Expect(page.Locator("[data-qa=XaiByokMode]")).ToBeVisibleAsync();
@@ -73,63 +68,63 @@ internal class ClearXaiApiKey_Given_Wasm
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
-    await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+    await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
 
-    await input.Locator("input").FillAsync(Secret);
+    await inputLocator.Locator("input").FillAsync(Secret);
     await page.Locator("[data-qa=XaiApiKeySave]").ClickAsync();
-    ILocator status = page.Locator("[data-qa=XaiApiKeyStatus]");
-    await Assertions.Expect(status).ToContainTextAsync("3799", new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
+    ILocator statusLocator = page.Locator("[data-qa=XaiApiKeyStatus]");
+    await Assertions.Expect(statusLocator).ToContainTextAsync("3799", new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
 
     await page.Locator("[data-qa=XaiApiKeyClear]").ClickAsync();
-    ILocator dialog = page.Locator("fluent-dialog");
-    await Assertions.Expect(dialog.GetByText("Clear the xAI API key?")).ToBeVisibleAsync(
+    ILocator dialogLocator = page.Locator("fluent-dialog");
+    await Assertions.Expect(dialogLocator.GetByText("Clear the xAI API key?")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
-    await Assertions.Expect(dialog.GetByText("Ask stops working until a new key is saved.")).ToBeVisibleAsync();
+    await Assertions.Expect(dialogLocator.GetByText("Ask stops working until a new key is saved.")).ToBeVisibleAsync();
 
     await page.Keyboard.PressAsync("Enter");
     await page.WaitForTimeoutAsync(800);
-    await Assertions.Expect(dialog.GetByText("Clear the xAI API key?")).ToBeVisibleAsync();
-    await Assertions.Expect(status).ToContainTextAsync("3799");
+    await Assertions.Expect(dialogLocator.GetByText("Clear the xAI API key?")).ToBeVisibleAsync();
+    await Assertions.Expect(statusLocator).ToContainTextAsync("3799");
 
-    await dialog.GetByText("Cancel", new LocatorGetByTextOptions { Exact = true }).ClickAsync();
-    await Assertions.Expect(dialog).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
-    await Assertions.Expect(status).ToContainTextAsync("3799");
+    await dialogLocator.GetByText("Cancel", new LocatorGetByTextOptions { Exact = true }).ClickAsync();
+    await Assertions.Expect(dialogLocator).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
+    await Assertions.Expect(statusLocator).ToContainTextAsync("3799");
 
     await page.Locator("[data-qa=XaiApiKeyClear]").ClickAsync();
-    await Assertions.Expect(dialog.GetByText("Clear the xAI API key?")).ToBeVisibleAsync(
+    await Assertions.Expect(dialogLocator.GetByText("Clear the xAI API key?")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
     await page.Keyboard.PressAsync("Escape");
-    await Assertions.Expect(dialog).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
-    await Assertions.Expect(status).ToContainTextAsync("3799");
+    await Assertions.Expect(dialogLocator).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
+    await Assertions.Expect(statusLocator).ToContainTextAsync("3799");
 
     await page.Locator("[data-qa=XaiApiKeyClear]").ClickAsync();
-    await Assertions.Expect(dialog.GetByText("Clear the xAI API key?")).ToBeVisibleAsync(
+    await Assertions.Expect(dialogLocator.GetByText("Clear the xAI API key?")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
-    await dialog.GetByText("Clear key", new LocatorGetByTextOptions { Exact = true }).ClickAsync();
-    await Assertions.Expect(dialog).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
-    await Assertions.Expect(status).ToContainTextAsync("No key stored.", new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
+    await dialogLocator.GetByText("Clear key", new LocatorGetByTextOptions { Exact = true }).ClickAsync();
+    await Assertions.Expect(dialogLocator).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
+    await Assertions.Expect(statusLocator).ToContainTextAsync("No key stored.", new LocatorAssertionsToContainTextOptions { Timeout = 30_000 });
     await Assertions.Expect(page.Locator("[data-qa=XaiApiKeyClear]")).ToHaveCountAsync(0);
     await Assertions.Expect(page.Locator("[data-qa=MessageBars]")).ToContainTextAsync("xAI API key cleared.");
 
-    await GrantDeveloperAsync(graph);
+    await GrantDeveloperAsync(hostGraph);
     await page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/DesignSystem/confirmations", new PageGotoOptions
     {
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
-    ILocator sample = page.Locator("[data-qa=ConfirmSample]");
-    await sample.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
-    await sample.ClickAsync();
-    await Assertions.Expect(dialog.GetByText("Confirm this sample?")).ToBeVisibleAsync(
+    ILocator sampleLocator = page.Locator("[data-qa=ConfirmSample]");
+    await sampleLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+    await sampleLocator.ClickAsync();
+    await Assertions.Expect(dialogLocator.GetByText("Confirm this sample?")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
     await page.Keyboard.PressAsync("Escape");
-    await Assertions.Expect(dialog).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
+    await Assertions.Expect(dialogLocator).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
     await Assertions.Expect(page.GetByText("Sample confirmed.")).ToHaveCountAsync(0);
 
-    await sample.ClickAsync();
-    await Assertions.Expect(dialog.GetByText("Confirm this sample?")).ToBeVisibleAsync(
+    await sampleLocator.ClickAsync();
+    await Assertions.Expect(dialogLocator.GetByText("Confirm this sample?")).ToBeVisibleAsync(
       new LocatorAssertionsToBeVisibleOptions { Timeout = 30_000 });
-    await dialog.GetByText("Confirm", new LocatorGetByTextOptions { Exact = true }).ClickAsync();
+    await dialogLocator.GetByText("Confirm", new LocatorGetByTextOptions { Exact = true }).ClickAsync();
     await Assertions.Expect(page.Locator("[data-qa=MessageBars]")).ToContainTextAsync(
       "Sample confirmed.",
       new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
@@ -137,19 +132,19 @@ internal class ClearXaiApiKey_Given_Wasm
 
   public static async Task HostKey_Should_Show_The_Policy_As_Having_No_Effect()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
       services.PostConfigure<XaiChatOptions>(options => options.ApiKey = "playwright-host-key"));
-    graph.Web.ShouldNotBeNull();
+    hostGraph.WebTestServerApplication.ShouldNotBeNull();
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
-    await SignInWithNewPasskeyAsync(page, context);
+    IPage page = await browserContext.NewPageAsync();
+    await SignInWithNewPasskeyAsync(page, browserContext);
     await page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/Admin/AI", new PageGotoOptions
     {
       WaitUntil = WaitUntilState.DOMContentLoaded,
@@ -163,38 +158,38 @@ internal class ClearXaiApiKey_Given_Wasm
       "this policy has no effect");
   }
 
-  private static async Task GrantDeveloperAsync(HostGraph graph)
+  private static async Task GrantDeveloperAsync(HostGraph hostGraph)
   {
-    await using AsyncServiceScope scope = graph.Web!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalStore principals = scope.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    IPrincipalRoleStore roles = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    IReadOnlyList<Principal> all = await principals.ListPrincipalsAsync();
-    Principal? administrator = null;
+    await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    IReadOnlyList<Principal> all = await principalStore.ListPrincipalsAsync();
+    Principal? administratorPrincipal = null;
     foreach (Principal principal in all)
     {
-      IReadOnlyList<Guid> current = await roles.GetRoleIdsAsync(principal.Id);
+      IReadOnlyList<Guid> current = await principalRoleStore.GetRoleIdsAsync(principal.Id);
       if (!current.Contains(RoleIds.Administrator))
       {
         continue;
       }
 
-      administrator = principal;
+      administratorPrincipal = principal;
       if (!current.Contains(RoleIds.Developer))
       {
-        await roles.SetRoleIdsAsync(principal.Id, [.. current, RoleIds.Developer]);
+        await principalRoleStore.SetRoleIdsAsync(principal.Id, [.. current, RoleIds.Developer]);
       }
 
       break;
     }
 
-    administrator.ShouldNotBeNull("the first passkey account claims Administrator");
+    administratorPrincipal.ShouldNotBeNull("the first passkey account claims Administrator");
   }
 
-  private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext context)
+  private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext browserContext)
   {
-    ICDPSession cdp = await context.NewCDPSessionAsync(page);
-    await cdp.SendAsync("WebAuthn.enable");
-    await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
+    ICDPSession cdpSession = await browserContext.NewCDPSessionAsync(page);
+    await cdpSession.SendAsync("WebAuthn.enable");
+    await cdpSession.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
     {
       ["options"] = new Dictionary<string, object>
       {

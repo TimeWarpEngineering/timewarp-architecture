@@ -25,20 +25,18 @@
 
 namespace TimeWarp.Foundation;
 
-using Microsoft.OpenApi;
-
 internal static class OpenApiOperationSecurity
 {
   internal const string SessionSchemeName = "IdentitySessionCookie";
 
-  internal static OpenApiSecurityScheme CreateSessionScheme(OpenApiSessionCookie sessionCookie)
+  internal static OpenApiSecurityScheme CreateSessionScheme(OpenApiSessionCookie openApiSessionCookie)
   {
-    ArgumentNullException.ThrowIfNull(sessionCookie);
+    ArgumentNullException.ThrowIfNull(openApiSessionCookie);
     return new OpenApiSecurityScheme
     {
       Type = SecuritySchemeType.ApiKey,
       In = ParameterLocation.Cookie,
-      Name = sessionCookie.CookieName,
+      Name = openApiSessionCookie.CookieName,
       Description =
         "Browser session cookie. It is issued only by the browser sign-in ceremony (passkey or Entra) "
         + "and is HttpOnly, so an agent or a generated client cannot obtain it. "
@@ -50,8 +48,8 @@ internal static class OpenApiOperationSecurity
   internal static void Register
   (
     OpenApiOptions openApiOptions,
-    OpenApiAgentBearer? agentBearer,
-    OpenApiSessionCookie? sessionCookie
+    OpenApiAgentBearer? openApiAgentBearer,
+    OpenApiSessionCookie? openApiSessionCookie
   )
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
@@ -59,60 +57,60 @@ internal static class OpenApiOperationSecurity
     {
       _ = context;
       _ = cancellationToken;
-      AddSchemes(document, agentBearer, sessionCookie);
+      AddSchemes(document, openApiAgentBearer, openApiSessionCookie);
       return Task.CompletedTask;
     });
     openApiOptions.AddOperationTransformer((operation, context, cancellationToken) =>
-      TransformAsync(operation, context, agentBearer, sessionCookie, cancellationToken));
+      TransformAsync(operation, context, openApiAgentBearer, openApiSessionCookie, cancellationToken));
   }
 
-  private static void AddSchemes(OpenApiDocument document, OpenApiAgentBearer? agentBearer, OpenApiSessionCookie? sessionCookie)
+  private static void AddSchemes(OpenApiDocument openApiDocument, OpenApiAgentBearer? openApiAgentBearer, OpenApiSessionCookie? openApiSessionCookie)
   {
-    if (agentBearer is null && sessionCookie is null)
+    if (openApiAgentBearer is null && openApiSessionCookie is null)
     {
       return;
     }
 
-    document.Components ??= new OpenApiComponents();
-    document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-    if (agentBearer is not null)
+    openApiDocument.Components ??= new OpenApiComponents();
+    openApiDocument.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+    if (openApiAgentBearer is not null)
     {
-      document.Components.SecuritySchemes[OpenApiBearerSecurity.SchemeName] =
-        OpenApiBearerSecurity.CreateScheme(agentBearer.PolicyScopes.Values.ToList());
+      openApiDocument.Components.SecuritySchemes[OpenApiBearerSecurity.SchemeName] =
+        OpenApiBearerSecurity.CreateScheme(openApiAgentBearer.PolicyScopes.Values.ToList());
     }
 
-    if (sessionCookie is not null)
+    if (openApiSessionCookie is not null)
     {
-      document.Components.SecuritySchemes[SessionSchemeName] = CreateSessionScheme(sessionCookie);
+      openApiDocument.Components.SecuritySchemes[SessionSchemeName] = CreateSessionScheme(openApiSessionCookie);
     }
   }
 
   private static async Task TransformAsync
   (
-    OpenApiOperation operation,
-    OpenApiOperationTransformerContext context,
-    OpenApiAgentBearer? agentBearer,
-    OpenApiSessionCookie? sessionCookie,
+    OpenApiOperation openApiOperation,
+    OpenApiOperationTransformerContext openApiOperationTransformerContext,
+    OpenApiAgentBearer? openApiAgentBearer,
+    OpenApiSessionCookie? openApiSessionCookie,
     CancellationToken cancellationToken
   )
   {
-    EndpointDefinition? endpoint = context.Description.ActionDescriptor.EndpointMetadata
+    EndpointDefinition? endpointDefinition = openApiOperationTransformerContext.Description.ActionDescriptor.EndpointMetadata
       .OfType<EndpointDefinition>()
       .SingleOrDefault();
-    if (endpoint is null || context.Document is null)
+    if (endpointDefinition is null || openApiOperationTransformerContext.Document is null)
     {
       return;
     }
 
-    if (IsAnonymous(endpoint, context.Description.HttpMethod))
+    if (IsAnonymous(endpointDefinition, openApiOperationTransformerContext.Description.HttpMethod))
     {
-      operation.Security = [];
+      openApiOperation.Security = [];
       return;
     }
 
-    bool acceptsAgent = agentBearer is not null && Lists(endpoint, agentBearer.SchemeName);
-    bool acceptsSession = sessionCookie is not null
-      && (Lists(endpoint, sessionCookie.SchemeName) || (sessionCookie.IsDefaultScheme && ListsNone(endpoint)));
+    bool acceptsAgent = openApiAgentBearer is not null && Lists(endpointDefinition, openApiAgentBearer.SchemeName);
+    bool acceptsSession = openApiSessionCookie is not null
+      && (Lists(endpointDefinition, openApiSessionCookie.SchemeName) || (openApiSessionCookie.IsDefaultScheme && ListsNone(endpointDefinition)));
     if (!acceptsAgent && !acceptsSession)
     {
       return;
@@ -122,10 +120,10 @@ internal static class OpenApiOperationSecurity
     List<string> scopes = [];
     if (acceptsAgent)
     {
-      scopes = OpenApiBearerSecurity.ScopesFor(endpoint, agentBearer!);
+      scopes = OpenApiBearerSecurity.ScopesFor(endpointDefinition, openApiAgentBearer!);
       requirements.Add(new OpenApiSecurityRequirement
       {
-        [new OpenApiSecuritySchemeReference(OpenApiBearerSecurity.SchemeName, context.Document, null)] = scopes
+        [new OpenApiSecuritySchemeReference(OpenApiBearerSecurity.SchemeName, openApiOperationTransformerContext.Document, null)] = scopes
       });
     }
 
@@ -133,31 +131,31 @@ internal static class OpenApiOperationSecurity
     {
       requirements.Add(new OpenApiSecurityRequirement
       {
-        [new OpenApiSecuritySchemeReference(SessionSchemeName, context.Document, null)] = []
+        [new OpenApiSecuritySchemeReference(SessionSchemeName, openApiOperationTransformerContext.Document, null)] = []
       });
     }
 
-    operation.Security = requirements;
-    operation.Description = OpenApiBearerSecurity.AppendNote
+    openApiOperation.Security = requirements;
+    openApiOperation.Description = OpenApiBearerSecurity.AppendNote
     (
-      operation.Description,
-      Note(acceptsAgent, acceptsSession, agentBearer is not null, scopes)
+      openApiOperation.Description,
+      Note(acceptsAgent, acceptsSession, openApiAgentBearer is not null, scopes)
     );
     if (acceptsAgent)
     {
-      IOpenApiSchema problem = await OpenApiProblemDetails.ReferenceAsync(context, cancellationToken).ConfigureAwait(false);
-      OpenApiBearerSecurity.DocumentBearerFailures(operation, endpoint, problem);
+      IOpenApiSchema problemOpenApiSchema = await OpenApiProblemDetails.ReferenceAsync(openApiOperationTransformerContext, cancellationToken).ConfigureAwait(false);
+      OpenApiBearerSecurity.DocumentBearerFailures(openApiOperation, endpointDefinition, problemOpenApiSchema);
     }
   }
 
-  private static bool IsAnonymous(EndpointDefinition endpoint, string? httpMethod)
+  private static bool IsAnonymous(EndpointDefinition endpointDefinition, string? httpMethod)
   {
-    if (endpoint.AnonymousVerbs is null || string.IsNullOrEmpty(httpMethod))
+    if (endpointDefinition.AnonymousVerbs is null || string.IsNullOrEmpty(httpMethod))
     {
       return false;
     }
 
-    foreach (string verb in endpoint.AnonymousVerbs)
+    foreach (string verb in endpointDefinition.AnonymousVerbs)
     {
       if (string.Equals(verb, httpMethod, StringComparison.OrdinalIgnoreCase))
       {
@@ -168,11 +166,11 @@ internal static class OpenApiOperationSecurity
     return false;
   }
 
-  private static bool Lists(EndpointDefinition endpoint, string schemeName) =>
-    endpoint.AuthSchemeNames?.Contains(schemeName, StringComparer.Ordinal) == true;
+  private static bool Lists(EndpointDefinition endpointDefinition, string schemeName) =>
+    endpointDefinition.AuthSchemeNames?.Contains(schemeName, StringComparer.Ordinal) == true;
 
-  private static bool ListsNone(EndpointDefinition endpoint) =>
-    endpoint.AuthSchemeNames is null || endpoint.AuthSchemeNames.Count == 0;
+  private static bool ListsNone(EndpointDefinition endpointDefinition) =>
+    endpointDefinition.AuthSchemeNames is null || endpointDefinition.AuthSchemeNames.Count == 0;
 
   private static string Note(bool acceptsAgent, bool acceptsSession, bool hostHasAgentBearer, List<string> scopes)
   {

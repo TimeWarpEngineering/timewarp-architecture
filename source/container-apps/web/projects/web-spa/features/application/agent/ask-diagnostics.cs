@@ -22,7 +22,7 @@ public sealed class AskDiagnostics
 
   public const string Level = "info";
 
-  public static readonly AskDiagnostics Disabled = new(isDevelopment: false, jsRuntime: null);
+  public static readonly AskDiagnostics DisabledAskDiagnostics = new(isDevelopment: false, jsRuntime: null);
 
   private readonly IJSRuntime? JsRuntime;
 
@@ -259,19 +259,19 @@ public sealed class AskDiagnostics
       return;
     }
 
-    IJSRuntime runtime = JsRuntime;
+    IJSRuntime jsRuntime = JsRuntime;
     lock (Gate)
     {
-      Tail = SendAfter(Tail, runtime, message);
+      Tail = SendAfter(Tail, jsRuntime, message);
     }
   }
 
-  private static async Task SendAfter(Task previous, IJSRuntime runtime, string message)
+  private static async Task SendAfter(Task previous, IJSRuntime jsRuntime, string message)
   {
     await SwallowAsync(previous).ConfigureAwait(false);
     try
     {
-      await runtime.InvokeVoidAsync(HookName, Level, message).ConfigureAwait(false);
+      await jsRuntime.InvokeVoidAsync(HookName, Level, message).ConfigureAwait(false);
     }
     catch (JSDisconnectedException)
     {

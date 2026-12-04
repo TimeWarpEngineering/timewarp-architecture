@@ -18,12 +18,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using Microsoft.AspNetCore.Authorization;
-using System.Security.Claims;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Identity;
-
 internal sealed class PermissionRequirementHandler : AuthorizationHandler<PermissionRequirement>
 {
   private readonly IPermissionEvaluator PermissionEvaluator;

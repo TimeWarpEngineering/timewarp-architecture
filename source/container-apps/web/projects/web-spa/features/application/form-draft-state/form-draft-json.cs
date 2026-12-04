@@ -16,14 +16,14 @@ public static class FormDraftJson
   public static string Of(object model)
   {
     ArgumentNullException.ThrowIfNull(model);
-    return JsonSerializer.Serialize(model, model.GetType(), ContractSerializationDefaults.Options);
+    return JsonSerializer.Serialize(model, model.GetType(), ContractSerializationDefaults.JsonSerializerOptions);
   }
 
   public static string OfStrings(IEnumerable<string> values)
   {
     ArgumentNullException.ThrowIfNull(values);
     string[] sorted = values.OrderBy(value => value, StringComparer.Ordinal).ToArray();
-    return JsonSerializer.Serialize(sorted, ContractSerializationDefaults.Options);
+    return JsonSerializer.Serialize(sorted, ContractSerializationDefaults.JsonSerializerOptions);
   }
 
   public static string OfGuids(IEnumerable<Guid> values)
@@ -33,33 +33,33 @@ public static class FormDraftJson
       .Select(value => value.ToString("D"))
       .OrderBy(value => value, StringComparer.Ordinal)
       .ToArray();
-    return JsonSerializer.Serialize(sorted, ContractSerializationDefaults.Options);
+    return JsonSerializer.Serialize(sorted, ContractSerializationDefaults.JsonSerializerOptions);
   }
 
   public static string[] ReadStrings(string json)
   {
     ArgumentNullException.ThrowIfNull(json);
-    return JsonSerializer.Deserialize<string[]>(json, ContractSerializationDefaults.Options) ?? [];
+    return JsonSerializer.Deserialize<string[]>(json, ContractSerializationDefaults.JsonSerializerOptions) ?? [];
   }
 
   public static void CopyOnto(object target, string json)
   {
     ArgumentNullException.ThrowIfNull(target);
     ArgumentNullException.ThrowIfNull(json);
-    object? source = JsonSerializer.Deserialize(json, target.GetType(), ContractSerializationDefaults.Options);
+    object? source = JsonSerializer.Deserialize(json, target.GetType(), ContractSerializationDefaults.JsonSerializerOptions);
     if (source is null)
     {
       return;
     }
 
-    foreach (PropertyInfo property in target.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
+    foreach (PropertyInfo propertyInfo in target.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public))
     {
-      if (property.GetMethod is null || property.SetMethod is null || property.GetMethod.GetParameters().Length > 0)
+      if (propertyInfo.GetMethod is null || propertyInfo.SetMethod is null || propertyInfo.GetMethod.GetParameters().Length > 0)
       {
         continue;
       }
 
-      property.SetValue(target, property.GetValue(source));
+      propertyInfo.SetValue(target, propertyInfo.GetValue(source));
     }
   }
 }

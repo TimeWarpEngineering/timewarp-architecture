@@ -32,9 +32,9 @@ public static class PageAgentScope
     get
     {
       List<string> routes = [];
-      foreach (PageActionScope scope in PageRegistry.ActionScopes)
+      foreach (PageActionScope pageActionScope in PageRegistry.ActionScopes)
       {
-        foreach (string template in scope.RouteTemplates)
+        foreach (string template in pageActionScope.RouteTemplates)
         {
           if (!template.Contains('{', StringComparison.Ordinal))
           {
@@ -51,8 +51,8 @@ public static class PageAgentScope
 
   public static string? PrimaryPage(Type actionType)
   {
-    PageActionScope? scope = PrimaryScope(actionType, requireStatic: true);
-    return scope is null ? null : StaticRoute(scope);
+    PageActionScope? pageActionScope = PrimaryScope(actionType, requireStatic: true);
+    return pageActionScope is null ? null : StaticRoute(pageActionScope);
   }
 
   public static bool Serves(string? path, Type actionType)
@@ -64,9 +64,9 @@ public static class PageAgentScope
     }
 
     string normalized = Normalize(path);
-    foreach (PageActionScope scope in PageRegistry.ActionScopes)
+    foreach (PageActionScope pageActionScope in PageRegistry.ActionScopes)
     {
-      if (scope.ActionTypes.Contains(actionType) && MatchesAny(scope, normalized))
+      if (pageActionScope.ActionTypes.Contains(actionType) && MatchesAny(pageActionScope, normalized))
       {
         return true;
       }
@@ -79,14 +79,14 @@ public static class PageAgentScope
   {
     string normalized = Normalize(path);
     List<Type> types = [];
-    foreach (PageActionScope scope in PageRegistry.ActionScopes)
+    foreach (PageActionScope pageActionScope in PageRegistry.ActionScopes)
     {
-      if (!MatchesAny(scope, normalized))
+      if (!MatchesAny(pageActionScope, normalized))
       {
         continue;
       }
 
-      foreach (Type type in scope.ActionTypes)
+      foreach (Type type in pageActionScope.ActionTypes)
       {
         if (!types.Contains(type))
         {
@@ -101,15 +101,15 @@ public static class PageAgentScope
   public static IReadOnlyList<Type> StateTypesFor(string? path)
   {
     List<Type> states = [];
-    foreach (Type action in ActionTypesFor(path))
+    foreach (Type actionType in ActionTypesFor(path))
     {
-      for (Type? owner = action.DeclaringType; owner is not null; owner = owner.DeclaringType)
+      for (Type? ownerType = actionType.DeclaringType; ownerType is not null; ownerType = ownerType.DeclaringType)
       {
-        if (typeof(IState).IsAssignableFrom(owner))
+        if (typeof(IState).IsAssignableFrom(ownerType))
         {
-          if (!states.Contains(owner))
+          if (!states.Contains(ownerType))
           {
-            states.Add(owner);
+            states.Add(ownerType);
           }
 
           break;
@@ -153,10 +153,10 @@ public static class PageAgentScope
     return normalized;
   }
 
-  public static string FromNavigation(NavigationManager navigation)
+  public static string FromNavigation(NavigationManager navigationManager)
   {
-    ArgumentNullException.ThrowIfNull(navigation);
-    string relative = navigation.ToBaseRelativePath(navigation.Uri);
+    ArgumentNullException.ThrowIfNull(navigationManager);
+    string relative = navigationManager.ToBaseRelativePath(navigationManager.Uri);
     return Normalize(string.IsNullOrEmpty(relative) ? "/" : relative);
   }
 
@@ -203,9 +203,9 @@ public static class PageAgentScope
     };
   }
 
-  private static bool MatchesAny(PageActionScope scope, string normalizedPath)
+  private static bool MatchesAny(PageActionScope pageActionScope, string normalizedPath)
   {
-    foreach (string template in scope.RouteTemplates)
+    foreach (string template in pageActionScope.RouteTemplates)
     {
       if (Matches(template, normalizedPath))
       {
@@ -216,9 +216,9 @@ public static class PageAgentScope
     return false;
   }
 
-  private static string? StaticRoute(PageActionScope scope)
+  private static string? StaticRoute(PageActionScope pageActionScope)
   {
-    foreach (string template in scope.RouteTemplates)
+    foreach (string template in pageActionScope.RouteTemplates)
     {
       if (!template.Contains('{', StringComparison.Ordinal))
       {
@@ -232,27 +232,27 @@ public static class PageAgentScope
   private static PageActionScope? PrimaryScope(Type actionType, bool requireStatic)
   {
     ArgumentNullException.ThrowIfNull(actionType);
-    PageActionScope? fallback = null;
+    PageActionScope? fallbackPageActionScope = null;
     int best = int.MaxValue;
-    PageActionScope? chosen = null;
-    foreach (PageActionScope scope in PageRegistry.ActionScopes)
+    PageActionScope? chosenPageActionScope = null;
+    foreach (PageActionScope pageActionScope in PageRegistry.ActionScopes)
     {
-      if (!scope.ActionTypes.Contains(actionType) || (requireStatic && StaticRoute(scope) is null))
+      if (!pageActionScope.ActionTypes.Contains(actionType) || (requireStatic && StaticRoute(pageActionScope) is null))
       {
         continue;
       }
 
-      int rank = MenuRank(scope.PageType);
+      int rank = MenuRank(pageActionScope.PageType);
       if (rank < best)
       {
         best = rank;
-        chosen = scope;
+        chosenPageActionScope = pageActionScope;
       }
 
-      fallback ??= scope;
+      fallbackPageActionScope ??= pageActionScope;
     }
 
-    return chosen ?? fallback;
+    return chosenPageActionScope ?? fallbackPageActionScope;
   }
 
   private static int MenuRank(Type pageType)

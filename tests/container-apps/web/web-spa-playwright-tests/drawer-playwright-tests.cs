@@ -47,43 +47,43 @@ internal class DesignSystemDrawer_Given_Wasm
 
   public static async Task Open_Should_MoveFocusIn_TrapTab_And_ReturnFocusOnEscape()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync();
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
 
-    await SignInWithNewPasskeyAsync(page, context);
-    await GrantDeveloperAsync(graph);
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await GrantDeveloperAsync(hostGraph);
     await page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/DesignSystem/drawers", new PageGotoOptions
     {
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
 
-    ILocator opener = page.Locator("[data-qa=DrawerOpen]");
+    ILocator openerLocator = page.Locator("[data-qa=DrawerOpen]");
     try
     {
-      await opener.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+      await openerLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
     }
-    catch (TimeoutException exception)
+    catch (TimeoutException timeoutException)
     {
       string text = await page.Locator("body").InnerTextAsync();
-      throw new TimeoutException($"Design system drawer opener was not shown at {page.Url}. Page:\n{text}", exception);
+      throw new TimeoutException($"Design system drawer opener was not shown at {page.Url}. Page:\n{text}", timeoutException);
     }
 
     await AssertNativeModalLetsTabLeaveAsync(page);
 
-    await opener.ClickAsync();
-    ILocator openDialog = page.Locator("dialog.twe-drawer[open]");
-    await Assertions.Expect(openDialog).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
+    await openerLocator.ClickAsync();
+    ILocator openDialogLocator = page.Locator("dialog.twe-drawer[open]");
+    await Assertions.Expect(openDialogLocator).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
 
-    ILocator headerClose = page.Locator("[data-qa=DrawerClose]");
-    await Assertions.Expect(headerClose).ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 30_000 });
+    ILocator headerCloseLocator = page.Locator("[data-qa=DrawerClose]");
+    await Assertions.Expect(headerCloseLocator).ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 30_000 });
     await AssertModalInTheShellAsync(page);
     await AssertInlineEdgesAsync(page);
 
@@ -96,14 +96,14 @@ internal class DesignSystemDrawer_Given_Wasm
       .ShouldBeTrue($"Shift+Tab left the drawer: {backward}");
     backward.Contains("|DrawerFooterClose|", StringComparison.Ordinal)
       .ShouldBeTrue($"Shift+Tab did not wrap to the footer close button: {backward}");
-    await Assertions.Expect(opener).Not.ToBeFocusedAsync();
+    await Assertions.Expect(openerLocator).Not.ToBeFocusedAsync();
 
     await page.Keyboard.PressAsync("Escape");
-    await Assertions.Expect(openDialog).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
-    await Assertions.Expect(opener).ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 10_000 });
+    await Assertions.Expect(openDialogLocator).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
+    await Assertions.Expect(openerLocator).ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 10_000 });
 
-    await opener.ClickAsync();
-    await Assertions.Expect(openDialog).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
+    await openerLocator.ClickAsync();
+    await Assertions.Expect(openDialogLocator).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
     bool inserted = await page.EvaluateAsync<bool>(
       """
       () => {
@@ -128,12 +128,12 @@ internal class DesignSystemDrawer_Given_Wasm
     await Assertions.Expect(page.Locator("dialog.twe-drawer")).Not.ToContainTextAsync(
       "Sample drawer",
       new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
-    await Assertions.Expect(openDialog).ToHaveCountAsync(0);
+    await Assertions.Expect(openDialogLocator).ToHaveCountAsync(0);
 
     await AssertCloseAndNativeCloseAsync(page);
 
-    await opener.ClickAsync();
-    await Assertions.Expect(openDialog).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
+    await openerLocator.ClickAsync();
+    await Assertions.Expect(openDialogLocator).ToHaveCountAsync(1, new LocatorAssertionsToHaveCountOptions { Timeout = 30_000 });
     await AssertLeavingThePageRemovesTheOpenDrawerAsync(page);
   }
 }

@@ -22,8 +22,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Identity;
-
 public interface IPermissionEvaluator
 {
   Task<bool> HasPermissionAsync(

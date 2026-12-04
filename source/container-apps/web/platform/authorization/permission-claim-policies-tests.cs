@@ -45,12 +45,12 @@ namespace TimeWarp.Architecture.Authorization
 
     public static Task Registry_Should_Register_Every_PermissionId()
     {
-      AuthorizationOptions options = new();
-      PermissionPolicyRegistration.AddPermissionClaimPolicies(options);
+      AuthorizationOptions authorizationOptions = new();
+      PermissionPolicyRegistration.AddPermissionClaimPolicies(authorizationOptions);
 
       foreach (string permissionId in PermissionIds.All)
       {
-        options.GetPolicy(permissionId).ShouldNotBeNull(
+        authorizationOptions.GetPolicy(permissionId).ShouldNotBeNull(
           $"Expected SPA claim policy for '{permissionId}'.");
       }
 
@@ -60,83 +60,83 @@ namespace TimeWarp.Architecture.Authorization
 
     public static Task Server_PermissionRequirement_Policies_Should_Not_Be_Claim_Based()
     {
-      AuthorizationOptions options = new();
-      PermissionPolicyRegistration.AddPermissionPolicies(options);
+      AuthorizationOptions authorizationOptions = new();
+      PermissionPolicyRegistration.AddPermissionPolicies(authorizationOptions);
 
-      AuthorizationPolicy? policy = options.GetPolicy(PermissionIds.AdminRolesRead);
-      policy.ShouldNotBeNull();
-      policy.Requirements.ShouldContain(r => r is PermissionRequirement);
-      policy.Requirements.ShouldNotContain(r => r.GetType().Name.Contains("Claims", StringComparison.Ordinal));
+      AuthorizationPolicy? authorizationPolicy = authorizationOptions.GetPolicy(PermissionIds.AdminRolesRead);
+      authorizationPolicy.ShouldNotBeNull();
+      authorizationPolicy.Requirements.ShouldContain(r => r is PermissionRequirement);
+      authorizationPolicy.Requirements.ShouldNotContain(r => r.GetType().Name.Contains("Claims", StringComparison.Ordinal));
       return Task.CompletedTask;
     }
 
     public static async Task Principal_With_Permission_Claim_Should_Succeed()
     {
-      IAuthorizationService authz = CreateClaimAuthorizationService();
-      ClaimsPrincipal user = PrincipalWithPermissions(PermissionIds.AdminRolesRead);
+      IAuthorizationService authzAuthorizationService = CreateClaimAuthorizationService();
+      ClaimsPrincipal userClaimsPrincipal = PrincipalWithPermissions(PermissionIds.AdminRolesRead);
 
-      AuthorizationResult result = await authz.AuthorizeAsync(user, resource: null, PermissionIds.AdminRolesRead);
+      AuthorizationResult authorizationResult = await authzAuthorizationService.AuthorizeAsync(userClaimsPrincipal, resource: null, PermissionIds.AdminRolesRead);
 
-      result.Succeeded.ShouldBeTrue();
+      authorizationResult.Succeeded.ShouldBeTrue();
     }
 
     public static async Task Principal_Without_Permission_Claim_Should_Fail()
     {
-      IAuthorizationService authz = CreateClaimAuthorizationService();
-      ClaimsPrincipal user = PrincipalWithPermissions(PermissionIds.ProfileRead);
+      IAuthorizationService authzAuthorizationService = CreateClaimAuthorizationService();
+      ClaimsPrincipal userClaimsPrincipal = PrincipalWithPermissions(PermissionIds.ProfileRead);
 
-      AuthorizationResult result = await authz.AuthorizeAsync(user, resource: null, PermissionIds.AdminRolesRead);
+      AuthorizationResult authorizationResult = await authzAuthorizationService.AuthorizeAsync(userClaimsPrincipal, resource: null, PermissionIds.AdminRolesRead);
 
-      result.Succeeded.ShouldBeFalse();
+      authorizationResult.Succeeded.ShouldBeFalse();
     }
 
     public static async Task SelfService_Composition_Should_Not_Grant_Admin()
     {
-      IAuthorizationService authz = CreateClaimAuthorizationService();
-      ClaimsPrincipal member = PrincipalWithPermissions(
+      IAuthorizationService authzAuthorizationService = CreateClaimAuthorizationService();
+      ClaimsPrincipal memberClaimsPrincipal = PrincipalWithPermissions(
         PermissionIds.ProfileRead,
         PermissionIds.SettingsRead);
 
-      (await authz.AuthorizeAsync(member, resource: null, PermissionIds.ProfileRead))
+      (await authzAuthorizationService.AuthorizeAsync(memberClaimsPrincipal, resource: null, PermissionIds.ProfileRead))
         .Succeeded.ShouldBeTrue();
-      (await authz.AuthorizeAsync(member, resource: null, PermissionIds.SettingsRead))
+      (await authzAuthorizationService.AuthorizeAsync(memberClaimsPrincipal, resource: null, PermissionIds.SettingsRead))
         .Succeeded.ShouldBeTrue();
-      (await authz.AuthorizeAsync(member, resource: null, PermissionIds.AdminAccess))
+      (await authzAuthorizationService.AuthorizeAsync(memberClaimsPrincipal, resource: null, PermissionIds.AdminAccess))
         .Succeeded.ShouldBeFalse();
-      (await authz.AuthorizeAsync(member, resource: null, PermissionIds.DeveloperAccess))
+      (await authzAuthorizationService.AuthorizeAsync(memberClaimsPrincipal, resource: null, PermissionIds.DeveloperAccess))
         .Succeeded.ShouldBeFalse();
     }
 
     public static async Task ClaimType_Must_Match_PermissionIds_ClaimType()
     {
-      IAuthorizationService authz = CreateClaimAuthorizationService();
-      ClaimsIdentity identity = new("test");
-      identity.AddClaim(new Claim(ClaimTypes.Role, PermissionIds.AdminAccess));
-      ClaimsPrincipal user = new(identity);
+      IAuthorizationService authzAuthorizationService = CreateClaimAuthorizationService();
+      ClaimsIdentity claimsIdentity = new("test");
+      claimsIdentity.AddClaim(new Claim(ClaimTypes.Role, PermissionIds.AdminAccess));
+      ClaimsPrincipal userClaimsPrincipal = new(claimsIdentity);
 
-      AuthorizationResult result = await authz.AuthorizeAsync(user, resource: null, PermissionIds.AdminAccess);
+      AuthorizationResult authorizationResult = await authzAuthorizationService.AuthorizeAsync(userClaimsPrincipal, resource: null, PermissionIds.AdminAccess);
 
-      result.Succeeded.ShouldBeFalse();
+      authorizationResult.Succeeded.ShouldBeFalse();
     }
 
     private static IAuthorizationService CreateClaimAuthorizationService()
     {
-      ServiceCollection services = new();
-      services.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
-      services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
-      services.AddAuthorizationCore(PermissionPolicyRegistration.AddPermissionClaimPolicies);
-      return services.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance);
+      serviceCollection.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
+      serviceCollection.AddAuthorizationCore(PermissionPolicyRegistration.AddPermissionClaimPolicies);
+      return serviceCollection.BuildServiceProvider().GetRequiredService<IAuthorizationService>();
     }
 
     private static ClaimsPrincipal PrincipalWithPermissions(params string[] permissionIds)
     {
-      ClaimsIdentity identity = new("test");
+      ClaimsIdentity claimsIdentity = new("test");
       foreach (string permissionId in permissionIds)
       {
-        identity.AddClaim(new Claim(PermissionIds.ClaimType, permissionId));
+        claimsIdentity.AddClaim(new Claim(PermissionIds.ClaimType, permissionId));
       }
 
-      return new ClaimsPrincipal(identity);
+      return new ClaimsPrincipal(claimsIdentity);
     }
   }
 }

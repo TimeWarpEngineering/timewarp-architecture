@@ -12,9 +12,6 @@
 
 namespace SettingsPageMicrosoft365_;
 
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Features.Identity;
-
 [TestTag("Unit")]
 internal class SettingsPage_Should_
 {

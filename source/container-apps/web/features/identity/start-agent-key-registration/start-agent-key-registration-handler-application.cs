@@ -11,23 +11,22 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using System.Buffers.Text;
 using static TimeWarp.Architecture.Features.Identity.StartAgentKeyRegistration;
 
 public sealed partial class StartAgentKeyRegistration
 {
   public class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
-    private readonly IAgentKeyChallengeStore ChallengeStore;
+    private readonly IAgentKeyChallengeStore AgentKeyChallengeStore;
 
-    public Handler(IAgentKeyChallengeStore challengeStore)
+    public Handler(IAgentKeyChallengeStore agentKeyChallengeStore)
     {
-      ChallengeStore = challengeStore;
+      AgentKeyChallengeStore = agentKeyChallengeStore;
     }
 
     public ValueTask<OneOf<Response, SharedProblemDetails>> Handle(Command command, CancellationToken cancellationToken)
     {
-      byte[] challenge = ChallengeStore.Issue(AgentKeyCeremonyType.Registration);
+      byte[] challenge = AgentKeyChallengeStore.Issue(AgentKeyCeremonyType.Registration);
       return ValueTask.FromResult<OneOf<Response, SharedProblemDetails>>(new Response(Base64Url.EncodeToString(challenge)));
     }
   }

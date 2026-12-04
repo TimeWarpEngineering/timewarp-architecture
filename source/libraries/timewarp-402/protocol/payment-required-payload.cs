@@ -4,7 +4,6 @@
 
 namespace TimeWarp.X402;
 
-using System.Text.Json.Serialization;
 public sealed class PaymentRequiredPayload
 {
   [JsonPropertyName("x402Version")]
@@ -15,7 +14,7 @@ public sealed class PaymentRequiredPayload
 
   [JsonPropertyName("resource")]
   [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-  public PaymentResource? Resource { get; init; }
+  public PaymentResource? PaymentResource { get; init; }
 }
 
 public sealed class PaymentResource

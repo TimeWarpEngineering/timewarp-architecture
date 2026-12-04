@@ -16,7 +16,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202085533_AddSiteSettingsAuthenticationSetupIntended";
+    public override string LastMigrationId => "20261204125937_RenameTypeStemColumns";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -88,6 +88,9 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid");
 
+                b.Property<int>("AgentHumanLinkStatus")
+                    .HasColumnType("integer");
+
                 b.Property<Guid>("AgentPrincipalId")
                     .HasColumnType("uuid");
 
@@ -99,9 +102,6 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid>("HumanPrincipalId")
                     .HasColumnType("uuid");
-
-                b.Property<int>("Status")
-                    .HasColumnType("integer");
 
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
@@ -174,13 +174,25 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(8000)
                     .HasColumnType("character varying(8000)");
 
-                b.Property<DateTimeOffset>("FiledAt")
-                    .HasColumnType("timestamp with time zone");
-
-                b.Property<string>("Kind")
+                b.Property<string>("FeedbackKind")
                     .IsRequired()
                     .HasMaxLength(32)
                     .HasColumnType("character varying(32)");
+
+                b.Property<string>("FeedbackSeverity")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasDefaultValue("Unset");
+
+                b.Property<string>("FeedbackStatus")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<DateTimeOffset>("FiledAt")
+                    .HasColumnType("timestamp with time zone");
 
                 b.Property<DateTimeOffset>("LastActivityAt")
                     .HasColumnType("timestamp with time zone");
@@ -191,18 +203,6 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("PagePath")
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)");
-
-                b.Property<string>("Severity")
-                    .IsRequired()
-                    .ValueGeneratedOnAdd()
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)")
-                    .HasDefaultValue("Unset");
-
-                b.Property<string>("Status")
-                    .IsRequired()
-                    .HasMaxLength(32)
-                    .HasColumnType("character varying(32)");
 
                 b.Property<string>("Title")
                     .IsRequired()
@@ -219,7 +219,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("OwnerPrincipalId");
 
-                b.HasIndex("Status", "FiledAt");
+                b.HasIndex("FeedbackStatus", "FiledAt");
 
                 b.ToTable("feedback_items", "feedback");
             });
@@ -333,6 +333,9 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int>("CredentialType")
+                    .HasColumnType("integer");
+
                 b.Property<byte[]>("Handle")
                     .IsRequired()
                     .HasColumnType("bytea");
@@ -354,7 +357,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("bytea");
 
-                b.Property<int>("RegisteredAttachment")
+                b.Property<int>("RegisteredAuthenticatorAttachment")
                     .HasColumnType("integer");
 
                 b.Property<string>("RegisteredBrowser")
@@ -368,9 +371,6 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("RevokedAt")
                     .HasColumnType("timestamp with time zone");
 
-                b.Property<int>("Type")
-                    .HasColumnType("integer");
-
                 b.Property<long>("Version")
                     .IsConcurrencyToken()
                     .HasColumnType("bigint");
@@ -379,7 +379,7 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("PrincipalId");
 
-                b.HasIndex("Type", "Handle")
+                b.HasIndex("CredentialType", "Handle")
                     .IsUnique();
 
                 b.ToTable("credentials", "identity");
@@ -399,11 +399,11 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("IsQuarantined")
                     .HasColumnType("boolean");
 
-                b.Property<int>("Kind")
-                    .HasColumnType("integer");
-
                 b.Property<Guid?>("MergedIntoPrincipalId")
                     .HasColumnType("uuid");
+
+                b.Property<int>("PrincipalKind")
+                    .HasColumnType("integer");
 
                 b.Property<int>("TrustTier")
                     .HasColumnType("integer");
@@ -546,24 +546,24 @@ partial class PostgresDbContextModelSnapshot : ModelSnapshot
                             .HasMaxLength(4000)
                             .HasColumnType("character varying(4000)");
 
-                        b1.Property<string>("FromSeverity")
-                            .HasMaxLength(32)
-                            .HasColumnType("character varying(32)");
-
-                        b1.Property<string>("FromStatus")
-                            .HasMaxLength(32)
-                            .HasColumnType("character varying(32)");
-
-                        b1.Property<string>("Kind")
+                        b1.Property<string>("FeedbackActivityKind")
                             .IsRequired()
                             .HasMaxLength(32)
                             .HasColumnType("character varying(32)");
 
-                        b1.Property<string>("ToSeverity")
+                        b1.Property<string>("FromFeedbackSeverity")
                             .HasMaxLength(32)
                             .HasColumnType("character varying(32)");
 
-                        b1.Property<string>("ToStatus")
+                        b1.Property<string>("FromFeedbackStatus")
+                            .HasMaxLength(32)
+                            .HasColumnType("character varying(32)");
+
+                        b1.Property<string>("ToFeedbackSeverity")
+                            .HasMaxLength(32)
+                            .HasColumnType("character varying(32)");
+
+                        b1.Property<string>("ToFeedbackStatus")
                             .HasMaxLength(32)
                             .HasColumnType("character varying(32)");
 

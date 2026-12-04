@@ -11,37 +11,37 @@ namespace CounterState_;
 [TestTag("Integration")]
 internal class Clone_Should
 {
-  private static SpaSessionFixture? Session;
-  private static AspireSpaTestApplication? Spa;
+  private static SpaSessionFixture? SpaSessionFixture;
+  private static AspireSpaTestApplication? AspireSpaTestApplication;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Clone_Should>();
 
   public static async Task SetupOnce()
   {
-    Session = await SessionFixture.GetAsync<SpaSessionFixture>();
-    Spa = new AspireSpaTestApplication(Session.Inner);
+    SpaSessionFixture = await SessionFixture.GetAsync<SpaSessionFixture>();
+    AspireSpaTestApplication = new AspireSpaTestApplication(SpaSessionFixture.Inner);
   }
 
   public static Task CleanUpOnce()
   {
-    Session = null;
-    Spa = null;
+    SpaSessionFixture = null;
+    AspireSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
   public static Task Clone()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    CounterState counterState = scope.Store.GetState<CounterState>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    CounterState counterState = spaTestScope.Store.GetState<CounterState>();
 
     counterState.Initialize(count: 15);
 
-    CounterState clone = counterState.Clone()!;
+    CounterState cloneCounterState = counterState.Clone()!;
 
-    counterState.ShouldNotBeSameAs(clone);
-    counterState.Count.ShouldBe(clone.Count);
-    counterState.Guid.ShouldNotBe(clone.Guid);
+    counterState.ShouldNotBeSameAs(cloneCounterState);
+    counterState.Count.ShouldBe(cloneCounterState.Count);
+    counterState.Guid.ShouldNotBe(cloneCounterState.Guid);
     return Task.CompletedTask;
   }
 }

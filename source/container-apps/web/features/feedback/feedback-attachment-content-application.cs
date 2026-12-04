@@ -11,29 +11,26 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using System.Text;
-using TimeWarp.Architecture.Features.Feedback;
-
 public static class FeedbackAttachmentContent
 {
   public static async Task<OneOf<byte[], SharedProblemDetails>> ReadAsync(
-    Stream content,
+    Stream contentStream,
     string? contentType,
     CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(content);
+    ArgumentNullException.ThrowIfNull(contentStream);
     string? canonical = FeedbackAttachmentRules.CanonicalContentType(contentType);
     if (canonical is null)
     {
       return FeedbackProblems.UnsupportedMedia();
     }
 
-    await using MemoryStream memory = new();
+    await using MemoryStream memoryStream = new();
     byte[] buffer = new byte[81920];
     long total = 0;
     while (true)
     {
-      int read = await content.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+      int read = await contentStream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
       if (read == 0)
       {
         break;
@@ -45,7 +42,7 @@ public static class FeedbackAttachmentContent
         return FeedbackProblems.TooLarge();
       }
 
-      await memory.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+      await memoryStream.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
     }
 
     if (total == 0)
@@ -53,7 +50,7 @@ public static class FeedbackAttachmentContent
       return FeedbackProblems.EmptyFile();
     }
 
-    byte[] bytes = memory.ToArray();
+    byte[] bytes = memoryStream.ToArray();
     if (!Matches(canonical, bytes))
     {
       return FeedbackProblems.UnsupportedMedia();

@@ -16,12 +16,6 @@
 
 namespace AgentLinksOnboardingPlaywright_;
 
-using System.Text.Json;
-using TimeWarp.Architecture.Features.AgentLinks;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Foundation.Types;
-using TimeWarp.Identity;
-
 internal class AgentLinksOnboarding_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -29,26 +23,26 @@ internal class AgentLinksOnboarding_Given_Wasm
 
   public static async Task Page_Should_ShowTheAccountId_And_CopyThePrompt()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync();
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 900 },
       Locale = "en-US",
       Permissions = ["clipboard-read", "clipboard-write"],
     });
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
 
-    await SignInWithNewPasskeyAsync(page, context);
+    await SignInWithNewPasskeyAsync(page, browserContext);
     string origin = new Uri(InProcTestPorts.WebHostUrl).GetLeftPart(UriPartial.Authority);
     await page.GotoAsync(
       origin + "/AgentLinks",
       new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded, Timeout = 120_000 });
 
-    ILocator accountId = page.Locator("[data-qa=AccountId]");
-    await accountId.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
-    string id = (await accountId.InnerTextAsync()).Trim();
+    ILocator accountIdLocator = page.Locator("[data-qa=AccountId]");
+    await accountIdLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+    string id = (await accountIdLocator.InnerTextAsync()).Trim();
     Guid.TryParse(id, out Guid parsed).ShouldBeTrue();
     parsed.ShouldNotBe(Guid.Empty);
 
@@ -68,7 +62,7 @@ internal class AgentLinksOnboarding_Given_Wasm
     prompt.ShouldContain(origin);
     prompt.ShouldContain("openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256");
     prompt.ShouldContain("openssl dgst -sha256 -sign");
-    JsonNamingPolicy namingPolicy = ContractSerializationDefaults.Options.PropertyNamingPolicy
+    JsonNamingPolicy jsonNamingPolicy = ContractSerializationDefaults.JsonSerializerOptions.PropertyNamingPolicy
       ?? throw new InvalidOperationException("Contract serialization has no property naming policy.");
     const string humanUx = GetHumanUx.Query.RouteTemplate;
     int open = humanUx.IndexOf('{', StringComparison.Ordinal);
@@ -84,7 +78,7 @@ internal class AgentLinksOnboarding_Given_Wasm
     prompt.ShouldContain(CompleteAgentTokenIssuance.Command.RouteTemplate);
     prompt.ShouldContain(RequestAgentHumanLink.Command.RouteTemplate);
     prompt.ShouldContain(humanUxShell);
-    prompt.ShouldContain(namingPolicy.ConvertName(nameof(RequestAgentHumanLink.Command.HumanPrincipalId)));
+    prompt.ShouldContain(jsonNamingPolicy.ConvertName(nameof(RequestAgentHumanLink.Command.HumanPrincipalId)));
     prompt.ShouldContain(GetHumanUx.Response.SpecId);
     prompt.ShouldContain("mints a fresh token");
     prompt.ShouldNotContain("same bearer");
@@ -105,13 +99,13 @@ internal class AgentLinksOnboarding_Given_Wasm
     await RequireHttp200Async(page, PromptUrl(prompt, origin, "/auth.md"));
 
     string openApiUrl = OpenApiDocumentUrl(prompt, origin);
-    IAPIResponse openApi = await page.APIRequest.GetAsync(openApiUrl);
-    openApi.Status.ShouldBe(200, $"GET {openApiUrl} returned {openApi.Status}");
-    using JsonDocument document = JsonDocument.Parse(await openApi.TextAsync());
-    document.RootElement.TryGetProperty("openapi", out JsonElement openApiVersion).ShouldBeTrue();
+    IAPIResponse openAPIResponse = await page.APIRequest.GetAsync(openApiUrl);
+    openAPIResponse.Status.ShouldBe(200, $"GET {openApiUrl} returned {openAPIResponse.Status}");
+    using JsonDocument jsonDocument = JsonDocument.Parse(await openAPIResponse.TextAsync());
+    jsonDocument.RootElement.TryGetProperty("openapi", out JsonElement openApiVersion).ShouldBeTrue();
     string? openApiVersionText = openApiVersion.GetString();
     openApiVersionText.ShouldNotBeNullOrWhiteSpace();
-    document.RootElement.TryGetProperty("paths", out JsonElement paths).ShouldBeTrue();
+    jsonDocument.RootElement.TryGetProperty("paths", out JsonElement paths).ShouldBeTrue();
     paths.ValueKind.ShouldBe(JsonValueKind.Object);
     paths.GetRawText().ShouldContain("\"/");
 
@@ -120,7 +114,7 @@ internal class AgentLinksOnboarding_Given_Wasm
     string copiedPrompt = await page.EvaluateAsync<string>("() => navigator.clipboard.readText()");
     copiedPrompt.ShouldBe(prompt);
 
-    _ = graph;
+    _ = hostGraph;
   }
 
   private static string OpenApiDocumentUrl(string prompt, string origin)
@@ -143,8 +137,8 @@ internal class AgentLinksOnboarding_Given_Wasm
 
   private static async Task RequireHttp200Async(IPage page, string url)
   {
-    IAPIResponse response = await page.APIRequest.GetAsync(url);
-    response.Status.ShouldBe(200, $"GET {url} returned {response.Status}");
+    IAPIResponse apiResponse = await page.APIRequest.GetAsync(url);
+    apiResponse.Status.ShouldBe(200, $"GET {url} returned {apiResponse.Status}");
   }
 
   private static async Task<string> OpenPromptAndReadAsync(IPage page)
@@ -155,11 +149,11 @@ internal class AgentLinksOnboarding_Given_Wasm
     return (await promptLocator.InnerTextAsync()).Trim();
   }
 
-  private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext context)
+  private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext browserContext)
   {
-    ICDPSession cdp = await context.NewCDPSessionAsync(page);
-    await cdp.SendAsync("WebAuthn.enable");
-    await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
+    ICDPSession cdpSession = await browserContext.NewCDPSessionAsync(page);
+    await cdpSession.SendAsync("WebAuthn.enable");
+    await cdpSession.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
     {
       ["options"] = new Dictionary<string, object>
       {

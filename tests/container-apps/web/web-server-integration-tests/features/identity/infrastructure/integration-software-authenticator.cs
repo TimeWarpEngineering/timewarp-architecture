@@ -29,13 +29,6 @@
 
 namespace TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
 
-using System.Buffers.Binary;
-using System.Buffers.Text;
-using System.Formats.Cbor;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
-
 internal sealed class IntegrationSoftwareAuthenticator
 {
   private static readonly byte[] Es256D =
@@ -96,21 +89,21 @@ internal sealed class IntegrationSoftwareAuthenticator
 
   public static byte[] BuildAttestationObject(byte[] authenticatorData, string fmt = "none")
   {
-    var writer = new CborWriter();
-    writer.WriteStartMap(3);
+    var cborWriter = new CborWriter();
+    cborWriter.WriteStartMap(3);
 
-    writer.WriteTextString("fmt");
-    writer.WriteTextString(fmt);
+    cborWriter.WriteTextString("fmt");
+    cborWriter.WriteTextString(fmt);
 
-    writer.WriteTextString("attStmt");
-    writer.WriteStartMap(0);
-    writer.WriteEndMap();
+    cborWriter.WriteTextString("attStmt");
+    cborWriter.WriteStartMap(0);
+    cborWriter.WriteEndMap();
 
-    writer.WriteTextString("authData");
-    writer.WriteByteString(authenticatorData);
+    cborWriter.WriteTextString("authData");
+    cborWriter.WriteByteString(authenticatorData);
 
-    writer.WriteEndMap();
-    return writer.Encode();
+    cborWriter.WriteEndMap();
+    return cborWriter.Encode();
   }
 
   public byte[] Sign(byte[] authenticatorData, byte[] clientDataJson)
@@ -124,31 +117,31 @@ internal sealed class IntegrationSoftwareAuthenticator
 
   private static ECDsa CreateEcdsa()
   {
-    ECParameters parameters = new()
+    ECParameters ecParameters = new()
     {
       Curve = ECCurve.NamedCurves.nistP256,
       D = Es256D,
       Q = new ECPoint { X = Es256X, Y = Es256Y }
     };
 
-    return ECDsa.Create(parameters);
+    return ECDsa.Create(ecParameters);
   }
 
   private static byte[] BuildEc2CoseKey(byte[] x, byte[] y)
   {
-    var writer = new CborWriter();
-    writer.WriteStartMap(5);
-    writer.WriteInt32(1);
-    writer.WriteInt32(2);
-    writer.WriteInt32(3);
-    writer.WriteInt32(-7);
-    writer.WriteInt32(-1);
-    writer.WriteInt32(1);
-    writer.WriteInt32(-2);
-    writer.WriteByteString(x);
-    writer.WriteInt32(-3);
-    writer.WriteByteString(y);
-    writer.WriteEndMap();
-    return writer.Encode();
+    var cborWriter = new CborWriter();
+    cborWriter.WriteStartMap(5);
+    cborWriter.WriteInt32(1);
+    cborWriter.WriteInt32(2);
+    cborWriter.WriteInt32(3);
+    cborWriter.WriteInt32(-7);
+    cborWriter.WriteInt32(-1);
+    cborWriter.WriteInt32(1);
+    cborWriter.WriteInt32(-2);
+    cborWriter.WriteByteString(x);
+    cborWriter.WriteInt32(-3);
+    cborWriter.WriteByteString(y);
+    cborWriter.WriteEndMap();
+    return cborWriter.Encode();
   }
 }

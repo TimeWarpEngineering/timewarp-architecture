@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Components;
 
-using System.Globalization;
-
 public static class AvatarInitials
 {
   public static string From(string? name)

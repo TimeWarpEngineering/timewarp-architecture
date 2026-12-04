@@ -14,8 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using TimeWarp.Identity;
-
 public static class EntraSignInOffer
 {
   public static async Task<bool> IsOfferedAsync
@@ -25,7 +23,7 @@ public static class EntraSignInOffer
     CancellationToken cancellationToken
   )
   {
-    SiteSettings? settings = await siteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-    return signInOptions.Lists(SignInMethod.Microsoft365) && settings is { EntraSignInEnabled: true };
+    SiteSettings? siteSettings = await siteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+    return signInOptions.Lists(SignInMethod.Microsoft365) && siteSettings is { EntraSignInEnabled: true };
   }
 }

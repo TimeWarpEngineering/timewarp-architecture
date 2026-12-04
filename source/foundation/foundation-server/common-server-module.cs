@@ -136,17 +136,17 @@ public class CommonServerModule : IAspNetModule
     IServiceCollection serviceCollection,
     string apiVersion,
     string apiTitle,
-    OpenApiAgentBearer? agentBearer,
+    OpenApiAgentBearer? openApiAgentBearer,
     bool documentPublicWebRoutes = false,
     Action<OpenApiOptions>? configureOpenApi = null,
-    OpenApiSessionCookie? sessionCookie = null,
+    OpenApiSessionCookie? openApiSessionCookie = null,
     IReadOnlyList<OpenApiExcludedRoute>? excludedWebRoutes = null,
-    OpenApiDocumentInfo? documentInfo = null
+    OpenApiDocumentInfo? openApiDocumentInfo = null
   )
   {
-    if (agentBearer is not null)
+    if (openApiAgentBearer is not null)
     {
-      serviceCollection.AddSingleton(agentBearer);
+      serviceCollection.AddSingleton(openApiAgentBearer);
     }
 
     serviceCollection.OpenApiDocument
@@ -172,7 +172,7 @@ public class CommonServerModule : IAspNetModule
           OpenApiValidatorRequired.Register(openApiOptions);
           OpenApiOperationNames.Register(openApiOptions);
           OpenApiBinaryContent.Register(openApiOptions);
-          OpenApiOperationSecurity.Register(openApiOptions, agentBearer, sessionCookie);
+          OpenApiOperationSecurity.Register(openApiOptions, openApiAgentBearer, openApiSessionCookie);
 
           OpenApiPublicServer.Register(openApiOptions);
           if (documentPublicWebRoutes)
@@ -180,13 +180,13 @@ public class CommonServerModule : IAspNetModule
             OpenApiDiscoveryCoverage.Register(openApiOptions, excludedWebRoutes);
           }
 
-          documentInfo?.Register(openApiOptions);
+          openApiDocumentInfo?.Register(openApiOptions);
 
           configureOpenApi?.Invoke(openApiOptions);
-          OpenApiRootTags.Register(openApiOptions, documentInfo?.TagDescriptions);
+          OpenApiRootTags.Register(openApiOptions, openApiDocumentInfo?.TagDescriptions);
           OpenApiProblemDetails.RegisterDocumentCheck(openApiOptions);
           OpenApiValidatorRequired.RegisterDocumentCheck(openApiOptions);
-          OpenApiRootTags.RegisterDocumentCheck(openApiOptions, documentInfo?.TagDescriptions);
+          OpenApiRootTags.RegisterDocumentCheck(openApiOptions, openApiDocumentInfo?.TagDescriptions);
           OpenApiOperationNames.RegisterDocumentCheck(openApiOptions);
         };
       }

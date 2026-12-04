@@ -14,26 +14,26 @@ using static SetRoleAgentScopes;
 
 partial class RoleState
 {
-  partial void OnBuildingSetRoleAgentScopesRequest(Command request)
+  partial void OnBuildingSetRoleAgentScopesRequest(Command requestCommand)
   {
-    _ = request;
+    _ = requestCommand;
     LastSetRoleAgentScopesSucceeded = false;
   }
 
   partial void OnSetRoleAgentScopesSucceeded(Response response)
   {
     LastSetRoleAgentScopesSucceeded = true;
-    if (RoleSnapshot is not { } snapshot)
+    if (RoleSnapshotResponse is not { } snapshotResponse)
     {
       return;
     }
 
-    RoleSnapshot = new GetRole.Response
+    RoleSnapshotResponse = new GetRole.Response
     (
-      roleId: snapshot.RoleId,
-      name: snapshot.Name,
-      description: snapshot.Description,
-      permissions: [.. snapshot.Permissions],
+      roleId: snapshotResponse.RoleId,
+      name: snapshotResponse.Name,
+      description: snapshotResponse.Description,
+      permissions: [.. snapshotResponse.Permissions],
       agentScopes: [.. response.Scopes]
     );
   }

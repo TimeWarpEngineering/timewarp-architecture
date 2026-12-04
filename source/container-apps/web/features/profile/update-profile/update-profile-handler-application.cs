@@ -13,9 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
 
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Features.Profiles.Domain;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Profiles.UpdateProfile;
 
 public sealed class UpdateProfile
@@ -79,29 +76,29 @@ public sealed class UpdateProfile
         }
         catch (InvalidOperationException)
         {
-          Profile? winner = await ProfileStore.FindAsync(profileId, cancellationToken).ConfigureAwait(false);
-          if (winner is null)
+          Profile? winnerProfile = await ProfileStore.FindAsync(profileId, cancellationToken).ConfigureAwait(false);
+          if (winnerProfile is null)
           {
             throw new InvalidOperationException(
               $"Profile '{profileId}' create raced but re-find returned null.");
           }
 
-          winner.Rename(command.DisplayName);
-          winner.SetEmail(command.Email);
-          winner.SetLanguage(command.Language);
-          winner.SetRegion(command.Region);
-          winner.SetTheme(command.Theme);
+          winnerProfile.Rename(command.DisplayName);
+          winnerProfile.SetEmail(command.Email);
+          winnerProfile.SetLanguage(command.Language);
+          winnerProfile.SetRegion(command.Region);
+          winnerProfile.SetTheme(command.Theme);
           if (command.Notifications)
           {
-            winner.EnableNotifications();
+            winnerProfile.EnableNotifications();
           }
           else
           {
-            winner.DisableNotifications();
+            winnerProfile.DisableNotifications();
           }
 
-          await ProfileStore.UpdateAsync(winner, cancellationToken).ConfigureAwait(false);
-          return ToResponse(winner);
+          await ProfileStore.UpdateAsync(winnerProfile, cancellationToken).ConfigureAwait(false);
+          return ToResponse(winnerProfile);
         }
       }
       else

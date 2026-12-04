@@ -14,12 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.JSInterop;
-using System.Text.Json;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Foundation.Types;
-
 partial class CredentialsState
 {
   public static class AddExistingPasskeyActionSet
@@ -35,7 +29,7 @@ partial class CredentialsState
 
     internal sealed class Handler : BaseHandler<Action>
     {
-      private readonly IWebServerApiService ApiService;
+      private readonly IWebServerApiService ApiServiceWebServerApiService;
       private readonly IJSRuntime JsRuntime;
       private readonly IPublisher<ClientPipeline> Publisher;
       private readonly ILogger<Handler> Logger;
@@ -43,13 +37,13 @@ partial class CredentialsState
       public Handler
       (
         IStore store,
-        IWebServerApiService apiService,
+        IWebServerApiService webServerApiService,
         IJSRuntime jsRuntime,
         IPublisher<ClientPipeline> publisher,
         ILogger<Handler> logger
       ) : base(store)
       {
-        ApiService = apiService;
+        ApiServiceWebServerApiService = webServerApiService;
         JsRuntime = jsRuntime;
         Publisher = publisher;
         Logger = logger;
@@ -60,7 +54,7 @@ partial class CredentialsState
         CredentialsState.CeremonyFailed = false;
 
         OneOf<StartAddExistingPasskey.Response, FileResponse, SharedProblemDetails> startResult =
-          await ApiService.GetResponse<StartAddExistingPasskey.Response>
+          await ApiServiceWebServerApiService.GetResponse<StartAddExistingPasskey.Response>
           (
             new StartAddExistingPasskey.Command(),
             cancellationToken
@@ -95,8 +89,8 @@ partial class CredentialsState
           return;
         }
 
-        using var document = JsonDocument.Parse(assertionResult.AsT0);
-        JsonElement root = document.RootElement;
+        using var jsonDocument = JsonDocument.Parse(assertionResult.AsT0);
+        JsonElement root = jsonDocument.RootElement;
 
         CompleteAddExistingPasskey.Command completeCommand = new()
         {
@@ -111,7 +105,7 @@ partial class CredentialsState
         };
 
         OneOf<CompleteAddExistingPasskey.Response, FileResponse, SharedProblemDetails> completeResult =
-          await ApiService.GetResponse<CompleteAddExistingPasskey.Response>(completeCommand, cancellationToken);
+          await ApiServiceWebServerApiService.GetResponse<CompleteAddExistingPasskey.Response>(completeCommand, cancellationToken);
 
         if (!completeResult.IsT0)
         {
@@ -127,10 +121,10 @@ partial class CredentialsState
         await Publisher.Publish(new OutcomeNotification(MessageBarIntent.Success, title), cancellationToken);
       }
 
-      private async Task FailAsync(SharedProblemDetails problem, CancellationToken cancellationToken)
+      private async Task FailAsync(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
         CredentialsState.CeremonyFailed = true;
-        await Publisher.Publish(new ProblemDetailsNotification(problem), cancellationToken);
+        await Publisher.Publish(new ProblemDetailsNotification(sharedProblemDetails), cancellationToken);
       }
 
       private static SharedProblemDetails ToProblem<TResponse>

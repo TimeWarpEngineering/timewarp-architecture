@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using TimeWarp.Architecture.Services;
-
 partial class SignInState
 {
   public static class FetchOfferedSignInMethodsActionSet
@@ -22,7 +20,7 @@ partial class SignInState
     [CommandPaletteOptOut("Page/startup data load; the owning page or shell runs it, a person never needs to.")]
     public sealed class Action : IBaseAction;
 
-    internal sealed class Handler(IStore store, IWebServerApiService apiService) : BaseHandler<Action>(store)
+    internal sealed class Handler(IStore store, IWebServerApiService webServerApiService) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
@@ -40,7 +38,7 @@ partial class SignInState
         try
         {
           OneOf<GetSignInMethods.Response, FileResponse, SharedProblemDetails> result =
-            await apiService.GetResponse<GetSignInMethods.Response>(
+            await webServerApiService.GetResponse<GetSignInMethods.Response>(
               new GetSignInMethods.Query(),
               cancellationToken);
           return result.TryPickT0(out GetSignInMethods.Response response, out _)

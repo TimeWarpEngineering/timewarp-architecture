@@ -5,17 +5,6 @@
 
 namespace XaiChatUpstream_;
 
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-using TimeWarp.Architecture.Secrets;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
 internal static class XaiChatUpstreamFixture
@@ -46,8 +35,8 @@ internal static class XaiChatUpstreamFixture
       .ToList()
   };
 
-  public static async Task StoreUserKeyAsync(MemoryProtectedSecretStore store, Guid userId, string apiKey) =>
-    await store.SetAsync(
+  public static async Task StoreUserKeyAsync(MemoryProtectedSecretStore memoryProtectedSecretStore, Guid userId, string apiKey) =>
+    await memoryProtectedSecretStore.SetAsync(
       UserXaiApiKeyNames.NameFor(userId),
       UserXaiApiKeyNames.PurposeFor(userId),
       apiKey,
@@ -56,15 +45,15 @@ internal static class XaiChatUpstreamFixture
       CancellationToken.None);
 
   public static async Task<TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Response> Configuration(
-    ServiceProvider provider,
-    ICurrentPrincipalAccessor principal)
+    ServiceProvider serviceProvider,
+    ICurrentPrincipalAccessor currentPrincipalAccessor)
   {
     TimeWarp.Architecture.Features.AgentChats.Application.GetAgentChatConfiguration.Handler handler = new(
-      principal,
-      provider.GetRequiredService<IAgentChatUpstream>(),
-      provider.GetRequiredService<IOptions<XaiChatOptions>>(),
-      provider.GetRequiredService<IHostEnvironment>(),
-      provider.GetRequiredService<ISiteXaiApiKey>());
+      currentPrincipalAccessor,
+      serviceProvider.GetRequiredService<IAgentChatUpstream>(),
+      serviceProvider.GetRequiredService<IOptions<XaiChatOptions>>(),
+      serviceProvider.GetRequiredService<IHostEnvironment>(),
+      serviceProvider.GetRequiredService<ISiteXaiApiKey>());
     OneOf<TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Response, SharedProblemDetails> result =
       await handler.Handle(
         new TimeWarp.Architecture.Features.AgentChats.GetAgentChatConfiguration.Query(),
@@ -82,10 +71,10 @@ internal static class XaiChatUpstreamFixture
     string environmentName,
     bool useFake,
     string? apiKey,
-    IProtectedSecretStore? store = null,
-    IXaiChatClientFactory? clients = null,
-    ISiteSettingsStore? settings = null,
-    ICurrentPrincipalAccessor? principal = null)
+    IProtectedSecretStore? protectedSecretStore = null,
+    IXaiChatClientFactory? xaiChatClientFactory = null,
+    ISiteSettingsStore? siteSettingsStore = null,
+    ICurrentPrincipalAccessor? currentPrincipalAccessor = null)
   {
     Dictionary<string, string?> values = new()
     {
@@ -97,39 +86,39 @@ internal static class XaiChatUpstreamFixture
     }
 
     IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
-    ServiceCollection services = new();
-    services.AddLogging();
-    services.AddSingleton<IHostEnvironment>(new NamedEnvironment(environmentName));
-    if (store is not null)
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddLogging();
+    serviceCollection.AddSingleton<IHostEnvironment>(new NamedEnvironment(environmentName));
+    if (protectedSecretStore is not null)
     {
-      services.AddSingleton(store);
+      serviceCollection.AddSingleton(protectedSecretStore);
     }
 
-    if (clients is not null)
+    if (xaiChatClientFactory is not null)
     {
-      services.AddSingleton(clients);
+      serviceCollection.AddSingleton(xaiChatClientFactory);
     }
 
-    if (settings is not null)
+    if (siteSettingsStore is not null)
     {
-      services.AddSingleton(settings);
+      serviceCollection.AddSingleton(siteSettingsStore);
     }
 
-    if (principal is not null)
+    if (currentPrincipalAccessor is not null)
     {
-      services.AddSingleton(principal);
+      serviceCollection.AddSingleton(currentPrincipalAccessor);
     }
 
-    XaiChatRegistration.ConfigureServices(services, configuration);
-    return services.BuildServiceProvider();
+    XaiChatRegistration.ConfigureServices(serviceCollection, configuration);
+    return serviceCollection.BuildServiceProvider();
   }
 
   internal sealed class SwitchingPrincipal : ICurrentPrincipalAccessor
   {
-    public PrincipalId? Id { get; set; }
+    public PrincipalId? PrincipalId { get; set; }
 
     public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
-      Task.FromResult(Id);
+      Task.FromResult(PrincipalId);
   }
 
   internal sealed class CapturingChatClientFactory : IXaiChatClientFactory
@@ -195,9 +184,9 @@ internal static class XaiChatUpstreamFixture
       _ = endpoint;
       _ = model;
       _ = enableSensitiveTelemetry;
-      TrackingChatClient client = new();
-      Clients.Add(client);
-      return client;
+      TrackingChatClient trackingChatClient = new();
+      Clients.Add(trackingChatClient);
+      return trackingChatClient;
     }
   }
 

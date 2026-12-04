@@ -21,18 +21,15 @@
 
 namespace CredentialList_;
 
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using AddPasskey = TimeWarp.Architecture.Features.Identity.AddPasskey;
+using GetCredentials = TimeWarp.Architecture.Features.Identity.GetCredentials;
+using RevokeCredential = TimeWarp.Architecture.Features.Identity.RevokeCredential;
 
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -40,121 +37,121 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Unauthorized_Given_Anonymous_Request()
   {
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
     var query = new GetCredentials.Query();
 
-    HttpResponseMessage response = await client.GetAsync(query.GetRouteWithQueryString());
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(query.GetRouteWithQueryString());
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
   }
 
   public static async Task Ok_With_Own_Credential_Given_Cookie_Session()
   {
-    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
     var query = new GetCredentials.Query();
 
-    HttpResponseMessage response = await client.GetAsync(query.GetRouteWithQueryString());
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(query.GetRouteWithQueryString());
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
-    json.ShouldContain("\"type\":\"Passkey\"");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    json.ShouldContain("\"credentialType\":\"Passkey\"");
     json.ShouldContain("\"isActive\":true");
   }
 
   public static async Task Ok_With_Own_Credential_Given_Agent_Bearer_Token()
   {
-    var key = new IntegrationSoftwareAgentKey();
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (PrincipalId _, string _, string accessToken) =
-      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(Web, key, [AgentScopes.CredentialManage]);
+      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, integrationSoftwareAgentKey, [AgentScopes.CredentialManage]);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
     var query = new GetCredentials.Query();
 
-    HttpResponseMessage response = await client.GetAsync(query.GetRouteWithQueryString());
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(query.GetRouteWithQueryString());
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
-    json.ShouldContain("\"type\":\"AgentKey\"");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    json.ShouldContain("\"credentialType\":\"AgentKey\"");
     json.ShouldContain("\"isActive\":true");
   }
 
   public static async Task Forbidden_Given_IdentityReadOnly_Bearer_Token()
   {
-    var key = new IntegrationSoftwareAgentKey();
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
     (PrincipalId _, string _, string accessToken) =
-      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(Web, key, [AgentScopes.IdentityRead]);
+      await CredentialCeremonyHelpers.RegisterAgentKeyAndIssueTokenAsync(WebTestServerApplication, integrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
     var query = new GetCredentials.Query();
 
-    HttpResponseMessage response = await client.GetAsync(query.GetRouteWithQueryString());
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(query.GetRouteWithQueryString());
 
-    response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
   }
 
   public static async Task Excludes_Revoked_By_Default_And_Includes_When_Asked()
   {
-    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
 
     (string credentialId, string clientDataJson, string attestationObject) =
-      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(Web, sessionCookie: sessionCookie);
+      await CredentialCeremonyHelpers.BuildPasskeyAttestationAsync(WebTestServerApplication, sessionCookie: sessionCookie);
     var addCommand = new AddPasskey.Command
     {
       CredentialId = credentialId,
       ClientDataJson = clientDataJson,
       AttestationObject = attestationObject
     };
-    HttpResponseMessage addResponse = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
-    addResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    AddPasskey.Response? addResult =
-      JsonSerializer.Deserialize<AddPasskey.Response>(await addResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    addResult.ShouldNotBeNull();
+    HttpResponseMessage addHttpResponseMessage = await testApiService.GetHttpResponseMessage(addCommand, CancellationToken.None);
+    addHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    AddPasskey.Response? addResultResponse =
+      JsonSerializer.Deserialize<AddPasskey.Response>(await addHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    addResultResponse.ShouldNotBeNull();
 
-    var revokeCommand = new RevokeCredential.Command { CredentialId = addResult.CredentialId.Value };
-    HttpResponseMessage revokeResponse = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
-    revokeResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
+    var revokeCommand = new RevokeCredential.Command { CredentialId = addResultResponse.CredentialId.Value };
+    HttpResponseMessage revokeHttpResponseMessage = await testApiService.GetHttpResponseMessage(revokeCommand, CancellationToken.None);
+    revokeHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
 
     var activeOnlyQuery = new GetCredentials.Query { IncludeRevoked = false };
-    HttpResponseMessage activeOnlyResponse = await client.GetAsync(activeOnlyQuery.GetRouteWithQueryString());
-    GetCredentials.Response? activeOnly = JsonSerializer.Deserialize<GetCredentials.Response>
-      (await activeOnlyResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    activeOnly.ShouldNotBeNull();
-    activeOnly.Credentials.Count.ShouldBe(1);
-    activeOnly.Credentials[0].IsActive.ShouldBeTrue();
+    HttpResponseMessage activeOnlyHttpResponseMessage = await httpClient.GetAsync(activeOnlyQuery.GetRouteWithQueryString());
+    GetCredentials.Response? response = JsonSerializer.Deserialize<GetCredentials.Response>
+      (await activeOnlyHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    response.ShouldNotBeNull();
+    response.Credentials.Count.ShouldBe(1);
+    response.Credentials[0].IsActive.ShouldBeTrue();
 
     var allQuery = new GetCredentials.Query { IncludeRevoked = true };
-    HttpResponseMessage allResponse = await client.GetAsync(allQuery.GetRouteWithQueryString());
-    GetCredentials.Response? all = JsonSerializer.Deserialize<GetCredentials.Response>
-      (await allResponse.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    all.ShouldNotBeNull();
-    all.Credentials.Count.ShouldBe(2);
-    all.Credentials.Count(c => !c.IsActive).ShouldBe(1);
+    HttpResponseMessage allHttpResponseMessage = await httpClient.GetAsync(allQuery.GetRouteWithQueryString());
+    GetCredentials.Response? otherAllResponse = JsonSerializer.Deserialize<GetCredentials.Response>
+      (await allHttpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    otherAllResponse.ShouldNotBeNull();
+    otherAllResponse.Credentials.Count.ShouldBe(2);
+    otherAllResponse.Credentials.Count(c => !c.IsActive).ShouldBe(1);
   }
 
   public static async Task Never_Serializes_Handle_Or_PublicMaterial()
@@ -163,16 +160,16 @@ internal class Returns_
     propertyNames.ShouldNotContain(nameof(Credential.Handle));
     propertyNames.ShouldNotContain(nameof(Credential.PublicMaterial));
 
-    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (PrincipalId _, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
     var query = new GetCredentials.Query();
 
-    HttpResponseMessage response = await client.GetAsync(query.GetRouteWithQueryString());
+    HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(query.GetRouteWithQueryString());
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
     json.ToLowerInvariant().ShouldNotContain("handle");
     json.ToLowerInvariant().ShouldNotContain("publicmaterial");
   }

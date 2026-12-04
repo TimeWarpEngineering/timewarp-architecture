@@ -51,8 +51,8 @@ namespace TimeWarp.Architecture.Features.Settings
         Version = 0
       };
 
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
@@ -66,8 +66,8 @@ namespace TimeWarp.Architecture.Features.Settings
         Version = 0
       };
 
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -75,9 +75,9 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       Command command = ValidCommand();
       command.EntraAcceptedTenants = [EntraAcceptedTenant.IdOnly(Guid.Empty)];
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => error.ErrorMessage == "Accepted tenant ids must be non-empty GUIDs.");
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => error.ErrorMessage == "Accepted tenant ids must be non-empty GUIDs.");
       return Task.CompletedTask;
     }
 
@@ -92,8 +92,8 @@ namespace TimeWarp.Architecture.Features.Settings
 
       Command command = ValidCommand();
       command.EntraAcceptedTenants = tenantIds;
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -107,9 +107,9 @@ namespace TimeWarp.Architecture.Features.Settings
 
       Command command = ValidCommand();
       command.EntraAcceptedTenants = tenantIds;
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
-      result.Errors.ShouldContain(error => error.ErrorMessage == $"At most {EntraTenantIds.MaxAcceptedCount} accepted tenant ids.");
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
+      validationResult.Errors.ShouldContain(error => error.ErrorMessage == $"At most {EntraTenantIds.MaxAcceptedCount} accepted tenant ids.");
       return Task.CompletedTask;
     }
 
@@ -117,8 +117,8 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       Command command = ValidCommand();
       command.EntraTenantAcceptanceMode = (EntraTenantAcceptanceMode)99;
-      ValidationResult result = new Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
@@ -126,7 +126,7 @@ namespace TimeWarp.Architecture.Features.Settings
     {
       Guid tenantId = Guid.Parse("22222222-2222-2222-2222-222222222222");
       List<EntraAcceptedTenant> tenants = [new EntraAcceptedTenant(tenantId, "example.com")];
-      GetSiteSettings.Response loaded = new(
+      GetSiteSettings.Response loadedResponse = new(
         entraSignInEnabled: true,
         entraAllowBootstrap: false,
         passkeyPromptMode: PasskeyPromptMode.Soft,
@@ -134,64 +134,64 @@ namespace TimeWarp.Architecture.Features.Settings
         version: 7,
         entraAcceptedTenants: tenants);
 
-      GetSiteSettings.Response clone = (GetSiteSettings.Response)((System.ICloneable)loaded).Clone();
-      clone.Version.ShouldBe(7);
-      clone.AssistantName.ShouldBe("Ada");
-      clone.EntraAcceptedTenants.ShouldNotBeSameAs(loaded.EntraAcceptedTenants);
-      clone.EntraAcceptedTenants.Count.ShouldBe(1);
-      clone.EntraAcceptedTenants[0].ShouldBe(tenants[0]);
+      GetSiteSettings.Response cloneResponse = (GetSiteSettings.Response)((System.ICloneable)loadedResponse).Clone();
+      cloneResponse.Version.ShouldBe(7);
+      cloneResponse.AssistantName.ShouldBe("Ada");
+      cloneResponse.EntraAcceptedTenants.ShouldNotBeSameAs(loadedResponse.EntraAcceptedTenants);
+      cloneResponse.EntraAcceptedTenants.Count.ShouldBe(1);
+      cloneResponse.EntraAcceptedTenants[0].ShouldBe(tenants[0]);
 
-      Command command = Command.From(loaded);
+      Command command = Command.From(loadedResponse);
       command.Version.ShouldBe(7);
       command.EntraSignInEnabled.ShouldBeTrue();
-      command.EntraAcceptedTenants.ShouldNotBeSameAs(loaded.EntraAcceptedTenants);
+      command.EntraAcceptedTenants.ShouldNotBeSameAs(loadedResponse.EntraAcceptedTenants);
       command.EntraAcceptedTenants[0].TenantId.ShouldBe(tenantId);
 
-      Response saved = new(
+      Response savedResponse = new(
         entraSignInEnabled: false,
         entraAllowBootstrap: true,
         passkeyPromptMode: PasskeyPromptMode.Soft,
         assistantName: "Ada",
         version: 8,
         entraAcceptedTenants: tenants);
-      Command again = Command.From(saved);
-      again.Version.ShouldBe(8);
-      again.EntraAllowBootstrap.ShouldBeTrue();
+      Command againCommand = Command.From(savedResponse);
+      againCommand.Version.ShouldBe(8);
+      againCommand.EntraAllowBootstrap.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
     public static Task AllowNewPasskeyAccounts_Should_RoundTrip_And_Omitted_Json_Stays_Open()
     {
-      Command closed = new()
+      Command closedCommand = new()
       {
         PasskeyPromptMode = PasskeyPromptMode.Soft,
         AllowNewPasskeyAccounts = false,
         Version = 2
       };
-      string json = JsonSerializer.Serialize(closed, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(closedCommand, ContractSerializationDefaults.JsonSerializerOptions);
       json.ShouldContain("\"allowNewPasskeyAccounts\":false");
-      Command? parsed = JsonSerializer.Deserialize<Command>(json, ContractSerializationDefaults.Options);
-      parsed.ShouldNotBeNull();
-      parsed.AllowNewPasskeyAccounts.ShouldBeFalse();
+      Command? parsedCommand = JsonSerializer.Deserialize<Command>(json, ContractSerializationDefaults.JsonSerializerOptions);
+      parsedCommand.ShouldNotBeNull();
+      parsedCommand.AllowNewPasskeyAccounts.ShouldBeFalse();
 
       const string omitted = """{"entraSignInEnabled":true,"passkeyPromptMode":"Soft","version":1}""";
-      Command? open = JsonSerializer.Deserialize<Command>(omitted, ContractSerializationDefaults.Options);
-      open.ShouldNotBeNull();
-      open.AllowNewPasskeyAccounts.ShouldBeTrue();
+      Command? openCommand = JsonSerializer.Deserialize<Command>(omitted, ContractSerializationDefaults.JsonSerializerOptions);
+      openCommand.ShouldNotBeNull();
+      openCommand.AllowNewPasskeyAccounts.ShouldBeTrue();
 
-      Response saved = new(
+      Response savedResponse = new(
         entraSignInEnabled: true,
         entraAllowBootstrap: false,
         passkeyPromptMode: PasskeyPromptMode.Soft,
         assistantName: "Akili",
         version: 4,
         allowNewPasskeyAccounts: false);
-      string responseJson = JsonSerializer.Serialize(saved, ContractSerializationDefaults.Options);
-      Response? response = JsonSerializer.Deserialize<Response>(responseJson, ContractSerializationDefaults.Options);
+      string responseJson = JsonSerializer.Serialize(savedResponse, ContractSerializationDefaults.JsonSerializerOptions);
+      Response? response = JsonSerializer.Deserialize<Response>(responseJson, ContractSerializationDefaults.JsonSerializerOptions);
       response.ShouldNotBeNull();
       response.AllowNewPasskeyAccounts.ShouldBeFalse();
-      Command copied = Command.From(saved);
-      copied.AllowNewPasskeyAccounts.ShouldBeFalse();
+      Command copiedCommand = Command.From(savedResponse);
+      copiedCommand.AllowNewPasskeyAccounts.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
@@ -211,14 +211,14 @@ namespace TimeWarp.Architecture.Features.Settings
 
     public static async Task Empty_Store_Should_Seed_Then_Update_At_Version_0()
     {
-      InMemorySiteSettingsStore store = new();
-      IOptions<EntraAuthenticationOptions> configured = Options.Create(new EntraAuthenticationOptions());
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      IOptions<EntraAuthenticationOptions> configuredOptions = Options.Create(new EntraAuthenticationOptions());
       UpdateHandler handler = new(
         new SeedOnReadSiteSettingsStore(
-          store,
+          inMemorySiteSettingsStore,
           new SiteSettingsSeeder(
-            store,
-            configured,
+            inMemorySiteSettingsStore,
+            configuredOptions,
             Options.Create(new SignInOptions { Methods = [SignInMethod.Passkey] }),
             NullLogger<SiteSettingsSeeder>.Instance),
           isDevelopment: false,
@@ -239,20 +239,20 @@ namespace TimeWarp.Architecture.Features.Settings
       result.AsT0.PasskeyPromptMode.ShouldBe(PasskeyPromptMode.Required);
       result.AsT0.AllowNewPasskeyAccounts.ShouldBeTrue();
       result.AsT0.Version.ShouldBe(1);
-      SiteSettings? stored = await store.GetAsync();
-      stored.ShouldNotBeNull();
-      stored.Version.ShouldBe(1);
+      SiteSettings? storedSiteSettings = await inMemorySiteSettingsStore.GetAsync();
+      storedSiteSettings.ShouldNotBeNull();
+      storedSiteSettings.Version.ShouldBe(1);
     }
 
     public static async Task Stale_Version_Should_409()
     {
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(SiteSettings.Create());
-      SiteSettings? current = await store.GetAsync();
-      current!.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
-      await store.UpdateAsync(current);
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+      SiteSettings? currentSiteSettings = await inMemorySiteSettingsStore.GetAsync();
+      currentSiteSettings!.ReplacePolicy(true, false, PasskeyPromptMode.Soft);
+      await inMemorySiteSettingsStore.UpdateAsync(currentSiteSettings);
 
-      UpdateHandler handler = new(store, PasskeySignIn());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, PasskeySignIn());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -266,15 +266,15 @@ namespace TimeWarp.Architecture.Features.Settings
       result.IsT1.ShouldBeTrue();
       result.AsT1.Status.ShouldBe(409);
       result.AsT1.Title.ShouldBe("Concurrency conflict");
-      SiteSettings? stored = await store.GetAsync();
-      stored!.EntraSignInEnabled.ShouldBeTrue();
+      SiteSettings? storedSiteSettings = await inMemorySiteSettingsStore.GetAsync();
+      storedSiteSettings!.EntraSignInEnabled.ShouldBeTrue();
     }
 
     public static async Task Matching_Version_Should_Persist_And_Advance()
     {
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(SiteSettings.Create());
-      UpdateHandler handler = new(store, PasskeySignIn());
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, PasskeySignIn());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -293,12 +293,12 @@ namespace TimeWarp.Architecture.Features.Settings
 
     public static async Task Policy_Save_Should_Leave_The_Assistant_Name()
     {
-      InMemorySiteSettingsStore store = new();
-      SiteSettings created = SiteSettings.Create();
-      created.RenameAssistant("Zawadi");
-      created.SetXaiByokMode(XaiByokMode.Required);
-      await store.AddAsync(created);
-      UpdateHandler handler = new(store, PasskeySignIn());
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      SiteSettings createdSiteSettings = SiteSettings.Create();
+      createdSiteSettings.RenameAssistant("Zawadi");
+      createdSiteSettings.SetXaiByokMode(XaiByokMode.Required);
+      await inMemorySiteSettingsStore.AddAsync(createdSiteSettings);
+      UpdateHandler handler = new(inMemorySiteSettingsStore, PasskeySignIn());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -310,16 +310,16 @@ namespace TimeWarp.Architecture.Features.Settings
       result.IsT0.ShouldBeTrue();
       result.AsT0.AssistantName.ShouldBe("Zawadi");
       result.AsT0.XaiByokMode.ShouldBe(XaiByokMode.Required);
-      SiteSettings stored = (await store.GetAsync()).ShouldNotBeNull();
-      stored.AssistantName.ShouldBe("Zawadi");
-      stored.XaiByokMode.ShouldBe(XaiByokMode.Required);
+      SiteSettings storedSiteSettings = (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
+      storedSiteSettings.AssistantName.ShouldBe("Zawadi");
+      storedSiteSettings.XaiByokMode.ShouldBe(XaiByokMode.Required);
     }
 
     public static async Task AllowNewPasskeyAccounts_Should_Persist()
     {
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(SiteSettings.Create());
-      UpdateHandler handler = new(store, PasskeySignIn());
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, PasskeySignIn());
       OneOf<Response, SharedProblemDetails> closed = await handler.Handle(
         new Command
         {
@@ -331,29 +331,29 @@ namespace TimeWarp.Architecture.Features.Settings
 
       closed.IsT0.ShouldBeTrue();
       closed.AsT0.AllowNewPasskeyAccounts.ShouldBeFalse();
-      SiteSettings stored = (await store.GetAsync()).ShouldNotBeNull();
-      stored.AllowNewPasskeyAccounts.ShouldBeFalse();
+      SiteSettings storedSiteSettings = (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
+      storedSiteSettings.AllowNewPasskeyAccounts.ShouldBeFalse();
 
       OneOf<Response, SharedProblemDetails> reopened = await handler.Handle(
         new Command
         {
           PasskeyPromptMode = PasskeyPromptMode.Soft,
           AllowNewPasskeyAccounts = true,
-          Version = stored.Version
+          Version = storedSiteSettings.Version
         },
         default);
       reopened.IsT0.ShouldBeTrue();
       reopened.AsT0.AllowNewPasskeyAccounts.ShouldBeTrue();
-      (await store.GetAsync()).ShouldNotBeNull().AllowNewPasskeyAccounts.ShouldBeTrue();
+      (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull().AllowNewPasskeyAccounts.ShouldBeTrue();
     }
 
     public static async Task Any_Mode_Should_Persist_The_Accepted_List()
     {
-      InMemorySiteSettingsStore store = new();
-      await store.AddAsync(SiteSettings.Create());
+      InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+      await inMemorySiteSettingsStore.AddAsync(SiteSettings.Create());
       Guid first = Guid.Parse("00000000-0000-0000-0000-000000000001");
       Guid second = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
-      UpdateHandler handler = new(store, PasskeySignIn());
+      UpdateHandler handler = new(inMemorySiteSettingsStore, PasskeySignIn());
       OneOf<Response, SharedProblemDetails> result = await handler.Handle(
         new Command
         {
@@ -374,10 +374,10 @@ namespace TimeWarp.Architecture.Features.Settings
       result.AsT0.EntraAcceptedTenants.Count.ShouldBe(2);
       result.AsT0.EntraAcceptedTenants.ShouldContain(EntraAcceptedTenant.IdOnly(first));
       result.AsT0.EntraAcceptedTenants.ShouldContain(EntraAcceptedTenant.IdOnly(second));
-      SiteSettings stored = (await store.GetAsync()).ShouldNotBeNull();
-      stored.AcceptsEntraTenant(Guid.NewGuid()).ShouldBeTrue();
-      stored.EntraTenantAcceptanceInitialized.ShouldBeTrue();
-      stored.AssistantName.ShouldBe(AssistantNameRules.Default);
+      SiteSettings storedSiteSettings = (await inMemorySiteSettingsStore.GetAsync()).ShouldNotBeNull();
+      storedSiteSettings.AcceptsEntraTenant(Guid.NewGuid()).ShouldBeTrue();
+      storedSiteSettings.EntraTenantAcceptanceInitialized.ShouldBeTrue();
+      storedSiteSettings.AssistantName.ShouldBe(AssistantNameRules.Default);
     }
 
     private static IOptions<SignInOptions> PasskeySignIn() =>

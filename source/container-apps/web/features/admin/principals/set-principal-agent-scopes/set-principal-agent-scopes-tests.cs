@@ -40,8 +40,8 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         Scopes = [AgentScopes.DemoInvoke],
       };
 
-      ValidationResult result = new SetPrincipalAgentScopes.Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new SetPrincipalAgentScopes.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -53,8 +53,8 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         Scopes = [],
       };
 
-      ValidationResult result = new SetPrincipalAgentScopes.Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new SetPrincipalAgentScopes.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -66,8 +66,8 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         Scopes = ["not-a-scope"],
       };
 
-      ValidationResult result = new SetPrincipalAgentScopes.Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new SetPrincipalAgentScopes.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
   }

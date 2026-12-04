@@ -12,8 +12,6 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Identity;
-
 public enum AgentScopeGrantKind
 {
   Default = 0,
@@ -23,13 +21,13 @@ public enum AgentScopeGrantKind
 
 public sealed class AgentScopeGrantSource
 {
-  public AgentScopeGrantSource(AgentScopeGrantKind kind, Guid? roleId)
+  public AgentScopeGrantSource(AgentScopeGrantKind agentScopeGrantKind, Guid? roleId)
   {
-    Kind = kind;
+    AgentScopeGrantKind = agentScopeGrantKind;
     RoleId = roleId;
   }
 
-  public AgentScopeGrantKind Kind { get; }
+  public AgentScopeGrantKind AgentScopeGrantKind { get; }
 
   public Guid? RoleId { get; }
 }

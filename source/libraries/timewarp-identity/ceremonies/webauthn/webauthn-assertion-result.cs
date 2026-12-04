@@ -13,17 +13,17 @@ namespace TimeWarp.Identity;
 
 public sealed class WebAuthnAssertionResult
 {
-  private WebAuthnAssertionResult(bool isValid, WebAuthnFailureReason failureReason)
+  private WebAuthnAssertionResult(bool isValid, WebAuthnFailureReason webAuthnFailureReason)
   {
     IsValid = isValid;
-    FailureReason = failureReason;
+    WebAuthnFailureReason = webAuthnFailureReason;
   }
 
   public bool IsValid { get; }
 
-  public WebAuthnFailureReason FailureReason { get; }
+  public WebAuthnFailureReason WebAuthnFailureReason { get; }
 
   internal static WebAuthnAssertionResult Success() => new(true, WebAuthnFailureReason.None);
 
-  internal static WebAuthnAssertionResult Failure(WebAuthnFailureReason reason) => new(false, reason);
+  internal static WebAuthnAssertionResult Failure(WebAuthnFailureReason webAuthnFailureReason) => new(false, webAuthnFailureReason);
 }

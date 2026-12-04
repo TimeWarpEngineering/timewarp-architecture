@@ -21,7 +21,7 @@ public sealed record AskTag
   string? DataQa,
   string? Landmark,
   string Route,
-  ResourceReferenceItem? Reference
+  ResourceReferenceItem? ResourceReferenceItem
 )
 {
   public string ChipText => Label.Length == 0 ? Kind : Kind + ": " + Label;

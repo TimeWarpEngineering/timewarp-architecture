@@ -88,7 +88,7 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
   private static readonly char[] SlashSeparator = { '/' };
   private static readonly char[] ListSeparators = { ';', ',' };
 
-  private static readonly DiagnosticDescriptor RouteSpaceCollisionDescriptor = new
+  private static readonly DiagnosticDescriptor RouteSpaceCollisionDiagnosticDescriptor = new
   (
     "TWA0017",
     "Ingress web prefix shadows another server's route space",
@@ -98,7 +98,7 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
     isEnabledByDefault: true
   );
 
-  private static readonly DiagnosticDescriptor NonDerivablePrefixDescriptor = new
+  private static readonly DiagnosticDescriptor NonDerivablePrefixDiagnosticDescriptor = new
   (
     "TWA0018",
     "Ingress route prefix is not derivable",
@@ -108,7 +108,7 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
     isEnabledByDefault: true
   );
 
-  private static readonly DiagnosticDescriptor MissingContractsAssemblyDescriptor = new
+  private static readonly DiagnosticDescriptor MissingContractsAssemblyDiagnosticDescriptor = new
   (
     "TWA0019",
     "Configured ingress contracts assembly not found among marked references",
@@ -120,35 +120,35 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
 
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValueProvider<GenerationOptions> options = context.AnalyzerConfigOptionsProvider.Select(
+    IncrementalValueProvider<GenerationOptions> optionsIncrementalValueProvider = context.AnalyzerConfigOptionsProvider.Select(
       static (provider, _) => GenerationOptions.Read(provider.GlobalOptions));
 
-    IncrementalValueProvider<(Compilation Compilation, GenerationOptions Options)> input =
-      context.CompilationProvider.Combine(options);
+    IncrementalValueProvider<(Compilation Compilation, GenerationOptions Options)> inputIncrementalValueProvider =
+      context.CompilationProvider.Combine(optionsIncrementalValueProvider);
 
-    context.RegisterSourceOutput(input, static (spc, tuple) => Execute(spc, tuple.Compilation, tuple.Options));
+    context.RegisterSourceOutput(inputIncrementalValueProvider, static (spc, tuple) => Execute(spc, tuple.Compilation, tuple.Options));
   }
 
-  private static void Execute(SourceProductionContext spc, Compilation compilation, GenerationOptions options)
+  private static void Execute(SourceProductionContext sourceProductionContext, Compilation compilation, GenerationOptions generationOptions)
   {
-    if (!options.Enabled)
+    if (!generationOptions.Enabled)
     {
       return;
     }
 
     try
     {
-      if (options.SourceAssemblies.Count > 0)
+      if (generationOptions.SourceAssemblies.Count > 0)
       {
         var markedNames = HostedRouteDiscovery.GetMarkedReferencedAssemblies(compilation)
           .Select(static assembly => assembly.Name)
           .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (string configured in options.SourceAssemblies.OrderBy(static name => name, StringComparer.Ordinal))
+        foreach (string configured in generationOptions.SourceAssemblies.OrderBy(static name => name, StringComparer.Ordinal))
         {
           if (!markedNames.Contains(configured))
           {
-            spc.ReportDiagnostic(Diagnostic.Create(MissingContractsAssemblyDescriptor, Location.None, configured));
+            sourceProductionContext.ReportDiagnostic(Diagnostic.Create(MissingContractsAssemblyDiagnosticDescriptor, Location.None, configured));
           }
         }
       }
@@ -156,32 +156,32 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
       List<HostedRoute> webRoutes = [];
       List<HostedRoute> foreignRoutes = [];
 
-      foreach (IAssemblySymbol assembly in HostedRouteDiscovery.GetMarkedReferencedAssemblies(compilation)
+      foreach (IAssemblySymbol assemblySymbol in HostedRouteDiscovery.GetMarkedReferencedAssemblies(compilation)
         .OrderBy(static assembly => assembly.Name, StringComparer.Ordinal))
       {
-        bool isSource = options.SourceAssemblies.Count == 0
-          || options.SourceAssemblies.Contains(assembly.Name);
+        bool isSource = generationOptions.SourceAssemblies.Count == 0
+          || generationOptions.SourceAssemblies.Contains(assemblySymbol.Name);
 
-        foreach (HostedRoute route in EnumerateHostedRoutes(assembly))
+        foreach (HostedRoute hostedRoute in EnumerateHostedRoutes(assemblySymbol))
         {
           if (isSource)
           {
-            webRoutes.Add(route);
+            webRoutes.Add(hostedRoute);
           }
           else
           {
-            foreignRoutes.Add(route);
+            foreignRoutes.Add(hostedRoute);
           }
         }
       }
 
       Dictionary<string, string> canonicalPrefixes = new(StringComparer.OrdinalIgnoreCase);
 
-      foreach (HostedRoute route in webRoutes
+      foreach (HostedRoute routeHostedRoute in webRoutes
         .OrderBy(static route => route.Template, StringComparer.Ordinal)
         .ThenBy(static route => route.AssemblyName, StringComparer.Ordinal))
       {
-        string[] segments = route.Template.Trim('/').Split(SlashSeparator, StringSplitOptions.RemoveEmptyEntries);
+        string[] segments = routeHostedRoute.Template.Trim('/').Split(SlashSeparator, StringSplitOptions.RemoveEmptyEntries);
 
         if (segments.Length == 0 || !segments[0].Equals(ApiSegment, StringComparison.OrdinalIgnoreCase))
         {
@@ -190,13 +190,13 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
 
         if (segments.Length == 1)
         {
-          spc.ReportDiagnostic(Diagnostic.Create(NonDerivablePrefixDescriptor, Location.None, route.Template, "bare 'api' with no top-level segment"));
+          sourceProductionContext.ReportDiagnostic(Diagnostic.Create(NonDerivablePrefixDiagnosticDescriptor, Location.None, routeHostedRoute.Template, "bare 'api' with no top-level segment"));
           continue;
         }
 
         if (segments[1].Contains('{', StringComparison.Ordinal))
         {
-          spc.ReportDiagnostic(Diagnostic.Create(NonDerivablePrefixDescriptor, Location.None, route.Template, "parameterized second segment"));
+          sourceProductionContext.ReportDiagnostic(Diagnostic.Create(NonDerivablePrefixDiagnosticDescriptor, Location.None, routeHostedRoute.Template, "parameterized second segment"));
           continue;
         }
 
@@ -211,55 +211,55 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
         canonicalPrefixes[prefix] = prefix;
       }
 
-      SortedSet<string> prefixes = new(canonicalPrefixes.Values, StringComparer.Ordinal);
+      SortedSet<string> prefixesSortedSet = new(canonicalPrefixes.Values, StringComparer.Ordinal);
 
-      ReportCollisions(spc, prefixes, foreignRoutes, webRoutes, options.ReservedPrefixes);
+      ReportCollisions(sourceProductionContext, prefixesSortedSet, foreignRoutes, webRoutes, generationOptions.ReservedPrefixes);
 
-      spc.AddSource(
+      sourceProductionContext.AddSource(
         "WebServerApiRoutePrefixes.g.cs",
-        SourceText.From(BuildSource(prefixes), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)));
+        SourceText.From(BuildSource(prefixesSortedSet), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)));
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      spc.ReportDiagnostic(Diagnostic.Create(
-        DiagnosticDescriptors.SourceGeneratorLog,
+      sourceProductionContext.ReportDiagnostic(Diagnostic.Create(
+        DiagnosticDescriptors.SourceGeneratorLogDiagnosticDescriptor,
         Location.None,
-        $"IngressRoutePrefixGenerator error: {ex.Message}"));
+        $"IngressRoutePrefixGenerator error: {exception.Message}"));
     }
   }
 
   private static void ReportCollisions
   (
-    SourceProductionContext spc,
-    SortedSet<string> prefixes,
+    SourceProductionContext sourceProductionContext,
+    SortedSet<string> prefixesSortedSet,
     List<HostedRoute> foreignRoutes,
     List<HostedRoute> webRoutes,
     ImmutableArray<string> reservedPrefixes
   )
   {
-    foreach (string prefix in prefixes)
+    foreach (string prefix in prefixesSortedSet)
     {
       string prefixSlash = prefix + "/";
-      foreach (HostedRoute foreign in foreignRoutes
+      foreach (HostedRoute foreignHostedRoute in foreignRoutes
         .OrderBy(static route => route.Template, StringComparer.Ordinal)
         .ThenBy(static route => route.AssemblyName, StringComparer.Ordinal))
       {
-        string template = foreign.Template.Trim('/');
+        string template = foreignHostedRoute.Template.Trim('/');
         if (template.Equals(prefix, StringComparison.OrdinalIgnoreCase)
           || template.StartsWith(prefixSlash, StringComparison.OrdinalIgnoreCase))
         {
-          spc.ReportDiagnostic(Diagnostic.Create(RouteSpaceCollisionDescriptor, Location.None, prefix, foreign.Template, foreign.AssemblyName));
+          sourceProductionContext.ReportDiagnostic(Diagnostic.Create(RouteSpaceCollisionDiagnosticDescriptor, Location.None, prefix, foreignHostedRoute.Template, foreignHostedRoute.AssemblyName));
         }
       }
     }
 
     if (reservedPrefixes.Length > 0)
     {
-      foreach (HostedRoute route in webRoutes
+      foreach (HostedRoute hostedRoute in webRoutes
         .OrderBy(static route => route.Template, StringComparer.Ordinal)
         .ThenBy(static route => route.AssemblyName, StringComparer.Ordinal))
       {
-        string[] segments = route.Template.Trim('/').Split(SlashSeparator, StringSplitOptions.RemoveEmptyEntries);
+        string[] segments = hostedRoute.Template.Trim('/').Split(SlashSeparator, StringSplitOptions.RemoveEmptyEntries);
         if (segments.Length == 0)
         {
           continue;
@@ -269,35 +269,35 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
         {
           if (segments[0].Equals(reserved, StringComparison.OrdinalIgnoreCase))
           {
-            spc.ReportDiagnostic(Diagnostic.Create(RouteSpaceCollisionDescriptor, Location.None, segments[0], route.Template, $"the reserved '{reserved}' prefix"));
+            sourceProductionContext.ReportDiagnostic(Diagnostic.Create(RouteSpaceCollisionDiagnosticDescriptor, Location.None, segments[0], hostedRoute.Template, $"the reserved '{reserved}' prefix"));
           }
         }
       }
     }
   }
 
-  private static IEnumerable<HostedRoute> EnumerateHostedRoutes(IAssemblySymbol assembly)
+  private static IEnumerable<HostedRoute> EnumerateHostedRoutes(IAssemblySymbol assemblySymbol)
   {
-    foreach (INamespaceSymbol ns in HostedRouteDiscovery.GetAllNamespaces(assembly.GlobalNamespace))
+    foreach (INamespaceSymbol namespaceSymbol in HostedRouteDiscovery.GetAllNamespaces(assemblySymbol.GlobalNamespace))
     {
-      foreach (INamedTypeSymbol type in ns.GetTypeMembers())
+      foreach (INamedTypeSymbol namedTypeSymbol in namespaceSymbol.GetTypeMembers())
       {
-        if (!HostedRouteDiscovery.TryGetHostedOperation(type, out HostedOperationInfo hosted))
+        if (!HostedRouteDiscovery.TryGetHostedOperation(namedTypeSymbol, out HostedOperationInfo hostedOperationInfo))
         {
           continue;
         }
 
-        yield return new HostedRoute(hosted.RouteTemplate, assembly.Name);
+        yield return new HostedRoute(hostedOperationInfo.RouteTemplate, assemblySymbol.Name);
       }
     }
   }
 
-  private static string BuildSource(SortedSet<string> prefixes)
+  private static string BuildSource(SortedSet<string> prefixesSortedSet)
   {
-    string body = prefixes.Count == 0
+    string body = prefixesSortedSet.Count == 0
       ? "ImmutableArray<string>.Empty"
       : "ImmutableArray.Create(\n"
-        + string.Join(",\n", prefixes.Select(p => $"    \"{p}\"")) + ")";
+        + string.Join(",\n", prefixesSortedSet.Select(p => $"    \"{p}\"")) + ")";
 
     string source = $$"""
       // <auto-generated/>
@@ -345,27 +345,27 @@ public class IngressRoutePrefixGenerator : IIncrementalGenerator
     public ImmutableHashSet<string> SourceAssemblies { get; }
     public ImmutableArray<string> ReservedPrefixes { get; }
 
-    public static GenerationOptions Read(AnalyzerConfigOptions globalOptions)
+    public static GenerationOptions Read(AnalyzerConfigOptions globalAnalyzerConfigOptions)
     {
       bool enabled = false;
-      if (globalOptions.TryGetValue("build_property.EnableIngressRouteGeneration", out string? enabledValue)
+      if (globalAnalyzerConfigOptions.TryGetValue("build_property.EnableIngressRouteGeneration", out string? enabledValue)
         && bool.TryParse(enabledValue, out bool parsed))
       {
         enabled = parsed;
       }
 
-      var sourceAssemblies = ReadList(globalOptions, "build_property.IngressWebContractAssemblies")
+      var sourceAssemblies = ReadList(globalAnalyzerConfigOptions, "build_property.IngressWebContractAssemblies")
         .ToImmutableHashSet(StringComparer.OrdinalIgnoreCase);
 
-      var reservedPrefixes = ReadList(globalOptions, "build_property.IngressReservedPathPrefixes")
+      var reservedPrefixes = ReadList(globalAnalyzerConfigOptions, "build_property.IngressReservedPathPrefixes")
         .ToImmutableArray();
 
       return new GenerationOptions(enabled, sourceAssemblies, reservedPrefixes);
     }
 
-    private static IEnumerable<string> ReadList(AnalyzerConfigOptions globalOptions, string key)
+    private static IEnumerable<string> ReadList(AnalyzerConfigOptions globalAnalyzerConfigOptions, string key)
     {
-      if (globalOptions.TryGetValue(key, out string? value) && !string.IsNullOrWhiteSpace(value))
+      if (globalAnalyzerConfigOptions.TryGetValue(key, out string? value) && !string.IsNullOrWhiteSpace(value))
       {
         return value.Split(ListSeparators, StringSplitOptions.RemoveEmptyEntries)
           .Select(part => part.Trim())

@@ -34,24 +34,24 @@ namespace TimeWarp.Architecture.Features
 
     public static async Task EmptyStore_Should_YieldMemberOnly()
     {
-      EffectiveRolesResolver resolver = CreateResolver(
-        store: new InMemoryPrincipalRoleStore(),
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(
+        principalRoleStore: new InMemoryPrincipalRoleStore(),
         bootstrap: []);
-      PrincipalId id = PrincipalId.New();
+      PrincipalId principalId = PrincipalId.New();
 
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(id);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
       roles.ShouldBe([RoleIds.Member]);
     }
 
     public static async Task NonEmptyStore_Should_UseExactlyStoredRoles()
     {
-      InMemoryPrincipalRoleStore store = new();
-      PrincipalId id = PrincipalId.New();
-      await store.SetRoleIdsAsync(id, [RoleIds.Administrator, RoleIds.Developer]);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Administrator, RoleIds.Developer]);
 
-      EffectiveRolesResolver resolver = CreateResolver(store, bootstrap: []);
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(id);
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, bootstrap: []);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
       roles.ShouldBe([RoleIds.Administrator, RoleIds.Developer]);
       roles.ShouldNotContain(RoleIds.Member);
@@ -59,182 +59,182 @@ namespace TimeWarp.Architecture.Features
 
     public static async Task Bootstrap_Should_UnionAdministratorAndMember()
     {
-      PrincipalId id = PrincipalId.New();
-      InMemoryPrincipalRoleStore store = new();
-      await store.SetRoleIdsAsync(id, [RoleIds.Developer]);
+      PrincipalId principalId = PrincipalId.New();
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Developer]);
 
-      EffectiveRolesResolver resolver = CreateResolver(store, bootstrap: [id.Value.ToString()]);
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(id);
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, bootstrap: [principalId.Value.ToString()]);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
       roles.ShouldBe([RoleIds.Member, RoleIds.Administrator, RoleIds.Developer]);
     }
 
     public static async Task BootstrapEmptyStore_Should_YieldMemberAndAdministrator()
     {
-      PrincipalId id = PrincipalId.New();
-      EffectiveRolesResolver resolver = CreateResolver(
+      PrincipalId principalId = PrincipalId.New();
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(
         new InMemoryPrincipalRoleStore(),
-        bootstrap: [id.Value.ToString()]);
+        bootstrap: [principalId.Value.ToString()]);
 
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(id);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
       roles.ShouldBe([RoleIds.Member, RoleIds.Administrator]);
     }
 
     public static async Task InvalidBootstrapGuid_Should_BeIgnored()
     {
-      PrincipalId id = PrincipalId.New();
-      EffectiveRolesResolver resolver = CreateResolver(
+      PrincipalId principalId = PrincipalId.New();
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(
         new InMemoryPrincipalRoleStore(),
         bootstrap: ["not-a-guid", Guid.Empty.ToString()]);
 
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(id);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
       roles.ShouldBe([RoleIds.Member]);
     }
 
     public static async Task Ordering_Should_FollowRoleIdsAll()
     {
-      InMemoryPrincipalRoleStore store = new();
-      PrincipalId id = PrincipalId.New();
-      await store.SetRoleIdsAsync(
-        id,
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(
+        principalId,
         [RoleIds.Developer, RoleIds.Member, RoleIds.Operator, RoleIds.Administrator]);
 
-      EffectiveRolesResolver resolver = CreateResolver(store, bootstrap: []);
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(id);
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, bootstrap: []);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
       roles.ShouldBe(RoleIds.All);
     }
 
     public static async Task RolelessHuman_Should_YieldMemberOnly()
     {
-      InMemoryPrincipalStore principals = new();
-      Principal human = Principal.Create(PrincipalKind.Human);
-      await principals.AddPrincipalAsync(human);
-      EffectiveRolesResolver resolver = CreateResolver(new InMemoryPrincipalRoleStore(), [], principals);
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      Principal humanPrincipal = Principal.Create(PrincipalKind.Human);
+      await inMemoryPrincipalStore.AddPrincipalAsync(humanPrincipal);
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(new InMemoryPrincipalRoleStore(), [], inMemoryPrincipalStore);
 
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(human.Id);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(humanPrincipal.Id);
 
       roles.ShouldBe([RoleIds.Member]);
     }
 
     public static async Task RolelessAgent_Should_YieldNoRoles()
     {
-      InMemoryPrincipalStore principals = new();
-      Principal agent = Principal.Create(PrincipalKind.Agent);
-      await principals.AddPrincipalAsync(agent);
-      EffectiveRolesResolver resolver = CreateResolver(new InMemoryPrincipalRoleStore(), [], principals);
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      Principal agentPrincipal = Principal.Create(PrincipalKind.Agent);
+      await inMemoryPrincipalStore.AddPrincipalAsync(agentPrincipal);
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(new InMemoryPrincipalRoleStore(), [], inMemoryPrincipalStore);
 
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(agent.Id);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(agentPrincipal.Id);
 
       roles.ShouldBeEmpty();
     }
 
     public static async Task RolelessService_Should_YieldNoRoles()
     {
-      InMemoryPrincipalStore principals = new();
-      Principal service = Principal.Create(PrincipalKind.Service);
-      await principals.AddPrincipalAsync(service);
-      EffectiveRolesResolver resolver = CreateResolver(new InMemoryPrincipalRoleStore(), [], principals);
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      Principal servicePrincipal = Principal.Create(PrincipalKind.Service);
+      await inMemoryPrincipalStore.AddPrincipalAsync(servicePrincipal);
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(new InMemoryPrincipalRoleStore(), [], inMemoryPrincipalStore);
 
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(service.Id);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(servicePrincipal.Id);
 
       roles.ShouldBeEmpty();
     }
 
     public static async Task AgentWithStoredRole_Should_KeepThatRoleOnly()
     {
-      InMemoryPrincipalStore principals = new();
-      Principal agent = Principal.Create(PrincipalKind.Agent);
-      await principals.AddPrincipalAsync(agent);
-      InMemoryPrincipalRoleStore store = new();
-      await store.SetRoleIdsAsync(agent.Id, [RoleIds.Developer]);
-      EffectiveRolesResolver resolver = CreateResolver(store, [], principals);
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      Principal agentPrincipal = Principal.Create(PrincipalKind.Agent);
+      await inMemoryPrincipalStore.AddPrincipalAsync(agentPrincipal);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(agentPrincipal.Id, [RoleIds.Developer]);
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, [], inMemoryPrincipalStore);
 
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(agent.Id);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(agentPrincipal.Id);
 
       roles.ShouldBe([RoleIds.Developer]);
     }
 
     public static async Task BootstrapAgent_Should_UnionAdministratorAndMember()
     {
-      InMemoryPrincipalStore principals = new();
-      Principal agent = Principal.Create(PrincipalKind.Agent);
-      await principals.AddPrincipalAsync(agent);
-      EffectiveRolesResolver resolver = CreateResolver(
+      InMemoryPrincipalStore inMemoryPrincipalStore = new();
+      Principal agentPrincipal = Principal.Create(PrincipalKind.Agent);
+      await inMemoryPrincipalStore.AddPrincipalAsync(agentPrincipal);
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(
         new InMemoryPrincipalRoleStore(),
-        [agent.Id.Value.ToString()],
-        principals);
+        [agentPrincipal.Id.Value.ToString()],
+        inMemoryPrincipalStore);
 
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(agent.Id);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(agentPrincipal.Id);
 
       roles.ShouldBe([RoleIds.Member, RoleIds.Administrator]);
     }
 
     public static async Task PrincipalStoreFailure_WhenUnassigned_Should_ThrowRoleResolutionFailedException()
     {
-      EffectiveRolesResolver resolver = CreateResolver(
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(
         new InMemoryPrincipalRoleStore(),
         [],
         new ThrowingGetPrincipalStore());
 
-      RoleResolutionFailedException exception = await Should.ThrowAsync<RoleResolutionFailedException>(
-        () => resolver.GetEffectiveRoleIdsAsync(PrincipalId.New()));
+      RoleResolutionFailedException roleResolutionFailedException = await Should.ThrowAsync<RoleResolutionFailedException>(
+        () => effectiveRolesResolver.GetEffectiveRoleIdsAsync(PrincipalId.New()));
 
-      exception.InnerException.ShouldBeOfType<InvalidOperationException>();
-      exception.InnerException!.Message.ShouldBe(ThrowingGetPrincipalStore.FailureMessage);
+      roleResolutionFailedException.InnerException.ShouldBeOfType<InvalidOperationException>();
+      roleResolutionFailedException.InnerException!.Message.ShouldBe(ThrowingGetPrincipalStore.FailureMessage);
     }
 
     public static async Task AssignedRoles_Should_IgnorePrincipalStoreFailure()
     {
-      InMemoryPrincipalRoleStore store = new();
-      PrincipalId id = PrincipalId.New();
-      await store.SetRoleIdsAsync(id, [RoleIds.Developer]);
-      EffectiveRolesResolver resolver = CreateResolver(store, [], new ThrowingGetPrincipalStore());
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId principalId = PrincipalId.New();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Developer]);
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(inMemoryPrincipalRoleStore, [], new ThrowingGetPrincipalStore());
 
-      IReadOnlyList<Guid> roles = await resolver.GetEffectiveRoleIdsAsync(id);
+      IReadOnlyList<Guid> roles = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
 
       roles.ShouldBe([RoleIds.Developer]);
     }
 
     public static async Task StoreReadFailure_Should_ThrowRoleResolutionFailedException()
     {
-      EffectiveRolesResolver resolver = CreateResolver(
-        store: new ThrowingGetPrincipalRoleStore(),
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(
+        principalRoleStore: new ThrowingGetPrincipalRoleStore(),
         bootstrap: []);
-      PrincipalId id = PrincipalId.New();
+      PrincipalId principalId = PrincipalId.New();
 
-      RoleResolutionFailedException exception = await Should.ThrowAsync<RoleResolutionFailedException>(
-        () => resolver.GetEffectiveRoleIdsAsync(id));
+      RoleResolutionFailedException roleResolutionFailedException = await Should.ThrowAsync<RoleResolutionFailedException>(
+        () => effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId));
 
-      exception.InnerException.ShouldBeOfType<InvalidOperationException>();
-      exception.InnerException!.Message.ShouldBe(ThrowingGetPrincipalRoleStore.FailureMessage);
+      roleResolutionFailedException.InnerException.ShouldBeOfType<InvalidOperationException>();
+      roleResolutionFailedException.InnerException!.Message.ShouldBe(ThrowingGetPrincipalRoleStore.FailureMessage);
     }
 
     public static async Task Cancellation_Should_NotWrapAsRoleResolutionFailed()
     {
-      EffectiveRolesResolver resolver = CreateResolver(
-        store: new CancelledGetPrincipalRoleStore(),
+      EffectiveRolesResolver effectiveRolesResolver = CreateResolver(
+        principalRoleStore: new CancelledGetPrincipalRoleStore(),
         bootstrap: []);
       using CancellationTokenSource cancellationTokenSource = new();
       cancellationTokenSource.Cancel();
 
       await Should.ThrowAsync<OperationCanceledException>(
-        () => resolver.GetEffectiveRoleIdsAsync(PrincipalId.New(), cancellationTokenSource.Token));
+        () => effectiveRolesResolver.GetEffectiveRoleIdsAsync(PrincipalId.New(), cancellationTokenSource.Token));
     }
 
     private static EffectiveRolesResolver CreateResolver(
-      IPrincipalRoleStore store,
+      IPrincipalRoleStore principalRoleStore,
       string[] bootstrap,
-      IPrincipalStore? principals = null)
+      IPrincipalStore? principalStore = null)
     {
       IOptions<BootstrapAdministratorOptions> options = Options.Create(
         new BootstrapAdministratorOptions
         {
           BootstrapAdministratorPrincipalIds = bootstrap
         });
-      return new EffectiveRolesResolver(store, options, principals ?? new InMemoryPrincipalStore());
+      return new EffectiveRolesResolver(principalRoleStore, options, principalStore ?? new InMemoryPrincipalStore());
     }
 
     private sealed class ThrowingGetPrincipalRoleStore : IPrincipalRoleStore
@@ -285,7 +285,7 @@ namespace TimeWarp.Architecture.Features
       public const string FailureMessage = "simulated principal-store failure";
 
       public Task<Principal?> GetPrincipalAsync(
-        PrincipalId id,
+        PrincipalId principalId,
         CancellationToken cancellationToken = default) =>
         throw new InvalidOperationException(FailureMessage);
 
@@ -307,7 +307,7 @@ namespace TimeWarp.Architecture.Features
         throw new NotSupportedException();
 
       public Task<Credential?> FindCredentialByHandleAsync(
-        CredentialType type,
+        CredentialType credentialType,
         byte[] handle,
         CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
@@ -322,8 +322,8 @@ namespace TimeWarp.Architecture.Features
         throw new NotSupportedException();
 
       public Task MergePrincipalAsync(
-        PrincipalId sourceId,
-        PrincipalId targetId,
+        PrincipalId sourcePrincipalId,
+        PrincipalId targetPrincipalId,
         CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();
     }
@@ -337,31 +337,31 @@ namespace TimeWarp.Architecture.Features
 
     public static async Task EmptyStore_FirstClaim_Should_AssignAdministratorAndMember()
     {
-      InMemoryPrincipalRoleStore store = new();
-      PrincipalId first = PrincipalId.New();
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId firstPrincipalId = PrincipalId.New();
 
-      bool claimed = await store.TryClaimFirstAdministratorAsync(first);
+      bool claimed = await inMemoryPrincipalRoleStore.TryClaimFirstAdministratorAsync(firstPrincipalId);
 
       claimed.ShouldBeTrue();
-      IReadOnlyList<Guid> roles = await store.GetRoleIdsAsync(first);
+      IReadOnlyList<Guid> roles = await inMemoryPrincipalRoleStore.GetRoleIdsAsync(firstPrincipalId);
       roles.ShouldBe([RoleIds.Administrator, RoleIds.Member], ignoreOrder: true);
     }
 
     public static async Task SecondClaim_Should_NotBecomeAdministrator()
     {
-      InMemoryPrincipalRoleStore store = new();
-      PrincipalId first = PrincipalId.New();
-      PrincipalId second = PrincipalId.New();
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      PrincipalId firstPrincipalId = PrincipalId.New();
+      PrincipalId secondPrincipalId = PrincipalId.New();
 
-      (await store.TryClaimFirstAdministratorAsync(first)).ShouldBeTrue();
-      (await store.TryClaimFirstAdministratorAsync(second)).ShouldBeFalse();
+      (await inMemoryPrincipalRoleStore.TryClaimFirstAdministratorAsync(firstPrincipalId)).ShouldBeTrue();
+      (await inMemoryPrincipalRoleStore.TryClaimFirstAdministratorAsync(secondPrincipalId)).ShouldBeFalse();
 
-      (await store.GetRoleIdsAsync(second)).ShouldBeEmpty();
-      EffectiveRolesResolver resolver = new(
-        store,
+      (await inMemoryPrincipalRoleStore.GetRoleIdsAsync(secondPrincipalId)).ShouldBeEmpty();
+      EffectiveRolesResolver effectiveRolesResolver = new(
+        inMemoryPrincipalRoleStore,
         Options.Create(new BootstrapAdministratorOptions()),
         new InMemoryPrincipalStore());
-      IReadOnlyList<Guid> secondEffective = await resolver.GetEffectiveRoleIdsAsync(second);
+      IReadOnlyList<Guid> secondEffective = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(secondPrincipalId);
       secondEffective.ShouldBe([RoleIds.Member]);
     }
   }

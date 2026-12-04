@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
 
-using TimeWarp.X402;
-
 public sealed class TipOptionsValidator : AbstractValidator<TipOptions>
 {
   public TipOptionsValidator()

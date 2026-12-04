@@ -20,13 +20,13 @@ public sealed class WebAuthnRegistrationResult
 
   private WebAuthnRegistrationResult(
     bool isValid,
-    WebAuthnFailureReason failureReason,
+    WebAuthnFailureReason webAuthnFailureReason,
     byte[] credentialId,
     byte[] cosePublicKey,
     byte[]? aaguid)
   {
     IsValid = isValid;
-    FailureReason = failureReason;
+    WebAuthnFailureReason = webAuthnFailureReason;
     CredentialIdField = credentialId;
     CosePublicKeyField = cosePublicKey;
     AaguidField = aaguid;
@@ -34,7 +34,7 @@ public sealed class WebAuthnRegistrationResult
 
   public bool IsValid { get; }
 
-  public WebAuthnFailureReason FailureReason { get; }
+  public WebAuthnFailureReason WebAuthnFailureReason { get; }
 
 #pragma warning disable CA1819 // Binary material is intentionally exposed as byte[] copies
   public byte[] CredentialId => CredentialIdField.ToArray();
@@ -47,6 +47,6 @@ public sealed class WebAuthnRegistrationResult
   internal static WebAuthnRegistrationResult Success(byte[] credentialId, byte[] cosePublicKey, byte[]? aaguid) =>
     new(true, WebAuthnFailureReason.None, credentialId, cosePublicKey, aaguid?.ToArray());
 
-  internal static WebAuthnRegistrationResult Failure(WebAuthnFailureReason reason) =>
-    new(false, reason, [], [], aaguid: null);
+  internal static WebAuthnRegistrationResult Failure(WebAuthnFailureReason webAuthnFailureReason) =>
+    new(false, webAuthnFailureReason, [], [], aaguid: null);
 }

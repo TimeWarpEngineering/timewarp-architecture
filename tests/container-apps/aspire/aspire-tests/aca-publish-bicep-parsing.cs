@@ -9,13 +9,13 @@ internal partial class AcaPublish_Given_
 {
   private static async Task PublishInProcAsync(string outputDirectory)
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(
         ["--operation", "publish", "--step", "publish-azure-environment", "--output-path", outputDirectory, "--Publish:Target=aca", SigNozUrlArgument, SecondaryOtlpEndpointArgument],
         (_, settings) => settings.EnvironmentName = "Production");
 
-    await using DistributedApplication app = await appHost.BuildAsync();
-    await app.RunAsync();
+    await using DistributedApplication distributedApplication = await appHostDistributedApplicationTestingBuilder.BuildAsync();
+    await distributedApplication.RunAsync();
   }
 
   private static IEnumerable<ContainerApp> ParseContainerApps(string module, string text)
@@ -27,19 +27,19 @@ internal partial class AcaPublish_Given_
         Field(item, "secretRef") is { } secretRef
           ? new EnvironmentEntry(Unquote(Field(item, "name")), secretRef, IsSecretRef: true)
           : new EnvironmentEntry(Unquote(Field(item, "name")), Field(item, "value") ?? "", IsSecretRef: false))];
-      Match ingress = IngressDeclaration().Match(body);
-      string? ingressBlock = ingress.Success ? Block(body, ingress.Index + ingress.Length - 1) : null;
+      Match ingressMatch = IngressDeclaration().Match(body);
+      string? ingressBlock = ingressMatch.Success ? Block(body, ingressMatch.Index + ingressMatch.Length - 1) : null;
       yield return new ContainerApp(match.Groups["name"].Value, module, body, ingressBlock, environment);
     }
   }
 
-  private static Dictionary<string, string> PostgresSecrets(ContainerApp app) =>
-    ArrayItems(app.Text, "secrets")
+  private static Dictionary<string, string> PostgresSecrets(ContainerApp containerApp) =>
+    ArrayItems(containerApp.Text, "secrets")
       .Where(secret => secret.Contains("postgres", StringComparison.OrdinalIgnoreCase))
       .ToDictionary(secret => Unquote(Field(secret, "name")));
 
-  private static EnvironmentEntry Entry(ContainerApp app, string name) =>
-    app.Environment.Single(entry => entry.Name == name);
+  private static EnvironmentEntry Entry(ContainerApp containerApp, string name) =>
+    containerApp.Environment.Single(entry => entry.Name == name);
 
   private static bool IsSecretShaped(string name) =>
     name.Contains("PASSWORD", StringComparison.OrdinalIgnoreCase)
@@ -68,13 +68,13 @@ internal partial class AcaPublish_Given_
 
   private static IEnumerable<string> ArrayItems(string text, string key)
   {
-    Match array = Regex.Match(text, $@"\b{Regex.Escape(key)}:\s*\[");
-    if (!array.Success)
+    Match arrayMatch = Regex.Match(text, $@"\b{Regex.Escape(key)}:\s*\[");
+    if (!arrayMatch.Success)
     {
       yield break;
     }
 
-    string body = Block(text, array.Index + array.Length - 1);
+    string body = Block(text, arrayMatch.Index + arrayMatch.Length - 1);
     int index = 1;
     while ((index = IndexOutsideQuotes(body, '{', index)) >= 0)
     {

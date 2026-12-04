@@ -76,25 +76,25 @@ internal partial class ClosedBoxAppHost_Should_
 
   public static async Task Ingress_Endpoints_Should_Not_Use_DevRun_Ports()
   {
-    await using IDistributedApplicationTestingBuilder appHost = await ClosedBoxAppHost.CreateAsync();
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder = await ClosedBoxAppHost.CreateAsync();
 
-    IResource ingress = appHost.Resources.Single(resource => resource.Name == "ingress");
-    List<EndpointAnnotation> endpoints = [.. ingress.Annotations.OfType<EndpointAnnotation>()];
+    IResource ingressResource = appHostDistributedApplicationTestingBuilder.Resources.Single(resource => resource.Name == "ingress");
+    List<EndpointAnnotation> endpoints = [.. ingressResource.Annotations.OfType<EndpointAnnotation>()];
     endpoints.ShouldNotBeEmpty();
-    foreach (EndpointAnnotation endpoint in endpoints)
+    foreach (EndpointAnnotation endpointAnnotation in endpoints)
     {
-      DevRunIngressPorts.ShouldNotContain(endpoint.Port ?? 0, $"ingress endpoint '{endpoint.Name}' pinned to {endpoint.Port}");
+      DevRunIngressPorts.ShouldNotContain(endpointAnnotation.Port ?? 0, $"ingress endpoint '{endpointAnnotation.Name}' pinned to {endpointAnnotation.Port}");
     }
   }
 
   public static async Task Default_Config_Should_Keep_DevRun_Pins()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>([]);
 
-    IResource ingress = appHost.Resources.Single(resource => resource.Name == "ingress");
+    IResource ingressResource = appHostDistributedApplicationTestingBuilder.Resources.Single(resource => resource.Name == "ingress");
     Dictionary<string, EndpointAnnotation> endpoints =
-      ingress.Annotations.OfType<EndpointAnnotation>().ToDictionary(endpoint => endpoint.Name);
+      ingressResource.Annotations.OfType<EndpointAnnotation>().ToDictionary(endpoint => endpoint.Name);
     endpoints["https"].Port.ShouldBe(63610);
     endpoints["http"].Port.ShouldBe(63620);
     endpoints["http"].IsProxied.ShouldBeFalse();
@@ -109,16 +109,16 @@ internal partial class ClosedBoxAppHost_Should_
 
   private static string FindTestsDirectory()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      string tests = Path.Combine(dir.FullName, "tests");
-      if (File.Exists(Path.Combine(dir.FullName, "source", "Directory.Build.props")) && Directory.Exists(tests))
+      string tests = Path.Combine(directoryInfo.FullName, "tests");
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source", "Directory.Build.props")) && Directory.Exists(tests))
       {
         return tests;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate the tests directory from " + AppContext.BaseDirectory);

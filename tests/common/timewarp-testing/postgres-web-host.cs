@@ -22,13 +22,9 @@
 
 namespace TimeWarp.Architecture.Testing;
 
-using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using TimeWarp.Architecture.Persistence;
-
 public static class PostgresWebHost
 {
-  private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
+  private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
     new(() => PostgresTestAvailability.ResolveAsync("timewarp_web_host_tests"), LazyThreadSafetyMode.ExecutionAndPublication);
 
   public static async Task<HostGraph> CreateWebAsync(Action<IServiceCollection>? configureWeb = null)
@@ -42,21 +38,21 @@ public static class PostgresWebHost
 
   private static async Task<string> CreateDatabaseAsync()
   {
-    PostgresTestAvailability availability = await Availability.Value.ConfigureAwait(false);
-    string admin = availability.AdminConnectionString
+    PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value.ConfigureAwait(false);
+    string admin = postgresTestAvailability.AdminConnectionString
       ?? throw new InvalidOperationException(
         "This test needs Postgres (task 522: there is no in-memory feedback store). " +
-        (availability.SkipReason ?? "No connection."));
+        (postgresTestAvailability.SkipReason ?? "No connection."));
     string name = "web_host_" + Guid.NewGuid().ToString("N");
-    await using (PostgresDbContext adminDb = Context(admin))
+    await using (PostgresDbContext adminPostgresDbContext = Context(admin))
     {
       string createDatabase = $"CREATE DATABASE \"{name}\"";
-      await adminDb.Database.ExecuteSqlRawAsync(createDatabase).ConfigureAwait(false);
+      await adminPostgresDbContext.Database.ExecuteSqlRawAsync(createDatabase).ConfigureAwait(false);
     }
 
     string connectionString = new NpgsqlConnectionStringBuilder(admin) { Database = name, Pooling = false }.ConnectionString;
-    await using PostgresDbContext db = Context(connectionString);
-    await db.Database.MigrateAsync().ConfigureAwait(false);
+    await using PostgresDbContext postgresDbContext = Context(connectionString);
+    await postgresDbContext.Database.MigrateAsync().ConfigureAwait(false);
     return connectionString;
   }
 

@@ -22,10 +22,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Threading;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
 {
@@ -36,7 +32,7 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
   private const string PermissionIdsClaimTypeField = "ClaimType";
   private const string PermissionPolicyRegistrationTypeName = "PermissionPolicyRegistration";
 
-  private static readonly DiagnosticDescriptor UnregisteredPolicy =
+  private static readonly DiagnosticDescriptor UnregisteredPolicyDiagnosticDescriptor =
     new
     (
       DiagnosticId,
@@ -50,7 +46,7 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(UnregisteredPolicy);
+    ImmutableArray.Create(UnregisteredPolicyDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -59,28 +55,28 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
     context.RegisterCompilationStartAction(StartCompilation);
   }
 
-  private static void StartCompilation(CompilationStartAnalysisContext context)
+  private static void StartCompilation(CompilationStartAnalysisContext compilationStartAnalysisContext)
   {
-    INamedTypeSymbol? baseFastEndpoint = context.Compilation.GetTypeByMetadataName("TimeWarp.Foundation.Features.BaseFastEndpoint`2");
-    if (baseFastEndpoint is null) return;
-    if (!HasEndpointSubclass(context.Compilation, baseFastEndpoint)) return;
+    INamedTypeSymbol? baseFastEndpointNamedTypeSymbol = compilationStartAnalysisContext.Compilation.GetTypeByMetadataName("TimeWarp.Foundation.Features.BaseFastEndpoint`2");
+    if (baseFastEndpointNamedTypeSymbol is null) return;
+    if (!HasEndpointSubclass(compilationStartAnalysisContext.Compilation, baseFastEndpointNamedTypeSymbol)) return;
 
-    RegistrationCollector collector = new();
+    RegistrationCollector registrationCollector = new();
 
-    context.RegisterSyntaxNodeAction(
-      nodeContext => CollectRegistration(nodeContext, collector),
+    compilationStartAnalysisContext.RegisterSyntaxNodeAction(
+      nodeContext => CollectRegistration(nodeContext, registrationCollector),
       SyntaxKind.InvocationExpression);
 
-    context.RegisterCompilationEndAction(endContext => ReportUnregistered(endContext, collector));
+    compilationStartAnalysisContext.RegisterCompilationEndAction(endContext => ReportUnregistered(endContext, registrationCollector));
   }
 
-  private static bool HasEndpointSubclass(Compilation compilation, INamedTypeSymbol baseFastEndpoint)
+  private static bool HasEndpointSubclass(Compilation compilation, INamedTypeSymbol baseFastEndpointNamedTypeSymbol)
   {
-    foreach (INamedTypeSymbol type in HostedRouteDiscovery.GetAllTypes(compilation.Assembly.GlobalNamespace))
+    foreach (INamedTypeSymbol namedTypeSymbol in HostedRouteDiscovery.GetAllTypes(compilation.Assembly.GlobalNamespace))
     {
-      for (INamedTypeSymbol? baseType = type.BaseType; baseType is not null; baseType = baseType.BaseType)
+      for (INamedTypeSymbol? baseNamedTypeSymbol = namedTypeSymbol.BaseType; baseNamedTypeSymbol is not null; baseNamedTypeSymbol = baseNamedTypeSymbol.BaseType)
       {
-        if (SymbolEqualityComparer.Default.Equals(baseType.OriginalDefinition, baseFastEndpoint))
+        if (SymbolEqualityComparer.Default.Equals(baseNamedTypeSymbol.OriginalDefinition, baseFastEndpointNamedTypeSymbol))
         {
           return true;
         }
@@ -90,73 +86,73 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
     return false;
   }
 
-  private static void CollectRegistration(SyntaxNodeAnalysisContext context, RegistrationCollector collector)
+  private static void CollectRegistration(SyntaxNodeAnalysisContext syntaxNodeAnalysisContext, RegistrationCollector registrationCollector)
   {
-    var invocation = (InvocationExpressionSyntax)context.Node;
-    string? methodName = MethodName(invocation.Expression);
+    var invocationExpressionSyntax = (InvocationExpressionSyntax)syntaxNodeAnalysisContext.Node;
+    string? methodName = MethodName(invocationExpressionSyntax.Expression);
     if (methodName is null) return;
 
     if (methodName == "AddPermissionPolicies")
     {
-      IMethodSymbol? permissionMethod = ResolveMethod(context.SemanticModel, invocation, context.CancellationToken);
-      if (permissionMethod?.ContainingType?.Name == PermissionPolicyRegistrationTypeName)
+      IMethodSymbol? permissionMethodSymbol = ResolveMethod(syntaxNodeAnalysisContext.SemanticModel, invocationExpressionSyntax, syntaxNodeAnalysisContext.CancellationToken);
+      if (permissionMethodSymbol?.ContainingType?.Name == PermissionPolicyRegistrationTypeName)
       {
-        Interlocked.Exchange(ref collector.HarvestPermissionIds, 1);
+        Interlocked.Exchange(ref registrationCollector.HarvestPermissionIds, 1);
       }
 
       return;
     }
 
     if (methodName != "AddPolicy") return;
-    if (!invocation.ArgumentList.Arguments.Any()) return;
+    if (!invocationExpressionSyntax.ArgumentList.Arguments.Any()) return;
 
-    IMethodSymbol? method = ResolveMethod(context.SemanticModel, invocation, context.CancellationToken);
-    if (method is null || !IsAuthorizationAddPolicy(method)) return;
+    IMethodSymbol? methodSymbol = ResolveMethod(syntaxNodeAnalysisContext.SemanticModel, invocationExpressionSyntax, syntaxNodeAnalysisContext.CancellationToken);
+    if (methodSymbol is null || !IsAuthorizationAddPolicy(methodSymbol)) return;
 
-    ExpressionSyntax nameArgument = invocation.ArgumentList.Arguments[0].Expression;
-    Optional<object?> constantValue = context.SemanticModel.GetConstantValue(nameArgument, context.CancellationToken);
-    if (constantValue is { HasValue: true, Value: string policyName }
+    ExpressionSyntax nameArgumentExpressionSyntax = invocationExpressionSyntax.ArgumentList.Arguments[0].Expression;
+    Optional<object?> constantValueOptional = syntaxNodeAnalysisContext.SemanticModel.GetConstantValue(nameArgumentExpressionSyntax, syntaxNodeAnalysisContext.CancellationToken);
+    if (constantValueOptional is { HasValue: true, Value: string policyName }
         && !string.IsNullOrWhiteSpace(policyName))
     {
-      collector.Registered.TryAdd(policyName, 0);
+      registrationCollector.Registered.TryAdd(policyName, 0);
     }
   }
 
-  private static void ReportUnregistered(CompilationAnalysisContext context, RegistrationCollector collector)
+  private static void ReportUnregistered(CompilationAnalysisContext compilationAnalysisContext, RegistrationCollector registrationCollector)
   {
-    HashSet<string> registered = [.. collector.Registered.Keys];
-    if (Volatile.Read(ref collector.HarvestPermissionIds) != 0)
+    HashSet<string> registered = [.. registrationCollector.Registered.Keys];
+    if (Volatile.Read(ref registrationCollector.HarvestPermissionIds) != 0)
     {
-      HarvestPermissionIdConstants(context.Compilation, registered);
+      HarvestPermissionIdConstants(compilationAnalysisContext.Compilation, registered);
     }
 
     string registeredDisplay = registered.Count == 0
       ? "(none)"
       : string.Join(", ", registered.OrderBy(static name => name, StringComparer.Ordinal));
 
-    foreach (IAssemblySymbol assembly in HostedRouteDiscovery.GetPairedContractAssemblies(context.Compilation))
+    foreach (IAssemblySymbol assemblySymbol in HostedRouteDiscovery.GetPairedContractAssemblies(compilationAnalysisContext.Compilation))
     {
-      foreach (INamedTypeSymbol type in HostedRouteDiscovery.GetAllTypes(assembly.GlobalNamespace))
+      foreach (INamedTypeSymbol namedTypeSymbol in HostedRouteDiscovery.GetAllTypes(assemblySymbol.GlobalNamespace))
       {
-        if (!HostedRouteDiscovery.TryGetHostedOperation(type, out _))
+        if (!HostedRouteDiscovery.TryGetHostedOperation(namedTypeSymbol, out _))
         {
           continue;
         }
 
-        AttributeData? endpointAuthorize = type.GetAttributes()
+        AttributeData? endpointAuthorizeAttributeData = namedTypeSymbol.GetAttributes()
           .FirstOrDefault(static attribute => attribute.AttributeClass?.Name == "EndpointAuthorizeAttribute");
-        if (endpointAuthorize is null) continue;
+        if (endpointAuthorizeAttributeData is null) continue;
 
-        string? policyName = GetPolicyName(endpointAuthorize);
+        string? policyName = GetPolicyName(endpointAuthorizeAttributeData);
         if (policyName is null) continue;
 
         if (registered.Contains(policyName)) continue;
 
-        Location location = PolicyLocation(endpointAuthorize, type, context.CancellationToken);
-        context.ReportDiagnostic(Diagnostic.Create(
-          UnregisteredPolicy,
+        Location location = PolicyLocation(endpointAuthorizeAttributeData, namedTypeSymbol, compilationAnalysisContext.CancellationToken);
+        compilationAnalysisContext.ReportDiagnostic(Diagnostic.Create(
+          UnregisteredPolicyDiagnosticDescriptor,
           location,
-          type.ToDisplayString(),
+          namedTypeSymbol.ToDisplayString(),
           policyName,
           registeredDisplay));
       }
@@ -166,23 +162,23 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
   private static void HarvestPermissionIdConstants(Compilation compilation, HashSet<string> names)
   {
     HarvestPermissionIdConstants(compilation.Assembly.GlobalNamespace, names);
-    foreach (IAssemblySymbol referenced in compilation.SourceModule.ReferencedAssemblySymbols)
+    foreach (IAssemblySymbol referencedAssemblySymbol in compilation.SourceModule.ReferencedAssemblySymbols)
     {
-      HarvestPermissionIdConstants(referenced.GlobalNamespace, names);
+      HarvestPermissionIdConstants(referencedAssemblySymbol.GlobalNamespace, names);
     }
   }
 
-  private static void HarvestPermissionIdConstants(INamespaceSymbol root, HashSet<string> names)
+  private static void HarvestPermissionIdConstants(INamespaceSymbol rootNamespaceSymbol, HashSet<string> names)
   {
-    foreach (INamedTypeSymbol type in HostedRouteDiscovery.GetAllTypes(root))
+    foreach (INamedTypeSymbol namedTypeSymbol in HostedRouteDiscovery.GetAllTypes(rootNamespaceSymbol))
     {
-      if (type.Name != PermissionIdsTypeName) continue;
+      if (namedTypeSymbol.Name != PermissionIdsTypeName) continue;
 
-      foreach (IFieldSymbol field in type.GetMembers().OfType<IFieldSymbol>())
+      foreach (IFieldSymbol fieldSymbol in namedTypeSymbol.GetMembers().OfType<IFieldSymbol>())
       {
-        if (field is not { IsConst: true, HasConstantValue: true }) continue;
-        if (field.Name == PermissionIdsClaimTypeField) continue;
-        if (field.ConstantValue is string value && !string.IsNullOrWhiteSpace(value))
+        if (fieldSymbol is not { IsConst: true, HasConstantValue: true }) continue;
+        if (fieldSymbol.Name == PermissionIdsClaimTypeField) continue;
+        if (fieldSymbol.ConstantValue is string value && !string.IsNullOrWhiteSpace(value))
         {
           names.Add(value);
         }
@@ -190,38 +186,38 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
     }
   }
 
-  private static bool IsAuthorizationAddPolicy(IMethodSymbol method)
+  private static bool IsAuthorizationAddPolicy(IMethodSymbol methodSymbol)
   {
-    INamedTypeSymbol? hostType = method.ContainingType;
-    if (method.IsExtensionMethod && method.Parameters.Length > 0)
+    INamedTypeSymbol? hostNamedTypeSymbol = methodSymbol.ContainingType;
+    if (methodSymbol.IsExtensionMethod && methodSymbol.Parameters.Length > 0)
     {
-      hostType = method.Parameters[0].Type as INamedTypeSymbol;
+      hostNamedTypeSymbol = methodSymbol.Parameters[0].Type as INamedTypeSymbol;
     }
 
-    string? hostName = hostType?.Name;
+    string? hostName = hostNamedTypeSymbol?.Name;
     return hostName is "AuthorizationOptions" or "AuthorizationBuilder";
   }
 
   private static IMethodSymbol? ResolveMethod(
-    SemanticModel model,
-    InvocationExpressionSyntax invocation,
+    SemanticModel semanticModel,
+    InvocationExpressionSyntax invocationExpressionSyntax,
     CancellationToken cancellationToken)
   {
-    SymbolInfo info = model.GetSymbolInfo(invocation, cancellationToken);
-    if (info.Symbol is IMethodSymbol method)
+    SymbolInfo symbolInfo = semanticModel.GetSymbolInfo(invocationExpressionSyntax, cancellationToken);
+    if (symbolInfo.Symbol is IMethodSymbol methodSymbol)
     {
-      return method;
+      return methodSymbol;
     }
 
-    return info.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
+    return symbolInfo.CandidateSymbols.OfType<IMethodSymbol>().FirstOrDefault();
   }
 
-  private static string? GetPolicyName(AttributeData endpointAuthorize)
+  private static string? GetPolicyName(AttributeData endpointAuthorizeAttributeData)
   {
-    foreach (KeyValuePair<string, TypedConstant> argument in endpointAuthorize.NamedArguments)
+    foreach (KeyValuePair<string, TypedConstant> argumentKeyValuePair in endpointAuthorizeAttributeData.NamedArguments)
     {
-      if (argument.Key != "Policy") continue;
-      string? value = argument.Value.Value?.ToString();
+      if (argumentKeyValuePair.Key != "Policy") continue;
+      string? value = argumentKeyValuePair.Value.Value?.ToString();
       return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
@@ -229,35 +225,35 @@ public class EndpointAuthorizePolicyAgreementAnalyzer : DiagnosticAnalyzer
   }
 
   private static Location PolicyLocation(
-    AttributeData endpointAuthorize,
-    INamedTypeSymbol operationType,
+    AttributeData endpointAuthorizeAttributeData,
+    INamedTypeSymbol operationNamedTypeSymbol,
     CancellationToken cancellationToken)
   {
-    SyntaxNode? syntax = endpointAuthorize.ApplicationSyntaxReference?.GetSyntax(cancellationToken);
-    if (syntax is AttributeSyntax attributeSyntax)
+    SyntaxNode? syntaxNode = endpointAuthorizeAttributeData.ApplicationSyntaxReference?.GetSyntax(cancellationToken);
+    if (syntaxNode is AttributeSyntax attributeSyntax)
     {
-      AttributeArgumentSyntax? policyArgument = attributeSyntax.ArgumentList?.Arguments
+      AttributeArgumentSyntax? policyAttributeArgumentSyntax = attributeSyntax.ArgumentList?.Arguments
         .FirstOrDefault(static argument => argument.NameEquals?.Name.Identifier.ValueText == "Policy");
-      if (policyArgument is not null)
+      if (policyAttributeArgumentSyntax is not null)
       {
-        return policyArgument.Expression.GetLocation();
+        return policyAttributeArgumentSyntax.Expression.GetLocation();
       }
 
       return attributeSyntax.GetLocation();
     }
 
-    return operationType.Locations.FirstOrDefault() ?? Location.None;
+    return operationNamedTypeSymbol.Locations.FirstOrDefault() ?? Location.None;
   }
 
-  private static string? MethodName(ExpressionSyntax expression) =>
-    expression switch
+  private static string? MethodName(ExpressionSyntax expressionSyntax) =>
+    expressionSyntax switch
     {
-      MemberAccessExpressionSyntax memberAccess => Identifier(memberAccess.Name),
-      SimpleNameSyntax simpleName => Identifier(simpleName),
+      MemberAccessExpressionSyntax memberAccessExpressionSyntax => Identifier(memberAccessExpressionSyntax.Name),
+      SimpleNameSyntax simpleNameSyntax => Identifier(simpleNameSyntax),
       _ => null
     };
 
-  private static string Identifier(SimpleNameSyntax name) => name.Identifier.ValueText;
+  private static string Identifier(SimpleNameSyntax simpleNameSyntax) => simpleNameSyntax.Identifier.ValueText;
 
   private sealed class RegistrationCollector
   {

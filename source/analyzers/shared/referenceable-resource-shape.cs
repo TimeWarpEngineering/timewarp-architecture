@@ -25,8 +25,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-
 internal sealed class ReferenceableResourceShape
 {
   public const string AttributeSimpleName = "ReferenceableResourceAttribute";
@@ -44,17 +42,17 @@ internal sealed class ReferenceableResourceShape
   public string IdTypeName { get; private set; } = "";
   public string LabelProperty { get; private set; } = "";
 
-  public static AttributeData? FindAttribute(INamedTypeSymbol type) =>
-    type.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == AttributeSimpleName);
+  public static AttributeData? FindAttribute(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == AttributeSimpleName);
 
-  public static ReferenceableResourceShape? Read(INamedTypeSymbol contract, AttributeData attribute, out string? problem)
+  public static ReferenceableResourceShape? Read(INamedTypeSymbol contractNamedTypeSymbol, AttributeData attributeData, out string? problem)
   {
     problem = null;
-    string prefix = attribute.ConstructorArguments.Length > 0 ? attribute.ConstructorArguments[0].Value as string ?? "" : "";
-    string displayName = attribute.ConstructorArguments.Length > 1 ? attribute.ConstructorArguments[1].Value as string ?? "" : "";
-    string idProperty = Named(attribute, "IdProperty") ?? "";
-    string labelProperty = Named(attribute, "LabelProperty") ?? "";
-    string itemsProperty = Named(attribute, "ItemsProperty") ?? "Items";
+    string prefix = attributeData.ConstructorArguments.Length > 0 ? attributeData.ConstructorArguments[0].Value as string ?? "" : "";
+    string displayName = attributeData.ConstructorArguments.Length > 1 ? attributeData.ConstructorArguments[1].Value as string ?? "" : "";
+    string idProperty = Named(attributeData, "IdProperty") ?? "";
+    string labelProperty = Named(attributeData, "LabelProperty") ?? "";
+    string itemsProperty = Named(attributeData, "ItemsProperty") ?? "Items";
 
     if (!IsValidPrefix(prefix))
     {
@@ -68,64 +66,64 @@ internal sealed class ReferenceableResourceShape
       return null;
     }
 
-    if (!contract.GetAttributes().Any(static a => a.AttributeClass?.Name == HostedRouteDiscovery.ApiEndpointAttributeSimpleName))
+    if (!contractNamedTypeSymbol.GetAttributes().Any(static a => a.AttributeClass?.Name == HostedRouteDiscovery.ApiEndpointAttributeSimpleName))
     {
       problem = "the contract has no [ApiEndpoint]";
       return null;
     }
 
-    AttributeData? authorize = contract.GetAttributes()
+    AttributeData? authorizeAttributeData = contractNamedTypeSymbol.GetAttributes()
       .FirstOrDefault(static a => a.AttributeClass?.Name == "EndpointAuthorizeAttribute");
-    if (authorize is null)
+    if (authorizeAttributeData is null)
     {
       problem = "the contract has no [EndpointAuthorize]; a referenceable list runs as the signed-in user";
       return null;
     }
 
-    string? policy = authorize.NamedArguments.FirstOrDefault(static n => n.Key == "Policy").Value.Value as string;
+    string? policy = authorizeAttributeData.NamedArguments.FirstOrDefault(static n => n.Key == "Policy").Value.Value as string;
     if (string.IsNullOrWhiteSpace(policy))
     {
       problem = "[EndpointAuthorize] has no Policy; the SPA filters referenceable types by Policy, so set Policy (Roles alone is not read)";
       return null;
     }
 
-    INamedTypeSymbol? query = contract.GetTypeMembers("Query").FirstOrDefault();
-    if (query is null)
+    INamedTypeSymbol? queryNamedTypeSymbol = contractNamedTypeSymbol.GetTypeMembers("Query").FirstOrDefault();
+    if (queryNamedTypeSymbol is null)
     {
       problem = "the contract has no nested Query";
       return null;
     }
 
-    if (!IsPublic(query))
+    if (!IsPublic(queryNamedTypeSymbol))
     {
       problem = "Query (and every containing type) must be public";
       return null;
     }
 
-    if (!query.AllInterfaces.Any(static i => i.Name == "IApiRequest"))
+    if (!queryNamedTypeSymbol.AllInterfaces.Any(static i => i.Name == "IApiRequest"))
     {
       problem = "Query does not implement IApiRequest";
       return null;
     }
 
-    if (!query.IsValueType
-      && (query.IsAbstract
-        || !query.InstanceConstructors.Any(static c => c.Parameters.Length == 0 && c.DeclaredAccessibility == Accessibility.Public)))
+    if (!queryNamedTypeSymbol.IsValueType
+      && (queryNamedTypeSymbol.IsAbstract
+        || !queryNamedTypeSymbol.InstanceConstructors.Any(static c => c.Parameters.Length == 0 && c.DeclaredAccessibility == Accessibility.Public)))
     {
       problem = "Query has no public parameterless constructor";
       return null;
     }
 
-    IPropertySymbol? search = FindProperty(query, "Search");
-    if (search is null
-      || search.Type.SpecialType != SpecialType.System_String
-      || search.SetMethod is not { DeclaredAccessibility: Accessibility.Public })
+    IPropertySymbol? searchPropertySymbol = FindProperty(queryNamedTypeSymbol, "Search");
+    if (searchPropertySymbol is null
+      || searchPropertySymbol.Type.SpecialType != SpecialType.System_String
+      || searchPropertySymbol.SetMethod is not { DeclaredAccessibility: Accessibility.Public })
     {
       problem = "Query has no public settable string Search property";
       return null;
     }
 
-    string? required = RequiredMembers(query)
+    string? required = RequiredMembers(queryNamedTypeSymbol)
       .FirstOrDefault(static name => name != "Search");
     if (required is not null)
     {
@@ -133,56 +131,56 @@ internal sealed class ReferenceableResourceShape
       return null;
     }
 
-    INamedTypeSymbol? response = contract.GetTypeMembers("Response").FirstOrDefault();
-    if (response is null)
+    INamedTypeSymbol? responseNamedTypeSymbol = contractNamedTypeSymbol.GetTypeMembers("Response").FirstOrDefault();
+    if (responseNamedTypeSymbol is null)
     {
       problem = "the contract has no nested Response";
       return null;
     }
 
-    if (!response.IsReferenceType)
+    if (!responseNamedTypeSymbol.IsReferenceType)
     {
       problem = "Response must be a class or record class";
       return null;
     }
 
-    if (!IsPublic(response))
+    if (!IsPublic(responseNamedTypeSymbol))
     {
       problem = "Response (and every containing type) must be public";
       return null;
     }
 
-    IPropertySymbol? items = FindProperty(response, itemsProperty);
-    ITypeSymbol? itemType = items is null ? null : ElementType(items.Type);
-    if (itemType is null)
+    IPropertySymbol? itemsPropertySymbol = FindProperty(responseNamedTypeSymbol, itemsProperty);
+    ITypeSymbol? itemTypeSymbol = itemsPropertySymbol is null ? null : ElementType(itemsPropertySymbol.Type);
+    if (itemTypeSymbol is null)
     {
       problem = $"Response has no public enumerable '{itemsProperty}' property (set ItemsProperty)";
       return null;
     }
 
-    if (!IsPublic(itemType))
+    if (!IsPublic(itemTypeSymbol))
     {
-      problem = $"item type {itemType.Name} (and every containing type) must be public";
+      problem = $"item type {itemTypeSymbol.Name} (and every containing type) must be public";
       return null;
     }
 
-    IPropertySymbol? id = idProperty.Length == 0 ? null : FindProperty(itemType, idProperty);
-    if (id is null)
+    IPropertySymbol? idPropertySymbol = idProperty.Length == 0 ? null : FindProperty(itemTypeSymbol, idProperty);
+    if (idPropertySymbol is null)
     {
-      problem = $"item type {itemType.Name} has no public IdProperty '{idProperty}'";
+      problem = $"item type {itemTypeSymbol.Name} has no public IdProperty '{idProperty}'";
       return null;
     }
 
-    if (!IsGuid(id.Type) && !IsTypedId(id.Type))
+    if (!IsGuid(idPropertySymbol.Type) && !IsTypedId(idPropertySymbol.Type))
     {
-      problem = $"IdProperty '{idProperty}' is {id.Type.Name}; it must be a [TypedId] struct or Guid";
+      problem = $"IdProperty '{idProperty}' is {idPropertySymbol.Type.Name}; it must be a [TypedId] struct or Guid";
       return null;
     }
 
-    IPropertySymbol? label = labelProperty.Length == 0 ? null : FindProperty(itemType, labelProperty);
-    if (label is null || label.Type.SpecialType != SpecialType.System_String)
+    IPropertySymbol? labelPropertySymbol = labelProperty.Length == 0 ? null : FindProperty(itemTypeSymbol, labelProperty);
+    if (labelPropertySymbol is null || labelPropertySymbol.Type.SpecialType != SpecialType.System_String)
     {
-      problem = $"item type {itemType.Name} has no public string LabelProperty '{labelProperty}'";
+      problem = $"item type {itemTypeSymbol.Name} has no public string LabelProperty '{labelProperty}'";
       return null;
     }
 
@@ -191,13 +189,13 @@ internal sealed class ReferenceableResourceShape
       Prefix = prefix,
       DisplayName = displayName,
       Policy = policy,
-      ContractType = contract.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-      QueryType = query.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-      ResponseType = response.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-      ItemType = itemType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+      ContractType = contractNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+      QueryType = queryNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+      ResponseType = responseNamedTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+      ItemType = itemTypeSymbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
       ItemsProperty = itemsProperty,
       IdProperty = idProperty,
-      IdTypeName = id.Type.Name,
+      IdTypeName = idPropertySymbol.Type.Name,
       LabelProperty = labelProperty,
     };
   }
@@ -221,106 +219,106 @@ internal sealed class ReferenceableResourceShape
     return true;
   }
 
-  private static bool IsPublic(ITypeSymbol type)
+  private static bool IsPublic(ITypeSymbol typeSymbol)
   {
-    if (type is IArrayTypeSymbol array)
+    if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
     {
-      return IsPublic(array.ElementType);
+      return IsPublic(arrayTypeSymbol.ElementType);
     }
 
-    if (type is ITypeParameterSymbol)
+    if (typeSymbol is ITypeParameterSymbol)
     {
       return false;
     }
 
-    for (ITypeSymbol? current = type; current is not null; current = current.ContainingType)
+    for (ITypeSymbol? currentTypeSymbol = typeSymbol; currentTypeSymbol is not null; currentTypeSymbol = currentTypeSymbol.ContainingType)
     {
-      if (current.DeclaredAccessibility != Accessibility.Public)
+      if (currentTypeSymbol.DeclaredAccessibility != Accessibility.Public)
       {
         return false;
       }
     }
 
-    return type is not INamedTypeSymbol { IsGenericType: true } generic
-      || generic.TypeArguments.All(IsPublic);
+    return typeSymbol is not INamedTypeSymbol { IsGenericType: true } genericNamedTypeSymbol
+      || genericNamedTypeSymbol.TypeArguments.All(IsPublic);
   }
 
-  private static IEnumerable<string> RequiredMembers(INamedTypeSymbol type)
+  private static IEnumerable<string> RequiredMembers(INamedTypeSymbol namedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      foreach (ISymbol member in current.GetMembers())
+      foreach (ISymbol memberSymbol in currentNamedTypeSymbol.GetMembers())
       {
-        bool isRequired = member switch
+        bool isRequired = memberSymbol switch
         {
-          IPropertySymbol property => property.IsRequired,
-          IFieldSymbol field => field.IsRequired,
+          IPropertySymbol propertySymbol => propertySymbol.IsRequired,
+          IFieldSymbol fieldSymbol => fieldSymbol.IsRequired,
           _ => false,
         };
         if (isRequired)
         {
-          yield return member.Name;
+          yield return memberSymbol.Name;
         }
       }
     }
   }
 
-  private static string? Named(AttributeData attribute, string name) =>
-    attribute.NamedArguments.FirstOrDefault(n => n.Key == name).Value.Value as string;
+  private static string? Named(AttributeData attributeData, string name) =>
+    attributeData.NamedArguments.FirstOrDefault(n => n.Key == name).Value.Value as string;
 
-  private static IPropertySymbol? FindProperty(ITypeSymbol type, string name)
+  private static IPropertySymbol? FindProperty(ITypeSymbol typeSymbol, string name)
   {
-    for (ITypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (ITypeSymbol? currentTypeSymbol = typeSymbol; currentTypeSymbol is not null; currentTypeSymbol = currentTypeSymbol.BaseType)
     {
-      IPropertySymbol? property = current.GetMembers(name).OfType<IPropertySymbol>()
+      IPropertySymbol? propertySymbol = currentTypeSymbol.GetMembers(name).OfType<IPropertySymbol>()
         .FirstOrDefault(static p => p is { IsStatic: false, DeclaredAccessibility: Accessibility.Public, GetMethod: not null });
-      if (property is not null)
+      if (propertySymbol is not null)
       {
-        return property;
+        return propertySymbol;
       }
     }
 
     return null;
   }
 
-  private static ITypeSymbol? ElementType(ITypeSymbol type)
+  private static ITypeSymbol? ElementType(ITypeSymbol typeSymbol)
   {
-    if (type.SpecialType == SpecialType.System_String)
+    if (typeSymbol.SpecialType == SpecialType.System_String)
     {
       return null;
     }
 
-    if (type is IArrayTypeSymbol array)
+    if (typeSymbol is IArrayTypeSymbol arrayTypeSymbol)
     {
-      return array.ElementType;
+      return arrayTypeSymbol.ElementType;
     }
 
-    IEnumerable<INamedTypeSymbol> candidates = type is INamedTypeSymbol named
-      ? new[] { named }.Concat(type.AllInterfaces)
-      : type.AllInterfaces;
-    INamedTypeSymbol? enumerable = candidates.FirstOrDefault(static i =>
+    IEnumerable<INamedTypeSymbol> candidates = typeSymbol is INamedTypeSymbol namedTypeSymbol
+      ? new[] { namedTypeSymbol }.Concat(typeSymbol.AllInterfaces)
+      : typeSymbol.AllInterfaces;
+    INamedTypeSymbol? enumerableNamedTypeSymbol = candidates.FirstOrDefault(static i =>
       i.IsGenericType
       && i.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T);
-    return enumerable?.TypeArguments[0];
+    return enumerableNamedTypeSymbol?.TypeArguments[0];
   }
 
-  private static bool IsGuid(ITypeSymbol type) =>
-    type.Name == "Guid" && type.ContainingNamespace?.ToDisplayString() == "System";
+  private static bool IsGuid(ITypeSymbol typeSymbol) =>
+    typeSymbol.Name == "Guid" && typeSymbol.ContainingNamespace?.ToDisplayString() == "System";
 
-  private static bool IsTypedId(ITypeSymbol type)
+  private static bool IsTypedId(ITypeSymbol typeSymbol)
   {
-    if (!type.IsValueType)
+    if (!typeSymbol.IsValueType)
     {
       return false;
     }
 
-    if (type.GetAttributes().Any(static a => a.AttributeClass?.Name is "TypedIdAttribute" or "TypedId"))
+    if (typeSymbol.GetAttributes().Any(static a => a.AttributeClass?.Name is "TypedIdAttribute" or "TypedId"))
     {
       return true;
     }
 
-    bool guidValue = type.GetMembers("Value").OfType<IPropertySymbol>().Any(static p => IsGuid(p.Type));
-    bool from = type.GetMembers("From").OfType<IMethodSymbol>()
+    bool guidValue = typeSymbol.GetMembers("Value").OfType<IPropertySymbol>().Any(static p => IsGuid(p.Type));
+    bool from = typeSymbol.GetMembers("From").OfType<IMethodSymbol>()
       .Any(static m => m.IsStatic && m.Parameters.Length == 1 && IsGuid(m.Parameters[0].Type));
     return guidValue && from;
   }

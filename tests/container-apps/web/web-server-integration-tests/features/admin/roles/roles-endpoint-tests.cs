@@ -5,14 +5,17 @@
 
 namespace RolesEndpoints_;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles;
+using CreateRole = TimeWarp.Architecture.Features.Admin.Roles.CreateRole;
+using DeleteRole = TimeWarp.Architecture.Features.Admin.Roles.DeleteRole;
+using GetRole = TimeWarp.Architecture.Features.Admin.Roles.GetRole;
+using GetRoles = TimeWarp.Architecture.Features.Admin.Roles.GetRoles;
+using UpdateRole = TimeWarp.Architecture.Features.Admin.Roles.UpdateRole;
 
 internal class GetRoles_Returns
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetRoles_Returns>();
@@ -20,18 +23,18 @@ internal class GetRoles_Returns
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -39,7 +42,7 @@ internal class GetRoles_Returns
   {
     var query = new GetRoles.Query();
 
-    OneOf<GetRoles.Response, SharedProblemDetails> result = await Web.Send(query);
+    OneOf<GetRoles.Response, SharedProblemDetails> result = await WebTestServerApplication.Send(query);
 
     result.Switch
     (
@@ -56,7 +59,7 @@ internal class GetRoles_Returns
   {
     var query = new GetRoles.Query { Search = " ADMIN " };
 
-    OneOf<GetRoles.Response, SharedProblemDetails> result = await Web.Send(query);
+    OneOf<GetRoles.Response, SharedProblemDetails> result = await WebTestServerApplication.Send(query);
 
     result.Switch
     (
@@ -76,8 +79,8 @@ internal class GetRoles_Returns
 internal class GetRole_Returns
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<GetRole_Returns>();
@@ -85,18 +88,18 @@ internal class GetRole_Returns
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -104,7 +107,7 @@ internal class GetRole_Returns
   {
     var query = new GetRole.Query { RoleId = RoleIds.Administrator };
 
-    OneOf<GetRole.Response, SharedProblemDetails> result = await Web.Send(query);
+    OneOf<GetRole.Response, SharedProblemDetails> result = await WebTestServerApplication.Send(query);
 
     result.Switch
     (
@@ -121,7 +124,7 @@ internal class GetRole_Returns
   {
     var query = new GetRole.Query { RoleId = Guid.NewGuid() };
 
-    OneOf<GetRole.Response, SharedProblemDetails> result = await Web.Send(query);
+    OneOf<GetRole.Response, SharedProblemDetails> result = await WebTestServerApplication.Send(query);
 
     result.Switch
     (
@@ -135,8 +138,8 @@ internal class GetRole_Returns
 internal class UpdateThenDelete_Roundtrip
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<UpdateThenDelete_Roundtrip>();
@@ -144,41 +147,41 @@ internal class UpdateThenDelete_Roundtrip
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Create_Update_Get_Delete()
   {
-    var create = new CreateRole.Command { Name = "Courier", Description = "Delivers things." };
-    OneOf<CreateRole.Response, SharedProblemDetails> created = await Web.Send(create);
+    var createCommand = new CreateRole.Command { Name = "Courier", Description = "Delivers things." };
+    OneOf<CreateRole.Response, SharedProblemDetails> created = await WebTestServerApplication.Send(createCommand);
     Guid roleId = created.AsT0.RoleId;
 
-    var update = new UpdateRole.Command { RoleId = roleId, Name = "Courier", Description = "Delivers things faster." };
-    OneOf<UpdateRole.Response, SharedProblemDetails> updated = await Web.Send(update);
+    var updateCommand = new UpdateRole.Command { RoleId = roleId, Name = "Courier", Description = "Delivers things faster." };
+    OneOf<UpdateRole.Response, SharedProblemDetails> updated = await WebTestServerApplication.Send(updateCommand);
     updated.IsT0.ShouldBeTrue("UpdateRole returned SharedProblemDetails.");
 
     OneOf<GetRole.Response, SharedProblemDetails> fetched =
-      await Web.Send(new GetRole.Query { RoleId = roleId });
+      await WebTestServerApplication.Send(new GetRole.Query { RoleId = roleId });
     fetched.AsT0.Description.ShouldBe("Delivers things faster.");
 
     OneOf<DeleteRole.Response, SharedProblemDetails> deleted =
-      await Web.Send(new DeleteRole.Command { RoleId = roleId });
+      await WebTestServerApplication.Send(new DeleteRole.Command { RoleId = roleId });
     deleted.IsT0.ShouldBeTrue("DeleteRole returned SharedProblemDetails.");
 
     OneOf<GetRole.Response, SharedProblemDetails> afterDelete =
-      await Web.Send(new GetRole.Query { RoleId = roleId });
+      await WebTestServerApplication.Send(new GetRole.Query { RoleId = roleId });
     afterDelete.IsT1.ShouldBeTrue("Deleted role still resolves.");
     afterDelete.AsT1.Status.ShouldBe(404);
   }
@@ -188,12 +191,12 @@ internal class UpdateThenDelete_Roundtrip
     foreach (Guid roleId in RoleIds.All)
     {
       OneOf<DeleteRole.Response, SharedProblemDetails> deleted =
-        await Web.Send(new DeleteRole.Command { RoleId = roleId });
+        await WebTestServerApplication.Send(new DeleteRole.Command { RoleId = roleId });
       deleted.IsT1.ShouldBeTrue($"DeleteRole returned a Response for product role '{roleId}'.");
       deleted.AsT1.Status.ShouldBe(409);
 
       OneOf<GetRole.Response, SharedProblemDetails> fetched =
-        await Web.Send(new GetRole.Query { RoleId = roleId });
+        await WebTestServerApplication.Send(new GetRole.Query { RoleId = roleId });
       fetched.IsT0.ShouldBeTrue($"Product role '{roleId}' no longer resolves after a refused delete.");
     }
   }

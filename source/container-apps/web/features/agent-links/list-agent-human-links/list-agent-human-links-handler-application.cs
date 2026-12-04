@@ -9,9 +9,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentLinks.Application;
 
-using TimeWarp.Architecture.Abstractions;
-using TimeWarp.Architecture.Features.AgentLinks.Domain;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.AgentLinks.ListAgentHumanLinks;
 
 public sealed class ListAgentHumanLinks
@@ -19,14 +16,14 @@ public sealed class ListAgentHumanLinks
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
-    private readonly IAgentHumanLinkStore LinkStore;
+    private readonly IAgentHumanLinkStore AgentHumanLinkStore;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
-      IAgentHumanLinkStore linkStore)
+      IAgentHumanLinkStore agentHumanLinkStore)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
-      LinkStore = linkStore;
+      AgentHumanLinkStore = agentHumanLinkStore;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -34,23 +31,23 @@ public sealed class ListAgentHumanLinks
       CancellationToken cancellationToken)
     {
       _ = query;
-      PrincipalId? callerId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
-      if (callerId is null)
+      PrincipalId? callerPrincipalId = await CurrentPrincipalAccessor.GetCurrentPrincipalIdAsync(cancellationToken).ConfigureAwait(false);
+      if (callerPrincipalId is null)
       {
         return AgentLinkProblems.Unauthenticated();
       }
 
       IReadOnlyList<AgentHumanLink> links =
-        await LinkStore.ListByPrincipalAsync(callerId.Value, cancellationToken).ConfigureAwait(false);
+        await AgentHumanLinkStore.ListByPrincipalAsync(callerPrincipalId.Value, cancellationToken).ConfigureAwait(false);
 
       List<LinkSummary> items = [];
-      foreach (AgentHumanLink link in links)
+      foreach (AgentHumanLink agentHumanLink in links)
       {
         items.Add(new LinkSummary(
-          link.Id.Value,
-          link.AgentPrincipalId,
-          link.HumanPrincipalId,
-          link.Status.ToString()));
+          agentHumanLink.Id.Value,
+          agentHumanLink.AgentPrincipalId,
+          agentHumanLink.HumanPrincipalId,
+          agentHumanLink.AgentHumanLinkStatus.ToString()));
       }
 
       return new Response(items);

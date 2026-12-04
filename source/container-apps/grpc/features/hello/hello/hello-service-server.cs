@@ -10,7 +10,7 @@ namespace TimeWarp.Architecture.Features.Hellos;
 
 internal sealed class HelloService : IHelloService
 {
-  public Task<HelloResponse> SayHelloAsync(Hellos.HelloRequest helloRequest, ServerCallContext callContext) =>
+  public Task<HelloResponse> SayHelloAsync(Hellos.HelloRequest helloRequest, ServerCallContext serverCallContext) =>
     Task.FromResult(new HelloResponse { Message = $"Hello {helloRequest.Name}" });
 }
 

@@ -36,24 +36,24 @@ namespace TimeWarp.Architecture.Features.Feedback
 
   internal static class FeedbackTestDatabase
   {
-    private static readonly Lazy<Task<string>> Template =
+    private static readonly Lazy<Task<string>> TemplateLazy =
       new(CreateTemplateAsync, LazyThreadSafetyMode.ExecutionAndPublication);
 
-    private static readonly SemaphoreSlim CloneGate = new(1, 1);
+    private static readonly SemaphoreSlim CloneGateSemaphoreSlim = new(1, 1);
 
     public static async Task<string> CreateAsync()
     {
-      string template = await Template.Value.ConfigureAwait(false);
+      string template = await TemplateLazy.Value.ConfigureAwait(false);
       string admin = await AdminConnectionStringAsync().ConfigureAwait(false);
       string name = "feedback_" + Guid.NewGuid().ToString("N");
-      await CloneGate.WaitAsync().ConfigureAwait(false);
+      await CloneGateSemaphoreSlim.WaitAsync().ConfigureAwait(false);
       try
       {
         await ExecuteAsync(admin, $"CREATE DATABASE \"{name}\" TEMPLATE \"{template}\"").ConfigureAwait(false);
       }
       finally
       {
-        CloneGate.Release();
+        CloneGateSemaphoreSlim.Release();
       }
 
       return new NpgsqlConnectionStringBuilder(admin) { Database = name, Pooling = false }.ConnectionString;
@@ -70,9 +70,9 @@ namespace TimeWarp.Architecture.Features.Feedback
       string name = "feedback_template_" + Guid.NewGuid().ToString("N");
       await ExecuteAsync(admin, $"CREATE DATABASE \"{name}\"").ConfigureAwait(false);
       string connectionString = new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString;
-      await using (PostgresDbContext db = Context(connectionString))
+      await using (PostgresDbContext postgresDbContext = Context(connectionString))
       {
-        await db.Database.MigrateAsync().ConfigureAwait(false);
+        await postgresDbContext.Database.MigrateAsync().ConfigureAwait(false);
       }
 
       NpgsqlConnection.ClearAllPools();
@@ -81,128 +81,128 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     private static async Task<string> AdminConnectionStringAsync()
     {
-      PostgresTestAvailability availability = await Availability.Value.ConfigureAwait(false);
-      return availability.AdminConnectionString
+      PostgresTestAvailability postgresTestAvailability = await AvailabilityLazy.Value.ConfigureAwait(false);
+      return postgresTestAvailability.AdminConnectionString
         ?? throw new InvalidOperationException(
           "The feedback runfiles need Postgres (task 522: there is no in-memory feedback store). " +
-          (availability.SkipReason ?? "No connection."));
+          (postgresTestAvailability.SkipReason ?? "No connection."));
     }
 
-    private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
+    private static readonly Lazy<Task<PostgresTestAvailability>> AvailabilityLazy =
       new(() => PostgresTestAvailability.ResolveAsync("timewarp_feedback_runfiles"), LazyThreadSafetyMode.ExecutionAndPublication);
 
     private static async Task ExecuteAsync(string connectionString, string sql)
     {
-      await using PostgresDbContext db = Context(connectionString);
-      await db.Database.ExecuteSqlRawAsync(sql).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = Context(connectionString);
+      await postgresDbContext.Database.ExecuteSqlRawAsync(sql).ConfigureAwait(false);
     }
   }
 
   internal sealed class FeedbackTestStores
   {
-    private readonly Lazy<Task<string>> ConnectionString =
+    private readonly Lazy<Task<string>> ConnectionStringLazy =
       new(FeedbackTestDatabase.CreateAsync, LazyThreadSafetyMode.ExecutionAndPublication);
 
     public FeedbackTestStores()
     {
-      Feedback = new PostgresFeedbackTestStore(this);
-      Attachments = new PostgresFeedbackAttachmentTestStore(this);
-      Blobs = new PostgresFeedbackAttachmentBlobTestStore(this);
+      PostgresFeedbackTestStore = new PostgresFeedbackTestStore(this);
+      PostgresFeedbackAttachmentTestStore = new PostgresFeedbackAttachmentTestStore(this);
+      PostgresFeedbackAttachmentBlobTestStore = new PostgresFeedbackAttachmentBlobTestStore(this);
     }
 
-    public PostgresFeedbackTestStore Feedback { get; }
-    public PostgresFeedbackAttachmentTestStore Attachments { get; }
-    public PostgresFeedbackAttachmentBlobTestStore Blobs { get; }
+    public PostgresFeedbackTestStore PostgresFeedbackTestStore { get; }
+    public PostgresFeedbackAttachmentTestStore PostgresFeedbackAttachmentTestStore { get; }
+    public PostgresFeedbackAttachmentBlobTestStore PostgresFeedbackAttachmentBlobTestStore { get; }
 
     public async Task<PostgresDbContext> ContextAsync() =>
-      FeedbackTestDatabase.Context(await ConnectionString.Value.ConfigureAwait(false));
+      FeedbackTestDatabase.Context(await ConnectionStringLazy.Value.ConfigureAwait(false));
   }
 
-  internal sealed class PostgresFeedbackTestStore(FeedbackTestStores stores) : IFeedbackStore
+  internal sealed class PostgresFeedbackTestStore(FeedbackTestStores feedbackTestStores) : IFeedbackStore
   {
-    public async Task AddAsync(FeedbackItem item, CancellationToken cancellationToken = default)
+    public async Task AddAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      await new EfFeedbackStore(db).AddAsync(item, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      await new EfFeedbackStore(postgresDbContext).AddAsync(feedbackItem, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<FeedbackItem?> FindAsync(FeedbackItemId id, CancellationToken cancellationToken = default)
+    public async Task<FeedbackItem?> FindAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackStore(db).FindAsync(id, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackStore(postgresDbContext).FindAsync(feedbackItemId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<FeedbackItem>> ListByOwnerAsync(
       Guid ownerPrincipalId,
       CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackStore(db).ListByOwnerAsync(ownerPrincipalId, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackStore(postgresDbContext).ListByOwnerAsync(ownerPrincipalId, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<FeedbackPage> ListAllAsync(FeedbackListFilter filter, CancellationToken cancellationToken = default)
+    public async Task<FeedbackPage> ListAllAsync(FeedbackListFilter feedbackListFilter, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackStore(db).ListAllAsync(filter, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackStore(postgresDbContext).ListAllAsync(feedbackListFilter, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<bool> UpdateAsync(FeedbackItem item, CancellationToken cancellationToken = default)
+    public async Task<bool> UpdateAsync(FeedbackItem feedbackItem, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackStore(db).UpdateAsync(item, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackStore(postgresDbContext).UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task RemoveAsync(FeedbackItemId id, CancellationToken cancellationToken = default)
+    public async Task RemoveAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      await new EfFeedbackStore(db).RemoveAsync(id, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      await new EfFeedbackStore(postgresDbContext).RemoveAsync(feedbackItemId, cancellationToken).ConfigureAwait(false);
     }
   }
 
-  internal sealed class PostgresFeedbackAttachmentTestStore(FeedbackTestStores stores) : IFeedbackAttachmentStore
+  internal sealed class PostgresFeedbackAttachmentTestStore(FeedbackTestStores feedbackTestStores) : IFeedbackAttachmentStore
   {
-    public async Task AddAsync(FeedbackAttachment attachment, CancellationToken cancellationToken = default)
+    public async Task AddAsync(FeedbackAttachment feedbackAttachment, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      await new EfFeedbackAttachmentStore(db).AddAsync(attachment, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      await new EfFeedbackAttachmentStore(postgresDbContext).AddAsync(feedbackAttachment, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<FeedbackAttachment?> FindAsync(FeedbackAttachmentId id, CancellationToken cancellationToken = default)
+    public async Task<FeedbackAttachment?> FindAsync(FeedbackAttachmentId feedbackAttachmentId, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackAttachmentStore(db).FindAsync(id, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackAttachmentStore(postgresDbContext).FindAsync(feedbackAttachmentId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<FeedbackAttachment>> ListByItemAsync(
-      FeedbackItemId itemId,
+      FeedbackItemId feedbackItemId,
       CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackAttachmentStore(db).ListByItemAsync(itemId, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackAttachmentStore(postgresDbContext).ListByItemAsync(feedbackItemId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<int> CountUnlinkedByOwnerAsync(Guid ownerPrincipalId, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackAttachmentStore(db).CountUnlinkedByOwnerAsync(ownerPrincipalId, cancellationToken)
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackAttachmentStore(postgresDbContext).CountUnlinkedByOwnerAsync(ownerPrincipalId, cancellationToken)
         .ConfigureAwait(false);
     }
 
     public async Task<bool> TryLinkAsync(
-      FeedbackAttachmentId id,
+      FeedbackAttachmentId feedbackAttachmentId,
       Guid ownerPrincipalId,
-      FeedbackItemId itemId,
+      FeedbackItemId feedbackItemId,
       CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackAttachmentStore(db).TryLinkAsync(id, ownerPrincipalId, itemId, cancellationToken)
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackAttachmentStore(postgresDbContext).TryLinkAsync(feedbackAttachmentId, ownerPrincipalId, feedbackItemId, cancellationToken)
         .ConfigureAwait(false);
     }
 
-    public async Task UnlinkAllAsync(FeedbackItemId itemId, CancellationToken cancellationToken = default)
+    public async Task UnlinkAllAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      await new EfFeedbackAttachmentStore(db).UnlinkAllAsync(itemId, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      await new EfFeedbackAttachmentStore(postgresDbContext).UnlinkAllAsync(feedbackItemId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<FeedbackAttachment>> RemoveExpiredUnlinkedAsync(
@@ -210,20 +210,20 @@ namespace TimeWarp.Architecture.Features.Feedback
       DateTimeOffset uploadedBefore,
       CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackAttachmentStore(db)
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackAttachmentStore(postgresDbContext)
         .RemoveExpiredUnlinkedAsync(ownerPrincipalId, uploadedBefore, cancellationToken)
         .ConfigureAwait(false);
     }
 
-    public async Task RemoveAsync(FeedbackAttachmentId id, CancellationToken cancellationToken = default)
+    public async Task RemoveAsync(FeedbackAttachmentId feedbackAttachmentId, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      await new EfFeedbackAttachmentStore(db).RemoveAsync(id, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      await new EfFeedbackAttachmentStore(postgresDbContext).RemoveAsync(feedbackAttachmentId, cancellationToken).ConfigureAwait(false);
     }
   }
 
-  internal sealed class PostgresFeedbackAttachmentBlobTestStore(FeedbackTestStores stores) : IFeedbackAttachmentBlobStore
+  internal sealed class PostgresFeedbackAttachmentBlobTestStore(FeedbackTestStores feedbackTestStores) : IFeedbackAttachmentBlobStore
   {
     public async Task PutAsync(
       string key,
@@ -231,26 +231,26 @@ namespace TimeWarp.Architecture.Features.Feedback
       string contentType,
       CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      await new EfFeedbackAttachmentBlobStore(db).PutAsync(key, content, contentType, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      await new EfFeedbackAttachmentBlobStore(postgresDbContext).PutAsync(key, content, contentType, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackAttachmentBlobStore(db).OpenReadAsync(key, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackAttachmentBlobStore(postgresDbContext).OpenReadAsync(key, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      return await new EfFeedbackAttachmentBlobStore(db).ExistsAsync(key, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      return await new EfFeedbackAttachmentBlobStore(postgresDbContext).ExistsAsync(key, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
-      await using PostgresDbContext db = await stores.ContextAsync().ConfigureAwait(false);
-      await new EfFeedbackAttachmentBlobStore(db).DeleteAsync(key, cancellationToken).ConfigureAwait(false);
+      await using PostgresDbContext postgresDbContext = await feedbackTestStores.ContextAsync().ConfigureAwait(false);
+      await new EfFeedbackAttachmentBlobStore(postgresDbContext).DeleteAsync(key, cancellationToken).ConfigureAwait(false);
     }
   }
 }

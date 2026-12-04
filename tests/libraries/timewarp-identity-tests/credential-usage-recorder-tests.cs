@@ -23,109 +23,109 @@ internal class Record_Should_
 
   public static async Task Write_Every_Ceremony_Call()
   {
-    (InMemoryPrincipalStore store, Credential credential, ManualClock clock) = await SeedAsync();
-    var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
+    (InMemoryPrincipalStore inMemoryPrincipalStore, Credential credential, ManualClock manualClock) = await SeedAsync();
+    var credentialUsageRecorder = new CredentialUsageRecorder(manualClock, TimeSpan.FromMinutes(5));
 
-    (await recorder.RecordAsync(store, (await store.GetCredentialAsync(credential.Id))!)).ShouldBeTrue();
-    clock.Now = T0.AddSeconds(10);
-    (await recorder.RecordAsync(store, (await store.GetCredentialAsync(credential.Id))!)).ShouldBeTrue("a sign-in is per-ceremony: no coalescing on this path");
+    (await credentialUsageRecorder.RecordAsync(inMemoryPrincipalStore, (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!)).ShouldBeTrue();
+    manualClock.Now = T0.AddSeconds(10);
+    (await credentialUsageRecorder.RecordAsync(inMemoryPrincipalStore, (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!)).ShouldBeTrue("a sign-in is per-ceremony: no coalescing on this path");
 
-    Credential stored = (await store.GetCredentialAsync(credential.Id))!;
-    stored.LastUsedAt.ShouldBe(T0.AddSeconds(10));
-    stored.Version.ShouldBe(2);
+    Credential storedCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
+    storedCredential.LastUsedAt.ShouldBe(T0.AddSeconds(10));
+    storedCredential.Version.ShouldBe(2);
   }
 
   public static async Task Coalesce_Two_Requests_Inside_The_Interval_To_One_Write()
   {
-    (InMemoryPrincipalStore store, Credential credential, ManualClock clock) = await SeedAsync();
-    var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
+    (InMemoryPrincipalStore inMemoryPrincipalStore, Credential credential, ManualClock manualClock) = await SeedAsync();
+    var credentialUsageRecorder = new CredentialUsageRecorder(manualClock, TimeSpan.FromMinutes(5));
 
-    (await recorder.RecordCoalescedAsync(store, credential.Id)).ShouldBeTrue();
-    clock.Now = T0.AddMinutes(1);
-    (await recorder.RecordCoalescedAsync(store, credential.Id)).ShouldBeFalse("inside the interval: no store round-trip");
+    (await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, credential.Id)).ShouldBeTrue();
+    manualClock.Now = T0.AddMinutes(1);
+    (await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, credential.Id)).ShouldBeFalse("inside the interval: no store round-trip");
 
-    Credential stored = (await store.GetCredentialAsync(credential.Id))!;
-    stored.Version.ShouldBe(1, "exactly one write for two requests inside the interval");
-    stored.LastUsedAt.ShouldBe(T0);
+    Credential storedCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
+    storedCredential.Version.ShouldBe(1, "exactly one write for two requests inside the interval");
+    storedCredential.LastUsedAt.ShouldBe(T0);
   }
 
   public static async Task Write_Again_Once_The_Interval_Has_Elapsed()
   {
-    (InMemoryPrincipalStore store, Credential credential, ManualClock clock) = await SeedAsync();
-    var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
+    (InMemoryPrincipalStore inMemoryPrincipalStore, Credential credential, ManualClock manualClock) = await SeedAsync();
+    var credentialUsageRecorder = new CredentialUsageRecorder(manualClock, TimeSpan.FromMinutes(5));
 
-    await recorder.RecordCoalescedAsync(store, credential.Id);
-    clock.Now = T0.AddMinutes(5);
-    (await recorder.RecordCoalescedAsync(store, credential.Id)).ShouldBeTrue("interval boundary is inclusive: >= interval writes");
+    await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, credential.Id);
+    manualClock.Now = T0.AddMinutes(5);
+    (await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, credential.Id)).ShouldBeTrue("interval boundary is inclusive: >= interval writes");
 
-    Credential stored = (await store.GetCredentialAsync(credential.Id))!;
-    stored.Version.ShouldBe(2);
-    stored.LastUsedAt.ShouldBe(T0.AddMinutes(5));
+    Credential storedCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
+    storedCredential.Version.ShouldBe(2);
+    storedCredential.LastUsedAt.ShouldBe(T0.AddMinutes(5));
   }
 
   public static async Task Share_The_Coalescing_Window_Between_Ceremony_And_Request_Paths()
   {
-    (InMemoryPrincipalStore store, Credential credential, ManualClock clock) = await SeedAsync();
-    var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
+    (InMemoryPrincipalStore inMemoryPrincipalStore, Credential credential, ManualClock manualClock) = await SeedAsync();
+    var credentialUsageRecorder = new CredentialUsageRecorder(manualClock, TimeSpan.FromMinutes(5));
 
-    await recorder.RecordAsync(store, (await store.GetCredentialAsync(credential.Id))!);
-    clock.Now = T0.AddSeconds(1);
-    (await recorder.RecordCoalescedAsync(store, credential.Id)).ShouldBeFalse();
+    await credentialUsageRecorder.RecordAsync(inMemoryPrincipalStore, (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!);
+    manualClock.Now = T0.AddSeconds(1);
+    (await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, credential.Id)).ShouldBeFalse();
 
-    (await store.GetCredentialAsync(credential.Id))!.Version.ShouldBe(1);
+    (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!.Version.ShouldBe(1);
   }
 
   public static async Task Coalesce_Per_Credential_Not_Globally()
   {
-    (InMemoryPrincipalStore store, Credential first, ManualClock clock) = await SeedAsync();
-    Credential second = Credential.Create(first.PrincipalId, CredentialType.AgentKey, [9], [9]);
-    await store.AddCredentialAsync(second);
-    var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
+    (InMemoryPrincipalStore inMemoryPrincipalStore, Credential firstCredential, ManualClock manualClock) = await SeedAsync();
+    Credential secondCredential = Credential.Create(firstCredential.PrincipalId, CredentialType.AgentKey, [9], [9]);
+    await inMemoryPrincipalStore.AddCredentialAsync(secondCredential);
+    var credentialUsageRecorder = new CredentialUsageRecorder(manualClock, TimeSpan.FromMinutes(5));
 
-    (await recorder.RecordCoalescedAsync(store, first.Id)).ShouldBeTrue();
-    (await recorder.RecordCoalescedAsync(store, second.Id)).ShouldBeTrue("a different credential has its own window");
+    (await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, firstCredential.Id)).ShouldBeTrue();
+    (await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, secondCredential.Id)).ShouldBeTrue("a different credential has its own window");
   }
 
   public static async Task Drop_A_Write_That_Loses_The_Race_To_A_Revoke_Without_Throwing()
   {
-    (InMemoryPrincipalStore store, Credential credential, ManualClock clock) = await SeedAsync();
-    var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
-    Credential staleSnapshot = (await store.GetCredentialAsync(credential.Id))!;
+    (InMemoryPrincipalStore inMemoryPrincipalStore, Credential credential, ManualClock manualClock) = await SeedAsync();
+    var credentialUsageRecorder = new CredentialUsageRecorder(manualClock, TimeSpan.FromMinutes(5));
+    Credential staleSnapshotCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
 
-    Credential revoking = (await store.GetCredentialAsync(credential.Id))!;
-    revoking.Revoke();
-    await store.UpdateCredentialAsync(revoking);
+    Credential revokingCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
+    revokingCredential.Revoke();
+    await inMemoryPrincipalStore.UpdateCredentialAsync(revokingCredential);
 
-    bool written = await recorder.RecordAsync(store, staleSnapshot);
+    bool written = await credentialUsageRecorder.RecordAsync(inMemoryPrincipalStore, staleSnapshotCredential);
 
     written.ShouldBeFalse("a lost version race is dropped, never retried");
-    Credential stored = (await store.GetCredentialAsync(credential.Id))!;
-    stored.IsRevoked.ShouldBeTrue("revoke wins");
-    stored.LastUsedAt.ShouldBeNull("the dropped stamp must not have been persisted");
-    stored.Version.ShouldBe(1, "only the revoke wrote");
+    Credential storedCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
+    storedCredential.IsRevoked.ShouldBeTrue("revoke wins");
+    storedCredential.LastUsedAt.ShouldBeNull("the dropped stamp must not have been persisted");
+    storedCredential.Version.ShouldBe(1, "only the revoke wrote");
   }
 
   public static async Task Not_Write_On_The_Request_Path_For_A_Revoked_Or_Unknown_Credential()
   {
-    (InMemoryPrincipalStore store, Credential credential, ManualClock clock) = await SeedAsync();
-    var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
-    Credential revoking = (await store.GetCredentialAsync(credential.Id))!;
-    revoking.Revoke();
-    await store.UpdateCredentialAsync(revoking);
+    (InMemoryPrincipalStore inMemoryPrincipalStore, Credential credential, ManualClock manualClock) = await SeedAsync();
+    var credentialUsageRecorder = new CredentialUsageRecorder(manualClock, TimeSpan.FromMinutes(5));
+    Credential revokingCredential = (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!;
+    revokingCredential.Revoke();
+    await inMemoryPrincipalStore.UpdateCredentialAsync(revokingCredential);
 
-    (await recorder.RecordCoalescedAsync(store, credential.Id)).ShouldBeFalse();
-    (await recorder.RecordCoalescedAsync(store, CredentialId.New())).ShouldBeFalse("unknown id is a no-op, not an exception");
+    (await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, credential.Id)).ShouldBeFalse();
+    (await credentialUsageRecorder.RecordCoalescedAsync(inMemoryPrincipalStore, CredentialId.New())).ShouldBeFalse("unknown id is a no-op, not an exception");
 
-    (await store.GetCredentialAsync(credential.Id))!.Version.ShouldBe(1);
+    (await inMemoryPrincipalStore.GetCredentialAsync(credential.Id))!.Version.ShouldBe(1);
   }
 
   public static async Task Let_Non_Race_Store_Failures_Propagate()
   {
-    (InMemoryPrincipalStore store, Credential credential, ManualClock clock) = await SeedAsync();
-    var recorder = new CredentialUsageRecorder(clock, TimeSpan.FromMinutes(5));
-    Credential neverAdded = Credential.Create(credential.PrincipalId, CredentialType.Passkey, [42], [42]);
+    (InMemoryPrincipalStore inMemoryPrincipalStore, Credential credential, ManualClock manualClock) = await SeedAsync();
+    var credentialUsageRecorder = new CredentialUsageRecorder(manualClock, TimeSpan.FromMinutes(5));
+    Credential neverAddedCredential = Credential.Create(credential.PrincipalId, CredentialType.Passkey, [42], [42]);
 
-    await Should.ThrowAsync<InvalidOperationException>(() => recorder.RecordAsync(store, neverAdded));
+    await Should.ThrowAsync<InvalidOperationException>(() => credentialUsageRecorder.RecordAsync(inMemoryPrincipalStore, neverAddedCredential));
   }
 
   public static Task Reject_A_Negative_Interval_And_Default_To_Five_Minutes()
@@ -138,12 +138,12 @@ internal class Record_Should_
 
   private static async Task<(InMemoryPrincipalStore Store, Credential Credential, ManualClock Clock)> SeedAsync()
   {
-    var store = new InMemoryPrincipalStore();
+    var inMemoryPrincipalStore = new InMemoryPrincipalStore();
     Principal principal = Principal.Create(PrincipalKind.Human);
-    await store.AddPrincipalAsync(principal);
+    await inMemoryPrincipalStore.AddPrincipalAsync(principal);
     Credential credential = Credential.Create(principal.Id, CredentialType.Passkey, [1], [2]);
-    await store.AddCredentialAsync(credential);
-    return (store, credential, new ManualClock { Now = T0 });
+    await inMemoryPrincipalStore.AddCredentialAsync(credential);
+    return (inMemoryPrincipalStore, credential, new ManualClock { Now = T0 });
   }
 
   private sealed class ManualClock : TimeProvider

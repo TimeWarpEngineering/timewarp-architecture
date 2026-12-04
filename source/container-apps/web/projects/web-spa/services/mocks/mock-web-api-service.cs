@@ -49,35 +49,35 @@ public class MockWebApiService : IWebServerApiService
 
   public async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
-    IApiRequest request,
+    IApiRequest apiRequest,
     CancellationToken cancellationToken
   ) where TResponse : class
   {
-    Type requestType = request.GetType();
+    Type requestType = apiRequest.GetType();
 
-    ValidateRequest(request, ServiceProvider);
-    if (!Factories.TryGetValue(requestType, out Delegate? factory))
+    ValidateRequest(apiRequest, ServiceProvider);
+    if (!Factories.TryGetValue(requestType, out Delegate? factoryDelegate))
     {
       Logger.LogDebug(message: "No mock response factory found for {RequestType}. Falling back to real API service.", requestType.FullName);
-      return await ApiService.GetResponse<TResponse>(request, cancellationToken);
+      return await ApiService.GetResponse<TResponse>(apiRequest, cancellationToken);
     }
 
     try
     {
       await Task.Delay(millisecondsDelay: 100, cancellationToken);
-      Logger.LogDebug(message: "Mock Api Call, Request type: {RequestType} Url:{Url}", requestType.FullName, request.GetRoute());
+      Logger.LogDebug(message: "Mock Api Call, Request type: {RequestType} Url:{Url}", requestType.FullName, apiRequest.GetRoute());
 
-      if (factory is MockResponseFactory<TResponse> mockResponseFactory)
+      if (factoryDelegate is MockResponseFactory<TResponse> mockResponseFactory)
       {
-        TResponse response = mockResponseFactory(request);
+        TResponse response = mockResponseFactory(apiRequest);
         return response;
       }
 
       throw new InvalidOperationException($"Factory for {requestType} is not a MockResponseFactory<{typeof(TResponse)}>");
     }
-    catch (Exception ex)
+    catch (Exception exception)
     {
-      Logger.LogError(ex, message: "Error occurred while invoking mock factory for {RequestType}", requestType);
+      Logger.LogError(exception, message: "Error occurred while invoking mock factory for {RequestType}", requestType);
       throw;
     }
   }
@@ -91,14 +91,14 @@ public class MockWebApiService : IWebServerApiService
     object? validator = serviceProvider.GetService(validatorType);
 
     if (validator == null) return;
-    MethodInfo? validateMethod = validatorType.GetMethod(nameof(IValidator<>.Validate), [requestType]);
+    MethodInfo? validateMethodInfo = validatorType.GetMethod(nameof(IValidator<>.Validate), [requestType]);
 
-    if (validateMethod == null) return;
-    object? validationResult = validateMethod.Invoke(validator, [request]);
+    if (validateMethodInfo == null) return;
+    object? validationResult = validateMethodInfo.Invoke(validator, [request]);
 
-    if (validationResult is ValidationResult { IsValid: false } result)
+    if (validationResult is ValidationResult { IsValid: false } resultValidationResult)
     {
-      throw new ValidationException(result.Errors);
+      throw new ValidationException(resultValidationResult.Errors);
     }
   }
 }

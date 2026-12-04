@@ -17,8 +17,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-using TimeWarp.Identity;
-
 public sealed class SiteSettingsEntraSignInPolicy : IEntraSignInPolicy
 {
   private readonly ISiteSettingsStore SiteSettingsStore;
@@ -29,15 +27,15 @@ public sealed class SiteSettingsEntraSignInPolicy : IEntraSignInPolicy
   }
 
   public async Task<EntraSignInDecision> EvaluateAsync(
-    EntraSignInMode mode,
+    EntraSignInMode entraSignInMode,
     Guid? tenantId,
     CancellationToken cancellationToken = default)
   {
-    SiteSettings? settings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+    SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
 
-    if (mode == EntraSignInMode.Challenge)
+    if (entraSignInMode == EntraSignInMode.Challenge)
     {
-      if (settings is not { EntraSignInEnabled: true })
+      if (siteSettings is not { EntraSignInEnabled: true })
       {
         return EntraSignInDecision.Refuse(IdentityProblems.SignInDisabled());
       }
@@ -45,12 +43,12 @@ public sealed class SiteSettingsEntraSignInPolicy : IEntraSignInPolicy
       return EntraSignInDecision.Allow();
     }
 
-    if (settings is null || tenantId is null || !settings.AcceptsEntraTenant(tenantId.Value))
+    if (siteSettings is null || tenantId is null || !siteSettings.AcceptsEntraTenant(tenantId.Value))
     {
       return EntraSignInDecision.Refuse(IdentityProblems.UntrustedTenant());
     }
 
-    if (mode == EntraSignInMode.BootstrapCreate && !settings.EntraAllowBootstrap)
+    if (entraSignInMode == EntraSignInMode.BootstrapCreate && !siteSettings.EntraAllowBootstrap)
     {
       return EntraSignInDecision.Refuse(IdentityProblems.BootstrapNotAllowed());
     }

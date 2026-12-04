@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings;
 
-using TimeWarp.Identity;
-
 [ApiEndpoint]
 [EndpointAllowAnonymous("Every page shows the Ask button, signed in or not, labelled with the admin-set assistant name; the payload is that name and its avatar only.")]
 public static partial class GetAssistantIdentity

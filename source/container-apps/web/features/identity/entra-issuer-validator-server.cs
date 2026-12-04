@@ -14,20 +14,14 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Text;
-using TimeWarp.Identity;
-
 public static class EntraIssuerValidator
 {
   private const string TenantIdClaim = "tid";
 
-  public static string Validate(string issuer, SecurityToken securityToken, TokenValidationParameters parameters)
+  public static string Validate(string issuer, SecurityToken securityToken, TokenValidationParameters tokenValidationParameters)
   {
     ArgumentNullException.ThrowIfNull(securityToken);
-    ArgumentNullException.ThrowIfNull(parameters);
+    ArgumentNullException.ThrowIfNull(tokenValidationParameters);
 
     if (string.IsNullOrWhiteSpace(issuer))
     {

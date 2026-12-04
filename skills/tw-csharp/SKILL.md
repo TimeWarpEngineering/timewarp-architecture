@@ -105,11 +105,15 @@ KanbanDependService Depends;
 HttpClient CatalogClient;
 ```
 
-Does **not** apply to primitives and untyped boxes (`string`, `int`, `bool`, `List<T>`, `Dictionary<,>`). Name the meaning (`Title`, `Count`, `PendingTaskIds`). That is not Hungarian (`titleString`).
+Applies to fields, properties (contract, DTO, and entity members included), parameters, and locals. Two words for one concept is the fault: `PrincipalId OwnerId` becomes `PrincipalId` or `OwnerPrincipalId`.
+
+Does **not** apply to primitives and untyped boxes (`string`, `int`, `bool`, `List<T>`, `Dictionary<,>`, `Task<T>`, `Func<>`), or to types whose name says nothing about the role (`Guid`, `DateTime`, `DateTimeOffset`, `DateOnly`, `TimeOnly`, `TimeSpan`, `JsonElement`, `OneOf<...>`). Name the meaning (`Title`, `Count`, `PendingTaskIds`, `FiledAt`). That is not Hungarian (`titleString`). A strongly typed id (`TenantId`) names its role, so the rule applies to it.
+
+A renamed member keeps an outside name with an attribute, not by skipping the rename: `[JsonPropertyName]` for a third-party wire format, `[ConfigurationKeyName]` for an operator-facing configuration key. A name a framework binds by name (an EF Core entity constructor parameter bound to `Id`) takes `[TypeStemIdentifier("reason")]`.
 
 Rare exception: a type renamed for a global collision (`TimeWarpTerminal`) may drop the vendor prefix on the member (`Terminal`). Do not clip domain words (`OriginHomeDiscovery` → `Discovery`).
 
-`.editorconfig` enforces PascalCase vs camelCase only; it cannot enforce stem matching.
+TWA0023 (TimeWarp.SourceGenerators) enforces stem matching. `.editorconfig` enforces PascalCase vs camelCase.
 
 ## File and directory naming
 

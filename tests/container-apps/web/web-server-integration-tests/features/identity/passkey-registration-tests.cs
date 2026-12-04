@@ -26,18 +26,15 @@
 
 namespace PasskeyRegistration_;
 
-using System.Buffers.Text;
-using System.Net;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
 
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -45,38 +42,38 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   private const string RpId = "localhost";
-  private static TestApiService TestApiService => new(Web.HttpClient, ContractSerializationDefaults.Options);
+  private static TestApiService TestApiService => new(WebTestServerApplication.HttpClient, ContractSerializationDefaults.JsonSerializerOptions);
 
   public static async Task Ok_With_Cookie_And_Session_Given_Valid_Registration()
   {
     CompletePasskeyRegistration.Command completeCommand = await BuildValidCompleteCommand(new IntegrationSoftwareAuthenticator());
 
-    HttpResponseMessage httpResponse = await TestApiService.GetHttpResponseMessage(completeCommand, CancellationToken.None);
+    HttpResponseMessage httpResponseMessage = await TestApiService.GetHttpResponseMessage(completeCommand, CancellationToken.None);
 
-    httpResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    httpResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     setCookieValues.ShouldNotBeNull();
     setCookieValues.ShouldContain(value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
 
-    string json = await httpResponse.Content.ReadAsStringAsync();
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
     CompletePasskeyRegistration.Response? completeResponse =
-      JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(json, ContractSerializationDefaults.Options);
+      JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
     completeResponse.ShouldNotBeNull();
 
     GetCurrentSession.Response sessionResponse = await GetCurrentSessionWithCookie(setCookieValues!);
@@ -90,11 +87,11 @@ internal class Returns_
     CompletePasskeyRegistration.Command completeCommand = await BuildValidCompleteCommand(new IntegrationSoftwareAuthenticator());
 
     OneOf<CompletePasskeyRegistration.Response, FileResponse, SharedProblemDetails> first =
-      await Web.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
     first.IsT0.ShouldBeTrue("First completion should succeed.");
 
     OneOf<CompletePasskeyRegistration.Response, FileResponse, SharedProblemDetails> replay =
-      await Web.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
 
     replay.IsT2.ShouldBeTrue("Replayed completion should fail.");
     replay.AsT2.Status.ShouldBe(400);
@@ -102,25 +99,25 @@ internal class Returns_
 
   public static async Task BadRequest_Given_Wrong_Origin()
   {
-    IntegrationSoftwareAuthenticator authenticator = new();
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
 
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, "https://evil.example");
 
     var completeCommand = new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject)
     };
 
     OneOf<CompletePasskeyRegistration.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue("Wrong-origin completion should fail.");
     result.AsT2.Status.ShouldBe(400);
@@ -132,7 +129,7 @@ internal class Returns_
       await BuildValidCompleteCommand(new IntegrationSoftwareAuthenticator(), origin: "http://localhost:36371");
 
     OneOf<CompletePasskeyRegistration.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
 
     result.IsT0.ShouldBeTrue("http://localhost completion should succeed with an empty AllowedOrigins.");
   }
@@ -143,7 +140,7 @@ internal class Returns_
       await BuildValidCompleteCommand(new IntegrationSoftwareAuthenticator(), origin: "http://evil.example");
 
     OneOf<CompletePasskeyRegistration.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompletePasskeyRegistration.Response>(completeCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue("http on a non-loopback host should fail.");
     result.AsT2.Status.ShouldBe(400);
@@ -158,7 +155,7 @@ internal class Returns_
       AttestationObject = "QQ"
     };
 
-    await Web.ConfirmEndpointValidationError<CompletePasskeyRegistration.Response>
+    await WebTestServerApplication.ConfirmEndpointValidationError<CompletePasskeyRegistration.Response>
       (command, nameof(CompletePasskeyRegistration.Command.CredentialId));
   }
 
@@ -171,22 +168,22 @@ internal class Returns_
       AttestationObject = "QQ"
     };
 
-    await Web.ConfirmEndpointValidationError<CompletePasskeyRegistration.Response>
+    await WebTestServerApplication.ConfirmEndpointValidationError<CompletePasskeyRegistration.Response>
       (command, nameof(CompletePasskeyRegistration.Command.CredentialId));
   }
 
   public static async Task Conflict_Given_Duplicate_Credential()
   {
-    IntegrationSoftwareAuthenticator authenticator = new();
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator = new();
 
-    CompletePasskeyRegistration.Command firstCommand = await BuildValidCompleteCommand(authenticator);
+    CompletePasskeyRegistration.Command firstCommand = await BuildValidCompleteCommand(integrationSoftwareAuthenticator);
     OneOf<CompletePasskeyRegistration.Response, FileResponse, SharedProblemDetails> first =
-      await Web.GetResponse<CompletePasskeyRegistration.Response>(firstCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompletePasskeyRegistration.Response>(firstCommand, CancellationToken.None);
     first.IsT0.ShouldBeTrue("First registration should succeed.");
 
-    CompletePasskeyRegistration.Command secondCommand = await BuildValidCompleteCommand(authenticator);
+    CompletePasskeyRegistration.Command secondCommand = await BuildValidCompleteCommand(integrationSoftwareAuthenticator);
     OneOf<CompletePasskeyRegistration.Response, FileResponse, SharedProblemDetails> second =
-      await Web.GetResponse<CompletePasskeyRegistration.Response>(secondCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompletePasskeyRegistration.Response>(secondCommand, CancellationToken.None);
 
     second.IsT2.ShouldBeTrue("Duplicate credential registration should fail.");
     second.AsT2.Status.ShouldBe(409);
@@ -194,23 +191,23 @@ internal class Returns_
 
   private static async Task<CompletePasskeyRegistration.Command> BuildValidCompleteCommand
   (
-    IntegrationSoftwareAuthenticator authenticator,
+    IntegrationSoftwareAuthenticator integrationSoftwareAuthenticator,
     string? origin = null
   )
   {
     OneOf<StartPasskeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None);
 
     byte[] challenge = ReadChallenge(start.AsT0.OptionsJson);
-    origin ??= Web.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    origin ??= WebTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData(RpId, includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, origin);
 
     return new CompletePasskeyRegistration.Command
     {
-      CredentialId = Base64Url.EncodeToString(authenticator.CredentialId),
+      CredentialId = Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       ClientDataJson = Base64Url.EncodeToString(clientDataJson),
       AttestationObject = Base64Url.EncodeToString(attestationObject)
     };
@@ -218,8 +215,8 @@ internal class Returns_
 
   private static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 
@@ -229,13 +226,13 @@ internal class Returns_
       (value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     sessionCookie.ShouldNotBeNull("Expected a Set-Cookie header carrying the identity-session cookie.");
 
-    using HttpClient isolatedClient = new() { BaseAddress = Web.HttpClient.BaseAddress };
-    isolatedClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
+    using HttpClient isolatedHttpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+    isolatedHttpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie.Split(';')[0]);
 
-    HttpResponseMessage response = await isolatedClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
-    string json = await response.Content.ReadAsStringAsync();
+    HttpResponseMessage httpResponseMessage = await isolatedHttpClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
 
-    return JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.Options)
+    return JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetCurrentSession response deserialized to null.");
   }
 

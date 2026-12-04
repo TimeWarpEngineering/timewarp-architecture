@@ -32,7 +32,7 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
 
   public IReadOnlyList<ResourceReferenceTypeRow> Types { get; private set; } = [];
 
-  public ResourceReferenceTypeRow? SelectedType { get; private set; }
+  public ResourceReferenceTypeRow? SelectedResourceReferenceTypeRow { get; private set; }
 
   public string Term { get; private set; } = "";
 
@@ -53,17 +53,17 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
   public int ChosenGeneration { get; private set; }
 
   public IReadOnlyList<ResourceReferenceTypeRow> VisibleTypes =>
-    SelectedType is not null ? [] : MatchTypes(Types, Term);
+    SelectedResourceReferenceTypeRow is not null ? [] : MatchTypes(Types, Term);
 
-  public int RowCount => SelectedType is null ? VisibleTypes.Count : Items.Count;
+  public int RowCount => SelectedResourceReferenceTypeRow is null ? VisibleTypes.Count : Items.Count;
 
-  public ResourceReferenceTypeRow? HighlightedType =>
-    SelectedType is null && HighlightedIndex >= 0 && HighlightedIndex < VisibleTypes.Count
+  public ResourceReferenceTypeRow? HighlightedResourceReferenceTypeRow =>
+    SelectedResourceReferenceTypeRow is null && HighlightedIndex >= 0 && HighlightedIndex < VisibleTypes.Count
       ? VisibleTypes[HighlightedIndex]
       : null;
 
-  public ResourceReferenceItem? HighlightedItem =>
-    SelectedType is not null && HighlightedIndex >= 0 && HighlightedIndex < Items.Count
+  public ResourceReferenceItem? HighlightedResourceReferenceItem =>
+    SelectedResourceReferenceTypeRow is not null && HighlightedIndex >= 0 && HighlightedIndex < Items.Count
       ? Items[HighlightedIndex]
       : null;
 
@@ -92,12 +92,12 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
     }
 
     List<ResourceReferenceTypeRow> matches = [];
-    foreach (ResourceReferenceTypeRow type in types)
+    foreach (ResourceReferenceTypeRow resourceReferenceTypeRow in types)
     {
-      if (type.Prefix.Contains(text, StringComparison.OrdinalIgnoreCase)
-        || type.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase))
+      if (resourceReferenceTypeRow.Prefix.Contains(text, StringComparison.OrdinalIgnoreCase)
+        || resourceReferenceTypeRow.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase))
       {
-        matches.Add(type);
+        matches.Add(resourceReferenceTypeRow);
       }
     }
 
@@ -106,7 +106,7 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
 
   private void ResetPicker()
   {
-    SelectedType = null;
+    SelectedResourceReferenceTypeRow = null;
     Term = "";
     Items = [];
     HasMore = false;
@@ -117,7 +117,7 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
 
   private void ShowTypes(string term)
   {
-    SelectedType = null;
+    SelectedResourceReferenceTypeRow = null;
     Term = term;
     Items = [];
     HasMore = false;
@@ -134,11 +134,11 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
     return ++SearchGeneration;
   }
 
-  private void ApplySearch(ResourceReferenceSearch search)
+  private void ApplySearch(ResourceReferenceSearch resourceReferenceSearch)
   {
-    Items = search.Items;
-    HasMore = search.HasMore;
-    Problem = search.Problem;
+    Items = resourceReferenceSearch.Items;
+    HasMore = resourceReferenceSearch.HasMore;
+    Problem = resourceReferenceSearch.Problem;
     IsSearching = false;
     HighlightedIndex = Items.Count > 0 ? 0 : -1;
   }
@@ -161,18 +161,18 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
       }
     }
 
-    AskReferenceState current = state();
-    ResourceReferenceType? type = ResourceReferenceRegistry.Find(current.SelectedType?.Prefix);
-    if (type is null)
+    AskReferenceState currentAskReferenceState = state();
+    ResourceReferenceType? resourceReferenceType = ResourceReferenceRegistry.Find(currentAskReferenceState.SelectedResourceReferenceTypeRow?.Prefix);
+    if (resourceReferenceType is null)
     {
       return;
     }
 
-    ResourceReferenceSearch search = await type.SearchAsync(apiService, current.Term, cancellationToken);
-    AskReferenceState after = state();
-    if (after.SearchGeneration == generation && after.SelectedType?.Prefix == type.Prefix)
+    ResourceReferenceSearch resourceReferenceSearch = await resourceReferenceType.SearchAsync(apiService, currentAskReferenceState.Term, cancellationToken);
+    AskReferenceState afterAskReferenceState = state();
+    if (afterAskReferenceState.SearchGeneration == generation && afterAskReferenceState.SelectedResourceReferenceTypeRow?.Prefix == resourceReferenceType.Prefix)
     {
-      after.ApplySearch(search);
+      afterAskReferenceState.ApplySearch(resourceReferenceSearch);
     }
   }
 }

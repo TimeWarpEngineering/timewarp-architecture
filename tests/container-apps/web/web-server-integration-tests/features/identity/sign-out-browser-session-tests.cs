@@ -19,20 +19,14 @@
 
 namespace SignOutBrowserSession_;
 
-using Microsoft.AspNetCore.Http;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
+using EndBrowserSession = TimeWarp.Architecture.Features.Identity.EndBrowserSession;
+using GetCurrentSession = TimeWarp.Architecture.Features.Identity.GetCurrentSession;
 
 internal class SignOut_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
-  private static Uri BaseUri => Web.HttpClient.BaseAddress
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
+  private static Uri BaseUri => WebTestServerApplication.HttpClient.BaseAddress
     ?? throw new InvalidOperationException("Web HttpClient BaseAddress is null.");
 
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -41,193 +35,193 @@ internal class SignOut_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Clears_Browser_Cookie_And_Redirects_To_Login()
   {
-    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    CookieContainer jar = CreateJar(sessionCookie);
-    using HttpClient browser = CreateBrowser(jar);
+    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    CookieContainer jarCookieContainer = CreateJar(sessionCookie);
+    using HttpClient browserHttpClient = CreateBrowser(jarCookieContainer);
 
-    (await IsAuthenticatedAsync(browser)).ShouldBeTrue("Precondition: minted session is signed in.");
+    (await IsAuthenticatedAsync(browserHttpClient)).ShouldBeTrue("Precondition: minted session is signed in.");
 
-    HttpResponseMessage response = await PostSignOutFormAsync(browser);
+    HttpResponseMessage httpResponseMessage = await PostSignOutFormAsync(browserHttpClient);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
-    response.Headers.Location.ShouldNotBeNull();
-    response.Headers.Location!.OriginalString.ShouldBe(SignOutBrowserSession.RedirectPath);
-    response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookies).ShouldBeTrue();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
+    httpResponseMessage.Headers.Location.ShouldNotBeNull();
+    httpResponseMessage.Headers.Location!.OriginalString.ShouldBe(SignOutBrowserSession.RedirectPath);
+    httpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookies).ShouldBeTrue();
     setCookies!.ShouldContain(
       value => value.StartsWith(IdentitySessionDefaults.CookieName + "=", StringComparison.Ordinal)
         && value.Contains("expires=Thu, 01 Jan 1970", StringComparison.OrdinalIgnoreCase),
       "Expected an expired identity-session Set-Cookie on the browser response.");
 
-    HasSessionCookie(jar).ShouldBeFalse("The browser jar must no longer carry the identity-session cookie.");
-    (await IsAuthenticatedAsync(browser)).ShouldBeFalse();
+    HasSessionCookie(jarCookieContainer).ShouldBeFalse("The browser jar must no longer carry the identity-session cookie.");
+    (await IsAuthenticatedAsync(browserHttpClient)).ShouldBeFalse();
   }
 
   public static async Task Protected_Page_Redirects_To_Login_After_Sign_Out()
   {
-    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    CookieContainer jar = CreateJar(sessionCookie);
-    using HttpClient browser = CreateBrowser(jar);
+    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    CookieContainer jarCookieContainer = CreateJar(sessionCookie);
+    using HttpClient browserHttpClient = CreateBrowser(jarCookieContainer);
 
-    HttpResponseMessage signOut = await PostSignOutFormAsync(browser);
-    signOut.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
+    HttpResponseMessage signOutHttpResponseMessage = await PostSignOutFormAsync(browserHttpClient);
+    signOutHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
 
-    using HttpRequestMessage request = new(HttpMethod.Get, "/Settings");
-    request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
-    HttpResponseMessage page = await browser.SendAsync(request);
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/Settings");
+    httpRequestMessage.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/html"));
+    HttpResponseMessage pageHttpResponseMessage = await browserHttpClient.SendAsync(httpRequestMessage);
 
-    page.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-    page.Headers.Location.ShouldNotBeNull();
-    page.Headers.Location!.OriginalString.ShouldStartWith(IdentitySessionCookieChallenge.LoginPath);
+    pageHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    pageHttpResponseMessage.Headers.Location.ShouldNotBeNull();
+    pageHttpResponseMessage.Headers.Location!.OriginalString.ShouldStartWith(IdentitySessionCookieChallenge.LoginPath);
   }
 
   public static async Task BadRequest_And_Still_Signed_In_Given_Missing_Antiforgery_Token()
   {
-    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    CookieContainer jar = CreateJar(sessionCookie);
-    using HttpClient browser = CreateBrowser(jar);
+    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    CookieContainer jarCookieContainer = CreateJar(sessionCookie);
+    using HttpClient browserHttpClient = CreateBrowser(jarCookieContainer);
 
-    HttpResponseMessage response = await browser.PostAsync(
+    HttpResponseMessage httpResponseMessage = await browserHttpClient.PostAsync(
       SignOutBrowserSession.Path,
       new FormUrlEncodedContent([]));
 
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    response.Headers.Location.ShouldBeNull();
-    HasSessionCookie(jar).ShouldBeTrue();
-    (await IsAuthenticatedAsync(browser)).ShouldBeTrue("A rejected sign-out must not end the session.");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    httpResponseMessage.Headers.Location.ShouldBeNull();
+    HasSessionCookie(jarCookieContainer).ShouldBeTrue();
+    (await IsAuthenticatedAsync(browserHttpClient)).ShouldBeTrue("A rejected sign-out must not end the session.");
   }
 
   public static async Task BadRequest_Given_Token_Without_Its_Antiforgery_Cookie()
   {
-    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
+    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
 
-    CookieContainer mintingJar = CreateJar(sessionCookie);
-    using HttpClient mintingBrowser = CreateBrowser(mintingJar);
-    SignOutBrowserSession.AntiforgeryToken token = await GetAntiforgeryTokenAsync(mintingBrowser);
+    CookieContainer mintingJarCookieContainer = CreateJar(sessionCookie);
+    using HttpClient mintingBrowserHttpClient = CreateBrowser(mintingJarCookieContainer);
+    SignOutBrowserSession.AntiforgeryToken antiforgeryToken = await GetAntiforgeryTokenAsync(mintingBrowserHttpClient);
 
-    CookieContainer replayJar = CreateJar(sessionCookie);
-    using HttpClient replayBrowser = CreateBrowser(replayJar);
-    HttpResponseMessage response = await replayBrowser.PostAsync(
+    CookieContainer replayJarCookieContainer = CreateJar(sessionCookie);
+    using HttpClient replayBrowserHttpClient = CreateBrowser(replayJarCookieContainer);
+    HttpResponseMessage httpResponseMessage = await replayBrowserHttpClient.PostAsync(
       SignOutBrowserSession.Path,
-      new FormUrlEncodedContent([new(token.FormFieldName, token.RequestToken)]));
+      new FormUrlEncodedContent([new(antiforgeryToken.FormFieldName, antiforgeryToken.RequestToken)]));
 
-    response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-    (await IsAuthenticatedAsync(replayBrowser)).ShouldBeTrue();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    (await IsAuthenticatedAsync(replayBrowserHttpClient)).ShouldBeTrue();
   }
 
   public static async Task Idempotent_Given_Anonymous_Browser()
   {
-    CookieContainer jar = new();
-    using HttpClient browser = CreateBrowser(jar);
+    CookieContainer jarCookieContainer = new();
+    using HttpClient browserHttpClient = CreateBrowser(jarCookieContainer);
 
-    HttpResponseMessage response = await PostSignOutFormAsync(browser);
+    HttpResponseMessage httpResponseMessage = await PostSignOutFormAsync(browserHttpClient);
 
-    response.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
-    response.Headers.Location!.OriginalString.ShouldBe(SignOutBrowserSession.RedirectPath);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
+    httpResponseMessage.Headers.Location!.OriginalString.ShouldBe(SignOutBrowserSession.RedirectPath);
   }
 
   public static async Task Server_Mode_Loopback_Leaves_Browser_Signed_In_Browser_Post_Clears_It()
   {
-    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(Web);
-    CookieContainer jar = CreateJar(sessionCookie);
-    using HttpClient browser = CreateBrowser(jar);
+    (_, string sessionCookie) = await CredentialCeremonyHelpers.RegisterPasskeyAndMintSessionAsync(WebTestServerApplication);
+    CookieContainer jarCookieContainer = CreateJar(sessionCookie);
+    using HttpClient browserHttpClient = CreateBrowser(jarCookieContainer);
 
-    DefaultHttpContext circuitContext = new();
-    circuitContext.Request.Headers.Cookie = jar.GetCookieHeader(BaseUri);
-    circuitContext.Request.Host = new HostString(BaseUri.Authority);
-    using HttpClient loopback = new(
-      new IdentitySessionCookieForwardingHandler(new HttpContextAccessor { HttpContext = circuitContext })
+    DefaultHttpContext circuitDefaultHttpContext = new();
+    circuitDefaultHttpContext.Request.Headers.Cookie = jarCookieContainer.GetCookieHeader(BaseUri);
+    circuitDefaultHttpContext.Request.Host = new HostString(BaseUri.Authority);
+    using HttpClient loopbackHttpClient = new(
+      new IdentitySessionCookieForwardingHandler(new HttpContextAccessor { HttpContext = circuitDefaultHttpContext })
       {
         InnerHandler = new HttpClientHandler { UseCookies = false, CheckCertificateRevocationList = true }
       })
     { BaseAddress = BaseUri };
 
-    HttpResponseMessage loopbackResponse = await loopback.PostAsync(EndBrowserSession.Command.RouteTemplate, content: null);
-    loopbackResponse.StatusCode.ShouldBe(HttpStatusCode.OK);
-    loopbackResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? loopbackSetCookies).ShouldBeTrue();
+    HttpResponseMessage loopbackHttpResponseMessage = await loopbackHttpClient.PostAsync(EndBrowserSession.Command.RouteTemplate, content: null);
+    loopbackHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    loopbackHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? loopbackSetCookies).ShouldBeTrue();
     loopbackSetCookies!.ShouldContain(
       value => value.StartsWith(IdentitySessionDefaults.CookieName + "=", StringComparison.Ordinal),
       "The deletion exists — but only on the loopback HttpClient response.");
 
-    HasSessionCookie(jar).ShouldBeTrue("The loopback deletion never reaches the browser jar (the task 251 bug).");
-    (await IsAuthenticatedAsync(browser)).ShouldBeTrue("Browser is still signed in after the loopback sign-out.");
+    HasSessionCookie(jarCookieContainer).ShouldBeTrue("The loopback deletion never reaches the browser jar (the task 251 bug).");
+    (await IsAuthenticatedAsync(browserHttpClient)).ShouldBeTrue("Browser is still signed in after the loopback sign-out.");
 
-    HttpResponseMessage browserResponse = await PostSignOutFormAsync(browser);
+    HttpResponseMessage browserHttpResponseMessage = await PostSignOutFormAsync(browserHttpClient);
 
-    browserResponse.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
-    HasSessionCookie(jar).ShouldBeFalse("The browser form POST clears the browser-visible cookie.");
-    (await IsAuthenticatedAsync(browser)).ShouldBeFalse();
+    browserHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.SeeOther);
+    HasSessionCookie(jarCookieContainer).ShouldBeFalse("The browser form POST clears the browser-visible cookie.");
+    (await IsAuthenticatedAsync(browserHttpClient)).ShouldBeFalse();
   }
 
-  private static async Task<HttpResponseMessage> PostSignOutFormAsync(HttpClient browser)
+  private static async Task<HttpResponseMessage> PostSignOutFormAsync(HttpClient browserHttpClient)
   {
-    SignOutBrowserSession.AntiforgeryToken token = await GetAntiforgeryTokenAsync(browser);
-    return await browser.PostAsync(
+    SignOutBrowserSession.AntiforgeryToken antiforgeryToken = await GetAntiforgeryTokenAsync(browserHttpClient);
+    return await browserHttpClient.PostAsync(
       SignOutBrowserSession.Path,
-      new FormUrlEncodedContent([new(token.FormFieldName, token.RequestToken)]));
+      new FormUrlEncodedContent([new(antiforgeryToken.FormFieldName, antiforgeryToken.RequestToken)]));
   }
 
-  private static async Task<SignOutBrowserSession.AntiforgeryToken> GetAntiforgeryTokenAsync(HttpClient browser)
+  private static async Task<SignOutBrowserSession.AntiforgeryToken> GetAntiforgeryTokenAsync(HttpClient browserHttpClient)
   {
-    HttpResponseMessage response = await browser.GetAsync(SignOutBrowserSession.AntiforgeryTokenPath);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
-    SignOutBrowserSession.AntiforgeryToken? token =
-      JsonSerializer.Deserialize<SignOutBrowserSession.AntiforgeryToken>(json, ContractSerializationDefaults.Options);
-    token.ShouldNotBeNull();
-    token.FormFieldName.ShouldNotBeNullOrWhiteSpace();
-    token.RequestToken.ShouldNotBeNullOrWhiteSpace();
-    return token;
+    HttpResponseMessage httpResponseMessage = await browserHttpClient.GetAsync(SignOutBrowserSession.AntiforgeryTokenPath);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    SignOutBrowserSession.AntiforgeryToken? antiforgeryToken =
+      JsonSerializer.Deserialize<SignOutBrowserSession.AntiforgeryToken>(json, ContractSerializationDefaults.JsonSerializerOptions);
+    antiforgeryToken.ShouldNotBeNull();
+    antiforgeryToken.FormFieldName.ShouldNotBeNullOrWhiteSpace();
+    antiforgeryToken.RequestToken.ShouldNotBeNullOrWhiteSpace();
+    return antiforgeryToken;
   }
 
-  private static async Task<bool> IsAuthenticatedAsync(HttpClient browser)
+  private static async Task<bool> IsAuthenticatedAsync(HttpClient browserHttpClient)
   {
-    HttpResponseMessage response = await browser.GetAsync(GetCurrentSession.Query.RouteTemplate);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
-    GetCurrentSession.Response session =
-      JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.Options)
+    HttpResponseMessage httpResponseMessage = await browserHttpClient.GetAsync(GetCurrentSession.Query.RouteTemplate);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    GetCurrentSession.Response sessionResponse =
+      JsonSerializer.Deserialize<GetCurrentSession.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
       ?? throw new InvalidOperationException("GetCurrentSession response deserialized to null.");
-    return session.IsAuthenticated;
+    return sessionResponse.IsAuthenticated;
   }
 
   private static CookieContainer CreateJar(string sessionCookie)
   {
     string[] nameValue = sessionCookie.Split('=', 2);
     nameValue.Length.ShouldBe(2);
-    CookieContainer jar = new();
-    jar.Add(BaseUri, new Cookie(nameValue[0].Trim(), nameValue[1].Trim()));
-    return jar;
+    CookieContainer jarCookieContainer = new();
+    jarCookieContainer.Add(BaseUri, new Cookie(nameValue[0].Trim(), nameValue[1].Trim()));
+    return jarCookieContainer;
   }
 
-  private static bool HasSessionCookie(CookieContainer jar) =>
-    jar.GetCookies(BaseUri).Any(cookie => cookie.Name == IdentitySessionDefaults.CookieName && !cookie.Expired);
+  private static bool HasSessionCookie(CookieContainer jarCookieContainer) =>
+    jarCookieContainer.GetCookies(BaseUri).Any(cookie => cookie.Name == IdentitySessionDefaults.CookieName && !cookie.Expired);
 
-  private static HttpClient CreateBrowser(CookieContainer jar)
+  private static HttpClient CreateBrowser(CookieContainer jarCookieContainer)
   {
-    HttpClientHandler handler = new()
+    HttpClientHandler httpClientHandler = new()
     {
       AllowAutoRedirect = false,
       UseCookies = true,
-      CookieContainer = jar,
+      CookieContainer = jarCookieContainer,
       CheckCertificateRevocationList = true,
     };
-    return new HttpClient(handler) { BaseAddress = BaseUri };
+    return new HttpClient(httpClientHandler) { BaseAddress = BaseUri };
   }
 }

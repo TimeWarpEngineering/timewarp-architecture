@@ -9,24 +9,21 @@
 
 namespace TimeWarp.Architecture.Features.Profiles;
 
-using System.Text.Json.Nodes;
-using TimeWarp.Architecture.Features.Applications;
-
 partial class ProfileState : IAgentPageFacts
 {
-  public void AddAgentPageFacts(JsonObject document, string path)
+  public void AddAgentPageFacts(JsonObject documentJsonObject, string path)
   {
-    ArgumentNullException.ThrowIfNull(document);
-    GetProfile.Response? profile = Profile;
-    document["hasSnapshot"] = profile is not null;
-    document["profile"] = new JsonObject
+    ArgumentNullException.ThrowIfNull(documentJsonObject);
+    GetProfile.Response? profileResponse = ProfileResponse;
+    documentJsonObject["hasSnapshot"] = profileResponse is not null;
+    documentJsonObject["profile"] = new JsonObject
     {
-      ["displayName"] = profile?.DisplayName,
-      ["email"] = profile?.Email,
-      ["language"] = profile?.Language,
-      ["region"] = profile?.Region,
-      ["theme"] = profile?.Theme,
-      ["notifications"] = profile?.Notifications,
+      ["displayName"] = profileResponse?.DisplayName,
+      ["email"] = profileResponse?.Email,
+      ["language"] = profileResponse?.Language,
+      ["region"] = profileResponse?.Region,
+      ["theme"] = profileResponse?.Theme,
+      ["notifications"] = profileResponse?.Notifications,
     };
   }
 }

@@ -18,23 +18,23 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public static class CatalogAgentSession
 {
-  public static FunctionInvokingChatClient CreateInvokingClient(IChatClient inner, IServiceProvider services)
+  public static FunctionInvokingChatClient CreateInvokingClient(IChatClient innerChatClient, IServiceProvider serviceProvider)
   {
-    ArgumentNullException.ThrowIfNull(inner);
-    ArgumentNullException.ThrowIfNull(services);
+    ArgumentNullException.ThrowIfNull(innerChatClient);
+    ArgumentNullException.ThrowIfNull(serviceProvider);
 #pragma warning disable CA2000
-    NonDisposingChatClient wrapper = new(inner);
-    return new FunctionInvokingChatClient(wrapper, functionInvocationServices: services);
+    NonDisposingChatClient wrapperNonDisposingChatClient = new(innerChatClient);
+    return new FunctionInvokingChatClient(wrapperNonDisposingChatClient, functionInvocationServices: serviceProvider);
 #pragma warning restore CA2000
   }
 
   private sealed class NonDisposingChatClient : IChatClient
   {
-    private readonly IChatClient Inner;
+    private readonly IChatClient InnerChatClient;
 
-    public NonDisposingChatClient(IChatClient inner)
+    public NonDisposingChatClient(IChatClient innerChatClient)
     {
-      Inner = inner;
+      InnerChatClient = innerChatClient;
     }
 
     public Task<ChatResponse> GetResponseAsync
@@ -42,17 +42,17 @@ public static class CatalogAgentSession
       IEnumerable<ChatMessage> messages,
       ChatOptions? options = null,
       CancellationToken cancellationToken = default
-    ) => Inner.GetResponseAsync(messages, options, cancellationToken);
+    ) => InnerChatClient.GetResponseAsync(messages, options, cancellationToken);
 
     public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync
     (
       IEnumerable<ChatMessage> messages,
       ChatOptions? options = null,
       CancellationToken cancellationToken = default
-    ) => Inner.GetStreamingResponseAsync(messages, options, cancellationToken);
+    ) => InnerChatClient.GetStreamingResponseAsync(messages, options, cancellationToken);
 
     public object? GetService(Type serviceType, object? serviceKey = null) =>
-      Inner.GetService(serviceType, serviceKey);
+      InnerChatClient.GetService(serviceType, serviceKey);
 
     public void Dispose() { }
   }

@@ -12,21 +12,6 @@
 
 namespace XaiChatTelemetry_;
 
-using System.ClientModel;
-using System.Diagnostics;
-using System.Text;
-using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.Metrics.Testing;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Logging.Testing;
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Features.AgentChats.Application;
-using TimeWarp.Foundation.Configuration;
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
 internal class Instrument_Given_
@@ -40,34 +25,34 @@ internal class Instrument_Given_
     const string prompt = "SECRET-PROMPT-ALPHA";
     const string reply = "SECRET-REPLY-GAMMA";
     List<Activity> stopped = [];
-    using ActivityListener listener = Listen(stopped);
-    using MetricCollector<int> tokens = new
+    using ActivityListener activityListener = Listen(stopped);
+    using MetricCollector<int> tokensMetricCollector = new
     (
       meterScope: null,
       meterName: GenAiTelemetry.MeterName,
       instrumentName: "gen_ai.client.token.usage"
     );
-    using IChatClient client = OpenAiXaiChatClientFactory.Instrument
+    using IChatClient chatClient = OpenAiXaiChatClientFactory.Instrument
     (
       new ScriptedChatClient(reply),
       NullLoggerFactory.Instance,
       enableSensitiveTelemetry: true
     );
 
-    ChatResponse response = await client.GetResponseAsync
+    ChatResponse chatResponse = await chatClient.GetResponseAsync
     (
       [new ChatMessage(ChatRole.User, prompt)],
       new ChatOptions { ModelId = "grok-4.7" }
     );
 
-    response.Text.ShouldBe(reply);
+    chatResponse.Text.ShouldBe(reply);
     stopped.Count.ShouldBe(1);
     Activity activity = stopped[0];
     activity.Source.Name.ShouldBe(GenAiTelemetry.SourceName);
     string tags = JoinTags(activity);
     tags.ShouldContain(prompt);
     tags.ShouldContain(reply);
-    tokens.GetMeasurementSnapshot().Count.ShouldBeGreaterThan(0);
+    tokensMetricCollector.GetMeasurementSnapshot().Count.ShouldBeGreaterThan(0);
   }
 
   [Proves(typeof(OpenAiXaiChatClientFactory), nameof(OpenAiXaiChatClientFactory.Instrument))]
@@ -76,15 +61,15 @@ internal class Instrument_Given_
     const string prompt = "SECRET-PROMPT-BETA";
     const string reply = "SECRET-REPLY-DELTA";
     List<Activity> stopped = [];
-    using ActivityListener listener = Listen(stopped);
-    using IChatClient client = OpenAiXaiChatClientFactory.Instrument
+    using ActivityListener activityListener = Listen(stopped);
+    using IChatClient chatClient = OpenAiXaiChatClientFactory.Instrument
     (
       new ScriptedChatClient(reply),
       NullLoggerFactory.Instance,
       enableSensitiveTelemetry: false
     );
 
-    await client.GetResponseAsync
+    await chatClient.GetResponseAsync
     (
       [new ChatMessage(ChatRole.User, prompt)],
       new ChatOptions { ModelId = "grok-4.7" }
@@ -101,28 +86,28 @@ internal class Instrument_Given_
 
   private static ActivityListener Listen(List<Activity> stopped)
   {
-    ActivityListener listener = new()
+    ActivityListener activityListener = new()
     {
       ShouldListenTo = source => source.Name == GenAiTelemetry.SourceName,
       Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
       ActivityStopped = activity => stopped.Add(activity)
     };
-    ActivitySource.AddActivityListener(listener);
-    return listener;
+    ActivitySource.AddActivityListener(activityListener);
+    return activityListener;
   }
 
   private static string JoinTags(Activity activity)
   {
-    StringBuilder builder = new();
-    foreach (KeyValuePair<string, string?> tag in activity.Tags)
+    StringBuilder stringBuilder = new();
+    foreach (KeyValuePair<string, string?> tagKeyValuePair in activity.Tags)
     {
-      builder.Append(tag.Key);
-      builder.Append('=');
-      builder.Append(tag.Value);
-      builder.Append('\n');
+      stringBuilder.Append(tagKeyValuePair.Key);
+      stringBuilder.Append('=');
+      stringBuilder.Append(tagKeyValuePair.Value);
+      stringBuilder.Append('\n');
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 }
 
@@ -134,17 +119,17 @@ internal class Rent_Given_
   [Proves(typeof(XaiChatClientCache), nameof(XaiChatClientCache.Rent))]
   public static async Task FlagChange_Should_BuildASeparateClient()
   {
-    RecordingFactory factory = new();
-    using XaiChatClientCache cache = new(factory);
+    RecordingFactory recordingFactory = new();
+    using XaiChatClientCache xaiChatClientCache = new(recordingFactory);
 
-    IChatClient first = cache.Rent("xai-test-key", XaiChatDefaults.DefaultEndpoint, XaiChatDefaults.DefaultModel, false);
-    IChatClient again = cache.Rent("xai-test-key", XaiChatDefaults.DefaultEndpoint, XaiChatDefaults.DefaultModel, false);
-    cache.Release(again);
-    IChatClient sensitive = cache.Rent("xai-test-key", XaiChatDefaults.DefaultEndpoint, XaiChatDefaults.DefaultModel, true);
+    IChatClient firstChatClient = xaiChatClientCache.Rent("xai-test-key", XaiChatDefaults.DefaultEndpoint, XaiChatDefaults.DefaultModel, false);
+    IChatClient againChatClient = xaiChatClientCache.Rent("xai-test-key", XaiChatDefaults.DefaultEndpoint, XaiChatDefaults.DefaultModel, false);
+    xaiChatClientCache.Release(againChatClient);
+    IChatClient sensitiveChatClient = xaiChatClientCache.Rent("xai-test-key", XaiChatDefaults.DefaultEndpoint, XaiChatDefaults.DefaultModel, true);
 
-    ReferenceEquals(first, again).ShouldBeTrue();
-    ReferenceEquals(first, sensitive).ShouldBeFalse();
-    factory.Flags.ShouldBe([false, true]);
+    ReferenceEquals(firstChatClient, againChatClient).ShouldBeTrue();
+    ReferenceEquals(firstChatClient, sensitiveChatClient).ShouldBeFalse();
+    recordingFactory.Flags.ShouldBe([false, true]);
     await Task.CompletedTask;
   }
 }
@@ -160,52 +145,52 @@ internal class CompleteAsync_Given_
   [Proves(typeof(XaiChatUpstream), nameof(XaiChatUpstream.CompleteAsync))]
   public static async Task ClientResult_Should_LogStatusAndBodyAndReturnUpstreamFailed()
   {
-    ClientResultException exception = new
+    ClientResultException clientResultException = new
     (
       "Status: 400 (Bad Request)",
       new ScriptedPipelineResponse(400, "Bad Request", ErrorBody, Sentinel),
       innerException: null
     );
-    FakeLogger<XaiChatUpstream> logger = new();
-    using XaiChatUpstream upstream = CreateUpstream(logger, new ThrowingFactory(exception), enableSensitiveTelemetry: false);
+    FakeLogger<XaiChatUpstream> fakeLogger = new();
+    using XaiChatUpstream xaiChatUpstream = CreateUpstream(fakeLogger, new ThrowingFactory(clientResultException), enableSensitiveTelemetry: false);
 
-    OneOf<Response, SharedProblemDetails> result = await upstream.CompleteAsync(UserTurn(), CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> result = await xaiChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
 
     result.IsT1.ShouldBeTrue();
-    SharedProblemDetails problem = result.AsT1;
-    problem.Status.ShouldBe(502);
-    problem.Title.ShouldBe("Model request failed");
-    string detail = problem.Detail.ShouldNotBeNull();
+    SharedProblemDetails sharedProblemDetails = result.AsT1;
+    sharedProblemDetails.Status.ShouldBe(502);
+    sharedProblemDetails.Title.ShouldBe("Model request failed");
+    string detail = sharedProblemDetails.Detail.ShouldNotBeNull();
     detail.ShouldBe("The model request failed.");
     detail.ShouldNotContain("Incorrect API key");
     detail.ShouldNotContain(Sentinel);
-    FakeLogRecord record = logger.Collector.LatestRecord;
-    record.Level.ShouldBe(LogLevel.Error);
-    IReadOnlyList<KeyValuePair<string, string?>> state = record.StructuredState.ShouldNotBeNull();
+    FakeLogRecord fakeLogRecord = fakeLogger.Collector.LatestRecord;
+    fakeLogRecord.Level.ShouldBe(LogLevel.Error);
+    IReadOnlyList<KeyValuePair<string, string?>> state = fakeLogRecord.StructuredState.ShouldNotBeNull();
     state.ShouldContain(pair => pair.Key == "Status" && pair.Value == "400");
     state.ShouldContain(pair => pair.Key == "ResponseBody" && pair.Value == ErrorBody);
-    AssertNoSentinel(record, state);
+    AssertNoSentinel(fakeLogRecord, state);
   }
 
   [Proves(typeof(XaiChatUpstream), nameof(XaiChatUpstream.CompleteAsync))]
   public static async Task ClientResult_Should_NormalizeAndCapTheBody()
   {
     string noisy = "  alpha\n\nbeta   " + new string('x', 600);
-    ClientResultException exception = new
+    ClientResultException clientResultException = new
     (
       "Status: 400 (Bad Request)",
       new ScriptedPipelineResponse(400, "Bad Request", noisy, Sentinel),
       innerException: null
     );
-    FakeLogger<XaiChatUpstream> logger = new();
-    using XaiChatUpstream upstream = CreateUpstream(logger, new ThrowingFactory(exception), enableSensitiveTelemetry: false);
+    FakeLogger<XaiChatUpstream> fakeLogger = new();
+    using XaiChatUpstream xaiChatUpstream = CreateUpstream(fakeLogger, new ThrowingFactory(clientResultException), enableSensitiveTelemetry: false);
 
-    OneOf<Response, SharedProblemDetails> result = await upstream.CompleteAsync(UserTurn(), CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> result = await xaiChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
 
     result.IsT1.ShouldBeTrue();
     result.AsT1.Detail.ShouldBe("The model request failed.");
-    FakeLogRecord record = logger.Collector.LatestRecord;
-    IReadOnlyList<KeyValuePair<string, string?>> state = record.StructuredState.ShouldNotBeNull();
+    FakeLogRecord fakeLogRecord = fakeLogger.Collector.LatestRecord;
+    IReadOnlyList<KeyValuePair<string, string?>> state = fakeLogRecord.StructuredState.ShouldNotBeNull();
     string? body = state.Single(pair => pair.Key == "ResponseBody").Value;
     body.ShouldNotBeNull();
     body.Length.ShouldBe(512);
@@ -213,14 +198,14 @@ internal class CompleteAsync_Given_
     body.ShouldNotContain("\n");
     body.ShouldNotContain("  ");
     body[^1].ShouldBe('x');
-    AssertNoSentinel(record, state);
+    AssertNoSentinel(fakeLogRecord, state);
   }
 
   [Proves(typeof(XaiChatUpstream), nameof(XaiChatUpstream.CompleteAsync))]
   public static async Task OptionChange_Should_RentWithTheNewFlag()
   {
-    RecordingFactory factory = new();
-    MutableMonitor monitor = new()
+    RecordingFactory recordingFactory = new();
+    MutableMonitor mutableMonitor = new()
     {
       CurrentValue = new XaiChatOptions
       {
@@ -228,34 +213,34 @@ internal class CompleteAsync_Given_
         EnableSensitiveTelemetry = false
       }
     };
-    FakeLogger<XaiChatUpstream> logger = new();
-    using XaiChatUpstream upstream = CreateUpstream(logger, factory, monitor);
+    FakeLogger<XaiChatUpstream> fakeLogger = new();
+    using XaiChatUpstream xaiChatUpstream = CreateUpstream(fakeLogger, recordingFactory, mutableMonitor);
 
-    OneOf<Response, SharedProblemDetails> first = await upstream.CompleteAsync(UserTurn(), CancellationToken.None);
-    monitor.CurrentValue.EnableSensitiveTelemetry = true;
-    OneOf<Response, SharedProblemDetails> second = await upstream.CompleteAsync(UserTurn(), CancellationToken.None);
+    OneOf<Response, SharedProblemDetails> first = await xaiChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
+    mutableMonitor.CurrentValue.EnableSensitiveTelemetry = true;
+    OneOf<Response, SharedProblemDetails> second = await xaiChatUpstream.CompleteAsync(UserTurn(), CancellationToken.None);
 
     first.IsT0.ShouldBeTrue();
     second.IsT0.ShouldBeTrue();
-    factory.Flags.ShouldBe([false, true]);
+    recordingFactory.Flags.ShouldBe([false, true]);
   }
 
-  private static void AssertNoSentinel(FakeLogRecord record, IReadOnlyList<KeyValuePair<string, string?>> state)
+  private static void AssertNoSentinel(FakeLogRecord fakeLogRecord, IReadOnlyList<KeyValuePair<string, string?>> state)
   {
-    record.Message.ShouldNotContain(Sentinel);
-    (record.Exception?.ToString() ?? "").ShouldNotContain(Sentinel);
-    foreach (KeyValuePair<string, string?> pair in state)
+    fakeLogRecord.Message.ShouldNotContain(Sentinel);
+    (fakeLogRecord.Exception?.ToString() ?? "").ShouldNotContain(Sentinel);
+    foreach (KeyValuePair<string, string?> keyValuePair in state)
     {
-      (pair.Value ?? "").ShouldNotContain(Sentinel);
+      (keyValuePair.Value ?? "").ShouldNotContain(Sentinel);
     }
   }
 
   private static XaiChatUpstream CreateUpstream(
-    FakeLogger<XaiChatUpstream> logger,
-    IXaiChatClientFactory clients,
+    FakeLogger<XaiChatUpstream> fakeLogger,
+    IXaiChatClientFactory xaiChatClientFactory,
     bool enableSensitiveTelemetry)
   {
-    MutableMonitor monitor = new()
+    MutableMonitor mutableMonitor = new()
     {
       CurrentValue = new XaiChatOptions
       {
@@ -263,24 +248,24 @@ internal class CompleteAsync_Given_
         EnableSensitiveTelemetry = enableSensitiveTelemetry
       }
     };
-    return CreateUpstream(logger, clients, monitor);
+    return CreateUpstream(fakeLogger, xaiChatClientFactory, mutableMonitor);
   }
 
   private static XaiChatUpstream CreateUpstream(
-    FakeLogger<XaiChatUpstream> logger,
-    IXaiChatClientFactory clients,
-    MutableMonitor monitor)
+    FakeLogger<XaiChatUpstream> fakeLogger,
+    IXaiChatClientFactory xaiChatClientFactory,
+    MutableMonitor mutableMonitor)
   {
-    ServiceCollection services = new();
-    services.AddSingleton<IXaiApiKeyResolver>(new FixedResolver("xai-test-key"));
-    ServiceProvider provider = services.BuildServiceProvider();
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddSingleton<IXaiApiKeyResolver>(new FixedResolver("xai-test-key"));
+    ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
     return new XaiChatUpstream
     (
-      monitor,
+      mutableMonitor,
       new XaiChatUpstream_.XaiChatUpstreamFixture.NamedEnvironment("Production"),
-      provider.GetRequiredService<IServiceScopeFactory>(),
-      clients,
-      logger
+      serviceProvider.GetRequiredService<IServiceScopeFactory>(),
+      xaiChatClientFactory,
+      fakeLogger
     );
   }
 
@@ -317,9 +302,9 @@ internal class CompleteAsync_Given_
 
   private sealed class ThrowingFactory : IXaiChatClientFactory
   {
-    private readonly ClientResultException Exception;
+    private readonly ClientResultException ClientResultException;
 
-    public ThrowingFactory(ClientResultException exception) => Exception = exception;
+    public ThrowingFactory(ClientResultException clientResultException) => ClientResultException = clientResultException;
 
     public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
     {
@@ -327,7 +312,7 @@ internal class CompleteAsync_Given_
       _ = endpoint;
       _ = model;
       _ = enableSensitiveTelemetry;
-      return new ThrowingChatClient(Exception);
+      return new ThrowingChatClient(ClientResultException);
     }
   }
 }
@@ -352,8 +337,8 @@ internal class DevelopmentSettings_Given_
     IConfiguration configuration = new ConfigurationBuilder()
       .AddJsonFile(Path.Combine(directory, fileName))
       .Build();
-    XaiChatOptions options = new();
-    configuration.GetSection(XaiChatOptions.SectionName).Bind(options);
-    return options;
+    XaiChatOptions xaiChatOptions = new();
+    configuration.GetSection(XaiChatOptions.SectionName).Bind(xaiChatOptions);
+    return xaiChatOptions;
   }
 }

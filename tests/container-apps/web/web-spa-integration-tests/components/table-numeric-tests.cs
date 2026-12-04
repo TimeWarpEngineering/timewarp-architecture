@@ -55,16 +55,16 @@ internal class TableNumeric_Should_
 
   private static string SourceFile(params string[] relative)
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      string candidate = Path.Combine([dir.FullName, .. relative]);
+      string candidate = Path.Combine([directoryInfo.FullName, .. relative]);
       if (File.Exists(candidate))
       {
         return candidate;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate " + string.Join('/', relative));

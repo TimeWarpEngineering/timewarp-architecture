@@ -20,12 +20,6 @@
 
 namespace TimeWarp.Foundation;
 
-using System.Reflection;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
 internal static class OpenApiDeleteRequestBody
 {
   internal static void Register(OpenApiOptions openApiOptions)
@@ -36,114 +30,114 @@ internal static class OpenApiDeleteRequestBody
 
   private static Task TransformAsync
   (
-    OpenApiOperation operation,
-    OpenApiOperationTransformerContext context,
+    OpenApiOperation openApiOperation,
+    OpenApiOperationTransformerContext openApiOperationTransformerContext,
     CancellationToken cancellationToken
   )
   {
     _ = cancellationToken;
-    if (!string.Equals(context.Description.HttpMethod, "DELETE", StringComparison.OrdinalIgnoreCase))
+    if (!string.Equals(openApiOperationTransformerContext.Description.HttpMethod, "DELETE", StringComparison.OrdinalIgnoreCase))
     {
       return Task.CompletedTask;
     }
 
-    if (operation.RequestBody is null)
+    if (openApiOperation.RequestBody is null)
     {
       return Task.CompletedTask;
     }
 
-    EndpointDefinition? endpoint = context.Description.ActionDescriptor.EndpointMetadata
+    EndpointDefinition? endpointDefinition = openApiOperationTransformerContext.Description.ActionDescriptor.EndpointMetadata
       .OfType<EndpointDefinition>()
       .FirstOrDefault();
-    if (endpoint is null)
+    if (endpointDefinition is null)
     {
       return Task.CompletedTask;
     }
 
-    HashSet<string> routeNames = RouteNames(endpoint, context.Description.RelativePath);
-    List<PropertyInfo>? queryProperties = QueryProperties(endpoint.ReqDtoType, routeNames);
+    HashSet<string> routeNames = RouteNames(endpointDefinition, openApiOperationTransformerContext.Description.RelativePath);
+    List<PropertyInfo>? queryProperties = QueryProperties(endpointDefinition.ReqDtoType, routeNames);
     if (queryProperties is null)
     {
-      if (operation.RequestBody is OpenApiRequestBody requestBody)
+      if (openApiOperation.RequestBody is OpenApiRequestBody openApiRequestBody)
       {
-        requestBody.Required = false;
+        openApiRequestBody.Required = false;
       }
 
       return Task.CompletedTask;
     }
 
-    if (operation.Parameters?.IsReadOnly != false)
+    if (openApiOperation.Parameters?.IsReadOnly != false)
     {
-      operation.Parameters = operation.Parameters is null
+      openApiOperation.Parameters = openApiOperation.Parameters is null
         ? []
-        : [.. operation.Parameters];
+        : [.. openApiOperation.Parameters];
     }
 
-    foreach (PropertyInfo property in queryProperties)
+    foreach (PropertyInfo propertyInfo in queryProperties)
     {
-      string name = QueryName(property);
-      if (HasParameter(operation, name))
+      string name = QueryName(propertyInfo);
+      if (HasParameter(openApiOperation, name))
       {
         continue;
       }
 
-      operation.Parameters.Add
+      openApiOperation.Parameters.Add
       (
         new OpenApiParameter
         {
           Name = name,
           In = ParameterLocation.Query,
-          Required = !IsOptional(property),
-          Schema = BodyPropertySchema(operation, property.Name, name) ?? SchemaFor(property.PropertyType)
+          Required = !IsOptional(propertyInfo),
+          Schema = BodyPropertySchema(openApiOperation, propertyInfo.Name, name) ?? SchemaFor(propertyInfo.PropertyType)
         }
       );
     }
 
-    operation.RequestBody = null;
+    openApiOperation.RequestBody = null;
     return Task.CompletedTask;
   }
 
   private static List<PropertyInfo>? QueryProperties(Type requestType, HashSet<string> routeNames)
   {
     List<PropertyInfo> properties = [];
-    foreach (PropertyInfo property in requestType.GetProperties(BindingFlags.Instance | BindingFlags.Public))
+    foreach (PropertyInfo propertyInfo in requestType.GetProperties(BindingFlags.Instance | BindingFlags.Public))
     {
-      if (property.GetIndexParameters().Length != 0 || property.GetMethod?.IsPublic != true)
+      if (propertyInfo.GetIndexParameters().Length != 0 || propertyInfo.GetMethod?.IsPublic != true)
       {
         continue;
       }
 
-      if (property.SetMethod?.IsPublic != true)
+      if (propertyInfo.SetMethod?.IsPublic != true)
       {
         continue;
       }
 
-      JsonIgnoreAttribute? ignored = property.GetCustomAttribute<JsonIgnoreAttribute>();
-      if (ignored is { Condition: JsonIgnoreCondition.Always })
+      JsonIgnoreAttribute? ignoredJsonIgnoreAttribute = propertyInfo.GetCustomAttribute<JsonIgnoreAttribute>();
+      if (ignoredJsonIgnoreAttribute is { Condition: JsonIgnoreCondition.Always })
       {
         continue;
       }
 
-      if (routeNames.Contains(property.Name))
+      if (routeNames.Contains(propertyInfo.Name))
       {
         continue;
       }
 
-      if (!IsScalar(property.PropertyType))
+      if (!IsScalar(propertyInfo.PropertyType))
       {
         return null;
       }
 
-      properties.Add(property);
+      properties.Add(propertyInfo);
     }
 
     return properties;
   }
 
-  private static HashSet<string> RouteNames(EndpointDefinition endpoint, string? relativePath)
+  private static HashSet<string> RouteNames(EndpointDefinition endpointDefinition, string? relativePath)
   {
     HashSet<string> names = new(StringComparer.OrdinalIgnoreCase);
-    foreach (string route in endpoint.Routes)
+    foreach (string route in endpointDefinition.Routes)
     {
       AddRouteNames(names, route);
     }
@@ -197,16 +191,16 @@ internal static class OpenApiDeleteRequestBody
     }
   }
 
-  private static bool HasParameter(OpenApiOperation operation, string name)
+  private static bool HasParameter(OpenApiOperation openApiOperation, string name)
   {
-    if (operation.Parameters is null)
+    if (openApiOperation.Parameters is null)
     {
       return false;
     }
 
-    foreach (IOpenApiParameter parameter in operation.Parameters)
+    foreach (IOpenApiParameter openApiParameter in openApiOperation.Parameters)
     {
-      if (string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase))
+      if (string.Equals(openApiParameter.Name, name, StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }
@@ -215,23 +209,23 @@ internal static class OpenApiDeleteRequestBody
     return false;
   }
 
-  private static string QueryName(PropertyInfo property)
+  private static string QueryName(PropertyInfo propertyInfo)
   {
-    JsonPropertyNameAttribute? named = property.GetCustomAttribute<JsonPropertyNameAttribute>();
-    return named?.Name ?? JsonNamingPolicy.CamelCase.ConvertName(property.Name);
+    JsonPropertyNameAttribute? namedJsonPropertyNameAttribute = propertyInfo.GetCustomAttribute<JsonPropertyNameAttribute>();
+    return namedJsonPropertyNameAttribute?.Name ?? JsonNamingPolicy.CamelCase.ConvertName(propertyInfo.Name);
   }
 
-  private static bool IsOptional(PropertyInfo property)
+  private static bool IsOptional(PropertyInfo propertyInfo)
   {
-    if (Nullable.GetUnderlyingType(property.PropertyType) is not null)
+    if (Nullable.GetUnderlyingType(propertyInfo.PropertyType) is not null)
     {
       return true;
     }
 
-    if (!property.PropertyType.IsValueType)
+    if (!propertyInfo.PropertyType.IsValueType)
     {
-      NullabilityInfo info = new NullabilityInfoContext().Create(property);
-      return info.WriteState == NullabilityState.Nullable;
+      NullabilityInfo nullabilityInfo = new NullabilityInfoContext().Create(propertyInfo);
+      return nullabilityInfo.WriteState == NullabilityState.Nullable;
     }
 
     return false;
@@ -239,41 +233,41 @@ internal static class OpenApiDeleteRequestBody
 
   private static bool IsScalar(Type type)
   {
-    Type underlying = Nullable.GetUnderlyingType(type) ?? type;
-    return underlying.IsPrimitive
-      || underlying.IsEnum
-      || underlying == typeof(string)
-      || underlying == typeof(Guid)
-      || underlying == typeof(decimal)
-      || underlying == typeof(DateTime)
-      || underlying == typeof(DateTimeOffset)
-      || underlying == typeof(DateOnly)
-      || underlying == typeof(TimeOnly)
-      || underlying == typeof(TimeSpan)
-      || underlying == typeof(Uri);
+    Type underlyingType = Nullable.GetUnderlyingType(type) ?? type;
+    return underlyingType.IsPrimitive
+      || underlyingType.IsEnum
+      || underlyingType == typeof(string)
+      || underlyingType == typeof(Guid)
+      || underlyingType == typeof(decimal)
+      || underlyingType == typeof(DateTime)
+      || underlyingType == typeof(DateTimeOffset)
+      || underlyingType == typeof(DateOnly)
+      || underlyingType == typeof(TimeOnly)
+      || underlyingType == typeof(TimeSpan)
+      || underlyingType == typeof(Uri);
   }
 
-  private static IOpenApiSchema? BodyPropertySchema(OpenApiOperation operation, string clrName, string queryName)
+  private static IOpenApiSchema? BodyPropertySchema(OpenApiOperation openApiOperation, string clrName, string queryName)
   {
-    if (operation.RequestBody is not OpenApiRequestBody requestBody || requestBody.Content is null)
+    if (openApiOperation.RequestBody is not OpenApiRequestBody openApiRequestBody || openApiRequestBody.Content is null)
     {
       return null;
     }
 
-    foreach (OpenApiMediaType mediaType in requestBody.Content.Values)
+    foreach (OpenApiMediaType openApiMediaType in openApiRequestBody.Content.Values)
     {
-      OpenApiSchema? schema = Resolve(mediaType.Schema);
-      if (schema?.Properties is null)
+      OpenApiSchema? openApiSchema = Resolve(openApiMediaType.Schema);
+      if (openApiSchema?.Properties is null)
       {
         continue;
       }
 
-      foreach (KeyValuePair<string, IOpenApiSchema> property in schema.Properties)
+      foreach (KeyValuePair<string, IOpenApiSchema> propertyKeyValuePair in openApiSchema.Properties)
       {
-        if (string.Equals(property.Key, queryName, StringComparison.OrdinalIgnoreCase)
-          || string.Equals(property.Key, clrName, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(propertyKeyValuePair.Key, queryName, StringComparison.OrdinalIgnoreCase)
+          || string.Equals(propertyKeyValuePair.Key, clrName, StringComparison.OrdinalIgnoreCase))
         {
-          return property.Value;
+          return propertyKeyValuePair.Value;
         }
       }
     }
@@ -281,21 +275,21 @@ internal static class OpenApiDeleteRequestBody
     return null;
   }
 
-  private static OpenApiSchema? Resolve(IOpenApiSchema? schema, int depth = 0)
+  private static OpenApiSchema? Resolve(IOpenApiSchema? openApiSchema, int depth = 0)
   {
-    if (schema is null || depth > 8)
+    if (openApiSchema is null || depth > 8)
     {
       return null;
     }
 
-    if (schema is OpenApiSchema concrete)
+    if (openApiSchema is OpenApiSchema concreteOpenApiSchema)
     {
-      return concrete;
+      return concreteOpenApiSchema;
     }
 
-    if (schema is OpenApiSchemaReference reference)
+    if (openApiSchema is OpenApiSchemaReference openApiSchemaReference)
     {
-      return Resolve(reference.Target, depth + 1);
+      return Resolve(openApiSchemaReference.Target, depth + 1);
     }
 
     return null;
@@ -303,50 +297,50 @@ internal static class OpenApiDeleteRequestBody
 
   private static OpenApiSchema SchemaFor(Type type)
   {
-    Type underlying = Nullable.GetUnderlyingType(type) ?? type;
-    if (underlying == typeof(Guid))
+    Type underlyingType = Nullable.GetUnderlyingType(type) ?? type;
+    if (underlyingType == typeof(Guid))
     {
       return new OpenApiSchema { Type = JsonSchemaType.String, Format = "uuid" };
     }
 
-    if (underlying == typeof(Uri))
+    if (underlyingType == typeof(Uri))
     {
       return new OpenApiSchema { Type = JsonSchemaType.String, Format = "uri" };
     }
 
-    if (underlying == typeof(DateTime) || underlying == typeof(DateTimeOffset))
+    if (underlyingType == typeof(DateTime) || underlyingType == typeof(DateTimeOffset))
     {
       return new OpenApiSchema { Type = JsonSchemaType.String, Format = "date-time" };
     }
 
-    if (underlying == typeof(DateOnly))
+    if (underlyingType == typeof(DateOnly))
     {
       return new OpenApiSchema { Type = JsonSchemaType.String, Format = "date" };
     }
 
-    if (underlying == typeof(TimeOnly))
+    if (underlyingType == typeof(TimeOnly))
     {
       return new OpenApiSchema { Type = JsonSchemaType.String, Format = "time" };
     }
 
-    if (underlying == typeof(bool))
+    if (underlyingType == typeof(bool))
     {
       return new OpenApiSchema { Type = JsonSchemaType.Boolean };
     }
 
-    if (underlying == typeof(byte)
-      || underlying == typeof(sbyte)
-      || underlying == typeof(short)
-      || underlying == typeof(ushort)
-      || underlying == typeof(int)
-      || underlying == typeof(uint)
-      || underlying == typeof(long)
-      || underlying == typeof(ulong))
+    if (underlyingType == typeof(byte)
+      || underlyingType == typeof(sbyte)
+      || underlyingType == typeof(short)
+      || underlyingType == typeof(ushort)
+      || underlyingType == typeof(int)
+      || underlyingType == typeof(uint)
+      || underlyingType == typeof(long)
+      || underlyingType == typeof(ulong))
     {
       return new OpenApiSchema { Type = JsonSchemaType.Integer };
     }
 
-    if (underlying == typeof(float) || underlying == typeof(double) || underlying == typeof(decimal))
+    if (underlyingType == typeof(float) || underlyingType == typeof(double) || underlyingType == typeof(decimal))
     {
       return new OpenApiSchema { Type = JsonSchemaType.Number };
     }

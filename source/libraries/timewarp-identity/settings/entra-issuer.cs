@@ -18,18 +18,18 @@ public static class EntraIssuer
 {
   public const string Host = "login.microsoftonline.com";
 
-  public static bool TryParse(string? issuer, out Guid tenantId, out EntraIssuerParseFailure failure)
+  public static bool TryParse(string? issuer, out Guid tenantId, out EntraIssuerParseFailure entraIssuerParseFailure)
   {
     tenantId = Guid.Empty;
     if (string.IsNullOrWhiteSpace(issuer))
     {
-      failure = EntraIssuerParseFailure.Malformed;
+      entraIssuerParseFailure = EntraIssuerParseFailure.Malformed;
       return false;
     }
 
     if (!Uri.TryCreate(issuer, UriKind.Absolute, out Uri? uri) || uri.Scheme != Uri.UriSchemeHttps)
     {
-      failure = EntraIssuerParseFailure.Malformed;
+      entraIssuerParseFailure = EntraIssuerParseFailure.Malformed;
       return false;
     }
 
@@ -37,31 +37,31 @@ public static class EntraIssuer
       || !string.IsNullOrEmpty(uri.UserInfo)
       || uri.Port != 443)
     {
-      failure = EntraIssuerParseFailure.WrongHost;
+      entraIssuerParseFailure = EntraIssuerParseFailure.WrongHost;
       return false;
     }
 
     if (!string.IsNullOrEmpty(uri.Query) || !string.IsNullOrEmpty(uri.Fragment))
     {
-      failure = EntraIssuerParseFailure.Malformed;
+      entraIssuerParseFailure = EntraIssuerParseFailure.Malformed;
       return false;
     }
 
     string[] segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
     if (segments.Length != 2 || !string.Equals(segments[1], "v2.0", StringComparison.Ordinal))
     {
-      failure = EntraIssuerParseFailure.Malformed;
+      entraIssuerParseFailure = EntraIssuerParseFailure.Malformed;
       return false;
     }
 
     if (!Guid.TryParse(segments[0], out Guid parsed) || parsed == Guid.Empty)
     {
-      failure = EntraIssuerParseFailure.NotAGuid;
+      entraIssuerParseFailure = EntraIssuerParseFailure.NotAGuid;
       return false;
     }
 
     tenantId = parsed;
-    failure = EntraIssuerParseFailure.None;
+    entraIssuerParseFailure = EntraIssuerParseFailure.None;
     return true;
   }
 }

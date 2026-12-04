@@ -14,13 +14,11 @@
 
 namespace ActionCatalog_;
 
-using TimeWarp.Architecture.Features;
-
 [TestTag("Integration")]
 internal class ActionCatalog_Should
 {
-  private static SpaSessionFixture? Session;
-  private static AspireSpaTestApplication? Spa;
+  private static SpaSessionFixture? SpaSessionFixture;
+  private static AspireSpaTestApplication? AspireSpaTestApplication;
 
   private static readonly string[] ExpectedNames =
   [
@@ -58,21 +56,21 @@ internal class ActionCatalog_Should
 
   public static async Task SetupOnce()
   {
-    Session = await SessionFixture.GetAsync<SpaSessionFixture>();
-    Spa = new AspireSpaTestApplication(Session.Inner);
+    SpaSessionFixture = await SessionFixture.GetAsync<SpaSessionFixture>();
+    AspireSpaTestApplication = new AspireSpaTestApplication(SpaSessionFixture.Inner);
   }
 
   public static Task CleanUpOnce()
   {
-    Session = null;
-    Spa = null;
+    SpaSessionFixture = null;
+    AspireSpaTestApplication = null;
     return Task.CompletedTask;
   }
 
   public static Task Enumerate_Expected_Names()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog actionCatalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
 
     actionCatalog.Entries.Select(entry => entry.Name).OrderBy(name => name, StringComparer.Ordinal)
       .ShouldBe(ExpectedNames);
@@ -81,41 +79,41 @@ internal class ActionCatalog_Should
 
   public static Task Carry_PermissionIds_And_Visibility()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog actionCatalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
 
-    ActionCatalogEntry createRole = actionCatalog.Find("Role.CreateRole").ShouldNotBeNull();
-    createRole.Permissions.ShouldBe([PermissionIds.AdminRolesManage]);
-    createRole.Visibility.ShouldBe(ActionVisibility.Agent);
+    ActionCatalogEntry createRoleActionCatalogEntry = actionCatalog.Find("Role.CreateRole").ShouldNotBeNull();
+    createRoleActionCatalogEntry.Permissions.ShouldBe([PermissionIds.AdminRolesManage]);
+    createRoleActionCatalogEntry.Visibility.ShouldBe(ActionVisibility.Agent);
 
-    ActionCatalogEntry addPasskey = actionCatalog.Find("Credentials.AddPasskey").ShouldNotBeNull();
-    addPasskey.Visibility.ShouldBe(ActionVisibility.Both);
+    ActionCatalogEntry addPasskeyActionCatalogEntry = actionCatalog.Find("Credentials.AddPasskey").ShouldNotBeNull();
+    addPasskeyActionCatalogEntry.Visibility.ShouldBe(ActionVisibility.Both);
 
-    ActionCatalogEntry signOut = actionCatalog.Find("Profile.SignOut").ShouldNotBeNull();
-    signOut.Permissions.ShouldBeEmpty();
-    signOut.Visibility.ShouldBe(ActionVisibility.Human);
-    signOut.DisplayName.ShouldBeNull("The generated \"Profile: Sign out\" reads right; no authored label.");
+    ActionCatalogEntry signOutActionCatalogEntry = actionCatalog.Find("Profile.SignOut").ShouldNotBeNull();
+    signOutActionCatalogEntry.Permissions.ShouldBeEmpty();
+    signOutActionCatalogEntry.Visibility.ShouldBe(ActionVisibility.Human);
+    signOutActionCatalogEntry.DisplayName.ShouldBeNull("The generated \"Profile: Sign out\" reads right; no authored label.");
 
-    ActionCatalogEntry linkMicrosoft365 = actionCatalog.Find("Credentials.LinkMicrosoft365").ShouldNotBeNull();
-    linkMicrosoft365.Permissions.ShouldBe([PermissionIds.CredentialManageSelf]);
-    linkMicrosoft365.Visibility.ShouldBe(ActionVisibility.Human);
-    linkMicrosoft365.Description.ShouldNotBeNullOrWhiteSpace();
-    linkMicrosoft365.DisplayName.ShouldBe("Link Microsoft 365");
+    ActionCatalogEntry linkMicrosoft365ActionCatalogEntry = actionCatalog.Find("Credentials.LinkMicrosoft365").ShouldNotBeNull();
+    linkMicrosoft365ActionCatalogEntry.Permissions.ShouldBe([PermissionIds.CredentialManageSelf]);
+    linkMicrosoft365ActionCatalogEntry.Visibility.ShouldBe(ActionVisibility.Human);
+    linkMicrosoft365ActionCatalogEntry.Description.ShouldNotBeNullOrWhiteSpace();
+    linkMicrosoft365ActionCatalogEntry.DisplayName.ShouldBe("Link Microsoft 365");
 #if postgres
 
     foreach (string fileAction in new[] { "Feedback.UploadFeedbackAttachment", "Feedback.RemoveFeedbackAttachment", "Feedback.ReplyAsFiler" })
     {
-      ActionCatalogEntry entry = actionCatalog.Find(fileAction).ShouldNotBeNull();
-      entry.Visibility.ShouldBe(ActionVisibility.Human, fileAction);
-      entry.Permissions.ShouldBe([PermissionIds.FeedbackFileSelf], fileAction);
+      ActionCatalogEntry actionCatalogEntry = actionCatalog.Find(fileAction).ShouldNotBeNull();
+      actionCatalogEntry.Visibility.ShouldBe(ActionVisibility.Human, fileAction);
+      actionCatalogEntry.Permissions.ShouldBe([PermissionIds.FeedbackFileSelf], fileAction);
     }
 #endif
 
     foreach (string itemAction in new[] { "Credentials.RevokeCredential", "Credentials.RenameCredential" })
     {
-      ActionCatalogEntry entry = actionCatalog.Find(itemAction).ShouldNotBeNull();
-      entry.Visibility.ShouldBe(ActionVisibility.Agent, itemAction);
-      entry.Permissions.ShouldBe([PermissionIds.CredentialManageSelf], itemAction);
+      ActionCatalogEntry entryActionCatalogEntry = actionCatalog.Find(itemAction).ShouldNotBeNull();
+      entryActionCatalogEntry.Visibility.ShouldBe(ActionVisibility.Agent, itemAction);
+      entryActionCatalogEntry.Permissions.ShouldBe([PermissionIds.CredentialManageSelf], itemAction);
     }
 
     return Task.CompletedTask;
@@ -123,15 +121,15 @@ internal class ActionCatalog_Should
 
   public static async Task Execute_IncrementCounter_Through_Store()
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog actionCatalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
-    ActionCatalogEntry incrementCounter = actionCatalog.Find("Counter.IncrementCounter").ShouldNotBeNull();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    ActionCatalogEntry incrementCounterActionCatalogEntry = actionCatalog.Find("Counter.IncrementCounter").ShouldNotBeNull();
 
-    scope.Store.GetState<CounterState>().Initialize(count: 10);
+    spaTestScope.Store.GetState<CounterState>().Initialize(count: 10);
 
-    await incrementCounter.Execute(scope.Store, ["5"], CancellationToken.None);
+    await incrementCounterActionCatalogEntry.Execute(spaTestScope.Store, ["5"], CancellationToken.None);
 
-    scope.Store.GetState<CounterState>().Count.ShouldBe(15);
+    spaTestScope.Store.GetState<CounterState>().Count.ShouldBe(15);
   }
 
   [Input("Superhero.FetchSuperhero")]
@@ -143,8 +141,8 @@ internal class ActionCatalog_Should
   [Input("Theme.Update")]
   public static Task Exclude_Untagged_Action(string name)
   {
-    using SpaTestScope scope = SpaTestScope.Create(Spa!);
-    IActionCatalog actionCatalog = scope.ServiceProvider.GetRequiredService<IActionCatalog>();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(AspireSpaTestApplication!);
+    IActionCatalog actionCatalog = spaTestScope.ServiceProvider.GetRequiredService<IActionCatalog>();
 
     actionCatalog.Find(name).ShouldBeNull();
     return Task.CompletedTask;

@@ -32,12 +32,12 @@ public static class RoleIds
   {
     FieldInfo[] roleFields = typeof(RoleIds).GetFields(BindingFlags.Static | BindingFlags.Public);
 
-    foreach (FieldInfo field in roleFields)
+    foreach (FieldInfo fieldInfo in roleFields)
     {
-      if (field.FieldType != typeof(Guid)) continue;
+      if (fieldInfo.FieldType != typeof(Guid)) continue;
 
-      var fieldValue = (Guid)(field.GetValue(null) ?? Guid.Empty);
-      if (fieldValue == roleId) return field.Name;
+      var fieldValue = (Guid)(fieldInfo.GetValue(null) ?? Guid.Empty);
+      if (fieldValue == roleId) return fieldInfo.Name;
     }
 
     return "Unknown Role";

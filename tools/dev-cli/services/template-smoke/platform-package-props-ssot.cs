@@ -41,14 +41,14 @@ internal static partial class PlatformPackagePropsSsot
       return false;
     }
 
-    var document = XDocument.Load(propsPath);
+    var xDocument = XDocument.Load(propsPath);
     var found = new HashSet<string>(StringComparer.Ordinal);
 
-    foreach (XElement propertyGroup in document.Descendants("PropertyGroup"))
+    foreach (XElement propertyGroupXElement in xDocument.Descendants("PropertyGroup"))
     {
-      foreach (XElement property in propertyGroup.Elements())
+      foreach (XElement propertyXElement in propertyGroupXElement.Elements())
       {
-        string value = property.Value.Trim();
+        string value = propertyXElement.Value.Trim();
         if (value.Length == 0)
           continue;
 

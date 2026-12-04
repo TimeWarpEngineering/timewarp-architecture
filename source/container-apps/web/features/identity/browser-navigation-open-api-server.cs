@@ -16,24 +16,19 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using System.Text.Json.Nodes;
-using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-
 internal static class BrowserNavigationOpenApi
 {
   internal const string FormContentType = "application/x-www-form-urlencoded";
 
-  internal static void AddLocation(OpenApiOperation operation, string status, string description, string? example)
+  internal static void AddLocation(OpenApiOperation openApiOperation, string status, string description, string? example)
   {
-    ArgumentNullException.ThrowIfNull(operation);
-    if (operation.Responses?.TryGetValue(status, out IOpenApiResponse? response) != true
-      || response is not OpenApiResponse openApiResponse)
+    ArgumentNullException.ThrowIfNull(openApiOperation);
+    if (openApiOperation.Responses?.TryGetValue(status, out IOpenApiResponse? responseOpenApiResponse) != true
+      || responseOpenApiResponse is not OpenApiResponse openApiResponse)
     {
       throw new InvalidOperationException
       (
-        $"BrowserNavigationOpenApi: {operation.OperationId} has no {status} response to carry Location."
+        $"BrowserNavigationOpenApi: {openApiOperation.OperationId} has no {status} response to carry Location."
       );
     }
 
@@ -47,14 +42,14 @@ internal static class BrowserNavigationOpenApi
     };
   }
 
-  internal static void SetAntiforgeryForm(OpenApiOperation operation, OpenApiOperationTransformerContext context)
+  internal static void SetAntiforgeryForm(OpenApiOperation openApiOperation, OpenApiOperationTransformerContext openApiOperationTransformerContext)
   {
-    ArgumentNullException.ThrowIfNull(operation);
-    ArgumentNullException.ThrowIfNull(context);
-    string fieldName = context.ApplicationServices
+    ArgumentNullException.ThrowIfNull(openApiOperation);
+    ArgumentNullException.ThrowIfNull(openApiOperationTransformerContext);
+    string fieldName = openApiOperationTransformerContext.ApplicationServices
       .GetRequiredService<IOptions<AntiforgeryOptions>>().Value.FormFieldName;
 
-    operation.RequestBody = new OpenApiRequestBody
+    openApiOperation.RequestBody = new OpenApiRequestBody
     {
       Required = true,
       Description =
@@ -80,22 +75,22 @@ internal static class BrowserNavigationOpenApi
 
   internal static void AddQuery
   (
-    OpenApiOperation operation,
+    OpenApiOperation openApiOperation,
     string name,
     string description,
     bool required,
     params string[] allowedValues
   )
   {
-    ArgumentNullException.ThrowIfNull(operation);
-    OpenApiSchema schema = new() { Type = JsonSchemaType.String };
+    ArgumentNullException.ThrowIfNull(openApiOperation);
+    OpenApiSchema openApiSchema = new() { Type = JsonSchemaType.String };
     if (allowedValues.Length > 0)
     {
-      schema.Enum = [.. allowedValues.Select(static value => (JsonNode)JsonValue.Create(value))];
+      openApiSchema.Enum = [.. allowedValues.Select(static value => (JsonNode)JsonValue.Create(value))];
     }
 
-    operation.Parameters ??= [];
-    operation.Parameters.Add
+    openApiOperation.Parameters ??= [];
+    openApiOperation.Parameters.Add
     (
       new OpenApiParameter
       {
@@ -103,7 +98,7 @@ internal static class BrowserNavigationOpenApi
         In = ParameterLocation.Query,
         Required = required,
         Description = description,
-        Schema = schema,
+        Schema = openApiSchema,
       }
     );
   }

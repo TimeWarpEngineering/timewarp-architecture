@@ -12,36 +12,33 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Identity;
-
 public sealed class AgentScopeApproval : IAgentScopeApproval
 {
-  private readonly IEffectiveRolesResolver EffectiveRoles;
-  private readonly IRoleAgentScopeStore RoleScopes;
-  private readonly IPrincipalAgentScopeStore PrincipalScopes;
+  private readonly IEffectiveRolesResolver EffectiveRolesEffectiveRolesResolver;
+  private readonly IRoleAgentScopeStore RoleAgentScopeStore;
+  private readonly IPrincipalAgentScopeStore PrincipalAgentScopeStore;
 
   public AgentScopeApproval(
-    IEffectiveRolesResolver effectiveRoles,
-    IRoleAgentScopeStore roleScopes,
-    IPrincipalAgentScopeStore principalScopes)
+    IEffectiveRolesResolver effectiveRolesResolver,
+    IRoleAgentScopeStore roleAgentScopeStore,
+    IPrincipalAgentScopeStore principalAgentScopeStore)
   {
-    EffectiveRoles = effectiveRoles ?? throw new ArgumentNullException(nameof(effectiveRoles));
-    RoleScopes = roleScopes ?? throw new ArgumentNullException(nameof(roleScopes));
-    PrincipalScopes = principalScopes ?? throw new ArgumentNullException(nameof(principalScopes));
+    EffectiveRolesEffectiveRolesResolver = effectiveRolesResolver ?? throw new ArgumentNullException(nameof(effectiveRolesResolver));
+    RoleAgentScopeStore = roleAgentScopeStore ?? throw new ArgumentNullException(nameof(roleAgentScopeStore));
+    PrincipalAgentScopeStore = principalAgentScopeStore ?? throw new ArgumentNullException(nameof(principalAgentScopeStore));
   }
 
   public async Task<AgentScopeApprovalSnapshot> GetSnapshotAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default)
   {
-    IReadOnlyList<Guid> roleIds = await EffectiveRoles
+    IReadOnlyList<Guid> roleIds = await EffectiveRolesEffectiveRolesResolver
       .GetEffectiveRoleIdsAsync(principalId, cancellationToken)
       .ConfigureAwait(false);
-    IReadOnlyDictionary<Guid, IReadOnlyList<string>> byRole = await RoleScopes
+    IReadOnlyDictionary<Guid, IReadOnlyList<string>> byRole = await RoleAgentScopeStore
       .GetScopesForRolesAsync(roleIds, cancellationToken)
       .ConfigureAwait(false);
-    IReadOnlyList<string> storedGrants = await PrincipalScopes
+    IReadOnlyList<string> storedGrants = await PrincipalAgentScopeStore
       .GetScopesAsync(principalId, cancellationToken)
       .ConfigureAwait(false);
 

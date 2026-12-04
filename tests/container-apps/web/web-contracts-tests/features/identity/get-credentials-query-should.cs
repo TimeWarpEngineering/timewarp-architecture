@@ -4,9 +4,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-
 internal class GetCredentials_Query_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -16,9 +13,9 @@ internal class GetCredentials_Query_Should
   {
     GetCredentials.Query query = new() { IncludeRevoked = true };
 
-    GetCredentials.Query parsed = ContractSerialization.RoundTrip(query);
+    GetCredentials.Query parsedQuery = ContractSerialization.RoundTrip(query);
 
-    parsed.IncludeRevoked.ShouldBeTrue();
+    parsedQuery.IncludeRevoked.ShouldBeTrue();
     return Task.CompletedTask;
   }
 }

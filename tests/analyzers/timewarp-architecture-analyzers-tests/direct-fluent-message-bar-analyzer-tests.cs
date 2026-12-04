@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Analyzers.Tests;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-
 internal class Should_Require_The_Shared_MessageBar
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -106,15 +104,15 @@ internal class Should_Require_The_Shared_MessageBar
     string? globalConfig = BlazorWasmGlobalConfig
   )
   {
-    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test = new();
+    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = new();
     if (globalConfig is not null)
     {
-      test.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
+      csharpAnalyzerTest.TestState.AnalyzerConfigFiles.Add(("/.globalconfig", globalConfig));
     }
 
-    test.TestState.Sources.Add(("Stubs.cs", Stubs));
-    test.TestState.Sources.Add((sourcePath, source));
-    return test;
+    csharpAnalyzerTest.TestState.Sources.Add(("Stubs.cs", Stubs));
+    csharpAnalyzerTest.TestState.Sources.Add((sourcePath, source));
+    return csharpAnalyzerTest;
   }
 
   private static DiagnosticResult Flag(string path, int line, int startColumn, int endColumn) =>
@@ -123,9 +121,9 @@ internal class Should_Require_The_Shared_MessageBar
 
   public static async Task Given_Raw_FluentMessageBar_In_Razor_Tree_Flags()
   {
-    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test = Test(RawPage);
-    test.ExpectedDiagnostics.Add(Flag("DriftPage_razor.g.cs", 11, 5, 47));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(RawPage);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("DriftPage_razor.g.cs", 11, 5, 47));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Hidden_OpenComponent_Reports_On_The_Mapped_Parameter()
@@ -155,16 +153,16 @@ internal class Should_Require_The_Shared_MessageBar
       }
       """;
 
-    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test = Test(source);
-    test.ExpectedDiagnostics.Add(Flag("DriftPage_razor.g.cs", 15, 7, 28));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(source);
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("DriftPage_razor.g.cs", 15, 7, 28));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Raw_FluentMessageBar_In_Ordinary_Cs_Flags()
   {
-    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test = Test(RawPage, "drift-page.cs");
-    test.ExpectedDiagnostics.Add(Flag("drift-page.cs", 11, 5, 47));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(RawPage, "drift-page.cs");
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("drift-page.cs", 11, 5, 47));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Shared_MessageBar_Control_Does_Not_Flag()
@@ -197,44 +195,44 @@ internal class Should_Require_The_Shared_MessageBar
   public static async Task Given_MessageBar_In_Feature_Components_Folder_Flags()
   {
     const string path = "features_identity_components_MessageBar_razor.g.cs";
-    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       Test(Component("TimeWarp.Architecture.Features.Identity.Components", "MessageBar"), path);
-    test.ExpectedDiagnostics.Add(Flag(path, 13, 7, 49));
-    await test.RunAsync();
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(path, 13, 7, 49));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_MessageBar_With_Feature_Namespace_Flags()
   {
     const string path = "features_identity_components_MessageBar_razor.g.cs";
-    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       Test(Component("TimeWarp.Architecture.Features.Identity", "MessageBar"), path);
-    test.ExpectedDiagnostics.Add(Flag(path, 13, 7, 49));
-    await test.RunAsync();
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(path, 13, 7, 49));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Other_Type_In_Host_Named_File_Flags()
   {
-    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test = Test(RawPage, "components_MessageBar_razor.g.cs");
-    test.ExpectedDiagnostics.Add(Flag("components_MessageBar_razor.g.cs", 11, 5, 47));
-    await test.RunAsync();
+    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test(RawPage, "components_MessageBar_razor.g.cs");
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag("components_MessageBar_razor.g.cs", 11, 5, 47));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Similarly_Named_Component_Flags()
   {
     const string path = "components_MyMessageBar_razor.g.cs";
-    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       Test(Component("TimeWarp.Architecture.Components", "MyMessageBar"), path);
-    test.ExpectedDiagnostics.Add(Flag(path, 13, 7, 49));
-    await test.RunAsync();
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(path, 13, 7, 49));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_No_Root_Namespace_Host_Flags()
   {
     const string path = "components_MessageBar_razor.g.cs";
-    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> test =
+    CSharpAnalyzerTest<DirectFluentMessageBarAnalyzer, RoslynTestVerifier> csharpAnalyzerTest =
       Test(Component("TimeWarp.Architecture.Components", "MessageBar"), path, NoRootNamespaceGlobalConfig);
-    test.ExpectedDiagnostics.Add(Flag(path, 13, 7, 49));
-    await test.RunAsync();
+    csharpAnalyzerTest.ExpectedDiagnostics.Add(Flag(path, 13, 7, 49));
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Shared_MessageBar_Usage_Does_Not_Flag()

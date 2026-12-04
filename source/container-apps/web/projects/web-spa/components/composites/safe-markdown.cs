@@ -33,18 +33,13 @@
 
 namespace TimeWarp.Architecture.Components;
 
-using Markdig.Syntax;
-using Markdig.Syntax.Inlines;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
-
 public sealed class SafeMarkdown : ComponentBase
 {
-  private static readonly IReadOnlySet<string> NoImages = new HashSet<string>();
+  private static readonly IReadOnlySet<string> NoImagesReadOnlySet = new HashSet<string>();
 
   [Parameter] public string? Markdown { get; set; }
 
-  [Parameter] public IReadOnlySet<string>? AllowedImageSources { get; set; }
+  [Parameter] public IReadOnlySet<string>? AllowedImageSourcesReadOnlySet { get; set; }
 
   [Parameter] public IReadOnlyDictionary<string, string>? MissingFileSources { get; set; }
 
@@ -56,7 +51,7 @@ public sealed class SafeMarkdown : ComponentBase
 
   [Parameter] public bool SoftBreaksAsSpaces { get; set; }
 
-  private IReadOnlySet<string> AllowedImages => AllowedImageSources ?? NoImages;
+  private IReadOnlySet<string> AllowedImagesReadOnlySet => AllowedImageSourcesReadOnlySet ?? NoImagesReadOnlySet;
 
   protected override void BuildRenderTree(RenderTreeBuilder builder)
   {
@@ -67,254 +62,254 @@ public sealed class SafeMarkdown : ComponentBase
     builder.CloseElement();
   }
 
-  private void RenderBlocks(RenderTreeBuilder builder, ContainerBlock container)
+  private void RenderBlocks(RenderTreeBuilder renderTreeBuilder, ContainerBlock containerBlock)
   {
-    foreach (Block block in container)
+    foreach (Block block in containerBlock)
     {
-      builder.OpenRegion(10);
-      RenderBlock(builder, block);
-      builder.CloseRegion();
+      renderTreeBuilder.OpenRegion(10);
+      RenderBlock(renderTreeBuilder, block);
+      renderTreeBuilder.CloseRegion();
     }
   }
 
-  private void RenderBlock(RenderTreeBuilder builder, Block block)
+  private void RenderBlock(RenderTreeBuilder renderTreeBuilder, Block block)
   {
     switch (block)
     {
-      case HeadingBlock heading:
-        builder.OpenElement(20, "h" + Math.Clamp(heading.Level + 2, 3, 6));
-        RenderInlines(builder, heading.Inline);
-        builder.CloseElement();
+      case HeadingBlock headingBlock:
+        renderTreeBuilder.OpenElement(20, "h" + Math.Clamp(headingBlock.Level + 2, 3, 6));
+        RenderInlines(renderTreeBuilder, headingBlock.Inline);
+        renderTreeBuilder.CloseElement();
         break;
-      case ParagraphBlock paragraph:
-        builder.OpenElement(21, "p");
-        RenderInlines(builder, paragraph.Inline);
-        builder.CloseElement();
+      case ParagraphBlock paragraphBlock:
+        renderTreeBuilder.OpenElement(21, "p");
+        RenderInlines(renderTreeBuilder, paragraphBlock.Inline);
+        renderTreeBuilder.CloseElement();
         break;
-      case QuoteBlock quote:
-        builder.OpenElement(22, "blockquote");
-        RenderBlocks(builder, quote);
-        builder.CloseElement();
+      case QuoteBlock quoteBlock:
+        renderTreeBuilder.OpenElement(22, "blockquote");
+        RenderBlocks(renderTreeBuilder, quoteBlock);
+        renderTreeBuilder.CloseElement();
         break;
-      case ListBlock list:
-        builder.OpenElement(23, list.IsOrdered ? "ol" : "ul");
-        if (list.IsOrdered && int.TryParse(list.OrderedStart, out int start) && start != 1)
+      case ListBlock listBlock:
+        renderTreeBuilder.OpenElement(23, listBlock.IsOrdered ? "ol" : "ul");
+        if (listBlock.IsOrdered && int.TryParse(listBlock.OrderedStart, out int start) && start != 1)
         {
-          builder.AddAttribute(24, "start", start);
+          renderTreeBuilder.AddAttribute(24, "start", start);
         }
 
-        RenderBlocks(builder, list);
-        builder.CloseElement();
+        RenderBlocks(renderTreeBuilder, listBlock);
+        renderTreeBuilder.CloseElement();
         break;
-      case ListItemBlock item:
-        builder.OpenElement(25, "li");
-        RenderBlocks(builder, item);
-        builder.CloseElement();
+      case ListItemBlock listItemBlock:
+        renderTreeBuilder.OpenElement(25, "li");
+        RenderBlocks(renderTreeBuilder, listItemBlock);
+        renderTreeBuilder.CloseElement();
         break;
       case ThematicBreakBlock:
-        builder.OpenElement(26, "hr");
-        builder.CloseElement();
+        renderTreeBuilder.OpenElement(26, "hr");
+        renderTreeBuilder.CloseElement();
         break;
-      case CodeBlock code:
-        builder.OpenElement(27, "pre");
-        builder.OpenElement(28, "code");
-        builder.AddContent(29, code.Lines.Lines is null
+      case CodeBlock codeBlock:
+        renderTreeBuilder.OpenElement(27, "pre");
+        renderTreeBuilder.OpenElement(28, "code");
+        renderTreeBuilder.AddContent(29, codeBlock.Lines.Lines is null
           ? ""
-          : string.Join('\n', code.Lines.Lines.Take(code.Lines.Count).Select(static line => line.ToString())));
-        builder.CloseElement();
-        builder.CloseElement();
+          : string.Join('\n', codeBlock.Lines.Lines.Take(codeBlock.Lines.Count).Select(static line => line.ToString())));
+        renderTreeBuilder.CloseElement();
+        renderTreeBuilder.CloseElement();
         break;
-      case LeafBlock leaf when leaf.Inline is not null:
-        builder.OpenElement(30, "p");
-        RenderInlines(builder, leaf.Inline);
-        builder.CloseElement();
+      case LeafBlock leafBlock when leafBlock.Inline is not null:
+        renderTreeBuilder.OpenElement(30, "p");
+        RenderInlines(renderTreeBuilder, leafBlock.Inline);
+        renderTreeBuilder.CloseElement();
         break;
-      case ContainerBlock nested:
-        RenderBlocks(builder, nested);
+      case ContainerBlock nestedContainerBlock:
+        RenderBlocks(renderTreeBuilder, nestedContainerBlock);
         break;
       default:
         break;
     }
   }
 
-  private void RenderInlines(RenderTreeBuilder builder, ContainerInline? container)
+  private void RenderInlines(RenderTreeBuilder renderTreeBuilder, ContainerInline? containerInline)
   {
-    if (container is null)
+    if (containerInline is null)
     {
       return;
     }
 
-    foreach (Inline inline in container)
+    foreach (Inline inline in containerInline)
     {
-      builder.OpenRegion(40);
-      RenderInline(builder, inline);
-      builder.CloseRegion();
+      renderTreeBuilder.OpenRegion(40);
+      RenderInline(renderTreeBuilder, inline);
+      renderTreeBuilder.CloseRegion();
     }
   }
 
-  private void RenderInline(RenderTreeBuilder builder, Inline inline)
+  private void RenderInline(RenderTreeBuilder renderTreeBuilder, Inline inline)
   {
     switch (inline)
     {
-      case LiteralInline literal:
-        builder.AddContent(50, literal.Content.ToString());
+      case LiteralInline literalInline:
+        renderTreeBuilder.AddContent(50, literalInline.Content.ToString());
         break;
-      case CodeInline code:
-        builder.OpenElement(51, "code");
-        builder.AddContent(52, code.Content);
-        builder.CloseElement();
+      case CodeInline codeInline:
+        renderTreeBuilder.OpenElement(51, "code");
+        renderTreeBuilder.AddContent(52, codeInline.Content);
+        renderTreeBuilder.CloseElement();
         break;
       case LineBreakInline { IsHard: false } when SoftBreaksAsSpaces:
-        builder.AddContent(58, " ");
+        renderTreeBuilder.AddContent(58, " ");
         break;
       case LineBreakInline:
-        builder.OpenElement(53, "br");
-        builder.CloseElement();
+        renderTreeBuilder.OpenElement(53, "br");
+        renderTreeBuilder.CloseElement();
         break;
-      case HtmlEntityInline entity:
-        builder.AddContent(54, entity.Transcoded.ToString());
+      case HtmlEntityInline htmlEntityInline:
+        renderTreeBuilder.AddContent(54, htmlEntityInline.Transcoded.ToString());
         break;
-      case HtmlInline html:
-        builder.AddContent(55, html.Tag);
+      case HtmlInline htmlInline:
+        renderTreeBuilder.AddContent(55, htmlInline.Tag);
         break;
-      case AutolinkInline autolink:
-        RenderAutolink(builder, autolink);
+      case AutolinkInline autolinkInline:
+        RenderAutolink(renderTreeBuilder, autolinkInline);
         break;
-      case EmphasisInline emphasis:
-        builder.OpenElement(56, emphasis.DelimiterCount >= 2 ? "strong" : "em");
-        RenderInlines(builder, emphasis);
-        builder.CloseElement();
+      case EmphasisInline emphasisInline:
+        renderTreeBuilder.OpenElement(56, emphasisInline.DelimiterCount >= 2 ? "strong" : "em");
+        RenderInlines(renderTreeBuilder, emphasisInline);
+        renderTreeBuilder.CloseElement();
         break;
-      case LinkInline { IsImage: true } image:
-        RenderImage(builder, image);
+      case LinkInline { IsImage: true } imageLinkInline:
+        RenderImage(renderTreeBuilder, imageLinkInline);
         break;
-      case LinkInline link:
-        RenderLink(builder, link);
+      case LinkInline linkInline:
+        RenderLink(renderTreeBuilder, linkInline);
         break;
-      case ContainerInline nested:
-        RenderInlines(builder, nested);
+      case ContainerInline nestedContainerInline:
+        RenderInlines(renderTreeBuilder, nestedContainerInline);
         break;
       default:
-        builder.AddContent(57, inline.ToString());
+        renderTreeBuilder.AddContent(57, inline.ToString());
         break;
     }
   }
 
-  private void RenderAutolink(RenderTreeBuilder builder, AutolinkInline autolink)
+  private void RenderAutolink(RenderTreeBuilder renderTreeBuilder, AutolinkInline autolinkInline)
   {
-    if (!autolink.IsEmail && SafeMarkdownPolicy.IsSafeLink(autolink.Url))
+    if (!autolinkInline.IsEmail && SafeMarkdownPolicy.IsSafeLink(autolinkInline.Url))
     {
-      OpenAnchor(builder, autolink.Url);
-      builder.AddContent(60, autolink.Url);
-      builder.CloseElement();
+      OpenAnchor(renderTreeBuilder, autolinkInline.Url);
+      renderTreeBuilder.AddContent(60, autolinkInline.Url);
+      renderTreeBuilder.CloseElement();
     }
     else
     {
-      builder.AddContent(61, autolink.Url);
+      renderTreeBuilder.AddContent(61, autolinkInline.Url);
     }
   }
 
-  private void RenderLink(RenderTreeBuilder builder, LinkInline link)
+  private void RenderLink(RenderTreeBuilder renderTreeBuilder, LinkInline linkInline)
   {
-    if (TryRenderMissingFile(builder, link.Url))
+    if (TryRenderMissingFile(renderTreeBuilder, linkInline.Url))
     {
       return;
     }
 
-    bool safe = SafeMarkdownPolicy.IsSafeLink(link.Url);
+    bool safe = SafeMarkdownPolicy.IsSafeLink(linkInline.Url);
     if (safe)
     {
-      OpenAnchor(builder, link.Url!);
+      OpenAnchor(renderTreeBuilder, linkInline.Url!);
     }
 
-    RenderInlines(builder, link);
+    RenderInlines(renderTreeBuilder, linkInline);
     if (safe)
     {
-      builder.CloseElement();
+      renderTreeBuilder.CloseElement();
     }
   }
 
-  private void RenderImage(RenderTreeBuilder builder, LinkInline image)
+  private void RenderImage(RenderTreeBuilder renderTreeBuilder, LinkInline imageLinkInline)
   {
-    string alt = AltText(image);
-    if (TryRenderMissingFile(builder, image.Url))
+    string alt = AltText(imageLinkInline);
+    if (TryRenderMissingFile(renderTreeBuilder, imageLinkInline.Url))
     {
       return;
     }
 
-    if (SafeMarkdownPolicy.IsAllowedImage(image.Url, AllowedImages))
+    if (SafeMarkdownPolicy.IsAllowedImage(imageLinkInline.Url, AllowedImagesReadOnlySet))
     {
-      builder.OpenComponent<MarkdownImage>(70);
-      builder.AddComponentParameter(71, nameof(MarkdownImage.Src), image.Url);
-      builder.AddComponentParameter(72, nameof(MarkdownImage.Alt), alt);
-      builder.CloseComponent();
+      renderTreeBuilder.OpenComponent<MarkdownImage>(70);
+      renderTreeBuilder.AddComponentParameter(71, nameof(MarkdownImage.Src), imageLinkInline.Url);
+      renderTreeBuilder.AddComponentParameter(72, nameof(MarkdownImage.Alt), alt);
+      renderTreeBuilder.CloseComponent();
     }
-    else if (SafeMarkdownPolicy.IsSafeLink(image.Url))
+    else if (SafeMarkdownPolicy.IsSafeLink(imageLinkInline.Url))
     {
-      OpenAnchor(builder, image.Url!);
-      builder.AddContent(73, alt.Length > 0 ? alt : image.Url);
-      builder.CloseElement();
+      OpenAnchor(renderTreeBuilder, imageLinkInline.Url!);
+      renderTreeBuilder.AddContent(73, alt.Length > 0 ? alt : imageLinkInline.Url);
+      renderTreeBuilder.CloseElement();
     }
     else
     {
-      builder.AddContent(74, alt);
+      renderTreeBuilder.AddContent(74, alt);
     }
   }
 
-  private bool TryRenderMissingFile(RenderTreeBuilder builder, string? url)
+  private bool TryRenderMissingFile(RenderTreeBuilder renderTreeBuilder, string? url)
   {
     if (url is null || MissingFileSources is null || !MissingFileSources.TryGetValue(url, out string? fileName))
     {
       return false;
     }
 
-    builder.OpenComponent<MissingFile>(90);
-    builder.AddComponentParameter(91, nameof(MissingFile.FileName), fileName);
-    builder.CloseComponent();
+    renderTreeBuilder.OpenComponent<MissingFile>(90);
+    renderTreeBuilder.AddComponentParameter(91, nameof(MissingFile.FileName), fileName);
+    renderTreeBuilder.CloseComponent();
     return true;
   }
 
   [DirectComponentSideEffect("Links come from untrusted markdown content. An app-relative link is handed to OnAppLinkClick when the caller sets it, and the default anchor serves attachment downloads the client router cannot route.")]
-  private void OpenAnchor(RenderTreeBuilder builder, string url)
+  private void OpenAnchor(RenderTreeBuilder renderTreeBuilder, string url)
   {
-    builder.OpenElement(80, "a");
-    builder.AddAttribute(81, "href", url);
-    builder.AddAttribute(82, "rel", "nofollow noopener noreferrer");
+    renderTreeBuilder.OpenElement(80, "a");
+    renderTreeBuilder.AddAttribute(81, "href", url);
+    renderTreeBuilder.AddAttribute(82, "rel", "nofollow noopener noreferrer");
     if (url[0] == '/')
     {
       if (OnAppLinkClick.HasDelegate)
       {
-        builder.AddAttribute(83, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => OnAppLinkClick.InvokeAsync(url)));
-        builder.AddEventPreventDefaultAttribute(84, "onclick", true);
+        renderTreeBuilder.AddAttribute(83, "onclick", EventCallback.Factory.Create<MouseEventArgs>(this, () => OnAppLinkClick.InvokeAsync(url)));
+        renderTreeBuilder.AddEventPreventDefaultAttribute(84, "onclick", true);
       }
     }
     else if (url[0] != '#' && ExternalLinksInNewTab)
     {
-      builder.AddAttribute(85, "target", "_blank");
+      renderTreeBuilder.AddAttribute(85, "target", "_blank");
     }
   }
 
-  private static string AltText(ContainerInline container)
+  private static string AltText(ContainerInline containerInline)
   {
-    System.Text.StringBuilder text = new();
-    foreach (Inline inline in container.Descendants<Inline>())
+    System.Text.StringBuilder textStringBuilder = new();
+    foreach (Inline inline in containerInline.Descendants<Inline>())
     {
       switch (inline)
       {
-        case LiteralInline literal:
-          text.Append(literal.Content.ToString());
+        case LiteralInline literalInline:
+          textStringBuilder.Append(literalInline.Content.ToString());
           break;
-        case CodeInline code:
-          text.Append(code.Content);
+        case CodeInline codeInline:
+          textStringBuilder.Append(codeInline.Content);
           break;
-        case HtmlEntityInline entity:
-          text.Append(entity.Transcoded.ToString());
+        case HtmlEntityInline htmlEntityInline:
+          textStringBuilder.Append(htmlEntityInline.Transcoded.ToString());
           break;
         default:
           break;
       }
     }
 
-    return text.ToString();
+    return textStringBuilder.ToString();
   }
 }

@@ -5,3 +5,5 @@
 global using OneOf;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Mediator;
+global using TimeWarp.Architecture.Abstractions;
+global using TimeWarp.Identity;

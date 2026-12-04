@@ -9,9 +9,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using TimeWarp.Architecture.Abuse;
-using TimeWarp.Architecture.Features.Identity.Application;
-
 internal static class WebServerSettings
 {
   internal static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)

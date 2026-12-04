@@ -15,10 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Analytics.Application;
 
-using Microsoft.Extensions.Logging;
-using System.Diagnostics;
-using System.Diagnostics.Metrics;
-using TimeWarp.Foundation.Configuration;
 using static TimeWarp.Architecture.Features.Analytics.TrackEvent;
 
 public sealed partial class TrackEvent
@@ -26,7 +22,7 @@ public sealed partial class TrackEvent
   public partial class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private static readonly Meter Meter = new(AnalyticsMeters.MeterName);
-    private static readonly Counter<long> AnalyticsEvents = Meter.CreateCounter<long>(AnalyticsMeters.EventsInstrumentName);
+    private static readonly Counter<long> AnalyticsEventsCounter = Meter.CreateCounter<long>(AnalyticsMeters.EventsInstrumentName);
 
     private readonly ILogger<Handler> Logger;
 
@@ -44,7 +40,7 @@ public sealed partial class TrackEvent
       try
       {
         LogTrackedEvent(Logger, command.EventName, command.CorrelationId);
-        AnalyticsEvents.Add
+        AnalyticsEventsCounter.Add
         (
           1,
           new TagList { { AnalyticsMeters.EventNameTag, command.EventName } }

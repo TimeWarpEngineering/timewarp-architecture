@@ -30,8 +30,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
 {
@@ -48,7 +46,7 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
   private const string MockFactoryName = "GetMockResponseFactory";
   private const string WebServerApiServiceName = "IWebServerApiService";
 
-  private static readonly DiagnosticDescriptor Destructive = new
+  private static readonly DiagnosticDescriptor DestructiveDiagnosticDescriptor = new
   (
     DestructiveId,
     title: "[Destructive] and ConfirmAsync disagree",
@@ -59,7 +57,7 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
     description: "A [Destructive] request is confirmed before it is sent, and a confirmed request is [Destructive], so the SPA and the transports' destructive hint agree."
   );
 
-  private static readonly DiagnosticDescriptor Catalog = new
+  private static readonly DiagnosticDescriptor CatalogDiagnosticDescriptor = new
   (
     CatalogId,
     title: "[CatalogAction] disagrees with the contract it sends",
@@ -70,7 +68,7 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
     description: "The catalog's Permissions include the contract's [EndpointAuthorize] Policy, so the palette and agent tools never offer an action the server refuses."
   );
 
-  private static readonly DiagnosticDescriptor Mock = new
+  private static readonly DiagnosticDescriptor MockDiagnosticDescriptor = new
   (
     MockId,
     title: "SPA sends a contract that has no mock response factory",
@@ -81,7 +79,7 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
     description: "Without a factory the mock service sends the request to the real API and logs only at Debug."
   );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Destructive, Catalog, Mock);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(DestructiveDiagnosticDescriptor, CatalogDiagnosticDescriptor, MockDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -99,122 +97,122 @@ public sealed class ContractSpaAgreementAnalyzer : DiagnosticAnalyzer
     });
   }
 
-  private static void AnalyzeType(SymbolAnalysisContext context)
+  private static void AnalyzeType(SymbolAnalysisContext symbolAnalysisContext)
   {
-    var type = (INamedTypeSymbol)context.Symbol;
-    if (type.Locations.FirstOrDefault(static l => l.IsInSource) is not { } location) return;
+    var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
+    if (namedTypeSymbol.Locations.FirstOrDefault(static l => l.IsInSource) is not { } location) return;
 
-    AnalyzeContractState(context, type);
+    AnalyzeContractState(symbolAnalysisContext, namedTypeSymbol);
 
-    if (type.IsAbstract || FindApiHandler(type) is not { } apiHandler) return;
-    if (apiHandler.TypeArguments[0] is not INamedTypeSymbol action || apiHandler.TypeArguments[1] is not INamedTypeSymbol request) return;
-    INamedTypeSymbol? contract = request.ContainingType;
-    string handlerName = type.ToDisplayString();
-    string requestName = request.ToDisplayString();
+    if (namedTypeSymbol.IsAbstract || FindApiHandler(namedTypeSymbol) is not { } apiHandlerNamedTypeSymbol) return;
+    if (apiHandlerNamedTypeSymbol.TypeArguments[0] is not INamedTypeSymbol actionNamedTypeSymbol || apiHandlerNamedTypeSymbol.TypeArguments[1] is not INamedTypeSymbol requestNamedTypeSymbol) return;
+    INamedTypeSymbol? contractNamedTypeSymbol = requestNamedTypeSymbol.ContainingType;
+    string handlerName = namedTypeSymbol.ToDisplayString();
+    string requestName = requestNamedTypeSymbol.ToDisplayString();
 
-    bool destructive = IsDestructive(request) ?? (contract is null ? null : IsDestructive(contract)) ?? false;
-    bool confirms = OverridesConfirm(type, apiHandler);
+    bool destructive = IsDestructive(requestNamedTypeSymbol) ?? (contractNamedTypeSymbol is null ? null : IsDestructive(contractNamedTypeSymbol)) ?? false;
+    bool confirms = OverridesConfirm(namedTypeSymbol, apiHandlerNamedTypeSymbol);
     if (destructive && !confirms)
     {
-      context.ReportDiagnostic(Diagnostic.Create(Destructive, location, handlerName, requestName,
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(DestructiveDiagnosticDescriptor, location, handlerName, requestName,
         "the request is [Destructive] but the handler does not override ConfirmAsync; ask before sending it"));
     }
     else if (!destructive && confirms)
     {
-      context.ReportDiagnostic(Diagnostic.Create(Destructive, location, handlerName, requestName,
+      symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(DestructiveDiagnosticDescriptor, location, handlerName, requestName,
         "the handler overrides ConfirmAsync but the request is not [Destructive]; mark the request [Destructive]"));
     }
 
-    if (contract is not null)
+    if (contractNamedTypeSymbol is not null)
     {
-      AnalyzeCatalog(context, action, request, contract);
-      if (InjectsWebServerApi(type) && !HasMockFactory(contract))
-        context.ReportDiagnostic(Diagnostic.Create(Mock, location, handlerName, requestName, MockFactoryName));
+      AnalyzeCatalog(symbolAnalysisContext, actionNamedTypeSymbol, requestNamedTypeSymbol, contractNamedTypeSymbol);
+      if (InjectsWebServerApi(namedTypeSymbol) && !HasMockFactory(contractNamedTypeSymbol))
+        symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(MockDiagnosticDescriptor, location, handlerName, requestName, MockFactoryName));
     }
   }
 
-  private static void AnalyzeContractState(SymbolAnalysisContext context, INamedTypeSymbol type)
+  private static void AnalyzeContractState(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (AttributeData attribute in type.GetAttributes().Where(static a => a.AttributeClass?.Name == "ContractStateAttribute"))
+    foreach (AttributeData attributeData in namedTypeSymbol.GetAttributes().Where(static a => a.AttributeClass?.Name == "ContractStateAttribute"))
     {
-      TypedConstant apiService = attribute.NamedArguments.FirstOrDefault(static a => a.Key == "ApiService").Value;
-      if (apiService.Value is INamedTypeSymbol { Name: not WebServerApiServiceName }) continue;
+      TypedConstant apiServiceTypedConstant = attributeData.NamedArguments.FirstOrDefault(static a => a.Key == "ApiService").Value;
+      if (apiServiceTypedConstant.Value is INamedTypeSymbol { Name: not WebServerApiServiceName }) continue;
 
-      Location location = attribute.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation()
-        ?? type.Locations[0];
-      IEnumerable<INamedTypeSymbol> contracts = attribute.ConstructorArguments
+      Location location = attributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation()
+        ?? namedTypeSymbol.Locations[0];
+      IEnumerable<INamedTypeSymbol> contracts = attributeData.ConstructorArguments
         .SelectMany(static argument => argument.Kind == TypedConstantKind.Array ? argument.Values : [argument])
         .Select(static value => value.Value)
         .OfType<INamedTypeSymbol>();
-      foreach (INamedTypeSymbol contract in contracts.Where(static c => !HasMockFactory(c)))
+      foreach (INamedTypeSymbol contractNamedTypeSymbol in contracts.Where(static c => !HasMockFactory(c)))
       {
-        context.ReportDiagnostic(Diagnostic.Create(Mock, location, type.ToDisplayString(), contract.ToDisplayString(), MockFactoryName));
+        symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(MockDiagnosticDescriptor, location, namedTypeSymbol.ToDisplayString(), contractNamedTypeSymbol.ToDisplayString(), MockFactoryName));
       }
     }
   }
 
-  private static void AnalyzeCatalog(SymbolAnalysisContext context, INamedTypeSymbol action, INamedTypeSymbol request, INamedTypeSymbol contract)
+  private static void AnalyzeCatalog(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol actionNamedTypeSymbol, INamedTypeSymbol requestNamedTypeSymbol, INamedTypeSymbol contractNamedTypeSymbol)
   {
-    AttributeData? catalog = action.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.ToDisplayString() == CatalogActionAttributeName);
-    if (catalog is null) return;
+    AttributeData? catalogAttributeData = actionNamedTypeSymbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.ToDisplayString() == CatalogActionAttributeName);
+    if (catalogAttributeData is null) return;
 
-    Location location = catalog.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken).GetLocation() ?? action.Locations[0];
-    string actionName = action.ToDisplayString();
-    string requestName = request.ToDisplayString();
+    Location location = catalogAttributeData.ApplicationSyntaxReference?.GetSyntax(symbolAnalysisContext.CancellationToken).GetLocation() ?? actionNamedTypeSymbol.Locations[0];
+    string actionName = actionNamedTypeSymbol.ToDisplayString();
+    string requestName = requestNamedTypeSymbol.ToDisplayString();
 
-    string? policy = NamedString(contract.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == "EndpointAuthorizeAttribute"), "Policy");
+    string? policy = NamedString(contractNamedTypeSymbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == "EndpointAuthorizeAttribute"), "Policy");
     if (!string.IsNullOrEmpty(policy))
     {
-      TypedConstant permissions = catalog.NamedArguments.FirstOrDefault(static a => a.Key == "Permissions").Value;
-      bool listed = permissions.Kind == TypedConstantKind.Array && !permissions.IsNull
-        && permissions.Values.Any(value => string.Equals(value.Value as string, policy, System.StringComparison.Ordinal));
+      TypedConstant permissionsTypedConstant = catalogAttributeData.NamedArguments.FirstOrDefault(static a => a.Key == "Permissions").Value;
+      bool listed = permissionsTypedConstant.Kind == TypedConstantKind.Array && !permissionsTypedConstant.IsNull
+        && permissionsTypedConstant.Values.Any(value => string.Equals(value.Value as string, policy, System.StringComparison.Ordinal));
       if (!listed)
       {
-        context.ReportDiagnostic(Diagnostic.Create(Catalog, location, actionName, requestName,
+        symbolAnalysisContext.ReportDiagnostic(Diagnostic.Create(CatalogDiagnosticDescriptor, location, actionName, requestName,
           $"Permissions must include the contract's [EndpointAuthorize] Policy \"{policy}\""));
       }
     }
   }
 
-  private static bool InjectsWebServerApi(INamedTypeSymbol handler) =>
-    handler.InstanceConstructors.SelectMany(static c => c.Parameters).Any(static p => p.Type.Name == WebServerApiServiceName);
+  private static bool InjectsWebServerApi(INamedTypeSymbol handlerNamedTypeSymbol) =>
+    handlerNamedTypeSymbol.InstanceConstructors.SelectMany(static c => c.Parameters).Any(static p => p.Type.Name == WebServerApiServiceName);
 
-  private static INamedTypeSymbol? FindApiHandler(INamedTypeSymbol type)
+  private static INamedTypeSymbol? FindApiHandler(INamedTypeSymbol namedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = type.BaseType; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol.BaseType; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (current.Name == "ApiHandler" && current.TypeArguments.Length == 3) return current;
+      if (currentNamedTypeSymbol.Name == "ApiHandler" && currentNamedTypeSymbol.TypeArguments.Length == 3) return currentNamedTypeSymbol;
     }
 
     return null;
   }
 
-  private static bool OverridesConfirm(INamedTypeSymbol type, INamedTypeSymbol apiHandler)
+  private static bool OverridesConfirm(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol apiHandlerNamedTypeSymbol)
   {
-    for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = namedTypeSymbol; currentNamedTypeSymbol is not null; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, apiHandler.OriginalDefinition)) return false;
-      if (current.GetMembers("ConfirmAsync").OfType<IMethodSymbol>().Any(static m => m.IsOverride)) return true;
+      if (SymbolEqualityComparer.Default.Equals(currentNamedTypeSymbol.OriginalDefinition, apiHandlerNamedTypeSymbol.OriginalDefinition)) return false;
+      if (currentNamedTypeSymbol.GetMembers("ConfirmAsync").OfType<IMethodSymbol>().Any(static m => m.IsOverride)) return true;
     }
 
     return false;
   }
 
-  private static bool? IsDestructive(INamedTypeSymbol symbol)
+  private static bool? IsDestructive(INamedTypeSymbol namedTypeSymbol)
   {
-    AttributeData? attribute = symbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.ToDisplayString() == DestructiveAttributeName);
-    return attribute is null ? null : attribute.ConstructorArguments.FirstOrDefault().Value is not false;
+    AttributeData? attributeData = namedTypeSymbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.ToDisplayString() == DestructiveAttributeName);
+    return attributeData is null ? null : attributeData.ConstructorArguments.FirstOrDefault().Value is not false;
   }
 
-  private static bool HasMockFactory(INamedTypeSymbol contract)
+  private static bool HasMockFactory(INamedTypeSymbol contractNamedTypeSymbol)
   {
-    bool registered = contract.GetMembers(MockFactoryName).OfType<IMethodSymbol>()
+    bool registered = contractNamedTypeSymbol.GetMembers(MockFactoryName).OfType<IMethodSymbol>()
       .Any(static m => m is { IsStatic: true, Parameters.Length: 0, DeclaredAccessibility: Accessibility.Public });
     if (registered) return true;
-    AttributeData? optOut = contract.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == "NoMockResponseAttribute");
-    return optOut?.ConstructorArguments.FirstOrDefault().Value is string reason && !string.IsNullOrWhiteSpace(reason);
+    AttributeData? optOutAttributeData = contractNamedTypeSymbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass?.Name == "NoMockResponseAttribute");
+    return optOutAttributeData?.ConstructorArguments.FirstOrDefault().Value is string reason && !string.IsNullOrWhiteSpace(reason);
   }
 
-  private static string? NamedString(AttributeData? attribute, string name) =>
-    attribute?.NamedArguments.FirstOrDefault(argument => argument.Key == name).Value.Value as string;
+  private static string? NamedString(AttributeData? attributeData, string name) =>
+    attributeData?.NamedArguments.FirstOrDefault(argument => argument.Key == name).Value.Value as string;
 }

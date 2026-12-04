@@ -25,37 +25,37 @@ internal static class AttestationObject
 
     try
     {
-      var reader = new CborReader(attestationObject);
-      reader.ReadStartMap();
+      var cborReader = new CborReader(attestationObject);
+      cborReader.ReadStartMap();
 
       string? fmt = null;
       byte[]? authData = null;
 
-      while (reader.PeekState() != CborReaderState.EndMap)
+      while (cborReader.PeekState() != CborReaderState.EndMap)
       {
-        string key = reader.ReadTextString();
+        string key = cborReader.ReadTextString();
         switch (key)
         {
           case FmtKey:
-            fmt = reader.ReadTextString();
+            fmt = cborReader.ReadTextString();
             break;
           case AuthDataKey:
-            authData = reader.ReadByteString();
+            authData = cborReader.ReadByteString();
             break;
           default:
-            reader.SkipValue();
+            cborReader.SkipValue();
             break;
         }
       }
 
-      reader.ReadEndMap();
+      cborReader.ReadEndMap();
 
       if (fmt is null || authData is null) return false;
 
       authenticatorData = authData;
       return true;
     }
-    catch (Exception ex) when (ex is CborContentException or InvalidOperationException)
+    catch (Exception exception) when (exception is CborContentException or InvalidOperationException)
     {
       authenticatorData = null;
       return false;

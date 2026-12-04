@@ -62,8 +62,8 @@ partial class FeedbackState
 
       protected override Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
-        FeedbackState.Current = response;
-        FeedbackState.CurrentStatus = response.Status;
+        FeedbackState.CurrentResponse = response;
+        FeedbackState.CurrentFeedbackStatus = response.FeedbackStatus;
         FeedbackState.CurrentActivity = response.Activity;
         FeedbackState.LastReplySucceeded = false;
         FeedbackState.LoadError = null;
@@ -78,16 +78,16 @@ partial class FeedbackState
         return Task.CompletedTask;
       }
 
-      protected override async Task HandleError(SharedProblemDetails problemDetails, CancellationToken cancellationToken)
+      protected override async Task HandleError(SharedProblemDetails sharedProblemDetails, CancellationToken cancellationToken)
       {
-        if (problemDetails.Status == 404)
+        if (sharedProblemDetails.Status == 404)
         {
-          FeedbackState.Current = null;
+          FeedbackState.CurrentResponse = null;
           FeedbackState.CurrentActivity = [];
           FeedbackState.LoadError = "This feedback item is not available.";
         }
 
-        await base.HandleError(problemDetails, cancellationToken);
+        await base.HandleError(sharedProblemDetails, cancellationToken);
       }
     }
   }

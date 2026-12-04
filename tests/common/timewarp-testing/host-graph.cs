@@ -21,30 +21,30 @@ namespace TimeWarp.Architecture.Testing;
 public sealed class HostGraph : IAsyncDisposable
 {
 #if(api)
-  public ApiTestServerApplication? Api { get; init; }
+  public ApiTestServerApplication? ApiTestServerApplication { get; init; }
 #endif
 #if(web)
-  public WebTestServerApplication? Web { get; init; }
+  public WebTestServerApplication? WebTestServerApplication { get; init; }
 #endif
 #if(yarp)
-  public YarpTestServerApplication? Yarp { get; init; }
+  public YarpTestServerApplication? YarpTestServerApplication { get; init; }
 #endif
 
   public async ValueTask DisposeAsync()
   {
 #if(yarp)
-    if (Yarp is not null)
-      await Yarp.DisposeAsync().ConfigureAwait(false);
+    if (YarpTestServerApplication is not null)
+      await YarpTestServerApplication.DisposeAsync().ConfigureAwait(false);
 #endif
 #if(web)
 
-    if (Web is not null)
-      await Web.DisposeAsync().ConfigureAwait(false);
+    if (WebTestServerApplication is not null)
+      await WebTestServerApplication.DisposeAsync().ConfigureAwait(false);
 #endif
 #if(api)
 
-    if (Api is not null)
-      await Api.DisposeAsync().ConfigureAwait(false);
+    if (ApiTestServerApplication is not null)
+      await ApiTestServerApplication.DisposeAsync().ConfigureAwait(false);
 #endif
   }
 }

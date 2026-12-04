@@ -4,9 +4,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-
 internal class CompletePasskeyAuthentication_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -23,13 +20,13 @@ internal class CompletePasskeyAuthentication_Command_Should
       UserHandle = "dXNlckhhbmRsZQ"
     };
 
-    CompletePasskeyAuthentication.Command parsed = ContractSerialization.RoundTrip(command);
+    CompletePasskeyAuthentication.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.CredentialId.ShouldBe(command.CredentialId);
-    parsed.ClientDataJson.ShouldBe(command.ClientDataJson);
-    parsed.AuthenticatorData.ShouldBe(command.AuthenticatorData);
-    parsed.Signature.ShouldBe(command.Signature);
-    parsed.UserHandle.ShouldBe(command.UserHandle);
+    parsedCommand.CredentialId.ShouldBe(command.CredentialId);
+    parsedCommand.ClientDataJson.ShouldBe(command.ClientDataJson);
+    parsedCommand.AuthenticatorData.ShouldBe(command.AuthenticatorData);
+    parsedCommand.Signature.ShouldBe(command.Signature);
+    parsedCommand.UserHandle.ShouldBe(command.UserHandle);
     return Task.CompletedTask;
   }
 
@@ -43,9 +40,9 @@ internal class CompletePasskeyAuthentication_Command_Should
       Signature = "AQIDBA"
     };
 
-    CompletePasskeyAuthentication.Command parsed = ContractSerialization.RoundTrip(command);
+    CompletePasskeyAuthentication.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.UserHandle.ShouldBeNull();
+    parsedCommand.UserHandle.ShouldBeNull();
     return Task.CompletedTask;
   }
 }

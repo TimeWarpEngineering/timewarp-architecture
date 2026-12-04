@@ -18,18 +18,16 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
-
 public interface IFeedbackAttachmentStore
 {
-  Task AddAsync(FeedbackAttachment attachment, CancellationToken cancellationToken = default);
+  Task AddAsync(FeedbackAttachment feedbackAttachment, CancellationToken cancellationToken = default);
 
   Task<FeedbackAttachment?> FindAsync(
-    FeedbackAttachmentId id,
+    FeedbackAttachmentId feedbackAttachmentId,
     CancellationToken cancellationToken = default);
 
   Task<IReadOnlyList<FeedbackAttachment>> ListByItemAsync(
-    FeedbackItemId itemId,
+    FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken = default);
 
   Task<int> CountUnlinkedByOwnerAsync(
@@ -37,17 +35,17 @@ public interface IFeedbackAttachmentStore
     CancellationToken cancellationToken = default);
 
   Task<bool> TryLinkAsync(
-    FeedbackAttachmentId id,
+    FeedbackAttachmentId feedbackAttachmentId,
     Guid ownerPrincipalId,
-    FeedbackItemId itemId,
+    FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken = default);
 
-  Task UnlinkAllAsync(FeedbackItemId itemId, CancellationToken cancellationToken = default);
+  Task UnlinkAllAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default);
 
   Task<IReadOnlyList<FeedbackAttachment>> RemoveExpiredUnlinkedAsync(
     Guid ownerPrincipalId,
     DateTimeOffset uploadedBefore,
     CancellationToken cancellationToken = default);
 
-  Task RemoveAsync(FeedbackAttachmentId id, CancellationToken cancellationToken = default);
+  Task RemoveAsync(FeedbackAttachmentId feedbackAttachmentId, CancellationToken cancellationToken = default);
 }

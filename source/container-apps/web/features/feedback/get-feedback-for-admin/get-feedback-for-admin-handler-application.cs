@@ -9,7 +9,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using static TimeWarp.Architecture.Features.Feedback.GetFeedbackForAdmin;
 
 public sealed class GetFeedbackForAdmin
@@ -17,39 +16,39 @@ public sealed class GetFeedbackForAdmin
   public sealed class Handler : IRequestHandler<Query, OneOf<Response, SharedProblemDetails>>
   {
     private readonly IFeedbackStore FeedbackStore;
-    private readonly IFeedbackAttachmentStore AttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore BlobStore;
+    private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
+    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
     private readonly IProfileEmailLookup ProfileEmailLookup;
-    private readonly FeedbackOwnerNames OwnerNames;
+    private readonly FeedbackOwnerNames FeedbackOwnerNames;
 
     public Handler(
       IFeedbackStore feedbackStore,
-      IFeedbackAttachmentStore attachmentStore,
-      IFeedbackAttachmentBlobStore blobStore,
+      IFeedbackAttachmentStore feedbackAttachmentStore,
+      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
       IProfileEmailLookup profileEmailLookup,
-      FeedbackOwnerNames ownerNames)
+      FeedbackOwnerNames feedbackOwnerNames)
     {
       FeedbackStore = feedbackStore;
-      AttachmentStore = attachmentStore;
-      BlobStore = blobStore;
+      FeedbackAttachmentStore = feedbackAttachmentStore;
+      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
       ProfileEmailLookup = profileEmailLookup;
-      OwnerNames = ownerNames;
+      FeedbackOwnerNames = feedbackOwnerNames;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Query request,
       CancellationToken cancellationToken)
     {
-      FeedbackItem? item = await FeedbackStore
+      FeedbackItem? feedbackItem = await FeedbackStore
         .FindAsync(FeedbackItemId.From(request.FeedbackItemId), cancellationToken)
         .ConfigureAwait(false);
-      if (item is null)
+      if (feedbackItem is null)
       {
         return FeedbackProblems.NotFound();
       }
 
       return new Response(
-        item: await FeedbackContractMap.AdminViewAsync(item, AttachmentStore, BlobStore, ProfileEmailLookup, OwnerNames, cancellationToken)
+        itemFeedbackAdminView: await FeedbackContractMap.AdminViewAsync(feedbackItem, FeedbackAttachmentStore, FeedbackAttachmentBlobStore, ProfileEmailLookup, FeedbackOwnerNames, cancellationToken)
           .ConfigureAwait(false));
     }
   }

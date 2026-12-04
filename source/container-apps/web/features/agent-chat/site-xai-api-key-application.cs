@@ -19,11 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Secrets;
-
 public interface ISiteXaiApiKey
 {
   bool StorageAvailable { get; }
@@ -70,51 +65,51 @@ public sealed class SiteXaiApiKey : ISiteXaiApiKey
       "Site xAI API key storage failed ({ExceptionType})"
     );
 
-  private readonly IProtectedSecretStore Store;
-  private readonly IOptionsMonitor<XaiChatOptions> Options;
-  private readonly IHostEnvironment Environment;
+  private readonly IProtectedSecretStore ProtectedSecretStore;
+  private readonly IOptionsMonitor<XaiChatOptions> OptionsOptionsMonitor;
+  private readonly IHostEnvironment HostEnvironment;
   private readonly ILogger<SiteXaiApiKey> Logger;
 
   public SiteXaiApiKey(
-    IProtectedSecretStore store,
-    IOptionsMonitor<XaiChatOptions> options,
-    IHostEnvironment environment,
+    IProtectedSecretStore protectedSecretStore,
+    IOptionsMonitor<XaiChatOptions> optionsMonitor,
+    IHostEnvironment hostEnvironment,
     ILogger<SiteXaiApiKey> logger)
   {
-    Store = store ?? throw new ArgumentNullException(nameof(store));
-    Options = options ?? throw new ArgumentNullException(nameof(options));
-    Environment = environment ?? throw new ArgumentNullException(nameof(environment));
+    ProtectedSecretStore = protectedSecretStore ?? throw new ArgumentNullException(nameof(protectedSecretStore));
+    OptionsOptionsMonitor = optionsMonitor ?? throw new ArgumentNullException(nameof(optionsMonitor));
+    HostEnvironment = hostEnvironment ?? throw new ArgumentNullException(nameof(hostEnvironment));
     Logger = logger ?? throw new ArgumentNullException(nameof(logger));
   }
 
-  public bool StorageAvailable => Store.StorageAvailable;
+  public bool StorageAvailable => ProtectedSecretStore.StorageAvailable;
 
   public async Task<OneOf<SiteXaiApiKeyStatus, SharedProblemDetails>> GetStatusAsync(CancellationToken cancellationToken)
   {
     bool host = HostKeyIsSet();
-    if (host || !Store.StorageAvailable)
+    if (host || !ProtectedSecretStore.StorageAvailable)
     {
       return IdleStatus(host);
     }
 
     try
     {
-      ProtectedSecretRecord? row = await Store.FindAsync(SiteXaiApiKeyNames.Name, cancellationToken)
+      ProtectedSecretRecord? rowProtectedSecretRecord = await ProtectedSecretStore.FindAsync(SiteXaiApiKeyNames.Name, cancellationToken)
         .ConfigureAwait(false);
-      string? plain = row is null
+      string? plain = rowProtectedSecretRecord is null
         ? null
-        : await Store.UnprotectAsync(SiteXaiApiKeyNames.Name, SiteXaiApiKeyNames.Purpose, cancellationToken)
+        : await ProtectedSecretStore.UnprotectAsync(SiteXaiApiKeyNames.Name, SiteXaiApiKeyNames.Purpose, cancellationToken)
           .ConfigureAwait(false);
-      bool readable = row is not null && !string.IsNullOrWhiteSpace(plain);
+      bool readable = rowProtectedSecretRecord is not null && !string.IsNullOrWhiteSpace(plain);
       return new SiteXaiApiKeyStatus(
         ManagedByHost: false,
         Configured: readable,
         StorageAvailable: true,
         CanChange: true,
-        NeedsReplacement: row is not null && !readable,
-        Suffix: row?.Suffix,
-        SetAt: row?.SetAt,
-        SetByPrincipalId: row?.SetByPrincipalId);
+        NeedsReplacement: rowProtectedSecretRecord is not null && !readable,
+        Suffix: rowProtectedSecretRecord?.Suffix,
+        SetAt: rowProtectedSecretRecord?.SetAt,
+        SetByPrincipalId: rowProtectedSecretRecord?.SetByPrincipalId);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -125,20 +120,20 @@ public sealed class SiteXaiApiKey : ISiteXaiApiKey
 
   public async Task<string?> ResolveApiKeyAsync(CancellationToken cancellationToken)
   {
-    string? host = Options.CurrentValue.ApiKey;
+    string? host = OptionsOptionsMonitor.CurrentValue.ApiKey;
     if (!string.IsNullOrWhiteSpace(host))
     {
       return host;
     }
 
-    if (!Store.StorageAvailable)
+    if (!ProtectedSecretStore.StorageAvailable)
     {
       return null;
     }
 
     try
     {
-      return await Store.UnprotectAsync(SiteXaiApiKeyNames.Name, SiteXaiApiKeyNames.Purpose, cancellationToken)
+      return await ProtectedSecretStore.UnprotectAsync(SiteXaiApiKeyNames.Name, SiteXaiApiKeyNames.Purpose, cancellationToken)
         .ConfigureAwait(false);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
@@ -159,9 +154,9 @@ public sealed class SiteXaiApiKey : ISiteXaiApiKey
       return XaiApiKeyProblems.HostManaged();
     }
 
-    if (!Store.StorageAvailable)
+    if (!ProtectedSecretStore.StorageAvailable)
     {
-      return XaiApiKeyProblems.StorageUnavailable(Environment.IsDevelopment());
+      return XaiApiKeyProblems.StorageUnavailable(HostEnvironment.IsDevelopment());
     }
 
     if (!SiteXaiApiKeyNames.IsAcceptable(apiKey))
@@ -170,10 +165,10 @@ public sealed class SiteXaiApiKey : ISiteXaiApiKey
     }
 
     string trimmed = apiKey.Trim();
-    ProtectedSecretWrite write;
+    ProtectedSecretWrite protectedSecretWrite;
     try
     {
-      write = await Store.SetAsync(
+      protectedSecretWrite = await ProtectedSecretStore.SetAsync(
         SiteXaiApiKeyNames.Name,
         SiteXaiApiKeyNames.Purpose,
         trimmed,
@@ -187,7 +182,7 @@ public sealed class SiteXaiApiKey : ISiteXaiApiKey
       return XaiApiKeyProblems.StorageFailed();
     }
 
-    LogChanged(Logger, write == ProtectedSecretWrite.Inserted ? "set" : "replace", setByPrincipalId, null);
+    LogChanged(Logger, protectedSecretWrite == ProtectedSecretWrite.Inserted ? "set" : "replace", setByPrincipalId, null);
     return await GetStatusAsync(cancellationToken).ConfigureAwait(false);
   }
 
@@ -200,14 +195,14 @@ public sealed class SiteXaiApiKey : ISiteXaiApiKey
       return XaiApiKeyProblems.HostManaged();
     }
 
-    if (!Store.StorageAvailable)
+    if (!ProtectedSecretStore.StorageAvailable)
     {
-      return XaiApiKeyProblems.StorageUnavailable(Environment.IsDevelopment());
+      return XaiApiKeyProblems.StorageUnavailable(HostEnvironment.IsDevelopment());
     }
 
     try
     {
-      _ = await Store.ClearAsync(SiteXaiApiKeyNames.Name, cancellationToken).ConfigureAwait(false);
+      _ = await ProtectedSecretStore.ClearAsync(SiteXaiApiKeyNames.Name, cancellationToken).ConfigureAwait(false);
     }
     catch (Exception exception) when (IsStorageFailure(exception))
     {
@@ -223,30 +218,30 @@ public sealed class SiteXaiApiKey : ISiteXaiApiKey
     new(
       ManagedByHost: host,
       Configured: host,
-      StorageAvailable: Store.StorageAvailable,
-      CanChange: Store.StorageAvailable && !host,
+      StorageAvailable: ProtectedSecretStore.StorageAvailable,
+      CanChange: ProtectedSecretStore.StorageAvailable && !host,
       NeedsReplacement: false,
       Suffix: null,
       SetAt: null,
       SetByPrincipalId: null);
 
-  private bool HostKeyIsSet() => !string.IsNullOrWhiteSpace(Options.CurrentValue.ApiKey);
+  private bool HostKeyIsSet() => !string.IsNullOrWhiteSpace(OptionsOptionsMonitor.CurrentValue.ApiKey);
 
   private static bool IsStorageFailure(Exception exception)
   {
-    for (Exception? current = exception; current is not null; current = current.InnerException)
+    for (Exception? currentException = exception; currentException is not null; currentException = currentException.InnerException)
     {
-      if (current is OperationCanceledException)
+      if (currentException is OperationCanceledException)
       {
         return false;
       }
 
-      if (current is TimeoutException or IOException)
+      if (currentException is TimeoutException or IOException)
       {
         return true;
       }
 
-      string text = current.GetType().FullName + " " + current.Message;
+      string text = currentException.GetType().FullName + " " + currentException.Message;
       if (text.Contains("42P01", StringComparison.Ordinal)
         || text.Contains("Npgsql", StringComparison.Ordinal)
         || text.Contains("DbUpdateException", StringComparison.Ordinal)

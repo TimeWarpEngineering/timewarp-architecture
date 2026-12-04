@@ -36,8 +36,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System.Collections.Generic;
-
 internal static class HostedRouteDiscovery
 {
   public const string ApiEndpointAttributeFullName = "TimeWarp.Architecture.Attributes.ApiEndpointAttribute";
@@ -46,50 +44,50 @@ internal static class HostedRouteDiscovery
   public const string ApiRouteAttributeFullName = "TimeWarp.Foundation.Features.ApiRouteAttribute";
   public const string ClientOnlyContractAttributeSimpleName = "ClientOnlyContractAttribute";
 
-  public static bool IsApiRouteAttribute(AttributeData attr)
-    => HasMetadataName(attr.AttributeClass, ApiRouteAttributeFullName);
+  public static bool IsApiRouteAttribute(AttributeData attributeData)
+    => HasMetadataName(attributeData.AttributeClass, ApiRouteAttributeFullName);
 
-  public static bool HasMetadataName(INamedTypeSymbol? type, string fullName)
+  public static bool HasMetadataName(INamedTypeSymbol? namedTypeSymbol, string fullName)
   {
-    if (type is null)
+    if (namedTypeSymbol is null)
       return false;
 
-    if (type.ContainingNamespace is not { IsGlobalNamespace: false } containingNamespace)
-      return type.Name == fullName;
+    if (namedTypeSymbol.ContainingNamespace is not { IsGlobalNamespace: false } containingNamespaceSymbol)
+      return namedTypeSymbol.Name == fullName;
 
-    return containingNamespace.ToDisplayString() + "." + type.Name == fullName;
+    return containingNamespaceSymbol.ToDisplayString() + "." + namedTypeSymbol.Name == fullName;
   }
 
-  public static IEnumerable<INamespaceSymbol> GetAllNamespaces(INamespaceSymbol root)
+  public static IEnumerable<INamespaceSymbol> GetAllNamespaces(INamespaceSymbol rootNamespaceSymbol)
   {
-    yield return root;
-    foreach (INamespaceSymbol child in root.GetNamespaceMembers())
+    yield return rootNamespaceSymbol;
+    foreach (INamespaceSymbol childNamespaceSymbol in rootNamespaceSymbol.GetNamespaceMembers())
     {
-      foreach (INamespaceSymbol descendant in GetAllNamespaces(child))
+      foreach (INamespaceSymbol descendantNamespaceSymbol in GetAllNamespaces(childNamespaceSymbol))
       {
-        yield return descendant;
+        yield return descendantNamespaceSymbol;
       }
     }
   }
 
-  public static IEnumerable<INamedTypeSymbol> GetAllTypes(INamespaceSymbol root)
+  public static IEnumerable<INamedTypeSymbol> GetAllTypes(INamespaceSymbol rootNamespaceSymbol)
   {
-    foreach (INamespaceOrTypeSymbol member in root.GetMembers())
+    foreach (INamespaceOrTypeSymbol memberNamespaceOrTypeSymbol in rootNamespaceSymbol.GetMembers())
     {
-      switch (member)
+      switch (memberNamespaceOrTypeSymbol)
       {
-        case INamespaceSymbol ns:
-          foreach (INamedTypeSymbol nested in GetAllTypes(ns))
+        case INamespaceSymbol namespaceSymbol:
+          foreach (INamedTypeSymbol nestedNamedTypeSymbol in GetAllTypes(namespaceSymbol))
           {
-            yield return nested;
+            yield return nestedNamedTypeSymbol;
           }
 
           break;
-        case INamedTypeSymbol type:
-          yield return type;
-          foreach (INamedTypeSymbol nested in AllNested(type))
+        case INamedTypeSymbol namedTypeSymbol:
+          yield return namedTypeSymbol;
+          foreach (INamedTypeSymbol otherNestedNamedTypeSymbol in AllNested(namedTypeSymbol))
           {
-            yield return nested;
+            yield return otherNestedNamedTypeSymbol;
           }
 
           break;
@@ -99,102 +97,102 @@ internal static class HostedRouteDiscovery
     }
   }
 
-  public static bool HasClientOnly(INamedTypeSymbol symbol)
-    => symbol.GetAttributes().Any(static attr =>
+  public static bool HasClientOnly(INamedTypeSymbol namedTypeSymbol)
+    => namedTypeSymbol.GetAttributes().Any(static attr =>
       attr.AttributeClass?.Name == ClientOnlyContractAttributeSimpleName);
 
-  public static bool HasClientOnlyOnOperationOrRequest(INamedTypeSymbol operationType, INamedTypeSymbol? requestType)
-    => HasClientOnly(operationType) || (requestType is not null && HasClientOnly(requestType));
+  public static bool HasClientOnlyOnOperationOrRequest(INamedTypeSymbol operationNamedTypeSymbol, INamedTypeSymbol? requestNamedTypeSymbol)
+    => HasClientOnly(operationNamedTypeSymbol) || (requestNamedTypeSymbol is not null && HasClientOnly(requestNamedTypeSymbol));
 
-  public static bool TryGetHostedOperation(INamedTypeSymbol type, out HostedOperationInfo info)
+  public static bool TryGetHostedOperation(INamedTypeSymbol namedTypeSymbol, out HostedOperationInfo hostedOperationInfo)
   {
-    info = default;
+    hostedOperationInfo = default;
 
-    if (!type.GetAttributes().Any(static attr => attr.AttributeClass?.Name == ApiEndpointAttributeSimpleName))
+    if (!namedTypeSymbol.GetAttributes().Any(static attr => attr.AttributeClass?.Name == ApiEndpointAttributeSimpleName))
     {
       return false;
     }
 
-    INamedTypeSymbol? requestClass = type.GetTypeMembers()
+    INamedTypeSymbol? requestClassNamedTypeSymbol = namedTypeSymbol.GetTypeMembers()
       .FirstOrDefault(static m => m.Name is "Query" or "Command");
-    if (requestClass is null)
+    if (requestClassNamedTypeSymbol is null)
     {
       return false;
     }
 
-    if (HasClientOnlyOnOperationOrRequest(type, requestClass))
+    if (HasClientOnlyOnOperationOrRequest(namedTypeSymbol, requestClassNamedTypeSymbol))
     {
       return false;
     }
 
-    AttributeData? apiRoute = requestClass.GetAttributes()
+    AttributeData? apiRouteAttributeData = requestClassNamedTypeSymbol.GetAttributes()
       .FirstOrDefault(static attr => IsApiRouteAttribute(attr));
-    if (apiRoute is null || apiRoute.ConstructorArguments.Length < 2)
+    if (apiRouteAttributeData is null || apiRouteAttributeData.ConstructorArguments.Length < 2)
     {
       return false;
     }
 
-    string? template = apiRoute.ConstructorArguments[0].Value?.ToString();
+    string? template = apiRouteAttributeData.ConstructorArguments[0].Value?.ToString();
     if (string.IsNullOrWhiteSpace(template))
     {
       return false;
     }
 
-    string? verb = ResolveHttpVerbName(apiRoute.ConstructorArguments[1]);
-    info = new HostedOperationInfo(
-      OperationType: type,
-      RequestType: requestClass,
+    string? verb = ResolveHttpVerbName(apiRouteAttributeData.ConstructorArguments[1]);
+    hostedOperationInfo = new HostedOperationInfo(
+      OperationNamedTypeSymbol: namedTypeSymbol,
+      RequestNamedTypeSymbol: requestClassNamedTypeSymbol,
       RouteTemplate: template,
       HttpVerbName: verb,
-      ApiRouteAttribute: apiRoute);
+      ApiRouteAttributeData: apiRouteAttributeData);
     return true;
   }
 
-  public static bool TryGetRoutedRequest(INamedTypeSymbol type, out RoutedRequestInfo info)
+  public static bool TryGetRoutedRequest(INamedTypeSymbol namedTypeSymbol, out RoutedRequestInfo routedRequestInfo)
   {
-    info = default;
+    routedRequestInfo = default;
 
-    AttributeData? apiRoute = type.GetAttributes()
+    AttributeData? apiRouteAttributeData = namedTypeSymbol.GetAttributes()
       .FirstOrDefault(static attr => IsApiRouteAttribute(attr));
-    if (apiRoute is null || apiRoute.ConstructorArguments.Length < 2)
+    if (apiRouteAttributeData is null || apiRouteAttributeData.ConstructorArguments.Length < 2)
     {
       return false;
     }
 
-    if (HasClientOnly(type))
+    if (HasClientOnly(namedTypeSymbol))
     {
       return false;
     }
 
-    if (type.ContainingType is INamedTypeSymbol containing && HasClientOnly(containing))
+    if (namedTypeSymbol.ContainingType is INamedTypeSymbol containingNamedTypeSymbol && HasClientOnly(containingNamedTypeSymbol))
     {
       return false;
     }
 
-    string? template = apiRoute.ConstructorArguments[0].Value?.ToString();
-    string? verb = ResolveHttpVerbName(apiRoute.ConstructorArguments[1]);
+    string? template = apiRouteAttributeData.ConstructorArguments[0].Value?.ToString();
+    string? verb = ResolveHttpVerbName(apiRouteAttributeData.ConstructorArguments[1]);
 
-    info = new RoutedRequestInfo(
-      RequestType: type,
+    routedRequestInfo = new RoutedRequestInfo(
+      RequestNamedTypeSymbol: namedTypeSymbol,
       RouteTemplate: template ?? "?",
-      HttpVerbName: verb ?? apiRoute.ConstructorArguments[1].Value?.ToString() ?? "?",
-      ApiRouteAttribute: apiRoute);
+      HttpVerbName: verb ?? apiRouteAttributeData.ConstructorArguments[1].Value?.ToString() ?? "?",
+      ApiRouteAttributeData: apiRouteAttributeData);
     return true;
   }
 
-  public static string? ResolveHttpVerbName(TypedConstant verbArgument)
+  public static string? ResolveHttpVerbName(TypedConstant verbArgumentTypedConstant)
   {
-    if (verbArgument.Type is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumType)
+    if (verbArgumentTypedConstant.Type is INamedTypeSymbol { TypeKind: TypeKind.Enum } enumNamedTypeSymbol)
     {
-      IFieldSymbol? field = enumType.GetMembers().OfType<IFieldSymbol>()
-        .FirstOrDefault(f => f.HasConstantValue && Equals(f.ConstantValue, verbArgument.Value));
-      if (field is not null)
+      IFieldSymbol? fieldSymbol = enumNamedTypeSymbol.GetMembers().OfType<IFieldSymbol>()
+        .FirstOrDefault(f => f.HasConstantValue && Equals(f.ConstantValue, verbArgumentTypedConstant.Value));
+      if (fieldSymbol is not null)
       {
-        return field.Name;
+        return fieldSymbol.Name;
       }
     }
 
-    string? raw = verbArgument.Value?.ToString();
+    string? raw = verbArgumentTypedConstant.Value?.ToString();
     if (raw is not null && IsAllowedHttpVerbName(raw))
     {
       return raw;
@@ -209,8 +207,8 @@ internal static class HostedRouteDiscovery
   public static string? ConvertHttpVerbToMethodName(string httpVerb)
     => IsAllowedHttpVerbName(httpVerb) ? httpVerb : null;
 
-  public static bool HasApiEndpointsEmbedded(IAssemblySymbol assembly)
-    => assembly.GetAttributes().Any(static attr =>
+  public static bool HasApiEndpointsEmbedded(IAssemblySymbol assemblySymbol)
+    => assemblySymbol.GetAttributes().Any(static attr =>
       attr.AttributeClass?.Name == ApiEndpointsEmbeddedAttributeSimpleName);
 
   public static IEnumerable<IAssemblySymbol> GetMarkedReferencedAssemblies(Compilation compilation)
@@ -218,9 +216,9 @@ internal static class HostedRouteDiscovery
 
   public static bool CompilationDeclaresApiEndpoint(Compilation compilation)
   {
-    foreach (INamedTypeSymbol type in GetAllTypes(compilation.Assembly.GlobalNamespace))
+    foreach (INamedTypeSymbol namedTypeSymbol in GetAllTypes(compilation.Assembly.GlobalNamespace))
     {
-      if (type.GetAttributes().Any(static attr =>
+      if (namedTypeSymbol.GetAttributes().Any(static attr =>
         attr.AttributeClass?.Name == ApiEndpointAttributeSimpleName))
       {
         return true;
@@ -245,28 +243,28 @@ internal static class HostedRouteDiscovery
     return cut < 0 ? assemblyName : assemblyName[..cut];
   }
 
-  private static IEnumerable<INamedTypeSymbol> AllNested(INamedTypeSymbol type)
+  private static IEnumerable<INamedTypeSymbol> AllNested(INamedTypeSymbol namedTypeSymbol)
   {
-    foreach (INamedTypeSymbol nested in type.GetTypeMembers())
+    foreach (INamedTypeSymbol nestedNamedTypeSymbol in namedTypeSymbol.GetTypeMembers())
     {
-      yield return nested;
-      foreach (INamedTypeSymbol deeper in AllNested(nested))
+      yield return nestedNamedTypeSymbol;
+      foreach (INamedTypeSymbol deeperNamedTypeSymbol in AllNested(nestedNamedTypeSymbol))
       {
-        yield return deeper;
+        yield return deeperNamedTypeSymbol;
       }
     }
   }
 }
 
 internal readonly record struct HostedOperationInfo(
-  INamedTypeSymbol OperationType,
-  INamedTypeSymbol RequestType,
+  INamedTypeSymbol OperationNamedTypeSymbol,
+  INamedTypeSymbol RequestNamedTypeSymbol,
   string RouteTemplate,
   string? HttpVerbName,
-  AttributeData ApiRouteAttribute);
+  AttributeData ApiRouteAttributeData);
 
 internal readonly record struct RoutedRequestInfo(
-  INamedTypeSymbol RequestType,
+  INamedTypeSymbol RequestNamedTypeSymbol,
   string RouteTemplate,
   string HttpVerbName,
-  AttributeData ApiRouteAttribute);
+  AttributeData ApiRouteAttributeData);

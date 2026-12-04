@@ -21,3 +21,9 @@ global using TimeWarp.Contracts;
 global using TimeWarp.Foundation.Types;
 global using TimeWarp.Identity;
 global using TimeWarp.Mediator;
+global using Microsoft.AspNetCore.Authorization;
+global using System.Globalization;
+global using TimeWarp.Architecture.Features;
+#if(postgres)
+global using System.Text.Json.Serialization;
+#endif

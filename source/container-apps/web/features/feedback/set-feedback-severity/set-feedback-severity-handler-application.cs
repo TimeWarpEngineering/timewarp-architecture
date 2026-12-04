@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using static TimeWarp.Architecture.Features.Feedback.SetFeedbackSeverity;
 using DomainSeverity = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackSeverity;
 
@@ -22,25 +21,25 @@ public sealed class SetFeedbackSeverity
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly IFeedbackStore FeedbackStore;
-    private readonly IFeedbackAttachmentStore AttachmentStore;
-    private readonly IFeedbackAttachmentBlobStore BlobStore;
+    private readonly IFeedbackAttachmentStore FeedbackAttachmentStore;
+    private readonly IFeedbackAttachmentBlobStore FeedbackAttachmentBlobStore;
     private readonly IProfileEmailLookup ProfileEmailLookup;
-    private readonly FeedbackOwnerNames OwnerNames;
+    private readonly FeedbackOwnerNames FeedbackOwnerNames;
 
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       IFeedbackStore feedbackStore,
-      IFeedbackAttachmentStore attachmentStore,
-      IFeedbackAttachmentBlobStore blobStore,
+      IFeedbackAttachmentStore feedbackAttachmentStore,
+      IFeedbackAttachmentBlobStore feedbackAttachmentBlobStore,
       IProfileEmailLookup profileEmailLookup,
-      FeedbackOwnerNames ownerNames)
+      FeedbackOwnerNames feedbackOwnerNames)
     {
       CurrentPrincipalAccessor = currentPrincipalAccessor;
       FeedbackStore = feedbackStore;
-      AttachmentStore = attachmentStore;
-      BlobStore = blobStore;
+      FeedbackAttachmentStore = feedbackAttachmentStore;
+      FeedbackAttachmentBlobStore = feedbackAttachmentBlobStore;
       ProfileEmailLookup = profileEmailLookup;
-      OwnerNames = ownerNames;
+      FeedbackOwnerNames = feedbackOwnerNames;
     }
 
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
@@ -55,33 +54,33 @@ public sealed class SetFeedbackSeverity
         return FeedbackProblems.Unauthenticated();
       }
 
-      if (FeedbackContractMap.ToDomain(request.Severity) is not { } severity || severity == DomainSeverity.Unset)
+      if (FeedbackContractMap.ToDomain(request.FeedbackSeverity) is not { } feedbackSeverity || feedbackSeverity == DomainSeverity.Unset)
       {
         return FeedbackProblems.InvalidSeverity();
       }
 
-      FeedbackItem? item = await FeedbackStore
+      FeedbackItem? feedbackItem = await FeedbackStore
         .FindAsync(FeedbackItemId.From(request.FeedbackItemId), cancellationToken)
         .ConfigureAwait(false);
-      if (item is null)
+      if (feedbackItem is null)
       {
         return FeedbackProblems.NotFound();
       }
 
-      if (!item.CanSetSeverityTo(severity))
+      if (!feedbackItem.CanSetSeverityTo(feedbackSeverity))
       {
-        return FeedbackProblems.SeverityUnchanged(severity.ToString());
+        return FeedbackProblems.SeverityUnchanged(feedbackSeverity.ToString());
       }
 
-      item.SetSeverity(severity, principalId.Value.Value, DateTimeOffset.UtcNow);
-      if (!await FeedbackStore.UpdateAsync(item, cancellationToken).ConfigureAwait(false))
+      feedbackItem.SetSeverity(feedbackSeverity, principalId.Value.Value, DateTimeOffset.UtcNow);
+      if (!await FeedbackStore.UpdateAsync(feedbackItem, cancellationToken).ConfigureAwait(false))
       {
         return FeedbackProblems.Changed();
       }
 
       return new Response(
-        item: await FeedbackContractMap
-          .AdminViewAsync(item, AttachmentStore, BlobStore, ProfileEmailLookup, OwnerNames, cancellationToken)
+        itemFeedbackAdminView: await FeedbackContractMap
+          .AdminViewAsync(feedbackItem, FeedbackAttachmentStore, FeedbackAttachmentBlobStore, ProfileEmailLookup, FeedbackOwnerNames, cancellationToken)
           .ConfigureAwait(false));
     }
   }

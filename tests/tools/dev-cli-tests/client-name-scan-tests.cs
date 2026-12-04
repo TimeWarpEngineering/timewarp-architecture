@@ -9,8 +9,6 @@
 
 namespace ClientNameScan_;
 
-using TimeWarp.Amuru;
-
 internal class ScanAsync_Given_
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -25,9 +23,9 @@ internal class ScanAsync_Given_
       Write(root, "source/app.cs", "clean\n");
       await TempGit.CommitAsync(root);
 
-      ClientNameScan.ScanOutcome outcome = await ClientNameScan.ScanAsync(root, CancellationToken.None);
-      outcome.Error.ShouldBeNull();
-      outcome.Hits.ShouldBeEmpty();
+      ClientNameScan.ScanOutcome scanOutcome = await ClientNameScan.ScanAsync(root, CancellationToken.None);
+      scanOutcome.Error.ShouldBeNull();
+      scanOutcome.Hits.ShouldBeEmpty();
     }
     finally
     {
@@ -45,12 +43,12 @@ internal class ScanAsync_Given_
       Write(root, "skills/tw-sample/analysis/note.md", "acmeclient\n");
       await TempGit.CommitAsync(root);
 
-      ClientNameScan.ScanOutcome outcome = await ClientNameScan.ScanAsync(root, CancellationToken.None);
-      outcome.Error.ShouldBeNull();
-      outcome.Hits.Count.ShouldBe(1);
-      outcome.Hits[0].RelativePath.ShouldBe("skills/tw-sample/SKILL.md");
-      outcome.Hits[0].Line.ShouldBe(1);
-      outcome.Hits[0].Name.ShouldBe("acmeclient");
+      ClientNameScan.ScanOutcome scanOutcome = await ClientNameScan.ScanAsync(root, CancellationToken.None);
+      scanOutcome.Error.ShouldBeNull();
+      scanOutcome.Hits.Count.ShouldBe(1);
+      scanOutcome.Hits[0].RelativePath.ShouldBe("skills/tw-sample/SKILL.md");
+      scanOutcome.Hits[0].Line.ShouldBe(1);
+      scanOutcome.Hits[0].Name.ShouldBe("acmeclient");
     }
     finally
     {
@@ -71,9 +69,9 @@ internal class ScanAsync_Given_
       Write(root, "source/app.cs", "clean\n");
       await TempGit.CommitAsync(root);
 
-      ClientNameScan.ScanOutcome outcome = await ClientNameScan.ScanAsync(root, CancellationToken.None);
-      outcome.Error.ShouldBeNull();
-      outcome.Hits.ShouldBeEmpty();
+      ClientNameScan.ScanOutcome scanOutcome = await ClientNameScan.ScanAsync(root, CancellationToken.None);
+      scanOutcome.Error.ShouldBeNull();
+      scanOutcome.Hits.ShouldBeEmpty();
     }
     finally
     {
@@ -90,9 +88,9 @@ internal class ScanAsync_Given_
       Write(root, "source/app.cs", "# markerphrase\n");
       await TempGit.CommitAsync(root);
 
-      ClientNameScan.ScanOutcome outcome = await ClientNameScan.ScanAsync(root, CancellationToken.None);
-      outcome.Error.ShouldBeNull();
-      outcome.Hits.ShouldBeEmpty();
+      ClientNameScan.ScanOutcome scanOutcome = await ClientNameScan.ScanAsync(root, CancellationToken.None);
+      scanOutcome.Error.ShouldBeNull();
+      scanOutcome.Hits.ShouldBeEmpty();
     }
     finally
     {
@@ -136,11 +134,11 @@ file static class TempGit
 
   private static async Task RunAsync(string root, params string[] arguments)
   {
-    CommandOutput output = await Shell.Builder("git")
+    CommandOutput commandOutput = await Shell.Builder("git")
       .WithArguments(arguments)
       .WithWorkingDirectory(root)
       .WithNoValidation()
       .CaptureAsync();
-    output.ExitCode.ShouldBe(0, output.Combined);
+    commandOutput.ExitCode.ShouldBe(0, commandOutput.Combined);
   }
 }

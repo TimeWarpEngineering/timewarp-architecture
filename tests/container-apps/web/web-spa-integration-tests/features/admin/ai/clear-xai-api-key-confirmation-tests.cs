@@ -11,13 +11,7 @@
 
 namespace ClearXaiApiKeyConfirmation_;
 
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Ai;
-using TimeWarp.Architecture.Features.AgentChats;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Web.Spa;
-using TimeWarp.Foundation.Features;
+using IAssemblyMarker = TimeWarp.Architecture.Web.Spa.IAssemblyMarker;
 
 [TestTag("Unit")]
 internal class ClearXaiApiKey_Given_A_StandIn
@@ -27,55 +21,55 @@ internal class ClearXaiApiKey_Given_A_StandIn
 
   public static async Task No_Should_Skip_Without_A_Call_Or_A_Notification()
   {
-    ConfirmationStandIn standIn = new() { Answer = false };
-    ScriptedWebServer server = new(Cleared());
-    using ClearSpa spa = new(server, standIn);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    Seed(scope);
+    ConfirmationStandIn confirmationStandIn = new() { Answer = false };
+    ScriptedWebServer scriptedWebServer = new(Cleared());
+    using ClearSpa clearSpa = new(scriptedWebServer, confirmationStandIn);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(clearSpa);
+    Seed(spaTestScope);
 
-    await scope.Send(new XaiApiKeyState.ClearXaiApiKeyActionSet.Action());
+    await spaTestScope.Send(new XaiApiKeyState.ClearXaiApiKeyActionSet.Action());
 
-    XaiApiKeyState state = scope.Store.GetState<XaiApiKeyState>();
-    state.Configured.ShouldBeTrue();
-    state.Suffix.ShouldBe("3799");
-    state.SaveFailed.ShouldBeFalse();
-    server.RequestTypes.ShouldBeEmpty();
-    scope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(0);
-    standIn.CallCount.ShouldBe(1);
-    standIn.Title.ShouldBe(XaiApiKeyState.ClearXaiApiKeyActionSet.Handler.ConfirmTitle);
-    standIn.Message.ShouldBe(XaiApiKeyState.ClearXaiApiKeyActionSet.Handler.ConfirmMessage);
-    standIn.ConfirmLabel.ShouldBe(XaiApiKeyState.ClearXaiApiKeyActionSet.Handler.ConfirmLabel);
-    standIn.CancelLabel.ShouldBe(XaiApiKeyState.ClearXaiApiKeyActionSet.Handler.CancelLabel);
+    XaiApiKeyState xaiApiKeyState = spaTestScope.Store.GetState<XaiApiKeyState>();
+    xaiApiKeyState.Configured.ShouldBeTrue();
+    xaiApiKeyState.Suffix.ShouldBe("3799");
+    xaiApiKeyState.SaveFailed.ShouldBeFalse();
+    scriptedWebServer.RequestTypes.ShouldBeEmpty();
+    spaTestScope.Store.GetState<NotificationState>().Messages.Count.ShouldBe(0);
+    confirmationStandIn.CallCount.ShouldBe(1);
+    confirmationStandIn.Title.ShouldBe(XaiApiKeyState.ClearXaiApiKeyActionSet.Handler.ConfirmTitle);
+    confirmationStandIn.Message.ShouldBe(XaiApiKeyState.ClearXaiApiKeyActionSet.Handler.ConfirmMessage);
+    confirmationStandIn.ConfirmLabel.ShouldBe(XaiApiKeyState.ClearXaiApiKeyActionSet.Handler.ConfirmLabel);
+    confirmationStandIn.CancelLabel.ShouldBe(XaiApiKeyState.ClearXaiApiKeyActionSet.Handler.CancelLabel);
   }
 
   public static async Task Yes_Should_Clear_And_Notify()
   {
-    ConfirmationStandIn standIn = new() { Answer = true };
-    ScriptedWebServer server = new(Cleared());
-    server.Outcomes[typeof(GetAgentChatConfiguration.Response)] = new GetAgentChatConfiguration.Response
+    ConfirmationStandIn confirmationStandIn = new() { Answer = true };
+    ScriptedWebServer scriptedWebServer = new(Cleared());
+    scriptedWebServer.Outcomes[typeof(GetAgentChatConfiguration.Response)] = new GetAgentChatConfiguration.Response
     {
       Configured = false,
       SetupCommand = XaiChatDefaults.DeployedSetupHint,
     };
-    using ClearSpa spa = new(server, standIn);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    Seed(scope);
+    using ClearSpa clearSpa = new(scriptedWebServer, confirmationStandIn);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(clearSpa);
+    Seed(spaTestScope);
 
-    await scope.Send(new XaiApiKeyState.ClearXaiApiKeyActionSet.Action());
+    await spaTestScope.Send(new XaiApiKeyState.ClearXaiApiKeyActionSet.Action());
 
-    XaiApiKeyState state = scope.Store.GetState<XaiApiKeyState>();
-    state.Configured.ShouldBeFalse();
-    state.Suffix.ShouldBeNull();
-    state.SaveFailed.ShouldBeFalse();
-    state.HasSnapshot.ShouldBeTrue();
-    server.RequestTypes.ShouldBe(["Command -> Response", "Query -> Response"]);
-    scope.Store.GetState<NotificationState>().Messages.Select(message => message.Title)
+    XaiApiKeyState xaiApiKeyState = spaTestScope.Store.GetState<XaiApiKeyState>();
+    xaiApiKeyState.Configured.ShouldBeFalse();
+    xaiApiKeyState.Suffix.ShouldBeNull();
+    xaiApiKeyState.SaveFailed.ShouldBeFalse();
+    xaiApiKeyState.HasSnapshot.ShouldBeTrue();
+    scriptedWebServer.RequestTypes.ShouldBe(["Command -> Response", "Query -> Response"]);
+    spaTestScope.Store.GetState<NotificationState>().Messages.Select(message => message.Title)
       .ShouldContain("xAI API key cleared.");
-    standIn.CallCount.ShouldBe(1);
+    confirmationStandIn.CallCount.ShouldBe(1);
   }
 
-  private static void Seed(SpaTestScope scope) =>
-    scope.Store.GetState<XaiApiKeyState>().Apply(new XaiApiKeyStatus(
+  private static void Seed(SpaTestScope spaTestScope) =>
+    spaTestScope.Store.GetState<XaiApiKeyState>().Apply(new XaiApiKeyStatus(
       managedByHost: false,
       configured: true,
       storageAvailable: true,
@@ -139,12 +133,12 @@ internal class ClearXaiApiKey_Given_A_StandIn
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
       cancellationToken.ThrowIfCancellationRequested();
-      RequestTypes.Add(request.GetType().Name + " -> " + typeof(TResponse).Name);
+      RequestTypes.Add(apiRequest.GetType().Name + " -> " + typeof(TResponse).Name);
       object outcome = Outcomes.TryGetValue(typeof(TResponse), out object? byType) ? byType : Outcome;
       if (outcome is TResponse response)
       {
@@ -155,9 +149,9 @@ internal class ClearXaiApiKey_Given_A_StandIn
     }
   }
 
-  private sealed class ClearSpa(IWebServerApiService WebServer, IConfirmationService Confirmation) : ISpaTestApplication, IDisposable
+  private sealed class ClearSpa(IWebServerApiService WebServerApiService, IConfirmationService ConfirmationService) : ISpaTestApplication, IDisposable
   {
-    public IServiceProvider ServiceProvider { get; } = Build(WebServer, Confirmation);
+    public IServiceProvider ServiceProvider { get; } = Build(WebServerApiService, ConfirmationService);
 
     public void Dispose()
     {
@@ -167,14 +161,14 @@ internal class ClearXaiApiKey_Given_A_StandIn
       }
     }
 
-    private static ServiceProvider Build(IWebServerApiService webServer, IConfirmationService confirmation)
+    private static ServiceProvider Build(IWebServerApiService webServerApiService, IConfirmationService confirmationService)
     {
-      ServiceCollection services = new();
-      services.AddLogging();
-      services.AddFluentUIComponents();
-      services.AddSingleton(confirmation);
-      services.AddWebSpaGeneratedMediator();
-      services.AddTimeWarpState
+      ServiceCollection serviceCollection = new();
+      serviceCollection.AddLogging();
+      serviceCollection.AddFluentUIComponents();
+      serviceCollection.AddSingleton(confirmationService);
+      serviceCollection.AddWebSpaGeneratedMediator();
+      serviceCollection.AddTimeWarpState
       (
         options =>
         {
@@ -185,12 +179,12 @@ internal class ClearXaiApiKey_Given_A_StandIn
           ];
         }
       );
-      services.AddTimeWarpStateBlazor();
-      services.AddActionCatalog(typeof(IAssemblyMarker).Assembly);
-      services.AddTimeWarpStatePersistence();
-      services.AddAuthorizationCore(PolicyRegistration.AddPolicies);
-      services.AddScoped(_ => webServer);
-      return services.BuildServiceProvider();
+      serviceCollection.AddTimeWarpStateBlazor();
+      serviceCollection.AddActionCatalog(typeof(IAssemblyMarker).Assembly);
+      serviceCollection.AddTimeWarpStatePersistence();
+      serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
+      serviceCollection.AddScoped(_ => webServerApiService);
+      return serviceCollection.BuildServiceProvider();
     }
   }
 }

@@ -13,18 +13,16 @@
 
 namespace AgentScopeApproval_;
 
-using System.Buffers.Text;
-using Microsoft.Extensions.DependencyInjection;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using CompleteAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.CompleteAgentKeyRegistration;
+using StartAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.StartAgentTokenIssuance;
+using CompleteAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.CompleteAgentTokenIssuance;
+
 using IRoleStore = TimeWarp.Architecture.Features.Admin.Roles.Application.IRoleStore;
 
 internal class Refuses_
 {
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Refuses_>();
@@ -32,44 +30,44 @@ internal class Refuses_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task IdentityRead_Succeeds_And_FeedbackRead_NamesTheScope()
   {
-    var allowedKey = new IntegrationSoftwareAgentKey();
-    (PrincipalId allowedPrincipal, OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> allowed, _) =
-      await RegisterAndRequestAsync(allowedKey, [AgentScopes.IdentityRead]);
-    _ = allowedPrincipal;
+    var allowedIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    (PrincipalId allowedPrincipalId, OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> allowed, _) =
+      await RegisterAndRequestAsync(allowedIntegrationSoftwareAgentKey, [AgentScopes.IdentityRead]);
+    _ = allowedPrincipalId;
     allowed.IsT0.ShouldBeTrue("identity:read is approved for a new agent.");
     allowed.AsT0.Scopes.ShouldBe([AgentScopes.IdentityRead]);
 
-    var refusedKey = new IntegrationSoftwareAgentKey();
-    (PrincipalId refusedPrincipal, OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> refused, CompleteAgentTokenIssuance.Command refusedCommand) =
-      await RegisterAndRequestAsync(refusedKey, [AgentScopes.FeedbackRead]);
+    var refusedIntegrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    (PrincipalId refusedPrincipalId, OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> refused, CompleteAgentTokenIssuance.Command refusedCommand) =
+      await RegisterAndRequestAsync(refusedIntegrationSoftwareAgentKey, [AgentScopes.FeedbackRead]);
     refused.IsT2.ShouldBeTrue();
     refused.AsT2.Status.ShouldBe(403);
     refused.AsT2.Title.ShouldBe("unapproved_scope");
     refused.AsT2.Detail.ShouldBe($"Unapproved scope(s): {AgentScopes.FeedbackRead}.");
 
-    IPrincipalStore store = Web.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    Credential credential = (await store.ListCredentialsAsync(refusedPrincipal)).Single();
+    IPrincipalStore principalStore = WebTestServerApplication.WebApplicationHost.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    Credential credential = (await principalStore.ListCredentialsAsync(refusedPrincipalId)).Single();
     credential.LastUsedAt.ShouldBeNull("a refused issuance does not stamp last-used");
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> replay =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(refusedCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(refusedCommand, CancellationToken.None);
     replay.IsT2.ShouldBeTrue();
     replay.AsT2.Status.ShouldBe(400);
     replay.AsT2.Title.ShouldBe("Challenge invalid");
@@ -77,12 +75,12 @@ internal class Refuses_
 
   public static async Task RoleGrant_Allows_FeedbackRead()
   {
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IRoleStore roleScopes = scope.ServiceProvider.GetRequiredService<IRoleStore>();
-    IPrincipalRoleStore roles = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IRoleStore roleScopesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
     try
     {
-      await roleScopes.SetScopesForRoleAsync(
+      await roleScopesRoleStore.SetScopesForRoleAsync(
         RoleIds.Developer,
         [
           AgentScopes.FeedbackRead,
@@ -91,38 +89,38 @@ internal class Refuses_
           AgentScopes.FeedbackStatus,
         ]);
 
-      var key = new IntegrationSoftwareAgentKey();
-      (PrincipalId principalId, string keyId) = await RegisterAgentAsync(key);
-      await roles.SetRoleIdsAsync(principalId, [RoleIds.Developer]);
+      var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+      (PrincipalId principalId, string keyId) = await RegisterAgentAsync(integrationSoftwareAgentKey);
+      await principalRoleStore.SetRoleIdsAsync(principalId, [RoleIds.Developer]);
 
       OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> issued =
-        await RequestAsync(key, keyId, [AgentScopes.FeedbackRead]);
+        await RequestAsync(integrationSoftwareAgentKey, keyId, [AgentScopes.FeedbackRead]);
       issued.IsT0.ShouldBeTrue("a role's agent scopes approve the request.");
       issued.AsT0.Scopes.ShouldBe([AgentScopes.FeedbackRead]);
     }
     finally
     {
-      await roleScopes.SetScopesForRoleAsync(RoleIds.Developer, []);
+      await roleScopesRoleStore.SetScopesForRoleAsync(RoleIds.Developer, []);
     }
   }
 
   public static async Task PrincipalGrant_Allows_Then_Removal_Refuses()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    (PrincipalId principalId, string keyId) = await RegisterAgentAsync(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    (PrincipalId principalId, string keyId) = await RegisterAgentAsync(integrationSoftwareAgentKey);
 
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalAgentScopeStore grants = scope.ServiceProvider.GetRequiredService<IPrincipalAgentScopeStore>();
-    await grants.SetScopesAsync(principalId, [AgentScopes.FeedbackRead]);
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalAgentScopeStore grantsPrincipalAgentScopeStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalAgentScopeStore>();
+    await grantsPrincipalAgentScopeStore.SetScopesAsync(principalId, [AgentScopes.FeedbackRead]);
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> issued =
-      await RequestAsync(key, keyId, [AgentScopes.FeedbackRead]);
+      await RequestAsync(integrationSoftwareAgentKey, keyId, [AgentScopes.FeedbackRead]);
     issued.IsT0.ShouldBeTrue("a principal grant alone approves the scope.");
     issued.AsT0.Scopes.ShouldBe([AgentScopes.FeedbackRead]);
 
-    await grants.SetScopesAsync(principalId, []);
+    await grantsPrincipalAgentScopeStore.SetScopesAsync(principalId, []);
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> removed =
-      await RequestAsync(key, keyId, [AgentScopes.FeedbackRead]);
+      await RequestAsync(integrationSoftwareAgentKey, keyId, [AgentScopes.FeedbackRead]);
     removed.IsT2.ShouldBeTrue();
     removed.AsT2.Status.ShouldBe(403);
     removed.AsT2.Title.ShouldBe("unapproved_scope");
@@ -131,21 +129,21 @@ internal class Refuses_
 
   public static async Task Mixed_Approved_And_Unapproved_Issues_No_Token()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    (PrincipalId principalId, string keyId) = await RegisterAgentAsync(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    (PrincipalId principalId, string keyId) = await RegisterAgentAsync(integrationSoftwareAgentKey);
     await AgentScopeApprovals.ApproveAsync(
-      Web.WebApplicationHost.ServiceProvider,
+      WebTestServerApplication.WebApplicationHost.ServiceProvider,
       principalId,
       [AgentScopes.FeedbackRead]);
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> mixed =
-      await RequestAsync(key, keyId, [AgentScopes.FeedbackRead, AgentScopes.DemoInvoke]);
+      await RequestAsync(integrationSoftwareAgentKey, keyId, [AgentScopes.FeedbackRead, AgentScopes.DemoInvoke]);
     mixed.IsT2.ShouldBeTrue("one unapproved scope refuses the whole request.");
     mixed.AsT2.Status.ShouldBe(403);
     mixed.AsT2.Detail.ShouldBe($"Unapproved scope(s): {AgentScopes.DemoInvoke}.");
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> onlyApproved =
-      await RequestAsync(key, keyId, [AgentScopes.FeedbackRead]);
+      await RequestAsync(integrationSoftwareAgentKey, keyId, [AgentScopes.FeedbackRead]);
     onlyApproved.IsT0.ShouldBeTrue();
     onlyApproved.AsT0.Scopes.ShouldBe([AgentScopes.FeedbackRead]);
     onlyApproved.AsT0.AccessToken.ShouldNotBeNullOrWhiteSpace();
@@ -153,26 +151,26 @@ internal class Refuses_
 
   public static async Task MemberScopes_Should_NotApproveARolelessAgent()
   {
-    await using AsyncServiceScope scope = Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IRoleStore roleScopes = scope.ServiceProvider.GetRequiredService<IRoleStore>();
-    IEffectiveRolesResolver roles = scope.ServiceProvider.GetRequiredService<IEffectiveRolesResolver>();
+    await using AsyncServiceScope asyncServiceScope = WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IRoleStore roleScopesRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IRoleStore>();
+    IEffectiveRolesResolver effectiveRolesResolver = asyncServiceScope.ServiceProvider.GetRequiredService<IEffectiveRolesResolver>();
     try
     {
-      await roleScopes.SetScopesForRoleAsync(RoleIds.Member, [AgentScopes.FeedbackRead]);
+      await roleScopesRoleStore.SetScopesForRoleAsync(RoleIds.Member, [AgentScopes.FeedbackRead]);
 
-      IntegrationSoftwareAgentKey key = new();
-      (PrincipalId principalId, string keyId) = await RegisterAgentAsync(key);
+      IntegrationSoftwareAgentKey integrationSoftwareAgentKey = new();
+      (PrincipalId principalId, string keyId) = await RegisterAgentAsync(integrationSoftwareAgentKey);
 
-      IReadOnlyList<Guid> effective = await roles.GetEffectiveRoleIdsAsync(principalId);
+      IReadOnlyList<Guid> effective = await effectiveRolesResolver.GetEffectiveRoleIdsAsync(principalId);
       effective.ShouldBeEmpty();
 
       OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> allowed =
-        await RequestAsync(key, keyId, [AgentScopes.IdentityRead]);
+        await RequestAsync(integrationSoftwareAgentKey, keyId, [AgentScopes.IdentityRead]);
       allowed.IsT0.ShouldBeTrue("identity:read stays approved with no role.");
       allowed.AsT0.Scopes.ShouldBe([AgentScopes.IdentityRead]);
 
       OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> refused =
-        await RequestAsync(key, keyId, [AgentScopes.FeedbackRead]);
+        await RequestAsync(integrationSoftwareAgentKey, keyId, [AgentScopes.FeedbackRead]);
       refused.IsT2.ShouldBeTrue();
       refused.AsT2.Status.ShouldBe(403);
       refused.AsT2.Title.ShouldBe("unapproved_scope");
@@ -180,27 +178,27 @@ internal class Refuses_
     }
     finally
     {
-      await roleScopes.SetScopesForRoleAsync(RoleIds.Member, []);
+      await roleScopesRoleStore.SetScopesForRoleAsync(RoleIds.Member, []);
     }
   }
 
   private static async Task<(PrincipalId PrincipalId, OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> Result, CompleteAgentTokenIssuance.Command Command)> RegisterAndRequestAsync(
-    IntegrationSoftwareAgentKey key,
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
     List<string> scopes)
   {
-    (PrincipalId principalId, string keyId) = await RegisterAgentAsync(key);
+    (PrincipalId principalId, string keyId) = await RegisterAgentAsync(integrationSoftwareAgentKey);
     (OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> result, CompleteAgentTokenIssuance.Command command) =
-      await RequestWithCommandAsync(key, keyId, scopes);
+      await RequestWithCommandAsync(integrationSoftwareAgentKey, keyId, scopes);
     return (principalId, result, command);
   }
 
-  private static async Task<(PrincipalId PrincipalId, string KeyId)> RegisterAgentAsync(IntegrationSoftwareAgentKey key)
+  private static async Task<(PrincipalId PrincipalId, string KeyId)> RegisterAgentAsync(IntegrationSoftwareAgentKey integrationSoftwareAgentKey)
   {
     (string publicKey, string challenge, string signature) =
-      await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(Web, key);
+      await CredentialCeremonyHelpers.BuildAgentKeyRegistrationProofAsync(WebTestServerApplication, integrationSoftwareAgentKey);
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registered =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(
         new CompleteAgentKeyRegistration.Command
         {
           PublicKey = publicKey,
@@ -213,25 +211,25 @@ internal class Refuses_
   }
 
   private static async Task<OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails>> RequestAsync(
-    IntegrationSoftwareAgentKey key,
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
     string keyId,
     List<string> scopes)
   {
     (OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> result, _) =
-      await RequestWithCommandAsync(key, keyId, scopes);
+      await RequestWithCommandAsync(integrationSoftwareAgentKey, keyId, scopes);
     return result;
   }
 
   private static async Task<(OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> Result, CompleteAgentTokenIssuance.Command Command)> RequestWithCommandAsync(
-    IntegrationSoftwareAgentKey key,
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
     string keyId,
     List<string> scopes)
   {
     OneOf<StartAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> started =
-      await Web.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
     started.IsT0.ShouldBeTrue();
     byte[] challenge = Base64Url.DecodeFromChars(started.AsT0.Challenge);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
+    byte[] signature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, challenge);
     var command = new CompleteAgentTokenIssuance.Command
     {
       KeyId = keyId,
@@ -241,7 +239,7 @@ internal class Refuses_
     };
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAgentTokenIssuance.Response>(command, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(command, CancellationToken.None);
     return (result, command);
   }
 }

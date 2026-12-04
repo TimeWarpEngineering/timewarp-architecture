@@ -11,9 +11,6 @@
 
 namespace DevCli.Services;
 
-using System.Globalization;
-using System.Text.Json;
-
 internal static class EntraUserSecrets
 {
   internal static Dictionary<string, string> ParseUserSecretsList(string stdout)
@@ -60,21 +57,21 @@ internal static class EntraUserSecrets
     IReadOnlyList<string> checkedIn,
     IReadOnlyDictionary<string, string> secrets)
   {
-    SortedDictionary<int, string> byIndex = [];
+    SortedDictionary<int, string> byIndexSortedDictionary = [];
     for (int index = 0; index < checkedIn.Count; index++)
     {
-      byIndex[index] = checkedIn[index];
+      byIndexSortedDictionary[index] = checkedIn[index];
     }
 
     foreach ((string key, string value) in secrets)
     {
       if (TryParseSignInMethodIndex(key, out int index))
       {
-        byIndex[index] = value;
+        byIndexSortedDictionary[index] = value;
       }
     }
 
-    return [.. byIndex.Values];
+    return [.. byIndexSortedDictionary.Values];
   }
 
   internal static string? Microsoft365MethodKeyToAdd(
@@ -120,8 +117,8 @@ internal static class EntraUserSecrets
       return [];
     }
 
-    using var document = JsonDocument.Parse(File.ReadAllText(appsettingsPath));
-    if (!document.RootElement.TryGetProperty("SignInOptions", out JsonElement section)
+    using var jsonDocument = JsonDocument.Parse(File.ReadAllText(appsettingsPath));
+    if (!jsonDocument.RootElement.TryGetProperty("SignInOptions", out JsonElement section)
       || !section.TryGetProperty("Methods", out JsonElement methods)
       || methods.ValueKind != JsonValueKind.Array)
     {

@@ -20,40 +20,38 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using Microsoft.AspNetCore.Components.Authorization;
-
 public sealed class FormDraftSession : IDisposable
 {
   public static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(400);
 
   private readonly IStore Store;
-  private readonly TimeProvider Clock;
-  private readonly AuthenticationStateProvider Authentication;
+  private readonly TimeProvider ClockTimeProvider;
+  private readonly AuthenticationStateProvider AuthenticationStateProvider;
   private readonly ILogger<FormDraftSession> Logger;
   private readonly Dictionary<string, Pending> Waiting = new(StringComparer.Ordinal);
-  private readonly SemaphoreSlim Gate = new(1, 1);
-  private CancellationTokenSource? Delay;
-  private ClaimsPrincipal CurrentUser = new(new ClaimsIdentity());
+  private readonly SemaphoreSlim GateSemaphoreSlim = new(1, 1);
+  private CancellationTokenSource? DelayCancellationTokenSource;
+  private ClaimsPrincipal CurrentUserClaimsPrincipal = new(new ClaimsIdentity());
   private int Generation;
   private int Disposed;
 
   public FormDraftSession
   (
     IStore store,
-    TimeProvider clock,
-    AuthenticationStateProvider authentication,
+    TimeProvider clockTimeProvider,
+    AuthenticationStateProvider authenticationStateProvider,
     ILogger<FormDraftSession> logger
   )
   {
     ArgumentNullException.ThrowIfNull(store);
-    ArgumentNullException.ThrowIfNull(clock);
-    ArgumentNullException.ThrowIfNull(authentication);
+    ArgumentNullException.ThrowIfNull(clockTimeProvider);
+    ArgumentNullException.ThrowIfNull(authenticationStateProvider);
     ArgumentNullException.ThrowIfNull(logger);
     Store = store;
-    Clock = clock;
-    Authentication = authentication;
+    ClockTimeProvider = clockTimeProvider;
+    AuthenticationStateProvider = authenticationStateProvider;
     Logger = logger;
-    Authentication.AuthenticationStateChanged += RememberPrincipal;
+    AuthenticationStateProvider.AuthenticationStateChanged += RememberPrincipal;
   }
 
   private void RememberPrincipal(Task<AuthenticationState> task)
@@ -63,7 +61,7 @@ public sealed class FormDraftSession : IDisposable
       return;
     }
 
-    CurrentUser = task.Result.User;
+    CurrentUserClaimsPrincipal = task.Result.User;
   }
 
   public async Task NoteAsync(string form, string baselineJson, string draftJson)
@@ -85,7 +83,7 @@ public sealed class FormDraftSession : IDisposable
 
     bool clean = string.Equals(draftJson, baselineJson, StringComparison.Ordinal);
     bool drop = false;
-    await Gate.WaitAsync();
+    await GateSemaphoreSlim.WaitAsync();
     try
     {
       if (Volatile.Read(ref Disposed) != 0)
@@ -93,8 +91,8 @@ public sealed class FormDraftSession : IDisposable
         return;
       }
 
-      FormDraftState state = Store.GetState<FormDraftState>();
-      bool stored = state.Drafts.ContainsKey(form);
+      FormDraftState formDraftState = Store.GetState<FormDraftState>();
+      bool stored = formDraftState.Drafts.ContainsKey(form);
       if (clean)
       {
         Waiting.Remove(form);
@@ -106,18 +104,18 @@ public sealed class FormDraftSession : IDisposable
         drop = stored;
       }
       else if (stored
-        && state.Drafts.TryGetValue(form, out FormDraftEntry? entry)
-        && string.Equals(entry.DraftJson, draftJson, StringComparison.Ordinal)
-        && string.Equals(entry.BaselineJson, baselineJson, StringComparison.Ordinal)
-        && string.Equals(state.PrincipalId, principalId, StringComparison.Ordinal)
+        && formDraftState.Drafts.TryGetValue(form, out FormDraftEntry? formDraftEntry)
+        && string.Equals(formDraftEntry.DraftJson, draftJson, StringComparison.Ordinal)
+        && string.Equals(formDraftEntry.BaselineJson, baselineJson, StringComparison.Ordinal)
+        && string.Equals(formDraftState.PrincipalId, principalId, StringComparison.Ordinal)
         && !Waiting.ContainsKey(form))
       {
         return;
       }
-      else if (Waiting.TryGetValue(form, out Pending? existing)
-        && string.Equals(existing.DraftJson, draftJson, StringComparison.Ordinal)
-        && string.Equals(existing.BaselineJson, baselineJson, StringComparison.Ordinal)
-        && string.Equals(existing.PrincipalId, principalId, StringComparison.Ordinal))
+      else if (Waiting.TryGetValue(form, out Pending? existingPending)
+        && string.Equals(existingPending.DraftJson, draftJson, StringComparison.Ordinal)
+        && string.Equals(existingPending.BaselineJson, baselineJson, StringComparison.Ordinal)
+        && string.Equals(existingPending.PrincipalId, principalId, StringComparison.Ordinal))
       {
         return;
       }
@@ -129,7 +127,7 @@ public sealed class FormDraftSession : IDisposable
     }
     finally
     {
-      Gate.Release();
+      GateSemaphoreSlim.Release();
     }
 
     if (drop)
@@ -147,14 +145,14 @@ public sealed class FormDraftSession : IDisposable
 
     CancelDelay();
     await Store.WaitForInitializationAsync<FormDraftState>();
-    await Gate.WaitAsync(cancellationToken);
+    await GateSemaphoreSlim.WaitAsync(cancellationToken);
     try
     {
       await PublishAsync(cancellationToken);
     }
     finally
     {
-      Gate.Release();
+      GateSemaphoreSlim.Release();
     }
   }
 
@@ -162,14 +160,14 @@ public sealed class FormDraftSession : IDisposable
   {
     Interlocked.Increment(ref Generation);
     CancelDelay();
-    await Gate.WaitAsync();
+    await GateSemaphoreSlim.WaitAsync();
     try
     {
       Waiting.Clear();
     }
     finally
     {
-      Gate.Release();
+      GateSemaphoreSlim.Release();
     }
   }
 
@@ -183,29 +181,29 @@ public sealed class FormDraftSession : IDisposable
     }
 
     await Store.WaitForInitializationAsync<FormDraftState>();
-    AuthenticationState authentication = await Authentication.GetAuthenticationStateAsync();
-    CurrentUser = authentication.User;
-    string principalId = AskReferenceState.PrincipalIdOf(CurrentUser);
-    FormDraftState state = Store.GetState<FormDraftState>();
-    if (!state.Drafts.TryGetValue(form, out FormDraftEntry? entry))
+    AuthenticationState authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+    CurrentUserClaimsPrincipal = authenticationState.User;
+    string principalId = AskReferenceState.PrincipalIdOf(CurrentUserClaimsPrincipal);
+    FormDraftState formDraftState = Store.GetState<FormDraftState>();
+    if (!formDraftState.Drafts.TryGetValue(form, out FormDraftEntry? formDraftEntry))
     {
       return null;
     }
 
-    if (!string.Equals(state.PrincipalId, principalId, StringComparison.Ordinal)
-      || !string.Equals(entry.BaselineJson, baselineJson, StringComparison.Ordinal))
+    if (!string.Equals(formDraftState.PrincipalId, principalId, StringComparison.Ordinal)
+      || !string.Equals(formDraftEntry.BaselineJson, baselineJson, StringComparison.Ordinal))
     {
-      await state.DropDraft(form);
+      await formDraftState.DropDraft(form);
       return null;
     }
 
-    if (string.Equals(entry.DraftJson, baselineJson, StringComparison.Ordinal))
+    if (string.Equals(formDraftEntry.DraftJson, baselineJson, StringComparison.Ordinal))
     {
-      await state.DropDraft(form);
+      await formDraftState.DropDraft(form);
       return null;
     }
 
-    return entry.DraftJson;
+    return formDraftEntry.DraftJson;
   }
 
   public void Dispose()
@@ -216,40 +214,40 @@ public sealed class FormDraftSession : IDisposable
     }
 
     Interlocked.Increment(ref Generation);
-    Authentication.AuthenticationStateChanged -= RememberPrincipal;
-    CancellationTokenSource? delay = Delay;
-    Delay = null;
-    if (delay is not null)
+    AuthenticationStateProvider.AuthenticationStateChanged -= RememberPrincipal;
+    CancellationTokenSource? delayCancellationTokenSource = DelayCancellationTokenSource;
+    DelayCancellationTokenSource = null;
+    if (delayCancellationTokenSource is not null)
     {
-      delay.Cancel();
-      delay.Dispose();
+      delayCancellationTokenSource.Cancel();
+      delayCancellationTokenSource.Dispose();
     }
 
-    Gate.Dispose();
+    GateSemaphoreSlim.Dispose();
   }
 
   private void RestartDelay()
   {
     CancelDelay();
-    CancellationTokenSource source = new();
-    Delay = source;
-    _ = WaitAsync(source);
+    CancellationTokenSource cancellationTokenSource = new();
+    DelayCancellationTokenSource = cancellationTokenSource;
+    _ = WaitAsync(cancellationTokenSource);
   }
 
-  private async Task WaitAsync(CancellationTokenSource source)
+  private async Task WaitAsync(CancellationTokenSource cancellationTokenSource)
   {
     try
     {
-      await Task.Delay(Pause, Clock, source.Token);
-      if (Volatile.Read(ref Disposed) != 0 || source.IsCancellationRequested)
+      await Task.Delay(Pause, ClockTimeProvider, cancellationTokenSource.Token);
+      if (Volatile.Read(ref Disposed) != 0 || cancellationTokenSource.IsCancellationRequested)
       {
         return;
       }
 
-      if (ReferenceEquals(Delay, source))
+      if (ReferenceEquals(DelayCancellationTokenSource, cancellationTokenSource))
       {
-        Delay = null;
-        source.Dispose();
+        DelayCancellationTokenSource = null;
+        cancellationTokenSource.Dispose();
       }
 
       await FlushAsync(CancellationToken.None);
@@ -266,10 +264,10 @@ public sealed class FormDraftSession : IDisposable
     }
     finally
     {
-      if (ReferenceEquals(Delay, source))
+      if (ReferenceEquals(DelayCancellationTokenSource, cancellationTokenSource))
       {
-        Delay = null;
-        source.Dispose();
+        DelayCancellationTokenSource = null;
+        cancellationTokenSource.Dispose();
       }
     }
   }
@@ -278,24 +276,24 @@ public sealed class FormDraftSession : IDisposable
   {
     KeyValuePair<string, Pending>[] batch = Waiting.ToArray();
     Waiting.Clear();
-    foreach (KeyValuePair<string, Pending> pair in batch)
+    foreach (KeyValuePair<string, Pending> keyValuePair in batch)
     {
       cancellationToken.ThrowIfCancellationRequested();
-      Pending pending = pair.Value;
+      Pending pending = keyValuePair.Value;
       if (pending.Generation != Volatile.Read(ref Generation))
       {
         return;
       }
 
-      FormDraftState state = Store.GetState<FormDraftState>();
-      if (!string.Equals(state.PrincipalId, pending.PrincipalId, StringComparison.Ordinal))
+      FormDraftState formDraftState = Store.GetState<FormDraftState>();
+      if (!string.Equals(formDraftState.PrincipalId, pending.PrincipalId, StringComparison.Ordinal))
       {
         continue;
       }
 
-      await state.SaveDraft
+      await formDraftState.SaveDraft
       (
-        pair.Key,
+        keyValuePair.Key,
         pending.PrincipalId,
         pending.DraftJson,
         pending.BaselineJson,
@@ -306,14 +304,14 @@ public sealed class FormDraftSession : IDisposable
 
   private void CancelDelay()
   {
-    if (Delay is null)
+    if (DelayCancellationTokenSource is null)
     {
       return;
     }
 
-    CancellationTokenSource source = Delay;
-    Delay = null;
-    source.Cancel();
+    CancellationTokenSource cancellationTokenSource = DelayCancellationTokenSource;
+    DelayCancellationTokenSource = null;
+    cancellationTokenSource.Cancel();
   }
 
   private sealed record Pending(string PrincipalId, string BaselineJson, string DraftJson, int Generation);

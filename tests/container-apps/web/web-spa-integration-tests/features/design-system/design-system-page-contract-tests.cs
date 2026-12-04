@@ -26,8 +26,6 @@
 
 namespace DesignSystemPageContract_;
 
-using TimeWarp.Architecture.Features.DesignSystem;
-
 [TestTag("Unit")]
 internal partial class DesignSystemPage_Should_
 {
@@ -40,16 +38,16 @@ internal partial class DesignSystemPage_Should_
     foreach (DesignSystemParts.Part part in DesignSystemParts.PageOrder)
     {
       IsKebabSlug(part.Slug).ShouldBeTrue(part.Slug);
-      DesignSystemPartLookup.TryGet(part.Slug, out DesignSystemParts.Part? resolved).ShouldBeTrue(part.Slug);
-      resolved!.Title.ShouldBe(part.Title);
-      DesignSystemPartLookup.TryGet(part.Slug.ToUpperInvariant(), out DesignSystemParts.Part? ignoredCase).ShouldBeTrue(part.Slug);
-      ignoredCase!.Slug.ShouldBe(part.Slug);
+      DesignSystemPartLookup.TryGet(part.Slug, out DesignSystemParts.Part? resolvedPart).ShouldBeTrue(part.Slug);
+      resolvedPart!.Title.ShouldBe(part.Title);
+      DesignSystemPartLookup.TryGet(part.Slug.ToUpperInvariant(), out DesignSystemParts.Part? ignoredCasePart).ShouldBeTrue(part.Slug);
+      ignoredCasePart!.Slug.ShouldBe(part.Slug);
       DesignSystemPartLookup.Url(part).ShouldBe("/DesignSystem/" + part.Slug);
     }
 
-    DesignSystemPartLookup.Resolve(null).Kind.ShouldBe(DesignSystemParts.SelectionKind.All);
-    DesignSystemPartLookup.Resolve(" ").Kind.ShouldBe(DesignSystemParts.SelectionKind.All);
-    DesignSystemPartLookup.Resolve("all").Kind.ShouldBe(DesignSystemParts.SelectionKind.Unknown);
+    DesignSystemPartLookup.Resolve(null).SelectionKind.ShouldBe(DesignSystemParts.SelectionKind.All);
+    DesignSystemPartLookup.Resolve(" ").SelectionKind.ShouldBe(DesignSystemParts.SelectionKind.All);
+    DesignSystemPartLookup.Resolve("all").SelectionKind.ShouldBe(DesignSystemParts.SelectionKind.Unknown);
     DesignSystemPartLookup.TryGet("no-such-part", out _).ShouldBeFalse();
 
     string html = await RenderAsync();

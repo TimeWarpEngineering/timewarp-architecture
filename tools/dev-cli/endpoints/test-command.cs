@@ -42,9 +42,6 @@
 
 namespace DevCli.Commands;
 
-using System.Diagnostics;
-using System.Globalization;
-
 [NuruRoute("test", Description = "Run the test suite")]
 internal sealed class TestCommand : ICommand<Unit>
 {
@@ -79,8 +76,8 @@ internal sealed class TestCommand : ICommand<Unit>
   {
     private readonly ITerminal Terminal;
     private readonly Lock OutputLock = new();
-    private TestCommand Command = null!;
-    private CancellationToken Ct;
+    private TestCommand TestCommand = null!;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
     private HashSet<string> SolutionProjects = [];
 
@@ -91,8 +88,8 @@ internal sealed class TestCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(TestCommand command, CancellationToken ct)
     {
-      Command = command;
-      Ct = ct;
+      TestCommand = command;
+      CancellationToken = ct;
 
       if (!FindRepoRoot()) return Unit.Value;
       if (!await TestAsync()) return Unit.Value;
@@ -117,37 +114,37 @@ internal sealed class TestCommand : ICommand<Unit>
 
     private async Task<bool> TestAsync()
     {
-      if (Command.Files.Length > 0) return await TestFilesAsync();
+      if (TestCommand.Files.Length > 0) return await TestFilesAsync();
 
       string[] projects = DotNetTestArguments.TestProjects(Path.Combine(RepoRoot, "tests"));
 
-      if (Command.Group is not null)
+      if (TestCommand.Group is not null)
       {
         string[]? grouped = SelectGroup(projects);
         if (grouped is null) return false;
         projects = grouped;
       }
 
-      string[] projectNames = TestProjectSelection.Names(Command.Project);
+      string[] projectNames = TestProjectSelection.Names(TestCommand.Project);
       if (projectNames.Length > 0)
       {
-        TestProjectSelectionResult selection = TestProjectSelection.Select(projects, RepoRoot, projectNames);
-        if (selection.Error is not null)
+        TestProjectSelectionResult testProjectSelectionResult = TestProjectSelection.Select(projects, RepoRoot, projectNames);
+        if (testProjectSelectionResult.Error is not null)
         {
-          Terminal.WriteErrorLine(selection.Error.Red());
+          Terminal.WriteErrorLine(testProjectSelectionResult.Error.Red());
           Environment.ExitCode = 1;
           return false;
         }
 
-        projects = selection.Projects;
+        projects = testProjectSelectionResult.Projects;
         Terminal.WriteLine($"Test projects: {string.Join(", ", projects.Select(Path.GetFileNameWithoutExtension))}");
       }
 
-      (int basePort, InProcTestPorts.BaseSource source) = ResolvePortBase();
+      (int basePort, InProcTestPorts.BaseSource baseSource) = ResolvePortBase();
 
-      int slotLimit = TestParallelism.SlotLimit(basePort, source);
-      int maxParallel = Command.MaxParallel ?? TestParallelism.DefaultMaxParallel(Environment.ProcessorCount, slotLimit);
-      int maxIntegration = Command.MaxIntegration ?? TestParallelism.DefaultIntegrationMaxParallel;
+      int slotLimit = TestParallelism.SlotLimit(basePort, baseSource);
+      int maxParallel = TestCommand.MaxParallel ?? TestParallelism.DefaultMaxParallel(Environment.ProcessorCount, slotLimit);
+      int maxIntegration = TestCommand.MaxIntegration ?? TestParallelism.DefaultIntegrationMaxParallel;
       if (maxParallel < 1 || maxParallel > slotLimit || maxIntegration < 1)
       {
         Terminal.WriteErrorLine(
@@ -157,11 +154,11 @@ internal sealed class TestCommand : ICommand<Unit>
       }
 
       string solutionFile = Path.Combine(RepoRoot, "timewarp-architecture.slnx");
-      SolutionProjects = DotNetTestArguments.SolutionProjects(await File.ReadAllTextAsync(solutionFile, Ct), RepoRoot);
-      TestBuildPlan buildPlan = DotNetTestArguments.BuildPlan(projects, SolutionProjects, Command.NoBuild, projectNames.Length > 0);
-      if (!await BuildAsync(solutionFile, buildPlan)) return false;
+      SolutionProjects = DotNetTestArguments.SolutionProjects(await File.ReadAllTextAsync(solutionFile, CancellationToken), RepoRoot);
+      TestBuildPlan testBuildPlan = DotNetTestArguments.BuildPlan(projects, SolutionProjects, TestCommand.NoBuild, projectNames.Length > 0);
+      if (!await BuildAsync(solutionFile, testBuildPlan)) return false;
 
-      int[] portBases = TestParallelism.PortBases(basePort, source, maxParallel);
+      int[] portBases = TestParallelism.PortBases(basePort, baseSource, maxParallel);
       HashSet<string> appHostSuites = [.. projects
         .Where(p => TestParallelism.BootsAppHost(p, path => File.Exists(path) ? File.ReadAllText(path) : null))];
       Terminal.WriteLine(
@@ -170,7 +167,7 @@ internal sealed class TestCommand : ICommand<Unit>
       if (appHostSuites.Count > 0)
         Terminal.WriteLine($"AppHost suites run one at a time: {string.Join(", ", appHostSuites.Select(Path.GetFileNameWithoutExtension))}");
 
-      if (projects.Length > 1 && (Command.FilterClass is not null || Command.FilterMethod is not null))
+      if (projects.Length > 1 && (TestCommand.FilterClass is not null || TestCommand.FilterMethod is not null))
         Terminal.WriteLine("Filters apply to every selected project; a project where they match no test fails (zero tests ran). Narrow with --project.".Yellow());
 
       ProjectResult[] results = await RunAllAsync(projects, appHostSuites, portBases, maxIntegration);
@@ -195,50 +192,50 @@ internal sealed class TestCommand : ICommand<Unit>
     {
       string? overrideValue = Environment.GetEnvironmentVariable(InProcTestPorts.EnvironmentVariableName);
       string? checkoutRoot = InProcTestPorts.FindCheckoutRoot([RepoRoot]);
-      (int basePort, InProcTestPorts.BaseSource source) = InProcTestPorts.ResolveBase(overrideValue, checkoutRoot);
-      Terminal.WriteLine($"In-proc test ports: {InProcTestPorts.Describe(basePort, source, checkoutRoot)}");
-      return (basePort, source);
+      (int basePort, InProcTestPorts.BaseSource baseSource) = InProcTestPorts.ResolveBase(overrideValue, checkoutRoot);
+      Terminal.WriteLine($"In-proc test ports: {InProcTestPorts.Describe(basePort, baseSource, checkoutRoot)}");
+      return (basePort, baseSource);
     }
 
     private async Task<bool> TestFilesAsync()
     {
-      string? refused = Command.Group is not null ? "--group"
-        : Command.Project.Length > 0 ? "--project"
-        : Command.FilterClass is not null ? "--filter-class"
+      string? refused = TestCommand.Group is not null ? "--group"
+        : TestCommand.Project.Length > 0 ? "--project"
+        : TestCommand.FilterClass is not null ? "--filter-class"
         : null;
       if (refused is not null)
         return Fail($"Test file arguments choose the project and the classes; drop {refused}.");
 
-      TestFileSelectionResult selection = TestFileSelection.Select(
-        Command.Files,
+      TestFileSelectionResult testFileSelectionResult = TestFileSelection.Select(
+        TestCommand.Files,
         Environment.CurrentDirectory,
         RepoRoot,
         DotNetTestArguments.TestProjects(Path.Combine(RepoRoot, "tests")),
         path => File.Exists(path) ? File.ReadAllText(path) : null,
         ProjectSources);
-      if (selection.Errors.Length > 0)
-        return Fail(string.Join(Environment.NewLine, selection.Errors));
-      if (Command.FilterMethod is not null && selection.Runfiles.Length > 0)
+      if (testFileSelectionResult.Errors.Length > 0)
+        return Fail(string.Join(Environment.NewLine, testFileSelectionResult.Errors));
+      if (TestCommand.FilterMethod is not null && testFileSelectionResult.Runfiles.Length > 0)
         return Fail("--filter-method does not reach a runfile (dotnet run --file takes no MTP options); drop it or pass only csproj test files.");
 
       int portBase = ResolvePortBase().BasePort;
-      string[] projects = [.. selection.ProjectRuns.Select(run => run.Project)];
+      string[] projects = [.. testFileSelectionResult.ProjectRuns.Select(run => run.Project)];
       if (projects.Length > 0)
       {
         string solutionFile = Path.Combine(RepoRoot, "timewarp-architecture.slnx");
-        SolutionProjects = DotNetTestArguments.SolutionProjects(await File.ReadAllTextAsync(solutionFile, Ct), RepoRoot);
-        if (!await BuildAsync(solutionFile, DotNetTestArguments.BuildPlan(projects, SolutionProjects, Command.NoBuild, selectedByName: true)))
+        SolutionProjects = DotNetTestArguments.SolutionProjects(await File.ReadAllTextAsync(solutionFile, CancellationToken), RepoRoot);
+        if (!await BuildAsync(solutionFile, DotNetTestArguments.BuildPlan(projects, SolutionProjects, TestCommand.NoBuild, selectedByName: true)))
           return false;
       }
 
       List<ProjectResult> results = [];
-      foreach (TestFileProjectRun run in selection.ProjectRuns)
+      foreach (TestFileProjectRun testFileProjectRun in testFileSelectionResult.ProjectRuns)
       {
-        foreach (string filterClass in run.ClassFilters)
-          results.Add(await RunOneAsync(run.Project, GroupOf(run.Project), portBase, filterClass));
+        foreach (string filterClass in testFileProjectRun.ClassFilters)
+          results.Add(await RunOneAsync(testFileProjectRun.Project, GroupOf(testFileProjectRun.Project), portBase, filterClass));
       }
 
-      foreach (string runfile in selection.Runfiles)
+      foreach (string runfile in testFileSelectionResult.Runfiles)
         results.Add(await RunFileAsync(runfile, portBase));
 
       return Finish([.. results]);
@@ -266,51 +263,51 @@ internal sealed class TestCommand : ICommand<Unit>
       string name = Path.GetRelativePath(RepoRoot, runfile).Replace('\\', '/');
       Terminal.WriteLine($"Started  {name} (dotnet run --file, port base {portBase})");
       var stopwatch = Stopwatch.StartNew();
-      CommandOutput output = await DotNet.Run()
+      CommandOutput commandOutput = await DotNet.Run()
         .WithFile(runfile)
         .WithWorkingDirectory(RepoRoot)
         .WithEnvironmentVariable(InProcTestPorts.EnvironmentVariableName, portBase.ToString(CultureInfo.InvariantCulture))
         .WithNoValidation()
-        .CaptureAsync(Ct);
-      ProjectResult result = new(name, "runfile", output.Success, stopwatch.Elapsed, portBase);
-      WriteProjectOutput(result, output);
-      return result;
+        .CaptureAsync(CancellationToken);
+      ProjectResult projectResult = new(name, "runfile", commandOutput.Success, stopwatch.Elapsed, portBase);
+      WriteProjectOutput(projectResult, commandOutput);
+      return projectResult;
     }
 
-    private async Task<bool> BuildAsync(string solutionFile, TestBuildPlan plan)
+    private async Task<bool> BuildAsync(string solutionFile, TestBuildPlan testBuildPlan)
     {
-      if (plan.Solution)
+      if (testBuildPlan.Solution)
       {
         Terminal.WriteLine($"\nBuilding {Path.GetFileName(solutionFile)} (Release)...");
-        CommandResult build = DotNet.Build()
+        CommandResult buildCommandResult = DotNet.Build()
           .WithProject(solutionFile)
           .WithConfiguration("Release")
           .WithNoValidation()
           .Build();
-        if (!await BuildStepAsync(build, Path.GetFileName(solutionFile))) return false;
+        if (!await BuildStepAsync(buildCommandResult, Path.GetFileName(solutionFile))) return false;
       }
 
-      foreach (string project in plan.Projects)
+      foreach (string project in testBuildPlan.Projects)
       {
         string reason = SolutionProjects.Contains(Path.GetFullPath(project)) ? "selected" : "not in the solution";
         Terminal.WriteLine($"Building {Path.GetFileNameWithoutExtension(project)} ({reason}, Release)...");
-        CommandResult build = DotNet.Build()
+        CommandResult commandResult = DotNet.Build()
           .WithConfiguration("Release")
           .WithWorkingDirectory(ProjectDirectory(project))
           .WithNoValidation()
           .Build();
-        if (!await BuildStepAsync(build, Path.GetFileNameWithoutExtension(project))) return false;
+        if (!await BuildStepAsync(commandResult, Path.GetFileNameWithoutExtension(project))) return false;
       }
 
       return true;
     }
 
-    private async Task<bool> BuildStepAsync(CommandResult build, string name)
+    private async Task<bool> BuildStepAsync(CommandResult buildCommandResult, string name)
     {
-      CommandOutput result = await build.CaptureAsync(Ct);
-      if (result.Success) return true;
+      CommandOutput resultCommandOutput = await buildCommandResult.CaptureAsync(CancellationToken);
+      if (resultCommandOutput.Success) return true;
 
-      Terminal.WriteErrorLine(result.Combined);
+      Terminal.WriteErrorLine(resultCommandOutput.Combined);
       Terminal.WriteErrorLine($"Build failed: {name}".Red());
       Environment.ExitCode = 1;
       return false;
@@ -361,22 +358,22 @@ internal sealed class TestCommand : ICommand<Unit>
       string name = Path.GetFileNameWithoutExtension(project) + (filterClass is null ? "" : $" [{filterClass}]");
       lock (OutputLock) Terminal.WriteLine($"Started  {name} (port base {portBase})");
       var stopwatch = Stopwatch.StartNew();
-      CommandOutput output = await BuildTestCommand(project, portBase, filterClass ?? Command.FilterClass).CaptureAsync(Ct);
-      ProjectResult result = new(name, group, output.Success, stopwatch.Elapsed, portBase);
-      WriteProjectOutput(result, output);
-      return result;
+      CommandOutput commandOutput = await BuildTestCommand(project, portBase, filterClass ?? TestCommand.FilterClass).CaptureAsync(CancellationToken);
+      ProjectResult projectResult = new(name, group, commandOutput.Success, stopwatch.Elapsed, portBase);
+      WriteProjectOutput(projectResult, commandOutput);
+      return projectResult;
     }
 
-    private void WriteProjectOutput(ProjectResult result, CommandOutput output)
+    private void WriteProjectOutput(ProjectResult projectResult, CommandOutput commandOutput)
     {
       lock (OutputLock)
       {
-        string verdict = result.Passed ? "passed".Green() : "FAILED".Red();
-        Terminal.WriteLine($"\n===== {result.Name}: {verdict} in {FormatDuration(result.Duration)} =====");
-        if (!result.Passed)
-          Terminal.WriteErrorLine(output.Combined);
-        else if (!Command.Quiet)
-          Terminal.WriteLine(output.Combined);
+        string verdict = projectResult.Passed ? "passed".Green() : "FAILED".Red();
+        Terminal.WriteLine($"\n===== {projectResult.Name}: {verdict} in {FormatDuration(projectResult.Duration)} =====");
+        if (!projectResult.Passed)
+          Terminal.WriteErrorLine(commandOutput.Combined);
+        else if (!TestCommand.Quiet)
+          Terminal.WriteLine(commandOutput.Combined);
       }
     }
 
@@ -385,11 +382,11 @@ internal sealed class TestCommand : ICommand<Unit>
       int nameWidth = Math.Max("Project".Length, results.Max(r => r.Name.Length));
       int groupWidth = Math.Max("Group".Length, results.Max(r => r.Group.Length));
       Terminal.WriteLine($"\n{"Project".PadRight(nameWidth)}  {"Group".PadRight(groupWidth)}  Result  Duration  Port base");
-      foreach (ProjectResult r in results.OrderBy(r => r.Name, StringComparer.Ordinal))
+      foreach (ProjectResult projectResult in results.OrderBy(r => r.Name, StringComparer.Ordinal))
       {
-        string verdict = r.Passed ? "passed".Green() : "FAILED".Red();
+        string verdict = projectResult.Passed ? "passed".Green() : "FAILED".Red();
         Terminal.WriteLine(
-          $"{r.Name.PadRight(nameWidth)}  {r.Group.PadRight(groupWidth)}  {verdict}  {FormatDuration(r.Duration),8}  {r.PortBase}");
+          $"{projectResult.Name.PadRight(nameWidth)}  {projectResult.Group.PadRight(groupWidth)}  {verdict}  {FormatDuration(projectResult.Duration),8}  {projectResult.PortBase}");
       }
 
       Terminal.WriteLine($"{results.Count(r => r.Passed)} of {results.Length} projects passed.");
@@ -406,9 +403,9 @@ internal sealed class TestCommand : ICommand<Unit>
 
     private string[]? SelectGroup(string[] projects)
     {
-      if (!TestGroups.IsGroup(Command.Group!))
+      if (!TestGroups.IsGroup(TestCommand.Group!))
       {
-        Terminal.WriteErrorLine($"Unknown test group '{Command.Group}'. Groups: {string.Join(", ", TestGroups.Names)}".Red());
+        Terminal.WriteErrorLine($"Unknown test group '{TestCommand.Group}'. Groups: {string.Join(", ", TestGroups.Names)}".Red());
         Environment.ExitCode = 1;
         return null;
       }
@@ -424,7 +421,7 @@ internal sealed class TestCommand : ICommand<Unit>
           Terminal.WriteErrorLine($"{relative} must belong to exactly one test group; it matches [{string.Join(", ", groups)}]. See TestGroups.".Red());
           wellFormed = false;
         }
-        else if (groups[0] == Command.Group)
+        else if (groups[0] == TestCommand.Group)
         {
           selected.Add(project);
         }
@@ -436,7 +433,7 @@ internal sealed class TestCommand : ICommand<Unit>
         return null;
       }
 
-      Terminal.WriteLine($"Test group '{Command.Group}': {selected.Count} of {projects.Length} projects");
+      Terminal.WriteLine($"Test group '{TestCommand.Group}': {selected.Count} of {projects.Length} projects");
       return [.. selected];
     }
 
@@ -446,7 +443,7 @@ internal sealed class TestCommand : ICommand<Unit>
         .WithConfiguration("Release")
         .WithNoBuild()
         .WithNoRestore()
-        .WithArguments(DotNetTestArguments.PlatformArguments(CoverageDirectory(project), filterClass, Command.FilterMethod))
+        .WithArguments(DotNetTestArguments.PlatformArguments(CoverageDirectory(project), filterClass, TestCommand.FilterMethod))
         .WithWorkingDirectory(ProjectDirectory(project))
         .WithEnvironmentVariable(InProcTestPorts.EnvironmentVariableName, portBase.ToString(CultureInfo.InvariantCulture))
         .WithNoValidation()

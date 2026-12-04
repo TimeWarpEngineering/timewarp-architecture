@@ -18,88 +18,88 @@ public sealed class FeedbackActivity
 {
   private FeedbackActivity(
     int sequence,
-    FeedbackActivityKind kind,
+    FeedbackActivityKind feedbackActivityKind,
     Guid authorPrincipalId,
     string? body,
-    FeedbackStatus? fromStatus,
-    FeedbackStatus? toStatus,
-    FeedbackSeverity? fromSeverity,
-    FeedbackSeverity? toSeverity,
+    FeedbackStatus? fromFeedbackStatus,
+    FeedbackStatus? toFeedbackStatus,
+    FeedbackSeverity? fromFeedbackSeverity,
+    FeedbackSeverity? toFeedbackSeverity,
     DateTimeOffset at)
   {
     Sequence = sequence;
-    Kind = kind;
+    FeedbackActivityKind = feedbackActivityKind;
     AuthorPrincipalId = authorPrincipalId;
     Body = body;
-    FromStatus = fromStatus;
-    ToStatus = toStatus;
-    FromSeverity = fromSeverity;
-    ToSeverity = toSeverity;
+    FromFeedbackStatus = fromFeedbackStatus;
+    ToFeedbackStatus = toFeedbackStatus;
+    FromFeedbackSeverity = fromFeedbackSeverity;
+    ToFeedbackSeverity = toFeedbackSeverity;
     At = at;
   }
 
   public int Sequence { get; }
-  public FeedbackActivityKind Kind { get; }
+  public FeedbackActivityKind FeedbackActivityKind { get; }
   public Guid AuthorPrincipalId { get; }
   public string? Body { get; }
-  public FeedbackStatus? FromStatus { get; }
-  public FeedbackStatus? ToStatus { get; }
-  public FeedbackSeverity? FromSeverity { get; }
-  public FeedbackSeverity? ToSeverity { get; }
+  public FeedbackStatus? FromFeedbackStatus { get; }
+  public FeedbackStatus? ToFeedbackStatus { get; }
+  public FeedbackSeverity? FromFeedbackSeverity { get; }
+  public FeedbackSeverity? ToFeedbackSeverity { get; }
   public DateTimeOffset At { get; }
 
-  public bool IsVisibleToFiler => Kind is FeedbackActivityKind.StatusChange
+  public bool IsVisibleToFiler => FeedbackActivityKind is FeedbackActivityKind.StatusChange
     or FeedbackActivityKind.AdminReply
     or FeedbackActivityKind.FilerReply;
 
   internal static FeedbackActivity StatusChange(
     int sequence,
     Guid authorPrincipalId,
-    FeedbackStatus fromStatus,
-    FeedbackStatus toStatus,
+    FeedbackStatus fromFeedbackStatus,
+    FeedbackStatus toFeedbackStatus,
     DateTimeOffset at) =>
     new(
       sequence,
       FeedbackActivityKind.StatusChange,
       authorPrincipalId,
       body: null,
-      fromStatus,
-      toStatus,
-      fromSeverity: null,
-      toSeverity: null,
+      fromFeedbackStatus,
+      toFeedbackStatus,
+      fromFeedbackSeverity: null,
+      toFeedbackSeverity: null,
       at);
 
   internal static FeedbackActivity SeverityChange(
     int sequence,
     Guid authorPrincipalId,
-    FeedbackSeverity fromSeverity,
-    FeedbackSeverity toSeverity,
+    FeedbackSeverity fromFeedbackSeverity,
+    FeedbackSeverity toFeedbackSeverity,
     DateTimeOffset at) =>
     new(
       sequence,
       FeedbackActivityKind.SeverityChange,
       authorPrincipalId,
       body: null,
-      fromStatus: null,
-      toStatus: null,
-      fromSeverity,
-      toSeverity,
+      fromFeedbackStatus: null,
+      toFeedbackStatus: null,
+      fromFeedbackSeverity,
+      toFeedbackSeverity,
       at);
 
   internal static FeedbackActivity Message(
     int sequence,
-    FeedbackActivityKind kind,
+    FeedbackActivityKind feedbackActivityKind,
     Guid authorPrincipalId,
     string body,
     DateTimeOffset at) =>
     new(
       sequence,
-      kind,
+      feedbackActivityKind,
       authorPrincipalId,
       body,
-      fromStatus: null,
-      toStatus: null,
-      fromSeverity: null,
-      toSeverity: null,
+      fromFeedbackStatus: null,
+      toFeedbackStatus: null,
+      fromFeedbackSeverity: null,
+      toFeedbackSeverity: null,
       at);
 }

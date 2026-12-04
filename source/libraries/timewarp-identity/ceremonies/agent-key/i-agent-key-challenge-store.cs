@@ -20,7 +20,7 @@ namespace TimeWarp.Identity;
 
 public interface IAgentKeyChallengeStore
 {
-  byte[] Issue(AgentKeyCeremonyType ceremonyType);
+  byte[] Issue(AgentKeyCeremonyType agentKeyCeremonyType);
 
-  bool TryConsume(AgentKeyCeremonyType ceremonyType, byte[] challenge);
+  bool TryConsume(AgentKeyCeremonyType agentKeyCeremonyType, byte[] challenge);
 }

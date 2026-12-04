@@ -13,14 +13,6 @@
 
 namespace DataProtectionKeyRing_;
 
-using System.Security.Cryptography;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
-using Npgsql;
-using TimeWarp.Architecture.Persistence;
-
 [TestTag("DataProtection")]
 internal class KeyRing_Given_
 {
@@ -32,17 +24,17 @@ internal class KeyRing_Given_
 
   public static Task Separate_Key_Directories_Should_Fail_Unprotect()
   {
-    DirectoryInfo first = Directory.CreateTempSubdirectory("dp-a-");
-    DirectoryInfo second = Directory.CreateTempSubdirectory("dp-b-");
+    DirectoryInfo firstDirectoryInfo = Directory.CreateTempSubdirectory("dp-a-");
+    DirectoryInfo secondDirectoryInfo = Directory.CreateTempSubdirectory("dp-b-");
     try
     {
-      string protectedPayload = ProtectToDirectory(first, Payload);
-      Should.Throw<CryptographicException>(() => UnprotectFromDirectory(second, protectedPayload));
+      string protectedPayload = ProtectToDirectory(firstDirectoryInfo, Payload);
+      Should.Throw<CryptographicException>(() => UnprotectFromDirectory(secondDirectoryInfo, protectedPayload));
     }
     finally
     {
-      first.Delete(recursive: true);
-      second.Delete(recursive: true);
+      firstDirectoryInfo.Delete(recursive: true);
+      secondDirectoryInfo.Delete(recursive: true);
     }
 
     return Task.CompletedTask;
@@ -50,22 +42,22 @@ internal class KeyRing_Given_
 
   public static async Task Second_Web_Server_Should_Unprotect_What_The_First_Protected()
   {
-    PostgresTestAvailability availability = await PostgresTestAvailability.ResolveAsync("timewarp_data_protection_key_ring_tests");
-    if (availability.AdminConnectionString is not { } adminConnectionString)
+    PostgresTestAvailability postgresTestAvailability = await PostgresTestAvailability.ResolveAsync("timewarp_data_protection_key_ring_tests");
+    if (postgresTestAvailability.AdminConnectionString is not { } adminConnectionString)
     {
       if (PostgresTestAvailability.IsCiEnvironment())
       {
-        throw new InvalidOperationException("Data protection key-ring regression requires Postgres under CI. " + availability.SkipReason);
+        throw new InvalidOperationException("Data protection key-ring regression requires Postgres under CI. " + postgresTestAvailability.SkipReason);
       }
 
-      Console.WriteLine($"[SKIP] DataProtectionKeyRing_: {availability.SkipReason ?? "no connection"}");
+      Console.WriteLine($"[SKIP] DataProtectionKeyRing_: {postgresTestAvailability.SkipReason ?? "no connection"}");
       return;
     }
 
     string connectionString = await CreateDatabaseAsync(adminConnectionString);
-    await using (PostgresDbContext db = CreateContext(connectionString))
+    await using (PostgresDbContext postgresDbContext = CreateContext(connectionString))
     {
-      await db.Database.MigrateAsync();
+      await postgresDbContext.Database.MigrateAsync();
     }
 
     Dictionary<string, string?> configuration = new(WebTestServerApplication.HttpsServiceEndpoints)
@@ -74,57 +66,57 @@ internal class KeyRing_Given_
     };
 
     string protectedPayload;
-    await using (HostGraph first = await HostGraphFactory.CreateWebAsync(serviceEndpoints: configuration))
+    await using (HostGraph firstHostGraph = await HostGraphFactory.CreateWebAsync(serviceEndpoints: configuration))
     {
-      protectedPayload = Protect(first.Web!.WebApplicationHost.ServiceProvider, Payload);
+      protectedPayload = Protect(firstHostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider, Payload);
     }
 
-    await using HostGraph second = await HostGraphFactory.CreateWebAsync(serviceEndpoints: configuration);
-    string plain = Unprotect(second.Web!.WebApplicationHost.ServiceProvider, protectedPayload);
+    await using HostGraph secondHostGraph = await HostGraphFactory.CreateWebAsync(serviceEndpoints: configuration);
+    string plain = Unprotect(secondHostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider, protectedPayload);
     plain.ShouldBe(Payload);
 
-    IOptions<DataProtectionOptions> options = second.Web.WebApplicationHost.ServiceProvider
+    IOptions<DataProtectionOptions> options = secondHostGraph.WebTestServerApplication.WebApplicationHost.ServiceProvider
       .GetRequiredService<IOptions<DataProtectionOptions>>();
     options.Value.ApplicationDiscriminator.ShouldBe(DataProtectionDefaults.ApplicationName);
 
-    await using AsyncServiceScope scope = second.Web.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    PostgresDbContext keys = scope.ServiceProvider.GetRequiredService<PostgresDbContext>();
-    int count = await keys.DataProtectionKeys.CountAsync();
+    await using AsyncServiceScope asyncServiceScope = secondHostGraph.WebTestServerApplication.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    PostgresDbContext keysPostgresDbContext = asyncServiceScope.ServiceProvider.GetRequiredService<PostgresDbContext>();
+    int count = await keysPostgresDbContext.DataProtectionKeys.CountAsync();
     count.ShouldBeGreaterThan(0);
   }
 
-  private static string ProtectToDirectory(DirectoryInfo directory, string payload)
+  private static string ProtectToDirectory(DirectoryInfo directoryInfo, string payload)
   {
-    ServiceCollection services = new();
-    services.AddDataProtection().PersistKeysToFileSystem(directory).SetApplicationName(DataProtectionDefaults.ApplicationName);
-    using ServiceProvider provider = services.BuildServiceProvider();
-    return provider.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Protect(payload);
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddDataProtection().PersistKeysToFileSystem(directoryInfo).SetApplicationName(DataProtectionDefaults.ApplicationName);
+    using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    return serviceProvider.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Protect(payload);
   }
 
-  private static string UnprotectFromDirectory(DirectoryInfo directory, string protectedPayload)
+  private static string UnprotectFromDirectory(DirectoryInfo directoryInfo, string protectedPayload)
   {
-    ServiceCollection services = new();
-    services.AddDataProtection().PersistKeysToFileSystem(directory).SetApplicationName(DataProtectionDefaults.ApplicationName);
-    using ServiceProvider provider = services.BuildServiceProvider();
-    return provider.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Unprotect(protectedPayload);
+    ServiceCollection serviceCollection = new();
+    serviceCollection.AddDataProtection().PersistKeysToFileSystem(directoryInfo).SetApplicationName(DataProtectionDefaults.ApplicationName);
+    using ServiceProvider serviceProvider = serviceCollection.BuildServiceProvider();
+    return serviceProvider.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Unprotect(protectedPayload);
   }
 
-  private static string Protect(IServiceProvider services, string payload) =>
-    services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Protect(payload);
+  private static string Protect(IServiceProvider serviceProvider, string payload) =>
+    serviceProvider.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Protect(payload);
 
-  private static string Unprotect(IServiceProvider services, string protectedPayload) =>
-    services.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Unprotect(protectedPayload);
+  private static string Unprotect(IServiceProvider serviceProvider, string protectedPayload) =>
+    serviceProvider.GetRequiredService<IDataProtectionProvider>().CreateProtector(Purpose).Unprotect(protectedPayload);
 
   private static async Task<string> CreateDatabaseAsync(string adminConnectionString)
   {
     string databaseName = "dp_" + Guid.NewGuid().ToString("N");
-    await using NpgsqlConnection connection = new(adminConnectionString);
-    await connection.OpenAsync();
-    await using NpgsqlCommand command = connection.CreateCommand();
+    await using NpgsqlConnection npgsqlConnection = new(adminConnectionString);
+    await npgsqlConnection.OpenAsync();
+    await using NpgsqlCommand npgsqlCommand = npgsqlConnection.CreateCommand();
 #pragma warning disable CA2100 // databaseName is minted above from a Guid, never caller input.
-    command.CommandText = $"CREATE DATABASE \"{databaseName}\"";
+    npgsqlCommand.CommandText = $"CREATE DATABASE \"{databaseName}\"";
 #pragma warning restore CA2100
-    await command.ExecuteNonQueryAsync();
+    await npgsqlCommand.ExecuteNonQueryAsync();
     return new NpgsqlConnectionStringBuilder(adminConnectionString) { Database = databaseName }.ConnectionString;
   }
 

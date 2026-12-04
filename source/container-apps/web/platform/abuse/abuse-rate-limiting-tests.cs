@@ -47,8 +47,8 @@ namespace TimeWarp.Architecture.Abuse
   [TestTag("Integration")]
   internal class AbuseRateLimitingHttp_Given_
   {
-    private static HostGraph? Graph;
-    private static WebTestServerApplication Web => Graph!.Web!;
+    private static HostGraph? HostGraph;
+    private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<AbuseRateLimitingHttp_Given_>();
@@ -56,110 +56,110 @@ namespace TimeWarp.Architecture.Abuse
     public static async Task SetupOnce()
     {
 #if(api)
-      Graph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: TightenLimits);
+      HostGraph = await HostGraphFactory.CreateWebWithApiAsync(configureWeb: TightenLimits);
 #else
-      Graph = await HostGraphFactory.CreateWebAsync(configureWeb: TightenLimits);
+      HostGraph = await HostGraphFactory.CreateWebAsync(configureWeb: TightenLimits);
 #endif
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Graph is not null)
+      if (HostGraph is not null)
       {
-        await Graph.DisposeAsync();
-        Graph = null;
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
       }
     }
 
     public static async Task PrincipalRegistration_Should_Return_Structured_429_After_Limit()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
       const string path = "/api/identity/agent/register/options";
 
-      HttpStatusCode first = (await client.PostAsync(path, content: null)).StatusCode;
-      HttpStatusCode second = (await client.PostAsync(path, content: null)).StatusCode;
-      using HttpResponseMessage third = await client.PostAsync(path, content: null);
+      HttpStatusCode firstHttpStatusCode = (await httpClient.PostAsync(path, content: null)).StatusCode;
+      HttpStatusCode secondHttpStatusCode = (await httpClient.PostAsync(path, content: null)).StatusCode;
+      using HttpResponseMessage thirdHttpResponseMessage = await httpClient.PostAsync(path, content: null);
 
-      first.ShouldNotBe(HttpStatusCode.TooManyRequests);
-      second.ShouldNotBe(HttpStatusCode.TooManyRequests);
-      third.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+      firstHttpStatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+      secondHttpStatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+      thirdHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
 
-      await AssertStructured429(third, AbuseRateLimitingModule.PrincipalRegistrationPolicy);
+      await AssertStructured429(thirdHttpResponseMessage, AbuseRateLimitingModule.PrincipalRegistrationPolicy);
     }
 
     public static async Task PaymentChallenge_Should_Return_Structured_429_After_Limit()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
       const string path = "/api/tip";
 
-      HttpStatusCode first = (await client.GetAsync(path)).StatusCode;
-      HttpStatusCode second = (await client.GetAsync(path)).StatusCode;
-      using HttpResponseMessage third = await client.GetAsync(path);
+      HttpStatusCode firstHttpStatusCode = (await httpClient.GetAsync(path)).StatusCode;
+      HttpStatusCode secondHttpStatusCode = (await httpClient.GetAsync(path)).StatusCode;
+      using HttpResponseMessage thirdHttpResponseMessage = await httpClient.GetAsync(path);
 
-      first.ShouldNotBe(HttpStatusCode.TooManyRequests);
-      second.ShouldNotBe(HttpStatusCode.TooManyRequests);
-      third.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+      firstHttpStatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+      secondHttpStatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+      thirdHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
 
-      await AssertStructured429(third, AbuseRateLimitingModule.PaymentChallengePolicy);
+      await AssertStructured429(thirdHttpResponseMessage, AbuseRateLimitingModule.PaymentChallengePolicy);
     }
 
     public static async Task EntraTenantLookup_Should_Return_Structured_429_After_Limit()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
       const string path = "/api/settings/entra-tenant?domain=contoso.com";
 
-      HttpStatusCode first = (await client.GetAsync(path)).StatusCode;
-      HttpStatusCode second = (await client.GetAsync(path)).StatusCode;
-      using HttpResponseMessage third = await client.GetAsync(path);
+      HttpStatusCode firstHttpStatusCode = (await httpClient.GetAsync(path)).StatusCode;
+      HttpStatusCode secondHttpStatusCode = (await httpClient.GetAsync(path)).StatusCode;
+      using HttpResponseMessage thirdHttpResponseMessage = await httpClient.GetAsync(path);
 
-      first.ShouldBe(HttpStatusCode.Unauthorized);
-      second.ShouldBe(HttpStatusCode.Unauthorized);
-      third.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+      firstHttpStatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      secondHttpStatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+      thirdHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
 
-      await AssertStructured429(third, AbuseRateLimitingModule.EntraTenantLookupPolicy);
+      await AssertStructured429(thirdHttpResponseMessage, AbuseRateLimitingModule.EntraTenantLookupPolicy);
     }
 
     public static async Task UnrelatedRoute_Should_Not_Be_Rate_Limited_By_Abuse_Policies()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
       for (int i = 0; i < 8; i++)
       {
-        using HttpResponseMessage response = await client.GetAsync("/api/health");
-        response.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
+        using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/api/health");
+        httpResponseMessage.StatusCode.ShouldNotBe(HttpStatusCode.TooManyRequests);
       }
     }
 
-    private static void TightenLimits(IServiceCollection services)
+    private static void TightenLimits(IServiceCollection serviceCollection)
     {
-      services.PostConfigure<AbuseRateLimitOptions>(options =>
+      serviceCollection.PostConfigure<AbuseRateLimitOptions>(options =>
       {
         options.Enabled = true;
-        options.PrincipalRegistration.PermitLimit = 2;
-        options.PrincipalRegistration.WindowSeconds = 60;
-        options.PrincipalRegistration.SegmentsPerWindow = 6;
-        options.PaymentChallenge.PermitLimit = 2;
-        options.PaymentChallenge.WindowSeconds = 60;
-        options.PaymentChallenge.SegmentsPerWindow = 6;
-        options.EntraTenantLookup.PermitLimit = 2;
-        options.EntraTenantLookup.WindowSeconds = 60;
-        options.EntraTenantLookup.SegmentsPerWindow = 6;
+        options.PrincipalRegistrationSlidingWindowLimitOptions.PermitLimit = 2;
+        options.PrincipalRegistrationSlidingWindowLimitOptions.WindowSeconds = 60;
+        options.PrincipalRegistrationSlidingWindowLimitOptions.SegmentsPerWindow = 6;
+        options.PaymentChallengeSlidingWindowLimitOptions.PermitLimit = 2;
+        options.PaymentChallengeSlidingWindowLimitOptions.WindowSeconds = 60;
+        options.PaymentChallengeSlidingWindowLimitOptions.SegmentsPerWindow = 6;
+        options.EntraTenantLookupSlidingWindowLimitOptions.PermitLimit = 2;
+        options.EntraTenantLookupSlidingWindowLimitOptions.WindowSeconds = 60;
+        options.EntraTenantLookupSlidingWindowLimitOptions.SegmentsPerWindow = 6;
       });
     }
 
-    private static async Task AssertStructured429(HttpResponseMessage response, string expectedPolicy)
+    private static async Task AssertStructured429(HttpResponseMessage httpResponseMessage, string expectedPolicy)
     {
-      response.Content.Headers.ContentType.ShouldNotBeNull();
-      response.Content.Headers.ContentType.MediaType.ShouldBe("application/problem+json");
+      httpResponseMessage.Content.Headers.ContentType.ShouldNotBeNull();
+      httpResponseMessage.Content.Headers.ContentType.MediaType.ShouldBe("application/problem+json");
 
-      SharedProblemDetails? problem =
-        await response.Content.ReadFromJsonAsync<SharedProblemDetails>(ContractSerializationDefaults.Options);
-      problem.ShouldNotBeNull();
-      problem.Status.ShouldBe(429);
-      problem.Title.ShouldBe("Too Many Requests");
-      problem.Detail.ShouldNotBeNullOrWhiteSpace();
+      SharedProblemDetails? sharedProblemDetails =
+        await httpResponseMessage.Content.ReadFromJsonAsync<SharedProblemDetails>(ContractSerializationDefaults.JsonSerializerOptions);
+      sharedProblemDetails.ShouldNotBeNull();
+      sharedProblemDetails.Status.ShouldBe(429);
+      sharedProblemDetails.Title.ShouldBe("Too Many Requests");
+      sharedProblemDetails.Detail.ShouldNotBeNullOrWhiteSpace();
 
-      problem.Extensions.ShouldContainKey("policy");
-      string? policy = ReadExtensionString(problem.Extensions["policy"]);
+      sharedProblemDetails.Extensions.ShouldContainKey("policy");
+      string? policy = ReadExtensionString(sharedProblemDetails.Extensions["policy"]);
       policy.ShouldBe(expectedPolicy);
     }
 

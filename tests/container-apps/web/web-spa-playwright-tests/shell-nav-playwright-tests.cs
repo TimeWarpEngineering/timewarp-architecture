@@ -13,9 +13,6 @@
 
 namespace ShellNavPlaywright_;
 
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Configuration;
-
 internal class NavWidth_Given_Shell
 {
   private const string MockPrincipalId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
@@ -25,7 +22,7 @@ internal class NavWidth_Given_Shell
 
   public static async Task Toggle_Should_Collapse_Expand_And_Remember()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
       services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,
@@ -33,8 +30,8 @@ internal class NavWidth_Given_Shell
       })));
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
 
-    await using IBrowserContext wide = await NewContextAsync(browser, 1440, 900);
-    IPage widePage = await wide.NewPageAsync();
+    await using IBrowserContext wideBrowserContext = await NewContextAsync(browser, 1440, 900);
+    IPage widePage = await wideBrowserContext.NewPageAsync();
     await GotoAsync(widePage);
     await WaitInteractiveAsync(widePage);
 
@@ -61,8 +58,8 @@ internal class NavWidth_Given_Shell
     await AssertWidthAsync(widePage, 240);
     await AssertToggleAsync(widePage, "Collapse navigation", expanded: true);
 
-    await using IBrowserContext mid = await NewContextAsync(browser, 1100, 800);
-    IPage midPage = await mid.NewPageAsync();
+    await using IBrowserContext midBrowserContext = await NewContextAsync(browser, 1100, 800);
+    IPage midPage = await midBrowserContext.NewPageAsync();
     await GotoAsync(midPage);
     await WaitInteractiveAsync(midPage);
     await AssertWidthAsync(midPage, 68);
@@ -72,27 +69,27 @@ internal class NavWidth_Given_Shell
     await AssertToggleAsync(midPage, "Collapse navigation", expanded: true);
     (await StoredChoiceAsync(midPage)).ShouldBe("full");
 
-    await using IBrowserContext drawer = await NewContextAsync(browser, 600, 800);
-    IPage drawerPage = await drawer.NewPageAsync();
+    await using IBrowserContext drawerBrowserContext = await NewContextAsync(browser, 600, 800);
+    IPage drawerPage = await drawerBrowserContext.NewPageAsync();
     await GotoAsync(drawerPage);
     await WaitInteractiveAsync(drawerPage);
     await Assertions.Expect(drawerPage.Locator("[data-qa=NavWidthToggle]")).ToBeHiddenAsync();
 
-    await using IBrowserContext early = await NewContextAsync(browser, 1440, 900);
-    await early.AddInitScriptAsync("localStorage.setItem('twe.shellNav','rail');");
-    await early.RouteAsync("**/_framework/blazor.web*.js", route => route.AbortAsync());
-    IPage earlyPage = await early.NewPageAsync();
+    await using IBrowserContext earlyBrowserContext = await NewContextAsync(browser, 1440, 900);
+    await earlyBrowserContext.AddInitScriptAsync("localStorage.setItem('twe.shellNav','rail');");
+    await earlyBrowserContext.RouteAsync("**/_framework/blazor.web*.js", route => route.AbortAsync());
+    IPage earlyPage = await earlyBrowserContext.NewPageAsync();
     await GotoAsync(earlyPage);
     await AssertWidthAsync(earlyPage, 68);
     await AssertToggleAsync(earlyPage, "Expand navigation", expanded: false);
     (await earlyPage.EvaluateAsync<string>("() => document.documentElement.getAttribute('data-twe-nav')")).ShouldBe("rail");
 
-    _ = graph;
+    _ = hostGraph;
   }
 
   public static async Task Toggle_Icon_Should_Render_At_Full_Size()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
       services.AddSingleton<IOptions<BlazorSettings>>(Options.Create(new BlazorSettings
       {
         RenderMode = TimeWarp.Architecture.Configuration.RenderMode.InteractiveWebAssembly,
@@ -100,8 +97,8 @@ internal class NavWidth_Given_Shell
       })));
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
 
-    await using IBrowserContext wide = await NewContextAsync(browser, 1440, 900);
-    IPage page = await wide.NewPageAsync();
+    await using IBrowserContext wideBrowserContext = await NewContextAsync(browser, 1440, 900);
+    IPage page = await wideBrowserContext.NewPageAsync();
     await GotoAsync(page);
     await WaitInteractiveAsync(page);
 
@@ -116,24 +113,24 @@ internal class NavWidth_Given_Shell
     );
     await AssertToggleSizeAsync(page, "Expand navigation");
 
-    _ = graph;
+    _ = hostGraph;
   }
 
   private static async Task AssertToggleSizeAsync(IPage page, string name)
   {
-    ILocator button = page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
-    await Assertions.Expect(button).ToBeVisibleAsync();
+    ILocator buttonLocator = page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+    await Assertions.Expect(buttonLocator).ToBeVisibleAsync();
 
-    double buttonWidth = await button.EvaluateAsync<double>("el => el.getBoundingClientRect().width");
-    double buttonHeight = await button.EvaluateAsync<double>("el => el.getBoundingClientRect().height");
+    double buttonWidth = await buttonLocator.EvaluateAsync<double>("el => el.getBoundingClientRect().width");
+    double buttonHeight = await buttonLocator.EvaluateAsync<double>("el => el.getBoundingClientRect().height");
     buttonWidth.ShouldBeGreaterThanOrEqualTo(24.0, customMessage: $"[{name}] visible button width");
     buttonHeight.ShouldBeGreaterThanOrEqualTo(24.0, customMessage: $"[{name}] visible button height");
 
-    double iconWidth = await button.EvaluateAsync<double>
+    double iconWidth = await buttonLocator.EvaluateAsync<double>
     (
       "el => { const icon = el.querySelector('fluent-icon') || el.querySelector('svg') || el; return icon.getBoundingClientRect().width; }"
     );
-    double iconHeight = await button.EvaluateAsync<double>
+    double iconHeight = await buttonLocator.EvaluateAsync<double>
     (
       "el => { const icon = el.querySelector('fluent-icon') || el.querySelector('svg') || el; return icon.getBoundingClientRect().height; }"
     );
@@ -178,9 +175,9 @@ internal class NavWidth_Given_Shell
 
   private static async Task AssertToggleAsync(IPage page, string name, bool expanded)
   {
-    ILocator button = page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
-    await Assertions.Expect(button).ToBeVisibleAsync();
-    await Assertions.Expect(button).ToHaveAttributeAsync("aria-expanded", expanded ? "true" : "false");
+    ILocator buttonLocator = page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+    await Assertions.Expect(buttonLocator).ToBeVisibleAsync();
+    await Assertions.Expect(buttonLocator).ToHaveAttributeAsync("aria-expanded", expanded ? "true" : "false");
     string other = name == "Collapse navigation" ? "Expand navigation" : "Collapse navigation";
     await Assertions.Expect(page.Locator($"[aria-label='{other}']")).ToBeHiddenAsync();
   }

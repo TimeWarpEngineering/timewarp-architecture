@@ -19,8 +19,6 @@
 
 namespace TimeWarp.Architecture.Features.Tip.Application;
 
-using TimeWarp.X402;
-
 public class TipOptions
 {
   public const string SectionName = "TipOptions";

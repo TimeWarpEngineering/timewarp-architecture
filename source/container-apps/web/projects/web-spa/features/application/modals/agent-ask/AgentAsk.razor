@@ -150,10 +150,10 @@
   [Inject] private PageAgentRoute PageAgentRoute { get; set; } = null!;
   [Inject] private AskAgentSession AskAgentSession { get; set; } = null!;
 
-  private Ai.UIAgent? Agent => AskAgentSession.Agent;
-  private Ai.AgentContext? Conversation => AskAgentSession.Conversation;
-  private AskConversationThread? Thread => AskAgentSession.Thread;
-  private AgentEditMode BuiltMode => AskAgentSession.BuiltMode;
+  private Ai.UIAgent? Agent => AskAgentSession.AgentUIAgent;
+  private Ai.AgentContext? Conversation => AskAgentSession.ConversationAgentContext;
+  private AskConversationThread? Thread => AskAgentSession.AskConversationThread;
+  private AgentEditMode BuiltMode => AskAgentSession.BuiltAgentEditMode;
   private string? BuiltPath => AskAgentSession.BuiltPath;
 
   private IDisposable? StatusSubscription;
@@ -179,7 +179,7 @@
   private string? Problem => CatalogAgentAvailability.Problem(AgentSurfaceState);
 
   private bool ConversationExpired =>
-    AgentConversationAuthority.IsExpired(AgentSurfaceState.Conversation, DateTimeOffset.UtcNow);
+    AgentConversationAuthority.IsExpired(AgentSurfaceState.AgentConversationCredential, DateTimeOffset.UtcNow);
 
   private bool TurnInProgress => AskAgentSession.TurnInProgress;
 
@@ -311,7 +311,7 @@
 
   private async Task IssueConversationAsync()
   {
-    if (AgentSurfaceState.Conversation is not null)
+    if (AgentSurfaceState.AgentConversationCredential is not null)
     {
       return;
     }
@@ -431,7 +431,7 @@
 
   private Task DictateAsync() => AgentSurfaceState.Dictate();
 
-  private string VoiceLabel => AgentSurfaceState.VoicePhase switch
+  private string VoiceLabel => AgentSurfaceState.AskVoicePhase switch
   {
     AskVoicePhase.Recording => AskVoiceCopy.Stop,
     AskVoicePhase.Transcribing => AskVoiceCopy.Transcribing,
@@ -439,25 +439,25 @@
     _ => AskVoiceCopy.Dictate
   };
 
-  private Icon VoiceIcon => AgentSurfaceState.VoicePhase == AskVoicePhase.Recording
+  private Icon VoiceIcon => AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording
     ? new Icons.Regular.Size20.RecordStop()
     : new Icons.Regular.Size20.Mic();
 
   private bool VoiceInputDisabled =>
-    AgentSurfaceState.VoicePhase == AskVoicePhase.Transcribing
-    || (TurnInProgress && AgentSurfaceState.VoicePhase != AskVoicePhase.Recording);
+    AgentSurfaceState.AskVoicePhase == AskVoicePhase.Transcribing
+    || (TurnInProgress && AgentSurfaceState.AskVoicePhase != AskVoicePhase.Recording);
 
   private string VoiceClass
   {
     get
     {
       string name = "twe-agent-ask__voice";
-      if (AgentSurfaceState.VoicePhase == AskVoicePhase.Recording)
+      if (AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording)
       {
         name += " twe-agent-ask__voice--recording";
       }
 
-      if (AgentSurfaceState.VoicePhase == AskVoicePhase.Error)
+      if (AgentSurfaceState.AskVoicePhase == AskVoicePhase.Error)
       {
         name += " twe-agent-ask__voice--error";
       }
@@ -466,7 +466,7 @@
     }
   }
 
-  private string? VoiceStatus => AgentSurfaceState.VoicePhase switch
+  private string? VoiceStatus => AgentSurfaceState.AskVoicePhase switch
   {
     AskVoicePhase.Transcribing => AskVoiceCopy.Transcribing,
     AskVoicePhase.Error => AgentSurfaceState.VoiceError,
@@ -497,7 +497,7 @@
 
   private void SyncVoiceClock()
   {
-    if (AgentSurfaceState.VoicePhase == AskVoicePhase.Recording)
+    if (AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording)
     {
       if (VoiceClock is not null)
       {
@@ -533,7 +533,7 @@
           }
 
           bool ended = await VoiceEndedAsync();
-          if (ended && AgentSurfaceState.VoicePhase == AskVoicePhase.Recording)
+          if (ended && AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording)
           {
             await AgentSurfaceState.Dictate();
             stop = true;
@@ -861,13 +861,13 @@
                                   Title="@VoiceLabel"
                                   Tooltip="@VoiceLabel"
                                   aria-label="@VoiceLabel"
-                                  aria-pressed="@(AgentSurfaceState.VoicePhase == AskVoicePhase.Recording ? "true" : "false")"
+                                  aria-pressed="@(AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording ? "true" : "false")"
                                   aria-disabled="@(VoiceInputDisabled ? "true" : "false")"
                                   Disabled="@VoiceInputDisabled"
                                   Type="ButtonType.Button"
                                   data-qa="AskVoiceInput"
                                   OnClick="DictateAsync" />
-                    @if (AgentSurfaceState.VoicePhase == AskVoicePhase.Recording)
+                    @if (AgentSurfaceState.AskVoicePhase == AskVoicePhase.Recording)
                     {
                       <span class="twe-agent-ask__voice-status" data-qa="AskVoiceElapsed" role="timer">@VoiceElapsed</span>
                     }

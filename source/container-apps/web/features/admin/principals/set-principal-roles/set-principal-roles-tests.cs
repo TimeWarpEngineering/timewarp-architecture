@@ -40,12 +40,12 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         RoleIds = [RoleIds.Member, RoleIds.Developer]
       };
 
-      string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.Options);
-      SetPrincipalRoles.Command? parsed =
-        JsonSerializer.Deserialize<SetPrincipalRoles.Command>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
+      SetPrincipalRoles.Command? parsedCommand =
+        JsonSerializer.Deserialize<SetPrincipalRoles.Command>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.RoleIds.ShouldBe(command.RoleIds);
+      parsedCommand.ShouldNotBeNull();
+      parsedCommand.RoleIds.ShouldBe(command.RoleIds);
       return Task.CompletedTask;
     }
 
@@ -57,8 +57,8 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         RoleIds = []
       };
 
-      ValidationResult result = new SetPrincipalRoles.Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new SetPrincipalRoles.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -70,8 +70,8 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         RoleIds = [Guid.Parse("99999999-9999-9999-9999-999999999999")]
       };
 
-      ValidationResult result = new SetPrincipalRoles.Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new SetPrincipalRoles.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
   }
@@ -86,12 +86,12 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       SetPrincipalRoles.Response response = new([RoleIds.Administrator]);
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      SetPrincipalRoles.Response? parsed =
-        JsonSerializer.Deserialize<SetPrincipalRoles.Response>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      SetPrincipalRoles.Response? parsedResponse =
+        JsonSerializer.Deserialize<SetPrincipalRoles.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.RoleIds.ShouldBe([RoleIds.Administrator]);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.RoleIds.ShouldBe([RoleIds.Administrator]);
       return Task.CompletedTask;
     }
   }

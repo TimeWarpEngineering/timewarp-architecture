@@ -17,16 +17,14 @@
 
 namespace AgentRegistration_;
 
-using System.Buffers.Text;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
-using TimeWarp.Identity;
+using StartAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.StartAgentKeyRegistration;
+using CompleteAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.CompleteAgentKeyRegistration;
 
 internal class Returns_
 {
 
-  private static HostGraph? Graph;
-  private static WebTestServerApplication Web => Graph!.Web!;
+  private static HostGraph? HostGraph;
+  private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Returns_>();
@@ -34,45 +32,45 @@ internal class Returns_
   public static async Task SetupOnce()
   {
 #if(api)
-    Graph = await HostGraphFactory.CreateWebWithApiAsync();
+    HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-    Graph = await HostGraphFactory.CreateWebAsync();
+    HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
   }
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
   public static async Task Ok_With_PrincipalId_And_KeyId_Given_Valid_Registration()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    CompleteAgentKeyRegistration.Command completeCommand = await BuildValidCompleteCommand(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    CompleteAgentKeyRegistration.Command completeCommand = await BuildValidCompleteCommand(integrationSoftwareAgentKey);
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(completeCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(completeCommand, CancellationToken.None);
 
     result.IsT0.ShouldBeTrue("Registration should succeed.");
     result.AsT0.PrincipalId.IsEmpty.ShouldBeFalse();
-    result.AsT0.KeyId.ShouldBe(Base64Url.EncodeToString(key.KeyId));
+    result.AsT0.KeyId.ShouldBe(Base64Url.EncodeToString(integrationSoftwareAgentKey.KeyId));
   }
 
   public static async Task BadRequest_Given_Reused_Challenge()
   {
-    var key = new IntegrationSoftwareAgentKey();
-    CompleteAgentKeyRegistration.Command completeCommand = await BuildValidCompleteCommand(key);
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
+    CompleteAgentKeyRegistration.Command completeCommand = await BuildValidCompleteCommand(integrationSoftwareAgentKey);
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> first =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(completeCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(completeCommand, CancellationToken.None);
     first.IsT0.ShouldBeTrue("First completion should succeed.");
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> replay =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(completeCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(completeCommand, CancellationToken.None);
 
     replay.IsT2.ShouldBeTrue("Replayed completion should fail.");
     replay.AsT2.Status.ShouldBe(400);
@@ -80,23 +78,23 @@ internal class Returns_
 
   public static async Task BadRequest_Given_Tampered_Signature()
   {
-    var key = new IntegrationSoftwareAgentKey();
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
 
     OneOf<StartAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
     byte[] challenge = Base64Url.DecodeFromChars(start.AsT0.Challenge);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.Registration, challenge);
+    byte[] signature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.Registration, challenge);
     signature[0] ^= 0xFF;
 
     var completeCommand = new CompleteAgentKeyRegistration.Command
     {
-      PublicKey = Base64Url.EncodeToString(key.SpkiPublicKey),
+      PublicKey = Base64Url.EncodeToString(integrationSoftwareAgentKey.SpkiPublicKey),
       Challenge = Base64Url.EncodeToString(challenge),
       Signature = Base64Url.EncodeToString(signature)
     };
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(completeCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(completeCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue("Tampered-signature completion should fail.");
     result.AsT2.Status.ShouldBe(400);
@@ -105,7 +103,7 @@ internal class Returns_
   public static async Task BadRequest_Given_Malformed_Public_Key()
   {
     OneOf<StartAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
     byte[] challenge = Base64Url.DecodeFromChars(start.AsT0.Challenge);
 
     var completeCommand = new CompleteAgentKeyRegistration.Command
@@ -116,7 +114,7 @@ internal class Returns_
     };
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> result =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(completeCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(completeCommand, CancellationToken.None);
 
     result.IsT2.ShouldBeTrue("Malformed-public-key completion should fail.");
     result.AsT2.Status.ShouldBe(400);
@@ -124,16 +122,16 @@ internal class Returns_
 
   public static async Task Conflict_Given_Duplicate_Key()
   {
-    var key = new IntegrationSoftwareAgentKey();
+    var integrationSoftwareAgentKey = new IntegrationSoftwareAgentKey();
 
-    CompleteAgentKeyRegistration.Command firstCommand = await BuildValidCompleteCommand(key);
+    CompleteAgentKeyRegistration.Command firstCommand = await BuildValidCompleteCommand(integrationSoftwareAgentKey);
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> first =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(firstCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(firstCommand, CancellationToken.None);
     first.IsT0.ShouldBeTrue("First registration should succeed.");
 
-    CompleteAgentKeyRegistration.Command secondCommand = await BuildValidCompleteCommand(key);
+    CompleteAgentKeyRegistration.Command secondCommand = await BuildValidCompleteCommand(integrationSoftwareAgentKey);
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> second =
-      await Web.GetResponse<CompleteAgentKeyRegistration.Response>(secondCommand, CancellationToken.None);
+      await WebTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(secondCommand, CancellationToken.None);
 
     second.IsT2.ShouldBeTrue("Duplicate key registration should fail.");
     second.AsT2.Status.ShouldBe(409);
@@ -148,7 +146,7 @@ internal class Returns_
       Signature = "QQ"
     };
 
-    await Web.ConfirmEndpointValidationError<CompleteAgentKeyRegistration.Response>
+    await WebTestServerApplication.ConfirmEndpointValidationError<CompleteAgentKeyRegistration.Response>
       (command, nameof(CompleteAgentKeyRegistration.Command.PublicKey));
   }
 
@@ -162,21 +160,21 @@ internal class Returns_
       Nickname = new string('A', 65)
     };
 
-    await Web.ConfirmEndpointValidationError<CompleteAgentKeyRegistration.Response>
+    await WebTestServerApplication.ConfirmEndpointValidationError<CompleteAgentKeyRegistration.Response>
       (command, nameof(CompleteAgentKeyRegistration.Command.Nickname));
   }
 
-  private static async Task<CompleteAgentKeyRegistration.Command> BuildValidCompleteCommand(IntegrationSoftwareAgentKey key)
+  private static async Task<CompleteAgentKeyRegistration.Command> BuildValidCompleteCommand(IntegrationSoftwareAgentKey integrationSoftwareAgentKey)
   {
     OneOf<StartAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await Web.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
+      await WebTestServerApplication.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
 
     byte[] challenge = Base64Url.DecodeFromChars(start.AsT0.Challenge);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.Registration, challenge);
+    byte[] signature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.Registration, challenge);
 
     return new CompleteAgentKeyRegistration.Command
     {
-      PublicKey = Base64Url.EncodeToString(key.SpkiPublicKey),
+      PublicKey = Base64Url.EncodeToString(integrationSoftwareAgentKey.SpkiPublicKey),
       Challenge = Base64Url.EncodeToString(challenge),
       Signature = Base64Url.EncodeToString(signature)
     };

@@ -13,11 +13,9 @@
 
 namespace TimeWarp.Architecture.Features.BrowserLogs.Application;
 
-using System.Threading.RateLimiting;
-
 public sealed class BrowserLogRateLimiter : IDisposable
 {
-  private readonly TokenBucketRateLimiter Limiter = new(new TokenBucketRateLimiterOptions
+  private readonly TokenBucketRateLimiter TokenBucketRateLimiter = new(new TokenBucketRateLimiterOptions
   {
     TokenLimit = 200,
     ReplenishmentPeriod = TimeSpan.FromSeconds(10),
@@ -28,9 +26,9 @@ public sealed class BrowserLogRateLimiter : IDisposable
 
   public bool TryAcquire(int entryCount)
   {
-    using RateLimitLease lease = Limiter.AttemptAcquire(entryCount);
-    return lease.IsAcquired;
+    using RateLimitLease rateLimitLease = TokenBucketRateLimiter.AttemptAcquire(entryCount);
+    return rateLimitLease.IsAcquired;
   }
 
-  public void Dispose() => Limiter.Dispose();
+  public void Dispose() => TokenBucketRateLimiter.Dispose();
 }

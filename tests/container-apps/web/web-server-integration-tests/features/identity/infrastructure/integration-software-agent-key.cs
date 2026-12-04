@@ -21,9 +21,6 @@
 
 namespace TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
 
-using System.Security.Cryptography;
-using TimeWarp.Identity;
-
 internal sealed class IntegrationSoftwareAgentKey
 {
   private readonly byte[] D;
@@ -33,10 +30,10 @@ internal sealed class IntegrationSoftwareAgentKey
   public IntegrationSoftwareAgentKey()
   {
     using ECDsa ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-    ECParameters parameters = ecdsa.ExportParameters(includePrivateParameters: true);
-    D = parameters.D!;
-    X = parameters.Q.X!;
-    Y = parameters.Q.Y!;
+    ECParameters ecParameters = ecdsa.ExportParameters(includePrivateParameters: true);
+    D = ecParameters.D!;
+    X = ecParameters.Q.X!;
+    Y = ecParameters.Q.Y!;
   }
 
   public byte[] SpkiPublicKey
@@ -50,9 +47,9 @@ internal sealed class IntegrationSoftwareAgentKey
 
   public byte[] KeyId => SHA256.HashData(SpkiPublicKey);
 
-  public byte[] Sign(AgentKeyCeremonyType ceremonyType, byte[] challenge)
+  public byte[] Sign(AgentKeyCeremonyType agentKeyCeremonyType, byte[] challenge)
   {
-    byte[] signedData = AgentKeyProof.BuildSignedData(ceremonyType, challenge);
+    byte[] signedData = AgentKeyProof.BuildSignedData(agentKeyCeremonyType, challenge);
     using ECDsa ecdsa = CreateEcdsa();
     return ecdsa.SignData(signedData, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
   }

@@ -13,53 +13,48 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
 
-using Microsoft.EntityFrameworkCore;
-using TimeWarp.Architecture.Features.Feedback.Application;
-using TimeWarp.Architecture.Features.Feedback.Domain;
-using TimeWarp.Architecture.Persistence;
-
 public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfFeedbackAttachmentStore(PostgresDbContext db)
+  public EfFeedbackAttachmentStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
-  public async Task AddAsync(FeedbackAttachment attachment, CancellationToken cancellationToken = default)
+  public async Task AddAsync(FeedbackAttachment feedbackAttachment, CancellationToken cancellationToken = default)
   {
-    ArgumentNullException.ThrowIfNull(attachment);
+    ArgumentNullException.ThrowIfNull(feedbackAttachment);
     cancellationToken.ThrowIfCancellationRequested();
-    Db.FeedbackAttachments.Add(attachment);
+    PostgresDbContext.FeedbackAttachmentsDbSet.Add(feedbackAttachment);
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+    catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
-      Db.Entry(attachment).State = EntityState.Detached;
-      throw new InvalidOperationException($"Feedback attachment '{attachment.Id}' already exists.", exception);
+      PostgresDbContext.Entry(feedbackAttachment).State = EntityState.Detached;
+      throw new InvalidOperationException($"Feedback attachment '{feedbackAttachment.Id}' already exists.", dbUpdateException);
     }
   }
 
   public async Task<FeedbackAttachment?> FindAsync(
-    FeedbackAttachmentId id,
+    FeedbackAttachmentId feedbackAttachmentId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.FeedbackAttachments.AsNoTracking()
-      .FirstOrDefaultAsync(attachment => attachment.Id == id, cancellationToken)
+    return await PostgresDbContext.FeedbackAttachmentsDbSet.AsNoTracking()
+      .FirstOrDefaultAsync(attachment => attachment.Id == feedbackAttachmentId, cancellationToken)
       .ConfigureAwait(false);
   }
 
   public async Task<IReadOnlyList<FeedbackAttachment>> ListByItemAsync(
-    FeedbackItemId itemId,
+    FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.FeedbackAttachments.AsNoTracking()
-      .Where(attachment => attachment.FeedbackItemId == itemId)
+    return await PostgresDbContext.FeedbackAttachmentsDbSet.AsNoTracking()
+      .Where(attachment => attachment.FeedbackItemId == feedbackItemId)
       .OrderBy(attachment => attachment.UploadedAt)
       .ThenBy(attachment => attachment.Id)
       .ToListAsync(cancellationToken)
@@ -71,7 +66,7 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.FeedbackAttachments.AsNoTracking()
+    return await PostgresDbContext.FeedbackAttachmentsDbSet.AsNoTracking()
       .CountAsync(
         attachment => attachment.OwnerPrincipalId == ownerPrincipalId && attachment.FeedbackItemId == null,
         cancellationToken)
@@ -79,26 +74,26 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
   }
 
   public async Task<bool> TryLinkAsync(
-    FeedbackAttachmentId id,
+    FeedbackAttachmentId feedbackAttachmentId,
     Guid ownerPrincipalId,
-    FeedbackItemId itemId,
+    FeedbackItemId feedbackItemId,
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    FeedbackItemId? link = itemId;
-    int affected = await Db.FeedbackAttachments
-      .Where(row => row.Id == id && row.OwnerPrincipalId == ownerPrincipalId && row.FeedbackItemId == null)
-      .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.FeedbackItemId, link), cancellationToken)
+    FeedbackItemId? linkFeedbackItemId = feedbackItemId;
+    int affected = await PostgresDbContext.FeedbackAttachmentsDbSet
+      .Where(row => row.Id == feedbackAttachmentId && row.OwnerPrincipalId == ownerPrincipalId && row.FeedbackItemId == null)
+      .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.FeedbackItemId, linkFeedbackItemId), cancellationToken)
       .ConfigureAwait(false);
     return affected == 1;
   }
 
-  public async Task UnlinkAllAsync(FeedbackItemId itemId, CancellationToken cancellationToken = default)
+  public async Task UnlinkAllAsync(FeedbackItemId feedbackItemId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    FeedbackItemId? linked = itemId;
-    await Db.FeedbackAttachments
-      .Where(row => row.FeedbackItemId == linked)
+    FeedbackItemId? linkedFeedbackItemId = feedbackItemId;
+    await PostgresDbContext.FeedbackAttachmentsDbSet
+      .Where(row => row.FeedbackItemId == linkedFeedbackItemId)
       .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.FeedbackItemId, (FeedbackItemId?)null), cancellationToken)
       .ConfigureAwait(false);
   }
@@ -109,7 +104,7 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
     CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    List<FeedbackAttachment> candidates = await Db.FeedbackAttachments.AsNoTracking()
+    List<FeedbackAttachment> candidates = await PostgresDbContext.FeedbackAttachmentsDbSet.AsNoTracking()
       .Where(row => row.OwnerPrincipalId == ownerPrincipalId
         && row.FeedbackItemId == null
         && row.UploadedAt < uploadedBefore)
@@ -117,40 +112,40 @@ public sealed class EfFeedbackAttachmentStore : IFeedbackAttachmentStore
       .ConfigureAwait(false);
 
     List<FeedbackAttachment> removed = [];
-    foreach (FeedbackAttachment candidate in candidates)
+    foreach (FeedbackAttachment candidateFeedbackAttachment in candidates)
     {
-      FeedbackAttachmentId candidateId = candidate.Id;
-      int affected = await Db.FeedbackAttachments
-        .Where(row => row.Id == candidateId && row.FeedbackItemId == null)
+      FeedbackAttachmentId candidateFeedbackAttachmentId = candidateFeedbackAttachment.Id;
+      int affected = await PostgresDbContext.FeedbackAttachmentsDbSet
+        .Where(row => row.Id == candidateFeedbackAttachmentId && row.FeedbackItemId == null)
         .ExecuteDeleteAsync(cancellationToken)
         .ConfigureAwait(false);
       if (affected == 1)
       {
-        removed.Add(candidate);
+        removed.Add(candidateFeedbackAttachment);
       }
     }
 
     return removed;
   }
 
-  public async Task RemoveAsync(FeedbackAttachmentId id, CancellationToken cancellationToken = default)
+  public async Task RemoveAsync(FeedbackAttachmentId feedbackAttachmentId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    FeedbackAttachment? attachment = await Db.FeedbackAttachments
-      .FirstOrDefaultAsync(row => row.Id == id, cancellationToken)
+    FeedbackAttachment? feedbackAttachment = await PostgresDbContext.FeedbackAttachmentsDbSet
+      .FirstOrDefaultAsync(row => row.Id == feedbackAttachmentId, cancellationToken)
       .ConfigureAwait(false);
-    if (attachment is null)
+    if (feedbackAttachment is null)
     {
       return;
     }
 
-    Db.FeedbackAttachments.Remove(attachment);
-    await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    PostgresDbContext.FeedbackAttachmentsDbSet.Remove(feedbackAttachment);
+    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
   }
 
-  private static bool IsUniqueViolation(DbUpdateException exception)
+  private static bool IsUniqueViolation(DbUpdateException dbUpdateException)
   {
-    string? message = exception.InnerException?.Message;
+    string? message = dbUpdateException.InnerException?.Message;
     return message is not null
       && (message.Contains("23505", StringComparison.Ordinal)
         || message.Contains("duplicate key", StringComparison.OrdinalIgnoreCase));

@@ -37,8 +37,8 @@ namespace TimeWarp.Architecture.AgentDiscovery
   [TestTag("AgentDiscovery")]
   internal class MarkdownContentNegotiationHttp_Given_
   {
-    private static HostGraph? Graph;
-    private static WebTestServerApplication Web => Graph!.Web!;
+    private static HostGraph? HostGraph;
+    private static WebTestServerApplication WebTestServerApplication => HostGraph!.WebTestServerApplication!;
 
     [System.Runtime.CompilerServices.ModuleInitializer]
     internal static void Register() => RegisterTests<MarkdownContentNegotiationHttp_Given_>();
@@ -46,83 +46,83 @@ namespace TimeWarp.Architecture.AgentDiscovery
     public static async Task SetupOnce()
     {
 #if(api)
-      Graph = await HostGraphFactory.CreateWebWithApiAsync();
+      HostGraph = await HostGraphFactory.CreateWebWithApiAsync();
 #else
-      Graph = await HostGraphFactory.CreateWebAsync();
+      HostGraph = await HostGraphFactory.CreateWebAsync();
 #endif
     }
 
     public static async Task CleanUpOnce()
     {
-      if (Graph is not null)
+      if (HostGraph is not null)
       {
-        await Graph.DisposeAsync();
-        Graph = null;
+        await HostGraph.DisposeAsync();
+        HostGraph = null;
       }
     }
 
     public static async Task IndexMdTwin_Should_ReturnMarkdown()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      using HttpResponseMessage response = await client.GetAsync("/index.md");
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/index.md");
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      response.Content.Headers.ContentType.ShouldNotBeNull();
-      response.Content.Headers.ContentType!.MediaType.ShouldBe("text/markdown");
-      string body = await response.Content.ReadAsStringAsync();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      httpResponseMessage.Content.Headers.ContentType.ShouldNotBeNull();
+      httpResponseMessage.Content.Headers.ContentType!.MediaType.ShouldBe("text/markdown");
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
       body.ShouldContain("TimeWarp.Architecture");
       body.ShouldContain("markdown twin");
     }
 
     public static async Task RootWithAcceptMarkdown_Should_ReturnMarkdownTwin()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      using var request = new HttpRequestMessage(HttpMethod.Get, "/");
-      request.Headers.Accept.ParseAdd("text/markdown");
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, "/");
+      httpRequestMessage.Headers.Accept.ParseAdd("text/markdown");
 
-      using HttpResponseMessage response = await client.SendAsync(request);
+      using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      response.Content.Headers.ContentType.ShouldNotBeNull();
-      response.Content.Headers.ContentType!.MediaType.ShouldBe("text/markdown");
-      string body = await response.Content.ReadAsStringAsync();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      httpResponseMessage.Content.Headers.ContentType.ShouldNotBeNull();
+      httpResponseMessage.Content.Headers.ContentType!.MediaType.ShouldBe("text/markdown");
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
       body.ShouldContain("TimeWarp.Architecture");
       body.ShouldContain("markdown twin");
-      response.Headers.Vary.ShouldContain("Accept");
+      httpResponseMessage.Headers.Vary.ShouldContain("Accept");
     }
 
     public static async Task RootWithAcceptHtml_Should_NotServeMarkdownBody()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      using var request = new HttpRequestMessage(HttpMethod.Get, "/");
-      request.Headers.Accept.ParseAdd("text/html");
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, "/");
+      httpRequestMessage.Headers.Accept.ParseAdd("text/html");
 
-      using HttpResponseMessage response = await client.SendAsync(request);
+      using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string? mediaType = response.Content.Headers.ContentType?.MediaType;
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string? mediaType = httpResponseMessage.Content.Headers.ContentType?.MediaType;
       mediaType.ShouldNotBe("text/markdown");
-      string body = await response.Content.ReadAsStringAsync();
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
       body.ShouldNotContain("markdown twin");
     }
 
     public static async Task AuthMd_Should_StillServeMarkdown()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      using HttpResponseMessage response = await client.GetAsync("/auth.md");
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync("/auth.md");
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      response.Content.Headers.ContentType.ShouldNotBeNull();
-      response.Content.Headers.ContentType!.MediaType.ShouldBe("text/markdown");
-      string body = await response.Content.ReadAsStringAsync();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      httpResponseMessage.Content.Headers.ContentType.ShouldNotBeNull();
+      httpResponseMessage.Content.Headers.ContentType!.MediaType.ShouldBe("text/markdown");
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
       body.ShouldContain("passkey");
     }
 
     public static async Task WebMcpDiscovery_Should_BeReadableWithoutJavaScript()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
 
-      string llms = await ReadOkAsync(client, "/llms.txt");
+      string llms = await ReadOkAsync(httpClient, "/llms.txt");
       llms.ShouldContain("WebMCP");
       llms.ShouldContain("document.modelContext");
       llms.ShouldContain("typeof navigator.modelContext");
@@ -133,7 +133,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
       llms.ShouldContain("/Settings");
       llms.ShouldContain("/.well-known/webmcp.json");
 
-      string auth = await ReadOkAsync(client, "/auth.md");
+      string auth = await ReadOkAsync(httpClient, "/auth.md");
       auth.ShouldContain("You are an agent");
       auth.ShouldContain("Agent registration");
       auth.ShouldContain("Supported methods");
@@ -144,7 +144,7 @@ namespace TimeWarp.Architecture.AgentDiscovery
       auth.ShouldContain("WebMCP");
       auth.ShouldContain("typeof navigator.modelContext");
 
-      string skill = await ReadOkAsync(client, "/.well-known/agent-skills/host-discovery/SKILL.md");
+      string skill = await ReadOkAsync(httpClient, "/.well-known/agent-skills/host-discovery/SKILL.md");
       skill.ShouldContain("WebMCP");
       skill.ShouldContain("document.modelContext");
       skill.ShouldContain("typeof navigator.modelContext");
@@ -153,10 +153,10 @@ namespace TimeWarp.Architecture.AgentDiscovery
       skill.ShouldContain("/Feedback");
       skill.ShouldContain("/Settings");
 
-      using HttpResponseMessage discovery = await client.GetAsync("/.well-known/webmcp.json");
-      discovery.StatusCode.ShouldBe(HttpStatusCode.OK);
-      discovery.Content.Headers.ContentType?.MediaType.ShouldBe("application/json");
-      string webMcp = await discovery.Content.ReadAsStringAsync();
+      using HttpResponseMessage discoveryHttpResponseMessage = await httpClient.GetAsync("/.well-known/webmcp.json");
+      discoveryHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      discoveryHttpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldBe("application/json");
+      string webMcp = await discoveryHttpResponseMessage.Content.ReadAsStringAsync();
       webMcp.ShouldContain("\"transport\": \"webmcp\"");
       webMcp.ShouldContain("\"capabilitiesTools\": false");
       webMcp.ShouldContain("navigate");
@@ -172,12 +172,12 @@ namespace TimeWarp.Architecture.AgentDiscovery
       webMcp.ShouldNotContain("Credentials.AddExistingPasskey");
       webMcp.ShouldNotContain("Credentials.LinkMicrosoft365");
 
-      string card = await ReadOkAsync(client, "/.well-known/mcp/server-card.json");
+      string card = await ReadOkAsync(httpClient, "/.well-known/mcp/server-card.json");
       card.ShouldContain("\"tools\": false");
       card.ShouldContain("\"tools\": []");
       card.ShouldContain("\"status\": \"stub\"");
 
-      string html = await ReadOkAsync(client, "/");
+      string html = await ReadOkAsync(httpClient, "/");
       html.ShouldContain("id=\"timewarp-webmcp-page-load\"");
       html.ShouldContain("web-mcp-page-load.js");
       int pageLoad = html.IndexOf("web-mcp-page-load.js", StringComparison.Ordinal);
@@ -185,30 +185,30 @@ namespace TimeWarp.Architecture.AgentDiscovery
       pageLoad.ShouldBeGreaterThanOrEqualTo(0);
       blazor.ShouldBeGreaterThan(pageLoad);
 
-      using HttpResponseMessage script = await client.GetAsync("/js/features/web-mcp-page-load.js");
-      script.StatusCode.ShouldBe(HttpStatusCode.OK);
-      string source = await script.Content.ReadAsStringAsync();
+      using HttpResponseMessage scriptHttpResponseMessage = await httpClient.GetAsync("/js/features/web-mcp-page-load.js");
+      scriptHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      string source = await scriptHttpResponseMessage.Content.ReadAsStringAsync();
       source.ShouldContain("registerTool");
     }
 
-    private static async Task<string> ReadOkAsync(HttpClient client, string path)
+    private static async Task<string> ReadOkAsync(HttpClient httpClient, string path)
     {
-      using HttpResponseMessage response = await client.GetAsync(path);
-      response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
-      return await response.Content.ReadAsStringAsync();
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(path);
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, path);
+      return await httpResponseMessage.Content.ReadAsStringAsync();
     }
 
     public static async Task BrowserLikeAccept_Should_NotServeMarkdownBody()
     {
-      using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
-      using var request = new HttpRequestMessage(HttpMethod.Get, "/");
-      request.Headers.Accept.ParseAdd("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+      using HttpClient httpClient = new() { BaseAddress = WebTestServerApplication.HttpClient.BaseAddress };
+      using var httpRequestMessage = new HttpRequestMessage(HttpMethod.Get, "/");
+      httpRequestMessage.Headers.Accept.ParseAdd("text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
 
-      using HttpResponseMessage response = await client.SendAsync(request);
+      using HttpResponseMessage httpResponseMessage = await httpClient.SendAsync(httpRequestMessage);
 
-      response.StatusCode.ShouldBe(HttpStatusCode.OK);
-      response.Content.Headers.ContentType?.MediaType.ShouldNotBe("text/markdown");
-      string body = await response.Content.ReadAsStringAsync();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+      httpResponseMessage.Content.Headers.ContentType?.MediaType.ShouldNotBe("text/markdown");
+      string body = await httpResponseMessage.Content.ReadAsStringAsync();
       body.ShouldNotContain("markdown twin");
     }
   }

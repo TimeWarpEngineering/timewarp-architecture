@@ -19,12 +19,12 @@ using static DevCli.Services.TemplateSmokeMatrix;
 internal sealed partial class TemplateSmokeGeneratedAppChecks
 {
   private readonly ITerminal Terminal;
-  private readonly TemplateSmokePlatformPins Pins;
+  private readonly TemplateSmokePlatformPins TemplateSmokePlatformPins;
 
-  public TemplateSmokeGeneratedAppChecks(ITerminal terminal, TemplateSmokePlatformPins pins)
+  public TemplateSmokeGeneratedAppChecks(ITerminal terminal, TemplateSmokePlatformPins templateSmokePlatformPins)
   {
     Terminal = terminal;
-    Pins = pins;
+    TemplateSmokePlatformPins = templateSmokePlatformPins;
   }
 
   [GeneratedRegex(@"""UseMock""\s*:\s*true", RegexOptions.IgnoreCase)]
@@ -68,7 +68,7 @@ internal sealed partial class TemplateSmokeGeneratedAppChecks
       }
     }
 
-    failures.AddRange(Pins.CollectRewrittenPlatformTokenHits(appName, outputDir));
+    failures.AddRange(TemplateSmokePlatformPins.CollectRewrittenPlatformTokenHits(appName, outputDir));
 
     if (failures.Count > 0)
     {

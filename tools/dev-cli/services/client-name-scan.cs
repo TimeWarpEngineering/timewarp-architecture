@@ -15,8 +15,6 @@
 
 namespace DevCli.Services;
 
-using TimeWarp.Amuru;
-
 internal static class ClientNameScan
 {
   internal const string NamesFileRelativePath = "documentation/developer/client-names.txt";
@@ -38,22 +36,22 @@ internal static class ClientNameScan
     Action<string> error,
     CancellationToken cancellationToken)
   {
-    ScanOutcome outcome = await ScanAsync(repoRoot, cancellationToken);
-    if (outcome.Error is not null)
+    ScanOutcome scanOutcome = await ScanAsync(repoRoot, cancellationToken);
+    if (scanOutcome.Error is not null)
     {
-      error(outcome.Error);
+      error(scanOutcome.Error);
       Environment.ExitCode = 1;
       return false;
     }
 
-    if (outcome.Hits.Count == 0)
+    if (scanOutcome.Hits.Count == 0)
     {
       info("Client-name scan passed.");
       return true;
     }
 
     error("Client names in tracked files:");
-    foreach (Hit hit in outcome.Hits)
+    foreach (Hit hit in scanOutcome.Hits)
     {
       error($"{hit.RelativePath}:{hit.Line}: matched {hit.Name}");
     }
@@ -73,7 +71,7 @@ internal static class ClientNameScan
     try
     {
       await File.WriteAllLinesAsync(patternFile, names, cancellationToken);
-      CommandOutput output = await Shell.Builder("git")
+      CommandOutput commandOutput = await Shell.Builder("git")
         .WithArguments
         (
           "grep",
@@ -94,18 +92,18 @@ internal static class ClientNameScan
         .WithNoValidation()
         .CaptureAsync(cancellationToken);
 
-      if (output.ExitCode == GitGrepNoMatchExitCode)
+      if (commandOutput.ExitCode == GitGrepNoMatchExitCode)
       {
         return new ScanOutcome(null, []);
       }
 
-      if (output.ExitCode != 0)
+      if (commandOutput.ExitCode != 0)
       {
-        string detail = string.IsNullOrWhiteSpace(output.Combined) ? "git grep failed." : output.Combined.Trim();
+        string detail = string.IsNullOrWhiteSpace(commandOutput.Combined) ? "git grep failed." : commandOutput.Combined.Trim();
         return ScanOutcome.Failed(detail);
       }
 
-      List<Hit> hits = ParseHits(output.Stdout, names);
+      List<Hit> hits = ParseHits(commandOutput.Stdout, names);
       if (hits.Count == 0)
       {
         return ScanOutcome.Failed("git grep reported a match that could not be parsed.");
@@ -113,9 +111,9 @@ internal static class ClientNameScan
 
       return new ScanOutcome(null, hits);
     }
-    catch (IOException exception)
+    catch (IOException ioException)
     {
-      return ScanOutcome.Failed(exception.Message);
+      return ScanOutcome.Failed(ioException.Message);
     }
     finally
     {

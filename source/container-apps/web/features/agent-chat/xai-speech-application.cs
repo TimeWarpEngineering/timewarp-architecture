@@ -18,9 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using System.Text;
-using System.Text.Json;
-
 public static class XaiSpeech
 {
   public const string CreatedType = "transcript.created";
@@ -63,8 +60,8 @@ public static class XaiSpeech
   {
     try
     {
-      using var document = JsonDocument.Parse(json);
-      JsonElement root = document.RootElement;
+      using var jsonDocument = JsonDocument.Parse(json);
+      JsonElement root = jsonDocument.RootElement;
       if (root.ValueKind != JsonValueKind.Object)
       {
         return new SpeechEvent(SpeechEventKind.Error, string.Empty);
@@ -93,9 +90,9 @@ public static class XaiSpeech
   {
     try
     {
-      using var document = JsonDocument.Parse(json);
-      return document.RootElement.ValueKind == JsonValueKind.Object
-        ? StringProperty(document.RootElement, "type")
+      using var jsonDocument = JsonDocument.Parse(json);
+      return jsonDocument.RootElement.ValueKind == JsonValueKind.Object
+        ? StringProperty(jsonDocument.RootElement, "type")
         : null;
     }
     catch (JsonException)
@@ -123,7 +120,7 @@ public sealed class DictationTranscript
   public bool Apply(SpeechEvent speechEvent)
   {
     string before = Text;
-    switch (speechEvent.Kind)
+    switch (speechEvent.SpeechEventKind)
     {
       case SpeechEventKind.Interim:
         Interim = speechEvent.Text;
@@ -152,28 +149,28 @@ public sealed class DictationTranscript
   {
     get
     {
-      StringBuilder builder = new();
+      StringBuilder stringBuilder = new();
       foreach (string part in Utterances)
       {
-        Append(builder, part);
+        Append(stringBuilder, part);
       }
 
       foreach (string part in Chunks)
       {
-        Append(builder, part);
+        Append(stringBuilder, part);
       }
 
-      Append(builder, Interim);
-      if (builder.Length == 0)
+      Append(stringBuilder, Interim);
+      if (stringBuilder.Length == 0)
       {
-        Append(builder, DoneText);
+        Append(stringBuilder, DoneText);
       }
 
-      return builder.ToString();
+      return stringBuilder.ToString();
     }
   }
 
-  private static void Append(StringBuilder builder, string part)
+  private static void Append(StringBuilder stringBuilder, string part)
   {
     string trimmed = part.Trim();
     if (trimmed.Length == 0)
@@ -181,11 +178,11 @@ public sealed class DictationTranscript
       return;
     }
 
-    if (builder.Length > 0)
+    if (stringBuilder.Length > 0)
     {
-      builder.Append(' ');
+      stringBuilder.Append(' ');
     }
 
-    builder.Append(trimmed);
+    stringBuilder.Append(trimmed);
   }
 }

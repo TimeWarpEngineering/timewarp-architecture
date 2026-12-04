@@ -64,7 +64,7 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
   private const string DomainNamespaceSuffix = ".Domain";
   private const string SetPrefix = "Set";
 
-  private static readonly DiagnosticDescriptor DetailsMember =
+  private static readonly DiagnosticDescriptor DetailsMemberDiagnosticDescriptor =
     new
     (
       DetailsMemberId,
@@ -77,7 +77,7 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
       customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
-  private static readonly DiagnosticDescriptor SetMutation =
+  private static readonly DiagnosticDescriptor SetMutationDiagnosticDescriptor =
     new
     (
       SetMutationId,
@@ -90,7 +90,7 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
       customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
-  private static readonly DiagnosticDescriptor Projection =
+  private static readonly DiagnosticDescriptor ProjectionDiagnosticDescriptor =
     new
     (
       ProjectionId,
@@ -103,7 +103,7 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
       customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
-  private static readonly DiagnosticDescriptor UncoveredCommand =
+  private static readonly DiagnosticDescriptor UncoveredCommandDiagnosticDescriptor =
     new
     (
       UncoveredCommandId,
@@ -116,7 +116,7 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
       customTags: WellKnownDiagnosticTags.CompilationEnd
     );
 
-  private static readonly DiagnosticDescriptor AmbiguousRoot =
+  private static readonly DiagnosticDescriptor AmbiguousRootDiagnosticDescriptor =
     new
     (
       AmbiguousRootId,
@@ -130,7 +130,7 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-    ImmutableArray.Create(DetailsMember, SetMutation, Projection, UncoveredCommand, AmbiguousRoot);
+    ImmutableArray.Create(DetailsMemberDiagnosticDescriptor, SetMutationDiagnosticDescriptor, ProjectionDiagnosticDescriptor, UncoveredCommandDiagnosticDescriptor, AmbiguousRootDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -141,253 +141,253 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
 
   private sealed record OperationShape
   (
-    INamedTypeSymbol Request,
+    INamedTypeSymbol RequestNamedTypeSymbol,
     string Name,
     string Group,
     string ContainerName,
     bool IsQuery,
-    ITypeSymbol? Response,
+    ITypeSymbol? ResponseTypeSymbol,
     bool NotAggregate
   );
 
-  private static void Analyze(CompilationAnalysisContext context)
+  private static void Analyze(CompilationAnalysisContext compilationAnalysisContext)
   {
-    Compilation compilation = context.Compilation;
-    INamedTypeSymbol? operationAttribute = compilation.GetTypeByMetadataName(OperationAttributeFullName);
-    INamedTypeSymbol? aggregateRoot = compilation.GetTypeByMetadataName(AggregateRootFullName);
-    if (operationAttribute is null || aggregateRoot is null) return;
+    Compilation compilation = compilationAnalysisContext.Compilation;
+    INamedTypeSymbol? operationAttributeNamedTypeSymbol = compilation.GetTypeByMetadataName(OperationAttributeFullName);
+    INamedTypeSymbol? aggregateRootNamedTypeSymbol = compilation.GetTypeByMetadataName(AggregateRootFullName);
+    if (operationAttributeNamedTypeSymbol is null || aggregateRootNamedTypeSymbol is null) return;
 
     List<INamedTypeSymbol> roots = [];
     List<OperationShape> operations = [];
-    foreach (IAssemblySymbol assembly in new[] { compilation.Assembly }.Concat(compilation.SourceModule.ReferencedAssemblySymbols))
+    foreach (IAssemblySymbol assemblySymbol in new[] { compilation.Assembly }.Concat(compilation.SourceModule.ReferencedAssemblySymbols))
     {
-      bool own = SymbolEqualityComparer.Default.Equals(assembly, compilation.Assembly);
-      bool scanRoots = own || Sees(assembly, aggregateRoot.ContainingAssembly);
-      bool scanOperations = own || Sees(assembly, operationAttribute.ContainingAssembly);
+      bool own = SymbolEqualityComparer.Default.Equals(assemblySymbol, compilation.Assembly);
+      bool scanRoots = own || Sees(assemblySymbol, aggregateRootNamedTypeSymbol.ContainingAssembly);
+      bool scanOperations = own || Sees(assemblySymbol, operationAttributeNamedTypeSymbol.ContainingAssembly);
       if (!scanRoots && !scanOperations) continue;
 
-      foreach (INamedTypeSymbol type in AllTypes(assembly.GlobalNamespace))
+      foreach (INamedTypeSymbol namedTypeSymbol in AllTypes(assemblySymbol.GlobalNamespace))
       {
-        context.CancellationToken.ThrowIfCancellationRequested();
-        if (scanRoots && IsAggregateRoot(type, aggregateRoot)) roots.Add(type);
-        if (scanOperations && TryGetOperation(type, operationAttribute, out OperationShape? operation)) operations.Add(operation!);
+        compilationAnalysisContext.CancellationToken.ThrowIfCancellationRequested();
+        if (scanRoots && IsAggregateRoot(namedTypeSymbol, aggregateRootNamedTypeSymbol)) roots.Add(namedTypeSymbol);
+        if (scanOperations && TryGetOperation(namedTypeSymbol, operationAttributeNamedTypeSymbol, out OperationShape? operationShape)) operations.Add(operationShape!);
       }
     }
 
     if (roots.Count == 0 || operations.Count == 0) return;
 
-    foreach (IGrouping<string, OperationShape> group in operations.GroupBy(static o => o.Group, StringComparer.Ordinal).OrderBy(static g => g.Key, StringComparer.Ordinal))
+    foreach (IGrouping<string, OperationShape> groupGrouping in operations.GroupBy(static o => o.Group, StringComparer.Ordinal).OrderBy(static g => g.Key, StringComparer.Ordinal))
     {
-      HashSet<string> namespaces = [.. group.Select(static o => o.Request.ContainingNamespace.ToDisplayString())];
+      HashSet<string> namespaces = [.. groupGrouping.Select(static o => o.RequestNamedTypeSymbol.ContainingNamespace.ToDisplayString())];
       List<INamedTypeSymbol> linked = [.. roots.Where(root => namespaces.Contains(SliceNamespace(root)))];
       if (linked.Count == 0) continue;
 
-      List<OperationShape> groupOperations = [.. group.OrderBy(static o => o.Name, StringComparer.Ordinal)];
+      List<OperationShape> groupOperations = [.. groupGrouping.OrderBy(static o => o.Name, StringComparer.Ordinal)];
       if (AnotherReferenceJoins(compilation, linked, groupOperations)) continue;
 
       if (linked.Count > 1)
       {
         string rootNames = string.Join(", ", linked.Select(static root => root.ToDisplayString()).OrderBy(static n => n, StringComparer.Ordinal));
-        context.ReportDiagnostic(Diagnostic.Create(AmbiguousRoot, Location.None, group.Key, rootNames));
+        compilationAnalysisContext.ReportDiagnostic(Diagnostic.Create(AmbiguousRootDiagnosticDescriptor, Location.None, groupGrouping.Key, rootNames));
         continue;
       }
 
-      CheckGroup(context, linked[0], group.Key, groupOperations);
+      CheckGroup(compilationAnalysisContext, linked[0], groupGrouping.Key, groupOperations);
     }
   }
 
-  private static void CheckGroup(CompilationAnalysisContext context, INamedTypeSymbol root, string group, List<OperationShape> operations)
+  private static void CheckGroup(CompilationAnalysisContext compilationAnalysisContext, INamedTypeSymbol rootNamedTypeSymbol, string group, List<OperationShape> operations)
   {
-    Dictionary<string, IPropertySymbol> rootProperties = ContractAgreementTypes.PublicProperties(root);
+    Dictionary<string, IPropertySymbol> rootProperties = ContractAgreementTypes.PublicProperties(rootNamedTypeSymbol);
     HashSet<string> checkedInterfaces = new(StringComparer.Ordinal);
 
-    foreach (OperationShape operation in operations)
+    foreach (OperationShape operationShape in operations)
     {
-      if (operation.NotAggregate) continue;
+      if (operationShape.NotAggregate) continue;
 
-      if (operation.IsQuery)
+      if (operationShape.IsQuery)
       {
-        CheckProjection(context, root, group, operation);
+        CheckProjection(compilationAnalysisContext, rootNamedTypeSymbol, group, operationShape);
         continue;
       }
 
       bool covered = false;
-      foreach (INamedTypeSymbol details in operation.Request.AllInterfaces.Where(DetailsCopyClassification.IsDetailsInterface))
+      foreach (INamedTypeSymbol detailsNamedTypeSymbol in operationShape.RequestNamedTypeSymbol.AllInterfaces.Where(DetailsCopyClassification.IsDetailsInterface))
       {
         covered = true;
-        if (checkedInterfaces.Add(details.ToDisplayString()))
+        if (checkedInterfaces.Add(detailsNamedTypeSymbol.ToDisplayString()))
         {
-          CheckDetails(context, root, rootProperties, group, details);
+          CheckDetails(compilationAnalysisContext, rootNamedTypeSymbol, rootProperties, group, detailsNamedTypeSymbol);
         }
       }
 
-      if (TryGetSetList(operation, out IPropertySymbol? list, out ITypeSymbol? element))
+      if (TryGetSetList(operationShape, out IPropertySymbol? listPropertySymbol, out ITypeSymbol? elementTypeSymbol))
       {
         covered = true;
-        CheckSetMutation(context, root, group, operation, list!, element!);
+        CheckSetMutation(compilationAnalysisContext, rootNamedTypeSymbol, group, operationShape, listPropertySymbol!, elementTypeSymbol!);
       }
 
       if (!covered)
       {
-        context.ReportDiagnostic(Diagnostic.Create(UncoveredCommand, LocationOf(operation.Request, context.Compilation),
-          operation.Request.ToDisplayString(), operation.Name, group, root.Name));
+        compilationAnalysisContext.ReportDiagnostic(Diagnostic.Create(UncoveredCommandDiagnosticDescriptor, LocationOf(operationShape.RequestNamedTypeSymbol, compilationAnalysisContext.Compilation),
+          operationShape.RequestNamedTypeSymbol.ToDisplayString(), operationShape.Name, group, rootNamedTypeSymbol.Name));
       }
     }
   }
 
   private static void CheckDetails(
-    CompilationAnalysisContext context,
-    INamedTypeSymbol root,
+    CompilationAnalysisContext compilationAnalysisContext,
+    INamedTypeSymbol rootNamedTypeSymbol,
     Dictionary<string, IPropertySymbol> rootProperties,
     string group,
-    INamedTypeSymbol details)
+    INamedTypeSymbol detailsNamedTypeSymbol)
   {
-    foreach (IPropertySymbol member in ContractAgreementTypes.InterfaceProperties(details))
+    foreach (IPropertySymbol memberPropertySymbol in ContractAgreementTypes.InterfaceProperties(detailsNamedTypeSymbol))
     {
-      string? problem = ContractAgreementTypes.Disagreement(root, rootProperties, member);
+      string? problem = ContractAgreementTypes.Disagreement(rootNamedTypeSymbol, rootProperties, memberPropertySymbol);
       if (problem is null) continue;
 
-      context.ReportDiagnostic(Diagnostic.Create(DetailsMember, LocationOf(root, context.Compilation),
-        root.Name, details.Name, member.Name, group, problem));
+      compilationAnalysisContext.ReportDiagnostic(Diagnostic.Create(DetailsMemberDiagnosticDescriptor, LocationOf(rootNamedTypeSymbol, compilationAnalysisContext.Compilation),
+        rootNamedTypeSymbol.Name, detailsNamedTypeSymbol.Name, memberPropertySymbol.Name, group, problem));
     }
   }
 
   private static void CheckSetMutation(
-    CompilationAnalysisContext context,
-    INamedTypeSymbol root,
+    CompilationAnalysisContext compilationAnalysisContext,
+    INamedTypeSymbol rootNamedTypeSymbol,
     string group,
-    OperationShape operation,
-    IPropertySymbol list,
-    ITypeSymbol element)
+    OperationShape operationShape,
+    IPropertySymbol listPropertySymbol,
+    ITypeSymbol elementTypeSymbol)
   {
-    string rest = operation.ContainerName.Substring(SetPrefix.Length);
-    if (rest.Length > root.Name.Length
-      && rest.StartsWith(root.Name, StringComparison.Ordinal)
-      && char.IsUpper(rest[root.Name.Length]))
+    string rest = operationShape.ContainerName.Substring(SetPrefix.Length);
+    if (rest.Length > rootNamedTypeSymbol.Name.Length
+      && rest.StartsWith(rootNamedTypeSymbol.Name, StringComparison.Ordinal)
+      && char.IsUpper(rest[rootNamedTypeSymbol.Name.Length]))
     {
-      rest = rest.Substring(root.Name.Length);
+      rest = rest.Substring(rootNamedTypeSymbol.Name.Length);
     }
 
     string mutationName = SetPrefix + rest;
     bool found = false;
-    for (INamedTypeSymbol? current = root; current is not null && !found; current = current.BaseType)
+    for (INamedTypeSymbol? currentNamedTypeSymbol = rootNamedTypeSymbol; currentNamedTypeSymbol is not null && !found; currentNamedTypeSymbol = currentNamedTypeSymbol.BaseType)
     {
-      found = current.GetMembers(mutationName)
+      found = currentNamedTypeSymbol.GetMembers(mutationName)
         .OfType<IMethodSymbol>()
         .Any(method =>
           !method.IsStatic
           && method.DeclaredAccessibility == Accessibility.Public
           && method.Parameters.Length == 1
-          && ContractAgreementTypes.TryGetElement(method.Parameters[0].Type, out ITypeSymbol parameterElement)
-          && ContractAgreementTypes.Compatible(element, parameterElement));
+          && ContractAgreementTypes.TryGetElement(method.Parameters[0].Type, out ITypeSymbol parameterElementTypeSymbol)
+          && ContractAgreementTypes.Compatible(elementTypeSymbol, parameterElementTypeSymbol));
     }
 
     if (found) return;
 
-    context.ReportDiagnostic(Diagnostic.Create(SetMutation, LocationOf(root, context.Compilation),
-      operation.Request.ToDisplayString(), list.Name, ContractAgreementTypes.Display(element), root.Name, mutationName, group));
+    compilationAnalysisContext.ReportDiagnostic(Diagnostic.Create(SetMutationDiagnosticDescriptor, LocationOf(rootNamedTypeSymbol, compilationAnalysisContext.Compilation),
+      operationShape.RequestNamedTypeSymbol.ToDisplayString(), listPropertySymbol.Name, ContractAgreementTypes.Display(elementTypeSymbol), rootNamedTypeSymbol.Name, mutationName, group));
   }
 
   private static void CheckProjection(
-    CompilationAnalysisContext context,
-    INamedTypeSymbol root,
+    CompilationAnalysisContext compilationAnalysisContext,
+    INamedTypeSymbol rootNamedTypeSymbol,
     string group,
-    OperationShape operation)
+    OperationShape operationShape)
   {
-    if (operation.Response is not INamedTypeSymbol response) return;
+    if (operationShape.ResponseTypeSymbol is not INamedTypeSymbol responseNamedTypeSymbol) return;
 
-    foreach (ContractAgreementProjection.Problem problem in ContractAgreementProjection.Problems(root, response))
+    foreach (ContractAgreementProjection.Problem problem in ContractAgreementProjection.Problems(rootNamedTypeSymbol, responseNamedTypeSymbol))
     {
-      context.ReportDiagnostic(Diagnostic.Create(Projection, LocationOf(problem.Member, context.Compilation),
-        problem.Projected.ToDisplayString(), problem.Member.Name, problem.Source.Name, group, problem.Reason));
+      compilationAnalysisContext.ReportDiagnostic(Diagnostic.Create(ProjectionDiagnosticDescriptor, LocationOf(problem.MemberPropertySymbol, compilationAnalysisContext.Compilation),
+        problem.ProjectedNamedTypeSymbol.ToDisplayString(), problem.MemberPropertySymbol.Name, problem.SourceNamedTypeSymbol.Name, group, problem.Reason));
     }
   }
 
-  private static bool TryGetOperation(INamedTypeSymbol type, INamedTypeSymbol operationAttribute, out OperationShape? operation)
+  private static bool TryGetOperation(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol operationAttributeNamedTypeSymbol, out OperationShape? operationShape)
   {
-    operation = null;
-    AttributeData? attribute = type.GetAttributes()
-      .FirstOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, operationAttribute));
-    if (attribute is null) return false;
+    operationShape = null;
+    AttributeData? attributeData = namedTypeSymbol.GetAttributes()
+      .FirstOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, operationAttributeNamedTypeSymbol));
+    if (attributeData is null) return false;
 
-    string? name = attribute.ConstructorArguments.Length > 0 ? attribute.ConstructorArguments[0].Value as string : null;
-    string? group = attribute.NamedArguments.FirstOrDefault(static a => a.Key == "Group").Value.Value as string;
+    string? name = attributeData.ConstructorArguments.Length > 0 ? attributeData.ConstructorArguments[0].Value as string : null;
+    string? group = attributeData.NamedArguments.FirstOrDefault(static a => a.Key == "Group").Value.Value as string;
     if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(group)) return false;
 
-    INamedTypeSymbol? kind = RequestInterface(type);
-    bool isQuery = kind?.Name == "IQuery";
-    ITypeSymbol? response = kind?.TypeArguments[0];
-    if (response is INamedTypeSymbol { Name: "OneOf", TypeArguments.Length: > 0 } oneOf)
+    INamedTypeSymbol? kindNamedTypeSymbol = RequestInterface(namedTypeSymbol);
+    bool isQuery = kindNamedTypeSymbol?.Name == "IQuery";
+    ITypeSymbol? responseTypeSymbol = kindNamedTypeSymbol?.TypeArguments[0];
+    if (responseTypeSymbol is INamedTypeSymbol { Name: "OneOf", TypeArguments.Length: > 0 } oneOfNamedTypeSymbol)
     {
-      response = oneOf.TypeArguments[0];
+      responseTypeSymbol = oneOfNamedTypeSymbol.TypeArguments[0];
     }
 
-    operation = new OperationShape(type, name!, group!, type.ContainingType?.Name ?? type.Name, isQuery, response, HasNotAggregateReason(type));
+    operationShape = new OperationShape(namedTypeSymbol, name!, group!, namedTypeSymbol.ContainingType?.Name ?? namedTypeSymbol.Name, isQuery, responseTypeSymbol, HasNotAggregateReason(namedTypeSymbol));
     return true;
   }
 
-  private static INamedTypeSymbol? RequestInterface(INamedTypeSymbol type)
+  private static INamedTypeSymbol? RequestInterface(INamedTypeSymbol namedTypeSymbol)
   {
-    INamedTypeSymbol? request = null;
-    foreach (INamedTypeSymbol candidate in type.AllInterfaces)
+    INamedTypeSymbol? requestNamedTypeSymbol = null;
+    foreach (INamedTypeSymbol candidateNamedTypeSymbol in namedTypeSymbol.AllInterfaces)
     {
-      if (candidate.TypeArguments.Length != 1) continue;
+      if (candidateNamedTypeSymbol.TypeArguments.Length != 1) continue;
 
-      switch (candidate.Name)
+      switch (candidateNamedTypeSymbol.Name)
       {
         case "IQuery":
         case "ICommand":
         case "IIdempotentCommand":
-          return candidate;
+          return candidateNamedTypeSymbol;
         case "IRequest":
-          request ??= candidate;
+          requestNamedTypeSymbol ??= candidateNamedTypeSymbol;
           break;
       }
     }
 
-    return request;
+    return requestNamedTypeSymbol;
   }
 
-  private static bool TryGetSetList(OperationShape operation, out IPropertySymbol? list, out ITypeSymbol? element)
+  private static bool TryGetSetList(OperationShape operationShape, out IPropertySymbol? listPropertySymbol, out ITypeSymbol? elementTypeSymbol)
   {
-    list = null;
-    element = null;
-    string name = operation.ContainerName;
+    listPropertySymbol = null;
+    elementTypeSymbol = null;
+    string name = operationShape.ContainerName;
     if (name.Length <= SetPrefix.Length || !name.StartsWith(SetPrefix, StringComparison.Ordinal) || !char.IsUpper(name[SetPrefix.Length]))
     {
       return false;
     }
 
     List<(IPropertySymbol Property, ITypeSymbol Element)> lists = [];
-    foreach (IPropertySymbol property in ContractAgreementTypes.ContractProperties(operation.Request))
+    foreach (IPropertySymbol propertySymbol in ContractAgreementTypes.ContractProperties(operationShape.RequestNamedTypeSymbol))
     {
-      if (ContractAgreementTypes.TryGetElement(property.Type, out ITypeSymbol propertyElement))
+      if (ContractAgreementTypes.TryGetElement(propertySymbol.Type, out ITypeSymbol propertyElementTypeSymbol))
       {
-        lists.Add((property, propertyElement));
+        lists.Add((propertySymbol, propertyElementTypeSymbol));
       }
     }
 
     if (lists.Count != 1) return false;
 
-    (list, element) = lists[0];
+    (listPropertySymbol, elementTypeSymbol) = lists[0];
     return true;
   }
 
-  private static bool IsAggregateRoot(INamedTypeSymbol type, INamedTypeSymbol aggregateRoot) =>
-    type.TypeKind == TypeKind.Class
-    && !type.IsAbstract
-    && type.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i, aggregateRoot));
+  private static bool IsAggregateRoot(INamedTypeSymbol namedTypeSymbol, INamedTypeSymbol aggregateRootNamedTypeSymbol) =>
+    namedTypeSymbol.TypeKind == TypeKind.Class
+    && !namedTypeSymbol.IsAbstract
+    && namedTypeSymbol.AllInterfaces.Any(i => SymbolEqualityComparer.Default.Equals(i, aggregateRootNamedTypeSymbol));
 
-  private static string SliceNamespace(INamedTypeSymbol root)
+  private static string SliceNamespace(INamedTypeSymbol rootNamedTypeSymbol)
   {
-    string name = root.ContainingNamespace.ToDisplayString();
+    string name = rootNamedTypeSymbol.ContainingNamespace.ToDisplayString();
     return name.EndsWith(DomainNamespaceSuffix, StringComparison.Ordinal)
       ? name.Substring(0, name.Length - DomainNamespaceSuffix.Length)
       : name;
   }
 
-  private static bool HasNotAggregateReason(INamedTypeSymbol type) =>
-    type.GetAttributes().Any(static a =>
+  private static bool HasNotAggregateReason(INamedTypeSymbol namedTypeSymbol) =>
+    namedTypeSymbol.GetAttributes().Any(static a =>
       a.AttributeClass?.Name == NotAggregateAttributeName
       && a.ConstructorArguments.Length == 1
       && a.ConstructorArguments[0].Value is string reason
@@ -398,36 +398,36 @@ public class ContractAgreementAnalyzer : DiagnosticAnalyzer
     List<IAssemblySymbol> sides =
     [
       .. roots.Select(static r => r.ContainingAssembly),
-      .. operations.Select(static o => o.Request.ContainingAssembly),
+      .. operations.Select(static o => o.RequestNamedTypeSymbol.ContainingAssembly),
     ];
 
     return compilation.SourceModule.ReferencedAssemblySymbols
       .Any(reference => sides.All(side => Sees(reference, side)));
   }
 
-  private static bool Sees(IAssemblySymbol assembly, IAssemblySymbol target) =>
-    assembly.Identity.Name == target.Identity.Name
-    || assembly.Modules.Any(module => module.ReferencedAssemblySymbols.Any(r => r.Identity.Name == target.Identity.Name));
+  private static bool Sees(IAssemblySymbol assemblySymbol, IAssemblySymbol targetAssemblySymbol) =>
+    assemblySymbol.Identity.Name == targetAssemblySymbol.Identity.Name
+    || assemblySymbol.Modules.Any(module => module.ReferencedAssemblySymbols.Any(r => r.Identity.Name == targetAssemblySymbol.Identity.Name));
 
   private static IEnumerable<INamedTypeSymbol> AllTypes(INamespaceSymbol namespaceSymbol)
   {
-    foreach (INamedTypeSymbol type in namespaceSymbol.GetTypeMembers())
+    foreach (INamedTypeSymbol namedTypeSymbol in namespaceSymbol.GetTypeMembers())
     {
-      foreach (INamedTypeSymbol nested in WithNested(type)) yield return nested;
+      foreach (INamedTypeSymbol nestedNamedTypeSymbol in WithNested(namedTypeSymbol)) yield return nestedNamedTypeSymbol;
     }
 
-    foreach (INamespaceSymbol child in namespaceSymbol.GetNamespaceMembers())
+    foreach (INamespaceSymbol childNamespaceSymbol in namespaceSymbol.GetNamespaceMembers())
     {
-      foreach (INamedTypeSymbol type in AllTypes(child)) yield return type;
+      foreach (INamedTypeSymbol typeNamedTypeSymbol in AllTypes(childNamespaceSymbol)) yield return typeNamedTypeSymbol;
     }
   }
 
-  private static IEnumerable<INamedTypeSymbol> WithNested(INamedTypeSymbol type)
+  private static IEnumerable<INamedTypeSymbol> WithNested(INamedTypeSymbol namedTypeSymbol)
   {
-    yield return type;
-    foreach (INamedTypeSymbol nested in type.GetTypeMembers())
+    yield return namedTypeSymbol;
+    foreach (INamedTypeSymbol nestedNamedTypeSymbol in namedTypeSymbol.GetTypeMembers())
     {
-      foreach (INamedTypeSymbol inner in WithNested(nested)) yield return inner;
+      foreach (INamedTypeSymbol innerNamedTypeSymbol in WithNested(nestedNamedTypeSymbol)) yield return innerNamedTypeSymbol;
     }
   }
 

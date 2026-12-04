@@ -15,13 +15,13 @@ partial class AskTagState
   {
     public sealed class Action : IBaseAction
     {
-      public AskTagCandidate Candidate { get; }
+      public AskTagCandidate AskTagCandidate { get; }
 
       public string Route { get; }
 
-      public Action(AskTagCandidate candidate, string route)
+      public Action(AskTagCandidate askTagCandidate, string route)
       {
-        Candidate = candidate ?? throw new ArgumentNullException(nameof(candidate));
+        AskTagCandidate = askTagCandidate ?? throw new ArgumentNullException(nameof(askTagCandidate));
         Route = route ?? "";
       }
     }
@@ -39,7 +39,7 @@ partial class AskTagState
         (
           () => AskTagState,
           AgentSurfaceState.ConversationGeneration,
-          action.Candidate,
+          action.AskTagCandidate,
           action.Route,
           authenticationStateProvider,
           authorizationService

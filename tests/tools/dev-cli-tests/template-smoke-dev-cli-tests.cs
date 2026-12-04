@@ -6,9 +6,6 @@
 
 namespace TemplateSmokeDevCli_;
 
-using System.Text.Json;
-using TimeWarp.Jaribu;
-
 [TestTag("Unit")]
 internal class ListedCommands_Given_
 {

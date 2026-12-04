@@ -68,7 +68,7 @@ namespace TimeWarp.Architecture.Features.Identity;
   "credential",
   "Credentials",
   ItemsProperty = nameof(GetCredentials.Response.Credentials),
-  IdProperty = nameof(GetCredentials.CredentialSummary.Id),
+  IdProperty = nameof(GetCredentials.CredentialSummary.CredentialId),
   LabelProperty = nameof(GetCredentials.CredentialSummary.DisplayName)
 )]
 public static partial class GetCredentials
@@ -86,12 +86,12 @@ public static partial class GetCredentials
 
     public string GetRouteWithQueryString()
     {
-      var collection = new NameValueCollection
+      var nameValueCollection = new NameValueCollection
       {
         { nameof(IncludeRevoked), IncludeRevoked.ToString() },
         { nameof(Search), string.IsNullOrWhiteSpace(Search) ? null : Search.Trim() },
       };
-      return $"{GetRoute()}?{this.GetQueryString(collection)}";
+      return $"{GetRoute()}?{this.GetQueryString(nameValueCollection)}";
     }
   }
 
@@ -122,9 +122,9 @@ public static partial class GetCredentials
     public object Clone() => this;
 
     [Description("The credential id.")]
-    public CredentialId Id { get; }
+    public CredentialId CredentialId { get; }
     [Description("The credential type.")]
-    public CredentialType Type { get; }
+    public CredentialType CredentialType { get; }
     [Description("Provider label (AAGUID / \"Microsoft 365\"); null when unknown.")]
     public string? Label { get; }
     [Description("User-chosen nickname; null until renamed.")]
@@ -155,20 +155,20 @@ public static partial class GetCredentials
       : !string.IsNullOrWhiteSpace(Label) ? Label
       : "Passkey " + Fingerprint;
 
-    public static bool Matches(CredentialSummary summary, string? search)
+    public static bool Matches(CredentialSummary credentialSummary, string? search)
     {
-      ArgumentNullException.ThrowIfNull(summary);
+      ArgumentNullException.ThrowIfNull(credentialSummary);
       if (string.IsNullOrWhiteSpace(search))
       {
         return true;
       }
 
       string term = search.Trim();
-      return Contains(summary.DisplayName, term)
-        || Contains(summary.Label, term)
-        || Contains(summary.Nickname, term)
-        || Contains(summary.AccountHint, term)
-        || Contains(summary.Fingerprint, term);
+      return Contains(credentialSummary.DisplayName, term)
+        || Contains(credentialSummary.Label, term)
+        || Contains(credentialSummary.Nickname, term)
+        || Contains(credentialSummary.AccountHint, term)
+        || Contains(credentialSummary.Fingerprint, term);
     }
 
     private static bool Contains(string? text, string term) =>
@@ -176,8 +176,8 @@ public static partial class GetCredentials
 
     public CredentialSummary
     (
-      CredentialId id,
-      CredentialType type,
+      CredentialId credentialId,
+      CredentialType credentialType,
       string? label,
       string? nickname,
       DateTimeOffset createdAt,
@@ -191,13 +191,13 @@ public static partial class GetCredentials
       bool canRename = false
     )
     {
-      if (id.IsEmpty)
+      if (credentialId.IsEmpty)
       {
-        throw new ArgumentException("Id cannot be empty.", nameof(id));
+        throw new ArgumentException("Id cannot be empty.", nameof(credentialId));
       }
 
-      Id = id;
-      Type = type;
+      CredentialId = credentialId;
+      CredentialType = credentialType;
       Label = label;
       Nickname = nickname;
       CreatedAt = createdAt;

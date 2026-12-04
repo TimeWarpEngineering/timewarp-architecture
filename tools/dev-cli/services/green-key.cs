@@ -45,11 +45,6 @@
 
 namespace DevCli.Services;
 
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
-
 internal static class GreenKey
 {
   internal const string FormatId = "green-key-v1";
@@ -103,16 +98,16 @@ internal static class GreenKey
   internal static string Manifest(string sdkVersion, string runner, IEnumerable<GreenKeyEntry> tree)
   {
     ArgumentNullException.ThrowIfNull(tree);
-    StringBuilder builder = new();
-    builder.Append(FormatId).Append('\n');
-    builder.Append("sdk ").Append(OneLine(sdkVersion, "unknown")).Append('\n');
-    builder.Append("runner ").Append(OneLine(runner, "unknown")).Append('\n');
-    foreach (GreenKeyEntry entry in tree.OrderBy(entry => entry.Path, StringComparer.Ordinal))
+    StringBuilder stringBuilder = new();
+    stringBuilder.Append(FormatId).Append('\n');
+    stringBuilder.Append("sdk ").Append(OneLine(sdkVersion, "unknown")).Append('\n');
+    stringBuilder.Append("runner ").Append(OneLine(runner, "unknown")).Append('\n');
+    foreach (GreenKeyEntry greenKeyEntry in tree.OrderBy(entry => entry.Path, StringComparer.Ordinal))
     {
-      builder.Append("tree ").Append(entry.Path).Append(' ').Append(entry.Blob).Append('\n');
+      stringBuilder.Append("tree ").Append(greenKeyEntry.Path).Append(' ').Append(greenKeyEntry.Blob).Append('\n');
     }
 
-    return builder.ToString();
+    return stringBuilder.ToString();
   }
 
   internal static string Hash(string manifest)
@@ -157,9 +152,9 @@ internal static class GreenKey
 
     try
     {
-      using var document = JsonDocument.Parse(json);
-      if (document.RootElement.ValueKind != JsonValueKind.Object
-        || !document.RootElement.TryGetProperty("pull_request", out JsonElement pullRequest)
+      using var jsonDocument = JsonDocument.Parse(json);
+      if (jsonDocument.RootElement.ValueKind != JsonValueKind.Object
+        || !jsonDocument.RootElement.TryGetProperty("pull_request", out JsonElement pullRequest)
         || pullRequest.ValueKind != JsonValueKind.Object
         || !pullRequest.TryGetProperty("head", out JsonElement head)
         || head.ValueKind != JsonValueKind.Object)
@@ -196,42 +191,42 @@ internal static class GreenKey
   internal static GreenKeyMarker? SelectMarker(IEnumerable<string> jsonLines)
   {
     ArgumentNullException.ThrowIfNull(jsonLines);
-    GreenKeyMarker? best = null;
+    GreenKeyMarker? bestGreenKeyMarker = null;
     foreach (string line in jsonLines)
     {
-      if (!TryParseRow(line, out GreenKeyMarker row, out bool expired) || expired) continue;
-      if (best is null || row.Created < best.Created || (row.Created == best.Created && row.ArtifactId < best.ArtifactId)) best = row;
+      if (!TryParseRow(line, out GreenKeyMarker rowGreenKeyMarker, out bool expired) || expired) continue;
+      if (bestGreenKeyMarker is null || rowGreenKeyMarker.Created < bestGreenKeyMarker.Created || (rowGreenKeyMarker.Created == bestGreenKeyMarker.Created && rowGreenKeyMarker.ArtifactId < bestGreenKeyMarker.ArtifactId)) bestGreenKeyMarker = rowGreenKeyMarker;
     }
 
-    return best;
+    return bestGreenKeyMarker;
   }
 
-  internal static WorkflowJobs ApplyHits(WorkflowJobs jobs, IReadOnlyCollection<string> hitGates)
+  internal static WorkflowJobs ApplyHits(WorkflowJobs workflowJobs, IReadOnlyCollection<string> hitGates)
   {
     ArgumentNullException.ThrowIfNull(hitGates);
     return new WorkflowJobs(
-      jobs.Ci && !hitGates.Contains(GateCi),
-      jobs.Skill && !hitGates.Contains(GateSkill),
-      jobs.Template && !hitGates.Contains(GateTemplate));
+      workflowJobs.Ci && !hitGates.Contains(GateCi),
+      workflowJobs.Skill && !hitGates.Contains(GateSkill),
+      workflowJobs.Template && !hitGates.Contains(GateTemplate));
   }
 
-  internal static string[] OutputLines(GreenKeyObservation green, WorkflowJobs jobs)
+  internal static string[] OutputLines(GreenKeyObservation greenKeyObservation, WorkflowJobs workflowJobs)
   {
-    ArgumentNullException.ThrowIfNull(green);
-    bool writer = green.Writer && IsKey(green.Key) && (jobs.Ci || jobs.Skill || jobs.Template);
-    return [$"{KeyOutputName}={green.Key}", $"{WriterOutputName}={(writer ? "true" : "false")}"];
+    ArgumentNullException.ThrowIfNull(greenKeyObservation);
+    bool writer = greenKeyObservation.Writer && IsKey(greenKeyObservation.Key) && (workflowJobs.Ci || workflowJobs.Skill || workflowJobs.Template);
+    return [$"{KeyOutputName}={greenKeyObservation.Key}", $"{WriterOutputName}={(writer ? "true" : "false")}"];
   }
 
-  private static bool TryParseRow(string line, out GreenKeyMarker row, out bool expired)
+  private static bool TryParseRow(string line, out GreenKeyMarker rowGreenKeyMarker, out bool expired)
   {
-    row = null!;
+    rowGreenKeyMarker = null!;
     expired = false;
     if (string.IsNullOrWhiteSpace(line)) return false;
 
     try
     {
-      using var document = JsonDocument.Parse(line);
-      JsonElement root = document.RootElement;
+      using var jsonDocument = JsonDocument.Parse(line);
+      JsonElement root = jsonDocument.RootElement;
       if (root.ValueKind != JsonValueKind.Object
         || !root.TryGetProperty("id", out JsonElement id) || !id.TryGetInt64(out long artifactId))
       {
@@ -247,7 +242,7 @@ internal static class GreenKey
       }
 
       long runId = root.TryGetProperty("run_id", out JsonElement run) && run.ValueKind == JsonValueKind.Number && run.TryGetInt64(out long value) ? value : 0;
-      row = new GreenKeyMarker(artifactId, runId, ReadString(root, "head_sha") ?? "", created);
+      rowGreenKeyMarker = new GreenKeyMarker(artifactId, runId, ReadString(root, "head_sha") ?? "", created);
       return true;
     }
     catch (JsonException)
@@ -276,5 +271,5 @@ internal sealed record GreenKeyMarker(long ArtifactId, long RunId, string Commit
 
 internal sealed record GreenKeyObservation(string Key, bool Writer, IReadOnlyList<string> HitGates)
 {
-  internal static GreenKeyObservation None { get; } = new("", false, []);
+  internal static GreenKeyObservation NoneGreenKeyObservation { get; } = new("", false, []);
 }

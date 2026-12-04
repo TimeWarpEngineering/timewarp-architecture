@@ -22,8 +22,6 @@
 
 namespace DevCli.Services;
 
-using System.Globalization;
-
 internal static class NeonConnection
 {
   internal const int MinimumTimeoutSeconds = 30;

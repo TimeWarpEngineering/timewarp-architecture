@@ -12,9 +12,6 @@
 
 namespace SegmentedControlRender_;
 
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Web.Spa.Integration.Tests.Components;
-
 [TestTag("Unit")]
 internal class SegmentedControl_Should_
 {

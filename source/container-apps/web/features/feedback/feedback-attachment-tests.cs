@@ -92,81 +92,81 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public static async Task Upload_Should_RejectANameThatCannotBeStored()
     {
-      AttachmentWorld world = new();
-      SharedProblemDetails problem = await world.UploadProblemAsync(
-        world.Owner,
+      AttachmentWorld attachmentWorld = new();
+      SharedProblemDetails sharedProblemDetails = await attachmentWorld.UploadProblemAsync(
+        attachmentWorld.OwnerPrincipalId,
         "quote\".png",
         FeedbackAttachmentRules.Png,
         AttachmentWorld.Png);
-      problem.Status.ShouldBe(400);
+      sharedProblemDetails.Status.ShouldBe(400);
     }
 
     public static async Task Download_Should_AllowTheOwnerAndAnAdminOnlyAfterLink()
     {
-      AttachmentWorld world = new();
-      Guid attachmentId = await world.UploadAsync(world.Owner, "shot.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
-      PrincipalId other = PrincipalId.New();
-      PrincipalId admin = PrincipalId.New();
-      PrincipalId adminAreaOnly = PrincipalId.New();
-      PrincipalId agentReader = PrincipalId.New();
-      PrincipalId agentNoteOnly = PrincipalId.New();
-      world.Permissions.Grant(admin, AuthenticationSchemeNames.IdentitySession, PermissionIds.AdminFeedbackRead);
-      world.Permissions.Grant(adminAreaOnly, AuthenticationSchemeNames.IdentitySession, PermissionIds.AdminAccess);
-      world.Permissions.Grant(agentReader, AuthenticationSchemeNames.AgentToken, PermissionIds.FeedbackRead);
-      world.Permissions.Grant(agentNoteOnly, AuthenticationSchemeNames.AgentToken, PermissionIds.FeedbackNote);
-      world.Agents.Mark(agentReader);
-      world.Agents.Mark(agentNoteOnly);
+      AttachmentWorld attachmentWorld = new();
+      Guid attachmentId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "shot.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
+      PrincipalId otherPrincipalId = PrincipalId.New();
+      PrincipalId adminPrincipalId = PrincipalId.New();
+      PrincipalId adminAreaOnlyPrincipalId = PrincipalId.New();
+      PrincipalId agentReaderPrincipalId = PrincipalId.New();
+      PrincipalId agentNoteOnlyPrincipalId = PrincipalId.New();
+      attachmentWorld.AttachmentGrantingPermissionEvaluator.Grant(adminPrincipalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.AdminFeedbackRead);
+      attachmentWorld.AttachmentGrantingPermissionEvaluator.Grant(adminAreaOnlyPrincipalId, AuthenticationSchemeNames.IdentitySession, PermissionIds.AdminAccess);
+      attachmentWorld.AttachmentGrantingPermissionEvaluator.Grant(agentReaderPrincipalId, AuthenticationSchemeNames.AgentToken, PermissionIds.FeedbackRead);
+      attachmentWorld.AttachmentGrantingPermissionEvaluator.Grant(agentNoteOnlyPrincipalId, AuthenticationSchemeNames.AgentToken, PermissionIds.FeedbackNote);
+      attachmentWorld.AttachmentHeldAgentCallers.Mark(agentReaderPrincipalId);
+      attachmentWorld.AttachmentHeldAgentCallers.Mark(agentNoteOnlyPrincipalId);
 
-      (await world.DownloadAsync(world.Owner, attachmentId)).ContentType.ShouldBe(FeedbackAttachmentRules.Png);
-      (await world.DownloadProblemAsync(other, attachmentId)).Status.ShouldBe(404);
-      (await world.DownloadProblemAsync(admin, attachmentId)).Status.ShouldBe(404);
-      (await world.DownloadProblemAsync(agentReader, attachmentId)).Status.ShouldBe(404);
+      (await attachmentWorld.DownloadAsync(attachmentWorld.OwnerPrincipalId, attachmentId)).ContentType.ShouldBe(FeedbackAttachmentRules.Png);
+      (await attachmentWorld.DownloadProblemAsync(otherPrincipalId, attachmentId)).Status.ShouldBe(404);
+      (await attachmentWorld.DownloadProblemAsync(adminPrincipalId, attachmentId)).Status.ShouldBe(404);
+      (await attachmentWorld.DownloadProblemAsync(agentReaderPrincipalId, attachmentId)).Status.ShouldBe(404);
 
-      (await world.Attachments.TryLinkAsync(FeedbackAttachmentId.From(attachmentId), world.Owner.Value, await world.FileItemAsync()))
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.TryLinkAsync(FeedbackAttachmentId.From(attachmentId), attachmentWorld.OwnerPrincipalId.Value, await attachmentWorld.FileItemAsync()))
         .ShouldBeTrue();
 
-      (await world.DownloadAsync(world.Owner, attachmentId)).FileName.ShouldBe("shot.png");
-      (await world.DownloadProblemAsync(other, attachmentId)).Status.ShouldBe(404);
-      (await world.DownloadProblemAsync(adminAreaOnly, attachmentId)).Status.ShouldBe(404);
-      (await world.DownloadAsync(agentReader, attachmentId)).FileName.ShouldBe("shot.png");
-      (await world.DownloadProblemAsync(agentNoteOnly, attachmentId)).Status.ShouldBe(404);
-      DownloadFeedbackAttachment.Response allowed = await world.DownloadAsync(admin, attachmentId);
-      await using Stream content = allowed.Content;
+      (await attachmentWorld.DownloadAsync(attachmentWorld.OwnerPrincipalId, attachmentId)).FileName.ShouldBe("shot.png");
+      (await attachmentWorld.DownloadProblemAsync(otherPrincipalId, attachmentId)).Status.ShouldBe(404);
+      (await attachmentWorld.DownloadProblemAsync(adminAreaOnlyPrincipalId, attachmentId)).Status.ShouldBe(404);
+      (await attachmentWorld.DownloadAsync(agentReaderPrincipalId, attachmentId)).FileName.ShouldBe("shot.png");
+      (await attachmentWorld.DownloadProblemAsync(agentNoteOnlyPrincipalId, attachmentId)).Status.ShouldBe(404);
+      DownloadFeedbackAttachment.Response allowedResponse = await attachmentWorld.DownloadAsync(adminPrincipalId, attachmentId);
+      await using Stream contentStream = allowedResponse.ContentStream;
       byte[] bytes = new byte[AttachmentWorld.Png.Length];
-      (await content.ReadAsync(bytes)).ShouldBe(AttachmentWorld.Png.Length);
+      (await contentStream.ReadAsync(bytes)).ShouldBe(AttachmentWorld.Png.Length);
       bytes.ShouldBe(AttachmentWorld.Png);
     }
 
     public static async Task Download_Should_IgnoreHumanRolesWhenTheCallerIsAnAgentToken()
     {
-      AttachmentWorld world = new();
-      Guid attachmentId = await world.UploadAsync(world.Owner, "shot.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
-      (await world.Attachments.TryLinkAsync(
+      AttachmentWorld attachmentWorld = new();
+      Guid attachmentId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "shot.png", FeedbackAttachmentRules.Png, AttachmentWorld.Png);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.TryLinkAsync(
           FeedbackAttachmentId.From(attachmentId),
-          world.Owner.Value,
-          await world.FileItemAsync()))
+          attachmentWorld.OwnerPrincipalId.Value,
+          await attachmentWorld.FileItemAsync()))
         .ShouldBeTrue();
 
-      PrincipalId agent = PrincipalId.New();
-      PrincipalId humanAdmin = PrincipalId.New();
-      PrincipalId reader = PrincipalId.New();
-      InMemoryPrincipalRoleStore roles = new();
-      await roles.SetRoleIdsAsync(agent, [RoleIds.Administrator]);
-      await roles.SetRoleIdsAsync(humanAdmin, [RoleIds.Administrator]);
-      AttachmentHeldScopes scopes = new();
-      scopes.Hold(agent, AgentScopes.FeedbackNote);
-      scopes.Hold(reader, AgentScopes.FeedbackRead);
-      PermissionEvaluator evaluator = new(
+      PrincipalId agentPrincipalId = PrincipalId.New();
+      PrincipalId humanAdminPrincipalId = PrincipalId.New();
+      PrincipalId readerPrincipalId = PrincipalId.New();
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(agentPrincipalId, [RoleIds.Administrator]);
+      await inMemoryPrincipalRoleStore.SetRoleIdsAsync(humanAdminPrincipalId, [RoleIds.Administrator]);
+      AttachmentHeldScopes attachmentHeldScopes = new();
+      attachmentHeldScopes.Hold(agentPrincipalId, AgentScopes.FeedbackNote);
+      attachmentHeldScopes.Hold(readerPrincipalId, AgentScopes.FeedbackRead);
+      PermissionEvaluator permissionEvaluator = new(
         new EffectiveRolesResolver(
-          roles,
+          inMemoryPrincipalRoleStore,
           Options.Create(new BootstrapAdministratorOptions { BootstrapAdministratorPrincipalIds = [] }),
           new InMemoryPrincipalStore()),
         new InMemoryRolePermissionStore(new InMemoryRoleStore()),
-        scopes);
+        attachmentHeldScopes);
 
-      (await world.DownloadWithAsync(humanAdmin, attachmentId, evaluator, scopes)).FileName.ShouldBe("shot.png");
-      (await world.DownloadProblemWithAsync(agent, attachmentId, evaluator, scopes)).Status.ShouldBe(404);
-      (await world.DownloadWithAsync(reader, attachmentId, evaluator, scopes)).FileName.ShouldBe("shot.png");
+      (await attachmentWorld.DownloadWithAsync(humanAdminPrincipalId, attachmentId, permissionEvaluator, attachmentHeldScopes)).FileName.ShouldBe("shot.png");
+      (await attachmentWorld.DownloadProblemWithAsync(agentPrincipalId, attachmentId, permissionEvaluator, attachmentHeldScopes)).Status.ShouldBe(404);
+      (await attachmentWorld.DownloadWithAsync(readerPrincipalId, attachmentId, permissionEvaluator, attachmentHeldScopes)).FileName.ShouldBe("shot.png");
     }
 
     public static Task Disposition_Should_NotBreakOutOfTheHeader()
@@ -201,11 +201,11 @@ namespace TimeWarp.Architecture.Features.Feedback
       traversal.ShouldBe("../../etc/passwd.txt");
       FeedbackAttachmentHttp.DecodeFileNameHeader("").ShouldBe("");
 
-      AttachmentWorld world = new();
-      Guid attachmentId = await world.UploadAsync(world.Owner, traversal, FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      FeedbackAttachment stored = (await world.Attachments.FindAsync(FeedbackAttachmentId.From(attachmentId)))!;
-      stored.FileName.ShouldBe("passwd.txt");
-      stored.StorageKey.ShouldNotContain("..");
+      AttachmentWorld attachmentWorld = new();
+      Guid attachmentId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, traversal, FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      FeedbackAttachment storedFeedbackAttachment = (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(attachmentId)))!;
+      storedFeedbackAttachment.FileName.ShouldBe("passwd.txt");
+      storedFeedbackAttachment.StorageKey.ShouldNotContain("..");
     }
 
     public static async Task HeaderName_Should_RejectADecodedLineBreak()
@@ -213,109 +213,109 @@ namespace TimeWarp.Architecture.Features.Feedback
       string injected = FeedbackAttachmentHttp.DecodeFileNameHeader("a%0d%0aSet-Cookie%3A%20x.png");
       injected.ShouldBe("a\r\nSet-Cookie: x.png");
 
-      AttachmentWorld world = new();
-      SharedProblemDetails problem = await world.UploadProblemAsync(world.Owner, injected, FeedbackAttachmentRules.Png, AttachmentWorld.Png);
-      problem.Status.ShouldBe(400);
+      AttachmentWorld attachmentWorld = new();
+      SharedProblemDetails sharedProblemDetails = await attachmentWorld.UploadProblemAsync(attachmentWorld.OwnerPrincipalId, injected, FeedbackAttachmentRules.Png, AttachmentWorld.Png);
+      sharedProblemDetails.Status.ShouldBe(400);
     }
 
     public static async Task Upload_Should_RefuseMoreThanThePendingCap()
     {
-      AttachmentWorld world = new();
+      AttachmentWorld attachmentWorld = new();
       for (int index = 0; index < FeedbackAttachmentRules.MaxPerItem; index++)
       {
-        await world.UploadAsync(world.Owner, $"notes-{index}.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+        await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, $"notes-{index}.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
       }
 
-      SharedProblemDetails problem = await world.UploadProblemAsync(
-        world.Owner,
+      SharedProblemDetails sharedProblemDetails = await attachmentWorld.UploadProblemAsync(
+        attachmentWorld.OwnerPrincipalId,
         "one-more.txt",
         FeedbackAttachmentRules.Text,
         "hello"u8.ToArray());
-      problem.Status.ShouldBe(409);
-      (await world.Attachments.CountUnlinkedByOwnerAsync(world.Owner.Value)).ShouldBe(FeedbackAttachmentRules.MaxPerItem);
+      sharedProblemDetails.Status.ShouldBe(409);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.CountUnlinkedByOwnerAsync(attachmentWorld.OwnerPrincipalId.Value)).ShouldBe(FeedbackAttachmentRules.MaxPerItem);
 
-      PrincipalId other = PrincipalId.New();
-      await world.UploadAsync(other, "theirs.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      PrincipalId otherPrincipalId = PrincipalId.New();
+      await attachmentWorld.UploadAsync(otherPrincipalId, "theirs.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
     }
 
     public static async Task Upload_Should_DeleteExpiredPendingFilesBeforeCountingTheCap()
     {
-      AttachmentWorld world = new();
+      AttachmentWorld attachmentWorld = new();
       DateTimeOffset expiredAt = DateTimeOffset.UtcNow - FeedbackAttachmentRules.PendingLifetime - TimeSpan.FromMinutes(1);
       List<FeedbackAttachment> stale = [];
       for (int index = 0; index < FeedbackAttachmentRules.MaxPerItem; index++)
       {
-        var attachment = FeedbackAttachment.Create(
-          world.Owner.Value,
+        var feedbackAttachment = FeedbackAttachment.Create(
+          attachmentWorld.OwnerPrincipalId.Value,
           $"lost-{index}.txt",
           FeedbackAttachmentRules.Text,
           5,
           expiredAt);
-        await world.Attachments.AddAsync(attachment);
-        await world.Blobs.PutAsync(attachment.StorageKey, "hello"u8.ToArray(), FeedbackAttachmentRules.Text);
-        stale.Add(attachment);
+        await attachmentWorld.PostgresFeedbackAttachmentTestStore.AddAsync(feedbackAttachment);
+        await attachmentWorld.PostgresFeedbackAttachmentBlobTestStore.PutAsync(feedbackAttachment.StorageKey, "hello"u8.ToArray(), FeedbackAttachmentRules.Text);
+        stale.Add(feedbackAttachment);
       }
 
-      Guid filedId = await world.UploadAsync(world.Owner, "kept.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      (await world.Attachments.TryLinkAsync(FeedbackAttachmentId.From(filedId), world.Owner.Value, await world.FileItemAsync()))
+      Guid filedId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "kept.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.TryLinkAsync(FeedbackAttachmentId.From(filedId), attachmentWorld.OwnerPrincipalId.Value, await attachmentWorld.FileItemAsync()))
         .ShouldBeTrue();
 
-      Guid freshId = await world.UploadAsync(world.Owner, "fresh.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      Guid freshId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "fresh.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
 
-      foreach (FeedbackAttachment attachment in stale)
+      foreach (FeedbackAttachment attachmentFeedbackAttachment in stale)
       {
-        (await world.Attachments.FindAsync(attachment.Id)).ShouldBeNull();
-        (await world.Blobs.OpenReadAsync(attachment.StorageKey)).ShouldBeNull();
+        (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(attachmentFeedbackAttachment.Id)).ShouldBeNull();
+        (await attachmentWorld.PostgresFeedbackAttachmentBlobTestStore.OpenReadAsync(attachmentFeedbackAttachment.StorageKey)).ShouldBeNull();
       }
 
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(filedId))).ShouldNotBeNull();
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(freshId))).ShouldNotBeNull();
-      (await world.Attachments.CountUnlinkedByOwnerAsync(world.Owner.Value)).ShouldBe(1);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(filedId))).ShouldNotBeNull();
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(freshId))).ShouldNotBeNull();
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.CountUnlinkedByOwnerAsync(attachmentWorld.OwnerPrincipalId.Value)).ShouldBe(1);
     }
 
     public static async Task Upload_Should_SucceedWhenAnExpiredBlobCannotBeDeleted()
     {
-      AttachmentWorld world = new();
+      AttachmentWorld attachmentWorld = new();
       DateTimeOffset expiredAt = DateTimeOffset.UtcNow - FeedbackAttachmentRules.PendingLifetime - TimeSpan.FromMinutes(1);
       List<FeedbackAttachment> stale = [];
       for (int index = 0; index < 2; index++)
       {
-        var attachment = FeedbackAttachment.Create(world.Owner.Value, $"lost-{index}.txt", FeedbackAttachmentRules.Text, 5, expiredAt);
-        await world.Attachments.AddAsync(attachment);
-        await world.Blobs.PutAsync(attachment.StorageKey, "hello"u8.ToArray(), FeedbackAttachmentRules.Text);
-        stale.Add(attachment);
+        var feedbackAttachment = FeedbackAttachment.Create(attachmentWorld.OwnerPrincipalId.Value, $"lost-{index}.txt", FeedbackAttachmentRules.Text, 5, expiredAt);
+        await attachmentWorld.PostgresFeedbackAttachmentTestStore.AddAsync(feedbackAttachment);
+        await attachmentWorld.PostgresFeedbackAttachmentBlobTestStore.PutAsync(feedbackAttachment.StorageKey, "hello"u8.ToArray(), FeedbackAttachmentRules.Text);
+        stale.Add(feedbackAttachment);
       }
 
-      world.UploadBlobs = new UndeletableBlobStore(world.Blobs);
-      Guid freshId = await world.UploadAsync(world.Owner, "fresh.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      attachmentWorld.UploadFeedbackAttachmentBlobStore = new UndeletableBlobStore(attachmentWorld.PostgresFeedbackAttachmentBlobTestStore);
+      Guid freshId = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "fresh.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
 
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(freshId))).ShouldNotBeNull();
-      foreach (FeedbackAttachment attachment in stale)
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(freshId))).ShouldNotBeNull();
+      foreach (FeedbackAttachment attachmentFeedbackAttachment in stale)
       {
-        (await world.Attachments.FindAsync(attachment.Id)).ShouldBeNull();
+        (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(attachmentFeedbackAttachment.Id)).ShouldBeNull();
       }
     }
 
     public static async Task Remove_Should_Return404ForAnotherPrincipalsPendingAttachment()
     {
-      AttachmentWorld world = new();
-      PrincipalId other = PrincipalId.New();
-      Guid foreign = await world.UploadAsync(other, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      SharedProblemDetails problem = await world.RemoveProblemAsync(world.Owner, foreign);
-      problem.Status.ShouldBe(404);
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(foreign))).ShouldNotBeNull();
+      AttachmentWorld attachmentWorld = new();
+      PrincipalId otherPrincipalId = PrincipalId.New();
+      Guid foreign = await attachmentWorld.UploadAsync(otherPrincipalId, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      SharedProblemDetails sharedProblemDetails = await attachmentWorld.RemoveProblemAsync(attachmentWorld.OwnerPrincipalId, foreign);
+      sharedProblemDetails.Status.ShouldBe(404);
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(foreign))).ShouldNotBeNull();
     }
 
     public static async Task Download_Should_Return404WhenTheBytesAreGone()
     {
-      AttachmentWorld world = new();
-      Guid id = await world.UploadAsync(world.Owner, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
-      FeedbackAttachment row = (await world.Attachments.FindAsync(FeedbackAttachmentId.From(id))).ShouldNotBeNull();
-      await world.Blobs.DeleteAsync(row.StorageKey);
-      SharedProblemDetails problem = await world.DownloadProblemAsync(world.Owner, id);
-      problem.Status.ShouldBe(404);
-      problem.Title.ShouldBe("Attachment no longer available");
-      (await world.Attachments.FindAsync(FeedbackAttachmentId.From(id))).ShouldNotBeNull();
+      AttachmentWorld attachmentWorld = new();
+      Guid id = await attachmentWorld.UploadAsync(attachmentWorld.OwnerPrincipalId, "notes.txt", FeedbackAttachmentRules.Text, "hello"u8.ToArray());
+      FeedbackAttachment rowFeedbackAttachment = (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(id))).ShouldNotBeNull();
+      await attachmentWorld.PostgresFeedbackAttachmentBlobTestStore.DeleteAsync(rowFeedbackAttachment.StorageKey);
+      SharedProblemDetails sharedProblemDetails = await attachmentWorld.DownloadProblemAsync(attachmentWorld.OwnerPrincipalId, id);
+      sharedProblemDetails.Status.ShouldBe(404);
+      sharedProblemDetails.Title.ShouldBe("Attachment no longer available");
+      (await attachmentWorld.PostgresFeedbackAttachmentTestStore.FindAsync(FeedbackAttachmentId.From(id))).ShouldNotBeNull();
     }
     private static SharedProblemDetails Problem(OneOf<byte[], SharedProblemDetails> result) =>
       result.Match(_ => throw new InvalidOperationException("Expected a problem"), problem => problem);

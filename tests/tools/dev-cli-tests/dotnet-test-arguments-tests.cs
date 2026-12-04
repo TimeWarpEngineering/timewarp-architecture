@@ -64,37 +64,37 @@ internal class BuildPlan_Given_
 
   public static Task FullRun_Should_BuildSolutionThenOutOfSolutionProjects()
   {
-    TestBuildPlan plan = DotNetTestArguments.BuildPlan([InSolution, Aggregator], Solution, noBuild: false, selectedByName: false);
+    TestBuildPlan testBuildPlan = DotNetTestArguments.BuildPlan([InSolution, Aggregator], Solution, noBuild: false, selectedByName: false);
 
-    plan.Solution.ShouldBeTrue();
-    plan.Projects.ShouldBe([Aggregator]);
+    testBuildPlan.Solution.ShouldBeTrue();
+    testBuildPlan.Projects.ShouldBe([Aggregator]);
     return Task.CompletedTask;
   }
 
   public static Task FullRunNoBuild_Should_BuildOnlyOutOfSolutionProjects()
   {
-    TestBuildPlan plan = DotNetTestArguments.BuildPlan([InSolution, Aggregator], Solution, noBuild: true, selectedByName: false);
+    TestBuildPlan testBuildPlan = DotNetTestArguments.BuildPlan([InSolution, Aggregator], Solution, noBuild: true, selectedByName: false);
 
-    plan.Solution.ShouldBeFalse();
-    plan.Projects.ShouldBe([Aggregator]);
+    testBuildPlan.Solution.ShouldBeFalse();
+    testBuildPlan.Projects.ShouldBe([Aggregator]);
     return Task.CompletedTask;
   }
 
   public static Task SelectedRun_Should_BuildEachSelectedProjectAndSkipSolution()
   {
-    TestBuildPlan plan = DotNetTestArguments.BuildPlan([InSolution, Aggregator], Solution, noBuild: false, selectedByName: true);
+    TestBuildPlan testBuildPlan = DotNetTestArguments.BuildPlan([InSolution, Aggregator], Solution, noBuild: false, selectedByName: true);
 
-    plan.Solution.ShouldBeFalse();
-    plan.Projects.ShouldBe([InSolution, Aggregator]);
+    testBuildPlan.Solution.ShouldBeFalse();
+    testBuildPlan.Projects.ShouldBe([InSolution, Aggregator]);
     return Task.CompletedTask;
   }
 
   public static Task SelectedRunNoBuild_Should_BuildOnlyOutOfSolutionProjects()
   {
-    TestBuildPlan plan = DotNetTestArguments.BuildPlan([InSolution], Solution, noBuild: true, selectedByName: true);
+    TestBuildPlan testBuildPlan = DotNetTestArguments.BuildPlan([InSolution], Solution, noBuild: true, selectedByName: true);
 
-    plan.Solution.ShouldBeFalse();
-    plan.Projects.ShouldBeEmpty();
+    testBuildPlan.Solution.ShouldBeFalse();
+    testBuildPlan.Projects.ShouldBeEmpty();
     return Task.CompletedTask;
   }
 }

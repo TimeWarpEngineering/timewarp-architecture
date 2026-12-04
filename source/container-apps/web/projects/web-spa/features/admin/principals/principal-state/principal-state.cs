@@ -29,9 +29,9 @@ public sealed partial class PrincipalState : State<PrincipalState>
   public bool LastSetPrincipalRolesSucceeded { get; private set; }
   public bool LastSetPrincipalAgentScopesSucceeded { get; private set; }
   public string? Search { get; private set; }
-  public PrincipalListSortColumn SortBy { get; private set; } = PrincipalListSortColumn.CreatedAt;
+  public PrincipalListSortColumn SortByPrincipalListSortColumn { get; private set; } = PrincipalListSortColumn.CreatedAt;
   public bool SortDescending { get; private set; }
-  public GetPrincipal.PrincipalDetailDto? Current { get; private set; }
+  public GetPrincipal.PrincipalDetailDto? CurrentPrincipalDetailDto { get; private set; }
   public string? LoadError { get; private set; }
   public string? ListLoadError { get; private set; }
 
@@ -41,9 +41,9 @@ public sealed partial class PrincipalState : State<PrincipalState>
     LastSetPrincipalRolesSucceeded = false;
     LastSetPrincipalAgentScopesSucceeded = false;
     Search = null;
-    SortBy = PrincipalListSortColumn.CreatedAt;
+    SortByPrincipalListSortColumn = PrincipalListSortColumn.CreatedAt;
     SortDescending = false;
-    Current = null;
+    CurrentPrincipalDetailDto = null;
     LoadError = null;
     ListLoadError = null;
   }

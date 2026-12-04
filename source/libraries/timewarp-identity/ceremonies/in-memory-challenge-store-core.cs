@@ -29,8 +29,6 @@
 
 namespace TimeWarp.Identity;
 
-using System.Collections.Concurrent;
-
 internal sealed class InMemoryChallengeStoreCore<TCeremonyType>
   where TCeremonyType : struct, Enum
 {
@@ -85,11 +83,11 @@ internal sealed class InMemoryChallengeStoreCore<TCeremonyType>
   private void PruneExpired()
   {
     DateTimeOffset now = TimeProvider.GetUtcNow();
-    foreach (KeyValuePair<string, Entry> pair in Challenges)
+    foreach (KeyValuePair<string, Entry> keyValuePair in Challenges)
     {
-      if (pair.Value.ExpiresAt <= now)
+      if (keyValuePair.Value.ExpiresAt <= now)
       {
-        Challenges.TryRemove(pair.Key, out _);
+        Challenges.TryRemove(keyValuePair.Key, out _);
       }
     }
   }
@@ -99,12 +97,12 @@ internal sealed class InMemoryChallengeStoreCore<TCeremonyType>
     string? oldestKey = null;
     DateTimeOffset oldestExpiry = DateTimeOffset.MaxValue;
 
-    foreach (KeyValuePair<string, Entry> pair in Challenges)
+    foreach (KeyValuePair<string, Entry> keyValuePair in Challenges)
     {
-      if (pair.Value.ExpiresAt < oldestExpiry)
+      if (keyValuePair.Value.ExpiresAt < oldestExpiry)
       {
-        oldestExpiry = pair.Value.ExpiresAt;
-        oldestKey = pair.Key;
+        oldestExpiry = keyValuePair.Value.ExpiresAt;
+        oldestKey = keyValuePair.Key;
       }
     }
 

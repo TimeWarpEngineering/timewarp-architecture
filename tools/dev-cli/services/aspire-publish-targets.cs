@@ -28,31 +28,31 @@ internal static class AspirePublishTargets
 {
   internal const string SafetySuiteClassSuffix = "Publish_Given_";
 
-  internal static readonly AspirePublishTarget Compose = new(
+  internal static readonly AspirePublishTarget ComposeAspirePublishTarget = new(
     Name: "compose",
     OutputDirectory: "artifacts/aspire-output/compose",
     SafetySuiteClass: "ComposePublish_Given_",
     OutputEnvironmentVariable: "TIMEWARP_COMPOSE_OUTPUT");
 
-  internal static readonly AspirePublishTarget Kubernetes = new(
+  internal static readonly AspirePublishTarget KubernetesAspirePublishTarget = new(
     Name: "kubernetes",
     OutputDirectory: "artifacts/aspire-output/kubernetes",
     SafetySuiteClass: "KubernetesPublish_Given_",
     OutputEnvironmentVariable: "TIMEWARP_HELM_OUTPUT");
 
-  internal static readonly AspirePublishTarget Aca = new(
+  internal static readonly AspirePublishTarget AcaAspirePublishTarget = new(
     Name: "aca",
     OutputDirectory: "artifacts/aspire-output/aca",
     SafetySuiteClass: "AcaPublish_Given_",
     OutputEnvironmentVariable: "TIMEWARP_ACA_OUTPUT");
 
-  internal static readonly AspirePublishTarget AcaNeon = new(
+  internal static readonly AspirePublishTarget AcaNeonAspirePublishTarget = new(
     Name: "aca-neon",
     OutputDirectory: "artifacts/aspire-output/aca-neon",
     SafetySuiteClass: "AcaNeonPublish_Given_",
     OutputEnvironmentVariable: "TIMEWARP_ACA_NEON_OUTPUT");
 
-  internal static readonly AspirePublishTarget[] All = [Compose, Kubernetes, Aca, AcaNeon];
+  internal static readonly AspirePublishTarget[] All = [ComposeAspirePublishTarget, KubernetesAspirePublishTarget, AcaAspirePublishTarget, AcaNeonAspirePublishTarget];
 
   internal static string[] SafetySuiteFilterArguments(IReadOnlyList<AspirePublishTarget> targets)
   {

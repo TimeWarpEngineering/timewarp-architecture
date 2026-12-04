@@ -5,11 +5,6 @@
 
 namespace EntraTicketProcessor_;
 
-using Microsoft.Extensions.Logging.Abstractions;
-using System.Text;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Identity;
-
 internal static class EntraTicketProcessorFixture
 {
   public static readonly Guid TrustedTenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
@@ -24,13 +19,13 @@ internal static class EntraTicketProcessorFixture
       accountHint);
 
   public static async Task<byte[]> AddEntraCredentialAsync(
-    InMemoryPrincipalStore principalStore,
+    InMemoryPrincipalStore inMemoryPrincipalStore,
     PrincipalId principalId,
     Guid objectId,
     string? accountHint)
   {
     byte[] handle = EntraAccountHandle.Encode(TrustedTenantId, objectId);
-    await principalStore.AddCredentialAsync(
+    await inMemoryPrincipalStore.AddCredentialAsync(
       Credential.Create(
         principalId,
         CredentialType.EntraAccount,
@@ -43,10 +38,10 @@ internal static class EntraTicketProcessorFixture
 
   public static async Task<EntraTicketProcessor> ProcessorAsync(
     IPrincipalStore? principalStore = null,
-    TimeProvider? clock = null)
+    TimeProvider? clockTimeProvider = null)
   {
-    InMemorySiteSettingsStore settingsStore = new();
-    await settingsStore.AddAsync(
+    InMemorySiteSettingsStore inMemorySiteSettingsStore = new();
+    await inMemorySiteSettingsStore.AddAsync(
       SiteSettings.Create(
         entraSignInEnabled: true,
         entraAllowBootstrap: true,
@@ -55,8 +50,8 @@ internal static class EntraTicketProcessorFixture
     return new EntraTicketProcessor(
       principalStore ?? new InMemoryPrincipalStore(),
       new NoOpPrincipalRoleStore(),
-      new SiteSettingsEntraSignInPolicy(settingsStore),
-      new CredentialUsageRecorder(clock ?? new ManualClock(T0)),
+      new SiteSettingsEntraSignInPolicy(inMemorySiteSettingsStore),
+      new CredentialUsageRecorder(clockTimeProvider ?? new ManualClock(T0)),
       NullLogger<EntraTicketProcessor>.Instance);
   }
 }

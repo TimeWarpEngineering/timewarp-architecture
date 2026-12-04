@@ -21,12 +21,10 @@
 
 namespace TimeWarp.Architecture.Features.Settings;
 
-using TimeWarp.Identity;
-
 [StateAccess]
 public sealed partial class SiteSettingsState : State<SiteSettingsState>
 {
-  public GetSiteSettings.Response? SiteSettings { get; private set; }
+  public GetSiteSettings.Response? SiteSettingsResponse { get; private set; }
 
   public bool SaveFailed { get; private set; }
 
@@ -34,35 +32,35 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
 
   public bool XaiByokModeSaveFailed { get; private set; }
 
-  public EntraAcceptedTenant? ResolvedTenant { get; private set; }
+  public EntraAcceptedTenant? ResolvedEntraAcceptedTenant { get; private set; }
 
   public string? AcceptedTenantsMessage { get; private set; }
 
   public int TenantLookupCount { get; private set; }
 
-  public bool HasSnapshot => SiteSettings is not null;
+  public bool HasSnapshot => SiteSettingsResponse is not null;
 
   public bool ConfigurationEnabledDiffers =>
-    SiteSettings is { } settings && settings.ConfigurationEnabled != settings.EntraSignInEnabled;
+    SiteSettingsResponse is { } settingsResponse && settingsResponse.ConfigurationEnabled != settingsResponse.EntraSignInEnabled;
 
   public bool ConfigurationAllowBootstrapDiffers =>
-    SiteSettings is { } settings && settings.ConfigurationAllowBootstrap != settings.EntraAllowBootstrap;
+    SiteSettingsResponse is { } settingsResponse && settingsResponse.ConfigurationAllowBootstrap != settingsResponse.EntraAllowBootstrap;
 
   public string ConfigurationTenantLabel =>
-    SiteSettings is { } settings
+    SiteSettingsResponse is { } settingsResponse
       ? SiteSettingsConfigurationDrift.FormatTenantLabel(
-        settings.ConfigurationTenantDisplayName,
-        settings.ConfigurationTenantDomain,
-        settings.ConfigurationTenantId)
+        settingsResponse.ConfigurationTenantDisplayName,
+        settingsResponse.ConfigurationTenantDomain,
+        settingsResponse.ConfigurationTenantId)
       : SiteSettingsConfigurationDrift.FormatTenantLabel(null, null, null);
 
   public override void Initialize()
   {
-    SiteSettings = null;
+    SiteSettingsResponse = null;
     SaveFailed = false;
     AssistantNameSaveFailed = false;
     XaiByokModeSaveFailed = false;
-    ResolvedTenant = null;
+    ResolvedEntraAcceptedTenant = null;
     AcceptedTenantsMessage = null;
     TenantLookupCount = 0;
   }
@@ -81,31 +79,31 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
     IReadOnlyList<AuthenticationSetupChecklistItem>? setupChecklist = null
   )
   {
-    if (SiteSettings is not { } current)
+    if (SiteSettingsResponse is not { } currentResponse)
     {
       return;
     }
 
     List<EntraAcceptedTenant> tenants = entraAcceptedTenants is null
-      ? current.EntraAcceptedTenants
+      ? currentResponse.EntraAcceptedTenants
       : [.. entraAcceptedTenants];
-    SiteSettings = new GetSiteSettings.Response
+    SiteSettingsResponse = new GetSiteSettings.Response
     (
-      entraSignInEnabled ?? current.EntraSignInEnabled,
-      entraAllowBootstrap ?? current.EntraAllowBootstrap,
-      passkeyPromptMode ?? current.PasskeyPromptMode,
-      assistantName ?? current.AssistantName,
-      version ?? current.Version,
-      current.ConfigurationTenantId,
-      current.ConfigurationTenantDisplayName,
-      current.ConfigurationTenantDomain,
-      current.ConfigurationEnabled,
-      current.ConfigurationAllowBootstrap,
-      entraTenantAcceptanceMode ?? current.EntraTenantAcceptanceMode,
+      entraSignInEnabled ?? currentResponse.EntraSignInEnabled,
+      entraAllowBootstrap ?? currentResponse.EntraAllowBootstrap,
+      passkeyPromptMode ?? currentResponse.PasskeyPromptMode,
+      assistantName ?? currentResponse.AssistantName,
+      version ?? currentResponse.Version,
+      currentResponse.ConfigurationTenantId,
+      currentResponse.ConfigurationTenantDisplayName,
+      currentResponse.ConfigurationTenantDomain,
+      currentResponse.ConfigurationEnabled,
+      currentResponse.ConfigurationAllowBootstrap,
+      entraTenantAcceptanceMode ?? currentResponse.EntraTenantAcceptanceMode,
       tenants,
-      xaiByokMode ?? current.XaiByokMode,
-      allowNewPasskeyAccounts ?? current.AllowNewPasskeyAccounts,
-      setupChecklist is null ? [.. current.SetupChecklist] : [.. setupChecklist]
+      xaiByokMode ?? currentResponse.XaiByokMode,
+      allowNewPasskeyAccounts ?? currentResponse.AllowNewPasskeyAccounts,
+      setupChecklist is null ? [.. currentResponse.SetupChecklist] : [.. setupChecklist]
     );
   }
 }

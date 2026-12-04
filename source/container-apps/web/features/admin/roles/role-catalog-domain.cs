@@ -81,5 +81,5 @@ public static class RoleCatalog
     return int.MaxValue;
   }
 
-  public static bool IsProductRole(RoleId id) => ProductRoleIds.Contains(id);
+  public static bool IsProductRole(RoleId roleId) => ProductRoleIds.Contains(roleId);
 }

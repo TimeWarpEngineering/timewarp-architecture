@@ -29,7 +29,7 @@ public partial class CorsPolicy
         options =>
           options.AddPolicy
           (
-            CorsPolicy.Example.Name,
+            CorsPolicy.ExampleCorsPolicy.Name,
             builder =>
             {
               string[] allowedDomains = new[]

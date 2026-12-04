@@ -26,7 +26,7 @@ internal class AskFocus_Given_Wasm
 
   public static async Task Composer_Should_HaveFocus_OnEveryOpen_AfterSend_And_ReturnItOnClose()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
       services.PostConfigure<XaiChatOptions>(options =>
       {
@@ -36,7 +36,7 @@ internal class AskFocus_Given_Wasm
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
@@ -46,23 +46,23 @@ internal class AskFocus_Given_Wasm
         ["X-TimeWarp-Mock-Principal-Id"] = MockPrincipalId,
       },
     });
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
     await page.GotoAsync(InProcTestPorts.WebHostUrl, new PageGotoOptions
     {
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
-    ILocator button = page.Locator("[data-qa=AskAiButton]");
-    await button.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+    ILocator buttonLocator = page.Locator("[data-qa=AskAiButton]");
+    await buttonLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
 
-    ILocator input = page.Locator(ComposerSelector);
+    ILocator inputLocator = page.Locator(ComposerSelector);
     bool opened = false;
     for (int attempt = 0; attempt < 15 && !opened; attempt++)
     {
-      await button.ClickAsync();
+      await buttonLocator.ClickAsync();
       try
       {
-        await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 4_000 });
+        await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 4_000 });
         opened = true;
       }
       catch (TimeoutException)
@@ -72,19 +72,19 @@ internal class AskFocus_Given_Wasm
 
     opened.ShouldBeTrue("The top-bar Ask button did not open the panel with a composer");
 
-    await ExpectComposerFocusedAsync(input);
+    await ExpectComposerFocusedAsync(inputLocator);
     await page.Keyboard.TypeAsync("markdown sample");
-    await Assertions.Expect(input).ToHaveValueAsync("markdown sample");
+    await Assertions.Expect(inputLocator).ToHaveValueAsync("markdown sample");
 
     await page.Locator(".twe-agent-ask .sc-ai-input__send").ClickAsync();
     await page.Locator(".twe-agent-ask .sc-ai-message--assistant [data-qa=AskReplyMarkdown] strong")
       .WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    await ExpectComposerFocusedAsync(input);
+    await ExpectComposerFocusedAsync(inputLocator);
 
     await page.Locator("[data-qa=AskExpand]").ClickAsync();
-    await ExpectComposerFocusedAsync(input);
+    await ExpectComposerFocusedAsync(inputLocator);
     await page.Keyboard.TypeAsync("expanded");
-    (await input.InputValueAsync()).ShouldEndWith("expanded");
+    (await inputLocator.InputValueAsync()).ShouldEndWith("expanded");
 
     await page.Locator("[data-qa=AgentAskClose]").ClickAsync();
     await page.Locator("[data-qa=AgentAsk]").WaitForAsync(new LocatorWaitForOptions
@@ -92,14 +92,14 @@ internal class AskFocus_Given_Wasm
       State = WaitForSelectorState.Detached,
       Timeout = 30_000,
     });
-    await Assertions.Expect(button).ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 10_000 });
+    await Assertions.Expect(buttonLocator).ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 10_000 });
 
-    await button.ClickAsync();
-    await ExpectComposerFocusedAsync(input);
+    await buttonLocator.ClickAsync();
+    await ExpectComposerFocusedAsync(inputLocator);
     await page.Keyboard.TypeAsync("again");
-    (await input.InputValueAsync()).ShouldEndWith("again");
+    (await inputLocator.InputValueAsync()).ShouldEndWith("again");
   }
 
-  private static Task ExpectComposerFocusedAsync(ILocator input) =>
-    Assertions.Expect(input).ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 30_000 });
+  private static Task ExpectComposerFocusedAsync(ILocator inputLocator) =>
+    Assertions.Expect(inputLocator).ToBeFocusedAsync(new LocatorAssertionsToBeFocusedOptions { Timeout = 30_000 });
 }

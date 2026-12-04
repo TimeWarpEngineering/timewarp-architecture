@@ -18,20 +18,6 @@
 
 namespace OpenApiOneOf_;
 
-using System.Net;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-using FastEndpoints;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Hosting;
-using OneOf;
-using TimeWarp.Architecture.Web.Server;
-using TimeWarp.Foundation;
-using TimeWarp.Foundation.Types;
-
 [TestTag("OpenApi")]
 internal partial class Document_Given_
 {
@@ -40,49 +26,49 @@ internal partial class Document_Given_
 
   private static readonly string[] WrapperMembers = ["isT0", "asT0", "index"];
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Document_Given_>();
 
   public static async Task SetupOnce()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Development,
       }
     );
-    builder.WebHost.UseTestServer();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(Program).Assembly, typeof(OneOfProbeUnionEndpoint).Assembly];
       options.Filter = type => type.Assembly == typeof(Program).Assembly
         || type.Namespace == typeof(OneOfProbeUnionEndpoint).Namespace;
     });
-    CommonServerModule.AddOpenApi(builder.Services, "v1", "Test API");
-    App = builder.Build();
-    App.UseFastEndpoints(config =>
+    CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API");
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
-    CommonServerModule.UseScalarApiReference(App, "v1", "Test API");
-    await App.StartAsync();
-    Client = App.GetTestClient();
+    CommonServerModule.UseScalarApiReference(WebApplication, "v1", "Test API");
+    await WebApplication.StartAsync();
+    HttpClient = WebApplication.GetTestClient();
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
@@ -114,18 +100,18 @@ internal partial class Document_Given_
   {
     JsonElement document = await DocumentRootAsync();
     int defaults = 0;
-    foreach (JsonProperty path in document.GetProperty("paths").EnumerateObject())
+    foreach (JsonProperty pathJsonProperty in document.GetProperty("paths").EnumerateObject())
     {
-      foreach (JsonProperty operation in path.Value.EnumerateObject())
+      foreach (JsonProperty operationJsonProperty in pathJsonProperty.Value.EnumerateObject())
       {
-        if (!operation.Value.TryGetProperty("responses", out JsonElement responses)
+        if (!operationJsonProperty.Value.TryGetProperty("responses", out JsonElement responses)
           || !responses.TryGetProperty("default", out JsonElement problem))
         {
           continue;
         }
 
         defaults++;
-        SchemaRef(problem, ProblemJson).ShouldBe(ProblemSchema, $"{operation.Name} {path.Name}");
+        SchemaRef(problem, ProblemJson).ShouldBe(ProblemSchema, $"{operationJsonProperty.Name} {pathJsonProperty.Name}");
       }
     }
 
@@ -137,18 +123,18 @@ internal partial class Document_Given_
     JsonElement paths = (await DocumentRootAsync()).GetProperty("paths");
     List<string> checkedOperations = [];
     List<string> missing = [];
-    foreach (RouteEndpoint endpoint in ((IEndpointRouteBuilder)App!).DataSources
+    foreach (RouteEndpoint routeEndpoint in ((IEndpointRouteBuilder)WebApplication!).DataSources
       .SelectMany(static source => source.Endpoints)
       .OfType<RouteEndpoint>())
     {
-      EndpointDefinition? definition = endpoint.Metadata.GetMetadata<EndpointDefinition>();
-      if (definition is null || !HasProblemArm(definition.ResDtoType))
+      EndpointDefinition? endpointDefinition = routeEndpoint.Metadata.GetMetadata<EndpointDefinition>();
+      if (endpointDefinition is null || !HasProblemArm(endpointDefinition.ResDtoType))
       {
         continue;
       }
 
-      string path = RouteConstraint().Replace("/" + endpoint.RoutePattern.RawText!.TrimStart('/'), "{$1}");
-      foreach (string method in endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [])
+      string path = RouteConstraint().Replace("/" + routeEndpoint.RoutePattern.RawText!.TrimStart('/'), "{$1}");
+      foreach (string method in routeEndpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [])
       {
         string label = $"{method} {path}";
         checkedOperations.Add(label);
@@ -233,8 +219,8 @@ internal partial class Document_Given_
 
   public static async Task Scalar_Should_Still_Serve()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/scalar/v1");
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/scalar/v1");
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
   }
 
   private static void CollectWrapperShapes(JsonElement element, string path, List<string> hits)
@@ -262,20 +248,20 @@ internal partial class Document_Given_
       hits.Add(path);
     }
 
-    foreach (JsonProperty property in element.EnumerateObject())
+    foreach (JsonProperty jsonProperty in element.EnumerateObject())
     {
-      CollectWrapperShapes(property.Value, $"{path}.{property.Name}", hits);
+      CollectWrapperShapes(jsonProperty.Value, $"{path}.{jsonProperty.Name}", hits);
     }
   }
 
   private static bool HasProblemArm(Type? type)
   {
-    for (Type? current = type; current is not null; current = current.BaseType)
+    for (Type? currentType = type; currentType is not null; currentType = currentType.BaseType)
     {
-      if (current.IsGenericType
-        && string.Equals(current.Namespace, typeof(IOneOf).Namespace, StringComparison.Ordinal))
+      if (currentType.IsGenericType
+        && string.Equals(currentType.Namespace, typeof(IOneOf).Namespace, StringComparison.Ordinal))
       {
-        return current.GetGenericArguments().Contains(typeof(SharedProblemDetails));
+        return currentType.GetGenericArguments().Contains(typeof(SharedProblemDetails));
       }
     }
 
@@ -302,10 +288,10 @@ internal partial class Document_Given_
 
   private static bool TryGetOperation(JsonElement paths, string path, string method, out JsonElement operation)
   {
-    foreach (JsonProperty item in paths.EnumerateObject())
+    foreach (JsonProperty itemJsonProperty in paths.EnumerateObject())
     {
-      if (string.Equals(item.Name, path, StringComparison.OrdinalIgnoreCase)
-        && item.Value.TryGetProperty(method, out operation))
+      if (string.Equals(itemJsonProperty.Name, path, StringComparison.OrdinalIgnoreCase)
+        && itemJsonProperty.Value.TryGetProperty(method, out operation))
       {
         operation = operation.Clone();
         return true;
@@ -318,11 +304,11 @@ internal partial class Document_Given_
 
   private static async Task<JsonElement> DocumentRootAsync()
   {
-    using HttpResponseMessage response = await Client!.GetAsync("/openapi/v1.json");
-    string json = await response.Content.ReadAsStringAsync();
-    response.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.Clone();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.GetAsync("/openapi/v1.json");
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK, json[..Math.Min(json.Length, 2000)]);
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.Clone();
   }
 }
 

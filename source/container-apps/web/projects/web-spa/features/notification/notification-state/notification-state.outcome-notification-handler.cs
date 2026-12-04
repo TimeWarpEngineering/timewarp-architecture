@@ -27,7 +27,7 @@ partial class NotificationState
       _ = cancellationToken;
       store.GetState<NotificationState>().AddMessage
       (
-        outcomeNotification.Intent,
+        outcomeNotification.MessageBarIntent,
         outcomeNotification.Title,
         outcomeNotification.Body,
         DateTimeOffset.UtcNow

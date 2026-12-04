@@ -12,30 +12,13 @@
 
 namespace EntraPublicOrigin_;
 
-using FastEndpoints;
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using System.Net;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Features.Identity.Application;
-using TimeWarp.Identity;
-
 internal class Challenge_Given_
 {
   private const string PublicOrigin = "https://arch.timewarp.work";
   private const string AuthorizationEndpoint = "https://login.microsoftonline.com/common/oauth2/v2.0/authorize";
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Challenge_Given_>();
@@ -43,11 +26,11 @@ internal class Challenge_Given_
   public static async Task SetupOnce()
   {
     Guid tenantId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-    WebApplicationBuilder builder = WebApplication.CreateBuilder(
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder(
       new WebApplicationOptions { EnvironmentName = Environments.Development });
-    builder.WebHost.UseTestServer();
-    builder.Logging.ClearProviders();
-    builder.Configuration.AddInMemoryCollection
+    webApplicationBuilder.WebHost.UseTestServer();
+    webApplicationBuilder.Logging.ClearProviders();
+    webApplicationBuilder.Configuration.AddInMemoryCollection
     (
       new Dictionary<string, string?>
       {
@@ -61,17 +44,17 @@ internal class Challenge_Given_
       }
     );
 
-    builder.Services.AddHttpContextAccessor();
-    builder.Services.AddSingleton<ISiteSettingsStore, InMemorySiteSettingsStore>();
-    builder.Services.AddScoped<IEntraSignInPolicy, SiteSettingsEntraSignInPolicy>();
-    builder.Services.AddOptions<EntraAuthenticationOptions>()
-      .Bind(builder.Configuration.GetSection(EntraAuthenticationOptions.SectionKey));
+    webApplicationBuilder.Services.AddHttpContextAccessor();
+    webApplicationBuilder.Services.AddSingleton<ISiteSettingsStore, InMemorySiteSettingsStore>();
+    webApplicationBuilder.Services.AddScoped<IEntraSignInPolicy, SiteSettingsEntraSignInPolicy>();
+    webApplicationBuilder.Services.AddOptions<EntraAuthenticationOptions>()
+      .Bind(webApplicationBuilder.Configuration.GetSection(EntraAuthenticationOptions.SectionKey));
 
-    AuthenticationBuilder authenticationBuilder = builder.Services
+    AuthenticationBuilder authenticationBuilder = webApplicationBuilder.Services
       .AddAuthentication(IdentitySessionDefaults.Scheme)
       .AddCookie(IdentitySessionDefaults.Scheme);
-    EntraAuthenticationRegistration.AddNamedEntraScheme(authenticationBuilder, builder.Configuration);
-    builder.Services.Configure<OpenIdConnectOptions>
+    EntraAuthenticationRegistration.AddNamedEntraScheme(authenticationBuilder, webApplicationBuilder.Configuration);
+    webApplicationBuilder.Services.Configure<OpenIdConnectOptions>
     (
       EntraLinkDefaults.Scheme,
       options =>
@@ -85,32 +68,32 @@ internal class Challenge_Given_
       }
     );
 
-    builder.Services.AddAuthorization();
-    builder.Services.AddFastEndpoints(options =>
+    webApplicationBuilder.Services.AddAuthorization();
+    webApplicationBuilder.Services.AddFastEndpoints(options =>
     {
       options.DisableAutoDiscovery = true;
       options.Assemblies = [typeof(ChallengeEntraEndpoint).Assembly];
       options.Filter = type => type == typeof(ChallengeEntraEndpoint);
     });
 
-    App = builder.Build();
-    App.UseAuthentication();
-    App.UseAuthorization();
-    App.UseFastEndpoints(config =>
+    WebApplication = webApplicationBuilder.Build();
+    WebApplication.UseAuthentication();
+    WebApplication.UseAuthorization();
+    WebApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
 
-    await App.StartAsync();
-    ISiteSettingsStore siteSettingsStore = App.Services.GetRequiredService<ISiteSettingsStore>();
+    await WebApplication.StartAsync();
+    ISiteSettingsStore siteSettingsStore = WebApplication.Services.GetRequiredService<ISiteSettingsStore>();
     await siteSettingsStore.AddAsync(
       SiteSettings.Create(
         entraSignInEnabled: true,
         entraAllowBootstrap: true,
         passkeyPromptMode: PasskeyPromptMode.Soft));
-    TestServer testServer = App.GetTestServer();
-    Client = new HttpClient(testServer.CreateHandler())
+    TestServer testServer = WebApplication.GetTestServer();
+    HttpClient = new HttpClient(testServer.CreateHandler())
     {
       BaseAddress = testServer.BaseAddress
     };
@@ -118,64 +101,64 @@ internal class Challenge_Given_
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
   public static async Task Unset_Public_Origin_Should_Use_Request_Derived_Redirect_Uri()
   {
-    HttpResponseMessage response = await ChallengeBootstrapAsync();
-    response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-    response.Headers.Location.ShouldNotBeNull();
-    ReadRedirectUri(response.Headers.Location!).ShouldBe("http://localhost/signin-oidc");
-    AssertSecureOidcCookies(response);
+    HttpResponseMessage httpResponseMessage = await ChallengeBootstrapAsync();
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+    httpResponseMessage.Headers.Location.ShouldNotBeNull();
+    ReadRedirectUri(httpResponseMessage.Headers.Location!).ShouldBe("http://localhost/signin-oidc");
+    AssertSecureOidcCookies(httpResponseMessage);
   }
 
   public static async Task Set_Public_Origin_Should_Override_Redirect_Uri()
   {
-    App.ShouldNotBeNull();
-    EntraAuthenticationOptions options = App.Services.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
-    string? previous = options.PublicOrigin;
-    options.PublicOrigin = PublicOrigin;
+    WebApplication.ShouldNotBeNull();
+    EntraAuthenticationOptions entraAuthenticationOptions = WebApplication.Services.GetRequiredService<IOptions<EntraAuthenticationOptions>>().Value;
+    string? previous = entraAuthenticationOptions.PublicOrigin;
+    entraAuthenticationOptions.PublicOrigin = PublicOrigin;
     try
     {
-      HttpResponseMessage response = await ChallengeBootstrapAsync();
-      response.StatusCode.ShouldBe(HttpStatusCode.Redirect);
-      response.Headers.Location.ShouldNotBeNull();
-      response.Headers.Location!.GetLeftPart(UriPartial.Path).ShouldBe(AuthorizationEndpoint);
-      ReadRedirectUri(response.Headers.Location).ShouldBe($"{PublicOrigin}/signin-oidc");
-      AssertSecureOidcCookies(response);
+      HttpResponseMessage httpResponseMessage = await ChallengeBootstrapAsync();
+      httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+      httpResponseMessage.Headers.Location.ShouldNotBeNull();
+      httpResponseMessage.Headers.Location!.GetLeftPart(UriPartial.Path).ShouldBe(AuthorizationEndpoint);
+      ReadRedirectUri(httpResponseMessage.Headers.Location).ShouldBe($"{PublicOrigin}/signin-oidc");
+      AssertSecureOidcCookies(httpResponseMessage);
     }
     finally
     {
-      options.PublicOrigin = previous;
+      entraAuthenticationOptions.PublicOrigin = previous;
     }
   }
 
   private static async Task<HttpResponseMessage> ChallengeBootstrapAsync()
   {
-    Client.ShouldNotBeNull();
-    using HttpRequestMessage request = new(
+    HttpClient.ShouldNotBeNull();
+    using HttpRequestMessage httpRequestMessage = new(
       HttpMethod.Get,
       "/api/identity/entra/challenge?mode=bootstrap&returnUrl=%2FProfile");
-    return await Client.SendAsync(request);
+    return await HttpClient.SendAsync(httpRequestMessage);
   }
 
-  private static string ReadRedirectUri(Uri location)
+  private static string ReadRedirectUri(Uri locationUri)
   {
-    Dictionary<string, Microsoft.Extensions.Primitives.StringValues> query = QueryHelpers.ParseQuery(location.Query);
-    query.TryGetValue("redirect_uri", out Microsoft.Extensions.Primitives.StringValues values).ShouldBeTrue();
-    return values.ToString();
+    Dictionary<string, Microsoft.Extensions.Primitives.StringValues> query = QueryHelpers.ParseQuery(locationUri.Query);
+    query.TryGetValue("redirect_uri", out Microsoft.Extensions.Primitives.StringValues stringValues).ShouldBeTrue();
+    return stringValues.ToString();
   }
 
-  private static void AssertSecureOidcCookies(HttpResponseMessage response)
+  private static void AssertSecureOidcCookies(HttpResponseMessage httpResponseMessage)
   {
-    response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    httpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     setCookieValues.ShouldNotBeNull();
     setCookieValues.ShouldContain
     (

@@ -35,14 +35,14 @@ public static class WebAuthnAuthentication
 {
   private const string GetCeremonyType = "webauthn.get";
 
-  public static string BuildOptionsJson(WebAuthnRelyingParty rp, byte[] challenge)
+  public static string BuildOptionsJson(WebAuthnRelyingParty webAuthnRelyingParty, byte[] challenge)
   {
-    ArgumentNullException.ThrowIfNull(rp);
+    ArgumentNullException.ThrowIfNull(webAuthnRelyingParty);
 
     var options = new
     {
       challenge = Base64Url.EncodeToString(challenge),
-      rpId = rp.Id,
+      rpId = webAuthnRelyingParty.Id,
       allowCredentials = Array.Empty<object>(),
       userVerification = "preferred",
       hints = new[] { "client-device", "hybrid" },
@@ -52,9 +52,9 @@ public static class WebAuthnAuthentication
     return JsonSerializer.Serialize(options);
   }
 
-  public static WebAuthnAssertionResult Verify(WebAuthnRelyingParty rp, byte[] expectedChallenge, byte[] storedCosePublicKey, byte[] clientDataJson, byte[] authenticatorData, byte[] signature)
+  public static WebAuthnAssertionResult Verify(WebAuthnRelyingParty webAuthnRelyingParty, byte[] expectedChallenge, byte[] storedCosePublicKey, byte[] clientDataJson, byte[] authenticatorData, byte[] signature)
   {
-    ArgumentNullException.ThrowIfNull(rp);
+    ArgumentNullException.ThrowIfNull(webAuthnRelyingParty);
     ArgumentNullException.ThrowIfNull(expectedChallenge);
     ArgumentNullException.ThrowIfNull(storedCosePublicKey);
     ArgumentNullException.ThrowIfNull(clientDataJson);
@@ -73,26 +73,26 @@ public static class WebAuthnAuthentication
       return WebAuthnAssertionResult.Failure(WebAuthnFailureReason.ChallengeMismatch);
     }
 
-    if (!WebAuthnOrigin.IsAllowed(rp, clientData.Origin))
+    if (!WebAuthnOrigin.IsAllowed(webAuthnRelyingParty, clientData.Origin))
       return WebAuthnAssertionResult.Failure(WebAuthnFailureReason.OriginMismatch);
 
-    if (!AuthenticatorData.TryParse(authenticatorData, out AuthenticatorData authData))
+    if (!AuthenticatorData.TryParse(authenticatorData, out AuthenticatorData authAuthenticatorData))
       return WebAuthnAssertionResult.Failure(WebAuthnFailureReason.MalformedAuthenticatorData);
 
-    byte[] expectedRpIdHash = SHA256.HashData(Encoding.UTF8.GetBytes(rp.Id));
-    if (!authData.RpIdHash.AsSpan().SequenceEqual(expectedRpIdHash))
+    byte[] expectedRpIdHash = SHA256.HashData(Encoding.UTF8.GetBytes(webAuthnRelyingParty.Id));
+    if (!authAuthenticatorData.RpIdHash.AsSpan().SequenceEqual(expectedRpIdHash))
       return WebAuthnAssertionResult.Failure(WebAuthnFailureReason.RpIdHashMismatch);
 
-    if (!authData.UserPresent)
+    if (!authAuthenticatorData.UserPresent)
       return WebAuthnAssertionResult.Failure(WebAuthnFailureReason.UserPresenceRequired);
 
     if (!CoseKey.TryParse(new CborReader(storedCosePublicKey), out CoseKey? coseKey) || coseKey is null)
       return WebAuthnAssertionResult.Failure(WebAuthnFailureReason.MalformedCoseKey);
 
-    AsymmetricAlgorithm? algorithm = null;
+    AsymmetricAlgorithm? asymmetricAlgorithm = null;
     try
     {
-      if (!coseKey.TryCreateVerifier(out algorithm, out HashAlgorithmName hashAlgorithm))
+      if (!coseKey.TryCreateVerifier(out asymmetricAlgorithm, out HashAlgorithmName hashAlgorithmName))
       {
         return WebAuthnAssertionResult.Failure(WebAuthnFailureReason.UnsupportedAlgorithm);
       }
@@ -102,10 +102,10 @@ public static class WebAuthnAuthentication
       authenticatorData.CopyTo(signedData, 0);
       clientDataHash.CopyTo(signedData, authenticatorData.Length);
 
-      bool verified = algorithm switch
+      bool verified = asymmetricAlgorithm switch
       {
-        ECDsa ecdsa => ecdsa.VerifyData(signedData, signature, hashAlgorithm, DSASignatureFormat.Rfc3279DerSequence),
-        RSA rsa => rsa.VerifyData(signedData, signature, hashAlgorithm, RSASignaturePadding.Pkcs1),
+        ECDsa ecdsa => ecdsa.VerifyData(signedData, signature, hashAlgorithmName, DSASignatureFormat.Rfc3279DerSequence),
+        RSA rsa => rsa.VerifyData(signedData, signature, hashAlgorithmName, RSASignaturePadding.Pkcs1),
         _ => false
       };
 
@@ -115,7 +115,7 @@ public static class WebAuthnAuthentication
     }
     finally
     {
-      algorithm?.Dispose();
+      asymmetricAlgorithm?.Dispose();
     }
   }
 }

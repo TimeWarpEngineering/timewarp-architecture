@@ -14,10 +14,6 @@
 
 namespace PasskeyWebAuthnJsModule_;
 
-using Microsoft.JSInterop;
-using OneOf;
-using TimeWarp.Architecture.Services;
-
 [TestTag("Unit")]
 internal class Import_Given_
 {
@@ -26,49 +22,49 @@ internal class Import_Given_
 
   public static async Task CreateCredential_Should_ImportModuleNotWindowSpa()
   {
-    RecordingJsRuntime jsRuntime = new();
+    RecordingJsRuntime recordingJsRuntime = new();
 
     OneOf<string, PasskeyCeremonyFailure> result = await WebAuthnJsModule.CreateCredentialAsync
     (
-      jsRuntime,
+      recordingJsRuntime,
       "{}",
       preferHybrid: false,
       CancellationToken.None
     );
 
-    jsRuntime.Identifiers.ShouldBe(["import"]);
-    jsRuntime.ImportedSpecifier.ShouldBe(WebAuthnJsModule.Specifier);
-    jsRuntime.Module.ExportNames.ShouldBe(["CreateCredential"]);
+    recordingJsRuntime.Identifiers.ShouldBe(["import"]);
+    recordingJsRuntime.ImportedSpecifier.ShouldBe(WebAuthnJsModule.Specifier);
+    recordingJsRuntime.RecordingModule.ExportNames.ShouldBe(["CreateCredential"]);
     result.IsT0.ShouldBeTrue();
     result.AsT0.ShouldContain("credentialId");
   }
 
   public static async Task GetCredential_Should_ImportModuleNotWindowSpa()
   {
-    RecordingJsRuntime jsRuntime = new();
+    RecordingJsRuntime recordingJsRuntime = new();
 
     OneOf<string, PasskeyCeremonyFailure> result = await WebAuthnJsModule.GetCredentialAsync
     (
-      jsRuntime,
+      recordingJsRuntime,
       "{}",
       preferHybrid: true,
       CancellationToken.None
     );
 
-    jsRuntime.Identifiers.ShouldBe(["import"]);
-    jsRuntime.ImportedSpecifier.ShouldBe("./js/features/web-authn.js");
-    jsRuntime.Module.ExportNames.ShouldBe(["GetCredential"]);
+    recordingJsRuntime.Identifiers.ShouldBe(["import"]);
+    recordingJsRuntime.ImportedSpecifier.ShouldBe("./js/features/web-authn.js");
+    recordingJsRuntime.RecordingModule.ExportNames.ShouldBe(["GetCredential"]);
     result.IsT0.ShouldBeTrue();
     result.AsT0.ShouldContain("authenticatorData");
   }
 
   public static async Task CreateCredential_Given_BrowserFailure_Should_ReturnTypedFailure()
   {
-    RecordingJsRuntime jsRuntime = new()
+    RecordingJsRuntime recordingJsRuntime = new()
     {
-      Module =
+      RecordingModule =
       {
-        NextResult = new WebAuthnJsModule.BrowserCeremonyResult
+        NextBrowserCeremonyResult = new WebAuthnJsModule.BrowserCeremonyResult
         {
           Ok = false,
           Name = "InvalidStateError",
@@ -79,7 +75,7 @@ internal class Import_Given_
 
     OneOf<string, PasskeyCeremonyFailure> result = await WebAuthnJsModule.CreateCredentialAsync
     (
-      jsRuntime,
+      recordingJsRuntime,
       "{}",
       preferHybrid: false,
       CancellationToken.None
@@ -92,11 +88,11 @@ internal class Import_Given_
 
   public static async Task GetCredential_Given_BrowserFailure_Should_ReturnTypedFailure()
   {
-    RecordingJsRuntime jsRuntime = new()
+    RecordingJsRuntime recordingJsRuntime = new()
     {
-      Module =
+      RecordingModule =
       {
-        NextResult = new WebAuthnJsModule.BrowserCeremonyResult
+        NextBrowserCeremonyResult = new WebAuthnJsModule.BrowserCeremonyResult
         {
           Ok = false,
           Name = "NotAllowedError",
@@ -107,7 +103,7 @@ internal class Import_Given_
 
     OneOf<string, PasskeyCeremonyFailure> result = await WebAuthnJsModule.GetCredentialAsync
     (
-      jsRuntime,
+      recordingJsRuntime,
       "{}",
       preferHybrid: false,
       CancellationToken.None
@@ -120,11 +116,11 @@ internal class Import_Given_
 
   public static async Task GetCredential_Given_MissingOrUndefinedErrorName_Should_NormalizeToUnknownError()
   {
-    RecordingJsRuntime jsRuntime = new()
+    RecordingJsRuntime recordingJsRuntime = new()
     {
-      Module =
+      RecordingModule =
       {
-        NextResult = new WebAuthnJsModule.BrowserCeremonyResult
+        NextBrowserCeremonyResult = new WebAuthnJsModule.BrowserCeremonyResult
         {
           Ok = false,
           Name = "undefined",
@@ -135,7 +131,7 @@ internal class Import_Given_
 
     OneOf<string, PasskeyCeremonyFailure> result = await WebAuthnJsModule.GetCredentialAsync
     (
-      jsRuntime,
+      recordingJsRuntime,
       "{}",
       preferHybrid: false,
       CancellationToken.None
@@ -148,9 +144,9 @@ internal class Import_Given_
 
   public static async Task GetCredential_Given_JsException_Should_ReturnTypedFailure()
   {
-    RecordingJsRuntime jsRuntime = new()
+    RecordingJsRuntime recordingJsRuntime = new()
     {
-      Module =
+      RecordingModule =
       {
         NextException = new JSException("Failed to fetch dynamically imported module\nundefined")
       }
@@ -158,7 +154,7 @@ internal class Import_Given_
 
     OneOf<string, PasskeyCeremonyFailure> result = await WebAuthnJsModule.GetCredentialAsync
     (
-      jsRuntime,
+      recordingJsRuntime,
       "{}",
       preferHybrid: false,
       CancellationToken.None
@@ -198,15 +194,15 @@ internal class Import_Given_
 
   private static string FindRepoRoot()
   {
-    DirectoryInfo? dir = new(AppContext.BaseDirectory);
-    while (dir is not null)
+    DirectoryInfo? directoryInfo = new(AppContext.BaseDirectory);
+    while (directoryInfo is not null)
     {
-      if (File.Exists(Path.Combine(dir.FullName, "source", "Directory.Build.props")))
+      if (File.Exists(Path.Combine(directoryInfo.FullName, "source", "Directory.Build.props")))
       {
-        return dir.FullName;
+        return directoryInfo.FullName;
       }
 
-      dir = dir.Parent;
+      directoryInfo = directoryInfo.Parent;
     }
 
     throw new InvalidOperationException("Could not locate repo root from " + AppContext.BaseDirectory);
@@ -216,7 +212,7 @@ internal class Import_Given_
   {
     public List<string> Identifiers { get; } = [];
     public string? ImportedSpecifier { get; private set; }
-    public RecordingModule Module { get; } = new();
+    public RecordingModule RecordingModule { get; } = new();
 
 #pragma warning disable BL0016
     public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) =>
@@ -234,7 +230,7 @@ internal class Import_Given_
       if (identifier == "import")
       {
         ImportedSpecifier = args is { Length: > 0 } ? args[0] as string : null;
-        return ValueTask.FromResult((TValue)(object)Module);
+        return ValueTask.FromResult((TValue)(object)RecordingModule);
       }
 
       throw new InvalidOperationException($"Unexpected identifier '{identifier}'.");
@@ -244,7 +240,7 @@ internal class Import_Given_
   private sealed class RecordingModule : IJSObjectReference
   {
     public List<string> ExportNames { get; } = [];
-    public WebAuthnJsModule.BrowserCeremonyResult? NextResult { get; set; }
+    public WebAuthnJsModule.BrowserCeremonyResult? NextBrowserCeremonyResult { get; set; }
     public Exception? NextException { get; set; }
 
 #pragma warning disable BL0016
@@ -265,7 +261,7 @@ internal class Import_Given_
         throw NextException;
       }
 
-      WebAuthnJsModule.BrowserCeremonyResult result = NextResult ?? identifier switch
+      WebAuthnJsModule.BrowserCeremonyResult browserCeremonyResult = NextBrowserCeremonyResult ?? identifier switch
       {
         "CreateCredential" => new WebAuthnJsModule.BrowserCeremonyResult
         {
@@ -280,7 +276,7 @@ internal class Import_Given_
         },
         _ => throw new InvalidOperationException($"Unexpected export '{identifier}'.")
       };
-      return ValueTask.FromResult((TValue)(object)result);
+      return ValueTask.FromResult((TValue)(object)browserCeremonyResult);
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;

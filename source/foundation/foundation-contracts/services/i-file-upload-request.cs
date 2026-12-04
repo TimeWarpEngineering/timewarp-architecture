@@ -13,7 +13,7 @@ namespace TimeWarp.Foundation.Features;
 
 public interface IFileUploadRequest : IApiRequest
 {
-  Stream Content { get; }
+  Stream ContentStream { get; }
 
   string FileName { get; }
 

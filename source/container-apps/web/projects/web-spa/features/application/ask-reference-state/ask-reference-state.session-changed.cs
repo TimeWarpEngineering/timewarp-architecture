@@ -21,19 +21,19 @@ partial class AskReferenceState
 {
   public string SessionPrincipalId { get; private set; } = "";
 
-  public static string PrincipalIdOf(ClaimsPrincipal user)
+  public static string PrincipalIdOf(ClaimsPrincipal userClaimsPrincipal)
   {
-    ArgumentNullException.ThrowIfNull(user);
-    if (user.Identity?.IsAuthenticated != true)
+    ArgumentNullException.ThrowIfNull(userClaimsPrincipal);
+    if (userClaimsPrincipal.Identity?.IsAuthenticated != true)
     {
       return "";
     }
 
-    Claim? id = user.FindFirst("sub")
-      ?? user.FindFirst("oid")
-      ?? user.FindFirst(ClaimTypes.NameIdentifier)
-      ?? user.FindFirst(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType);
-    return id?.Value ?? "name:" + user.Identity.Name;
+    Claim? idClaim = userClaimsPrincipal.FindFirst("sub")
+      ?? userClaimsPrincipal.FindFirst("oid")
+      ?? userClaimsPrincipal.FindFirst(ClaimTypes.NameIdentifier)
+      ?? userClaimsPrincipal.FindFirst(IdentitySessionAuthenticationStateProvider.PrincipalIdClaimType);
+    return idClaim?.Value ?? "name:" + userClaimsPrincipal.Identity.Name;
   }
 
   public static class SessionChangedActionSet

@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 using static TimeWarp.Architecture.Features.Admin.Roles.SetRolePermissions;
 
 public sealed partial class SetRolePermissions
@@ -37,12 +36,12 @@ public sealed partial class SetRolePermissions
       }
 
       IReadOnlyList<string> requested = command.PermissionIds ?? [];
-      SharedProblemDetails? protectedCore = AdminLockoutGuards.ProtectedCoreConflict(
+      SharedProblemDetails? protectedCoreSharedProblemDetails = AdminLockoutGuards.ProtectedCoreConflict(
         command.RoleId,
         requested);
-      if (protectedCore is not null)
+      if (protectedCoreSharedProblemDetails is not null)
       {
-        return protectedCore;
+        return protectedCoreSharedProblemDetails;
       }
 
       role.SetPermissions(requested);

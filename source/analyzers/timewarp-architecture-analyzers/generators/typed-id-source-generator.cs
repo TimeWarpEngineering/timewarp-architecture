@@ -33,8 +33,6 @@
 
 namespace TimeWarp.Architecture.Analyzers;
 
-using System;
-
 [Generator]
 public sealed class TypedIdSourceGenerator : IIncrementalGenerator
 {
@@ -43,7 +41,7 @@ public sealed class TypedIdSourceGenerator : IIncrementalGenerator
     context.RegisterPostInitializationOutput(static ctx =>
       ctx.AddSource("TypedIdAttribute.g.cs", SourceText.From(TypedIdEmitter.AttributeSource, Encoding.UTF8)));
 
-    IncrementalValueProvider<ImmutableArray<TypedIdCandidate>> candidates = context.SyntaxProvider
+    IncrementalValueProvider<ImmutableArray<TypedIdCandidate>> candidatesIncrementalValueProvider = context.SyntaxProvider
       .CreateSyntaxProvider(
         predicate: static (node, _) => TypedIdCollector.IsCandidate(node),
         transform: static (ctx, ct) => TypedIdCollector.GetCandidate(ctx, ct))
@@ -51,21 +49,21 @@ public sealed class TypedIdSourceGenerator : IIncrementalGenerator
       .Select(static (c, _) => c!.Value)
       .Collect();
 
-    context.RegisterSourceOutput(candidates, static (spc, all) => TypedIdEmitter.EmitBclAndMarker(spc, all));
+    context.RegisterSourceOutput(candidatesIncrementalValueProvider, static (spc, all) => TypedIdEmitter.EmitBclAndMarker(spc, all));
 
-    IncrementalValueProvider<TypedIdEfModel> efModel = context.CompilationProvider
-      .Combine(candidates)
+    IncrementalValueProvider<TypedIdEfModel> efModelIncrementalValueProvider = context.CompilationProvider
+      .Combine(candidatesIncrementalValueProvider)
       .Select(static (pair, ct) => TypedIdCollector.BuildEfModel(pair.Left, pair.Right, ct));
 
-    context.RegisterSourceOutput(efModel, static (spc, model) =>
+    context.RegisterSourceOutput(efModelIncrementalValueProvider, static (spc, model) =>
     {
       try
       {
         TypedIdEmitter.EmitEf(spc, model);
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
-        spc.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.TypedIdEfGeneratorError, Location.None, ex.Message));
+        spc.ReportDiagnostic(Diagnostic.Create(DiagnosticDescriptors.TypedIdEfGeneratorErrorDiagnosticDescriptor, Location.None, exception.Message));
       }
     });
   }

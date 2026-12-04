@@ -16,9 +16,6 @@
 
 namespace BreadcrumbPlaywright_;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Identity;
-
 internal class Breadcrumb_Given_Wasm
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -26,18 +23,18 @@ internal class Breadcrumb_Given_Wasm
 
   public static async Task Location_Trail_Should_Stay_The_Same_For_Every_Route_To_A_Page()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync();
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync();
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
       Locale = "en-US",
     });
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
 
-    await SignInWithNewPasskeyAsync(page, context);
-    await GrantDeveloperAsync(graph);
+    await SignInWithNewPasskeyAsync(page, browserContext);
+    await GrantDeveloperAsync(hostGraph);
 
     await PlaywrightPageLoad.GotoAsync(page, "/DesignSystem/color-tokens");
     await ExpectTrailAsync(page, "Color Tokens", "Home", "Design System");
@@ -72,8 +69,8 @@ internal class Breadcrumb_Given_Wasm
     (await page.Locator("[data-qa=Breadcrumb]").InnerTextAsync()).ShouldNotContain("Counter");
 
     await PlaywrightPageLoad.GotoAsync(page, "/Admin/Roles");
-    ILocator administrator = page.Locator("[data-qa=RoleDetail]").Filter(new LocatorFilterOptions { HasText = "Administrator" });
-    await administrator.ClickAsync();
+    ILocator administratorLocator = page.Locator("[data-qa=RoleDetail]").Filter(new LocatorFilterOptions { HasText = "Administrator" });
+    await administratorLocator.ClickAsync();
     await page.WaitForURLAsync(
       static url => url.Contains("/Admin/Roles/", StringComparison.OrdinalIgnoreCase),
       new PageWaitForURLOptions { Timeout = 30_000 });
@@ -83,28 +80,28 @@ internal class Breadcrumb_Given_Wasm
       new LocatorAssertionsToHaveTextOptions { Timeout = 30_000 }
     );
     await ExpectTrailAsync(page, "Administrator", "Home", "Roles");
-    ILocator rolesLink = page.Locator(".twe-nav-menu a[href='/Admin/Roles']");
-    await Assertions.Expect(rolesLink).ToHaveCountAsync(1);
-    string rolesClass = await rolesLink.GetAttributeAsync("class") ?? "";
+    ILocator rolesLinkLocator = page.Locator(".twe-nav-menu a[href='/Admin/Roles']");
+    await Assertions.Expect(rolesLinkLocator).ToHaveCountAsync(1);
+    string rolesClass = await rolesLinkLocator.GetAttributeAsync("class") ?? "";
     rolesClass.Split(' ', StringSplitOptions.RemoveEmptyEntries).ShouldNotContain("active");
-    ILocator adminGroup = page.Locator("button[aria-expanded='true']")
+    ILocator adminGroupLocator = page.Locator("button[aria-expanded='true']")
       .GetByText("Admin", new LocatorGetByTextOptions { Exact = true });
-    await Assertions.Expect(adminGroup).ToHaveCountAsync(1);
-    await Assertions.Expect(adminGroup).ToBeVisibleAsync();
+    await Assertions.Expect(adminGroupLocator).ToHaveCountAsync(1);
+    await Assertions.Expect(adminGroupLocator).ToBeVisibleAsync();
   }
 
   private static async Task ExpectTrailAsync(IPage page, string current, params string[] links)
   {
-    ILocator nav = page.Locator("[data-qa=Breadcrumb]");
-    await Assertions.Expect(nav).ToHaveAttributeAsync("aria-label", "Breadcrumb");
-    ILocator linkLocators = nav.Locator("[data-qa=BreadcrumbLink]");
-    await Assertions.Expect(linkLocators).ToHaveCountAsync(links.Length);
+    ILocator navLocator = page.Locator("[data-qa=Breadcrumb]");
+    await Assertions.Expect(navLocator).ToHaveAttributeAsync("aria-label", "Breadcrumb");
+    ILocator linkLocator = navLocator.Locator("[data-qa=BreadcrumbLink]");
+    await Assertions.Expect(linkLocator).ToHaveCountAsync(links.Length);
     for (int index = 0; index < links.Length; index++)
     {
-      await Assertions.Expect(linkLocators.Nth(index)).ToHaveTextAsync(links[index]);
+      await Assertions.Expect(linkLocator.Nth(index)).ToHaveTextAsync(links[index]);
     }
 
-    ILocator currentLocator = nav.Locator("[data-qa=BreadcrumbCurrent]");
+    ILocator currentLocator = navLocator.Locator("[data-qa=BreadcrumbCurrent]");
     await Assertions.Expect(currentLocator).ToHaveCountAsync(1);
     await Assertions.Expect(currentLocator).ToHaveTextAsync(current);
     await Assertions.Expect(currentLocator).ToHaveAttributeAsync("aria-current", "page");
@@ -160,25 +157,25 @@ internal class Breadcrumb_Given_Wasm
         });
       }
       """);
-    using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(within);
-    document.RootElement.GetProperty("inside").GetBoolean().ShouldBeTrue(within);
-    document.RootElement.GetProperty("overflow").GetString().ShouldBe("hidden");
-    document.RootElement.GetProperty("textOverflow").GetString().ShouldBe("ellipsis");
-    document.RootElement.GetProperty("whiteSpace").GetString().ShouldBe("nowrap");
-    document.RootElement.GetProperty("outlineWidth").GetString().ShouldBe("2px");
-    document.RootElement.GetProperty("outlineOffset").GetString().ShouldBe("2px");
+    using System.Text.Json.JsonDocument jsonDocument = System.Text.Json.JsonDocument.Parse(within);
+    jsonDocument.RootElement.GetProperty("inside").GetBoolean().ShouldBeTrue(within);
+    jsonDocument.RootElement.GetProperty("overflow").GetString().ShouldBe("hidden");
+    jsonDocument.RootElement.GetProperty("textOverflow").GetString().ShouldBe("ellipsis");
+    jsonDocument.RootElement.GetProperty("whiteSpace").GetString().ShouldBe("nowrap");
+    jsonDocument.RootElement.GetProperty("outlineWidth").GetString().ShouldBe("2px");
+    jsonDocument.RootElement.GetProperty("outlineOffset").GetString().ShouldBe("2px");
   }
 
   private static async Task OpenDesignSystemFromPaletteAsync(IPage page)
   {
-    ILocator input = page.Locator("[data-qa=CommandPaletteInput]");
+    ILocator inputLocator = page.Locator("[data-qa=CommandPaletteInput]");
     bool opened = false;
     for (int attempt = 0; attempt < 20 && !opened; attempt++)
     {
       await page.Keyboard.PressAsync("Control+k");
       try
       {
-        await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 2_000, State = WaitForSelectorState.Visible });
+        await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 2_000, State = WaitForSelectorState.Visible });
         opened = true;
       }
       catch (TimeoutException)
@@ -188,19 +185,19 @@ internal class Breadcrumb_Given_Wasm
     }
 
     opened.ShouldBeTrue("Ctrl-K did not open the palette");
-    await input.FillAsync("design system");
-    ILocator active = page.Locator(".twe-palette__row--active");
-    await Assertions.Expect(active.Locator(".twe-palette__kind")).ToHaveTextAsync
+    await inputLocator.FillAsync("design system");
+    ILocator activeLocator = page.Locator(".twe-palette__row--active");
+    await Assertions.Expect(activeLocator.Locator(".twe-palette__kind")).ToHaveTextAsync
     (
       "Page",
       new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 }
     );
-    await Assertions.Expect(active.Locator(".twe-palette__name")).ToHaveTextAsync
+    await Assertions.Expect(activeLocator.Locator(".twe-palette__name")).ToHaveTextAsync
     (
       "Design System",
       new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 }
     );
-    await input.PressAsync("Enter");
+    await inputLocator.PressAsync("Enter");
     await page.WaitForURLAsync(
       static url => url.EndsWith("/DesignSystem", StringComparison.Ordinal),
       new PageWaitForURLOptions { Timeout = 30_000 });
@@ -208,14 +205,14 @@ internal class Breadcrumb_Given_Wasm
 
   private static async Task OpenPartFromPaletteAsync(IPage page)
   {
-    ILocator input = page.Locator("[data-qa=CommandPaletteInput]");
+    ILocator inputLocator = page.Locator("[data-qa=CommandPaletteInput]");
     bool opened = false;
     for (int attempt = 0; attempt < 20 && !opened; attempt++)
     {
       await page.Keyboard.PressAsync("Control+k");
       try
       {
-        await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 2_000, State = WaitForSelectorState.Visible });
+        await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 2_000, State = WaitForSelectorState.Visible });
         opened = true;
       }
       catch (TimeoutException)
@@ -225,49 +222,49 @@ internal class Breadcrumb_Given_Wasm
     }
 
     opened.ShouldBeTrue("Ctrl-K did not open the palette");
-    await input.FillAsync("color tokens");
-    ILocator active = page.Locator(".twe-palette__row--active");
-    await Assertions.Expect(active.Locator(".twe-palette__name")).ToHaveTextAsync(
+    await inputLocator.FillAsync("color tokens");
+    ILocator activeLocator = page.Locator(".twe-palette__row--active");
+    await Assertions.Expect(activeLocator.Locator(".twe-palette__name")).ToHaveTextAsync(
       "Design System: Color Tokens",
       new LocatorAssertionsToHaveTextOptions { Timeout = 10_000 });
-    await input.PressAsync("Enter");
+    await inputLocator.PressAsync("Enter");
     await page.WaitForURLAsync(
       static url => url.EndsWith("/DesignSystem/color-tokens", StringComparison.Ordinal),
       new PageWaitForURLOptions { Timeout = 30_000 });
   }
 
-  private static async Task GrantDeveloperAsync(HostGraph graph)
+  private static async Task GrantDeveloperAsync(HostGraph hostGraph)
   {
-    await using AsyncServiceScope scope = graph.Web!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
-    IPrincipalStore principals = scope.ServiceProvider.GetRequiredService<IPrincipalStore>();
-    IPrincipalRoleStore roles = scope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
-    IReadOnlyList<Principal> all = await principals.ListPrincipalsAsync();
-    Principal? administrator = null;
+    await using AsyncServiceScope asyncServiceScope = hostGraph.WebTestServerApplication!.WebApplicationHost.ServiceProvider.CreateAsyncScope();
+    IPrincipalStore principalStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalStore>();
+    IPrincipalRoleStore principalRoleStore = asyncServiceScope.ServiceProvider.GetRequiredService<IPrincipalRoleStore>();
+    IReadOnlyList<Principal> all = await principalStore.ListPrincipalsAsync();
+    Principal? administratorPrincipal = null;
     foreach (Principal principal in all)
     {
-      IReadOnlyList<Guid> current = await roles.GetRoleIdsAsync(principal.Id);
+      IReadOnlyList<Guid> current = await principalRoleStore.GetRoleIdsAsync(principal.Id);
       if (!current.Contains(RoleIds.Administrator))
       {
         continue;
       }
 
-      administrator = principal;
+      administratorPrincipal = principal;
       if (!current.Contains(RoleIds.Developer))
       {
-        await roles.SetRoleIdsAsync(principal.Id, [.. current, RoleIds.Developer]);
+        await principalRoleStore.SetRoleIdsAsync(principal.Id, [.. current, RoleIds.Developer]);
       }
 
       break;
     }
 
-    administrator.ShouldNotBeNull("the first passkey account claims Administrator");
+    administratorPrincipal.ShouldNotBeNull("the first passkey account claims Administrator");
   }
 
-  private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext context)
+  private static async Task SignInWithNewPasskeyAsync(IPage page, IBrowserContext browserContext)
   {
-    ICDPSession cdp = await context.NewCDPSessionAsync(page);
-    await cdp.SendAsync("WebAuthn.enable");
-    await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
+    ICDPSession cdpSession = await browserContext.NewCDPSessionAsync(page);
+    await cdpSession.SendAsync("WebAuthn.enable");
+    await cdpSession.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
     {
       ["options"] = new Dictionary<string, object>
       {

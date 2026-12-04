@@ -9,9 +9,6 @@
 
 namespace TimeWarp.Architecture.SourceGenerator.Tests;
 
-using Microsoft.CodeAnalysis.CSharp;
-using System;
-using System.Linq;
 using static TimeWarp.Architecture.SourceGenerator.Tests.ContractsGeneratorTestFixture;
 
 internal class ContractsGenerator_Core_Tests
@@ -165,15 +162,15 @@ internal class ContractsGenerator_Core_Tests
 
   public static Task Should_Emit_One_Hint_Per_Type()
   {
-    GeneratorDriverRunResult result = RunResult(Source);
-    ImmutableArray<string> hintNames = HintNames(result);
+    GeneratorDriverRunResult generatorDriverRunResult = RunResult(Source);
+    ImmutableArray<string> hintNames = HintNames(generatorDriverRunResult);
 
     hintNames.Length.ShouldBe(2);
     hintNames.ShouldContain("Test.Features.Admin.Roles.GetRole.Query.g.cs");
     hintNames.ShouldContain("Test.Features.Admin.Roles.GetRoles.Query.g.cs");
     hintNames.Any(static name => name.Contains(".ApiRoute.", StringComparison.Ordinal)).ShouldBeFalse();
 
-    string getRoles = result.Results
+    string getRoles = generatorDriverRunResult.Results
       .SelectMany(static r => r.GeneratedSources)
       .Single(static s => s.HintName == "Test.Features.Admin.Roles.GetRoles.Query.g.cs")
       .SourceText.ToString();
@@ -196,10 +193,10 @@ internal class ContractsGenerator_Core_Tests
       }
       """;
 
-    GeneratorDriverRunResult result = RunResult(source);
-    HintNames(result).ShouldBe(["Test.Features.Ccc.Dual.Command.g.cs"]);
+    GeneratorDriverRunResult generatorDriverRunResult = RunResult(source);
+    HintNames(generatorDriverRunResult).ShouldBe(["Test.Features.Ccc.Dual.Command.g.cs"]);
 
-    string text = result.Results
+    string text = generatorDriverRunResult.Results
       .SelectMany(static r => r.GeneratedSources)
       .Single(static s => s.HintName == "Test.Features.Ccc.Dual.Command.g.cs")
       .SourceText.ToString();
@@ -266,38 +263,38 @@ internal class ContractsGenerator_Core_Tests
 
   public static Task Should_Not_Modify_Output_When_Unrelated_Attributed_Class_Is_Added()
   {
-    CSharpCompilation compilation = CreateCompilation(Source);
-    GeneratorDriver driver = CreateDriver(trackSteps: true);
-    driver = driver.RunGenerators(compilation);
+    CSharpCompilation csharpCompilation = CreateCompilation(Source);
+    GeneratorDriver generatorDriver = CreateDriver(trackSteps: true);
+    generatorDriver = generatorDriver.RunGenerators(csharpCompilation);
 
-    compilation = compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("""
+    csharpCompilation = csharpCompilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText("""
       namespace Unrelated;
 
       [System.Obsolete]
       public sealed class Other { }
       """));
-    driver = driver.RunGenerators(compilation);
+    generatorDriver = generatorDriver.RunGenerators(csharpCompilation);
 
-    OutputReasons(driver.GetRunResult()).ShouldNotContain(IncrementalStepRunReason.Modified);
-    HintNames(driver.GetRunResult()).Length.ShouldBe(2);
+    OutputReasons(generatorDriver.GetRunResult()).ShouldNotContain(IncrementalStepRunReason.Modified);
+    HintNames(generatorDriver.GetRunResult()).Length.ShouldBe(2);
     return Task.CompletedTask;
   }
 
   public static Task Should_Not_Modify_Output_When_Only_Trivia_Changes_On_An_Attributed_Class()
   {
-    CSharpCompilation compilation = CreateCompilation(Source);
-    GeneratorDriver driver = CreateDriver(trackSteps: true);
-    driver = driver.RunGenerators(compilation);
+    CSharpCompilation csharpCompilation = CreateCompilation(Source);
+    GeneratorDriver generatorDriver = CreateDriver(trackSteps: true);
+    generatorDriver = generatorDriver.RunGenerators(csharpCompilation);
 
-    SyntaxTree sourceTree = compilation.SyntaxTrees.Single(static tree => tree.ToString().Contains("GetRole", StringComparison.Ordinal));
-    string trivia = sourceTree.ToString().Replace(
+    SyntaxTree sourceSyntaxTree = csharpCompilation.SyntaxTrees.Single(static tree => tree.ToString().Contains("GetRole", StringComparison.Ordinal));
+    string trivia = sourceSyntaxTree.ToString().Replace(
       "public sealed partial class Query { }",
       "public sealed partial class Query { /* trivia */ }",
       StringComparison.Ordinal);
-    compilation = compilation.ReplaceSyntaxTree(sourceTree, CSharpSyntaxTree.ParseText(trivia));
-    driver = driver.RunGenerators(compilation);
+    csharpCompilation = csharpCompilation.ReplaceSyntaxTree(sourceSyntaxTree, CSharpSyntaxTree.ParseText(trivia));
+    generatorDriver = generatorDriver.RunGenerators(csharpCompilation);
 
-    OutputReasons(driver.GetRunResult()).ShouldNotContain(IncrementalStepRunReason.Modified);
+    OutputReasons(generatorDriver.GetRunResult()).ShouldNotContain(IncrementalStepRunReason.Modified);
     return Task.CompletedTask;
   }
 }

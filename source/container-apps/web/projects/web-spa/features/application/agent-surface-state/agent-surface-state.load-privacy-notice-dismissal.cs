@@ -11,8 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-using Microsoft.JSInterop;
-
 partial class AgentSurfaceState
 {
   public static class LoadPrivacyNoticeDismissalActionSet
@@ -23,7 +21,7 @@ partial class AgentSurfaceState
     internal sealed class Handler
     (
       IStore store,
-      ILocalStorageService localStorage
+      ILocalStorageService localStorageService
     ) : BaseHandler<Action>(store)
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
@@ -31,7 +29,7 @@ partial class AgentSurfaceState
         bool dismissed;
         try
         {
-          dismissed = await localStorage.GetItemAsync<bool>(AskPrivacyNotice.DismissedStorageKey, cancellationToken);
+          dismissed = await localStorageService.GetItemAsync<bool>(AskPrivacyNotice.DismissedStorageKey, cancellationToken);
         }
         catch (JSException)
         {

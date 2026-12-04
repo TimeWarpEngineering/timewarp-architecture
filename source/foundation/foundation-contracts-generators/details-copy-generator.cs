@@ -20,58 +20,53 @@
 
 namespace TimeWarp.Foundation.Contracts.Generators;
 
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Text;
-using System.Text;
-
 [Generator]
 public sealed class DetailsCopyGenerator : IIncrementalGenerator
 {
   public void Initialize(IncrementalGeneratorInitializationContext context)
   {
-    IncrementalValuesProvider<DetailsCopyOutput> outputs = context.SyntaxProvider
+    IncrementalValuesProvider<DetailsCopyOutput> outputsIncrementalValuesProvider = context.SyntaxProvider
       .CreateSyntaxProvider(
         static (node, _) => node is ClassDeclarationSyntax { Identifier.ValueText: "Command" or "Response" },
         static (syntax, token) => Read(syntax, token))
       .Where(static output => output.HintName.Length > 0);
 
     context.RegisterSourceOutput(
-      outputs,
+      outputsIncrementalValuesProvider,
       static (production, output) => production.AddSource(output.HintName, SourceText.From(output.Source, Encoding.UTF8)));
   }
 
-  private static DetailsCopyOutput Read(GeneratorSyntaxContext syntax, CancellationToken cancellationToken)
+  private static DetailsCopyOutput Read(GeneratorSyntaxContext generatorSyntaxContext, CancellationToken cancellationToken)
   {
-    if (syntax.Node is not ClassDeclarationSyntax declaration)
+    if (generatorSyntaxContext.Node is not ClassDeclarationSyntax classDeclarationSyntax)
     {
-      return DetailsCopyOutput.None;
+      return DetailsCopyOutput.NoneDetailsCopyOutput;
     }
 
-    if (syntax.SemanticModel.GetDeclaredSymbol(declaration, cancellationToken) is not INamedTypeSymbol type)
+    if (generatorSyntaxContext.SemanticModel.GetDeclaredSymbol(classDeclarationSyntax, cancellationToken) is not INamedTypeSymbol namedTypeSymbol)
     {
-      return DetailsCopyOutput.None;
+      return DetailsCopyOutput.NoneDetailsCopyOutput;
     }
 
-    if (type.DeclaringSyntaxReferences.Length == 0)
+    if (namedTypeSymbol.DeclaringSyntaxReferences.Length == 0)
     {
-      return DetailsCopyOutput.None;
+      return DetailsCopyOutput.NoneDetailsCopyOutput;
     }
 
-    SyntaxReference first = type.DeclaringSyntaxReferences[0];
-    if (!first.SyntaxTree.Equals(declaration.SyntaxTree) || first.Span != declaration.Span)
+    SyntaxReference firstSyntaxReference = namedTypeSymbol.DeclaringSyntaxReferences[0];
+    if (!firstSyntaxReference.SyntaxTree.Equals(classDeclarationSyntax.SyntaxTree) || firstSyntaxReference.Span != classDeclarationSyntax.Span)
     {
-      return DetailsCopyOutput.None;
+      return DetailsCopyOutput.NoneDetailsCopyOutput;
     }
 
-    DetailsPlan? plan = DetailsCopyReader.TryPlan(type, cancellationToken);
-    if (plan is null)
+    DetailsPlan? detailsPlan = DetailsCopyReader.TryPlan(namedTypeSymbol, cancellationToken);
+    if (detailsPlan is null)
     {
-      return DetailsCopyOutput.None;
+      return DetailsCopyOutput.NoneDetailsCopyOutput;
     }
 
-    string hint = "DetailsCopy." + Sanitize(type.ToDisplayString()) + ".g.cs";
-    return new DetailsCopyOutput(hint, DetailsCopyEmitter.Emit(plan));
+    string hint = "DetailsCopy." + Sanitize(namedTypeSymbol.ToDisplayString()) + ".g.cs";
+    return new DetailsCopyOutput(hint, DetailsCopyEmitter.Emit(detailsPlan));
   }
 
   private static string Sanitize(string display)

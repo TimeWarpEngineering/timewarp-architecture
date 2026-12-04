@@ -16,8 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Infrastructure;
 
-using TimeWarp.Identity;
-
 public sealed class PrincipalEntityTypeConfiguration : IEntityTypeConfiguration<Principal>
 {
   public const string SchemaName = "identity";
@@ -37,7 +35,7 @@ public sealed class PrincipalEntityTypeConfiguration : IEntityTypeConfiguration<
       )
       .ValueGeneratedNever();
 
-    builder.Property(principal => principal.Kind).IsRequired();
+    builder.Property(principal => principal.PrincipalKind).IsRequired();
     builder.Property(principal => principal.TrustTier).IsRequired();
     builder.Property(principal => principal.IsQuarantined).IsRequired();
     builder.Property(principal => principal.CreatedAt).IsRequired();

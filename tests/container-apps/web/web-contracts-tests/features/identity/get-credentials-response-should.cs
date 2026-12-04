@@ -15,11 +15,6 @@
 
 namespace IdentityContracts_;
 
-using System.Text.Json.Nodes;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-using TimeWarp.Identity;
-
 internal class GetCredentials_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -27,13 +22,13 @@ internal class GetCredentials_Response_Should
 
   public static Task SerializeAndDeserialize_Via_Constructor()
   {
-    var firstId = CredentialId.New();
+    var firstCredentialId = CredentialId.New();
     GetCredentials.Response response = new
     (
       [
         new GetCredentials.CredentialSummary
         (
-          firstId, CredentialType.Passkey, "1Password", "Work laptop",
+          firstCredentialId, CredentialType.Passkey, "1Password", "Work laptop",
           DateTimeOffset.UtcNow.AddDays(-10), revokedAt: null, isActive: true,
           new RegisteredWith(AuthenticatorAttachment.Platform, "Chrome", "Windows"), "3f9a1c2e",
           lastUsedAt: new DateTimeOffset(2026, 9, 23, 8, 30, 0, TimeSpan.Zero),
@@ -44,13 +39,13 @@ internal class GetCredentials_Response_Should
         (
           CredentialId.New(), CredentialType.AgentKey, label: null, nickname: null,
           DateTimeOffset.UtcNow.AddDays(-5), revokedAt: DateTimeOffset.UtcNow, isActive: false,
-          RegisteredWith.Unknown, "b71e04dd"
+          RegisteredWith.UnknownRegisteredWith, "b71e04dd"
         ),
         new GetCredentials.CredentialSummary
         (
           CredentialId.New(), CredentialType.EntraAccount, "Microsoft 365", nickname: null,
           DateTimeOffset.UtcNow.AddDays(-2), revokedAt: null, isActive: true,
-          RegisteredWith.Unknown, "5c7d9e01",
+          RegisteredWith.UnknownRegisteredWith, "5c7d9e01",
           accountHint: "steve@contoso.com",
           canRevoke: false,
           canRename: true
@@ -59,36 +54,36 @@ internal class GetCredentials_Response_Should
       canLinkMicrosoft365: true
     );
 
-    GetCredentials.Response parsed = ContractSerialization.RoundTrip(response);
+    GetCredentials.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.Credentials.Count.ShouldBe(3);
-    parsed.Credentials[0].Id.ShouldBe(response.Credentials[0].Id);
-    parsed.Credentials[0].Type.ShouldBe(CredentialType.Passkey);
-    parsed.Credentials[0].Label.ShouldBe("1Password");
-    parsed.Credentials[0].Nickname.ShouldBe("Work laptop");
-    parsed.Credentials[0].IsActive.ShouldBeTrue();
-    parsed.Credentials[0].RevokedAt.ShouldBeNull();
-    parsed.Credentials[0].RegisteredWith.ShouldBe(new RegisteredWith(AuthenticatorAttachment.Platform, "Chrome", "Windows"));
-    parsed.Credentials[0].Fingerprint.ShouldBe("3f9a1c2e");
-    parsed.Credentials[0].LastUsedAt.ShouldBe(new DateTimeOffset(2026, 9, 23, 8, 30, 0, TimeSpan.Zero));
-    parsed.Credentials[1].Label.ShouldBeNull();
-    parsed.Credentials[1].Nickname.ShouldBeNull();
-    parsed.Credentials[1].IsActive.ShouldBeFalse();
-    parsed.Credentials[1].RevokedAt.ShouldNotBeNull();
-    parsed.Credentials[1].RegisteredWith.IsUnknown.ShouldBeTrue();
-    parsed.Credentials[1].Fingerprint.ShouldBe("b71e04dd");
-    parsed.Credentials[1].LastUsedAt.ShouldBeNull("never-used rides the wire as an explicit null (task 248-002)");
-    parsed.Credentials[0].AccountHint.ShouldBeNull("passkeys carry no external account (task 250)");
-    parsed.Credentials[2].Type.ShouldBe(CredentialType.EntraAccount);
-    parsed.Credentials[2].Label.ShouldBe("Microsoft 365");
-    parsed.Credentials[2].AccountHint.ShouldBe("steve@contoso.com");
-    parsed.Credentials[0].CanRevoke.ShouldBeTrue();
-    parsed.Credentials[0].CanRename.ShouldBeTrue();
-    parsed.Credentials[1].CanRevoke.ShouldBeFalse("a revoked row gets no flags");
-    parsed.Credentials[1].CanRename.ShouldBeFalse();
-    parsed.Credentials[2].CanRevoke.ShouldBeFalse();
-    parsed.Credentials[2].CanRename.ShouldBeTrue();
-    parsed.CanLinkMicrosoft365.ShouldBeTrue();
+    parsedResponse.Credentials.Count.ShouldBe(3);
+    parsedResponse.Credentials[0].CredentialId.ShouldBe(response.Credentials[0].CredentialId);
+    parsedResponse.Credentials[0].CredentialType.ShouldBe(CredentialType.Passkey);
+    parsedResponse.Credentials[0].Label.ShouldBe("1Password");
+    parsedResponse.Credentials[0].Nickname.ShouldBe("Work laptop");
+    parsedResponse.Credentials[0].IsActive.ShouldBeTrue();
+    parsedResponse.Credentials[0].RevokedAt.ShouldBeNull();
+    parsedResponse.Credentials[0].RegisteredWith.ShouldBe(new RegisteredWith(AuthenticatorAttachment.Platform, "Chrome", "Windows"));
+    parsedResponse.Credentials[0].Fingerprint.ShouldBe("3f9a1c2e");
+    parsedResponse.Credentials[0].LastUsedAt.ShouldBe(new DateTimeOffset(2026, 9, 23, 8, 30, 0, TimeSpan.Zero));
+    parsedResponse.Credentials[1].Label.ShouldBeNull();
+    parsedResponse.Credentials[1].Nickname.ShouldBeNull();
+    parsedResponse.Credentials[1].IsActive.ShouldBeFalse();
+    parsedResponse.Credentials[1].RevokedAt.ShouldNotBeNull();
+    parsedResponse.Credentials[1].RegisteredWith.IsUnknown.ShouldBeTrue();
+    parsedResponse.Credentials[1].Fingerprint.ShouldBe("b71e04dd");
+    parsedResponse.Credentials[1].LastUsedAt.ShouldBeNull("never-used rides the wire as an explicit null (task 248-002)");
+    parsedResponse.Credentials[0].AccountHint.ShouldBeNull("passkeys carry no external account (task 250)");
+    parsedResponse.Credentials[2].CredentialType.ShouldBe(CredentialType.EntraAccount);
+    parsedResponse.Credentials[2].Label.ShouldBe("Microsoft 365");
+    parsedResponse.Credentials[2].AccountHint.ShouldBe("steve@contoso.com");
+    parsedResponse.Credentials[0].CanRevoke.ShouldBeTrue();
+    parsedResponse.Credentials[0].CanRename.ShouldBeTrue();
+    parsedResponse.Credentials[1].CanRevoke.ShouldBeFalse("a revoked row gets no flags");
+    parsedResponse.Credentials[1].CanRename.ShouldBeFalse();
+    parsedResponse.Credentials[2].CanRevoke.ShouldBeFalse();
+    parsedResponse.Credentials[2].CanRename.ShouldBeTrue();
+    parsedResponse.CanLinkMicrosoft365.ShouldBeTrue();
     return Task.CompletedTask;
   }
 
@@ -96,18 +91,18 @@ internal class GetCredentials_Response_Should
   {
     GetCredentials.Response response = GetCredentials.GetMockResponseFactory()(new GetCredentials.Query());
 
-    GetCredentials.Response parsed = ContractSerialization.RoundTrip(response);
+    GetCredentials.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.Credentials.Count.ShouldBe(response.Credentials.Count);
+    parsedResponse.Credentials.Count.ShouldBe(response.Credentials.Count);
     for (int index = 0; index < response.Credentials.Count; index++)
     {
-      parsed.Credentials[index].CanRevoke.ShouldBe(response.Credentials[index].CanRevoke, $"row {index} CanRevoke");
-      parsed.Credentials[index].CanRename.ShouldBe(response.Credentials[index].CanRename, $"row {index} CanRename");
+      parsedResponse.Credentials[index].CanRevoke.ShouldBe(response.Credentials[index].CanRevoke, $"row {index} CanRevoke");
+      parsedResponse.Credentials[index].CanRename.ShouldBe(response.Credentials[index].CanRename, $"row {index} CanRename");
     }
 
-    parsed.CanLinkMicrosoft365.ShouldBe(response.CanLinkMicrosoft365);
+    parsedResponse.CanLinkMicrosoft365.ShouldBe(response.CanLinkMicrosoft365);
 
-    string json = JsonSerializer.Serialize(response, ContractSerialization.Options);
+    string json = JsonSerializer.Serialize(response, ContractSerialization.JsonSerializerOptions);
     json.ShouldContain("\"canRevoke\":true");
     json.ShouldContain("\"canRename\":true");
     json.ShouldContain("\"canLinkMicrosoft365\":false");
@@ -116,24 +111,24 @@ internal class GetCredentials_Response_Should
 
   public static Task Default_Missing_Flags_To_False()
   {
-    GetCredentials.Response full = GetCredentials.GetMockResponseFactory()(new GetCredentials.Query());
-    JsonObject root = JsonSerializer.SerializeToNode(full, ContractSerialization.Options)!.AsObject();
-    root.Remove("canLinkMicrosoft365");
-    foreach (JsonNode? row in root["credentials"]!.AsArray())
+    GetCredentials.Response fullResponse = GetCredentials.GetMockResponseFactory()(new GetCredentials.Query());
+    JsonObject rootJsonObject = JsonSerializer.SerializeToNode(fullResponse, ContractSerialization.JsonSerializerOptions)!.AsObject();
+    rootJsonObject.Remove("canLinkMicrosoft365");
+    foreach (JsonNode? rowJsonNode in rootJsonObject["credentials"]!.AsArray())
     {
-      row!.AsObject().Remove("canRevoke");
-      row.AsObject().Remove("canRename");
+      rowJsonNode!.AsObject().Remove("canRevoke");
+      rowJsonNode.AsObject().Remove("canRename");
     }
 
-    string json = root.ToJsonString();
+    string json = rootJsonObject.ToJsonString();
     json.ShouldNotContain("canRevoke");
 
-    GetCredentials.Response parsed =
-      JsonSerializer.Deserialize<GetCredentials.Response>(json, ContractSerialization.Options).ShouldNotBeNull();
+    GetCredentials.Response parsedResponse =
+      JsonSerializer.Deserialize<GetCredentials.Response>(json, ContractSerialization.JsonSerializerOptions).ShouldNotBeNull();
 
-    parsed.Credentials.Count.ShouldBe(full.Credentials.Count);
-    parsed.Credentials.ShouldAllBe(static credential => !credential.CanRevoke && !credential.CanRename);
-    parsed.CanLinkMicrosoft365.ShouldBeFalse();
+    parsedResponse.Credentials.Count.ShouldBe(fullResponse.Credentials.Count);
+    parsedResponse.Credentials.ShouldAllBe(static credential => !credential.CanRevoke && !credential.CanRename);
+    parsedResponse.CanLinkMicrosoft365.ShouldBeFalse();
     return Task.CompletedTask;
   }
 
@@ -149,12 +144,12 @@ internal class GetCredentials_Response_Should
         new GetCredentials.CredentialSummary
         (
           CredentialId.New(), CredentialType.Passkey, "laptop", nickname: null, DateTimeOffset.UtcNow,
-          revokedAt: null, isActive: true, RegisteredWith.Unknown, "0123abcd"
+          revokedAt: null, isActive: true, RegisteredWith.UnknownRegisteredWith, "0123abcd"
         )
       ]
     );
 
-    string json = JsonSerializer.Serialize(response, ContractSerialization.Options);
+    string json = JsonSerializer.Serialize(response, ContractSerialization.JsonSerializerOptions);
 
     json.ToLowerInvariant().ShouldNotContain("handle");
     json.ToLowerInvariant().ShouldNotContain("publicmaterial");

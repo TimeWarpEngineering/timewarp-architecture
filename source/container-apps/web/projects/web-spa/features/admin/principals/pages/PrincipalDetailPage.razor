@@ -56,7 +56,7 @@
 
   private void CopyRoleDraft()
   {
-    if (PrincipalState.Current is not { } current || current.PrincipalId.Value != PrincipalId)
+    if (PrincipalState.CurrentPrincipalDetailDto is not { } current || current.PrincipalId.Value != PrincipalId)
     {
       return;
     }
@@ -69,7 +69,7 @@
 
   private void CopyScopeDraft()
   {
-    if (PrincipalState.Current is not { } current || current.PrincipalId.Value != PrincipalId)
+    if (PrincipalState.CurrentPrincipalDetailDto is not { } current || current.PrincipalId.Value != PrincipalId)
     {
       return;
     }
@@ -279,11 +279,11 @@
       {
         <p data-qa="AdminPrincipalLoadError">@PrincipalState.LoadError</p>
       }
-      else if (PrincipalState.Current is { } principal)
+      else if (PrincipalState.CurrentPrincipalDetailDto is { } principal)
       {
         <DefinitionList data-qa="AdminPrincipalStatus">
           <DefinitionItem Term="Principal"><code>@principal.PrincipalId.Value</code></DefinitionItem>
-          <DefinitionItem Term="Kind">@principal.Kind</DefinitionItem>
+          <DefinitionItem Term="Kind">@principal.PrincipalKind</DefinitionItem>
           <DefinitionItem Term="Trust">@principal.TrustTier</DefinitionItem>
           <DefinitionItem Term="Active">@(principal.IsActive ? "yes" : "no")</DefinitionItem>
           <DefinitionItem Term="Quarantined">@(principal.IsQuarantined ? "yes" : "no")</DefinitionItem>
@@ -292,12 +292,12 @@
       }
     </Section>
 
-    @if (PrincipalState.Current is { } current)
+    @if (PrincipalState.CurrentPrincipalDetailDto is { } current)
     {
       <AuthorizeView Policy="@PermissionIds.AdminProfilesRead">
         <Authorized>
           <Section Title="Profile" LoadingActionType="typeof(PrincipalState.OpenPrincipalActionSet.Action)">
-            @if (current.Profile is { } profile)
+            @if (current.PrincipalProfileDto is { } profile)
             {
               <DefinitionList data-qa="AdminPrincipalProfile">
                 <DefinitionItem Term="Display name"><span data-qa="AdminPrincipalDisplayName">@profile.DisplayName</span></DefinitionItem>

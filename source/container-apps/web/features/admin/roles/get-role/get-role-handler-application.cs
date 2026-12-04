@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 using static TimeWarp.Architecture.Features.Admin.Roles.GetRole;
 
 public sealed partial class GetRole
@@ -36,13 +35,13 @@ public sealed partial class GetRole
         return RoleNotFound(query.RoleId);
       }
 
-      RoleContractMap.RoleProjection projection = RoleContractMap.Project(role);
+      RoleContractMap.RoleProjection roleProjection = RoleContractMap.Project(role);
       return new Response(
-        roleId: projection.RoleId,
-        name: projection.Name,
-        description: projection.Description,
-        permissions: projection.Permissions,
-        agentScopes: projection.AgentScopes);
+        roleId: roleProjection.RoleId,
+        name: roleProjection.Name,
+        description: roleProjection.Description,
+        permissions: roleProjection.Permissions,
+        agentScopes: roleProjection.AgentScopes);
     }
 
     internal static SharedProblemDetails RoleNotFound(Guid roleId) => new()

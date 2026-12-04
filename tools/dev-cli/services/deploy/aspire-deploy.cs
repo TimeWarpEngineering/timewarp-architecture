@@ -39,59 +39,59 @@ internal static class AspireDeploy
   internal const string PostgresClaimName = "postgres-data";
   internal const string PostgresKeyVaultTag = "postgres-kv";
 
-  internal static readonly DeployTarget Compose = new("compose");
-  internal static readonly DeployTarget Kubernetes = new("kubernetes");
-  internal static readonly DeployTarget ContainerApps = new("aca");
-  internal static readonly DeployTarget ContainerAppsNeon = new("aca-neon");
+  internal static readonly DeployTarget ComposeDeployTarget = new("compose");
+  internal static readonly DeployTarget KubernetesDeployTarget = new("kubernetes");
+  internal static readonly DeployTarget ContainerAppsDeployTarget = new("aca");
+  internal static readonly DeployTarget ContainerAppsNeonDeployTarget = new("aca-neon");
 
-  internal static readonly DeployTarget[] Targets = [Compose, Kubernetes, ContainerApps, ContainerAppsNeon];
+  internal static readonly DeployTarget[] Targets = [ComposeDeployTarget, KubernetesDeployTarget, ContainerAppsDeployTarget, ContainerAppsNeonDeployTarget];
 
-  internal static bool IsAzureContainerApps(DeployTarget target) => target == ContainerApps || target == ContainerAppsNeon;
+  internal static bool IsAzureContainerApps(DeployTarget deployTarget) => deployTarget == ContainerAppsDeployTarget || deployTarget == ContainerAppsNeonDeployTarget;
 
   internal static bool ServesThroughIngress(string? targetName) =>
-    ResolveTarget(targetName) is { } target && !IsAzureContainerApps(target);
+    ResolveTarget(targetName) is { } deployTarget && !IsAzureContainerApps(deployTarget);
 
-  internal static bool UsesFlexibleServer(DeployTarget target) => target == ContainerApps;
+  internal static bool UsesFlexibleServer(DeployTarget deployTarget) => deployTarget == ContainerAppsDeployTarget;
 
-  internal static bool UsesMigrationBundle(DeployTarget target) => IsAzureContainerApps(target);
+  internal static bool UsesMigrationBundle(DeployTarget deployTarget) => IsAzureContainerApps(deployTarget);
 
-  internal static DeployTarget DefaultTarget => Compose;
+  internal static DeployTarget DefaultDeployTarget => ComposeDeployTarget;
 
   internal static DeployTarget? ResolveTarget(string? name) =>
     string.IsNullOrWhiteSpace(name)
-      ? DefaultTarget
+      ? DefaultDeployTarget
       : Targets.FirstOrDefault(target => string.Equals(target.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
   internal static string UnknownTargetMessage(string name) =>
-    $"Unknown deploy target '{name}'. Valid targets: {string.Join(", ", Targets.Select(target => target.Name))} (default: {DefaultTarget.Name}).";
+    $"Unknown deploy target '{name}'. Valid targets: {string.Join(", ", Targets.Select(target => target.Name))} (default: {DefaultDeployTarget.Name}).";
 
-  internal static string[] BuildDeployArguments(string appHostProject, DeployTarget target, bool nonInteractive, IReadOnlyList<ResolvedDeployParameter> parameters) =>
+  internal static string[] BuildDeployArguments(string appHostProject, DeployTarget deployTarget, bool nonInteractive, IReadOnlyList<ResolvedDeployParameter> parameters) =>
   [
     "deploy", "--apphost", appHostProject, "--environment", DeployEnvironment,
     .. nonInteractive ? (string[])["--non-interactive"] : [],
-    "--", $"--Publish:Target={target.Name}",
+    "--", $"--Publish:Target={deployTarget.Name}",
     .. parameters.Select(parameter => $"--{AspireDeployParameters.ParameterConfigurationKey(parameter.Name)}={parameter.Value}"),
   ];
 
   internal static string[] BuildDeployArguments(
     string appHostProject,
-    DeployTarget target,
+    DeployTarget deployTarget,
     bool nonInteractive,
     IReadOnlyList<ResolvedDeployParameter> parameters,
     IReadOnlyList<ResolvedDeployParameter> secrets)
   {
     RejectSecretsOnParameters(parameters, secrets);
-    return BuildDeployArguments(appHostProject, target, nonInteractive, parameters);
+    return BuildDeployArguments(appHostProject, deployTarget, nonInteractive, parameters);
   }
 
-  internal static bool ProbesAzureAccount(DeployTarget target, PreflightScope scope) =>
-    IsAzureContainerApps(target) && !(target == ContainerAppsNeon && scope == PreflightScope.Migrate);
+  internal static bool ProbesAzureAccount(DeployTarget deployTarget, PreflightScope preflightScope) =>
+    IsAzureContainerApps(deployTarget) && !(deployTarget == ContainerAppsNeonDeployTarget && preflightScope == PreflightScope.MigratePreflightScope);
 
-  internal static string[] BuildDestroyArguments(string appHostProject, DeployTarget target, bool yes, IReadOnlyList<ResolvedDeployParameter> parameters) =>
+  internal static string[] BuildDestroyArguments(string appHostProject, DeployTarget deployTarget, bool yes, IReadOnlyList<ResolvedDeployParameter> parameters) =>
   [
     "destroy", "--apphost", appHostProject, "--environment", DeployEnvironment,
     .. yes ? (string[])["--yes", "--non-interactive"] : [],
-    "--", $"--Publish:Target={target.Name}",
+    "--", $"--Publish:Target={deployTarget.Name}",
     .. parameters.Select(parameter => $"--{AspireDeployParameters.ParameterConfigurationKey(parameter.Name)}={parameter.Value}"),
   ];
 
@@ -102,12 +102,12 @@ internal static class AspireDeploy
     IReadOnlyList<ResolvedDeployParameter> parameters,
     IReadOnlyList<ResolvedDeployParameter> secrets)
   {
-    foreach (ResolvedDeployParameter secret in secrets)
+    foreach (ResolvedDeployParameter secretResolvedDeployParameter in secrets)
     {
-      if (parameters.Any(parameter => string.Equals(parameter.Name, secret.Name, StringComparison.Ordinal)))
+      if (parameters.Any(parameter => string.Equals(parameter.Name, secretResolvedDeployParameter.Name, StringComparison.Ordinal)))
       {
         throw new InvalidOperationException(
-          $"Secret parameter '{secret.Name}' is on the deploy parameter list. Secrets are copied as Parameters__ environment variables and are not forwarded.");
+          $"Secret parameter '{secretResolvedDeployParameter.Name}' is on the deploy parameter list. Secrets are copied as Parameters__ environment variables and are not forwarded.");
       }
     }
   }

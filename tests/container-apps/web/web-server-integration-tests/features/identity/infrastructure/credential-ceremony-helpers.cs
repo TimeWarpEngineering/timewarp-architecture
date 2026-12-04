@@ -33,36 +33,37 @@
 
 namespace TimeWarp.Architecture.Web.Server.Integration.Tests.Features.Identity.Infrastructure;
 
-using System.Buffers.Text;
-using System.Text.Json;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Identity;
+using CompleteAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.CompleteAgentKeyRegistration;
+using CompleteAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.CompleteAgentTokenIssuance;
+using CompletePasskeyRegistration = TimeWarp.Architecture.Features.Identity.CompletePasskeyRegistration;
+using StartAgentKeyRegistration = TimeWarp.Architecture.Features.Identity.StartAgentKeyRegistration;
+using StartAgentTokenIssuance = TimeWarp.Architecture.Features.Identity.StartAgentTokenIssuance;
+using StartPasskeyRegistration = TimeWarp.Architecture.Features.Identity.StartPasskeyRegistration;
 
 internal static class CredentialCeremonyHelpers
 {
   public static async Task<(string CredentialId, string ClientDataJson, string AttestationObject)> BuildPasskeyAttestationAsync
   (
-    WebTestServerApplication app,
-    IntegrationSoftwareAuthenticator? authenticator = null,
+    WebTestServerApplication webTestServerApplication,
+    IntegrationSoftwareAuthenticator? integrationSoftwareAuthenticator = null,
     string? sessionCookie = null
   )
   {
-    authenticator ??= new IntegrationSoftwareAuthenticator();
+    integrationSoftwareAuthenticator ??= new IntegrationSoftwareAuthenticator();
 
     string optionsJson = sessionCookie is null
-      ? (await app.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None)).AsT0.OptionsJson
-      : await StartForCurrentAccountAsync(app, sessionCookie);
+      ? (await webTestServerApplication.GetResponse<StartPasskeyRegistration.Response>(new StartPasskeyRegistration.Command(), CancellationToken.None)).AsT0.OptionsJson
+      : await StartForCurrentAccountAsync(webTestServerApplication, sessionCookie);
     byte[] challenge = ReadChallenge(optionsJson);
-    string origin = app.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
+    string origin = webTestServerApplication.HttpClient.BaseAddress!.GetLeftPart(UriPartial.Authority);
 
-    byte[] authenticatorData = authenticator.BuildAuthenticatorData("localhost", includeAttestedCredentialData: true);
+    byte[] authenticatorData = integrationSoftwareAuthenticator.BuildAuthenticatorData("localhost", includeAttestedCredentialData: true);
     byte[] attestationObject = IntegrationSoftwareAuthenticator.BuildAttestationObject(authenticatorData);
     byte[] clientDataJson = IntegrationSoftwareAuthenticator.BuildClientDataJson("webauthn.create", challenge, origin);
 
     return
     (
-      Base64Url.EncodeToString(authenticator.CredentialId),
+      Base64Url.EncodeToString(integrationSoftwareAuthenticator.CredentialId),
       Base64Url.EncodeToString(clientDataJson),
       Base64Url.EncodeToString(attestationObject)
     );
@@ -70,11 +71,11 @@ internal static class CredentialCeremonyHelpers
 
   public static async Task<(PrincipalId PrincipalId, string SessionCookie)> RegisterPasskeyAndMintSessionAsync
   (
-    WebTestServerApplication app,
-    IntegrationSoftwareAuthenticator? authenticator = null
+    WebTestServerApplication webTestServerApplication,
+    IntegrationSoftwareAuthenticator? integrationSoftwareAuthenticator = null
   )
   {
-    (string credentialId, string clientDataJson, string attestationObject) = await BuildPasskeyAttestationAsync(app, authenticator);
+    (string credentialId, string clientDataJson, string attestationObject) = await BuildPasskeyAttestationAsync(webTestServerApplication, integrationSoftwareAuthenticator);
 
     var registerCommand = new CompletePasskeyRegistration.Command
     {
@@ -83,15 +84,15 @@ internal static class CredentialCeremonyHelpers
       AttestationObject = attestationObject
     };
 
-    var testApiService = new TestApiService(app.HttpClient, ContractSerializationDefaults.Options);
-    HttpResponseMessage registerResponse = await testApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
-    registerResponse.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
+    var testApiService = new TestApiService(webTestServerApplication.HttpClient, ContractSerializationDefaults.JsonSerializerOptions);
+    HttpResponseMessage registerHttpResponseMessage = await testApiService.GetHttpResponseMessage(registerCommand, CancellationToken.None);
+    registerHttpResponseMessage.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? setCookieValues).ShouldBeTrue();
     string? sessionCookie = setCookieValues.FirstOrDefault(value => value.Contains(IdentitySessionDefaults.CookieName, StringComparison.Ordinal));
     sessionCookie.ShouldNotBeNull("Expected passkey registration to issue an identity-session cookie.");
 
-    string json = await registerResponse.Content.ReadAsStringAsync();
+    string json = await registerHttpResponseMessage.Content.ReadAsStringAsync();
     CompletePasskeyRegistration.Response? response =
-      JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(json, ContractSerializationDefaults.Options);
+      JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
     response.ShouldNotBeNull();
 
     return (response.PrincipalId, sessionCookie.Split(';')[0]);
@@ -99,18 +100,18 @@ internal static class CredentialCeremonyHelpers
 
   public static async Task<(string PublicKey, string Challenge, string Signature)> BuildAgentKeyRegistrationProofAsync
   (
-    WebTestServerApplication app,
-    IntegrationSoftwareAgentKey key
+    WebTestServerApplication webTestServerApplication,
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey
   )
   {
     OneOf<StartAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> start =
-      await app.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
+      await webTestServerApplication.GetResponse<StartAgentKeyRegistration.Response>(new StartAgentKeyRegistration.Command(), CancellationToken.None);
     byte[] challenge = Base64Url.DecodeFromChars(start.AsT0.Challenge);
-    byte[] signature = key.Sign(AgentKeyCeremonyType.Registration, challenge);
+    byte[] signature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.Registration, challenge);
 
     return
     (
-      Base64Url.EncodeToString(key.SpkiPublicKey),
+      Base64Url.EncodeToString(integrationSoftwareAgentKey.SpkiPublicKey),
       Base64Url.EncodeToString(challenge),
       Base64Url.EncodeToString(signature)
     );
@@ -118,12 +119,12 @@ internal static class CredentialCeremonyHelpers
 
   public static async Task<(PrincipalId PrincipalId, string KeyId, string AccessToken)> RegisterAgentKeyAndIssueTokenAsync
   (
-    WebTestServerApplication app,
-    IntegrationSoftwareAgentKey key,
+    WebTestServerApplication webTestServerApplication,
+    IntegrationSoftwareAgentKey integrationSoftwareAgentKey,
     List<string> scopes
   )
   {
-    (string publicKey, string registerChallenge, string registerSignature) = await BuildAgentKeyRegistrationProofAsync(app, key);
+    (string publicKey, string registerChallenge, string registerSignature) = await BuildAgentKeyRegistrationProofAsync(webTestServerApplication, integrationSoftwareAgentKey);
 
     var registerCommand = new CompleteAgentKeyRegistration.Command
     {
@@ -133,18 +134,18 @@ internal static class CredentialCeremonyHelpers
     };
 
     OneOf<CompleteAgentKeyRegistration.Response, FileResponse, SharedProblemDetails> registerResult =
-      await app.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
+      await webTestServerApplication.GetResponse<CompleteAgentKeyRegistration.Response>(registerCommand, CancellationToken.None);
     registerResult.IsT0.ShouldBeTrue("Agent key registration setup should succeed.");
 
     await AgentScopeApprovals.ApproveAsync(
-      app.WebApplicationHost.ServiceProvider,
+      webTestServerApplication.WebApplicationHost.ServiceProvider,
       registerResult.AsT0.PrincipalId,
       scopes);
 
     OneOf<StartAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenStart =
-      await app.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
+      await webTestServerApplication.GetResponse<StartAgentTokenIssuance.Response>(new StartAgentTokenIssuance.Command(), CancellationToken.None);
     byte[] tokenChallenge = Base64Url.DecodeFromChars(tokenStart.AsT0.Challenge);
-    byte[] tokenSignature = key.Sign(AgentKeyCeremonyType.TokenIssuance, tokenChallenge);
+    byte[] tokenSignature = integrationSoftwareAgentKey.Sign(AgentKeyCeremonyType.TokenIssuance, tokenChallenge);
 
     var tokenCommand = new CompleteAgentTokenIssuance.Command
     {
@@ -155,34 +156,34 @@ internal static class CredentialCeremonyHelpers
     };
 
     OneOf<CompleteAgentTokenIssuance.Response, FileResponse, SharedProblemDetails> tokenResult =
-      await app.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
+      await webTestServerApplication.GetResponse<CompleteAgentTokenIssuance.Response>(tokenCommand, CancellationToken.None);
     tokenResult.IsT0.ShouldBeTrue("Token issuance setup should succeed.");
 
     return (registerResult.AsT0.PrincipalId, registerResult.AsT0.KeyId, tokenResult.AsT0.AccessToken);
   }
 
-  private static async Task<string> StartForCurrentAccountAsync(WebTestServerApplication app, string sessionCookie)
+  private static async Task<string> StartForCurrentAccountAsync(WebTestServerApplication webTestServerApplication, string sessionCookie)
   {
-    using HttpClient client = new() { BaseAddress = app.HttpClient.BaseAddress };
-    client.DefaultRequestHeaders.Add("Cookie", sessionCookie);
-    var testApiService = new TestApiService(client, ContractSerializationDefaults.Options, bearerToken: null);
-    HttpResponseMessage response = await testApiService.GetHttpResponseMessage
+    using HttpClient httpClient = new() { BaseAddress = webTestServerApplication.HttpClient.BaseAddress };
+    httpClient.DefaultRequestHeaders.Add("Cookie", sessionCookie);
+    var testApiService = new TestApiService(httpClient, ContractSerializationDefaults.JsonSerializerOptions, bearerToken: null);
+    HttpResponseMessage httpResponseMessage = await testApiService.GetHttpResponseMessage
     (
       new StartPasskeyRegistration.Command { ForCurrentAccount = true },
       CancellationToken.None
     );
-    response.EnsureSuccessStatusCode();
+    httpResponseMessage.EnsureSuccessStatusCode();
 
-    StartPasskeyRegistration.Response? start =
-      JsonSerializer.Deserialize<StartPasskeyRegistration.Response>(await response.Content.ReadAsStringAsync(), ContractSerializationDefaults.Options);
-    start.ShouldNotBeNull();
-    return start.OptionsJson;
+    StartPasskeyRegistration.Response? startResponse =
+      JsonSerializer.Deserialize<StartPasskeyRegistration.Response>(await httpResponseMessage.Content.ReadAsStringAsync(), ContractSerializationDefaults.JsonSerializerOptions);
+    startResponse.ShouldNotBeNull();
+    return startResponse.OptionsJson;
   }
 
   private static byte[] ReadChallenge(string optionsJson)
   {
-    using JsonDocument document = JsonDocument.Parse(optionsJson);
-    string challengeBase64Url = document.RootElement.GetProperty("challenge").GetString()!;
+    using JsonDocument jsonDocument = JsonDocument.Parse(optionsJson);
+    string challengeBase64Url = jsonDocument.RootElement.GetProperty("challenge").GetString()!;
     return Base64Url.DecodeFromChars(challengeBase64Url);
   }
 }

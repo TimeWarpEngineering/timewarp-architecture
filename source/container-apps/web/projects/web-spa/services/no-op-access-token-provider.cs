@@ -13,11 +13,9 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
-
 internal sealed class NoOpAccessTokenProvider : IAccessTokenProvider
 {
-  private static readonly AccessToken EmptyToken = new()
+  private static readonly AccessToken EmptyAccessToken = new()
   {
     Value = string.Empty,
     Expires = DateTimeOffset.MinValue,
@@ -26,7 +24,7 @@ internal sealed class NoOpAccessTokenProvider : IAccessTokenProvider
   public ValueTask<AccessTokenResult> RequestAccessToken() =>
     new(new AccessTokenResult(
       AccessTokenResultStatus.RequiresRedirect,
-      EmptyToken,
+      EmptyAccessToken,
       string.Empty,
       null));
 

@@ -15,8 +15,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.RegularExpressions;
-
 internal static partial class SkillSpecLint
 {
   internal const string VersionFileRelativePath = "tools/dev-cli/vally-cli.version";

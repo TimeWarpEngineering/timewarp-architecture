@@ -21,25 +21,20 @@
 
 namespace TimeWarp.Architecture.Features.Profiles.Infrastructure;
 
-using Microsoft.EntityFrameworkCore;
-using TimeWarp.Architecture.Features.Profiles.Application;
-using TimeWarp.Architecture.Features.Profiles.Domain;
-using TimeWarp.Architecture.Persistence;
-
 public sealed class EfProfileStore : IProfileStore
 {
-  private readonly PostgresDbContext Db;
+  private readonly PostgresDbContext PostgresDbContext;
 
-  public EfProfileStore(PostgresDbContext db)
+  public EfProfileStore(PostgresDbContext postgresDbContext)
   {
-    Db = db ?? throw new ArgumentNullException(nameof(db));
+    PostgresDbContext = postgresDbContext ?? throw new ArgumentNullException(nameof(postgresDbContext));
   }
 
-  public async Task<Profile?> FindAsync(ProfileId id, CancellationToken cancellationToken = default)
+  public async Task<Profile?> FindAsync(ProfileId profileId, CancellationToken cancellationToken = default)
   {
     cancellationToken.ThrowIfCancellationRequested();
-    return await Db.Profiles.AsNoTracking()
-      .FirstOrDefaultAsync(profile => profile.Id == id, cancellationToken)
+    return await PostgresDbContext.ProfilesDbSet.AsNoTracking()
+      .FirstOrDefaultAsync(profile => profile.Id == profileId, cancellationToken)
       .ConfigureAwait(false);
   }
 
@@ -55,7 +50,7 @@ public sealed class EfProfileStore : IProfileStore
       return [];
     }
 
-    return await Db.Profiles.AsNoTracking()
+    return await PostgresDbContext.ProfilesDbSet.AsNoTracking()
       .Where(profile => wanted.Contains(profile.Id))
       .ToListAsync(cancellationToken)
       .ConfigureAwait(false);
@@ -67,7 +62,7 @@ public sealed class EfProfileStore : IProfileStore
     cancellationToken.ThrowIfCancellationRequested();
     string lowered = term.ToLowerInvariant();
 #pragma warning disable CA1862
-    return await Db.Profiles.AsNoTracking()
+    return await PostgresDbContext.ProfilesDbSet.AsNoTracking()
       .Where(profile => profile.DisplayName.ToLower().Contains(lowered)
         || (profile.Email != null && profile.Email.ToLower().Contains(lowered)))
       .ToListAsync(cancellationToken)
@@ -80,7 +75,7 @@ public sealed class EfProfileStore : IProfileStore
     ArgumentNullException.ThrowIfNull(profile);
     cancellationToken.ThrowIfCancellationRequested();
 
-    bool exists = await Db.Profiles.AsNoTracking()
+    bool exists = await PostgresDbContext.ProfilesDbSet.AsNoTracking()
       .AnyAsync(row => row.Id == profile.Id, cancellationToken)
       .ConfigureAwait(false);
     if (exists)
@@ -88,15 +83,15 @@ public sealed class EfProfileStore : IProfileStore
       throw new InvalidOperationException($"Profile '{profile.Id}' already exists.");
     }
 
-    Db.Profiles.Add(profile);
+    PostgresDbContext.ProfilesDbSet.Add(profile);
     try
     {
-      await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+      await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
-    catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+    catch (DbUpdateException dbUpdateException) when (IsUniqueViolation(dbUpdateException))
     {
-      Db.Entry(profile).State = EntityState.Detached;
-      throw new InvalidOperationException($"Profile '{profile.Id}' already exists.", exception);
+      PostgresDbContext.Entry(profile).State = EntityState.Detached;
+      throw new InvalidOperationException($"Profile '{profile.Id}' already exists.", dbUpdateException);
     }
   }
 
@@ -105,44 +100,44 @@ public sealed class EfProfileStore : IProfileStore
     ArgumentNullException.ThrowIfNull(profile);
     cancellationToken.ThrowIfCancellationRequested();
 
-    Profile? stored = await Db.Profiles
+    Profile? storedProfile = await PostgresDbContext.ProfilesDbSet
       .FirstOrDefaultAsync(row => row.Id == profile.Id, cancellationToken)
       .ConfigureAwait(false);
-    if (stored is null)
+    if (storedProfile is null)
     {
       throw new InvalidOperationException($"Profile '{profile.Id}' does not exist.");
     }
 
-    stored.Rename(profile.DisplayName);
-    stored.SetEmail(profile.Email);
-    stored.SetLanguage(profile.Language);
-    stored.SetRegion(profile.Region);
-    stored.SetTheme(profile.Theme);
+    storedProfile.Rename(profile.DisplayName);
+    storedProfile.SetEmail(profile.Email);
+    storedProfile.SetLanguage(profile.Language);
+    storedProfile.SetRegion(profile.Region);
+    storedProfile.SetTheme(profile.Theme);
     if (profile.Notifications)
     {
-      stored.EnableNotifications();
+      storedProfile.EnableNotifications();
     }
     else
     {
-      stored.DisableNotifications();
+      storedProfile.DisableNotifications();
     }
 
-    await Db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+    await PostgresDbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
   }
 
-  private static bool IsUniqueViolation(DbUpdateException exception)
+  private static bool IsUniqueViolation(DbUpdateException dbUpdateException)
   {
-    Exception? current = exception;
-    while (current is not null)
+    Exception? currentException = dbUpdateException;
+    while (currentException is not null)
     {
-      string text = current.GetType().FullName + " " + current.Message;
+      string text = currentException.GetType().FullName + " " + currentException.Message;
       if (text.Contains("23505", StringComparison.Ordinal)
           || text.Contains("unique", StringComparison.OrdinalIgnoreCase))
       {
         return true;
       }
 
-      current = current.InnerException;
+      currentException = currentException.InnerException;
     }
 
     return false;

@@ -18,20 +18,19 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-using TimeWarp.Architecture.Features.Feedback.Domain;
 using DomainSeverity = TimeWarp.Architecture.Features.Feedback.Domain.FeedbackSeverity;
 
 public sealed record FeedbackListFilter(
-  IReadOnlyCollection<FeedbackStatus>? Statuses,
-  FeedbackKind? Kind,
+  IReadOnlyCollection<Domain.FeedbackStatus>? Statuses,
+  Domain.FeedbackKind? FeedbackKind,
   DateTimeOffset? FiledFrom,
   DateTimeOffset? FiledTo,
   int Skip,
   int Take,
-  FeedbackListSortColumn SortBy = FeedbackListSortColumn.FiledAt,
+  FeedbackListSortColumn SortByFeedbackListSortColumn = FeedbackListSortColumn.FiledAt,
   bool SortDescending = true,
   string? Search = null,
-  DomainSeverity? Severity = null,
+  DomainSeverity? FeedbackSeverity = null,
   DateTimeOffset? ActivityFrom = null);
 
 public sealed record FeedbackPage(IReadOnlyList<FeedbackItem> Items, int TotalCount);

@@ -50,7 +50,7 @@ internal sealed class TokenResponse
 internal sealed class WhoAmIResponse
 {
   public string PrincipalId { get; set; } = string.Empty;
-  public PrincipalKind Kind { get; set; }
+  public PrincipalKind PrincipalKind { get; set; }
   public TrustTier TrustTier { get; set; }
   public List<string> Scopes { get; set; } = [];
 }

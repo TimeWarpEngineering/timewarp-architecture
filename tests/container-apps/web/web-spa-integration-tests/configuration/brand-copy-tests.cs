@@ -12,8 +12,6 @@
 
 namespace BrandOptions_;
 
-using System.Globalization;
-
 [TestTag("Unit")]
 internal class BrandCopy_Should_
 {

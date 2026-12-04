@@ -48,43 +48,43 @@ internal static class ScreenshotJsModule
       return Failed(Unavailable);
     }
 
-    IJSObjectReference? module = null;
+    IJSObjectReference? moduleJSObjectReference = null;
     try
     {
-      module = await jsRuntime.InvokeAsync<IJSObjectReference>("import", cancellationToken, Specifier);
-      BrowserCapture? capture = await module.InvokeAsync<BrowserCapture?>(
+      moduleJSObjectReference = await jsRuntime.InvokeAsync<IJSObjectReference>("import", cancellationToken, Specifier);
+      BrowserCapture? browserCapture = await moduleJSObjectReference.InvokeAsync<BrowserCapture?>(
         CaptureExport,
         cancellationToken,
         selector,
         maxBytes);
-      if (capture is null)
+      if (browserCapture is null)
       {
         return Failed(Unavailable);
       }
 
-      if (capture.Error is not null || capture.Token.Length == 0)
+      if (browserCapture.Error is not null || browserCapture.Token.Length == 0)
       {
-        return Failed(capture.Error ?? Unavailable);
+        return Failed(browserCapture.Error ?? Unavailable);
       }
 
-      if (capture.ByteLength <= 0 || capture.ByteLength > maxBytes)
+      if (browserCapture.ByteLength <= 0 || browserCapture.ByteLength > maxBytes)
       {
         return Failed("too-large");
       }
 
-      IJSStreamReference stream = await module.InvokeAsync<IJSStreamReference>(
+      IJSStreamReference jsStreamReference = await moduleJSObjectReference.InvokeAsync<IJSStreamReference>(
         TakeBytesExport,
         cancellationToken,
-        capture.Token);
-      await using (stream)
+        browserCapture.Token);
+      await using (jsStreamReference)
       {
-        await using Stream read = await stream.OpenReadStreamAsync(maxAllowedSize: maxBytes, cancellationToken);
-        await using MemoryStream buffer = new();
-        await read.CopyToAsync(buffer, cancellationToken);
-        byte[] png = buffer.ToArray();
+        await using Stream readStream = await jsStreamReference.OpenReadStreamAsync(maxAllowedSize: maxBytes, cancellationToken);
+        await using MemoryStream bufferMemoryStream = new();
+        await readStream.CopyToAsync(bufferMemoryStream, cancellationToken);
+        byte[] png = bufferMemoryStream.ToArray();
         return png.Length == 0
           ? Failed(Unavailable)
-          : new Result(png, capture.Width, capture.Height, capture.Masked, Error: null);
+          : new Result(png, browserCapture.Width, browserCapture.Height, browserCapture.Masked, Error: null);
       }
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
@@ -93,11 +93,11 @@ internal static class ScreenshotJsModule
     }
     finally
     {
-      if (module is not null)
+      if (moduleJSObjectReference is not null)
       {
         try
         {
-          await module.DisposeAsync();
+          await moduleJSObjectReference.DisposeAsync();
         }
         catch (JSDisconnectedException)
         {

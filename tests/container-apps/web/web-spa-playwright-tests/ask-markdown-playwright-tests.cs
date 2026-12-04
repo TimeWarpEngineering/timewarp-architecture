@@ -22,7 +22,7 @@ internal class AskMarkdown_Given_Wasm
 
   public static async Task Reply_Should_RenderMarkdown_And_NavigateInApp()
   {
-    await using HostGraph graph = await HostGraphFactory.CreateWebAsync(services =>
+    await using HostGraph hostGraph = await HostGraphFactory.CreateWebAsync(services =>
     {
       services.PostConfigure<XaiChatOptions>(options =>
       {
@@ -32,7 +32,7 @@ internal class AskMarkdown_Given_Wasm
     });
 
     IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-    await using IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+    await using IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
     {
       IgnoreHTTPSErrors = true,
       ViewportSize = new ViewportSize { Width = 1280, Height = 800 },
@@ -42,23 +42,23 @@ internal class AskMarkdown_Given_Wasm
         ["X-TimeWarp-Mock-Principal-Id"] = MockPrincipalId,
       },
     });
-    IPage page = await context.NewPageAsync();
+    IPage page = await browserContext.NewPageAsync();
     await page.GotoAsync(InProcTestPorts.WebHostUrl, new PageGotoOptions
     {
       WaitUntil = WaitUntilState.DOMContentLoaded,
       Timeout = 120_000,
     });
-    ILocator button = page.Locator("[data-qa=AskAiButton]");
-    await button.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
+    ILocator buttonLocator = page.Locator("[data-qa=AskAiButton]");
+    await buttonLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 120_000 });
 
-    ILocator input = page.Locator(".twe-agent-ask .sc-ai-input__textarea");
+    ILocator inputLocator = page.Locator(".twe-agent-ask .sc-ai-input__textarea");
     bool opened = false;
     for (int attempt = 0; attempt < 15 && !opened; attempt++)
     {
-      await button.ClickAsync();
+      await buttonLocator.ClickAsync();
       try
       {
-        await input.WaitForAsync(new LocatorWaitForOptions { Timeout = 4_000 });
+        await inputLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 4_000 });
         opened = true;
       }
       catch (TimeoutException)
@@ -68,28 +68,28 @@ internal class AskMarkdown_Given_Wasm
 
     opened.ShouldBeTrue("The top-bar Ask button did not open the panel with a composer");
 
-    await input.FillAsync("markdown sample **not bold**");
-    await input.PressAsync("Enter");
+    await inputLocator.FillAsync("markdown sample **not bold**");
+    await inputLocator.PressAsync("Enter");
 
-    ILocator reply = page.Locator(".twe-agent-ask .sc-ai-message--assistant [data-qa=AskReplyMarkdown]");
-    await reply.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
-    await reply.Locator("a[href='/Login']").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    ILocator replyLocator = page.Locator(".twe-agent-ask .sc-ai-message--assistant [data-qa=AskReplyMarkdown]");
+    await replyLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
+    await replyLocator.Locator("a[href='/Login']").WaitForAsync(new LocatorWaitForOptions { Timeout = 30_000 });
 
-    (await reply.Locator("strong").InnerTextAsync()).ShouldBe("bold");
-    (await reply.Locator("ul > li").CountAsync()).ShouldBe(2);
-    (await reply.Locator("ul > li").Nth(0).InnerTextAsync()).ShouldBe("first item");
+    (await replyLocator.Locator("strong").InnerTextAsync()).ShouldBe("bold");
+    (await replyLocator.Locator("ul > li").CountAsync()).ShouldBe(2);
+    (await replyLocator.Locator("ul > li").Nth(0).InnerTextAsync()).ShouldBe("first item");
 
-    ILocator external = reply.Locator("a[href='https://example.com']");
-    (await external.GetAttributeAsync("target")).ShouldBe("_blank");
-    (await external.GetAttributeAsync("rel") ?? "").ShouldContain("noopener noreferrer");
-    (await reply.Locator("a[href='/Login']").GetAttributeAsync("target")).ShouldBeNull();
+    ILocator externalLocator = replyLocator.Locator("a[href='https://example.com']");
+    (await externalLocator.GetAttributeAsync("target")).ShouldBe("_blank");
+    (await externalLocator.GetAttributeAsync("rel") ?? "").ShouldContain("noopener noreferrer");
+    (await replyLocator.Locator("a[href='/Login']").GetAttributeAsync("target")).ShouldBeNull();
 
     (await page.Locator("[data-qa=AskRawHtml]").CountAsync()).ShouldBe(0);
-    (await reply.InnerTextAsync()).ShouldContain("<b data-qa=\"AskRawHtml\">raw</b>");
+    (await replyLocator.InnerTextAsync()).ShouldContain("<b data-qa=\"AskRawHtml\">raw</b>");
 
-    ILocator user = page.Locator(".twe-agent-ask .sc-ai-message--user");
-    (await user.InnerTextAsync()).ShouldContain("**not bold**");
-    (await user.Locator("strong").CountAsync()).ShouldBe(0);
+    ILocator userLocator = page.Locator(".twe-agent-ask .sc-ai-message--user");
+    (await userLocator.InnerTextAsync()).ShouldContain("**not bold**");
+    (await userLocator.Locator("strong").CountAsync()).ShouldBe(0);
 
     await page.Locator(".twe-agent-ask").ScreenshotAsync(new LocatorScreenshotOptions
     {
@@ -97,7 +97,7 @@ internal class AskMarkdown_Given_Wasm
     });
 
     await page.EvaluateAsync("() => { window.__askNoReload = true; }");
-    await reply.Locator("a[href='/Login']").ClickAsync();
+    await replyLocator.Locator("a[href='/Login']").ClickAsync();
     await page.WaitForURLAsync(url => new Uri(url).AbsolutePath.StartsWith("/Login", StringComparison.OrdinalIgnoreCase),
       new PageWaitForURLOptions { Timeout = 30_000 });
 

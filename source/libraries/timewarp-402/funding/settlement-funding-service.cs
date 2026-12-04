@@ -39,17 +39,15 @@
 
 namespace TimeWarp.X402;
 
-using TimeWarp.Identity;
-
 public sealed class SettlementFundingService
 {
-  private readonly ICreditLedger Ledger;
-  private readonly IPrincipalStore Principals;
+  private readonly ICreditLedger CreditLedger;
+  private readonly IPrincipalStore PrincipalStore;
 
-  public SettlementFundingService(ICreditLedger ledger, IPrincipalStore principals)
+  public SettlementFundingService(ICreditLedger creditLedger, IPrincipalStore principalStore)
   {
-    Ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
-    Principals = principals ?? throw new ArgumentNullException(nameof(principals));
+    CreditLedger = creditLedger ?? throw new ArgumentNullException(nameof(creditLedger));
+    PrincipalStore = principalStore ?? throw new ArgumentNullException(nameof(principalStore));
   }
 
   public async Task<SettlementFundingResult> ApplyAsync(
@@ -65,7 +63,7 @@ public sealed class SettlementFundingService
 
     ArgumentException.ThrowIfNullOrWhiteSpace(receiptId);
 
-    decimal balance = await Ledger
+    decimal balance = await CreditLedger
       .CreditAsync(principalId, amount, receiptId, cancellationToken)
       .ConfigureAwait(false);
 
@@ -81,7 +79,7 @@ public sealed class SettlementFundingService
   {
     for (int attempt = 0; attempt < 2; attempt++)
     {
-      Principal? principal = await Principals
+      Principal? principal = await PrincipalStore
         .GetPrincipalAsync(principalId, cancellationToken)
         .ConfigureAwait(false);
 
@@ -109,7 +107,7 @@ public sealed class SettlementFundingService
 
       try
       {
-        await Principals
+        await PrincipalStore
           .UpdatePrincipalAsync(principal, cancellationToken)
           .ConfigureAwait(false);
         return true;
@@ -119,10 +117,10 @@ public sealed class SettlementFundingService
       }
       catch (ConcurrencyConflictException)
       {
-        Principal? after = await Principals
+        Principal? afterPrincipal = await PrincipalStore
           .GetPrincipalAsync(principalId, cancellationToken)
           .ConfigureAwait(false);
-        if (after?.TrustTier is TrustTier.Funded or TrustTier.Established)
+        if (afterPrincipal?.TrustTier is TrustTier.Funded or TrustTier.Established)
         {
           return false;
         }

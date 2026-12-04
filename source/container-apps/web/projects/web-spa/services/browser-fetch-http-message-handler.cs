@@ -18,8 +18,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using System.Net.Http.Headers;
-
 [SideEffectService]
 internal sealed class BrowserFetchHttpMessageHandler : HttpMessageHandler
 {
@@ -35,7 +33,7 @@ internal sealed class BrowserFetchHttpMessageHandler : HttpMessageHandler
     CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(request);
-    Uri url = request.RequestUri
+    Uri urlUri = request.RequestUri
       ?? throw new InvalidOperationException("BrowserFetchHttpMessageHandler requires a request URI.");
     string? bodyJson = request.Content is null
       ? null
@@ -45,13 +43,13 @@ internal sealed class BrowserFetchHttpMessageHandler : HttpMessageHandler
       await WebAuthnJsModule.SendJsonAsync(
         JsRuntime,
         request.Method.Method,
-        url.ToString(),
+        urlUri.ToString(),
         bodyJson,
         cancellationToken);
 
-    using var document = JsonDocument.Parse(envelopeJson);
-    JsonElement root = document.RootElement;
-    var response = new HttpResponseMessage((System.Net.HttpStatusCode)root.GetProperty("status").GetInt32())
+    using var jsonDocument = JsonDocument.Parse(envelopeJson);
+    JsonElement root = jsonDocument.RootElement;
+    var httpResponseMessage = new HttpResponseMessage((System.Net.HttpStatusCode)root.GetProperty("status").GetInt32())
     {
       RequestMessage = request,
       Content = new StringContent(root.GetProperty("body").GetString() ?? string.Empty)
@@ -59,11 +57,11 @@ internal sealed class BrowserFetchHttpMessageHandler : HttpMessageHandler
 
     if (root.TryGetProperty("contentType", out JsonElement contentType)
       && contentType.ValueKind == JsonValueKind.String
-      && MediaTypeHeaderValue.TryParse(contentType.GetString(), out MediaTypeHeaderValue? mediaType))
+      && MediaTypeHeaderValue.TryParse(contentType.GetString(), out MediaTypeHeaderValue? mediaTypeHeaderValue))
     {
-      response.Content.Headers.ContentType = mediaType;
+      httpResponseMessage.Content.Headers.ContentType = mediaTypeHeaderValue;
     }
 
-    return response;
+    return httpResponseMessage;
   }
 }

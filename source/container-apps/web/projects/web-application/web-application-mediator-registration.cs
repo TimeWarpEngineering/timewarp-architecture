@@ -10,8 +10,6 @@
 
 namespace TimeWarp.Architecture.Web.Application;
 
-using TimeWarp.Mediator.Generated;
-
 public static class WebApplicationMediatorRegistration
 {
   public static IServiceCollection AddWebApplicationGeneratedMediator(this IServiceCollection serviceCollection) =>

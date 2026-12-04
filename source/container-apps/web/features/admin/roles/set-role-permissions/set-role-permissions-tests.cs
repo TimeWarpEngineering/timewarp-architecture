@@ -46,12 +46,12 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         PermissionIds = [PermissionIds.AdminAccess, PermissionIds.ProfileRead]
       };
 
-      string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.Options);
-      SetRolePermissions.Command? parsed =
-        JsonSerializer.Deserialize<SetRolePermissions.Command>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
+      SetRolePermissions.Command? parsedCommand =
+        JsonSerializer.Deserialize<SetRolePermissions.Command>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.PermissionIds.ShouldBe(command.PermissionIds);
+      parsedCommand.ShouldNotBeNull();
+      parsedCommand.PermissionIds.ShouldBe(command.PermissionIds);
       return Task.CompletedTask;
     }
 
@@ -63,8 +63,8 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         PermissionIds = []
       };
 
-      ValidationResult result = new SetRolePermissions.Validator().Validate(command);
-      result.IsValid.ShouldBeTrue();
+      ValidationResult validationResult = new SetRolePermissions.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeTrue();
       return Task.CompletedTask;
     }
 
@@ -76,8 +76,8 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         PermissionIds = ["not.a.permission"]
       };
 
-      ValidationResult result = new SetRolePermissions.Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new SetRolePermissions.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
 
@@ -89,8 +89,8 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         PermissionIds = [PermissionIds.ProfileRead]
       };
 
-      ValidationResult result = new SetRolePermissions.Validator().Validate(command);
-      result.IsValid.ShouldBeFalse();
+      ValidationResult validationResult = new SetRolePermissions.Validator().Validate(command);
+      validationResult.IsValid.ShouldBeFalse();
       return Task.CompletedTask;
     }
   }
@@ -105,12 +105,12 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       SetRolePermissions.Response response = new([PermissionIds.AdminAccess, PermissionIds.AdminRolesManage]);
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      SetRolePermissions.Response? parsed =
-        JsonSerializer.Deserialize<SetRolePermissions.Response>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      SetRolePermissions.Response? parsedResponse =
+        JsonSerializer.Deserialize<SetRolePermissions.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.PermissionIds.ShouldBe([PermissionIds.AdminAccess, PermissionIds.AdminRolesManage]);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.PermissionIds.ShouldBe([PermissionIds.AdminAccess, PermissionIds.AdminRolesManage]);
       return Task.CompletedTask;
     }
   }
@@ -133,15 +133,15 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         PermissionIds.SettingsRead,
       ];
 
-      SharedProblemDetails? problem = AdminLockoutGuards.ProtectedCoreConflict(
+      SharedProblemDetails? sharedProblemDetails = AdminLockoutGuards.ProtectedCoreConflict(
         RoleIds.Administrator,
         withoutManage);
 
-      problem.ShouldNotBeNull();
-      problem.Status.ShouldBe(409);
-      problem.Title.ShouldBe("Protected core permissions");
-      problem.Detail.ShouldNotBeNull();
-      problem.Detail.ShouldContain(PermissionIds.AdminRolesManage);
+      sharedProblemDetails.ShouldNotBeNull();
+      sharedProblemDetails.Status.ShouldBe(409);
+      sharedProblemDetails.Title.ShouldBe("Protected core permissions");
+      sharedProblemDetails.Detail.ShouldNotBeNull();
+      sharedProblemDetails.Detail.ShouldContain(PermissionIds.AdminRolesManage);
       return Task.CompletedTask;
     }
 
@@ -149,21 +149,21 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     {
       List<string> full = [.. RolePermissionSeed.DefaultGrants[RoleIds.Administrator]];
 
-      SharedProblemDetails? problem = AdminLockoutGuards.ProtectedCoreConflict(
+      SharedProblemDetails? sharedProblemDetails = AdminLockoutGuards.ProtectedCoreConflict(
         RoleIds.Administrator,
         full);
 
-      problem.ShouldBeNull();
+      sharedProblemDetails.ShouldBeNull();
       return Task.CompletedTask;
     }
 
     public static Task Member_Empty_Permissions_Should_Allow()
     {
-      SharedProblemDetails? problem = AdminLockoutGuards.ProtectedCoreConflict(
+      SharedProblemDetails? sharedProblemDetails = AdminLockoutGuards.ProtectedCoreConflict(
         RoleIds.Member,
         []);
 
-      problem.ShouldBeNull();
+      sharedProblemDetails.ShouldBeNull();
       return Task.CompletedTask;
     }
 
@@ -191,33 +191,33 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
     public static async Task Administrator_Role_Should_Grant_PrincipalsManage()
     {
-      InMemoryRolePermissionStore store = new(new InMemoryRoleStore());
+      InMemoryRolePermissionStore inMemoryRolePermissionStore = new(new InMemoryRoleStore());
       bool granted = await AdminLockoutGuards.RolesGrantPermissionAsync(
         [RoleIds.Administrator],
         PermissionIds.AdminPrincipalsManage,
-        store);
+        inMemoryRolePermissionStore);
 
       granted.ShouldBeTrue();
     }
 
     public static async Task Member_Only_Should_Not_Grant_PrincipalsManage()
     {
-      InMemoryRolePermissionStore store = new(new InMemoryRoleStore());
+      InMemoryRolePermissionStore inMemoryRolePermissionStore = new(new InMemoryRoleStore());
       bool granted = await AdminLockoutGuards.RolesGrantPermissionAsync(
         [RoleIds.Member],
         PermissionIds.AdminPrincipalsManage,
-        store);
+        inMemoryRolePermissionStore);
 
       granted.ShouldBeFalse();
     }
 
     public static Task SimulateEffective_Empty_Should_Be_Member()
     {
-      PrincipalId id = PrincipalId.New();
+      PrincipalId principalId = PrincipalId.New();
       IReadOnlyList<Guid> effective = AdminLockoutGuards.SimulateEffectiveRoles(
-        id,
+        principalId,
         storedRoleIds: [],
-        bootstrapPrincipalIds: new HashSet<PrincipalId>());
+        bootstrapPrincipalIdsReadOnlySet: new HashSet<PrincipalId>());
 
       effective.ShouldBe([RoleIds.Member]);
       return Task.CompletedTask;
@@ -225,11 +225,11 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
     public static Task SimulateEffective_RolelessAgent_Should_BeEmpty()
     {
-      PrincipalId id = PrincipalId.New();
+      PrincipalId principalId = PrincipalId.New();
       IReadOnlyList<Guid> effective = AdminLockoutGuards.SimulateEffectiveRoles(
-        id,
+        principalId,
         storedRoleIds: [],
-        bootstrapPrincipalIds: new HashSet<PrincipalId>(),
+        bootstrapPrincipalIdsReadOnlySet: new HashSet<PrincipalId>(),
         PrincipalKind.Agent);
 
       effective.ShouldBeEmpty();
@@ -238,25 +238,25 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
 
     public static async Task EmptyEffective_Should_NotSubstituteMember()
     {
-      InMemoryRoleStore roles = new();
-      Role member = (await roles.FindAsync(RoleId.From(RoleIds.Member))).ShouldNotBeNull();
-      member.SetPermissions([PermissionIds.AdminPrincipalsManage]);
-      await roles.UpdateAsync(member);
-      InMemoryRolePermissionStore store = new(roles);
+      InMemoryRoleStore inMemoryRoleStore = new();
+      Role memberRole = (await inMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Member))).ShouldNotBeNull();
+      memberRole.SetPermissions([PermissionIds.AdminPrincipalsManage]);
+      await inMemoryRoleStore.UpdateAsync(memberRole);
+      InMemoryRolePermissionStore inMemoryRolePermissionStore = new(inMemoryRoleStore);
 
       bool granted = await AdminLockoutGuards.RolesGrantPermissionAsync(
         [],
         PermissionIds.AdminPrincipalsManage,
-        store);
+        inMemoryRolePermissionStore);
 
       granted.ShouldBeFalse();
     }
 
     public static Task LastAdministratorConflict_Should_Be_409()
     {
-      SharedProblemDetails problem = AdminLockoutGuards.LastAdministratorConflict();
-      problem.Status.ShouldBe(409);
-      problem.Title.ShouldBe("Last administrator");
+      SharedProblemDetails sharedProblemDetails = AdminLockoutGuards.LastAdministratorConflict();
+      sharedProblemDetails.Status.ShouldBe(409);
+      sharedProblemDetails.Title.ShouldBe("Last administrator");
       return Task.CompletedTask;
     }
   }

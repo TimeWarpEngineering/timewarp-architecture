@@ -54,9 +54,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-using Microsoft.AspNetCore.HttpOverrides;
-using TimeWarp.Architecture.Abstractions;
-
 public sealed class HttpRequestHostAccessor : IRequestHostAccessor
 {
   private readonly IHttpContextAccessor HttpContextAccessor;
@@ -77,10 +74,10 @@ public sealed class HttpRequestHostAccessor : IRequestHostAccessor
     return GetPublicHost(httpContext.Request);
   }
 
-  public static string? GetPublicHost(HttpRequest request)
+  public static string? GetPublicHost(HttpRequest httpRequest)
   {
-    string? forwardedHost = request.Headers[ForwardedHeadersDefaults.XForwardedHostHeaderName].FirstOrDefault()?.Split(',')[0].Trim();
-    string? host = string.IsNullOrEmpty(forwardedHost) ? request.Host.Host : new HostString(forwardedHost).Host;
+    string? forwardedHost = httpRequest.Headers[ForwardedHeadersDefaults.XForwardedHostHeaderName].FirstOrDefault()?.Split(',')[0].Trim();
+    string? host = string.IsNullOrEmpty(forwardedHost) ? httpRequest.Host.Host : new HostString(forwardedHost).Host;
 
     return string.IsNullOrEmpty(host) ? null : host;
   }

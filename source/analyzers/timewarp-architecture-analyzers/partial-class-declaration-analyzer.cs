@@ -25,25 +25,25 @@ public class PartialClassDeclarationAnalyzer : DiagnosticAnalyzer
 {
   public const string DiagnosticId = "TWA0001";
 
-  private static readonly LocalizableString Title = "Incorrect partial class declaration";
-  private static readonly LocalizableString MessageFormat = "Partial class '{0}' {1}";
-  private static readonly LocalizableString Description = "Partial classes should have one primary declaration in the main file with full specifiers and inheritance, while secondary files should have minimal declaration without class inheritance.";
+  private static readonly LocalizableString TitleLocalizableString = "Incorrect partial class declaration";
+  private static readonly LocalizableString MessageFormatLocalizableString = "Partial class '{0}' {1}";
+  private static readonly LocalizableString DescriptionLocalizableString = "Partial classes should have one primary declaration in the main file with full specifiers and inheritance, while secondary files should have minimal declaration without class inheritance.";
   private const string Category = "Design";
 
-  private static readonly DiagnosticDescriptor Rule =
+  private static readonly DiagnosticDescriptor RuleDiagnosticDescriptor =
     new
     (
       DiagnosticId,
-      Title,
-      MessageFormat,
+      TitleLocalizableString,
+      MessageFormatLocalizableString,
       Category,
       DiagnosticSeverity.Warning,
       isEnabledByDefault: true,
-      description: Description,
+      description: DescriptionLocalizableString,
       helpLinkUri: "https://github.com/TimeWarpEngineering/timewarp-architecture/blob/main/Documentation/Analyzers/TWA0001.md"
     );
 
-  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
+  public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(RuleDiagnosticDescriptor);
 
   public override void Initialize(AnalysisContext context)
   {
@@ -52,9 +52,9 @@ public class PartialClassDeclarationAnalyzer : DiagnosticAnalyzer
     context.RegisterSymbolAction(AnalyzeSymbol, SymbolKind.NamedType);
   }
 
-  private static void AnalyzeSymbol(SymbolAnalysisContext context)
+  private static void AnalyzeSymbol(SymbolAnalysisContext symbolAnalysisContext)
   {
-    var namedTypeSymbol = (INamedTypeSymbol)context.Symbol;
+    var namedTypeSymbol = (INamedTypeSymbol)symbolAnalysisContext.Symbol;
 
     if (!namedTypeSymbol.IsType || !IsPartialType(namedTypeSymbol))
       return;
@@ -66,18 +66,18 @@ public class PartialClassDeclarationAnalyzer : DiagnosticAnalyzer
     if (declarations.Length <= 1)
       return;
 
-    foreach (SyntaxReference? declaration in declarations)
+    foreach (SyntaxReference? declarationSyntaxReference in declarations)
     {
-      if (declaration.GetSyntax() is not ClassDeclarationSyntax classSyntax)
+      if (declarationSyntaxReference.GetSyntax() is not ClassDeclarationSyntax classDeclarationSyntax)
         continue;
 
-      AnalyzeDeclaration(context, namedTypeSymbol, classSyntax, declaration.SyntaxTree);
+      AnalyzeDeclaration(symbolAnalysisContext, namedTypeSymbol, classDeclarationSyntax, declarationSyntaxReference.SyntaxTree);
     }
   }
 
-  private static void AnalyzeDeclaration(SymbolAnalysisContext context, INamedTypeSymbol namedTypeSymbol, ClassDeclarationSyntax classSyntax, SyntaxTree sourceTree)
+  private static void AnalyzeDeclaration(SymbolAnalysisContext symbolAnalysisContext, INamedTypeSymbol namedTypeSymbol, ClassDeclarationSyntax classDeclarationSyntax, SyntaxTree sourceSyntaxTree)
   {
-    string filePath = sourceTree.FilePath;
+    string filePath = sourceSyntaxTree.FilePath;
     string? fileName = Path.GetFileName(filePath);
 
     if (string.IsNullOrEmpty(fileName))
@@ -94,49 +94,49 @@ public class PartialClassDeclarationAnalyzer : DiagnosticAnalyzer
 
     if (isPrimaryFile)
     {
-      AnalyzePrimaryFile(context, namedTypeSymbol, classSyntax);
+      AnalyzePrimaryFile(symbolAnalysisContext, namedTypeSymbol, classDeclarationSyntax);
     }
     else if (fileName.StartsWith($"{namedTypeSymbol.Name}.", StringComparison.OrdinalIgnoreCase)
       || fileName.StartsWith($"{kebabTypeName}.", StringComparison.OrdinalIgnoreCase))
     {
-      AnalyzeSecondaryFile(context, namedTypeSymbol, classSyntax);
+      AnalyzeSecondaryFile(symbolAnalysisContext, namedTypeSymbol, classDeclarationSyntax);
     }
     else
     {
-      ReportIncorrectFileName(context, namedTypeSymbol, classSyntax, fileName);
+      ReportIncorrectFileName(symbolAnalysisContext, namedTypeSymbol, classDeclarationSyntax, fileName);
     }
   }
 
-  private static void AnalyzePrimaryFile(SymbolAnalysisContext context, ISymbol symbol, BaseTypeDeclarationSyntax baseTypeDeclarationSyntax)
+  private static void AnalyzePrimaryFile(SymbolAnalysisContext symbolAnalysisContext, ISymbol symbol, BaseTypeDeclarationSyntax baseTypeDeclarationSyntax)
   {
     if (HasFullSpecifiers(baseTypeDeclarationSyntax)) return;
-    var diagnostic = Diagnostic.Create(Rule, baseTypeDeclarationSyntax.Identifier.GetLocation(),
+    var diagnostic = Diagnostic.Create(RuleDiagnosticDescriptor, baseTypeDeclarationSyntax.Identifier.GetLocation(),
       symbol.Name, "should have full specifiers in the primary file");
-    context.ReportDiagnostic(diagnostic);
+    symbolAnalysisContext.ReportDiagnostic(diagnostic);
   }
 
-  private static void AnalyzeSecondaryFile(SymbolAnalysisContext context, ISymbol symbol, BaseTypeDeclarationSyntax baseTypeDeclarationSyntax)
+  private static void AnalyzeSecondaryFile(SymbolAnalysisContext symbolAnalysisContext, ISymbol symbol, BaseTypeDeclarationSyntax baseTypeDeclarationSyntax)
   {
     if (HasExcessiveSpecifiers(baseTypeDeclarationSyntax))
     {
-      var diagnostic = Diagnostic.Create(Rule, baseTypeDeclarationSyntax.Identifier.GetLocation(),
+      var diagnostic = Diagnostic.Create(RuleDiagnosticDescriptor, baseTypeDeclarationSyntax.Identifier.GetLocation(),
         symbol.Name, "should have minimal specifiers in secondary files");
-      context.ReportDiagnostic(diagnostic);
+      symbolAnalysisContext.ReportDiagnostic(diagnostic);
     }
 
     if (HasClassInheritance(baseTypeDeclarationSyntax))
     {
-      var diagnostic = Diagnostic.Create(Rule, baseTypeDeclarationSyntax.BaseList?.GetLocation() ?? baseTypeDeclarationSyntax.GetLocation(),
+      var diagnostic = Diagnostic.Create(RuleDiagnosticDescriptor, baseTypeDeclarationSyntax.BaseList?.GetLocation() ?? baseTypeDeclarationSyntax.GetLocation(),
         symbol.Name, "should not include class inheritance in secondary files");
-      context.ReportDiagnostic(diagnostic);
+      symbolAnalysisContext.ReportDiagnostic(diagnostic);
     }
   }
 
-  private static void ReportIncorrectFileName(SymbolAnalysisContext context, ISymbol symbol, BaseTypeDeclarationSyntax baseTypeDeclarationSyntax, string? fileName)
+  private static void ReportIncorrectFileName(SymbolAnalysisContext symbolAnalysisContext, ISymbol symbol, BaseTypeDeclarationSyntax baseTypeDeclarationSyntax, string? fileName)
   {
-    var diagnostic = Diagnostic.Create(Rule, baseTypeDeclarationSyntax.Identifier.GetLocation(),
+    var diagnostic = Diagnostic.Create(RuleDiagnosticDescriptor, baseTypeDeclarationSyntax.Identifier.GetLocation(),
       symbol.Name, $"file name '{fileName}' does not follow the expected naming convention");
-    context.ReportDiagnostic(diagnostic);
+    symbolAnalysisContext.ReportDiagnostic(diagnostic);
   }
 
   private static bool IsGeneratedTree(SyntaxTree syntaxTree)
@@ -157,8 +157,8 @@ public class PartialClassDeclarationAnalyzer : DiagnosticAnalyzer
 
   private static bool IsPartialType(ISymbol symbol) =>
     symbol.DeclaringSyntaxReferences.Length > 1
-    || (symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is ClassDeclarationSyntax classDeclaration
-    && classDeclaration.Modifiers.Any(SyntaxKind.PartialKeyword));
+    || (symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is ClassDeclarationSyntax classDeclarationSyntax
+    && classDeclarationSyntax.Modifiers.Any(SyntaxKind.PartialKeyword));
 
   private static bool HasFullSpecifiers(MemberDeclarationSyntax memberDeclarationSyntax) =>
     memberDeclarationSyntax.Modifiers.Any
@@ -178,7 +178,7 @@ public class PartialClassDeclarationAnalyzer : DiagnosticAnalyzer
       return false;
 
     return baseTypeDeclarationSyntax.BaseList.Types.Any(t =>
-      (t.Type is IdentifierNameSyntax identifierName && !identifierName.Identifier.Text.StartsWith('I', StringComparison.Ordinal)) ||
-      (t.Type is QualifiedNameSyntax qualifiedName && !qualifiedName.Right.Identifier.Text.StartsWith('I', StringComparison.Ordinal)));
+      (t.Type is IdentifierNameSyntax identifierNameSyntax && !identifierNameSyntax.Identifier.Text.StartsWith('I', StringComparison.Ordinal)) ||
+      (t.Type is QualifiedNameSyntax qualifiedNameSyntax && !qualifiedNameSyntax.Right.Identifier.Text.StartsWith('I', StringComparison.Ordinal)));
   }
 }

@@ -53,9 +53,9 @@ internal static class AgentSigning
       {
         File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
-        _ = ex;
+        _ = exception;
       }
     }
   }
@@ -78,17 +78,17 @@ internal static class AgentSigning
       throw new InvalidOperationException("Key file SPKI is not a valid agent P-256 public key (AgentPublicKey.TryParse failed).");
     }
 
-    var owned = ECDsa.Create();
-    owned.ImportFromPem(pem);
-    return new LoadedKey(owned, spki, keyId);
+    var ownedECDsa = ECDsa.Create();
+    ownedECDsa.ImportFromPem(pem);
+    return new LoadedKey(ownedECDsa, spki, keyId);
   }
 
-  public static byte[] Sign(ECDsa ecdsa, AgentKeyCeremonyType ceremonyType, byte[] challengeBytes)
+  public static byte[] Sign(ECDsa ecdsa, AgentKeyCeremonyType agentKeyCeremonyType, byte[] challengeBytes)
   {
     ArgumentNullException.ThrowIfNull(ecdsa);
     ArgumentNullException.ThrowIfNull(challengeBytes);
 
-    byte[] signedData = AgentKeyProof.BuildSignedData(ceremonyType, challengeBytes);
+    byte[] signedData = AgentKeyProof.BuildSignedData(agentKeyCeremonyType, challengeBytes);
     return ecdsa.SignData(signedData, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
   }
 

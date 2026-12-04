@@ -17,7 +17,7 @@ namespace TimeWarp.X402;
 public abstract record PaymentGateOutcome;
 
 public sealed record PaymentUnavailable(
-  PaymentConfigStatus Status,
+  PaymentConfigStatus PaymentConfigStatus,
   string ErrorCode,
   string Message) : PaymentGateOutcome
 {
@@ -29,14 +29,14 @@ public sealed record PaymentUnavailable(
 }
 
 public sealed record PaymentChallenge(
-  PaymentRequiredPayload Payload,
+  PaymentRequiredPayload PaymentRequiredPayload,
   string PaymentRequiredHeader) : PaymentGateOutcome;
 
 public sealed record PaymentRejected(
   string? Reason,
-  PaymentRequiredPayload Payload,
+  PaymentRequiredPayload PaymentRequiredPayload,
   string PaymentRequiredHeader) : PaymentGateOutcome;
 
 public sealed record PaymentSettled(
-  FacilitatorSettleResult Result,
+  FacilitatorSettleResult FacilitatorSettleResult,
   string PaymentResponseHeader) : PaymentGateOutcome;

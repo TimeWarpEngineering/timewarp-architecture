@@ -37,9 +37,9 @@ internal sealed class ChatHubConnection : IDisposable
   public ChatHubConnection(NavigationManager navigationManager, IStore store)
   {
     Store = store;
-    var chatHubUrl = new Uri(new Uri(navigationManager.BaseUri), ChatHubConstants.Route);
+    var chatHubUrlUri = new Uri(new Uri(navigationManager.BaseUri), ChatHubConstants.Route);
     HubConnection = new HubConnectionBuilder()
-    .WithUrl(chatHubUrl)
+    .WithUrl(chatHubUrlUri)
     .Build();
 
     async Task OnReceiveMessage(ReceiveMessage.Command command) =>

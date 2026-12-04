@@ -51,27 +51,27 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
     public static Task ValidSummary_Should_RoundTripThroughJson()
     {
-      var id = PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
-      var dto = new ListPrincipals.PrincipalSummaryDto(
-        id,
+      var principalId = PrincipalId.From(Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
+      var principalSummaryDto = new ListPrincipals.PrincipalSummaryDto(
+        principalId,
         PrincipalKind.Human,
         TrustTier.Keyed,
         isActive: true,
         isQuarantined: false,
         roleIds: [RoleIds.Member, RoleIds.Administrator]);
 
-      ListPrincipals.Response response = new(1, [dto]);
+      ListPrincipals.Response response = new(1, [principalSummaryDto]);
 
-      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.Options);
-      ListPrincipals.Response? parsed =
-        JsonSerializer.Deserialize<ListPrincipals.Response>(json, ContractSerializationDefaults.Options);
+      string json = JsonSerializer.Serialize(response, ContractSerializationDefaults.JsonSerializerOptions);
+      ListPrincipals.Response? parsedResponse =
+        JsonSerializer.Deserialize<ListPrincipals.Response>(json, ContractSerializationDefaults.JsonSerializerOptions);
 
-      parsed.ShouldNotBeNull();
-      parsed.TotalCount.ShouldBe(1);
-      parsed.Items.Length.ShouldBe(1);
-      parsed.Items[0].PrincipalId.ShouldBe(id);
-      parsed.Items[0].Kind.ShouldBe(PrincipalKind.Human);
-      parsed.Items[0].RoleIds.ShouldBe([RoleIds.Member, RoleIds.Administrator]);
+      parsedResponse.ShouldNotBeNull();
+      parsedResponse.TotalCount.ShouldBe(1);
+      parsedResponse.Items.Length.ShouldBe(1);
+      parsedResponse.Items[0].PrincipalId.ShouldBe(principalId);
+      parsedResponse.Items[0].PrincipalKind.ShouldBe(PrincipalKind.Human);
+      parsedResponse.Items[0].RoleIds.ShouldBe([RoleIds.Member, RoleIds.Administrator]);
       return Task.CompletedTask;
     }
 
@@ -84,7 +84,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     }
     public static Task Dto_Should_CarryProfileFieldsThroughJson()
     {
-      var dto = new ListPrincipals.PrincipalSummaryDto(
+      var principalSummaryDto = new ListPrincipals.PrincipalSummaryDto(
         PrincipalId.New(),
         PrincipalKind.Human,
         TrustTier.Keyed,
@@ -93,12 +93,12 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         roleIds: [RoleIds.Member],
         displayName: "Ada",
         email: "ada@example.com");
-      string json = JsonSerializer.Serialize(new ListPrincipals.Response(1, [dto]), ContractSerializationDefaults.Options);
-      ListPrincipals.Response parsed = JsonSerializer
-        .Deserialize<ListPrincipals.Response>(json, ContractSerializationDefaults.Options)
+      string json = JsonSerializer.Serialize(new ListPrincipals.Response(1, [principalSummaryDto]), ContractSerializationDefaults.JsonSerializerOptions);
+      ListPrincipals.Response parsedResponse = JsonSerializer
+        .Deserialize<ListPrincipals.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull();
-      parsed.Items[0].DisplayName.ShouldBe("Ada");
-      parsed.Items[0].Email.ShouldBe("ada@example.com");
+      parsedResponse.Items[0].DisplayName.ShouldBe("Ada");
+      parsedResponse.Items[0].Email.ShouldBe("ada@example.com");
       return Task.CompletedTask;
     }
 
@@ -106,7 +106,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     {
       ListPrincipals.Validator validator = new();
       validator.Validate(new ListPrincipals.Query()).IsValid.ShouldBeTrue();
-      validator.Validate(new ListPrincipals.Query { SortBy = (PrincipalListSortColumn)99 }).IsValid.ShouldBeFalse();
+      validator.Validate(new ListPrincipals.Query { SortByPrincipalListSortColumn = (PrincipalListSortColumn)99 }).IsValid.ShouldBeFalse();
       validator.Validate(new ListPrincipals.Query { Search = new string('x', 254) }).IsValid.ShouldBeTrue();
       validator.Validate(new ListPrincipals.Query { Search = new string('x', 255) }).IsValid.ShouldBeFalse();
       return Task.CompletedTask;
@@ -117,12 +117,12 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       string route = new ListPrincipals.Query
       {
         Search = " ada ",
-        SortBy = PrincipalListSortColumn.Email,
+        SortByPrincipalListSortColumn = PrincipalListSortColumn.Email,
         SortDescending = true,
       }.GetRouteWithQueryString();
       route.ShouldStartWith("api/admin/principals?");
       route.ShouldContain("Search=ada");
-      route.ShouldContain("SortBy=Email");
+      route.ShouldContain("SortByPrincipalListSortColumn=Email");
       route.ShouldContain("SortDescending=true");
       return Task.CompletedTask;
     }
@@ -155,100 +155,100 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
     public static async Task Admin_Should_SeeProfileColumnsAndNullsForAgentsAndProfilelessRows()
     {
-      ListWorld world = new();
-      Principal ada = await world.AddHumanAsync("Ada Lovelace", "ada@example.com");
-      Principal agent = await world.AddAsync(PrincipalKind.Agent);
-      Principal noProfile = await world.AddAsync(PrincipalKind.Human);
+      ListWorld listWorld = new();
+      Principal adaPrincipal = await listWorld.AddHumanAsync("Ada Lovelace", "ada@example.com");
+      Principal agentPrincipal = await listWorld.AddAsync(PrincipalKind.Agent);
+      Principal noProfilePrincipal = await listWorld.AddAsync(PrincipalKind.Human);
 
-      ListPrincipals.Response response = await world.ListAsync(new ListPrincipals.Query());
+      ListPrincipals.Response response = await listWorld.ListAsync(new ListPrincipals.Query());
 
-      response.Items.Select(item => item.PrincipalId.Value).ShouldContain(agent.Id.Value);
-      Row(response, ada).DisplayName.ShouldBe("Ada Lovelace");
-      Row(response, ada).Email.ShouldBe("ada@example.com");
-      Row(response, agent).DisplayName.ShouldBeNull();
-      Row(response, agent).Email.ShouldBeNull();
-      Row(response, noProfile).DisplayName.ShouldBeNull();
+      response.Items.Select(item => item.PrincipalId.Value).ShouldContain(agentPrincipal.Id.Value);
+      Row(response, adaPrincipal).DisplayName.ShouldBe("Ada Lovelace");
+      Row(response, adaPrincipal).Email.ShouldBe("ada@example.com");
+      Row(response, agentPrincipal).DisplayName.ShouldBeNull();
+      Row(response, agentPrincipal).Email.ShouldBeNull();
+      Row(response, noProfilePrincipal).DisplayName.ShouldBeNull();
     }
 
     public static async Task CallerWithoutProfilesRead_Should_GetRowsWithoutPii()
     {
-      ListWorld world = new(grantProfilesRead: false);
-      Principal ada = await world.AddHumanAsync("Ada Lovelace", "ada@example.com");
+      ListWorld listWorld = new(grantProfilesRead: false);
+      Principal adaPrincipal = await listWorld.AddHumanAsync("Ada Lovelace", "ada@example.com");
 
-      ListPrincipals.Response response = await world.ListAsync(new ListPrincipals.Query());
+      ListPrincipals.Response response = await listWorld.ListAsync(new ListPrincipals.Query());
 
       response.Items.Length.ShouldBe(2, "the caller row plus Ada: listing itself is still allowed");
-      Row(response, ada).DisplayName.ShouldBeNull();
-      Row(response, ada).Email.ShouldBeNull();
+      Row(response, adaPrincipal).DisplayName.ShouldBeNull();
+      Row(response, adaPrincipal).Email.ShouldBeNull();
       response.Items.ShouldAllBe(item => item.DisplayName == null && item.Email == null);
     }
 
     public static async Task AnonymousCaller_Should_GetRowsWithoutPii()
     {
-      ListWorld world = new(isAnonymous: true);
-      await world.AddHumanAsync("Ada Lovelace", "ada@example.com");
+      ListWorld listWorld = new(isAnonymous: true);
+      await listWorld.AddHumanAsync("Ada Lovelace", "ada@example.com");
 
-      ListPrincipals.Response response = await world.ListAsync(new ListPrincipals.Query());
+      ListPrincipals.Response response = await listWorld.ListAsync(new ListPrincipals.Query());
 
       response.Items.ShouldAllBe(item => item.DisplayName == null && item.Email == null);
     }
 
     public static async Task Search_Should_MatchNameOrEmailIgnoringCase()
     {
-      ListWorld world = new();
-      Principal ada = await world.AddHumanAsync("Ada Lovelace", "ada@example.com");
-      Principal grace = await world.AddHumanAsync("Grace Hopper", "navy@example.com");
-      await world.AddAsync(PrincipalKind.Agent);
+      ListWorld listWorld = new();
+      Principal adaPrincipal = await listWorld.AddHumanAsync("Ada Lovelace", "ada@example.com");
+      Principal gracePrincipal = await listWorld.AddHumanAsync("Grace Hopper", "navy@example.com");
+      await listWorld.AddAsync(PrincipalKind.Agent);
 
-      (await world.IdsAsync(new ListPrincipals.Query { Search = "LOVELACE" })).ShouldBe([ada.Id.Value]);
-      (await world.IdsAsync(new ListPrincipals.Query { Search = "NAVY@" })).ShouldBe([grace.Id.Value]);
-      (await world.IdsAsync(new ListPrincipals.Query { Search = "  hopper " })).ShouldBe([grace.Id.Value]);
-      (await world.IdsAsync(new ListPrincipals.Query { Search = "@example.com" })).ShouldBe([ada.Id.Value, grace.Id.Value]);
-      (await world.IdsAsync(new ListPrincipals.Query { Search = "nobody" })).ShouldBeEmpty();
-      (await world.ListAsync(new ListPrincipals.Query { Search = "   " })).Items.Length.ShouldBe(4);
+      (await listWorld.IdsAsync(new ListPrincipals.Query { Search = "LOVELACE" })).ShouldBe([adaPrincipal.Id.Value]);
+      (await listWorld.IdsAsync(new ListPrincipals.Query { Search = "NAVY@" })).ShouldBe([gracePrincipal.Id.Value]);
+      (await listWorld.IdsAsync(new ListPrincipals.Query { Search = "  hopper " })).ShouldBe([gracePrincipal.Id.Value]);
+      (await listWorld.IdsAsync(new ListPrincipals.Query { Search = "@example.com" })).ShouldBe([adaPrincipal.Id.Value, gracePrincipal.Id.Value]);
+      (await listWorld.IdsAsync(new ListPrincipals.Query { Search = "nobody" })).ShouldBeEmpty();
+      (await listWorld.ListAsync(new ListPrincipals.Query { Search = "   " })).Items.Length.ShouldBe(4);
     }
 
     public static async Task SearchOrProfileSort_WithoutProfilesRead_Should_Be403()
     {
-      ListWorld world = new(grantProfilesRead: false);
-      await world.AddHumanAsync("Ada Lovelace", "ada@example.com");
+      ListWorld listWorld = new(grantProfilesRead: false);
+      await listWorld.AddHumanAsync("Ada Lovelace", "ada@example.com");
 
       foreach (ListPrincipals.Query query in new[]
       {
         new ListPrincipals.Query { Search = "ada" },
-        new ListPrincipals.Query { SortBy = PrincipalListSortColumn.DisplayName },
-        new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Email, SortDescending = true },
+        new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.DisplayName },
+        new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.Email, SortDescending = true },
       })
       {
-        SharedProblemDetails problem = (await world.HandleAsync(query)).AsT1;
-        problem.Status.ShouldBe(403);
-        problem.Title.ShouldBe("Profile access required");
+        SharedProblemDetails sharedProblemDetails = (await listWorld.HandleAsync(query)).AsT1;
+        sharedProblemDetails.Status.ShouldBe(403);
+        sharedProblemDetails.Title.ShouldBe("Profile access required");
       }
 
-      (await world.HandleAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Kind })).IsT0.ShouldBeTrue();
-      (await world.HandleAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.CreatedAt, SortDescending = true })).IsT0.ShouldBeTrue();
+      (await listWorld.HandleAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.Kind })).IsT0.ShouldBeTrue();
+      (await listWorld.HandleAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.CreatedAt, SortDescending = true })).IsT0.ShouldBeTrue();
     }
 
     public static async Task Sort_Should_OrderEachColumnBothWaysWithNullsLast()
     {
-      ListWorld world = new();
-      Principal bob = await world.AddHumanAsync("bob", "zed@example.com");
-      Principal agent = await world.AddAsync(PrincipalKind.Agent);
-      Principal alice = await world.AddHumanAsync("Alice", "amy@example.com");
-      Principal noProfile = await world.AddAsync(PrincipalKind.Human);
-      Guid caller = world.Caller!.Value.Value;
-      Guid b = bob.Id.Value, g = agent.Id.Value, a = alice.Id.Value, n = noProfile.Id.Value;
+      ListWorld listWorld = new();
+      Principal bobPrincipal = await listWorld.AddHumanAsync("bob", "zed@example.com");
+      Principal agentPrincipal = await listWorld.AddAsync(PrincipalKind.Agent);
+      Principal alicePrincipal = await listWorld.AddHumanAsync("Alice", "amy@example.com");
+      Principal noProfilePrincipal = await listWorld.AddAsync(PrincipalKind.Human);
+      Guid caller = listWorld.CallerPrincipalId!.Value.Value;
+      Guid b = bobPrincipal.Id.Value, g = agentPrincipal.Id.Value, a = alicePrincipal.Id.Value, n = noProfilePrincipal.Id.Value;
 
-      (await world.IdsAsync(new ListPrincipals.Query())).ShouldBe([caller, b, g, a, n]);
-      (await world.IdsAsync(new ListPrincipals.Query { SortDescending = true })).ShouldBe([n, a, g, b, caller]);
-      (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.DisplayName })).ShouldBe([a, b, caller, g, n]);
-      (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.DisplayName, SortDescending = true }))
+      (await listWorld.IdsAsync(new ListPrincipals.Query())).ShouldBe([caller, b, g, a, n]);
+      (await listWorld.IdsAsync(new ListPrincipals.Query { SortDescending = true })).ShouldBe([n, a, g, b, caller]);
+      (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.DisplayName })).ShouldBe([a, b, caller, g, n]);
+      (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.DisplayName, SortDescending = true }))
         .ShouldBe([b, a, caller, g, n]);
-      (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Email })).ShouldBe([a, b, caller, g, n]);
-      (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Email, SortDescending = true }))
+      (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.Email })).ShouldBe([a, b, caller, g, n]);
+      (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.Email, SortDescending = true }))
         .ShouldBe([b, a, caller, g, n]);
-      (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Kind })).ShouldBe([g, caller, b, a, n]);
-      (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Kind, SortDescending = true }))
+      (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.Kind })).ShouldBe([g, caller, b, a, n]);
+      (await listWorld.IdsAsync(new ListPrincipals.Query { SortByPrincipalListSortColumn = PrincipalListSortColumn.Kind, SortDescending = true }))
         .ShouldBe([caller, b, a, n, g]);
     }
 
@@ -258,48 +258,48 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
   internal sealed class ListWorld
   {
-    private readonly InMemoryPrincipalStore Principals = new();
-    private readonly InMemoryProfileStore Profiles = new();
-    private readonly ListWorldCaller CallerAccessor;
+    private readonly InMemoryPrincipalStore InMemoryPrincipalStore = new();
+    private readonly InMemoryProfileStore InMemoryProfileStore = new();
+    private readonly ListWorldCaller CallerAccessorListWorldCaller;
     private readonly ListHandler Handler;
 
     public ListWorld(bool grantProfilesRead = true, bool isAnonymous = false)
     {
-      PrincipalId? caller = isAnonymous ? null : PrincipalId.New();
-      Caller = caller;
-      CallerAccessor = new ListWorldCaller(caller);
-      InMemoryPrincipalRoleStore roles = new();
-      InMemoryRoleStore roleAggregates = new();
-      InMemoryRolePermissionStore permissions = new(roleAggregates);
-      if (caller is { } callerId)
+      PrincipalId? callerPrincipalId = isAnonymous ? null : PrincipalId.New();
+      CallerPrincipalId = callerPrincipalId;
+      CallerAccessorListWorldCaller = new ListWorldCaller(callerPrincipalId);
+      InMemoryPrincipalRoleStore inMemoryPrincipalRoleStore = new();
+      InMemoryRoleStore roleAggregatesInMemoryRoleStore = new();
+      InMemoryRolePermissionStore inMemoryRolePermissionStore = new(roleAggregatesInMemoryRoleStore);
+      if (callerPrincipalId is { } callerIdPrincipalId)
       {
-        roles.SetRoleIdsAsync(callerId, [RoleIds.Administrator]).GetAwaiter().GetResult();
-        Principals.AddPrincipalAsync(Principal.Create(PrincipalKind.Human, callerId)).GetAwaiter().GetResult();
+        inMemoryPrincipalRoleStore.SetRoleIdsAsync(callerIdPrincipalId, [RoleIds.Administrator]).GetAwaiter().GetResult();
+        InMemoryPrincipalStore.AddPrincipalAsync(Principal.Create(PrincipalKind.Human, callerIdPrincipalId)).GetAwaiter().GetResult();
       }
 
       if (!grantProfilesRead)
       {
-        Role administrator = roleAggregates.FindAsync(RoleId.From(RoleIds.Administrator)).GetAwaiter().GetResult()!;
-        administrator.SetPermissions(
+        Role administratorRole = roleAggregatesInMemoryRoleStore.FindAsync(RoleId.From(RoleIds.Administrator)).GetAwaiter().GetResult()!;
+        administratorRole.SetPermissions(
           RolePermissionSeed.DefaultGrants[RoleIds.Administrator].Where(static id => id != PermissionIds.AdminProfilesRead));
-        roleAggregates.UpdateAsync(administrator).GetAwaiter().GetResult();
+        roleAggregatesInMemoryRoleStore.UpdateAsync(administratorRole).GetAwaiter().GetResult();
       }
 
-      EffectiveRolesResolver resolver = new(
-        roles,
+      EffectiveRolesResolver effectiveRolesResolver = new(
+        inMemoryPrincipalRoleStore,
         Options.Create(new BootstrapAdministratorOptions { BootstrapAdministratorPrincipalIds = [] }),
-        Principals);
-      PermissionEvaluator evaluator = new(resolver, permissions, new NoAgentScopes());
-      Handler = new ListHandler(Principals, resolver, CallerAccessor, evaluator, new ProfileDirectory(Profiles));
+        InMemoryPrincipalStore);
+      PermissionEvaluator permissionEvaluator = new(effectiveRolesResolver, inMemoryRolePermissionStore, new NoAgentScopes());
+      Handler = new ListHandler(InMemoryPrincipalStore, effectiveRolesResolver, CallerAccessorListWorldCaller, permissionEvaluator, new ProfileDirectory(InMemoryProfileStore));
     }
 
-    public PrincipalId? Caller { get; }
+    public PrincipalId? CallerPrincipalId { get; }
 
-    public async Task<Principal> AddAsync(PrincipalKind kind)
+    public async Task<Principal> AddAsync(PrincipalKind principalKind)
     {
       await Task.Delay(3);
-      Principal principal = Principal.Create(kind);
-      await Principals.AddPrincipalAsync(principal);
+      Principal principal = Principal.Create(principalKind);
+      await InMemoryPrincipalStore.AddPrincipalAsync(principal);
       return principal;
     }
 
@@ -308,7 +308,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       Principal principal = await AddAsync(PrincipalKind.Human);
       DomainProfile profile = DomainProfile.Create(ProfileId.From(principal.Id.Value), displayName, "en-US", "US", "system");
       profile.SetEmail(email);
-      await Profiles.AddAsync(profile);
+      await InMemoryProfileStore.AddAsync(profile);
       return principal;
     }
 
@@ -323,12 +323,12 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
     private sealed class ListWorldCaller : ICurrentPrincipalAccessor
     {
-      private readonly PrincipalId? Id;
+      private readonly PrincipalId? PrincipalId;
 
-      public ListWorldCaller(PrincipalId? id) => Id = id;
+      public ListWorldCaller(PrincipalId? principalId) => PrincipalId = principalId;
 
       public Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(Id);
+        Task.FromResult(PrincipalId);
     }
 
     private sealed class NoAgentScopes : IAgentPermissionScopeSource

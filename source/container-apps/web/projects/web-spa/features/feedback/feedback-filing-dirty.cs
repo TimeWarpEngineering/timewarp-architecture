@@ -15,12 +15,12 @@ internal static class FeedbackFilingDirty
   public static readonly string FormKey =
     FormSuggestionState.KeyFor(typeof(FeedbackState.SubmitFeedbackActionSet.Action));
 
-  public static bool IsDirty(SubmitFeedback.Command draft)
+  public static bool IsDirty(SubmitFeedback.Command draftCommand)
   {
-    ArgumentNullException.ThrowIfNull(draft);
-    return draft.Kind != FeedbackKind.Complaint
-      || !string.IsNullOrEmpty(draft.Title)
-      || !string.IsNullOrEmpty(draft.Body)
-      || draft.EmailCopy;
+    ArgumentNullException.ThrowIfNull(draftCommand);
+    return draftCommand.FeedbackKind != FeedbackKind.Complaint
+      || !string.IsNullOrEmpty(draftCommand.Title)
+      || !string.IsNullOrEmpty(draftCommand.Body)
+      || draftCommand.EmailCopy;
   }
 }

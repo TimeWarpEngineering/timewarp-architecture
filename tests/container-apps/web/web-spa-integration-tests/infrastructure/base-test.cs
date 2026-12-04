@@ -38,29 +38,26 @@
 
 namespace TimeWarp.Architecture.Web.Spa.Integration.Tests.Infrastructure;
 
-using global::Aspire.Hosting;
-using global::Aspire.Hosting.Testing;
-
 internal static class SpaIntegrationHost
 {
   public static async Task<DistributedApplication> StartAsync()
   {
-    IDistributedApplicationTestingBuilder appHost =
+    IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await ClosedBoxAppHost.CreateAsync();
 
-    DistributedApplication app = await appHost.BuildAsync();
-    await app.StartAsync();
+    DistributedApplication distributedApplication = await appHostDistributedApplicationTestingBuilder.BuildAsync();
+    await distributedApplication.StartAsync();
 
-    using CancellationTokenSource cts = new(TimeSpan.FromMinutes(4));
-    await app.ResourceNotifications.WaitForResourceHealthyAsync("web-server", cts.Token);
+    using CancellationTokenSource cancellationTokenSource = new(TimeSpan.FromMinutes(4));
+    await distributedApplication.ResourceNotifications.WaitForResourceHealthyAsync("web-server", cancellationTokenSource.Token);
 #if(api)
-    await app.ResourceNotifications.WaitForResourceHealthyAsync("api-server", cts.Token);
+    await distributedApplication.ResourceNotifications.WaitForResourceHealthyAsync("api-server", cancellationTokenSource.Token);
 #endif
 #if(yarp)
-    await app.ResourceNotifications.WaitForResourceHealthyAsync("ingress", cts.Token);
+    await distributedApplication.ResourceNotifications.WaitForResourceHealthyAsync("ingress", cancellationTokenSource.Token);
 #endif
 
-    return app;
+    return distributedApplication;
   }
 }
 
@@ -82,9 +79,9 @@ internal sealed class SpaTestScope : IDisposable
 
   public static SpaTestScope Create(ISpaTestApplication spaTestApplication)
   {
-    IServiceScopeFactory scopeFactory =
+    IServiceScopeFactory serviceScopeFactory =
       spaTestApplication.ServiceProvider.GetRequiredService<IServiceScopeFactory>();
-    return new SpaTestScope(scopeFactory.CreateScope());
+    return new SpaTestScope(serviceScopeFactory.CreateScope());
   }
 
   public ValueTask Send<TRequest>(TRequest request, CancellationToken cancellationToken = default)

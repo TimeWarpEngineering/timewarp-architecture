@@ -53,24 +53,24 @@ internal static class AspirePublish
     }
 
     string command = $"dev publish {(targets.Count == 1 ? targets[0].Name : "all")}";
-    AspireCli.AspireCliVersionReport report = await AspireCli.ValidateVersionAsync(
+    AspireCli.AspireCliVersionReport aspireCliVersionReport = await AspireCli.ValidateVersionAsync(
       repoRoot, MinimumCliVersion, command, cancellationToken);
-    string? versionError = report.BlockingError(enforceMinimum: true);
+    string? versionError = aspireCliVersionReport.BlockingError(enforceMinimum: true);
     if (versionError is not null)
     {
       return Fail(terminal, $"Error: {versionError}");
     }
 
-    if (report.Warning is not null)
+    if (aspireCliVersionReport.Warning is not null)
     {
-      terminal.WriteLine(report.Warning.Yellow());
+      terminal.WriteLine(aspireCliVersionReport.Warning.Yellow());
     }
 
     List<string> outputDirectories = [];
-    foreach (AspirePublishTarget target in targets)
+    foreach (AspirePublishTarget aspirePublishTarget in targets)
     {
-      string outputDirectory = Path.Combine(repoRoot, target.OutputDirectory);
-      if (!await PublishAsync(terminal, repoRoot, target, outputDirectory, cancellationToken))
+      string outputDirectory = Path.Combine(repoRoot, aspirePublishTarget.OutputDirectory);
+      if (!await PublishAsync(terminal, repoRoot, aspirePublishTarget, outputDirectory, cancellationToken))
       {
         return null;
       }
@@ -80,22 +80,22 @@ internal static class AspirePublish
 
     string names = string.Join(", ", targets.Select(target => target.Name));
     terminal.WriteLine($"\nChecking {names} output for production safety...");
-    DotNetTestBuilder check = DotNet.Test()
+    DotNetTestBuilder checkDotNetTestBuilder = DotNet.Test()
       .WithConfiguration("Release")
       .WithArguments(AspirePublishTargets.SafetySuiteFilterArguments(targets))
       .WithWorkingDirectory(Path.Combine(repoRoot, SafetySuiteDirectory))
       .WithNoValidation();
     if (noBuild)
     {
-      check = check.WithNoBuild().WithNoRestore();
+      checkDotNetTestBuilder = checkDotNetTestBuilder.WithNoBuild().WithNoRestore();
     }
 
     for (int index = 0; index < targets.Count; index++)
     {
-      check = check.WithEnvironmentVariable(targets[index].OutputEnvironmentVariable, outputDirectories[index]);
+      checkDotNetTestBuilder = checkDotNetTestBuilder.WithEnvironmentVariable(targets[index].OutputEnvironmentVariable, outputDirectories[index]);
     }
 
-    int checkExitCode = await check.RunAsync(cancellationToken);
+    int checkExitCode = await checkDotNetTestBuilder.RunAsync(cancellationToken);
 
     return checkExitCode == 0
       ? outputDirectories
@@ -110,30 +110,30 @@ internal static class AspirePublish
     IReadOnlyDictionary<string, string>? environment = null,
     bool warnWhenOlder = true)
   {
-    AspirePublishTarget? target = AspirePublishTargets.All.FirstOrDefault(candidate =>
+    AspirePublishTarget? aspirePublishTarget = AspirePublishTargets.All.FirstOrDefault(candidate =>
       string.Equals(candidate.Name, deployTarget.Name, StringComparison.OrdinalIgnoreCase));
-    if (target is null)
+    if (aspirePublishTarget is null)
     {
       Fail(terminal, $"No aspire publish target named {deployTarget.Name}.");
       return 1;
     }
 
-    AspireCli.AspireCliVersionReport report = await AspireCli.ValidateVersionAsync(
-      repoRoot, MinimumCliVersion, $"dev publish {target.Name}", cancellationToken);
-    string? versionError = report.BlockingError(enforceMinimum: true);
+    AspireCli.AspireCliVersionReport aspireCliVersionReport = await AspireCli.ValidateVersionAsync(
+      repoRoot, MinimumCliVersion, $"dev publish {aspirePublishTarget.Name}", cancellationToken);
+    string? versionError = aspireCliVersionReport.BlockingError(enforceMinimum: true);
     if (versionError is not null)
     {
       Fail(terminal, $"Error: {versionError}");
       return 1;
     }
 
-    if (warnWhenOlder && report.Warning is not null)
+    if (warnWhenOlder && aspireCliVersionReport.Warning is not null)
     {
-      terminal.WriteLine(report.Warning.Yellow());
+      terminal.WriteLine(aspireCliVersionReport.Warning.Yellow());
     }
 
-    string outputDirectory = Path.Combine(repoRoot, target.OutputDirectory);
-    bool published = await PublishAsync(terminal, repoRoot, target, outputDirectory, cancellationToken, environment);
+    string outputDirectory = Path.Combine(repoRoot, aspirePublishTarget.OutputDirectory);
+    bool published = await PublishAsync(terminal, repoRoot, aspirePublishTarget, outputDirectory, cancellationToken, environment);
     if (published)
     {
       return 0;
@@ -145,7 +145,7 @@ internal static class AspirePublish
   private static async Task<bool> PublishAsync(
     ITerminal terminal,
     string repoRoot,
-    AspirePublishTarget target,
+    AspirePublishTarget aspirePublishTarget,
     string outputDirectory,
     CancellationToken cancellationToken,
     IReadOnlyDictionary<string, string>? environment = null)
@@ -155,30 +155,30 @@ internal static class AspirePublish
       Directory.Delete(outputDirectory, recursive: true);
     }
 
-    terminal.WriteLine($"\naspire publish ({target.Name}) → {outputDirectory}");
-    ShellBuilder publish = Shell.Builder("aspire")
+    terminal.WriteLine($"\naspire publish ({aspirePublishTarget.Name}) → {outputDirectory}");
+    ShellBuilder publishShellBuilder = Shell.Builder("aspire")
       .WithArguments(
         "publish",
         "--apphost", Path.Combine(repoRoot, AspireRun.AppHostProject),
         "--output-path", outputDirectory,
         "--non-interactive",
         "--",
-        $"--Publish:Target={target.Name}")
+        $"--Publish:Target={aspirePublishTarget.Name}")
       .WithWorkingDirectory(repoRoot)
       .WithNoValidation();
     if (environment is not null)
     {
       foreach ((string name, string value) in environment)
       {
-        publish = publish.WithEnvironmentVariable(name, value);
+        publishShellBuilder = publishShellBuilder.WithEnvironmentVariable(name, value);
       }
     }
 
-    int publishExitCode = await publish.RunAsync(cancellationToken);
+    int publishExitCode = await publishShellBuilder.RunAsync(cancellationToken);
 
     if (publishExitCode == 0) return true;
 
-    Fail(terminal, $"aspire publish ({target.Name}) failed (exit {publishExitCode}).");
+    Fail(terminal, $"aspire publish ({aspirePublishTarget.Name}) failed (exit {publishExitCode}).");
     return false;
   }
 

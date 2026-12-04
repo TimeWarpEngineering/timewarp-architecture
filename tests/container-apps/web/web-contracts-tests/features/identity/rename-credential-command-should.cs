@@ -4,9 +4,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-
 internal class RenameCredential_Command_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -16,10 +13,10 @@ internal class RenameCredential_Command_Should
   {
     RenameCredential.Command command = new() { CredentialId = Guid.NewGuid(), Nickname = "Work laptop" };
 
-    RenameCredential.Command parsed = ContractSerialization.RoundTrip(command);
+    RenameCredential.Command parsedCommand = ContractSerialization.RoundTrip(command);
 
-    parsed.CredentialId.ShouldBe(command.CredentialId);
-    parsed.Nickname.ShouldBe("Work laptop");
+    parsedCommand.CredentialId.ShouldBe(command.CredentialId);
+    parsedCommand.Nickname.ShouldBe("Work laptop");
     return Task.CompletedTask;
   }
 

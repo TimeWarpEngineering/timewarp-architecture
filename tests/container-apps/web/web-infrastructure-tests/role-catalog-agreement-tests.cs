@@ -9,9 +9,6 @@
 
 namespace Role_Catalog_Agreement_;
 
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Admin.Roles.Domain;
-
 internal class Copies
 {
   [System.Runtime.CompilerServices.ModuleInitializer]

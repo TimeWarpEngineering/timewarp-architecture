@@ -27,10 +27,6 @@
 
 namespace PasskeySessionInteractiveServerPlaywright_;
 
-using Microsoft.Extensions.Options;
-using TimeWarp.Architecture.Configuration;
-using TimeWarp.Architecture.Features.Identity;
-
 internal class PasskeySession_Given_InteractiveServer
 {
   private const string SessionCookieName = ".timewarp.identity.session";
@@ -38,16 +34,16 @@ internal class PasskeySession_Given_InteractiveServer
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<PasskeySession_Given_InteractiveServer>();
 
-  private static HostGraph? Graph;
+  private static HostGraph? HostGraph;
 
-  public static async Task SetupOnce() => Graph = await CreateInteractiveServerHostAsync();
+  public static async Task SetupOnce() => HostGraph = await CreateInteractiveServerHostAsync();
 
   public static async Task CleanUpOnce()
   {
-    if (Graph is not null)
+    if (HostGraph is not null)
     {
-      await Graph.DisposeAsync();
-      Graph = null;
+      await HostGraph.DisposeAsync();
+      HostGraph = null;
     }
   }
 
@@ -65,7 +61,7 @@ internal class PasskeySession_Given_InteractiveServer
     await using Session session = await Session.StartAsync();
 
     await session.CreateAccountAsync();
-    await session.Context.ClearCookiesAsync();
+    await session.BrowserContext.ClearCookiesAsync();
 
     await session.GoToLoginAsync();
     await session.Page.Locator("[data-qa=ContinueWithPasskey]").ClickAsync();
@@ -84,8 +80,8 @@ internal class PasskeySession_Given_InteractiveServer
     await session.GoToLoginAsync();
     await session.Page.Locator("[data-qa=ContinueWithPasskey]").ClickAsync();
 
-    ILocator messageBars = session.Page.Locator("[data-qa=MessageBars]");
-    await messageBars.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+    ILocator messageBarsLocator = session.Page.Locator("[data-qa=MessageBars]");
+    await messageBarsLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
 
     await session.Page.ScreenshotAsync(new PageScreenshotOptions
     {
@@ -93,14 +89,14 @@ internal class PasskeySession_Given_InteractiveServer
     });
 
     new Uri(session.Page.Url).AbsolutePath.ShouldBe("/Login");
-    string barText = await messageBars.InnerTextAsync();
+    string barText = await messageBarsLocator.InnerTextAsync();
     barText.ShouldContain(PasskeyCeremonyFailureReporting.NoPasskeyOnDeviceTitle);
     barText.ShouldContain(PasskeyCeremonyFailureReporting.NoPasskeyOnDeviceBody);
     barText.ShouldNotContain("w3.org/TR/webauthn");
     barText.ShouldNotContain("The operation either timed out");
     barText.ShouldNotContain("undefined", Case.Insensitive);
 
-    string? intent = await messageBars.Locator("fluent-message-bar").First.GetAttributeAsync("intent");
+    string? intent = await messageBarsLocator.Locator("fluent-message-bar").First.GetAttributeAsync("intent");
     intent.ShouldBe("warning");
     session.AssertNoUnhandledComponentError();
   }
@@ -120,34 +116,34 @@ internal class PasskeySession_Given_InteractiveServer
 
   private sealed class Session : IAsyncDisposable
   {
-    private readonly ConcurrentQueue<string> Console = new();
+    private readonly ConcurrentQueue<string> ConsoleConcurrentQueue = new();
 
-    private Session(IBrowserContext context, IPage page)
+    private Session(IBrowserContext browserContext, IPage page)
     {
-      Context = context;
+      BrowserContext = browserContext;
       Page = page;
     }
 
-    public IBrowserContext Context { get; }
+    public IBrowserContext BrowserContext { get; }
 
     public IPage Page { get; }
 
     public static async Task<Session> StartAsync()
     {
       IBrowser browser = (await PlaywrightBrowserSession.GetAsync()).Inner;
-      IBrowserContext context = await browser.NewContextAsync(new BrowserNewContextOptions
+      IBrowserContext browserContext = await browser.NewContextAsync(new BrowserNewContextOptions
       {
         IgnoreHTTPSErrors = true,
         Locale = "en-US",
       });
-      IPage page = await context.NewPageAsync();
-      Session session = new(context, page);
-      page.Console += (_, message) => session.Console.Enqueue($"{message.Type}: {message.Text}");
-      page.PageError += (_, error) => session.Console.Enqueue(error);
+      IPage page = await browserContext.NewPageAsync();
+      Session session = new(browserContext, page);
+      page.Console += (_, message) => session.ConsoleConcurrentQueue.Enqueue($"{message.Type}: {message.Text}");
+      page.PageError += (_, error) => session.ConsoleConcurrentQueue.Enqueue(error);
 
-      ICDPSession cdp = await context.NewCDPSessionAsync(page);
-      await cdp.SendAsync("WebAuthn.enable");
-      await cdp.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
+      ICDPSession cdpSession = await browserContext.NewCDPSessionAsync(page);
+      await cdpSession.SendAsync("WebAuthn.enable");
+      await cdpSession.SendAsync("WebAuthn.addVirtualAuthenticator", new Dictionary<string, object>
       {
         ["options"] = new Dictionary<string, object>
         {
@@ -181,20 +177,20 @@ internal class PasskeySession_Given_InteractiveServer
 
     public async Task AssertSignedInAsync(string flow)
     {
-      IReadOnlyList<BrowserContextCookiesResult> cookies = await Context.CookiesAsync();
+      IReadOnlyList<BrowserContextCookiesResult> cookies = await BrowserContext.CookiesAsync();
       cookies.Select(cookie => cookie.Name).ShouldContain(
         SessionCookieName,
-        $"{flow}: the browser has no {SessionCookieName} cookie. Console: {string.Join(" | ", Console)}");
+        $"{flow}: the browser has no {SessionCookieName} cookie. Console: {string.Join(" | ", ConsoleConcurrentQueue)}");
 
       await Page.GotoAsync(InProcTestPorts.WebHostUrl.TrimEnd('/') + "/Settings", new PageGotoOptions
       {
         WaitUntil = WaitUntilState.DOMContentLoaded,
         Timeout = 120_000,
       });
-      ILocator settled = Page.Locator("[data-qa=SignedInAccount], [data-qa=ContinueWithPasskey]").First;
+      ILocator settledLocator = Page.Locator("[data-qa=SignedInAccount], [data-qa=ContinueWithPasskey]").First;
       try
       {
-        await settled.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
+        await settledLocator.WaitForAsync(new LocatorWaitForOptions { Timeout = 60_000 });
       }
       finally
       {
@@ -210,10 +206,10 @@ internal class PasskeySession_Given_InteractiveServer
 
     public void AssertNoUnhandledComponentError()
     {
-      string log = string.Join('\n', Console);
+      string log = string.Join('\n', ConsoleConcurrentQueue);
       log.ShouldNotContain("Unhandled exception rendering component");
     }
 
-    public ValueTask DisposeAsync() => Context.DisposeAsync();
+    public ValueTask DisposeAsync() => BrowserContext.DisposeAsync();
   }
 }

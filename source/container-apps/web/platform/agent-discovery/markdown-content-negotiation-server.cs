@@ -21,9 +21,8 @@
 
 namespace TimeWarp.Architecture.AgentDiscovery;
 
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Primitives;
-using Microsoft.Net.Http.Headers;
+using HeaderNames = Microsoft.Net.Http.Headers.HeaderNames;
+using MediaTypeHeaderValue = Microsoft.Net.Http.Headers.MediaTypeHeaderValue;
 
 internal static class MarkdownContentNegotiation
 {
@@ -43,20 +42,20 @@ internal static class MarkdownContentNegotiation
     double? markdownQuality = null;
     double? htmlQuality = null;
 
-    foreach (MediaTypeHeaderValue mediaType in accept)
+    foreach (MediaTypeHeaderValue mediaTypeHeaderValue in accept)
     {
-      if (!mediaType.MediaType.HasValue)
+      if (!mediaTypeHeaderValue.MediaType.HasValue)
       {
         continue;
       }
 
-      if (mediaType.MediaType.Equals("text/markdown", StringComparison.OrdinalIgnoreCase))
+      if (mediaTypeHeaderValue.MediaType.Equals("text/markdown", StringComparison.OrdinalIgnoreCase))
       {
-        markdownQuality = mediaType.Quality ?? 1.0;
+        markdownQuality = mediaTypeHeaderValue.Quality ?? 1.0;
       }
-      else if (mediaType.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase))
+      else if (mediaTypeHeaderValue.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase))
       {
-        htmlQuality = mediaType.Quality ?? 1.0;
+        htmlQuality = mediaTypeHeaderValue.Quality ?? 1.0;
       }
     }
 
@@ -84,46 +83,46 @@ internal static class MarkdownContentNegotiation
     return PrefersMarkdown(parsed);
   }
 
-  public static bool TryRewriteToTwin(HttpContext context)
+  public static bool TryRewriteToTwin(HttpContext contextHttpContext)
   {
-    HttpRequest request = context.Request;
-    if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method))
+    HttpRequest httpRequest = contextHttpContext.Request;
+    if (!HttpMethods.IsGet(httpRequest.Method) && !HttpMethods.IsHead(httpRequest.Method))
     {
       return false;
     }
 
-    if (!TwinPaths.TryGetValue(request.Path, out PathString twinPath))
+    if (!TwinPaths.TryGetValue(httpRequest.Path, out PathString twinPathString))
     {
       return false;
     }
 
-    IList<MediaTypeHeaderValue>? accept = request.GetTypedHeaders().Accept;
+    IList<MediaTypeHeaderValue>? accept = httpRequest.GetTypedHeaders().Accept;
     if (!PrefersMarkdown(accept))
     {
       return false;
     }
 
-    request.Path = twinPath;
-    context.Response.OnStarting(static state =>
+    httpRequest.Path = twinPathString;
+    contextHttpContext.Response.OnStarting(static state =>
     {
       var httpContext = (HttpContext)state;
       AppendVaryAccept(httpContext.Response.Headers);
       return Task.CompletedTask;
-    }, context);
+    }, contextHttpContext);
 
     return true;
   }
 
-  private static void AppendVaryAccept(IHeaderDictionary headers)
+  private static void AppendVaryAccept(IHeaderDictionary headerDictionary)
   {
-    if (headers.Vary.Count == 0)
+    if (headerDictionary.Vary.Count == 0)
     {
-      headers.Vary = "Accept";
+      headerDictionary.Vary = "Accept";
       return;
     }
 
-    StringValues existing = headers.Vary;
-    foreach (string? value in existing)
+    StringValues existingStringValues = headerDictionary.Vary;
+    foreach (string? value in existingStringValues)
     {
       if (value is null)
       {
@@ -139,28 +138,28 @@ internal static class MarkdownContentNegotiation
       }
     }
 
-    headers.Append(HeaderNames.Vary, "Accept");
+    headerDictionary.Append(HeaderNames.Vary, "Accept");
   }
 }
 
 internal sealed class MarkdownContentNegotiationMiddleware
 {
-  private readonly RequestDelegate Next;
+  private readonly RequestDelegate NextRequestDelegate;
 
-  public MarkdownContentNegotiationMiddleware(RequestDelegate next)
+  public MarkdownContentNegotiationMiddleware(RequestDelegate nextRequestDelegate)
   {
-    Next = next;
+    NextRequestDelegate = nextRequestDelegate;
   }
 
-  public Task InvokeAsync(HttpContext context)
+  public Task InvokeAsync(HttpContext httpContext)
   {
-    _ = MarkdownContentNegotiation.TryRewriteToTwin(context);
-    return Next(context);
+    _ = MarkdownContentNegotiation.TryRewriteToTwin(httpContext);
+    return NextRequestDelegate(httpContext);
   }
 }
 
 internal static class MarkdownContentNegotiationExtensions
 {
-  public static IApplicationBuilder UseMarkdownContentNegotiation(this IApplicationBuilder app) =>
-    app.UseMiddleware<MarkdownContentNegotiationMiddleware>();
+  public static IApplicationBuilder UseMarkdownContentNegotiation(this IApplicationBuilder applicationBuilder) =>
+    applicationBuilder.UseMiddleware<MarkdownContentNegotiationMiddleware>();
 }

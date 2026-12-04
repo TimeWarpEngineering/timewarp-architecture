@@ -19,7 +19,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
 using static DevCli.Services.TemplateSmokeAppHostParameters;
 
 internal sealed class TemplateSmokeGeneratedContent
@@ -155,13 +154,13 @@ internal sealed class TemplateSmokeGeneratedContent
     JsonElement? parameters = null;
     try
     {
-      using var document = JsonDocument.Parse(File.ReadAllText(path));
-      if (document.RootElement.TryGetProperty("Parameters", out JsonElement section) && section.ValueKind == JsonValueKind.Object)
+      using var jsonDocument = JsonDocument.Parse(File.ReadAllText(path));
+      if (jsonDocument.RootElement.TryGetProperty("Parameters", out JsonElement section) && section.ValueKind == JsonValueKind.Object)
         parameters = section.Clone();
     }
-    catch (JsonException exception)
+    catch (JsonException jsonException)
     {
-      Terminal.WriteErrorLine($"{AppHostAppSettingsRelativePath} is not valid JSON: {exception.Message}".Red());
+      Terminal.WriteErrorLine($"{AppHostAppSettingsRelativePath} is not valid JSON: {jsonException.Message}".Red());
       return false;
     }
 
@@ -203,8 +202,8 @@ internal sealed class TemplateSmokeGeneratedContent
     string replaced;
     try
     {
-      using var template = JsonDocument.Parse(File.ReadAllText(templateJson), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-      JsonElement symbol = template.RootElement.GetProperty("symbols").GetProperty("ingressPort");
+      using var templateJsonDocument = JsonDocument.Parse(File.ReadAllText(templateJson), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+      JsonElement symbol = templateJsonDocument.RootElement.GetProperty("symbols").GetProperty("ingressPort");
       low = symbol.GetProperty("parameters").GetProperty("low").GetInt32();
       high = symbol.GetProperty("parameters").GetProperty("high").GetInt32();
       replaced = symbol.GetProperty("replaces").GetString() ?? "";
@@ -219,8 +218,8 @@ internal sealed class TemplateSmokeGeneratedContent
     string? value = null;
     try
     {
-      using var document = JsonDocument.Parse(File.ReadAllText(path));
-      if (document.RootElement.TryGetProperty("Parameters", out JsonElement section)
+      using var jsonDocument = JsonDocument.Parse(File.ReadAllText(path));
+      if (jsonDocument.RootElement.TryGetProperty("Parameters", out JsonElement section)
         && section.ValueKind == JsonValueKind.Object
         && section.TryGetProperty(parameterName, out JsonElement element)
         && element.ValueKind == JsonValueKind.String)

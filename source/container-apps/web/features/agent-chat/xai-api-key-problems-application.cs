@@ -13,8 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
-using TimeWarp.Architecture.Features.AgentChats;
-
 public static class XaiApiKeyProblems
 {
   public static SharedProblemDetails Unauthenticated() => new()

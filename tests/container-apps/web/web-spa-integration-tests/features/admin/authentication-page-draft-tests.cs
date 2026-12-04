@@ -17,19 +17,6 @@
 
 namespace AuthenticationPageDraft_;
 
-using System.Net;
-using System.Reflection;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Features.Admin.SiteSettings;
-using TimeWarp.Architecture.Features.Settings;
-using TimeWarp.Foundation.Features;
-using TimeWarp.Identity;
-
 [TestTag("Unit")]
 internal class AuthenticationDraft_Should_
 {
@@ -40,14 +27,14 @@ internal class AuthenticationDraft_Should_
 
   public static async Task Copy_The_Response_Into_The_Command_On_Open()
   {
-    ScriptedWebServer server = new()
+    ScriptedWebServer scriptedWebServer = new()
     {
-      Settings = Settings(version: 4, tenants: [new EntraAcceptedTenant(TenantId, "contoso.com")]),
+      SettingsResponse = Settings(version: 4, tenants: [new EntraAcceptedTenant(TenantId, "contoso.com")]),
     };
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(scope);
+    string html = await RenderAsync(spaTestScope);
 
     html.ShouldContain("data-policy-version=\"4\"");
     html.ShouldContain("data-entra-sign-in-enabled=\"true\"");
@@ -55,17 +42,17 @@ internal class AuthenticationDraft_Should_
     html.ShouldContain("data-qa=\"AuthenticationCancel\"");
     html.ShouldContain(AuthenticationPage.FormatAcceptedTenant(new EntraAcceptedTenant(TenantId, "contoso.com")));
     html.ShouldNotContain("data-qa=\"AuthenticationSetupChecklist\"");
-    scope.Store.GetState<SiteSettingsState>().SiteSettings.ShouldNotBeNull().EntraAcceptedTenants
+    spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().EntraAcceptedTenants
       .ShouldBe([new EntraAcceptedTenant(TenantId, "contoso.com")]);
   }
 
   public static async Task Cancel_Restores_The_Snapshot()
   {
-    ScriptedWebServer server = new() { Settings = Settings(version: 3) };
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 3) };
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(scope, page =>
+    string html = await RenderAsync(spaTestScope, page =>
     {
       SetAllowBootstrap(page, true);
       Invoke(page, "HandleCancel");
@@ -78,44 +65,44 @@ internal class AuthenticationDraft_Should_
 
   public static async Task Apply_A_Looked_Up_Tenant_To_The_Command()
   {
-    ScriptedWebServer server = new()
+    ScriptedWebServer scriptedWebServer = new()
     {
-      Settings = Settings(version: 2),
+      SettingsResponse = Settings(version: 2),
       Lookups = [new ResolveEntraTenant.Response(TenantId, "contoso.com")],
     };
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(scope, page =>
+    string html = await RenderAsync(spaTestScope, page =>
     {
       SetText(page, "DomainDraft", "contoso.com");
       return InvokeAsync(page, "LookUpAsync");
     });
 
     html.ShouldContain(AuthenticationPage.FormatAcceptedTenant(new EntraAcceptedTenant(TenantId, "contoso.com")));
-    SiteSettingsState state = scope.Store.GetState<SiteSettingsState>();
-    state.ResolvedTenant.ShouldBe(new EntraAcceptedTenant(TenantId, "contoso.com"));
-    state.SiteSettings.ShouldNotBeNull().EntraAcceptedTenants.ShouldBeEmpty();
-    server.LookupCalls.ShouldBe(1);
+    SiteSettingsState siteSettingsState = spaTestScope.Store.GetState<SiteSettingsState>();
+    siteSettingsState.ResolvedEntraAcceptedTenant.ShouldBe(new EntraAcceptedTenant(TenantId, "contoso.com"));
+    siteSettingsState.SiteSettingsResponse.ShouldNotBeNull().EntraAcceptedTenants.ShouldBeEmpty();
+    scriptedWebServer.LookupCalls.ShouldBe(1);
   }
 
   public static async Task Add_And_Remove_Edit_The_Command()
   {
-    ScriptedWebServer server = new() { Settings = Settings(version: 2) };
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 2) };
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
     string formatted = AuthenticationPage.FormatAcceptedTenant(EntraAcceptedTenant.IdOnly(TenantId));
 
-    string added = await RenderAsync(scope, page =>
+    string added = await RenderAsync(spaTestScope, page =>
     {
       SetText(page, "GuidDraft", TenantId.ToString("D"));
       Invoke(page, "AddTenant");
       return Task.CompletedTask;
     });
     added.ShouldContain(formatted);
-    scope.Store.GetState<SiteSettingsState>().SiteSettings.ShouldNotBeNull().EntraAcceptedTenants.ShouldBeEmpty();
+    spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().EntraAcceptedTenants.ShouldBeEmpty();
 
-    string removed = await RenderAsync(scope, page =>
+    string removed = await RenderAsync(spaTestScope, page =>
     {
       SetText(page, "GuidDraft", TenantId.ToString("D"));
       Invoke(page, "AddTenant");
@@ -127,18 +114,18 @@ internal class AuthenticationDraft_Should_
 
   public static async Task Keep_An_Unsaved_Edit_And_Take_The_New_Version()
   {
-    ScriptedWebServer server = new()
+    ScriptedWebServer scriptedWebServer = new()
     {
-      Settings = Settings(version: 3),
-      Renamed = new UpdateAssistantName.Response("Nia", 9),
+      SettingsResponse = Settings(version: 3),
+      RenamedResponse = new UpdateAssistantName.Response("Nia", 9),
     };
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(scope, async page =>
+    string html = await RenderAsync(spaTestScope, async page =>
     {
       SetAllowBootstrap(page, true);
-      await scope.Send
+      await spaTestScope.Send
       (
         new SiteSettingsState.UpdateAssistantNameActionSet.Action
         (
@@ -154,18 +141,18 @@ internal class AuthenticationDraft_Should_
 
   public static async Task Keep_The_Old_Version_When_The_Stored_Policy_Changes()
   {
-    ScriptedWebServer server = new()
+    ScriptedWebServer scriptedWebServer = new()
     {
-      Settings = Settings(version: 3),
-      Saved = Saved(signIn: false, bootstrap: false, version: 8),
+      SettingsResponse = Settings(version: 3),
+      SavedResponse = Saved(signIn: false, bootstrap: false, version: 8),
     };
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(scope, async page =>
+    string html = await RenderAsync(spaTestScope, async page =>
     {
       SetAllowBootstrap(page, true);
-      await scope.Send
+      await spaTestScope.Send
       (
         new SiteSettingsState.UpdateSiteSettingsActionSet.Action(PolicyCommand(signIn: false, version: 3))
       );
@@ -179,15 +166,15 @@ internal class AuthenticationDraft_Should_
 
   public static async Task Move_The_Form_To_The_Saved_Response()
   {
-    ScriptedWebServer server = new()
+    ScriptedWebServer scriptedWebServer = new()
     {
-      Settings = Settings(version: 3),
-      Saved = Saved(signIn: true, bootstrap: true, version: 8),
+      SettingsResponse = Settings(version: 3),
+      SavedResponse = Saved(signIn: true, bootstrap: true, version: 8),
     };
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(scope, page =>
+    string html = await RenderAsync(spaTestScope, page =>
     {
       SetAllowBootstrap(page, true);
       return InvokeAsync(page, "HandleValidSubmit");
@@ -195,23 +182,23 @@ internal class AuthenticationDraft_Should_
 
     html.ShouldContain("data-entra-allow-bootstrap=\"true\"");
     html.ShouldContain("data-policy-version=\"8\"");
-    scope.Store.GetState<SiteSettingsState>().SiteSettings.ShouldNotBeNull().Version.ShouldBe(8);
+    spaTestScope.Store.GetState<SiteSettingsState>().SiteSettingsResponse.ShouldNotBeNull().Version.ShouldBe(8);
   }
 
   public static async Task Renders_The_Setup_Checklist_When_Items_Are_Present()
   {
-    AuthenticationSetupChecklistItem item = new(
+    AuthenticationSetupChecklistItem authenticationSetupChecklistItem = new(
       "new-passkey-accounts-open",
       "Anyone can create an account with a passkey.",
       "setup-allow-new-passkey-accounts");
-    ScriptedWebServer server = new()
+    ScriptedWebServer scriptedWebServer = new()
     {
-      Settings = Settings(version: 4, checklist: [item]),
+      SettingsResponse = Settings(version: 4, checklist: [authenticationSetupChecklistItem]),
     };
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(scope);
+    string html = await RenderAsync(spaTestScope);
 
     html.ShouldContain("data-qa=\"AuthenticationSetupChecklist\"");
     html.ShouldContain("data-setup-item=\"new-passkey-accounts-open\"");
@@ -223,11 +210,11 @@ internal class AuthenticationDraft_Should_
 
   public static async Task Omits_The_Setup_Checklist_When_No_Items_Remain()
   {
-    ScriptedWebServer server = new() { Settings = Settings(version: 4, checklist: []) };
-    using DraftSpa spa = new(server);
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    ScriptedWebServer scriptedWebServer = new() { SettingsResponse = Settings(version: 4, checklist: []) };
+    using DraftSpa draftSpa = new(scriptedWebServer);
+    using SpaTestScope spaTestScope = SpaTestScope.Create(draftSpa);
 
-    string html = await RenderAsync(scope);
+    string html = await RenderAsync(spaTestScope);
 
     html.ShouldNotContain("data-qa=\"AuthenticationSetupChecklist\"");
     html.ShouldNotContain("This is intended");
@@ -268,96 +255,96 @@ internal class AuthenticationDraft_Should_
 
   private static async Task<string> RenderAsync
   (
-    SpaTestScope scope,
+    SpaTestScope spaTestScope,
     Func<AuthenticationPage, Task>? afterOpen = null
   )
   {
-    IServiceProvider services = scope.ServiceProvider;
-    PageCapture capture = new();
-    await using InteractiveHtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    PageCapture pageCapture = new();
+    await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      HtmlRootComponent root = renderer.BeginRenderingComponent(typeof(PageHost), ParameterView.FromDictionary(new Dictionary<string, object?>
+      HtmlRootComponent htmlRootComponent = interactiveHtmlRenderer.BeginRenderingComponent(typeof(PageHost), ParameterView.FromDictionary(new Dictionary<string, object?>
       {
-        [nameof(PageHost.Capture)] = capture,
+        [nameof(PageHost.PageCapture)] = pageCapture,
       }));
-      await root.QuiescenceTask;
-      AuthenticationPage page = capture.Page ?? throw new InvalidOperationException("AuthenticationPage did not render.");
+      await htmlRootComponent.QuiescenceTask;
+      AuthenticationPage authenticationPage = pageCapture.AuthenticationPage ?? throw new InvalidOperationException("AuthenticationPage did not render.");
       if (afterOpen is not null)
       {
-        await afterOpen(page);
-        await renderer.Dispatcher.InvokeAsync(() => { });
+        await afterOpen(authenticationPage);
+        await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() => { });
       }
 
-      return WebUtility.HtmlDecode(root.ToHtmlString());
+      return WebUtility.HtmlDecode(htmlRootComponent.ToHtmlString());
     });
     return html;
   }
 
-  private static void SetAllowBootstrap(AuthenticationPage page, bool value)
+  private static void SetAllowBootstrap(AuthenticationPage authenticationPage, bool value)
   {
-    UpdateSiteSettings.Command command = (UpdateSiteSettings.Command)Property(page, "Command");
+    UpdateSiteSettings.Command command = (UpdateSiteSettings.Command)Property(authenticationPage, "Command");
     command.EntraAllowBootstrap = value;
   }
 
-  private static void SetText(AuthenticationPage page, string propertyName, string value)
+  private static void SetText(AuthenticationPage authenticationPage, string propertyName, string value)
   {
-    PropertyInfo property = PropertyInfoOf(page, propertyName);
-    property.SetValue(page, value);
+    PropertyInfo propertyInfo = PropertyInfoOf(authenticationPage, propertyName);
+    propertyInfo.SetValue(authenticationPage, value);
   }
 
-  private static object Property(AuthenticationPage page, string name)
+  private static object Property(AuthenticationPage authenticationPage, string name)
   {
-    PropertyInfo property = PropertyInfoOf(page, name);
-    return property.GetValue(page) ?? throw new InvalidOperationException(name);
+    PropertyInfo propertyInfo = PropertyInfoOf(authenticationPage, name);
+    return propertyInfo.GetValue(authenticationPage) ?? throw new InvalidOperationException(name);
   }
 
-  private static PropertyInfo PropertyInfoOf(AuthenticationPage page, string name) =>
-    page.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+  private static PropertyInfo PropertyInfoOf(AuthenticationPage authenticationPage, string name) =>
+    authenticationPage.GetType().GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
       ?? throw new InvalidOperationException(name);
 
-  private static void Invoke(AuthenticationPage page, string methodName, params object?[] args)
+  private static void Invoke(AuthenticationPage authenticationPage, string methodName, params object?[] args)
   {
-    MethodInfo method = Method(page, methodName, args);
-    method.Invoke(page, args);
-    StateHasChanged(page);
+    MethodInfo methodInfo = Method(authenticationPage, methodName, args);
+    methodInfo.Invoke(authenticationPage, args);
+    StateHasChanged(authenticationPage);
   }
 
-  private static async Task InvokeAsync(AuthenticationPage page, string methodName)
+  private static async Task InvokeAsync(AuthenticationPage authenticationPage, string methodName)
   {
-    MethodInfo method = Method(page, methodName);
-    Task task = (Task?)method.Invoke(page, null) ?? throw new InvalidOperationException(methodName);
+    MethodInfo methodInfo = Method(authenticationPage, methodName);
+    Task task = (Task?)methodInfo.Invoke(authenticationPage, null) ?? throw new InvalidOperationException(methodName);
     await task;
-    StateHasChanged(page);
+    StateHasChanged(authenticationPage);
   }
 
-  private static MethodInfo Method(AuthenticationPage page, string methodName, object?[]? args = null)
+  private static MethodInfo Method(AuthenticationPage authenticationPage, string methodName, object?[]? args = null)
   {
     Type[] types = args is null ? [] : args.Select(static arg => arg?.GetType() ?? typeof(object)).ToArray();
-    MethodInfo? method = types.Length == 0
-      ? page.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
-      : page.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic, types);
-    return method ?? throw new InvalidOperationException(methodName);
+    MethodInfo? methodInfo = types.Length == 0
+      ? authenticationPage.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
+      : authenticationPage.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic, types);
+    return methodInfo ?? throw new InvalidOperationException(methodName);
   }
 
-  private static void StateHasChanged(AuthenticationPage page)
+  private static void StateHasChanged(AuthenticationPage authenticationPage)
   {
-    MethodInfo render = typeof(ComponentBase).GetMethod
+    MethodInfo renderMethodInfo = typeof(ComponentBase).GetMethod
     (
       "StateHasChanged",
       BindingFlags.Instance | BindingFlags.NonPublic
     ) ?? throw new InvalidOperationException("StateHasChanged");
-    render.Invoke(page, null);
+    renderMethodInfo.Invoke(authenticationPage, null);
   }
 
   private sealed class PageCapture
   {
-    public AuthenticationPage? Page { get; set; }
+    public AuthenticationPage? AuthenticationPage { get; set; }
   }
 
   private sealed class PageHost : ComponentBase
   {
-    [Parameter] public PageCapture? Capture { get; set; }
+    [Parameter] public PageCapture? PageCapture { get; set; }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
@@ -367,9 +354,9 @@ internal class AuthenticationDraft_Should_
         child.OpenComponent<AuthenticationPage>(0);
         child.AddComponentReferenceCapture(1, instance =>
         {
-          if (Capture is not null)
+          if (PageCapture is not null)
           {
-            Capture.Page = (AuthenticationPage)instance;
+            PageCapture.AuthenticationPage = (AuthenticationPage)instance;
           }
         });
         child.CloseComponent();
@@ -378,9 +365,9 @@ internal class AuthenticationDraft_Should_
     }
   }
 
-  private sealed class DraftSpa(IWebServerApiService server) : ISpaTestApplication, IDisposable
+  private sealed class DraftSpa(IWebServerApiService webServerApiService) : ISpaTestApplication, IDisposable
   {
-    public IServiceProvider ServiceProvider { get; } = Build(server);
+    public IServiceProvider ServiceProvider { get; } = Build(webServerApiService);
 
     public void Dispose()
     {
@@ -390,22 +377,22 @@ internal class AuthenticationDraft_Should_
       }
     }
 
-    private static ServiceProvider Build(IWebServerApiService server)
+    private static ServiceProvider Build(IWebServerApiService webServerApiService)
     {
-      ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
-      ServiceCollection services = StaticRenderHost.CreateServices(user: new ClaimsPrincipal(identity));
-      services.AddScoped<IWebServerApiService>(_ => server);
-      return services.BuildServiceProvider();
+      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "admin")], authenticationType: "test");
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
+      serviceCollection.AddScoped<IWebServerApiService>(_ => webServerApiService);
+      return serviceCollection.BuildServiceProvider();
     }
   }
 
   private sealed class ScriptedWebServer : IWebServerApiService
   {
-    public GetSiteSettings.Response? Settings { get; set; }
+    public GetSiteSettings.Response? SettingsResponse { get; set; }
 
-    public UpdateAssistantName.Response? Renamed { get; set; }
+    public UpdateAssistantName.Response? RenamedResponse { get; set; }
 
-    public UpdateSiteSettings.Response? Saved { get; set; }
+    public UpdateSiteSettings.Response? SavedResponse { get; set; }
 
     public IReadOnlyList<ResolveEntraTenant.Response> Lookups { get; set; } = [];
 
@@ -413,24 +400,24 @@ internal class AuthenticationDraft_Should_
 
     public Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
     (
-      IApiRequest request,
+      IApiRequest apiRequest,
       CancellationToken cancellationToken
     ) where TResponse : class
     {
-      _ = request;
+      _ = apiRequest;
       _ = cancellationToken;
       object? outcome = null;
       if (typeof(TResponse) == typeof(GetSiteSettings.Response))
       {
-        outcome = Settings;
+        outcome = SettingsResponse;
       }
       else if (typeof(TResponse) == typeof(UpdateAssistantName.Response))
       {
-        outcome = Renamed;
+        outcome = RenamedResponse;
       }
       else if (typeof(TResponse) == typeof(UpdateSiteSettings.Response))
       {
-        outcome = Saved;
+        outcome = SavedResponse;
       }
       else if (typeof(TResponse) == typeof(ResolveEntraTenant.Response))
       {

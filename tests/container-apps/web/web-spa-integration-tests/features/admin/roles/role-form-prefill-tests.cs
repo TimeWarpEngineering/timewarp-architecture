@@ -15,20 +15,6 @@
 
 namespace RoleFormPrefill_;
 
-using System.Net;
-using System.Reflection;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture.Components;
-using TimeWarp.Architecture.Features.Admin.Roles;
-using TimeWarp.Architecture.Features.Applications;
-using TimeWarp.Architecture.Services;
-using TimeWarp.Architecture.Testing;
-
 [TestTag("Unit")]
 internal class RoleForm_Should_
 {
@@ -41,93 +27,93 @@ internal class RoleForm_Should_
 
   public static async Task Apply_A_Draft_With_The_Agent_Badge()
   {
-    using RoleSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
+    using RoleSpa roleSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
 
-    FormView view = await RenderAsync(spa, scope, form =>
+    FormView formView = await RenderAsync(roleSpa, spaTestScope, form =>
     {
       ArgumentNullException.ThrowIfNull(form);
       return Task.CompletedTask;
     });
 
-    view.Name.ShouldBe("Auditor");
-    view.Description.ShouldBeNull();
-    view.Confirmations.ShouldBe(0);
-    view.Html.ShouldContain("data-qa=\"AgentFilled\"");
-    scope.Store.GetState<FormSuggestionState>().For(Form).ShouldBeNull();
+    formView.Name.ShouldBe("Auditor");
+    formView.Description.ShouldBeNull();
+    formView.Confirmations.ShouldBe(0);
+    formView.Html.ShouldContain("data-qa=\"AgentFilled\"");
+    spaTestScope.Store.GetState<FormSuggestionState>().For(Form).ShouldBeNull();
   }
 
   public static async Task Ask_Before_Replacing_Typed_Values()
   {
-    using RoleSpa spa = new();
-    using SpaTestScope scope = SpaTestScope.Create(spa);
-    spa.Confirmation.Answer = false;
+    using RoleSpa roleSpa = new();
+    using SpaTestScope spaTestScope = SpaTestScope.Create(roleSpa);
+    roleSpa.RecordingConfirmation.Answer = false;
 
-    FormView view = await RenderAsync(spa, scope, form =>
+    FormView formView = await RenderAsync(roleSpa, spaTestScope, form =>
     {
       CommandOf(form).Name = "Typed";
       return Task.CompletedTask;
     });
 
-    view.Name.ShouldBe("Typed");
-    view.Confirmations.ShouldBe(1);
-    view.Message.ShouldBe(
+    formView.Name.ShouldBe("Typed");
+    formView.Confirmations.ShouldBe(1);
+    formView.Message.ShouldBe(
       "An agent drafted new role values. Applying them replaces unsaved changes on this form.");
-    view.Html.ShouldNotContain("data-qa=\"AgentFilled\"");
-    scope.Store.GetState<FormSuggestionState>().For(Form).ShouldBeNull();
+    formView.Html.ShouldNotContain("data-qa=\"AgentFilled\"");
+    spaTestScope.Store.GetState<FormSuggestionState>().For(Form).ShouldBeNull();
   }
 
-  private static async Task<FormView> RenderAsync(RoleSpa spa, SpaTestScope scope, Func<RoleForm, Task> beforeDraft)
+  private static async Task<FormView> RenderAsync(RoleSpa roleSpa, SpaTestScope spaTestScope, Func<RoleForm, Task> beforeDraft)
   {
-    IServiceProvider services = scope.ServiceProvider;
-    FormCapture capture = new();
-    await using InteractiveHtmlRenderer renderer = new(services, services.GetRequiredService<ILoggerFactory>());
-    HtmlRootComponent root = await renderer.Dispatcher.InvokeAsync(() =>
-      renderer.BeginRenderingComponent(
+    IServiceProvider serviceProvider = spaTestScope.ServiceProvider;
+    FormCapture formCapture = new();
+    await using InteractiveHtmlRenderer interactiveHtmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    HtmlRootComponent htmlRootComponent = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() =>
+      interactiveHtmlRenderer.BeginRenderingComponent(
         typeof(FormHost),
         ParameterView.FromDictionary(new Dictionary<string, object?>
         {
-          [nameof(FormHost.Capture)] = capture,
+          [nameof(FormHost.FormCapture)] = formCapture,
         })));
 
-    await root.QuiescenceTask;
-    RoleForm form = capture.Form ?? throw new InvalidOperationException("RoleForm did not render.");
-    await AfterRenderAsync(spa);
-    await beforeDraft(form);
-    await scope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft));
-    await AfterRenderAsync(spa);
+    await htmlRootComponent.QuiescenceTask;
+    RoleForm roleForm = formCapture.RoleForm ?? throw new InvalidOperationException("RoleForm did not render.");
+    await AfterRenderAsync(roleSpa);
+    await beforeDraft(roleForm);
+    await spaTestScope.Send(new FormSuggestionState.SetFormSuggestionActionSet.Action(Form, Draft));
+    await AfterRenderAsync(roleSpa);
 
-    form.ReRender();
-    string html = await renderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(root.ToHtmlString()));
-    CreateRole.Command command = CommandOf(form);
-    return new FormView(html, command.Name, command.Description, spa.Confirmation.Calls, spa.Confirmation.Message);
+    roleForm.ReRender();
+    string html = await interactiveHtmlRenderer.Dispatcher.InvokeAsync(() => WebUtility.HtmlDecode(htmlRootComponent.ToHtmlString()));
+    CreateRole.Command command = CommandOf(roleForm);
+    return new FormView(html, command.Name, command.Description, roleSpa.RecordingConfirmation.Calls, roleSpa.RecordingConfirmation.Message);
   }
 
-  private static async Task AfterRenderAsync(RoleSpa spa)
+  private static async Task AfterRenderAsync(RoleSpa roleSpa)
   {
-    foreach (ComponentBase prefillScope in spa.Activator.Scopes.ToArray())
+    foreach (ComponentBase prefillScopeComponentBase in roleSpa.ScopeRecordingActivator.Scopes.ToArray())
     {
-      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(prefillScope);
+      await InteractiveHtmlRenderer.InvokeAfterRenderAsync(prefillScopeComponentBase);
     }
   }
 
-  private static CreateRole.Command CommandOf(RoleForm form)
+  private static CreateRole.Command CommandOf(RoleForm roleForm)
   {
-    PropertyInfo property = typeof(RoleForm).GetProperty("Command", BindingFlags.Instance | BindingFlags.NonPublic)
+    PropertyInfo propertyInfo = typeof(RoleForm).GetProperty("Command", BindingFlags.Instance | BindingFlags.NonPublic)
       ?? throw new InvalidOperationException("Command");
-    return (CreateRole.Command?)property.GetValue(form) ?? throw new InvalidOperationException("Command");
+    return (CreateRole.Command?)propertyInfo.GetValue(roleForm) ?? throw new InvalidOperationException("Command");
   }
 
   private sealed record FormView(string Html, string? Name, string? Description, int Confirmations, string? Message);
 
   private sealed class FormCapture
   {
-    public RoleForm? Form { get; set; }
+    public RoleForm? RoleForm { get; set; }
   }
 
   private sealed class FormHost : ComponentBase
   {
-    [Parameter] public FormCapture? Capture { get; set; }
+    [Parameter] public FormCapture? FormCapture { get; set; }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
@@ -137,9 +123,9 @@ internal class RoleForm_Should_
         child.OpenComponent<RoleForm>(0);
         child.AddComponentReferenceCapture(1, instance =>
         {
-          if (Capture is not null)
+          if (FormCapture is not null)
           {
-            Capture.Form = (RoleForm)instance;
+            FormCapture.RoleForm = (RoleForm)instance;
           }
         });
         child.CloseComponent();
@@ -150,20 +136,20 @@ internal class RoleForm_Should_
 
   private sealed class RoleSpa : ISpaTestApplication, IDisposable
   {
-    public RecordingConfirmation Confirmation { get; } = new();
+    public RecordingConfirmation RecordingConfirmation { get; } = new();
 
-    public ScopeRecordingActivator Activator { get; }
+    public ScopeRecordingActivator ScopeRecordingActivator { get; }
 
     public IServiceProvider ServiceProvider { get; }
 
     public RoleSpa()
     {
-      ClaimsIdentity identity = new([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test");
-      ServiceCollection services = StaticRenderHost.CreateServices(user: new ClaimsPrincipal(identity));
-      services.AddSingleton<IConfirmationService>(Confirmation);
-      services.AddSingleton<IComponentActivator>(provider => new ScopeRecordingActivator(provider));
-      ServiceProvider = services.BuildServiceProvider();
-      Activator = (ScopeRecordingActivator)ServiceProvider.GetRequiredService<IComponentActivator>();
+      ClaimsIdentity claimsIdentity = new([new Claim(ClaimTypes.Name, "ada")], authenticationType: "test");
+      ServiceCollection serviceCollection = StaticRenderHost.CreateServices(userClaimsPrincipal: new ClaimsPrincipal(claimsIdentity));
+      serviceCollection.AddSingleton<IConfirmationService>(RecordingConfirmation);
+      serviceCollection.AddSingleton<IComponentActivator>(provider => new ScopeRecordingActivator(provider));
+      ServiceProvider = serviceCollection.BuildServiceProvider();
+      ScopeRecordingActivator = (ScopeRecordingActivator)ServiceProvider.GetRequiredService<IComponentActivator>();
     }
 
     public void Dispose()
@@ -175,17 +161,17 @@ internal class RoleForm_Should_
     }
   }
 
-  private sealed class ScopeRecordingActivator(IServiceProvider services) : IComponentActivator
+  private sealed class ScopeRecordingActivator(IServiceProvider serviceProvider) : IComponentActivator
   {
     public List<ComponentBase> Scopes { get; } = [];
 
     public IComponent CreateInstance(Type componentType)
     {
       ArgumentNullException.ThrowIfNull(componentType);
-      var component = (IComponent)ActivatorUtilities.CreateInstance(services, componentType);
-      if (component is IAgentFilledFields and ComponentBase scope)
+      var component = (IComponent)ActivatorUtilities.CreateInstance(serviceProvider, componentType);
+      if (component is IAgentFilledFields and ComponentBase scopeComponentBase)
       {
-        Scopes.Add(scope);
+        Scopes.Add(scopeComponentBase);
       }
 
       return component;

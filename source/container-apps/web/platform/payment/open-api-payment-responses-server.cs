@@ -30,17 +30,10 @@
 
 namespace TimeWarp.Architecture.Payment;
 
-using Microsoft.AspNetCore.OpenApi;
-using Microsoft.OpenApi;
-using TimeWarp.Architecture.Features.MeteredCapability;
-using TimeWarp.Architecture.Features.Tip;
-using TimeWarp.Identity;
-using TimeWarp.X402;
-
 internal static class OpenApiPaymentResponses
 {
-  private static readonly string TipRoute = Normalize(SubmitTip.Query.RouteTemplate);
-  private static readonly string MeteredRoute = Normalize(InvokeMeteredCapability.Query.RouteTemplate);
+  private static readonly string TipRoute = Normalize(Features.Tip.SubmitTip.Query.RouteTemplate);
+  private static readonly string MeteredRoute = Normalize(Features.MeteredCapability.InvokeMeteredCapability.Query.RouteTemplate);
 
   internal const string PaymentHeading = "## Payment";
 
@@ -54,7 +47,7 @@ internal static class OpenApiPaymentResponses
   internal static void Register(OpenApiOptions openApiOptions)
   {
     ArgumentNullException.ThrowIfNull(openApiOptions);
-    string postRoute = Normalize(SubmitTipPost.Command.RouteTemplate);
+    string postRoute = Normalize(Features.Tip.SubmitTipPost.Command.RouteTemplate);
     if (!string.Equals(TipRoute, postRoute, StringComparison.Ordinal))
     {
       throw new InvalidOperationException("Tip GET and POST must share one route so the OpenAPI payment responses stay on both verbs.");
@@ -66,47 +59,47 @@ internal static class OpenApiPaymentResponses
 
   private static Task DescribeFreeRoutesAsync
   (
-    OpenApiDocument document,
-    OpenApiDocumentTransformerContext context,
+    OpenApiDocument openApiDocument,
+    OpenApiDocumentTransformerContext openApiDocumentTransformerContext,
     CancellationToken cancellationToken
   )
   {
-    _ = context;
+    _ = openApiDocumentTransformerContext;
     _ = cancellationToken;
-    document.Info ??= new OpenApiInfo();
-    string? existing = document.Info.Description;
+    openApiDocument.Info ??= new OpenApiInfo();
+    string? existing = openApiDocument.Info.Description;
     if (existing?.Contains(PaymentHeading, StringComparison.Ordinal) == true)
     {
       return Task.CompletedTask;
     }
 
-    string note = PaymentNote(document);
-    document.Info.Description = string.IsNullOrWhiteSpace(existing)
+    string note = PaymentNote(openApiDocument);
+    openApiDocument.Info.Description = string.IsNullOrWhiteSpace(existing)
       ? note
       : existing.TrimEnd() + "\n\n" + note;
     return Task.CompletedTask;
   }
 
-  private static string PaymentNote(OpenApiDocument document)
+  private static string PaymentNote(OpenApiDocument openApiDocument)
   {
     List<string> paid = [];
     List<string> otherUnavailable = [];
-    foreach (KeyValuePair<string, IOpenApiPathItem> path in document.Paths ?? [])
+    foreach (KeyValuePair<string, IOpenApiPathItem> pathKeyValuePair in openApiDocument.Paths ?? [])
     {
-      if (path.Value.Operations is null)
+      if (pathKeyValuePair.Value.Operations is null)
       {
         continue;
       }
 
-      foreach (KeyValuePair<HttpMethod, OpenApiOperation> operation in path.Value.Operations)
+      foreach (KeyValuePair<HttpMethod, OpenApiOperation> operationKeyValuePair in pathKeyValuePair.Value.Operations)
       {
-        OpenApiResponses? responses = operation.Value.Responses;
-        string name = "`" + operation.Key.Method.ToUpperInvariant() + " " + path.Key + "`";
-        if (responses?.ContainsKey("402") == true)
+        OpenApiResponses? openApiResponses = operationKeyValuePair.Value.Responses;
+        string name = "`" + operationKeyValuePair.Key.Method.ToUpperInvariant() + " " + pathKeyValuePair.Key + "`";
+        if (openApiResponses?.ContainsKey("402") == true)
         {
           paid.Add(name);
         }
-        else if (responses?.ContainsKey("503") == true)
+        else if (openApiResponses?.ContainsKey("503") == true)
         {
           otherUnavailable.Add(name);
         }
@@ -141,27 +134,27 @@ internal static class OpenApiPaymentResponses
 
   private static async Task DocumentPaidOperationAsync
   (
-    OpenApiOperation operation,
-    OpenApiOperationTransformerContext context,
+    OpenApiOperation openApiOperation,
+    OpenApiOperationTransformerContext openApiOperationTransformerContext,
     CancellationToken cancellationToken
   )
   {
-    string path = Normalize(context.Description.RelativePath);
-    string? method = context.Description.HttpMethod;
+    string path = Normalize(openApiOperationTransformerContext.Description.RelativePath);
+    string? method = openApiOperationTransformerContext.Description.HttpMethod;
     bool tip = IsTip(path, method);
     if (!tip && !IsMetered(path, method))
     {
       return;
     }
 
-    IOpenApiSchema problem = await OpenApiProblemDetails.ReferenceAsync(context, cancellationToken).ConfigureAwait(false);
+    IOpenApiSchema problemOpenApiSchema = await OpenApiProblemDetails.ReferenceAsync(openApiOperationTransformerContext, cancellationToken).ConfigureAwait(false);
     if (tip)
     {
-      DocumentTip(operation, ReadTipResource(context.ApplicationServices), problem);
+      DocumentTip(openApiOperation, ReadTipResource(openApiOperationTransformerContext.ApplicationServices), problemOpenApiSchema);
     }
     else
     {
-      DocumentMetered(operation, ReadMeteredResource(context.ApplicationServices), problem);
+      DocumentMetered(openApiOperation, ReadMeteredResource(openApiOperationTransformerContext.ApplicationServices), problemOpenApiSchema);
     }
   }
 
@@ -174,66 +167,66 @@ internal static class OpenApiPaymentResponses
     string.Equals(path, MeteredRoute, StringComparison.OrdinalIgnoreCase)
     && string.Equals(method, "GET", StringComparison.OrdinalIgnoreCase);
 
-  private static void DocumentTip(OpenApiOperation operation, string resource, IOpenApiSchema problem)
+  private static void DocumentTip(OpenApiOperation openApiOperation, string resource, IOpenApiSchema problemOpenApiSchema)
   {
-    operation.Description = AppendNote
+    openApiOperation.Description = AppendNote
     (
-      operation.Description,
+      openApiOperation.Description,
       "Voluntary tip jar. Anonymous: no bearer. "
       + "Enabled unpaid payment returns 402 with PAYMENT-REQUIRED. "
       + "Disabled or misconfigured payment returns 503 and does not return 402. "
       + "Free and discovery routes never return 402. "
       + "Challenge resource.url is " + resource + ", including when the caller used the /api discovery alias."
     );
-    DocumentPaymentHeaders(operation);
-    DocumentPaymentRequired(operation, resource, problem, includeTip: true);
-    DocumentUnavailable(operation, problem, includeTip: true);
+    DocumentPaymentHeaders(openApiOperation);
+    DocumentPaymentRequired(openApiOperation, resource, problemOpenApiSchema, includeTip: true);
+    DocumentUnavailable(openApiOperation, problemOpenApiSchema, includeTip: true);
   }
 
-  private static void DocumentMetered(OpenApiOperation operation, string resource, IOpenApiSchema problem)
+  private static void DocumentMetered(OpenApiOperation openApiOperation, string resource, IOpenApiSchema problemOpenApiSchema)
   {
-    operation.Description = AppendNote
+    openApiOperation.Description = AppendNote
     (
-      operation.Description,
+      openApiOperation.Description,
       "Requires bearer scope " + AgentScopes.DemoInvoke + ". "
       + "The scope authorizes the attempt. Payment is separate: "
       + "402 with PAYMENT-REQUIRED when unpaid, or 200 with a ledger debit when credit or settlement covers the call. "
       + "Disabled or misconfigured payment returns 503 and does not return 402. "
       + "Free and discovery routes never return 402."
     );
-    NoteSuccessDebit(operation);
-    DocumentPaymentHeaders(operation);
-    DocumentPaymentRequired(operation, resource, problem, includeTip: false);
-    DocumentUnavailable(operation, problem, includeTip: false);
+    NoteSuccessDebit(openApiOperation);
+    DocumentPaymentHeaders(openApiOperation);
+    DocumentPaymentRequired(openApiOperation, resource, problemOpenApiSchema, includeTip: false);
+    DocumentUnavailable(openApiOperation, problemOpenApiSchema, includeTip: false);
   }
 
-  private static void NoteSuccessDebit(OpenApiOperation operation)
+  private static void NoteSuccessDebit(OpenApiOperation openApiOperation)
   {
     const string note =
       "Success debits the ledger. The body includes balanceAfter and fundingSource. "
       + "Prepaid credit or a settled x402 payment produces 200 instead of 402.";
 
-    operation.Responses ??= new OpenApiResponses();
-    if (operation.Responses.TryGetValue("200", out IOpenApiResponse? existing) && existing is OpenApiResponse success)
+    openApiOperation.Responses ??= new OpenApiResponses();
+    if (openApiOperation.Responses.TryGetValue("200", out IOpenApiResponse? existingOpenApiResponse) && existingOpenApiResponse is OpenApiResponse successOpenApiResponse)
     {
-      success.Description = AppendNote(success.Description, note);
+      successOpenApiResponse.Description = AppendNote(successOpenApiResponse.Description, note);
       return;
     }
 
-    operation.Responses["200"] = new OpenApiResponse { Description = note };
+    openApiOperation.Responses["200"] = new OpenApiResponse { Description = note };
   }
 
-  private static void DocumentPaymentHeaders(OpenApiOperation operation)
+  private static void DocumentPaymentHeaders(OpenApiOperation openApiOperation)
   {
-    operation.Parameters ??= [];
-    bool hasSignature = operation.Parameters.Any
+    openApiOperation.Parameters ??= [];
+    bool hasSignature = openApiOperation.Parameters.Any
     (
       static parameter => parameter.In == ParameterLocation.Header
         && string.Equals(parameter.Name, PaymentHeaders.PaymentSignature, StringComparison.OrdinalIgnoreCase)
     );
     if (!hasSignature)
     {
-      operation.Parameters.Add
+      openApiOperation.Parameters.Add
       (
         new OpenApiParameter
         {
@@ -246,17 +239,17 @@ internal static class OpenApiPaymentResponses
       );
     }
 
-    operation.Responses ??= new OpenApiResponses();
-    if (!operation.Responses.TryGetValue("200", out IOpenApiResponse? existing) || existing is not OpenApiResponse success)
+    openApiOperation.Responses ??= new OpenApiResponses();
+    if (!openApiOperation.Responses.TryGetValue("200", out IOpenApiResponse? existingOpenApiResponse) || existingOpenApiResponse is not OpenApiResponse successOpenApiResponse)
     {
-      success = new OpenApiResponse { Description = "Success." };
-      operation.Responses["200"] = success;
+      successOpenApiResponse = new OpenApiResponse { Description = "Success." };
+      openApiOperation.Responses["200"] = successOpenApiResponse;
     }
 
-    success.Headers ??= new Dictionary<string, IOpenApiHeader>();
-    if (!success.Headers.ContainsKey(PaymentHeaders.PaymentResponse))
+    successOpenApiResponse.Headers ??= new Dictionary<string, IOpenApiHeader>();
+    if (!successOpenApiResponse.Headers.ContainsKey(PaymentHeaders.PaymentResponse))
     {
-      success.Headers[PaymentHeaders.PaymentResponse] = new OpenApiHeader
+      successOpenApiResponse.Headers[PaymentHeaders.PaymentResponse] = new OpenApiHeader
       {
         Required = false,
         Description = SettlementDescription,
@@ -273,7 +266,7 @@ internal static class OpenApiPaymentResponses
       ContentMediaType = "application/json",
     };
 
-  private static void DocumentPaymentRequired(OpenApiOperation operation, string resource, IOpenApiSchema problem, bool includeTip)
+  private static void DocumentPaymentRequired(OpenApiOperation openApiOperation, string resource, IOpenApiSchema problemOpenApiSchema, bool includeTip)
   {
     string description =
       "Payment is enabled and the call is unpaid or the payment signature was rejected. "
@@ -282,19 +275,19 @@ internal static class OpenApiPaymentResponses
       + "accepts (scheme, network, payTo, price), and resource.url. "
       + "Challenge resource.url is " + resource + ".";
 
-    OpenApiResponse response = EnsureResponse(operation, "402", description);
-    OpenApiProblemDetails.SetContent(response, PaymentRequiredSchema(problem, includeTip));
+    OpenApiResponse openApiResponse = EnsureResponse(openApiOperation, "402", description);
+    OpenApiProblemDetails.SetContent(openApiResponse, PaymentRequiredSchema(problemOpenApiSchema, includeTip));
 
-    response.Headers ??= new Dictionary<string, IOpenApiHeader>();
-    if (response.Headers.TryGetValue(PaymentHeaders.PaymentRequired, out IOpenApiHeader? existing) && existing is OpenApiHeader header)
+    openApiResponse.Headers ??= new Dictionary<string, IOpenApiHeader>();
+    if (openApiResponse.Headers.TryGetValue(PaymentHeaders.PaymentRequired, out IOpenApiHeader? existingOpenApiHeader) && existingOpenApiHeader is OpenApiHeader openApiHeader)
     {
-      header.Required = true;
-      header.Description = AppendNote(header.Description, ChallengeHeaderDescription);
-      header.Schema ??= ChallengeHeaderSchema();
+      openApiHeader.Required = true;
+      openApiHeader.Description = AppendNote(openApiHeader.Description, ChallengeHeaderDescription);
+      openApiHeader.Schema ??= ChallengeHeaderSchema();
       return;
     }
 
-    response.Headers[PaymentHeaders.PaymentRequired] = new OpenApiHeader
+    openApiResponse.Headers[PaymentHeaders.PaymentRequired] = new OpenApiHeader
     {
       Required = true,
       Description = ChallengeHeaderDescription,
@@ -350,28 +343,28 @@ internal static class OpenApiPaymentResponses
       },
     };
 
-  private static void DocumentUnavailable(OpenApiOperation operation, IOpenApiSchema problem, bool includeTip)
+  private static void DocumentUnavailable(OpenApiOperation openApiOperation, IOpenApiSchema problemOpenApiSchema, bool includeTip)
   {
     const string description =
       "Payment is disabled or misconfigured. The body is application/problem+json (error, payment, ok). "
       + "This response is not a 402 and carries no PAYMENT-REQUIRED header. "
       + "Free and discovery routes never return 402.";
 
-    OpenApiResponse response = EnsureResponse(operation, "503", description);
-    OpenApiProblemDetails.SetContent(response, UnavailableSchema(problem, includeTip));
+    OpenApiResponse openApiResponse = EnsureResponse(openApiOperation, "503", description);
+    OpenApiProblemDetails.SetContent(openApiResponse, UnavailableSchema(problemOpenApiSchema, includeTip));
   }
 
-  private static OpenApiSchema PaymentRequiredSchema(IOpenApiSchema problem, bool includeTip)
+  private static OpenApiSchema PaymentRequiredSchema(IOpenApiSchema problemOpenApiSchema, bool includeTip)
   {
     Dictionary<string, IOpenApiSchema> members = new()
     {
       ["payment"] = new OpenApiSchema { Type = JsonSchemaType.Boolean },
       ["reason"] = new OpenApiSchema { Type = JsonSchemaType.String },
     };
-    return WithMembers(problem, members, includeTip);
+    return WithMembers(problemOpenApiSchema, members, includeTip);
   }
 
-  private static OpenApiSchema UnavailableSchema(IOpenApiSchema problem, bool includeTip)
+  private static OpenApiSchema UnavailableSchema(IOpenApiSchema problemOpenApiSchema, bool includeTip)
   {
     Dictionary<string, IOpenApiSchema> members = new()
     {
@@ -379,10 +372,10 @@ internal static class OpenApiPaymentResponses
       ["error"] = new OpenApiSchema { Type = JsonSchemaType.String },
       ["ok"] = new OpenApiSchema { Type = JsonSchemaType.Boolean },
     };
-    return WithMembers(problem, members, includeTip);
+    return WithMembers(problemOpenApiSchema, members, includeTip);
   }
 
-  private static OpenApiSchema WithMembers(IOpenApiSchema problem, Dictionary<string, IOpenApiSchema> members, bool includeTip)
+  private static OpenApiSchema WithMembers(IOpenApiSchema problemOpenApiSchema, Dictionary<string, IOpenApiSchema> members, bool includeTip)
   {
     if (includeTip)
     {
@@ -393,28 +386,28 @@ internal static class OpenApiPaymentResponses
     {
       AllOf =
       [
-        problem,
+        problemOpenApiSchema,
         new OpenApiSchema { Type = JsonSchemaType.Object, Properties = members },
       ],
     };
   }
 
-  private static OpenApiResponse EnsureResponse(OpenApiOperation operation, string statusCode, string description)
+  private static OpenApiResponse EnsureResponse(OpenApiOperation openApiOperation, string statusCode, string description)
   {
-    operation.Responses ??= new OpenApiResponses();
-    OpenApiResponse response;
-    if (operation.Responses.TryGetValue(statusCode, out IOpenApiResponse? existing) && existing is OpenApiResponse concrete)
+    openApiOperation.Responses ??= new OpenApiResponses();
+    OpenApiResponse openApiResponse;
+    if (openApiOperation.Responses.TryGetValue(statusCode, out IOpenApiResponse? existingOpenApiResponse) && existingOpenApiResponse is OpenApiResponse concreteOpenApiResponse)
     {
-      response = concrete;
+      openApiResponse = concreteOpenApiResponse;
     }
     else
     {
-      response = new OpenApiResponse();
-      operation.Responses[statusCode] = response;
+      openApiResponse = new OpenApiResponse();
+      openApiOperation.Responses[statusCode] = openApiResponse;
     }
 
-    response.Description = AppendNote(response.Description, description);
-    return response;
+    openApiResponse.Description = AppendNote(openApiResponse.Description, description);
+    return openApiResponse;
   }
 
   private static string Normalize(string? path)
@@ -427,11 +420,11 @@ internal static class OpenApiPaymentResponses
     return path.Trim().TrimStart('/');
   }
 
-  private static string ReadTipResource(IServiceProvider services) =>
-    services.GetRequiredService<IOptions<TipOptions>>().Value.Resource;
+  private static string ReadTipResource(IServiceProvider serviceProvider) =>
+    serviceProvider.GetRequiredService<IOptions<TipOptions>>().Value.Resource;
 
-  private static string ReadMeteredResource(IServiceProvider services) =>
-    services.GetRequiredService<IOptions<MeteredCapabilityOptions>>().Value.Resource;
+  private static string ReadMeteredResource(IServiceProvider serviceProvider) =>
+    serviceProvider.GetRequiredService<IOptions<MeteredCapabilityOptions>>().Value.Resource;
 
   private static string AppendNote(string? existing, string note)
   {

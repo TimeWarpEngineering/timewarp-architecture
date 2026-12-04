@@ -22,10 +22,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-using Microsoft.AspNetCore.Antiforgery;
-using Microsoft.AspNetCore.Http;
-using TimeWarp.Foundation;
-
 public sealed class SignOutBrowserSessionEndpoint : EndpointWithoutRequest
 {
   public override void Configure()

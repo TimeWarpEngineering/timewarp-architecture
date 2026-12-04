@@ -11,10 +11,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-using TimeWarp.Architecture.Authorization;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Foundation;
-
 internal static class OpenApiAgentBearerRegistration
 {
   internal static OpenApiAgentBearer Create()

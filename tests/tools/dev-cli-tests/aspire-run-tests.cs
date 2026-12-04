@@ -138,13 +138,13 @@ internal class AssessCliVersion_Given_
 
   public static Task OlderThanRepoButAboveMinimum_Should_WarnWithUpdateCommand()
   {
-    AspireRun.CliVersionAssessment assessment = AspireRun.AssessCliVersion(
+    AspireRun.CliVersionAssessment cliVersionAssessment = AspireRun.AssessCliVersion(
       "17.0.1+56f3e9c0", AspireRun.MinimumRunVersion, AspireRun.RunRequirement, RepoVersion);
-    assessment.Error.ShouldBeNull();
-    assessment.Warning.ShouldNotBeNull();
-    assessment.Warning.ShouldContain("17.0.1");
-    assessment.Warning.ShouldContain("17.0.2");
-    assessment.Warning.ShouldContain(AspireRun.ToolUpdateCommand);
+    cliVersionAssessment.Error.ShouldBeNull();
+    cliVersionAssessment.Warning.ShouldNotBeNull();
+    cliVersionAssessment.Warning.ShouldContain("17.0.1");
+    cliVersionAssessment.Warning.ShouldContain("17.0.2");
+    cliVersionAssessment.Warning.ShouldContain(AspireRun.ToolUpdateCommand);
     return Task.CompletedTask;
   }
 
@@ -161,22 +161,22 @@ internal class AssessCliVersion_Given_
 
   public static Task BelowHardMinimum_Should_Refuse()
   {
-    AspireRun.CliVersionAssessment assessment = AspireRun.AssessCliVersion(
+    AspireRun.CliVersionAssessment cliVersionAssessment = AspireRun.AssessCliVersion(
       "13.6.5+b33d2220", AspireRun.MinimumRunVersion, AspireRun.RunRequirement, RepoVersion);
-    assessment.Error.ShouldNotBeNull();
-    assessment.Error.ShouldStartWith($"{AspireRun.RunRequirement} requires Aspire CLI 17.0 or later");
-    assessment.Error.ShouldContain(AspireRun.ToolUpdateCommand);
-    assessment.Warning.ShouldNotBeNull();
-    assessment.Warning.ShouldContain(AspireRun.ToolUpdateCommand);
+    cliVersionAssessment.Error.ShouldNotBeNull();
+    cliVersionAssessment.Error.ShouldStartWith($"{AspireRun.RunRequirement} requires Aspire CLI 17.0 or later");
+    cliVersionAssessment.Error.ShouldContain(AspireRun.ToolUpdateCommand);
+    cliVersionAssessment.Warning.ShouldNotBeNull();
+    cliVersionAssessment.Warning.ShouldContain(AspireRun.ToolUpdateCommand);
     return Task.CompletedTask;
   }
 
   public static Task UnparseableVersion_Should_RefuseWithoutALagWarning()
   {
-    AspireRun.CliVersionAssessment assessment = AspireRun.AssessCliVersion(
+    AspireRun.CliVersionAssessment cliVersionAssessment = AspireRun.AssessCliVersion(
       "garbage", AspireRun.MinimumRunVersion, AspireRun.RunRequirement, RepoVersion);
-    assessment.Error.ShouldNotBeNull();
-    assessment.Warning.ShouldBeNull();
+    cliVersionAssessment.Error.ShouldNotBeNull();
+    cliVersionAssessment.Warning.ShouldBeNull();
     return Task.CompletedTask;
   }
 }

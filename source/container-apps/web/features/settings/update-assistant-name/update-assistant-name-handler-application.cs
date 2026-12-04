@@ -13,7 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Settings.Application;
 
-using TimeWarp.Identity;
 using static TimeWarp.Architecture.Features.Settings.UpdateAssistantName;
 
 public sealed class UpdateAssistantName
@@ -31,32 +30,32 @@ public sealed class UpdateAssistantName
       Command command,
       CancellationToken cancellationToken)
     {
-      SiteSettings? settings = await SiteSettingsStore.GetAsync(cancellationToken)
+      SiteSettings? siteSettings = await SiteSettingsStore.GetAsync(cancellationToken)
         .ConfigureAwait(false);
-      if (settings is null)
+      if (siteSettings is null)
       {
         return SiteSettingsProblems.Unavailable();
       }
 
-      if (command.Version != settings.Version)
+      if (command.Version != siteSettings.Version)
       {
         return SiteSettingsProblems.ConcurrencyConflict();
       }
 
-      settings.RenameAssistant(command.AssistantName);
+      siteSettings.RenameAssistant(command.AssistantName);
 
       try
       {
-        await SiteSettingsStore.UpdateAsync(settings, cancellationToken).ConfigureAwait(false);
+        await SiteSettingsStore.UpdateAsync(siteSettings, cancellationToken).ConfigureAwait(false);
       }
       catch (ConcurrencyConflictException)
       {
         return SiteSettingsProblems.ConcurrencyConflict();
       }
 
-      SiteSettings? stored = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
-      SiteSettings current = stored ?? settings;
-      return new Response(current.AssistantName, current.Version);
+      SiteSettings? storedSiteSettings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+      SiteSettings currentSiteSettings = storedSiteSettings ?? siteSettings;
+      return new Response(currentSiteSettings.AssistantName, currentSiteSettings.Version);
     }
   }
 }

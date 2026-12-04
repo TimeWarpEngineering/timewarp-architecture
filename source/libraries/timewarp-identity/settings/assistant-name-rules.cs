@@ -23,10 +23,6 @@
 
 namespace TimeWarp.Identity;
 
-using System.Buffers;
-using System.Globalization;
-using System.Text;
-
 public static class AssistantNameRules
 {
   public const string Default = "Akili";
@@ -66,8 +62,8 @@ public static class AssistantNameRules
     return true;
   }
 
-  private static bool IsDisallowedCategory(UnicodeCategory category) =>
-    category is UnicodeCategory.Control
+  private static bool IsDisallowedCategory(UnicodeCategory unicodeCategory) =>
+    unicodeCategory is UnicodeCategory.Control
       or UnicodeCategory.Format
       or UnicodeCategory.LineSeparator
       or UnicodeCategory.ParagraphSeparator;

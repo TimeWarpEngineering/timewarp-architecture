@@ -4,10 +4,6 @@
 
 namespace IdentityContracts_;
 
-using TimeWarp.Architecture.Features.Identity;
-using TimeWarp.Architecture.Web.Contracts.Tests;
-using TimeWarp.Identity;
-
 internal class CompletePasskeyRegistration_Response_Should
 {
   [System.Runtime.CompilerServices.ModuleInitializer]
@@ -17,11 +13,11 @@ internal class CompletePasskeyRegistration_Response_Should
   {
     CompletePasskeyRegistration.Response response = new(PrincipalId.New(), CredentialId.New(), "Proton Pass");
 
-    CompletePasskeyRegistration.Response parsed = ContractSerialization.RoundTrip(response);
+    CompletePasskeyRegistration.Response parsedResponse = ContractSerialization.RoundTrip(response);
 
-    parsed.PrincipalId.ShouldBe(response.PrincipalId);
-    parsed.CredentialId.ShouldBe(response.CredentialId);
-    parsed.ProviderLabel.ShouldBe("Proton Pass");
+    parsedResponse.PrincipalId.ShouldBe(response.PrincipalId);
+    parsedResponse.CredentialId.ShouldBe(response.CredentialId);
+    parsedResponse.ProviderLabel.ShouldBe("Proton Pass");
     return Task.CompletedTask;
   }
 
@@ -30,7 +26,7 @@ internal class CompletePasskeyRegistration_Response_Should
     string json = $$"""{"principalId":"00000000-0000-0000-0000-000000000000","credentialId":"{{Guid.NewGuid()}}"}""";
 
     Should.Throw<Exception>(() =>
-      JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(json, ContractSerialization.Options));
+      JsonSerializer.Deserialize<CompletePasskeyRegistration.Response>(json, ContractSerialization.JsonSerializerOptions));
     return Task.CompletedTask;
   }
 }

@@ -17,20 +17,6 @@
 
 namespace SiteMapPage_;
 
-using System.Net;
-using System.Security.Claims;
-using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Rendering;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.HtmlRendering;
-using Microsoft.Extensions.Logging;
-using TimeWarp.Architecture;
-using TimeWarp.Architecture.Features;
-using TimeWarp.Architecture.Features.Applications;
-
 [TestTag("Unit")]
 internal sealed partial class SiteMapPage_Should_
 {
@@ -54,72 +40,72 @@ internal sealed partial class SiteMapPage_Should_
   public static async Task Render_Exact_NavigationDestinations_For_Administrator()
   {
     PageRegistry.All.Single(static e => e.PageType.Name == "SiteMapPage").RouteTemplate.ShouldBe("/SiteMap");
-    ClaimsPrincipal admin = PrincipalWith([.. PermissionIds.All]);
-    (RenderedSiteMap rendered, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(admin);
+    ClaimsPrincipal adminClaimsPrincipal = PrincipalWith([.. PermissionIds.All]);
+    (RenderedSiteMap renderedSiteMap, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(adminClaimsPrincipal);
 
-    rendered.Groups.Select(static g => g.Name).ShouldBe(Enum.GetNames<NavGroup>());
-    rendered.Groups.Select(static g => g.Heading).ShouldBe(["General", "Account", "Admin", "Demos", "Developer", "Resources"]);
-    rendered.Entries.Select(static e => e.Route).ShouldBe([.. expected.Select(static p => p.Url)]);
-    rendered.Entries.Select(static e => e.Route).ShouldBeUnique();
-    rendered.Groups.ShouldNotContain(static g => g.Name == SiteMapGroups.UnplacedHeading);
+    renderedSiteMap.Groups.Select(static g => g.Name).ShouldBe(Enum.GetNames<NavGroup>());
+    renderedSiteMap.Groups.Select(static g => g.Heading).ShouldBe(["General", "Account", "Admin", "Demos", "Developer", "Resources"]);
+    renderedSiteMap.Entries.Select(static e => e.Route).ShouldBe([.. expected.Select(static p => p.Url)]);
+    renderedSiteMap.Entries.Select(static e => e.Route).ShouldBeUnique();
+    renderedSiteMap.Groups.ShouldNotContain(static g => g.Name == SiteMapGroups.UnplacedHeading);
 
 #if postgres
-    rendered.Groups.Single(static g => g.Name == nameof(NavGroup.Account)).Routes.ShouldContain("/Feedback");
-    rendered.Groups.Single(static g => g.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
+    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Account)).Routes.ShouldContain("/Feedback");
+    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
 #else
-    rendered.Groups.Single(static g => g.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
+    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
 #endif
   }
 
   public static async Task Render_Exact_NavigationDestinations_For_Plain_User()
   {
-    ClaimsPrincipal plainUser = PrincipalWith(PlainUserPermissions);
-    (RenderedSiteMap rendered, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(plainUser);
+    ClaimsPrincipal plainUserClaimsPrincipal = PrincipalWith(PlainUserPermissions);
+    (RenderedSiteMap renderedSiteMap, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(plainUserClaimsPrincipal);
 
-    rendered.Groups.Select(static g => g.Name).ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Account), nameof(NavGroup.Footer)]);
+    renderedSiteMap.Groups.Select(static g => g.Name).ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Account), nameof(NavGroup.Footer)]);
 #if postgres
     expected.Select(static p => p.Url).ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/Feedback", "/SiteMap"]);
-    rendered.Groups.Single(static g => g.Name == nameof(NavGroup.Account)).Routes.ShouldBe(["/Profile", "/Settings", "/AgentLinks", "/Feedback"]);
+    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Account)).Routes.ShouldBe(["/Profile", "/Settings", "/AgentLinks", "/Feedback"]);
 #else
     expected.Select(static p => p.Url).ShouldBe(["/", "/Profile", "/Settings", "/AgentLinks", "/SiteMap"]);
-    rendered.Groups.Single(static g => g.Name == nameof(NavGroup.Account)).Routes.ShouldBe(["/Profile", "/Settings", "/AgentLinks"]);
+    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Account)).Routes.ShouldBe(["/Profile", "/Settings", "/AgentLinks"]);
 #endif
-    rendered.Groups.Single(static g => g.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
+    renderedSiteMap.Groups.Single(static g => g.Name == nameof(NavGroup.Footer)).Routes.ShouldBe(["/SiteMap"]);
   }
 
   public static async Task Render_Exact_NavigationDestinations_For_Developer()
   {
-    ClaimsPrincipal developer = PrincipalWith(DeveloperPermissions);
-    (RenderedSiteMap rendered, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(developer);
+    ClaimsPrincipal developerClaimsPrincipal = PrincipalWith(DeveloperPermissions);
+    (RenderedSiteMap renderedSiteMap, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(developerClaimsPrincipal);
 
-    rendered.Entries.Select(static e => e.Route).ShouldBe([.. expected.Select(static p => p.Url)]);
-    rendered.Groups.Select(static g => g.Name).ShouldNotContain(nameof(NavGroup.Admin));
-    rendered.Groups.Select(static g => g.Name).ShouldNotContain(nameof(NavGroup.Account));
-    rendered.Groups.Select(static g => g.Name).ShouldContain(nameof(NavGroup.Demos));
-    rendered.Groups.Select(static g => g.Name).ShouldContain(nameof(NavGroup.Developer));
-    rendered.Groups.Select(static g => g.Name).ShouldContain(nameof(NavGroup.Footer));
+    renderedSiteMap.Entries.Select(static e => e.Route).ShouldBe([.. expected.Select(static p => p.Url)]);
+    renderedSiteMap.Groups.Select(static g => g.Name).ShouldNotContain(nameof(NavGroup.Admin));
+    renderedSiteMap.Groups.Select(static g => g.Name).ShouldNotContain(nameof(NavGroup.Account));
+    renderedSiteMap.Groups.Select(static g => g.Name).ShouldContain(nameof(NavGroup.Demos));
+    renderedSiteMap.Groups.Select(static g => g.Name).ShouldContain(nameof(NavGroup.Developer));
+    renderedSiteMap.Groups.Select(static g => g.Name).ShouldContain(nameof(NavGroup.Footer));
   }
 
   public static async Task Render_Exact_NavigationDestinations_For_Anonymous()
   {
-    (RenderedSiteMap rendered, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(user: null);
+    (RenderedSiteMap renderedSiteMap, IReadOnlyList<PageRegistryEntry> expected) = await RenderAndCompareAsync(userClaimsPrincipal: null);
 
     expected.Select(static p => p.Url).ShouldBe(["/", "/SiteMap"]);
-    rendered.Groups.Select(static g => g.Name).ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Footer)]);
-    rendered.Groups.Select(static g => g.Heading).ShouldBe(["General", "Resources"]);
-    rendered.Groups[0].Routes.ShouldBe(["/"]);
-    rendered.Groups[1].Routes.ShouldBe(["/SiteMap"]);
+    renderedSiteMap.Groups.Select(static g => g.Name).ShouldBe([nameof(NavGroup.Main), nameof(NavGroup.Footer)]);
+    renderedSiteMap.Groups.Select(static g => g.Heading).ShouldBe(["General", "Resources"]);
+    renderedSiteMap.Groups[0].Routes.ShouldBe(["/"]);
+    renderedSiteMap.Groups[1].Routes.ShouldBe(["/SiteMap"]);
   }
 
   public static Task Group_By_NavGroup_Order_Item_Order_First_Group_Only_And_Unplaced_Last()
   {
-    PageRegistryEntry unplacedZ = new(typeof(object), "/Zeta", "/Zeta", "Zeta", null, "", "Hidden zeta page.");
-    PageRegistryEntry unplacedA = new(typeof(string), "/Alpha", "/Alpha", "Alpha", null, "", "Hidden alpha page.");
-    PageRegistryEntry footerSecond = new(typeof(int), "/SiteMap", "/SiteMap", "Site map", null, "", "Every page.")
+    PageRegistryEntry unplacedZPageRegistryEntry = new(typeof(object), "/Zeta", "/Zeta", "Zeta", null, "", "Hidden zeta page.");
+    PageRegistryEntry unplacedAPageRegistryEntry = new(typeof(string), "/Alpha", "/Alpha", "Alpha", null, "", "Hidden alpha page.");
+    PageRegistryEntry footerSecondPageRegistryEntry = new(typeof(int), "/SiteMap", "/SiteMap", "Site map", null, "", "Every page.")
     {
       NavPlacements = [new(NavPlacement.Footer, "Footer", "Resources", GroupOrder: 5, Order: 2)],
     };
-    PageRegistryEntry multiGroup = new(typeof(long), "/Feedback", "/Feedback", "Feedback", null, "", "File feedback.")
+    PageRegistryEntry multiGroupPageRegistryEntry = new(typeof(long), "/Feedback", "/Feedback", "Feedback", null, "", "File feedback.")
     {
       NavPlacements =
       [
@@ -127,17 +113,17 @@ internal sealed partial class SiteMapPage_Should_
         new(NavPlacement.Footer, "Footer", "Resources", GroupOrder: 5, Order: 1),
       ],
     };
-    PageRegistryEntry accountFirst = new(typeof(short), "/Profile", "/Profile", "Profile", null, "", "View profile.")
+    PageRegistryEntry accountFirstPageRegistryEntry = new(typeof(short), "/Profile", "/Profile", "Profile", null, "", "View profile.")
     {
       NavPlacements = [new(NavPlacement.Account, "Account", "Account", GroupOrder: 1, Order: 1)],
     };
-    PageRegistryEntry flatMain = new(typeof(byte), "/", "/", "Home", null, "", "Welcome.")
+    PageRegistryEntry flatMainPageRegistryEntry = new(typeof(byte), "/", "/", "Home", null, "", "Welcome.")
     {
       NavPlacements = [new(NavPlacement.Sidebar, "Main", "", GroupOrder: 0, Order: 1)],
     };
 
     IReadOnlyList<SiteMapGroup> groups = SiteMapGroups.Group(
-      [unplacedZ, footerSecond, multiGroup, unplacedA, accountFirst, flatMain, multiGroup]);
+      [unplacedZPageRegistryEntry, footerSecondPageRegistryEntry, multiGroupPageRegistryEntry, unplacedAPageRegistryEntry, accountFirstPageRegistryEntry, flatMainPageRegistryEntry, multiGroupPageRegistryEntry]);
 
     groups.Select(static g => g.Name).ShouldBe(["Main", "Account", "Footer", SiteMapGroups.UnplacedHeading]);
     groups.Select(static g => g.Heading).ShouldBe([SiteMapGroups.UntitledGroupHeading, "Account", "Resources", SiteMapGroups.UnplacedHeading]);
@@ -150,31 +136,31 @@ internal sealed partial class SiteMapPage_Should_
     return Task.CompletedTask;
   }
 
-  private static async Task<(RenderedSiteMap Rendered, IReadOnlyList<PageRegistryEntry> Expected)> RenderAndCompareAsync(ClaimsPrincipal? user)
+  private static async Task<(RenderedSiteMap Rendered, IReadOnlyList<PageRegistryEntry> Expected)> RenderAndCompareAsync(ClaimsPrincipal? userClaimsPrincipal)
   {
-    ClaimsPrincipal effectiveUser = user ?? new ClaimsPrincipal(new ClaimsIdentity());
-    await using ServiceProvider provider = StaticRenderHost.CreateServices(user: user).BuildServiceProvider();
-    IAuthorizationService authorization = provider.GetRequiredService<IAuthorizationService>();
-    IReadOnlyList<PageRegistryEntry> expected = await NavigationDestinations.ForAsync(effectiveUser, authorization);
+    ClaimsPrincipal effectiveUserClaimsPrincipal = userClaimsPrincipal ?? new ClaimsPrincipal(new ClaimsIdentity());
+    await using ServiceProvider serviceProvider = StaticRenderHost.CreateServices(userClaimsPrincipal: userClaimsPrincipal).BuildServiceProvider();
+    IAuthorizationService authorizationService = serviceProvider.GetRequiredService<IAuthorizationService>();
+    IReadOnlyList<PageRegistryEntry> expected = await NavigationDestinations.ForAsync(effectiveUserClaimsPrincipal, authorizationService);
 
-    await using HtmlRenderer renderer = new(provider, provider.GetRequiredService<ILoggerFactory>());
-    string html = await renderer.Dispatcher.InvokeAsync(async () =>
+    await using HtmlRenderer htmlRenderer = new(serviceProvider, serviceProvider.GetRequiredService<ILoggerFactory>());
+    string html = await htmlRenderer.Dispatcher.InvokeAsync(async () =>
     {
-      HtmlRootComponent root = await renderer.RenderComponentAsync<SiteMapHost>();
-      await root.QuiescenceTask;
-      return root.ToHtmlString();
+      HtmlRootComponent htmlRootComponent = await htmlRenderer.RenderComponentAsync<SiteMapHost>();
+      await htmlRootComponent.QuiescenceTask;
+      return htmlRootComponent.ToHtmlString();
     });
 
     string decoded = WebUtility.HtmlDecode(html);
-    RenderedSiteMap rendered = ParseSiteMap(decoded);
+    RenderedSiteMap renderedSiteMap = ParseSiteMap(decoded);
 
-    rendered.Entries.Count.ShouldBe(expected.Count);
-    rendered.Entries.Select(static e => e.Route).ShouldBe([.. expected.Select(static p => p.Url)]);
-    rendered.Entries.Select(static e => e.Href).ShouldBe([.. expected.Select(static p => p.Url)]);
-    rendered.Entries.Select(static e => e.Title).ShouldBe([.. expected.Select(static p => p.Title)]);
-    rendered.Entries.Select(static e => e.Description).ShouldBe([.. expected.Select(static p => p.Description)]);
+    renderedSiteMap.Entries.Count.ShouldBe(expected.Count);
+    renderedSiteMap.Entries.Select(static e => e.Route).ShouldBe([.. expected.Select(static p => p.Url)]);
+    renderedSiteMap.Entries.Select(static e => e.Href).ShouldBe([.. expected.Select(static p => p.Url)]);
+    renderedSiteMap.Entries.Select(static e => e.Title).ShouldBe([.. expected.Select(static p => p.Title)]);
+    renderedSiteMap.Entries.Select(static e => e.Description).ShouldBe([.. expected.Select(static p => p.Description)]);
 
-    return (rendered, expected);
+    return (renderedSiteMap, expected);
   }
 
   private static RenderedSiteMap ParseSiteMap(string html)
@@ -182,13 +168,13 @@ internal sealed partial class SiteMapPage_Should_
     List<RenderedGroup> groups = [];
     List<RenderedEntry> allEntries = [];
 
-    MatchCollection groupMatches = GroupSection().Matches(html);
-    for (int index = 0; index < groupMatches.Count; index++)
+    MatchCollection groupMatchCollection = GroupSection().Matches(html);
+    for (int index = 0; index < groupMatchCollection.Count; index++)
     {
-      Match match = groupMatches[index];
+      Match match = groupMatchCollection[index];
       string name = match.Groups["name"].Value;
       int start = match.Index;
-      int end = index + 1 < groupMatches.Count ? groupMatches[index + 1].Index : html.Length;
+      int end = index + 1 < groupMatchCollection.Count ? groupMatchCollection[index + 1].Index : html.Length;
       string slice = html[start..end];
 
       Match headingMatch = GroupHeading().Match(slice);

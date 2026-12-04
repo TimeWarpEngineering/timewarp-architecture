@@ -55,7 +55,7 @@ public class FluentValidationBehavior<TRequest, TResponse> : IPipelineBehavior<T
             g => g.Select(e => e.ErrorMessage).ToArray()
         );
 
-    SharedProblemDetails problemDetails = new()
+    SharedProblemDetails sharedProblemDetails = new()
     {
       Title = "One or more validation errors occurred",
       Status = 400,
@@ -69,6 +69,6 @@ public class FluentValidationBehavior<TRequest, TResponse> : IPipelineBehavior<T
 
     Type successType = typeof(TResponse).GetGenericArguments()[0];
     Type oneOfType = typeof(OneOf<,>).MakeGenericType(successType, typeof(SharedProblemDetails));
-    return (TResponse)oneOfType.GetMethod("FromT1")!.Invoke(null, new object[] { problemDetails })!;
+    return (TResponse)oneOfType.GetMethod("FromT1")!.Invoke(null, new object[] { sharedProblemDetails })!;
   }
 }

@@ -13,71 +13,61 @@
 
 namespace OpenApiDocument_;
 
-using System.Net;
-using System.Text.Json;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Hosting.Server;
-using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using TimeWarp.Foundation;
-
 [TestTag("OpenApi")]
 internal class Servers_Given_
 {
   private const string PublicOrigin = "https://arch.timewarp.work";
 
-  private static WebApplication? App;
-  private static HttpClient? Client;
+  private static WebApplication? WebApplication;
+  private static HttpClient? HttpClient;
 
   [System.Runtime.CompilerServices.ModuleInitializer]
   internal static void Register() => RegisterTests<Servers_Given_>();
 
   public static async Task SetupOnce()
   {
-    WebApplicationBuilder builder = WebApplication.CreateBuilder
+    WebApplicationBuilder webApplicationBuilder = WebApplication.CreateBuilder
     (
       new WebApplicationOptions
       {
         EnvironmentName = Environments.Production,
       }
     );
-    builder.WebHost.UseUrls("http://127.0.0.1:0");
-    CommonServerModule.AddOpenApi(builder.Services, "v1", "Test API");
-    App = builder.Build();
-    CommonServerModule.UseScalarApiReference(App, "v1", "Test API");
-    await App.StartAsync();
+    webApplicationBuilder.WebHost.UseUrls("http://127.0.0.1:0");
+    CommonServerModule.AddOpenApi(webApplicationBuilder.Services, "v1", "Test API");
+    WebApplication = webApplicationBuilder.Build();
+    CommonServerModule.UseScalarApiReference(WebApplication, "v1", "Test API");
+    await WebApplication.StartAsync();
 
-    IServer server = App.Services.GetRequiredService<IServer>();
-    IServerAddressesFeature? addressesFeature = server.Features.Get<IServerAddressesFeature>();
-    string? address = addressesFeature?.Addresses.SingleOrDefault(static candidate => candidate.StartsWith("http://", StringComparison.Ordinal));
+    IServer server = WebApplication.Services.GetRequiredService<IServer>();
+    IServerAddressesFeature? serverAddressesFeature = server.Features.Get<IServerAddressesFeature>();
+    string? address = serverAddressesFeature?.Addresses.SingleOrDefault(static candidate => candidate.StartsWith("http://", StringComparison.Ordinal));
     if (string.IsNullOrEmpty(address))
     {
       throw new InvalidOperationException("Kestrel did not report an http listen address.");
     }
 
-    Client = new HttpClient { BaseAddress = new Uri(address) };
+    HttpClient = new HttpClient { BaseAddress = new Uri(address) };
   }
 
   public static async Task CleanUpOnce()
   {
-    Client?.Dispose();
-    Client = null;
-    if (App is not null)
+    HttpClient?.Dispose();
+    HttpClient = null;
+    if (WebApplication is not null)
     {
-      await App.DisposeAsync();
-      App = null;
+      await WebApplication.DisposeAsync();
+      WebApplication = null;
     }
   }
 
   public static async Task ForwardedPublicOrigin_Should_ReplaceTheListenServer()
   {
-    using HttpRequestMessage request = DocumentRequest();
-    request.Headers.TryAddWithoutValidation("X-Forwarded-Proto", "https");
-    request.Headers.TryAddWithoutValidation("X-Forwarded-Host", "arch.timewarp.work, internal.local");
+    using HttpRequestMessage httpRequestMessage = DocumentRequest();
+    httpRequestMessage.Headers.TryAddWithoutValidation("X-Forwarded-Proto", "https");
+    httpRequestMessage.Headers.TryAddWithoutValidation("X-Forwarded-Host", "arch.timewarp.work, internal.local");
 
-    string serverUrl = await ReadServerUrlAsync(request);
+    string serverUrl = await ReadServerUrlAsync(httpRequestMessage);
 
     serverUrl.ShouldBe(PublicOrigin);
     serverUrl.ShouldNotEndWith("/");
@@ -94,11 +84,11 @@ internal class Servers_Given_
 
   public static async Task MalformedForwardedHost_Should_KeepTheListenAddress()
   {
-    using HttpRequestMessage request = DocumentRequest();
-    request.Headers.TryAddWithoutValidation("X-Forwarded-Proto", "https");
-    request.Headers.TryAddWithoutValidation("X-Forwarded-Host", "user@evil.test");
+    using HttpRequestMessage httpRequestMessage = DocumentRequest();
+    httpRequestMessage.Headers.TryAddWithoutValidation("X-Forwarded-Proto", "https");
+    httpRequestMessage.Headers.TryAddWithoutValidation("X-Forwarded-Host", "user@evil.test");
 
-    string serverUrl = await ReadServerUrlAsync(request);
+    string serverUrl = await ReadServerUrlAsync(httpRequestMessage);
 
     serverUrl.ShouldStartWith("http://127.0.0.1:");
     serverUrl.ShouldNotContain("evil.test");
@@ -106,14 +96,14 @@ internal class Servers_Given_
 
   public static async Task ScalarPage_Should_NotEmbedALoopbackServer()
   {
-    using HttpRequestMessage request = new(HttpMethod.Get, "/scalar/v1");
-    request.Headers.TryAddWithoutValidation("X-Forwarded-Proto", "https");
-    request.Headers.TryAddWithoutValidation("X-Forwarded-Host", "arch.timewarp.work");
+    using HttpRequestMessage httpRequestMessage = new(HttpMethod.Get, "/scalar/v1");
+    httpRequestMessage.Headers.TryAddWithoutValidation("X-Forwarded-Proto", "https");
+    httpRequestMessage.Headers.TryAddWithoutValidation("X-Forwarded-Host", "arch.timewarp.work");
 
-    using HttpResponseMessage response = await Client!.SendAsync(request);
-    string html = await response.Content.ReadAsStringAsync();
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.SendAsync(httpRequestMessage);
+    string html = await httpResponseMessage.Content.ReadAsStringAsync();
 
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     html.ShouldContain("openapi/v1.json");
     html.ShouldNotContain("localhost:63621");
     html.ShouldNotContain("127.0.0.1");
@@ -122,12 +112,12 @@ internal class Servers_Given_
 
   private static HttpRequestMessage DocumentRequest() => new(HttpMethod.Get, "/openapi/v1.json");
 
-  private static async Task<string> ReadServerUrlAsync(HttpRequestMessage request)
+  private static async Task<string> ReadServerUrlAsync(HttpRequestMessage httpRequestMessage)
   {
-    using HttpResponseMessage response = await Client!.SendAsync(request);
-    response.StatusCode.ShouldBe(HttpStatusCode.OK);
-    string json = await response.Content.ReadAsStringAsync();
-    using JsonDocument document = JsonDocument.Parse(json);
-    return document.RootElement.GetProperty("servers")[0].GetProperty("url").GetString()!;
+    using HttpResponseMessage httpResponseMessage = await HttpClient!.SendAsync(httpRequestMessage);
+    httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
+    string json = await httpResponseMessage.Content.ReadAsStringAsync();
+    using JsonDocument jsonDocument = JsonDocument.Parse(json);
+    return jsonDocument.RootElement.GetProperty("servers")[0].GetProperty("url").GetString()!;
   }
 }

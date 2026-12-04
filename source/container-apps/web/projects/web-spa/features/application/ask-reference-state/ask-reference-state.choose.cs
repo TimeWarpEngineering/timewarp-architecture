@@ -17,11 +17,11 @@ partial class AskReferenceState
   {
     public sealed class Action : IBaseAction
     {
-      public ResourceReferenceItem Item { get; }
+      public ResourceReferenceItem ResourceReferenceItem { get; }
 
-      public Action(ResourceReferenceItem item)
+      public Action(ResourceReferenceItem resourceReferenceItem)
       {
-        Item = item ?? throw new ArgumentNullException(nameof(item));
+        ResourceReferenceItem = resourceReferenceItem ?? throw new ArgumentNullException(nameof(resourceReferenceItem));
       }
     }
 
@@ -36,8 +36,8 @@ partial class AskReferenceState
         List<ResourceReferenceItem> chosen = AskReferenceState.ChosenGeneration == generation
           ? [.. AskReferenceState.Chosen]
           : [];
-        chosen.RemoveAll(item => item.Token == action.Item.Token);
-        chosen.Add(action.Item);
+        chosen.RemoveAll(item => item.Token == action.ResourceReferenceItem.Token);
+        chosen.Add(action.ResourceReferenceItem);
         if (chosen.Count > ChosenCap)
         {
           chosen.RemoveRange(0, chosen.Count - ChosenCap);

@@ -14,14 +14,14 @@ internal partial class AcaPublish_Given_
 {
   public static async Task Publish_Should_KeepSecretsInSecrets()
   {
-    foreach (ContainerApp app in ContainerApps)
+    foreach (ContainerApp containerApp in ContainerApps)
     {
-      foreach (EnvironmentEntry entry in app.Environment.Where(entry => IsSecretShaped(entry.Name)))
+      foreach (EnvironmentEntry environmentEntry in containerApp.Environment.Where(entry => IsSecretShaped(entry.Name)))
       {
-        entry.IsSecretRef.ShouldBeTrue($"{app.Name}:{entry.Name} is an inline value, not a secretRef");
+        environmentEntry.IsSecretRef.ShouldBeTrue($"{containerApp.Name}:{environmentEntry.Name} is an inline value, not a secretRef");
       }
 
-      foreach (string secret in ArrayItems(app.Text, "secrets"))
+      foreach (string secret in ArrayItems(containerApp.Text, "secrets"))
       {
         string name = Unquote(Field(secret, "name"));
         if (secret.Contains("keyVaultUrl:", StringComparison.Ordinal))
@@ -29,36 +29,36 @@ internal partial class AcaPublish_Given_
           continue;
         }
 
-        string value = Field(secret, "value").ShouldNotBeNull($"{app.Name} secret '{name}' has neither keyVaultUrl nor value");
-        IsStringLiteral(value).ShouldBeFalse($"{app.Name} secret '{name}' is a literal");
-        ParameterNames(value).ShouldNotBeEmpty($"{app.Name} secret '{name}' does not come from a parameter");
+        string value = Field(secret, "value").ShouldNotBeNull($"{containerApp.Name} secret '{name}' has neither keyVaultUrl nor value");
+        IsStringLiteral(value).ShouldBeFalse($"{containerApp.Name} secret '{name}' is a literal");
+        ParameterNames(value).ShouldNotBeEmpty($"{containerApp.Name} secret '{name}' does not come from a parameter");
         foreach (string parameter in ParameterNames(value).Where(IsSecretShaped))
         {
-          SecureParameters(Modules[app.Module]).ShouldContain(parameter, $"{app.Name} secret '{name}' reads non-@secure() parameter '{parameter}'");
+          SecureParameters(Modules[containerApp.Module]).ShouldContain(parameter, $"{containerApp.Name} secret '{name}' reads non-@secure() parameter '{parameter}'");
         }
       }
     }
 
     foreach ((string module, string text) in Modules)
     {
-      foreach (Match parameter in ParameterDeclaration().Matches(text))
+      foreach (Match parameterMatch in ParameterDeclaration().Matches(text))
       {
-        string name = parameter.Groups["name"].Value;
+        string name = parameterMatch.Groups["name"].Value;
         if (!IsSecretShaped(name))
         {
           continue;
         }
 
-        parameter.Groups["secure"].Success.ShouldBeTrue($"{module} parameter '{name}' is not @secure()");
-        parameter.Groups["default"].Success.ShouldBeFalse($"{module} parameter '{name}' ships a default value");
+        parameterMatch.Groups["secure"].Success.ShouldBeTrue($"{module} parameter '{name}' is not @secure()");
+        parameterMatch.Groups["default"].Success.ShouldBeFalse($"{module} parameter '{name}' ships a default value");
       }
 
       LiteralCredential().IsMatch(text).ShouldBeFalse($"{module} carries a literal credential");
     }
 
-    if (ContainerApps.SingleOrDefault(app => app.Name == WebServerApp) is { } webServer)
+    if (ContainerApps.SingleOrDefault(app => app.Name == WebServerApp) is { } webServerContainerApp)
     {
-      Entry(webServer, "Authentication__Entra__ClientSecret").IsSecretRef.ShouldBeTrue();
+      Entry(webServerContainerApp, "Authentication__Entra__ClientSecret").IsSecretRef.ShouldBeTrue();
     }
 
     await Task.CompletedTask;
@@ -66,18 +66,18 @@ internal partial class AcaPublish_Given_
 
   public static Task Publish_Should_AppendMicrosoft365FromAParameter()
   {
-    if (ContainerApps.SingleOrDefault(app => app.Name == WebServerApp) is not { } webServer)
+    if (ContainerApps.SingleOrDefault(app => app.Name == WebServerApp) is not { } webServerContainerApp)
     {
       return Task.CompletedTask;
     }
 
-    EnvironmentEntry entry = Entry(webServer, "SignInOptions__IncludeMicrosoft365");
-    entry.IsSecretRef.ShouldBeFalse();
-    IsStringLiteral(entry.Expression).ShouldBeFalse(entry.Expression);
-    entry.Expression.ShouldNotContain("Passkey");
-    ParameterNames(entry.Expression).ShouldNotBeEmpty(entry.Expression);
-    webServer.Environment.ShouldNotContain(item => item.Name == "SignInOptions__Methods__0");
-    webServer.Environment.ShouldNotContain(item => item.Name == "SignInOptions__Methods__1");
+    EnvironmentEntry environmentEntry = Entry(webServerContainerApp, "SignInOptions__IncludeMicrosoft365");
+    environmentEntry.IsSecretRef.ShouldBeFalse();
+    IsStringLiteral(environmentEntry.Expression).ShouldBeFalse(environmentEntry.Expression);
+    environmentEntry.Expression.ShouldNotContain("Passkey");
+    ParameterNames(environmentEntry.Expression).ShouldNotBeEmpty(environmentEntry.Expression);
+    webServerContainerApp.Environment.ShouldNotContain(item => item.Name == "SignInOptions__Methods__0");
+    webServerContainerApp.Environment.ShouldNotContain(item => item.Name == "SignInOptions__Methods__1");
     return Task.CompletedTask;
   }
 
@@ -119,10 +119,10 @@ internal partial class AcaPublish_Given_
     postgres.ShouldContain("name: 'connectionstrings--postgres-db'");
     postgres.ShouldContain("'Microsoft.KeyVault/vaults/secrets@");
 
-    ContainerApp webServer = ContainerApps.Single(app => app.Name == WebServerApp);
-    EnvironmentEntry connectionString = Entry(webServer, "ConnectionStrings__postgres-db");
-    connectionString.IsSecretRef.ShouldBeTrue();
-    string secret = ArrayItems(webServer.Text, "secrets").Single(item => Field(item, "name") == connectionString.Expression);
+    ContainerApp webServerContainerApp = ContainerApps.Single(app => app.Name == WebServerApp);
+    EnvironmentEntry connectionStringEnvironmentEntry = Entry(webServerContainerApp, "ConnectionStrings__postgres-db");
+    connectionStringEnvironmentEntry.IsSecretRef.ShouldBeTrue();
+    string secret = ArrayItems(webServerContainerApp.Text, "secrets").Single(item => Field(item, "name") == connectionStringEnvironmentEntry.Expression);
     secret.ShouldContain("keyVaultUrl:");
 
     await Task.CompletedTask;
@@ -135,13 +135,13 @@ internal partial class AcaPublish_Given_
       return;
     }
 
-    foreach (ContainerApp app in ContainerApps.Where(app => app.Name != WebServerApp))
+    foreach (ContainerApp containerApp in ContainerApps.Where(app => app.Name != WebServerApp))
     {
-      PostgresSecrets(app).ShouldBeEmpty($"container app '{app.Name}' carries postgres-derived secrets");
+      PostgresSecrets(containerApp).ShouldBeEmpty($"container app '{containerApp.Name}' carries postgres-derived secrets");
     }
 
-    ContainerApp webServer = ContainerApps.Single(app => app.Name == WebServerApp);
-    Dictionary<string, string> secrets = PostgresSecrets(webServer);
+    ContainerApp webServerContainerApp = ContainerApps.Single(app => app.Name == WebServerApp);
+    Dictionary<string, string> secrets = PostgresSecrets(webServerContainerApp);
     string.Join(", ", secrets.Keys.Order(StringComparer.Ordinal)).ShouldBe(
       "connectionstrings--postgres-db, postgres-db-password, postgres-db-uri",
       "web-server's postgres-derived secrets changed");
@@ -150,7 +150,7 @@ internal partial class AcaPublish_Given_
     {
       string value = Field(secrets[name], "value").ShouldNotBeNull($"web-server secret '{name}' has no value");
       ParameterNames(value).ShouldContain("postgres_password_value", $"web-server secret '{name}' is not built from the password parameter");
-      SecureParameters(Modules[webServer.Module]).ShouldContain("postgres_password_value");
+      SecureParameters(Modules[webServerContainerApp.Module]).ShouldContain("postgres_password_value");
     }
 
     await Task.CompletedTask;
@@ -187,17 +187,17 @@ internal partial class AcaPublish_Given_
 #if yarp
   public static async Task Publish_Should_AllowTheIngressHostForPasskeys()
   {
-    ContainerApp webServer = ContainerApps.Single(app => app.Name == WebServerApp);
-    webServer.Text.ShouldContain("WebAuthnOptions__AllowedRpIds__0");
-    webServer.Text.ShouldContain("ingress.${aca_env_outputs_azure_container_apps_environment_default_domain}");
+    ContainerApp webServerContainerApp = ContainerApps.Single(app => app.Name == WebServerApp);
+    webServerContainerApp.Text.ShouldContain("WebAuthnOptions__AllowedRpIds__0");
+    webServerContainerApp.Text.ShouldContain("ingress.${aca_env_outputs_azure_container_apps_environment_default_domain}");
     await Task.CompletedTask;
   }
 #else
   public static async Task Publish_Should_AllowTheWebServerHostForPasskeys()
   {
-    ContainerApp webServer = ContainerApps.Single(app => app.Name == WebServerApp);
-    webServer.Text.ShouldContain("WebAuthnOptions__AllowedRpIds__0");
-    webServer.Text.ShouldContain("web-server.${aca_env_outputs_azure_container_apps_environment_default_domain}");
+    ContainerApp webServerContainerApp = ContainerApps.Single(app => app.Name == WebServerApp);
+    webServerContainerApp.Text.ShouldContain("WebAuthnOptions__AllowedRpIds__0");
+    webServerContainerApp.Text.ShouldContain("web-server.${aca_env_outputs_azure_container_apps_environment_default_domain}");
     await Task.CompletedTask;
   }
 #endif
@@ -205,15 +205,15 @@ internal partial class AcaPublish_Given_
 
   public static async Task RunMode_Should_CarryNoAzureWiring()
   {
-    await using IDistributedApplicationTestingBuilder appHost =
+    await using IDistributedApplicationTestingBuilder appHostDistributedApplicationTestingBuilder =
       await DistributedApplicationTestingBuilder.CreateAsync<Projects.aspire_app_host>(["--Publish:Target=aca"]);
 
-    appHost.Resources.ShouldNotContain(
+    appHostDistributedApplicationTestingBuilder.Resources.ShouldNotContain(
       resource => resource.GetType().Namespace!.StartsWith("Aspire.Hosting.Azure", StringComparison.Ordinal),
       "run mode declared an Azure resource");
-    if (appHost.Resources.SingleOrDefault(resource => resource.Name == PostgresModule) is { } postgres)
+    if (appHostDistributedApplicationTestingBuilder.Resources.SingleOrDefault(resource => resource.Name == PostgresModule) is { } postgresResource)
     {
-      postgres.GetType().Name.ShouldBe("PostgresServerResource");
+      postgresResource.GetType().Name.ShouldBe("PostgresServerResource");
     }
   }
 }

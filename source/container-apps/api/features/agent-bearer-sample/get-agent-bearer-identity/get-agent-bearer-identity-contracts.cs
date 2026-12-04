@@ -23,8 +23,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentBearerSamples;
 
-using TimeWarp.Identity;
-
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -42,11 +40,11 @@ public static partial class GetAgentBearerIdentity
   public sealed class Response
   {
     public PrincipalId PrincipalId { get; }
-    public PrincipalKind Kind { get; }
+    public PrincipalKind PrincipalKind { get; }
     public TrustTier TrustTier { get; }
     public IReadOnlyList<string> Scopes { get; }
 
-    public Response(PrincipalId principalId, PrincipalKind kind, TrustTier trustTier, IReadOnlyList<string> scopes)
+    public Response(PrincipalId principalId, PrincipalKind principalKind, TrustTier trustTier, IReadOnlyList<string> scopes)
     {
       if (principalId.IsEmpty)
       {
@@ -54,7 +52,7 @@ public static partial class GetAgentBearerIdentity
       }
 
       PrincipalId = principalId;
-      Kind = kind;
+      PrincipalKind = principalKind;
       TrustTier = trustTier;
       Scopes = Guard.Against.Null(scopes);
     }

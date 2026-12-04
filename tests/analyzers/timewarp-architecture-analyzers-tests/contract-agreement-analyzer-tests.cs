@@ -13,9 +13,6 @@
 
 namespace ContractAgreementAnalyzer_;
 
-using Microsoft.CodeAnalysis.CSharp.Testing;
-using TimeWarp.Architecture.Analyzers;
-using TimeWarp.Architecture.Analyzers.Tests;
 using static TimeWarp.Architecture.Analyzers.Tests.ContractAgreementTestFixture;
 
 internal class Should_Check_Contract_Agreement
@@ -249,18 +246,18 @@ internal class Should_Check_Contract_Agreement
   public static async Task Given_A_Reference_That_Joins_Both_Sides_Reports_Once()
   {
     string contracts = Edit(RoleContracts, "[NotAggregate(\"Removes the role; only the route id travels.\")]", "");
-    CSharpAnalyzerTest<ContractAgreementAnalyzer, RoslynTestVerifier> test = Test
+    CSharpAnalyzerTest<ContractAgreementAnalyzer, RoslynTestVerifier> csharpAnalyzerTest = Test
     (
       contracts,
       RoleDomain,
       Flag(ContractAgreementAnalyzer.UncoveredCommandId, "App.Features.Admin.Roles.DeleteRole.Command", "roles.delete", RolesGroup, "Role")
     );
-    ProjectState middle = test.TestState.AdditionalProjects["Middle"];
-    middle.Sources.Add(("Middle.cs", "namespace App.Middle { public static class Marker { } }"));
-    middle.AdditionalProjectReferences.AddRange(["Foundation", "Contracts", "Domain"]);
-    test.TestState.AdditionalProjectReferences.Add("Middle");
+    ProjectState middleProjectState = csharpAnalyzerTest.TestState.AdditionalProjects["Middle"];
+    middleProjectState.Sources.Add(("Middle.cs", "namespace App.Middle { public static class Marker { } }"));
+    middleProjectState.AdditionalProjectReferences.AddRange(["Foundation", "Contracts", "Domain"]);
+    csharpAnalyzerTest.TestState.AdditionalProjectReferences.Add("Middle");
 
-    await test.RunAsync();
+    await csharpAnalyzerTest.RunAsync();
   }
 
   public static async Task Given_Group_With_No_Root_In_Its_Slice_IsClean()

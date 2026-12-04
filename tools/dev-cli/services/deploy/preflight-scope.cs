@@ -10,8 +10,8 @@ namespace DevCli.Services;
 
 internal sealed record PreflightScope(bool RequireParameters, bool ProbeRegistry, bool RequireAspire, bool RequireHelm)
 {
-  internal static readonly PreflightScope Deploy = new(RequireParameters: true, ProbeRegistry: true, RequireAspire: true, RequireHelm: true);
-  internal static readonly PreflightScope Deprovision = new(RequireParameters: false, ProbeRegistry: false, RequireAspire: true, RequireHelm: true);
-  internal static readonly PreflightScope Open = new(RequireParameters: false, ProbeRegistry: false, RequireAspire: false, RequireHelm: false);
-  internal static readonly PreflightScope Migrate = new(RequireParameters: true, ProbeRegistry: false, RequireAspire: false, RequireHelm: false);
+  internal static readonly PreflightScope DeployPreflightScope = new(RequireParameters: true, ProbeRegistry: true, RequireAspire: true, RequireHelm: true);
+  internal static readonly PreflightScope DeprovisionPreflightScope = new(RequireParameters: false, ProbeRegistry: false, RequireAspire: true, RequireHelm: true);
+  internal static readonly PreflightScope OpenPreflightScope = new(RequireParameters: false, ProbeRegistry: false, RequireAspire: false, RequireHelm: false);
+  internal static readonly PreflightScope MigratePreflightScope = new(RequireParameters: true, ProbeRegistry: false, RequireAspire: false, RequireHelm: false);
 }

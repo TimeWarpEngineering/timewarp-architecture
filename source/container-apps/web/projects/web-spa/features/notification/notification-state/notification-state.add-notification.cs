@@ -25,18 +25,18 @@ partial class NotificationState
   {
     public sealed class Action : IBaseAction
     {
-      public MessageBarIntent Intent { get; }
+      public MessageBarIntent MessageBarIntent { get; }
       public string Title { get; }
       public string Body { get; }
 
       public Action
       (
-        MessageBarIntent intent,
+        MessageBarIntent messageBarIntent,
         string title,
         string body = ""
       )
       {
-        Intent = intent;
+        MessageBarIntent = messageBarIntent;
         Title = title;
         Body = body;
       }
@@ -54,7 +54,7 @@ partial class NotificationState
       )
       {
         _ = cancellationToken;
-        NotificationState.AddMessage(action.Intent, action.Title, action.Body, DateTimeOffset.UtcNow);
+        NotificationState.AddMessage(action.MessageBarIntent, action.Title, action.Body, DateTimeOffset.UtcNow);
         return ValueTask.CompletedTask;
       }
     }
