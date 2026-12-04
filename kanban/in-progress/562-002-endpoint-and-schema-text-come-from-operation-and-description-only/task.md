@@ -238,6 +238,8 @@ Round 1, effort 3, roster general (one reviewer). Counts: bug 0, suggestion 0, n
 
 2026-12-04: CI fix pass. `ci (fast)` failed 2 of 178 sourcegenerator tests (CS0234/CS0012): the generated `[System.ComponentModel.Description]` needs `System.ComponentModel.Primitives` and the `System.Runtime` facade, which the ContractsGenerator test compilation did not reference. Fixture-only fix in `contracts-generator-test-fixture.cs`; sourcegenerator tests now 178/178.
 
+2026-12-04: PR #756 reported no checks because it conflicted with master (kanban land commits on this task file). Merged `origin/master` (kanban-only changes), kept this branch's task file.
+
 ## Session
 
 - Created: b4084b5f-e70f-48de-a646-6fb19da165f7 (2026-12-02)
