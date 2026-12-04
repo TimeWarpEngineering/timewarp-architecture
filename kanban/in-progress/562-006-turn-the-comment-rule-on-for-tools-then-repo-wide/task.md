@@ -95,7 +95,11 @@ Gates:
 
 ### Review
 
-- Round 1 (effort 3, roster general): 2 bug, 6 suggestion, 1 nit. The fix pass restored each lost Design reason and corrected the DottedSmokeName sentence. Round 2 has not run. Files: `review/review-framework.md`, `review/round-1/general.md`, `review/round-1/merged.md`.
+- Round 1 (effort 3, roster general): 2 bug, 6 suggestion, 1 nit. The fix pass restored each lost Design reason and corrected the DottedSmokeName sentence.
+- Round 2 (effort 2, roster general, fix delta `6467bcb04`): all nine findings fixed, no new findings.
+- Final counts: bug 2 fixed, suggestion 6 fixed, nit 1 fixed; 0 open, 0 wontfix.
+- Disposition: **clean**.
+- Files: `review/review-framework.md`, `review/round-1/merged.md`, `review/round-2/general.md`, `review/round-2/merged.md`, `review/disposition.md`.
 
 ## Session
 
@@ -105,7 +109,9 @@ Gates:
 - Review oracle round 1: Claude Code (claude-opus-5-5), effort 3, roster general, max-turns 200 — 2026-12-04; 9 open findings (M1–M9), fix pass requested
 - Review oracle: review by reviewer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 6a8d74b5-fca6-4b08-9f46-7d108a9d6979, max-turns 200, artifacts general.md, merged.md — 2026-12-04T06:01:15Z
 - Fix pass (implement-fix-2): restored the nine Design reasons from review round 1, including the publish-environment secret constraint and the corrected DottedSmokeName sentence (2026-12-04)
+- Review oracle round 2: Claude Code (claude-opus-5-5), effort 2, roster general, max-turns 120 — 2026-12-04; 0 open, disposition clean
 
 ## Review
 
 - Round 1: Blocked — open M1, M2, M3, M4, M5, M6, M7, M8, M9
+- Round 2: Done
