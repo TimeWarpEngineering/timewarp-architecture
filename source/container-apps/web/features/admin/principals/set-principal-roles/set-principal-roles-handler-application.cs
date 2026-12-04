@@ -15,6 +15,8 @@
 // bootstrap union),
 // return 409 — prevents lockout of principal management. Uses AdminLockoutGuards +
 // IEffectiveRolesResolver + IRolePermissionStore; store stays dumb.
+// CheckLastAdministratorAsync: 409 when this write would remove admin.principals.manage from the
+// only principal who currently has it (via effective roles + role permission expansion).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Application;
@@ -52,7 +54,6 @@ public sealed partial class SetPrincipalRoles
       Command command,
       CancellationToken cancellationToken)
     {
-      // Route segment is Guid (ApiRoute :guid); convert to typed id like RevokeCredential.
       var principalId = PrincipalId.From(command.PrincipalId);
 
       Principal? principal = await PrincipalStore
@@ -87,10 +88,6 @@ public sealed partial class SetPrincipalRoles
       return new Response([.. stored]);
     }
 
-    /// <summary>
-    /// 409 when this write would remove admin.principals.manage from the only principal
-    /// who currently has it (via effective roles + role permission expansion).
-    /// </summary>
     private async Task<SharedProblemDetails?> CheckLastAdministratorAsync(
       Principal target,
       IReadOnlyList<Guid> proposedStoredRoleIds,

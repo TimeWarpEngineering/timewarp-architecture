@@ -24,13 +24,10 @@
 
 namespace DevCli.Services;
 
-/// <summary>Packable-project discovery and the master Packages-* decision.</summary>
 internal static class ReleasePackages
 {
-  /// <summary>The dotnet-new template pack (TimeWarp.Architecture), outside source/.</summary>
   internal const string TemplateProjectRelativePath = "timewarp-templates/source/timewarp-architecture-template/timewarp-architecture-template.csproj";
 
-  /// <summary>The prefix the release job's locate-run and `dev release` look for.</summary>
   internal const string PackagesArtifactPrefix = "Packages-";
 
   internal const string MasterRef = "refs/heads/master";
@@ -39,7 +36,6 @@ internal static class ReleasePackages
   internal const string PackOnlyOutputName = "pack";
   internal const string CarryRunOutputName = "carry_run";
 
-  /// <summary>Every *.csproj under source/ (outside bin/ and obj/) and the template pack project, full paths, sorted.</summary>
   internal static IReadOnlyList<string> CandidateProjectPaths(string repoRoot)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(repoRoot);
@@ -58,14 +54,9 @@ internal static class ReleasePackages
     return paths;
   }
 
-  /// <summary>True when the run must publish Packages-* (a push or a dispatch on master).</summary>
   internal static bool StagesPackages(string? eventName, string? refName) =>
     refName == MasterRef && eventName is "push" or "workflow_dispatch";
 
-  /// <summary>
-  /// classify's packages, pack, and carry_run lines. pack is true when the run stages packages and
-  /// ci-group is off; carry_run is set only then.
-  /// </summary>
   internal static string[] OutputLines(bool stages, bool ciRuns, long? carryRun)
   {
     bool packOnly = stages && !ciRuns;
@@ -78,10 +69,6 @@ internal static class ReleasePackages
     ];
   }
 
-  /// <summary>
-  /// The first run that can be carried forward: not this run, not a pull_request run (its artifacts
-  /// come from a synthetic merge tree), and with a live Packages-* artifact. Newest first.
-  /// </summary>
   internal static long? SelectCarryRun(IEnumerable<CarryCandidate> candidates, long currentRunId)
   {
     ArgumentNullException.ThrowIfNull(candidates);
@@ -102,5 +89,4 @@ internal static class ReleasePackages
   private static string Bool(bool value) => value ? "true" : "false";
 }
 
-/// <summary>One earlier run that passed the ci gate on this run's green key.</summary>
 internal readonly record struct CarryCandidate(long RunId, string Event, bool HasLivePackages);

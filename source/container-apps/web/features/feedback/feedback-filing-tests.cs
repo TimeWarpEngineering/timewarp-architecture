@@ -8,9 +8,6 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 #:include feedback-postgres-stores-tests.cs
 
-// Co-located Jaribu: feedback filing receipt, owner-only read, and optional email copy.
-// Run standalone:  dotnet run source/container-apps/web/features/feedback/feedback-filing-tests.cs
-
 #region Purpose
 // Jaribu runfile for requirement 7: id and permalink, owner read, other-user 404, mail only when
 // opted in with an email on the profile, submit success when there is no email, a receipt even
@@ -458,4 +455,4 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.Feedback
+}

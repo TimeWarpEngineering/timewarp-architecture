@@ -14,6 +14,7 @@
 // also goes to GITHUB_STEP_SUMMARY.
 // The template pack ships this file and green-key.cs to generated apps (task 531): an app's workflow
 // has the ci gate only, so the skill and template gates are a templateRepository region.
+// The force trailer is read from the pull request head, not the synthetic merge commit.
 #endregion
 
 namespace DevCli.Services;
@@ -21,15 +22,10 @@ namespace DevCli.Services;
 using System.ComponentModel;
 using System.Security.Cryptography;
 
-/// <summary>Gathers the green-key facts for one classify run.</summary>
 internal static class GreenKeyLedger
 {
   private const string ArtifactJq = ".artifacts[] | {id,expired,created_at,run_id:.workflow_run.id,head_sha:.workflow_run.head_sha}";
 
-  /// <summary>
-  /// Computes the key and the gates that already passed on it. Only gates <paramref name="pathJobs"/>
-  /// turned on are looked up.
-  /// </summary>
   internal static async Task<GreenKeyObservation> ObserveAsync(
     ITerminal terminal,
     string repoRoot,
@@ -80,7 +76,6 @@ internal static class GreenKeyLedger
       await DpkgStatusHashAsync(ct));
     string key = GreenKey.Hash(GreenKey.Manifest(sdk, runner, tree));
 
-    // The force trailer lives on the pull request head, not the synthetic merge commit.
     string head = GreenKey.ReadPullRequestHead(eventJson, "sha") ?? "HEAD";
     CommandOutput trailers = await Git(repoRoot, "log", "-1", $"--format=%(trailers:key={GreenKey.ForceTrailerKey},valueonly)", head).CaptureAsync(ct);
     bool force = trailers.Success && GreenKey.IsForceFullRun(trailers.Stdout);
@@ -122,7 +117,6 @@ internal static class GreenKeyLedger
     return new GreenKeyObservation(key, eventClass.Candidate, hits);
   }
 
-  // Exact-name artifact list. lookup is ok, failed (gh exited non-zero), or unavailable (no gh).
   private static async Task<(string Lookup, GreenKeyMarker? Marker)> FindAsync(string repository, string name, CancellationToken ct)
   {
     CommandOutput listed;

@@ -19,17 +19,10 @@
 
 namespace DevCli.Services;
 
-/// <summary>Agreement check for the one Aspire version across pins, the AppHost, and CI.</summary>
 internal static class AspireVersionSources
 {
-  /// <summary>The composite action that holds CI's one Aspire.Cli install.</summary>
   internal const string SetupActionRelativePath = ".github/actions/setup-ci/action.yml";
 
-  /// <summary>
-  /// Null when the AppHost's Aspire packages, the Aspire package pins, and the CI Aspire.Cli install
-  /// in <paramref name="setupActionYaml"/> all take <c>AspireVersion</c> from Directory.Packages.props.
-  /// The first disagreement otherwise.
-  /// </summary>
   internal static string? Validate(
     string directoryPackagesProps, string appHostProject, string setupActionYaml)
   {
@@ -43,10 +36,6 @@ internal static class AspireVersionSources
       ?? WorkflowCliInstallError(setupActionYaml);
   }
 
-  /// <summary>
-  /// Null when <paramref name="workflowYaml"/> installs no Aspire.Cli itself and asks the setup
-  /// action for it. A second install would be a second version source.
-  /// </summary>
   internal static string? WorkflowInstallError(string workflowYaml)
   {
     string code = WithoutYamlComments(workflowYaml);
@@ -149,7 +138,6 @@ internal static class AspireVersionSources
     }
   }
 
-  /// <summary>The packages a Microsoft.NET.Sdk AppHost needs since Aspire 17 (AppHost targets, AddDotnetProject).</summary>
   private static readonly string[] AppHostRequiredPackages = ["Aspire.Hosting.AppHost", "Aspire.Hosting.Dotnet"];
 
   private static string? WorkflowCliInstallError(string workflowYaml)
@@ -329,7 +317,6 @@ internal static class AspireVersionSources
   private static bool IsShellNameChar(char value) =>
     value == '_' || char.IsAsciiLetterOrDigit(value);
 
-  /// <summary>XML with comments removed, so a comment can name a rejected form without counting as a pin.</summary>
   private static string WithoutXmlComments(string xml)
   {
     System.Text.StringBuilder builder = new(xml.Length);

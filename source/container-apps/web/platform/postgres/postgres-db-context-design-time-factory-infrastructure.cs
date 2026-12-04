@@ -20,10 +20,8 @@ namespace TimeWarp.Architecture.Persistence;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
 
-/// <summary>Creates <see cref="PostgresDbContext"/> for EF tools and Aspire migration resources.</summary>
 public sealed class PostgresDbContextDesignTimeFactory : IDesignTimeDbContextFactory<PostgresDbContext>
 {
-  // Keep in lockstep with Aspire Constants.PostgresDatabaseResourceName ("postgres-db").
   private const string PostgresDatabaseConnectionName = "postgres-db";
 
   private const string OfflineScaffoldConnectionString =

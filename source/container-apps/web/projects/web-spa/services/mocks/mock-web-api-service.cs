@@ -34,10 +34,8 @@ public class MockWebApiService : IWebServerApiService
     ServiceProvider = serviceProvider;
   }
 
-  // Requests listed here fall through to the real API service even in mock mode.
   private static readonly HashSet<Type> UseRealApi =
   [
-    // typeof(GetProfile.Query),
   ];
 
   private readonly Dictionary<Type, Delegate> Factories = CreateFactories();
@@ -58,7 +56,6 @@ public class MockWebApiService : IWebServerApiService
     Type requestType = request.GetType();
 
     ValidateRequest(request, ServiceProvider);
-    // If no mock factory is found, fall back to the real API service
     if (!Factories.TryGetValue(requestType, out Delegate? factory))
     {
       Logger.LogDebug(message: "No mock response factory found for {RequestType}. Falling back to real API service.", requestType.FullName);
@@ -67,10 +64,9 @@ public class MockWebApiService : IWebServerApiService
 
     try
     {
-      await Task.Delay(millisecondsDelay: 100, cancellationToken); // Simulate async work
+      await Task.Delay(millisecondsDelay: 100, cancellationToken);
       Logger.LogDebug(message: "Mock Api Call, Request type: {RequestType} Url:{Url}", requestType.FullName, request.GetRoute());
 
-      // Invoke the MockResponseFactory
       if (factory is MockResponseFactory<TResponse> mockResponseFactory)
       {
         TResponse response = mockResponseFactory(request);
@@ -81,7 +77,6 @@ public class MockWebApiService : IWebServerApiService
     }
     catch (Exception ex)
     {
-      // Log the exception for debugging purposes
       Logger.LogError(ex, message: "Error occurred while invoking mock factory for {RequestType}", requestType);
       throw;
     }
@@ -91,24 +86,18 @@ public class MockWebApiService : IWebServerApiService
   {
     Type requestType = request.GetType();
 
-    // Get the generic type definition of IValidator<TRequest>
     Type validatorType = typeof(IValidator<>).MakeGenericType(requestType);
 
-    // Get the validator from the ServiceProvider
     object? validator = serviceProvider.GetService(validatorType);
 
     if (validator == null) return;
-    // Create a method info for the Validate method
     MethodInfo? validateMethod = validatorType.GetMethod(nameof(IValidator<>.Validate), [requestType]);
 
     if (validateMethod == null) return;
-    // Invoke the Validate method
     object? validationResult = validateMethod.Invoke(validator, [request]);
 
-    // Check the validation result (assuming it's of type ValidationResult)
     if (validationResult is ValidationResult { IsValid: false } result)
     {
-      // Handle validation failures
       throw new ValidationException(result.Errors);
     }
   }

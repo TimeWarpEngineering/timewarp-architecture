@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>One WebMCP tool. Property names serialize camelCase for the JS module.</summary>
 public sealed record WebMcpToolDescriptor(
   string Name,
   string Description,

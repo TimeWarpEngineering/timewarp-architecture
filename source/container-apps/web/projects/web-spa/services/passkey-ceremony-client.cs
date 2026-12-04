@@ -39,6 +39,9 @@
 // Task 551: browser ceremony failures return PasskeyCeremonyFailure as the third OneOf branch so
 // every state action maps DOMException.name to notifications and telemetry in one place.
 // [SideEffectService] (task 265): components never call this directly — TWA0026; action handlers do.
+// CompleteInBrowserAsync: Settings credential list/add/revoke HTTP lives on CredentialsState. This
+// client is the WebAuthn ceremony helper for Login / Passkeys demo only. Session-issuing
+// completions: the browser sends the request so it receives the Set-Cookie.
 #endregion
 
 namespace TimeWarp.Architecture.Services;
@@ -247,7 +250,6 @@ public sealed class PasskeyCeremonyClient
     return ToProblem(completeResult);
   }
 
-  /// <summary>Turns the parked Microsoft 365 sign-in into a new account; the session is issued to the browser.</summary>
   public async Task<OneOf<CompleteEntraBootstrapCreate.Response, SharedProblemDetails>> CompleteEntraChoiceCreateAsync(
     CancellationToken cancellationToken)
   {
@@ -273,10 +275,6 @@ public sealed class PasskeyCeremonyClient
     return sessionResult.IsT0 ? sessionResult.AsT0.IsAuthenticated : null;
   }
 
-  // Settings credential list/add/revoke HTTP lives on CredentialsState (task 169). This client
-  // is the WebAuthn ceremony helper for Login / Passkeys demo only.
-
-  // Session-issuing completions: the browser sends the request so it receives the Set-Cookie (task 350).
   private async Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> CompleteInBrowserAsync<TResponse>(
     IApiRequest request,
     CancellationToken cancellationToken)
@@ -311,7 +309,6 @@ public sealed class PasskeyCeremonyClient
         Detail = "An unexpected response was received from the identity service."
       };
 
-  // Task 248-001: registration-context hints from web-authn.ts (both optional).
   private static string? ReadOptionalString(JsonElement root, string propertyName) =>
     root.TryGetProperty(propertyName, out JsonElement element) && element.ValueKind == JsonValueKind.String
       ? element.GetString()

@@ -23,14 +23,8 @@ using TimeWarp.Architecture.Features;
 
 using TimeWarp.Identity;
 
-/// <summary>Lockout rules for role-permission and principal-role membership edits.</summary>
 public static class AdminLockoutGuards
 {
-  /// <summary>
-  /// When <paramref name="roleId"/> is Administrator, requires every
-  /// <see cref="RolePermissionSeed.AdminPermissions"/> id to be present in
-  /// <paramref name="requestedPermissionIds"/>. Returns 409 problem when any are missing.
-  /// </summary>
   public static SharedProblemDetails? ProtectedCoreConflict(
     Guid roleId,
     IReadOnlyList<string> requestedPermissionIds)
@@ -63,7 +57,6 @@ public static class AdminLockoutGuards
     };
   }
 
-  /// <summary>409 when removing the last principal who can manage principal roles.</summary>
   public static SharedProblemDetails LastAdministratorConflict() => new()
   {
     Title = "Last administrator",
@@ -73,11 +66,6 @@ public static class AdminLockoutGuards
       + $"{PermissionIds.AdminPrincipalsManage}. Grant that permission to another principal first."
   };
 
-  /// <summary>
-  /// True when any of <paramref name="roleIds"/> grants <paramref name="permissionId"/>
-  /// via <paramref name="rolePermissionStore"/>. The list is already effective.
-  /// An empty list grants nothing.
-  /// </summary>
   public static async Task<bool> RolesGrantPermissionAsync(
     IReadOnlyList<Guid> roleIds,
     string permissionId,
@@ -102,11 +90,6 @@ public static class AdminLockoutGuards
     return false;
   }
 
-  /// <summary>
-  /// Mirrors <see cref="EffectiveRolesResolver"/> for a proposed stored-role write without
-  /// mutating the store. A roleless human becomes Member. A roleless agent or service stays empty.
-  /// Bootstrap principals also get Administrator and Member.
-  /// </summary>
   public static IReadOnlyList<Guid> SimulateEffectiveRoles(
     PrincipalId principalId,
     IReadOnlyList<Guid> storedRoleIds,
@@ -137,7 +120,6 @@ public static class AdminLockoutGuards
     return RoleIds.All.Where(effective.Contains).ToArray();
   }
 
-  /// <summary>Parse bootstrap principal id strings (invalid Guids ignored — same as resolver).</summary>
   public static HashSet<PrincipalId> ParseBootstrapPrincipalIds(IEnumerable<string>? rawIds)
   {
     var set = new HashSet<PrincipalId>();

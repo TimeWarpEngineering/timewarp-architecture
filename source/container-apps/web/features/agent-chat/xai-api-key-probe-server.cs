@@ -7,6 +7,7 @@
 // logged. 2xx accepts the key. 401 and 403 return the provider body with the key removed, capped,
 // and flattened. Any other failure, including a timeout, does not save and uses a fixed sentence.
 // The caller's cancellation still cancels. A timeout that the caller did not ask for is unreachable.
+// HttpClientName: Named client. The key is a header, not a client default.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -15,10 +16,8 @@ using System.Net.Http.Headers;
 using Microsoft.Extensions.Options;
 using TimeWarp.Architecture.Features.AgentChats.Application;
 
-/// <summary>HTTP check against the xAI models list.</summary>
 internal sealed class XaiApiKeyProbe : IXaiApiKeyProbe
 {
-  /// <summary>Named client. The key is a header, not a client default.</summary>
   public const string HttpClientName = "xai-api-key-probe";
 
   private static readonly TimeSpan Budget = TimeSpan.FromSeconds(10);
@@ -26,14 +25,12 @@ internal sealed class XaiApiKeyProbe : IXaiApiKeyProbe
   private readonly IHttpClientFactory HttpClients;
   private readonly IOptionsMonitor<XaiChatOptions> Options;
 
-  /// <summary>Creates the probe.</summary>
   public XaiApiKeyProbe(IHttpClientFactory httpClients, IOptionsMonitor<XaiChatOptions> options)
   {
     HttpClients = httpClients ?? throw new ArgumentNullException(nameof(httpClients));
     Options = options ?? throw new ArgumentNullException(nameof(options));
   }
 
-  /// <inheritdoc />
   public async Task<OneOf<bool, SharedProblemDetails>> ValidateAsync(
     string apiKey,
     CancellationToken cancellationToken)
@@ -80,7 +77,6 @@ internal sealed class XaiApiKeyProbe : IXaiApiKeyProbe
     }
   }
 
-  /// <summary>Removes the key, newlines, and anything past 200 characters.</summary>
   internal static string Scrub(string? body, string apiKey)
   {
     if (string.IsNullOrWhiteSpace(body))

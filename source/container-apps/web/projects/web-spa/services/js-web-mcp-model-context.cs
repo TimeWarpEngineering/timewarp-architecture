@@ -13,7 +13,6 @@ namespace TimeWarp.Architecture.Services;
 
 using TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Calls <c>web-mcp.js</c> Replace with the dispatcher as the tool host.</summary>
 [SideEffectService]
 public sealed class JsWebMcpModelContext : IWebMcpModelContext, IAsyncDisposable
 {
@@ -64,7 +63,6 @@ public sealed class JsWebMcpModelContext : IWebMcpModelContext, IAsyncDisposable
         }
         catch (JSDisconnectedException)
         {
-          // The circuit is already gone.
         }
       }
     }

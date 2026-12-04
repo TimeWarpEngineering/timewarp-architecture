@@ -10,6 +10,7 @@
 // TimeWarp.Foundation.Configuration.AnalyticsMeters so Aspire ServiceDefaults can AddMeter it
 // without referencing this web feature. The Meter is a process-lifetime static so
 // AddMeter-by-name collects it; the handler does not dispose it.
+// Handle: Telemetry failures never surface to the caller.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Analytics.Application;
@@ -51,7 +52,6 @@ public sealed partial class TrackEvent
       }
       catch (Exception exception)
       {
-        // Telemetry failures never surface to the caller.
         Debug.WriteLine(exception);
       }
 

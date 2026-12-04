@@ -12,9 +12,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Host-free check that a generated SPA initializer's static <c>_content</c> imports exist in the NuGet cache.
-/// </summary>
 internal sealed partial class TemplateSmokeInitializerAssets
 {
   private readonly ITerminal Terminal;
@@ -33,10 +30,6 @@ internal sealed partial class TemplateSmokeInitializerAssets
   [GeneratedRegex(@"from\s+""([^""]+)""", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
   private static partial Regex FromSpecifier();
 
-  /// <summary>
-  /// After a generated-app build, parse <c>web.spa.lib.module.js</c> static imports and assert
-  /// each root-relative <c>_content</c> specifier exists as a file in the NuGet cache.
-  /// </summary>
   public bool AssertInitializerImportGraphResolves(string outputDir)
   {
     string webFamilyDir = Path.Combine(outputDir, "source", "container-apps", "web");

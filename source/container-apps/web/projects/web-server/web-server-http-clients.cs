@@ -29,30 +29,20 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-/// <summary>Registers the default and the named service-discovery HttpClients.</summary>
 internal static class WebServerHttpClients
 {
-  /// <summary>Default client, Entra tenant resolver, and the web-server/api-server/grpc-server named clients.</summary>
   internal static void ConfigureServices(IServiceCollection serviceCollection)
   {
     serviceCollection.AddHttpClient();
     EntraTenantResolver.Register(serviceCollection);
     serviceCollection.AddTransient<IdentitySessionCookieForwardingHandler>();
-    // Task 312: Aspire service discovery (AddServiceDefaults) resolves these; https+http prefers
-    // https (run mode) and falls back to http (Compose, Kubernetes, ACA publish http only).
     serviceCollection.AddHttpClient(ServiceNames.WebServiceName, client => client.BaseAddress = ServiceDiscoveryAddress(ServiceNames.WebServiceName))
       .AddHttpMessageHandler<IdentitySessionCookieForwardingHandler>();
     serviceCollection.AddHttpClient(ServiceNames.ApiServiceName, client => client.BaseAddress = ServiceDiscoveryAddress(ServiceNames.ApiServiceName));
 #if grpc
-    // Server-side half of the SPA's gRPC client (prerender + InteractiveServer). The browser half
-    // targets the ingress origin plus IngressPaths.GrpcPathPrefix — see Web.Spa.Program.
     serviceCollection.AddHttpClient(ServiceNames.GrpcServiceName, client => client.BaseAddress = ServiceDiscoveryAddress(ServiceNames.GrpcServiceName));
 #endif
   }
 
-  /// <summary>
-  /// The Aspire service-discovery address for a sibling (or this) service:
-  /// <c>https+http://{serviceName}/</c> — https when the target exposes it, else http.
-  /// </summary>
   private static Uri ServiceDiscoveryAddress(string serviceName) => new($"https+http://{serviceName}/");
 }

@@ -17,14 +17,12 @@ namespace TimeWarp.Architecture.Configuration;
 using System.Text;
 using System.Text.Json;
 
-/// <summary>The <c>/manifest.json</c> document.</summary>
 public static class WebManifest
 {
   public const string Path = "/manifest.json";
 
   public const string ContentType = "application/manifest+json";
 
-  /// <summary>Manifest JSON for one brand.</summary>
   public static string Render(BrandOptions brand)
   {
     ArgumentNullException.ThrowIfNull(brand);

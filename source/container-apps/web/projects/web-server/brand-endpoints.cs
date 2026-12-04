@@ -14,10 +14,8 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-/// <summary>GET routes for documents built from <see cref="BrandOptions"/>.</summary>
 internal static class BrandEndpoints
 {
-  /// <summary>Maps the three brand documents, anonymous.</summary>
   internal static void Map(WebApplication webApplication)
   {
     MapDocument(webApplication, BrandStylesheet.Path, "text/css; charset=utf-8", BrandStylesheet.Render);

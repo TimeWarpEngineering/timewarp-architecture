@@ -11,18 +11,13 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Where the Ask microphone is in a dictation.</summary>
 public enum AskVoicePhase
 {
-  /// <summary>The microphone is off.</summary>
   Idle = 0,
 
-  /// <summary>The browser is capturing. The button stops it.</summary>
   Recording = 1,
 
-  /// <summary>The clip is on its way to speech-to-text. The button waits.</summary>
   Transcribing = 2,
 
-  /// <summary>The last press failed. The button retries.</summary>
   Error = 3
 }

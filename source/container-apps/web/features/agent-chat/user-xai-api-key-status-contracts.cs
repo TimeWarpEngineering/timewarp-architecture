@@ -7,13 +7,14 @@
 // not describe a stored key. SupersededByHost is true when XAI:ApiKey is set: the user's row may
 // still exist, and Ask will not use it until the host key is cleared. CanChange is false when
 // the mode is Off or this host cannot store a secret.
+// constructor: Creates a status. The key is not a parameter.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
 using TimeWarp.Identity;
 
-/// <summary>What Profile may show about the current user's xAI API key.</summary>
+[Description("What Profile may show about the current user's xAI API key.")]
 public interface IUserXaiApiKeyStatus
 {
   [Description("False when the site mode is Off. Profile renders no section.")]
@@ -41,10 +42,8 @@ public interface IUserXaiApiKeyStatus
   string? Suffix { get; }
 }
 
-/// <summary>Ctor-backed <see cref="IUserXaiApiKeyStatus"/>.</summary>
 public class UserXaiApiKeyStatus : IUserXaiApiKeyStatus
 {
-  /// <summary>Creates a status. The key is not a parameter.</summary>
   public UserXaiApiKeyStatus(
     bool visible,
     XaiByokMode mode,

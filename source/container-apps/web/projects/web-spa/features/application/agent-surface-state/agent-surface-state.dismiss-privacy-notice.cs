@@ -35,7 +35,6 @@ partial class AgentSurfaceState
         }
         catch (JSException)
         {
-          // Session-only dismissal is the fallback when the browser refuses storage.
         }
       }
     }

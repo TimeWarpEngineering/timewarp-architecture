@@ -12,22 +12,14 @@
 
 namespace DevCli.Services;
 
-/// <summary>Aspire CLI version probe shared by dev verbs that need a minimum CLI.</summary>
 internal static class AspireCli
 {
-  /// <summary>
-  /// <see cref="MinimumError"/> is the hard-minimum or probe failure.
-  /// <see cref="Warning"/> is a CLI older than the repo Aspire version.
-  /// <see cref="RepoVersionError"/> is always fatal: the one Aspire version could not be read.
-  /// </summary>
   internal readonly record struct AspireCliVersionReport(string? MinimumError, string? Warning, string? RepoVersionError)
   {
-    /// <summary>The error to refuse on. The hard minimum applies only when <paramref name="enforceMinimum"/> is set.</summary>
     internal string? BlockingError(bool enforceMinimum) =>
       RepoVersionError ?? (enforceMinimum ? MinimumError : null);
   }
 
-  /// <summary>Probe result for <paramref name="requirement"/>. The repo version is always read.</summary>
   internal static async Task<AspireCliVersionReport> ValidateVersionAsync(
     string repoRoot,
     Version minimum,

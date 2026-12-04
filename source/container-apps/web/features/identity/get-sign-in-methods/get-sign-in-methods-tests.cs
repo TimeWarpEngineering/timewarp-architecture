@@ -6,9 +6,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu: GetSignInMethods returns the offered SignInMethod list.
-// Run standalone:  dotnet run source/container-apps/web/features/identity/get-sign-in-methods/get-sign-in-methods-tests.cs
-
 #region Purpose
 // Jaribu runfile: offered methods are the listed ones, Microsoft365 also needs settings; emptied store re-seeds; JSON has no tenant list.
 #endregion

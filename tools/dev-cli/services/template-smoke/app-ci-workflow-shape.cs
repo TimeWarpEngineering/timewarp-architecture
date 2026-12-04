@@ -21,19 +21,19 @@
 // template-smoke) and text that only the template repository has: its NuGet release, its template
 // content roots, its skill lint, and its self-hosted runner labels.
 // Pure text (no Amuru, no Terminal), so dev-cli-tests Compile-include this file.
+// TemplateOnlyText matches ignore case. Enter closes a sequence that was written at
+// its key's indent when the next key of that mapping begins. WithoutComment drops a
+// trailing hash comment that sits outside quotes and expressions.
 #endregion
 
 namespace DevCli.Services;
 
 using System.Text.RegularExpressions;
 
-/// <summary>Parses and checks the generated app's CI workflow.</summary>
 internal static partial class AppCiWorkflowShape
 {
-  /// <summary>Where the app's workflow lives in this repository.</summary>
   internal const string SourceRelativePath = ".github/app-workflows/workflow.yml";
 
-  /// <summary>Where generation puts it in the app.</summary>
   internal const string AppRelativePath = ".github/workflows/workflow.yml";
 
   private const string SetupActionName = "setup-ci";
@@ -42,10 +42,8 @@ internal static partial class AppCiWorkflowShape
 
   internal static readonly string[] RequiredJobs = ["classify", "ci-group", "ci", "green-key", DeployJob];
 
-  /// <summary>The one deploy line the deploy job runs.</summary>
   internal const string DeployCommandLine = "dotnet run --file tools/dev-cli/dev.cs -- deploy --target $env:DEPLOY_TARGET --yes --no-browser";
 
-  /// <summary>The condition classify and ci carry so a deploy run runs no CI.</summary>
   internal const string SkipOnDeployRun = "github.event_name != 'release' && !inputs.deploy";
 
   internal static readonly string[] TemplateOnlyJobs = ["release", "skill-lint", "template-smoke"];
@@ -58,7 +56,6 @@ internal static partial class AppCiWorkflowShape
     "--phase publish",
   ];
 
-  // Compared ignoring case.
   internal static readonly string[] TemplateOnlyText =
   [
     "template-smoke",
@@ -74,7 +71,6 @@ internal static partial class AppCiWorkflowShape
     "twe-001",
   ];
 
-  /// <summary>Every problem with <paramref name="yaml"/>; empty when it parses and has the app's shape.</summary>
   internal static IReadOnlyList<string> Check(string yaml)
   {
     ArgumentNullException.ThrowIfNull(yaml);
@@ -110,7 +106,6 @@ internal static partial class AppCiWorkflowShape
     return errors;
   }
 
-  /// <summary>Deploying or minting an OIDC token outside the deploy job, then problems with that job when it exists.</summary>
   internal static IEnumerable<string> DeployJobErrors(string yaml, HashSet<string> paths)
   {
     ArgumentNullException.ThrowIfNull(yaml);
@@ -160,7 +155,6 @@ internal static partial class AppCiWorkflowShape
     }
   }
 
-  /// <summary>The lines of <paramref name="yaml"/> with job <paramref name="job"/>'s block removed.</summary>
   internal static IEnumerable<string> OutsideJob(string yaml, string job)
   {
     ArgumentNullException.ThrowIfNull(yaml);
@@ -174,7 +168,6 @@ internal static partial class AppCiWorkflowShape
     }
   }
 
-  // The lines of the job's block: its key line through the line before the next line at indent two or less.
   private static string[] JobLines(string yaml, string job)
   {
     string[] lines = yaml.Split('\n');
@@ -189,14 +182,9 @@ internal static partial class AppCiWorkflowShape
   private static bool IsBlockEnd(string line) =>
     line.TrimEnd().Length > 0 && line.Length - line.TrimStart().Length <= 2;
 
-  // Lines that are not full-line comments, trimmed.
   private static IEnumerable<string> Commands(IEnumerable<string> lines) =>
     lines.Select(line => line.Trim()).Where(line => line.Length > 0 && line[0] != '#');
 
-  /// <summary>
-  /// Key paths of the block YAML in <paramref name="yaml"/>. Parse errors go to
-  /// <paramref name="errors"/>, each with its line number.
-  /// </summary>
   internal static HashSet<string> ParseKeyPaths(string yaml, List<string> errors)
   {
     ArgumentNullException.ThrowIfNull(yaml);
@@ -304,7 +292,6 @@ internal static partial class AppCiWorkflowShape
     return paths;
   }
 
-  // Moves to the frame a line at indent belongs to: opens the pending key's child, or closes frames.
   private static bool Enter(List<Frame> frames, ref (string Path, int Indent)? opener, int indent, bool item)
   {
     (string Path, int Indent)? pending = opener;
@@ -317,7 +304,6 @@ internal static partial class AppCiWorkflowShape
 
     while (frames.Count > 1 && frames[^1].Indent > indent) frames.RemoveAt(frames.Count - 1);
 
-    // A sequence written at its key's indent ends at the next key of that mapping.
     if (!item && frames.Count > 1 && frames[^1].Sequence && frames[^2].Indent == indent) frames.RemoveAt(frames.Count - 1);
 
     return frames[^1].Indent == indent;
@@ -338,7 +324,6 @@ internal static partial class AppCiWorkflowShape
     };
   }
 
-  // Drops a trailing ` # comment` outside quotes and expressions.
   private static string WithoutComment(string value)
   {
     bool single = false;
@@ -374,10 +359,6 @@ internal static partial class AppCiWorkflowShape
   [GeneratedRegex(@"uses:\s*\./\.github/actions/(?<name>[A-Za-z0-9_.\-]+)", RegexOptions.CultureInvariant)]
   private static partial Regex LocalAction();
 
-  /// <summary>
-  /// A dev deploy, deprovision, or open verb (bin/dev or the dev.cs runfile; `deploy` covers `deploy migrate`), or a raw
-  /// aspire deploy or destroy.
-  /// </summary>
   [GeneratedRegex(@"(\bdev(\.cs)?\s+(--\s+)?(deploy|deprovision|open)\b)|(\baspire\s+(deploy|destroy)\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
   internal static partial Regex DeployInvocation();
 

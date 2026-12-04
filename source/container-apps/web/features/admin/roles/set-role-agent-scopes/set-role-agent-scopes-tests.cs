@@ -5,8 +5,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu: SetRoleAgentScopes contract validation (task 466).
-
 #region Purpose
 // Host-free validation for SetRoleAgentScopes: known scopes pass, an unknown scope fails,
 // and an empty list is a legal clear.

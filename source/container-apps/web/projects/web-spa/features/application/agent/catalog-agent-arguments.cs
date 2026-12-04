@@ -18,7 +18,6 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 using System.Text.Json.Nodes;
 
-/// <summary>Converts a tool-call argument dictionary into catalog constructor arguments.</summary>
 public static class CatalogAgentArguments
 {
   private static readonly JsonSerializerOptions SerializerOptions =
@@ -61,7 +60,6 @@ public static class CatalogAgentArguments
     return bound;
   }
 
-  /// <summary>Canonical JSON of bound values: parameter name to value, in parameter order.</summary>
   public static string Render(ActionCatalogEntry entry, object?[] bound)
   {
     ArgumentNullException.ThrowIfNull(entry);

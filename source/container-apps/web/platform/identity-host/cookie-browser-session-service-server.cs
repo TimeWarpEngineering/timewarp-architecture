@@ -71,7 +71,6 @@ public sealed class CookieBrowserSessionService : IBrowserSessionService
       return;
     }
 
-    // ASP.NET Core SignOutAsync has no CancellationToken overload (same API gap as SignInAsync).
     await httpContext.SignOutAsync(IdentitySessionDefaults.Scheme);
   }
 }

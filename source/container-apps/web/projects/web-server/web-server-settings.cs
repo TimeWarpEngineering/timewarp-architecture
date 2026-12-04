@@ -12,10 +12,8 @@ namespace TimeWarp.Architecture.Web.Server;
 using TimeWarp.Architecture.Abuse;
 using TimeWarp.Architecture.Features.Identity.Application;
 
-/// <summary>Registers Web.Server's validated options.</summary>
 internal static class WebServerSettings
 {
-  /// <summary>Binds and validates each options section.</summary>
   internal static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {
     serviceCollection
@@ -51,7 +49,6 @@ internal static class WebServerSettings
       .AddFluentValidatedOptions<AbuseRateLimitOptions, AbuseRateLimitOptionsValidator>(configuration)
       .ValidateOnStart();
 
-    // TIP_* env overlay (timewarp-software parity) after section bind; strict TIP_ENABLED=="true".
     serviceCollection.PostConfigure<TipOptions>(static options => TipEnvironment.ApplyFromEnvironment(options));
   }
 }

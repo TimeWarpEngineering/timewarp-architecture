@@ -6,9 +6,6 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 #:include permission-evaluator-fakes-tests.cs
 
-// Co-located Jaribu tests for PermissionEvaluator agent-token scope expansion (182-001 / 182-006).
-// Run standalone:  dotnet run source/container-apps/web/platform/authorization/permission-evaluator-agent-tests.cs
-
 #region Purpose
 // Host-free coverage of agent-token permission expansion: ambient caller, held scopes, unions, and never granting admin.
 #endregion

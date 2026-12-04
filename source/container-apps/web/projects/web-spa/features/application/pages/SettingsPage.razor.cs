@@ -38,7 +38,7 @@
 // all from Identity's CredentialRules) — this page computes no rule. The buttons dispatch the real
 // actions directly with the row's item (RevokeCredential(id), RenameCredential(id, nickname)), then
 // FetchCredentials so the list and its flags refresh; the endpoint still refuses a stale action
-// (409). Ctrl-K adds nothing on this page: item actions live here, not in the palette.
+// and returns 409. Ctrl-K adds nothing on this page: item actions live here, not in the palette.
 // Task 248-001: CredentialList rows carry nickname/context/fingerprint and an inline Rename that
 // dispatches CredentialsState.RenameCredential then FetchCredentials; the passkey list is handed
 // PendingListRenameCredentialId (null while AddPasskeyPrompt owns the pending nickname, so the

@@ -18,10 +18,8 @@ public static class PasskeyAccountName
 {
   public const string Prefix = "TimeWarp account · ";
 
-  /// <summary>The account name for an already-computed account fingerprint.</summary>
   public static string Format(string accountFingerprint) =>
     Prefix + Guard.Against.NullOrWhiteSpace(accountFingerprint);
 
-  /// <summary>The account name for a principal.</summary>
   public static string For(PrincipalId principalId) => Format(PrincipalFingerprint.Compute(principalId));
 }

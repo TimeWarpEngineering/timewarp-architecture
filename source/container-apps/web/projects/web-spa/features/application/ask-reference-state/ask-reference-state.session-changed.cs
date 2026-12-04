@@ -10,19 +10,17 @@
 // to the next. A change notification for the same principal (a
 // passkey ceremony, a session re-read) keeps everything, so a conversation's references survive.
 // SearchGeneration is bumped so an in-flight search from the old session is dropped.
+// PrincipalIdOf: the identity-session cookie carries PrincipalIdClaimType, not NameIdentifier,
+// during hosted prerender. Without that fallback the id becomes "name:" and a later session
+// read drops the draft as a principal change.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
 partial class AskReferenceState
 {
-  /// <summary>Id claim of the principal the picker state belongs to; empty when signed out.</summary>
   public string SessionPrincipalId { get; private set; } = "";
 
-  /// <summary>
-  /// The id SessionChanged keys on: sub, oid, NameIdentifier, then the identity-session
-  /// principal id claim, else the identity name. Empty when signed out.
-  /// </summary>
   public static string PrincipalIdOf(ClaimsPrincipal user)
   {
     ArgumentNullException.ThrowIfNull(user);
@@ -31,9 +29,6 @@ partial class AskReferenceState
       return "";
     }
 
-    // The identity-session cookie carries PrincipalIdClaimType and not NameIdentifier
-    // (hosted prerender). Without that claim, this id becomes "name:" and a later
-    // session read drops the draft as a principal change.
     Claim? id = user.FindFirst("sub")
       ?? user.FindFirst("oid")
       ?? user.FindFirst(ClaimTypes.NameIdentifier)
@@ -45,7 +40,6 @@ partial class AskReferenceState
   {
     public sealed class Action : IBaseAction
     {
-      /// <summary>From <see cref="PrincipalIdOf"/>.</summary>
       public string PrincipalId { get; }
 
       public Action(string principalId)

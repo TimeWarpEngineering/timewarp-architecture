@@ -8,15 +8,14 @@
 // Task 145-009 / 373: Production cannot activate mock auth via config alone, and the fail-closed
 // registration helper must still exist in the generated SPA tree. The web family's mock-auth surfaces
 // exist only with web on, so the runner skips the mock-auth assert for a web-off entry.
+// AssertMockAuthFailClosedSurfaces fails on an active DefineConstants entry. A comment
+// that still names the old symbol is not a failure.
 #endregion
 
 namespace DevCli.Services;
 
 using static DevCli.Services.TemplateSmokeMatrix;
 
-/// <summary>
-/// Template-smoke asserts that read a generated app's files after generation.
-/// </summary>
 internal sealed partial class TemplateSmokeGeneratedAppChecks
 {
   private readonly ITerminal Terminal;
@@ -47,11 +46,6 @@ internal sealed partial class TemplateSmokeGeneratedAppChecks
     "tests/analyzers",
   ];
 
-  /// <summary>
-  /// Post-generate: no vendored platform trees; removed *Packages symbols gone; belt-and-suspenders
-  /// scan for rewritten {appName}.(Analyzers|Generators|Attributes|TypedIds) including .cs.
-  /// Suffixes come from TemplateSmokeArchitectureSuffixes (props SSOT derivation).
-  /// </summary>
   public bool AssertGeneratedAppPackageMode(string appName, string outputDir)
   {
     List<string> failures = [];
@@ -88,11 +82,6 @@ internal sealed partial class TemplateSmokeGeneratedAppChecks
     return true;
   }
 
-  /// <summary>
-  /// Task 145-009: Production cannot activate mock auth via config alone — Production
-  /// appsettings must not set Authentication:UseMock true, and the fail-closed registration
-  /// helper must still exist in the generated SPA tree.
-  /// </summary>
   public bool AssertMockAuthFailClosedSurfaces(string appName, string outputDir)
   {
     List<string> failures = [];
@@ -110,7 +99,6 @@ internal sealed partial class TemplateSmokeGeneratedAppChecks
     if (File.Exists(productionAppsettings))
     {
       string text = File.ReadAllText(productionAppsettings);
-      // Coarse but sufficient: Production must not enable the mock flag.
       if (UseMockTrueInJson().IsMatch(text))
       {
         failures.Add("web-server appsettings.Production.json sets Authentication UseMock true");
@@ -145,7 +133,6 @@ internal sealed partial class TemplateSmokeGeneratedAppChecks
     if (File.Exists(spaCsproj))
     {
       string spaText = File.ReadAllText(spaCsproj);
-      // Only fail on an active DefineConstants entry — comments may still name the old symbol.
       if (MockAuthenticationInDefineConstants().IsMatch(spaText))
       {
         failures.Add("web-spa.csproj still defines MOCK_AUTHENTICATION (should be runtime-gated only)");

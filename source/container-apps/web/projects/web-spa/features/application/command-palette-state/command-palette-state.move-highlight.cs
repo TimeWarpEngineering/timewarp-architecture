@@ -10,7 +10,6 @@ partial class CommandPaletteState
   {
     public sealed class Action : IBaseAction
     {
-      /// <summary>+1 for Down, -1 for Up.</summary>
       public int Delta { get; }
 
       public Action(int delta)

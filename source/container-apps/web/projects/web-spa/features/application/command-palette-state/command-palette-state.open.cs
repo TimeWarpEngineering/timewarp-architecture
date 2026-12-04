@@ -9,6 +9,7 @@
 // base-relative path is read here too, so the signed-out Sign in row can return the visitor to it.
 // Commands are the generated ActionRoster (task 301); IActionCatalog is optional metadata and the
 // registered IActionDisplayOverride services supply run-time labels.
+// Handle: one authentication-state read for this dispatch. The roster is rebuilt on the next Open.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -32,7 +33,6 @@ partial class CommandPaletteState
     {
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
-        // One read for this dispatch. The roster is rebuilt on the next Open.
 #pragma warning disable BL0013
         AuthenticationState authenticationState = await authenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013

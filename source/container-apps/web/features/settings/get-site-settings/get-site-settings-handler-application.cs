@@ -6,7 +6,7 @@
 // Application takes ISiteSettingsStore, not PostgresDbContext. The registered store is
 // SeedOnReadSiteSettingsStore (task 254), so an empty store is seeded from Authentication:Entra
 // on this read — no boot-ordering dependency. A null read now means the table is not migrated
-// yet (42P01) and returns Unavailable (503).
+// yet (42P01) and returns Unavailable, HTTP 503.
 // Configuration tenant fields come from bound EntraAuthenticationOptions. ConfigurationEnabled
 // reports whether SignInOptions lists Microsoft365. CrossSliceReference on Handler.
 // The same read evaluates the authentication setup checklist. A stored intended id whose
@@ -71,7 +71,6 @@ public sealed class GetSiteSettings
         }
         catch (ConcurrencyConflictException)
         {
-          // Another writer advanced the row. The checklist below is computed from the re-read.
         }
 
         settings = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? settings;

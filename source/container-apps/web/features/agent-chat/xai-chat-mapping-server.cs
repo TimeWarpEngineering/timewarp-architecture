@@ -15,7 +15,6 @@ using System.Text.Json;
 using Microsoft.Extensions.AI;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
-/// <summary>Maps relay DTOs onto Microsoft.Extensions.AI types. Tools stay declaration-only.</summary>
 internal static class XaiChatMapping
 {
   public static List<ChatMessage> ToMessages(Command command)

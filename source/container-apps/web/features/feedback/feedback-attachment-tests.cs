@@ -9,14 +9,17 @@
 #:include feedback-attachment-world-tests.cs
 #:include feedback-postgres-stores-tests.cs
 
-// Co-located Jaribu: attachment limits, owner-or-admin download, safe headers, upload cap, and remove.
-// Run standalone:  dotnet run source/container-apps/web/features/feedback/feedback-attachment-tests.cs
-
 #region Purpose
 // Jaribu runfile for attachment size and type limits, the pending cap and its expiry, the
 // owner-or-admin download rule, safe download headers and X-File-Name decoding, removing a
 // pending attachment, and an expiry that survives a blob delete that throws. A row whose bytes
 // are gone downloads as a 404, not a 500.
+#endregion
+
+#region Design
+// Download_Should_IgnoreHumanRolesWhenTheCallerIsAnAgentToken: The Administrator role includes
+// admin.feedback.read. That grant is real for a human session and must not open the file for the
+// agent token.
 #endregion
 
 //-:cnd:noEmit
@@ -161,8 +164,6 @@ namespace TimeWarp.Architecture.Features.Feedback
         new InMemoryRolePermissionStore(new InMemoryRoleStore()),
         scopes);
 
-      // The Administrator role includes admin.feedback.read. That grant is real for a human
-      // session and must not open the file for the agent token.
       (await world.DownloadWithAsync(humanAdmin, attachmentId, evaluator, scopes)).FileName.ShouldBe("shot.png");
       (await world.DownloadProblemWithAsync(agent, attachmentId, evaluator, scopes)).Status.ShouldBe(404);
       (await world.DownloadWithAsync(reader, attachmentId, evaluator, scopes)).FileName.ShouldBe("shot.png");

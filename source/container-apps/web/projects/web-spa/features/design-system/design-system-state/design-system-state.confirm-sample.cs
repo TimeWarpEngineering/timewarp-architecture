@@ -13,10 +13,8 @@ namespace TimeWarp.Architecture.Features.DesignSystem;
 
 partial class DesignSystemState
 {
-  /// <summary>Opens the sample confirmation.</summary>
   internal static class ConfirmSampleActionSet
   {
-    /// <summary>No arguments.</summary>
     [CommandPaletteOptOut("Design system sample. The Confirmations card is the opener.")]
     internal sealed class Action : IBaseAction;
 
@@ -28,7 +26,6 @@ partial class DesignSystemState
       internal const string ConfirmLabel = "Confirm";
       internal const string CancelLabel = "Cancel";
 
-      /// <inheritdoc />
       public override async ValueTask Handle(Action action, CancellationToken cancellationToken)
       {
         _ = action;

@@ -11,9 +11,6 @@
 
 namespace TimeWarp.Architecture.Services;
 
-/// <summary>
-/// Base service for authenticated API.Server interaction via bearer token.
-/// </summary>
 internal abstract class BaseAuthApiService : BaseApiService
 {
   protected BaseAuthApiService

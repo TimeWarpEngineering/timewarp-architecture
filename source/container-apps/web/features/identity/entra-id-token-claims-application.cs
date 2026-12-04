@@ -36,7 +36,6 @@ public readonly record struct EntraIdTokenClaims(
   private const string PreferredUsernameClaim = "preferred_username";
   public const string ProviderLabel = "Microsoft 365";
 
-  /// <summary>Display-only account text for the credential row: trimmed preferred_username, else null.</summary>
   public string? AccountHint =>
     string.IsNullOrWhiteSpace(PreferredUsername) ? null : PreferredUsername.Trim();
 

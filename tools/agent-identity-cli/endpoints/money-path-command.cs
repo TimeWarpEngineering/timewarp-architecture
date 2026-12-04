@@ -1,5 +1,5 @@
 #region Purpose
-// Narrated agent money path (104-014): keygen → register → token(demo:invoke) → unpaid 402 → optional pay → whoami Funded.
+// Narrated agent money path: keygen → register → token(demo:invoke) → unpaid 402 → optional pay → whoami Funded.
 #endregion
 #region Design
 // Executable documentation for the no-human agent commerce loop. Live settle needs a real x402
@@ -49,7 +49,6 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
       {
         NarrateHeader(server, keyFile);
 
-        // ── 1. keygen ──────────────────────────────────────────────────────
         Step("1/6  keygen — local ECDSA P-256 keypair (secret never leaves this machine)");
         GeneratedKey generated = AgentSigning.GenerateKey();
         AgentSigning.WriteKeyFile(keyFile, generated.Pem, command.Force);
@@ -57,7 +56,6 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
         Terminal.WriteLine($"  KeyId  {AgentSigning.ToBase64Url(generated.KeyId)}");
         using LoadedKey key = AgentSigning.LoadKey(keyFile);
 
-        // ── 2. register ────────────────────────────────────────────────────
         Step("2/6  register — Agent principal, no human sponsor (Register.v1 proof)");
         HttpResult<ChallengeResponse> regOptions = await Http.PostRegisterOptionsAsync(server, ct).ConfigureAwait(false);
         if (!regOptions.Success || regOptions.Value is null)
@@ -85,7 +83,6 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
         Terminal.WriteLine($"  KeyId       {reg.Value.KeyId}".Green());
         Terminal.WriteLine("  TrustTier   Keyed (after first credential)");
 
-        // ── 3. token with demo:invoke ──────────────────────────────────────
         Step("3/6  token — scopes demo:invoke + identity:read (Token.v1)");
         Terminal.WriteLine(
           "demo:invoke authorizes the attempt; payment is separate (402/credit). identity:read enables whoami.");
@@ -120,7 +117,6 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
         Terminal.WriteLine($"  scopes  {string.Join(", ", tok.Value.Scopes)}".Green());
         Terminal.WriteLine($"  access  {tok.Value.AccessToken}");
 
-        // ── 4. unpaid metered call → 402 ───────────────────────────────────
         Step("4/6  unpaid GET metered-capability — expect 402 + PAYMENT-REQUIRED");
         Terminal.WriteLine($"  GET {AgentHttpClient.MeteredCapabilityPath}");
         MeteredHttpResult unpaid = await Http
@@ -155,7 +151,6 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
 
         Terminal.WriteLine(unpaid.RawBody);
 
-        // ── 5. optional paid retry ─────────────────────────────────────────
         Step("5/6  paid retry — PAYMENT-SIGNATURE (live settle) or stop for mock CI path");
         if (string.IsNullOrWhiteSpace(command.PaymentSignature))
         {
@@ -192,7 +187,6 @@ internal sealed class MoneyPathCommand : ICommand<Unit>
           Terminal.WriteLine(paid.RawBody);
         }
 
-        // ── 6. whoami ──────────────────────────────────────────────────────
         Step("6/6  whoami — same opaque bearer; TrustTier becomes Funded after a successful settle");
         HttpResult<WhoAmIResponse> me = await Http
           .GetMeAsync(server, tok.Value.AccessToken, ct)

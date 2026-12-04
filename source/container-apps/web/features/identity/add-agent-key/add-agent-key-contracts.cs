@@ -24,6 +24,9 @@
 // first key.
 // [EndpointAuthorize] (task 182-006): PermissionIds.CredentialManageSelf dual scheme — see
 // GetCredentials' Design region.
+// AddAgentKey: No GetMockResponseFactory — same rationale as CompleteAgentKeyRegistration/
+// StartAgentKeyRegistration: a real ceremony cannot be meaningfully mocked without a real keypair
+// to answer it.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -80,7 +83,4 @@ public static partial class AddAgentKey
     }
   }
 
-  // No GetMockResponseFactory — same rationale as CompleteAgentKeyRegistration/
-  // StartAgentKeyRegistration: a real ceremony cannot be meaningfully mocked without a real keypair
-  // to answer it.
 }

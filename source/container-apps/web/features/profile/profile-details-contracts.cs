@@ -45,9 +45,7 @@ public interface IProfileDetails
 
 public static class ProfileCatalog
 {
-  /// <summary>A catalog choice.</summary>
-  /// <param name="Code">The value stored on the profile.</param>
-  /// <param name="Label">The text shown to the user.</param>
+  [Description("A catalog choice.")]
   public sealed record Entry(string Code, string Label);
 
   public static readonly IReadOnlyList<Entry> Languages = BuildLanguages();

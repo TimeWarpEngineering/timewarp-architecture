@@ -16,7 +16,6 @@ namespace TimeWarp.Architecture.Features.Admin.Roles.Domain;
 
 public static class RoleCatalog
 {
-  /// <summary>Copy of PermissionIds.All, in the same order.</summary>
   public static IReadOnlyList<string> PermissionIds { get; } =
   [
     "admin.access",
@@ -44,7 +43,6 @@ public static class RoleCatalog
     "feedback.status",
   ];
 
-  /// <summary>Copy of AgentScopes.All, in the same order.</summary>
   public static IReadOnlyList<string> AgentScopes { get; } =
   [
     "identity:read",
@@ -56,7 +54,6 @@ public static class RoleCatalog
     "feedback:status",
   ];
 
-  /// <summary>Copy of RoleIds.All (Member, Operator, Administrator, Developer), in the same order.</summary>
   public static IReadOnlyList<RoleId> ProductRoleIds { get; } =
   [
     RoleId.From(new Guid("A1B2C3D4-E5F6-4789-A012-3456789ABCDE")),
@@ -71,7 +68,6 @@ public static class RoleCatalog
   public static bool IsAgentScope(string scope) =>
     AgentScopes.Contains(scope, StringComparer.Ordinal);
 
-  /// <summary>Position of <paramref name="scope"/> in <see cref="AgentScopes"/>; int.MaxValue when it is not in the catalog.</summary>
   public static int AgentScopeRank(string scope)
   {
     for (int index = 0; index < AgentScopes.Count; index++)

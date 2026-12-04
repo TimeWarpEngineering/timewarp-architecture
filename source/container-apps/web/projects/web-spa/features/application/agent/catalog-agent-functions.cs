@@ -47,7 +47,6 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 using System.Text.Json.Serialization;
 
-/// <summary>Catalog tools as <see cref="AITool"/> instances, including approval wrappers.</summary>
 public sealed class CatalogAgentFunctions : IDisposable
 {
   public const string ApprovalRequiredError =
@@ -136,7 +135,6 @@ public sealed class CatalogAgentFunctions : IDisposable
       try
       {
 
-        // Re-read on every invocation. The function does not cache an AuthenticationState.
 #pragma warning disable BL0013
         AuthenticationState authentication = await authenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013

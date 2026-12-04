@@ -22,9 +22,6 @@ namespace DevCli.Services;
 using System.Text.Json;
 using static DevCli.Services.TemplateSmokeAppHostParameters;
 
-/// <summary>
-/// Asserts on the shipped content of a generated app: skills, kanban skeleton, deploy parameters, ingress port.
-/// </summary>
 internal sealed class TemplateSmokeGeneratedContent
 {
   private readonly ITerminal Terminal;
@@ -36,10 +33,6 @@ internal sealed class TemplateSmokeGeneratedContent
     RepoRoot = repoRoot;
   }
 
-  /// <summary>
-  /// Generated apps must receive repo skills (packaged from skills/**) and must not receive
-  /// any analysis/ directory under skills/ (excluded from the template pack).
-  /// </summary>
   public bool AssertSkillsShipped(string outputDir)
   {
     string skillsDir = Path.Combine(outputDir, "skills");
@@ -94,11 +87,6 @@ internal sealed class TemplateSmokeGeneratedContent
     return ok;
   }
 
-  /// <summary>
-  /// Task 318 / 491: generated apps get an empty board — kanban/{backlog,to-do,in-progress,done,archived}/
-  /// each with a .gitkeep, plus kanban/overview.md, kanban/task-template.md, and kanban/readme.md —
-  /// and no task folders, task files or journals from this repo's board.
-  /// </summary>
   public bool AssertKanbanSkeletonShipped(string outputDir)
   {
     string kanbanDir = Path.Combine(outputDir, "kanban");
@@ -155,11 +143,6 @@ internal sealed class TemplateSmokeGeneratedContent
     return ok;
   }
 
-  /// <summary>
-  /// Task 288: the generated AppHost appsettings.json commits k8s-namespace, helm-release-name and registry-repository as
-  /// <paramref name="expectedKebabName"/> (the appNameKebab derived symbol), each a DNS-1123 label — never the monorepo's own
-  /// timewarp-architecture.
-  /// </summary>
   public bool AssertDeployParametersUseAppKebabName(string outputDir, string expectedKebabName)
   {
     string path = Path.Combine(outputDir, AppHostAppSettingsRelativePath.Replace('/', Path.DirectorySeparatorChar));
@@ -212,10 +195,6 @@ internal sealed class TemplateSmokeGeneratedContent
     return ok;
   }
 
-  /// <summary>
-  /// Task 311: the generated AppHost appsettings.json's Parameters:ingress-port — an integer inside the template's ingressPort
-  /// generator range and not the monorepo's own value it replaces. Returns the port, or null after printing the failure.
-  /// </summary>
   public int? ReadGeneratedIngressPort(string outputDir)
   {
     const string parameterName = "ingress-port";

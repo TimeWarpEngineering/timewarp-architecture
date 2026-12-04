@@ -16,11 +16,11 @@
 // therefore carries the tags sent so far. Requests that do not end in a text message (tool results,
 // approval answers) pass through untouched, so a tag is sent once, with the message it was chosen
 // for.
+// WithTags: The request with tags appended to its last message, or null when that message is not a person's text.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Appends waiting Ask tags to the outgoing user message.</summary>
 public sealed class AskTagChatClient : DelegatingChatClient
 {
   private readonly Func<IReadOnlyList<AskTag>> Pending;
@@ -79,10 +79,6 @@ public sealed class AskTagChatClient : DelegatingChatClient
     }
   }
 
-  /// <summary>
-  /// The request with <paramref name="tags"/> appended to its last message, or null when that message
-  /// is not a person's text.
-  /// </summary>
   public static List<ChatMessage>? WithTags(IEnumerable<ChatMessage> messages, IReadOnlyList<AskTag> tags)
   {
     ArgumentNullException.ThrowIfNull(messages);
@@ -119,7 +115,6 @@ public sealed class AskTagChatClient : DelegatingChatClient
 
   private Task ReportAsync(IReadOnlyList<int> sentIds) => sentIds.Count == 0 ? Task.CompletedTask : MarkSent(sentIds);
 
-  /// <summary>The options with the instructions rebuilt for this request, so page_context.tags is current.</summary>
   private ChatOptions? Refresh(ChatOptions? options)
   {
     if (Instructions is null || options is null)

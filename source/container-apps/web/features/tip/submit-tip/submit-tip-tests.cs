@@ -8,9 +8,6 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211
 #:property DefineConstants=$(DefineConstants);api
 
-// Co-located Jaribu integration tests for the voluntary x402 tip jar (tasks 104-009, 104-020).
-// Run standalone: dotnet run source/container-apps/web/features/tip/submit-tip/submit-tip-tests.cs
-
 #region Purpose
 // Real-host proof: disabled → 503 tips_disabled; enabled unpaid → 402; mock settle → 200 thank-you;
 // discovery alias /api → same 402; free/discovery routes never 402 while tip is enabled.
@@ -20,7 +17,7 @@
 // Host: web-server. configureWeb replaces IFacilitatorClient with an in-test mock so settle never
 // hits the network. TipOptions are PostConfigured per test scenario (enabled vs disabled).
 // Anonymous: no agent bearer. C-create HostGraphFactory per class; isolated HttpClient per call.
-// Distinct from metered (104-011): no ledger debit, no agent scope.
+// Distinct from metered: no ledger debit, no agent scope.
 // 104-020: alias + free-route regression share this host (tip enabled) so scanners/docs claims hold.
 // ApiHealth_Should_ReturnPlaintextStatus uses this same host: it is the web-server that maps
 // /api/health, which the OpenAPI health operation describes.
@@ -123,7 +120,6 @@ namespace TimeWarp.Architecture.Features.Tip
       string challenge = response.Headers.GetValues(PaymentHeaders.PaymentRequired).Single();
       string? json = PaymentChallengeBuilder.TryDecodeHeaderPayload(challenge);
       json.ShouldNotBeNull();
-      // Challenge still advertises the canonical resource, not the alias path.
       json.ShouldContain("api/tip");
       Facilitator.VerifyCalls.ShouldBe(0);
     }
@@ -222,7 +218,6 @@ namespace TimeWarp.Architecture.Features.Tip
     {
       services.RemoveAll<IFacilitatorClient>();
       services.AddSingleton<IFacilitatorClient>(mock);
-      // See Design region: force tip surface for this class (test host config layering).
       services.PostConfigure<TipOptions>(options =>
       {
         options.Enabled = enableTip;
@@ -240,9 +235,6 @@ namespace TimeWarp.Architecture.Features.Tip
     {
       Microsoft.Extensions.Options.IOptions<TipOptions> options =
         Web.WebApplicationHost.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<TipOptions>>();
-      // IOptions is a snapshot — mutate the underlying OptionsMonitor value via PostConfigure is
-      // already applied at host start. For per-test enable/disable we re-register is not possible
-      // after host start; instead mutate the Options.Value if it is a mutable class instance.
       TipOptions value = options.Value;
       value.Enabled = enabled;
       if (enabled)
@@ -265,7 +257,6 @@ namespace TimeWarp.Architecture.Features.Tip
     }
   }
 
-  /// <summary>Unit tests for bare /api discovery alias path matching (no host).</summary>
   [TestTag("Unit")]
   internal class TipDiscoveryAlias_Given_
   {
@@ -291,7 +282,6 @@ namespace TimeWarp.Architecture.Features.Tip
     }
   }
 
-  /// <summary>Unit tests for TIP_* env overlay (mocked env dictionary — no process env pollution).</summary>
   [TestTag("Unit")]
   internal class TipEnvironment_Given_
   {
@@ -405,4 +395,4 @@ namespace TimeWarp.Architecture.Features.Tip
     }
   }
 
-} // namespace
+}

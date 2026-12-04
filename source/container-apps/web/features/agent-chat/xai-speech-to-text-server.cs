@@ -16,6 +16,7 @@
 // and resent the POST until the 30 s HttpClient timeout. A WebSocket does not go through it.
 // The fake stream answers the first audio frame with an interim "Voice", and Complete with the
 // utterance FakeTranscript followed by done, so browser proofs see a partial then the final text.
+// XaiSpeechToText: xAI streaming speech-to-text, or the deterministic fake stream.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -28,7 +29,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TimeWarp.Architecture.Features.AgentChats.Application;
 
-/// <summary>xAI streaming speech-to-text, or the deterministic fake stream.</summary>
 internal sealed class XaiSpeechToText : IAgentSpeechToText
 {
   internal static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
@@ -65,13 +65,11 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
   private bool AllowFake =>
     Environment.IsDevelopment() || Environment.IsEnvironment("Testing");
 
-  /// <inheritdoc />
   public void BeginKeyResolution()
   {
     OpenTurn.Value = new KeySlot();
   }
 
-  /// <inheritdoc />
   public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken)
   {
     XaiChatOptions options = Options.CurrentValue;
@@ -91,11 +89,9 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
     return !string.IsNullOrWhiteSpace(resolved.ApiKey);
   }
 
-  /// <inheritdoc />
   public string MissingKeyDetail(bool development) =>
     XaiByokCopy.MissingKeyDetail(OpenTurn.Value?.Mode ?? XaiByokMode.Allow, development);
 
-  /// <inheritdoc />
   public async Task<OneOf<IAgentSpeechSession, SharedProblemDetails>> OpenAsync
   (
     int sampleRate,
@@ -196,7 +192,6 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
     public XaiByokMode Mode { get; set; }
   }
 
-  /// <summary>The Development/Testing stream: one interim on audio, the fake transcript on complete.</summary>
   private sealed class FakeSpeechSession : IAgentSpeechSession
   {
     private readonly Channel<SpeechEvent> Events = Channel.CreateUnbounded<SpeechEvent>();
@@ -243,7 +238,6 @@ internal sealed class XaiSpeechToText : IAgentSpeechToText
   }
 }
 
-/// <summary>One open xAI transcription socket.</summary>
 internal sealed class XaiSpeechSession : IAgentSpeechSession
 {
   private const int MaxMessageBytes = 1024 * 1024;
@@ -296,14 +290,12 @@ internal sealed class XaiSpeechSession : IAgentSpeechSession
       }
       catch (Exception exception) when (exception is WebSocketException or OperationCanceledException)
       {
-        // Closing a socket that is already going away.
       }
     }
 
     Socket.Dispose();
   }
 
-  /// <summary>The next text message, or null on close. Binary frames are skipped.</summary>
   internal static async Task<string?> ReceiveTextAsync(WebSocket socket, CancellationToken cancellationToken)
   {
     ArrayBufferWriter<byte> message = new();

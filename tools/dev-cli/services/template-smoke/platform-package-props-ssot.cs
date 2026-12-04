@@ -10,22 +10,11 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Derives Architecture.* first-segment suffixes from timewarp-platform-packages.props SSOT.
-/// </summary>
 internal static partial class PlatformPackagePropsSsot
 {
-  /// <summary>
-  /// Extracts the first identifier after <c>.Architecture.</c> from composed props values such as
-  /// <c>$(_TwPlatformVendor).Architecture.Analyzers</c> or continuous
-  /// <c>TimeWarp.Architecture.TypedIds.Ef</c>.
-  /// </summary>
   [GeneratedRegex(@"(?:\$\(_TwPlatformVendor\)|TimeWarp)\.Architecture\.([A-Za-z_][A-Za-z0-9_]*)")]
   public static partial Regex ComposedArchitectureSuffix();
 
-  /// <summary>
-  /// Every derivation must include these first segments or the gate hard-fails (props drift).
-  /// </summary>
   public static readonly string[] MinimalRequiredSuffixes =
   [
     "Analyzers",
@@ -36,11 +25,6 @@ internal static partial class PlatformPackagePropsSsot
 
   public static string PropsRelativePath => Path.Combine("msbuild", "timewarp-platform-packages.props");
 
-  /// <summary>
-  /// Parses composed PackageId and namespace property values; returns distinct first segments
-  /// after <c>.Architecture.</c>, ordinal-sorted. On failure sets <paramref name="error"/> and
-  /// returns false (empty <paramref name="suffixes"/>).
-  /// </summary>
   public static bool TryDeriveArchitectureSuffixes(
     string repoRoot,
     out IReadOnlyList<string> suffixes,
@@ -101,10 +85,6 @@ internal static partial class PlatformPackagePropsSsot
   public static IReadOnlyList<string> ToForbiddenRewrittenFragments(IReadOnlyList<string> suffixes) =>
     suffixes.Select(static suffix => "." + suffix).ToArray();
 
-  /// <summary>
-  /// Fragments for nupkg filename exclusion (e.g. <c>.Analyzers.</c>) so
-  /// TimeWarp.Architecture.Analyzers.*.nupkg is not mistaken for the template package.
-  /// </summary>
   public static IReadOnlyList<string> ToNupkgExcludeFragments(IReadOnlyList<string> suffixes) =>
     suffixes.Select(static suffix => "." + suffix + ".").ToArray();
 }

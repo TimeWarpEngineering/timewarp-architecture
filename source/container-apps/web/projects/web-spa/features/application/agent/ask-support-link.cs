@@ -9,17 +9,16 @@
 // XaiChatDefaults.SupportUrl. LoadChatConfiguration applies this once, so the component trusts state.
 // The privacy notice link (task 347) uses the same check through NormalizeOptional, which returns
 // null instead of a fallback: an app without a privacy page shows no link.
+// NormalizeOptional: The trimmed url when it is safe for an href; otherwise null.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Scheme check for the Ask Support link.</summary>
 public static class AskSupportLink
 {
   public static string Normalize(string? configured) =>
     NormalizeOptional(configured) ?? XaiChatDefaults.SupportUrl;
 
-  /// <summary>The trimmed url when it is safe for an href; otherwise null.</summary>
   public static string? NormalizeOptional(string? configured)
   {
     if (string.IsNullOrWhiteSpace(configured))

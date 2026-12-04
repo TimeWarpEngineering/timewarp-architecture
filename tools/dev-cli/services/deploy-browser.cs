@@ -12,13 +12,8 @@
 
 namespace DevCli.Services;
 
-/// <summary>Starts a browser for an ingress URL, or prints the URL when nothing can.</summary>
 internal static class DeployBrowser
 {
-  /// <summary>
-  /// Prints <paramref name="url"/>, then opens it unless <paramref name="noBrowser"/> is set,
-  /// the terminal is not interactive, or no launcher is on PATH.
-  /// </summary>
   internal static async Task OpenAsync(ITerminal terminal, string url, bool noBrowser, CancellationToken cancellationToken)
   {
     terminal.WriteLine($"App: {url}".Green());

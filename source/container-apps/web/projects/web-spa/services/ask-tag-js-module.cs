@@ -27,10 +27,6 @@ internal static class AskTagJsModule
 
   private static readonly JsonSerializerOptions CandidateJson = new(JsonSerializerDefaults.Web);
 
-  /// <summary>
-  /// Runs pick <paramref name="token"/> until the person chooses (the candidate) or cancels (null).
-  /// <paramref name="armed"/> runs once the browser catches clicks and keys; false cancels the pick.
-  /// </summary>
   internal static async Task<AskTagCandidate?> PickAsync
   (
     IJSRuntime jsRuntime,
@@ -84,7 +80,6 @@ internal static class AskTagJsModule
     }
   }
 
-  /// <summary>Ends pick <paramref name="token"/>, or stops it from arming when its Start is still on the way.</summary>
   internal static async Task CancelPickAsync(IJSRuntime jsRuntime, string token)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
@@ -101,7 +96,6 @@ internal static class AskTagJsModule
     }
     catch (Exception exception) when (exception is JSException or JSDisconnectedException)
     {
-      // Nothing is picking, or the circuit is already gone.
     }
   }
 }

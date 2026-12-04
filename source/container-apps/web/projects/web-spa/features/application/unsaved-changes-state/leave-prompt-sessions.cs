@@ -13,7 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>One leave-question wait per store.</summary>
 internal static class LeavePromptSessions
 {
   private static readonly ConditionalWeakTable<IStore, Slot> Slots = new();

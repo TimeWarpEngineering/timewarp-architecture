@@ -117,8 +117,6 @@ internal sealed class TestCommand : ICommand<Unit>
 
     private async Task<bool> TestAsync()
     {
-      // Globbing the tests/ tree (rather than the .slnx) keeps this correct in a generated app where
-      // feature-flagged test projects are physically excluded.
       if (Command.Files.Length > 0) return await TestFilesAsync();
 
       string[] projects = DotNetTestArguments.TestProjects(Path.Combine(RepoRoot, "tests"));
@@ -202,7 +200,6 @@ internal sealed class TestCommand : ICommand<Unit>
       return (basePort, source);
     }
 
-    // Task 523: run the named files one at a time (TestFileSelection maps each one).
     private async Task<bool> TestFilesAsync()
     {
       string? refused = Command.Group is not null ? "--group"
@@ -254,7 +251,6 @@ internal sealed class TestCommand : ICommand<Unit>
       return false;
     }
 
-    // Every .cs file's text under a project folder (obj/ and bin/ excluded), for RegisterTests<T>() lookup.
     private static IEnumerable<string> ProjectSources(string projectDirectory)
     {
       string obj = $"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}";
@@ -281,7 +277,6 @@ internal sealed class TestCommand : ICommand<Unit>
       return result;
     }
 
-    // Serial build phase (DotNetTestArguments.BuildPlan): the solution, then single projects one at a time.
     private async Task<bool> BuildAsync(string solutionFile, TestBuildPlan plan)
     {
       if (plan.Solution)
@@ -321,9 +316,6 @@ internal sealed class TestCommand : ICommand<Unit>
       return false;
     }
 
-    // Dispatcher: whenever a worker's port base is free, start the first pending project in start
-    // order (TestParallelism.Order) whose group cap has room and, for an AppHost suite, while no other
-    // AppHost suite runs, so the order holds under the caps and the AppHost lane stays exclusive.
     private async Task<ProjectResult[]> RunAllAsync(string[] projects, HashSet<string> appHostSuites, int[] portBases, int maxIntegration)
     {
       List<(string Project, string Group, bool BootsAppHost)> pending = [.. TestParallelism.Order(
@@ -406,14 +398,12 @@ internal sealed class TestCommand : ICommand<Unit>
     private static string FormatDuration(TimeSpan duration) =>
       duration.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "s";
 
-    // Groups gate --group strictly (SelectGroup); here a misfiled project just runs uncapped.
     private string GroupOf(string project)
     {
       string[] groups = TestGroups.GroupsOf(Path.GetRelativePath(RepoRoot, project));
       return groups.Length == 1 ? groups[0] : TestGroups.Fast;
     }
 
-    // Null when the group is unknown or a project does not belong to exactly one group.
     private string[]? SelectGroup(string[] projects)
     {
       if (!TestGroups.IsGroup(Command.Group!))
@@ -450,12 +440,6 @@ internal sealed class TestCommand : ICommand<Unit>
       return [.. selected];
     }
 
-    /// <summary>
-    /// All suite-shaped projects are Microsoft.Testing.Platform (Jaribu): bare
-    /// <c>dotnet test -c Release --no-build --no-restore</c> with cwd = project directory so
-    /// project-local global.json supplies the MTP runner (task 145-007). The worker's port base
-    /// goes to the child (task 370).
-    /// </summary>
     private CommandResult BuildTestCommand(string project, int portBase, string? filterClass)
     {
       return DotNet.Test()
@@ -469,7 +453,6 @@ internal sealed class TestCommand : ICommand<Unit>
         .Build();
     }
 
-    // One folder per project under <repo>/artifacts/coverage so parallel projects never share a file.
     private static string CoverageDirectory(string project) =>
       Path.Combine(FindRepoRootOrThrow(), DotNetTestArguments.CoverageRoot, Path.GetFileNameWithoutExtension(project));
 

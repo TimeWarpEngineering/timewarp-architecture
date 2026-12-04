@@ -29,7 +29,6 @@ internal sealed class DbUpdateCommand : DbGroup, ICommand<Unit>
   }
 }
 
-/// <summary>Flat alias so <c>dev db-update</c> still works.</summary>
 [NuruRoute("db-update", Description = "Alias for 'db update'")]
 internal sealed class DbUpdateAliasCommand : ICommand<Unit>
 {

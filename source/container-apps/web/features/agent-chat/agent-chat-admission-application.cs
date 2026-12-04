@@ -16,15 +16,10 @@ using System.Collections.Concurrent;
 using System.Threading.RateLimiting;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
-/// <summary>Admits or refuses one completion for a principal.</summary>
 public sealed class AgentChatAdmission : IDisposable
 {
   private readonly ConcurrentDictionary<string, PrincipalGate> Gates = new(StringComparer.Ordinal);
 
-  /// <summary>
-  /// Tries to admit <paramref name="principalId"/>. The returned lease releases the concurrency
-  /// slot. <see cref="AdmissionLease.Admitted"/> is false when the principal is at the cap.
-  /// </summary>
   public async ValueTask<AdmissionLease> TryAdmitAsync
   (
     string principalId,
@@ -60,7 +55,6 @@ public sealed class AgentChatAdmission : IDisposable
     return new AdmissionLease(gate.Concurrency);
   }
 
-  /// <summary>Disposes every principal gate.</summary>
   public void Dispose()
   {
     foreach (PrincipalGate gate in Gates.Values)
@@ -71,7 +65,6 @@ public sealed class AgentChatAdmission : IDisposable
     Gates.Clear();
   }
 
-  /// <summary>Holds one principal's concurrency slot until disposed.</summary>
   public sealed class AdmissionLease : IDisposable
   {
     private SemaphoreSlim? Semaphore;
@@ -81,10 +74,8 @@ public sealed class AgentChatAdmission : IDisposable
       Semaphore = semaphore;
     }
 
-    /// <summary>True when a slot was taken.</summary>
     public bool Admitted => Semaphore is not null;
 
-    /// <summary>Releases the slot. A second dispose is a no-op.</summary>
     public void Dispose()
     {
       SemaphoreSlim? semaphore = Interlocked.Exchange(ref Semaphore, null);

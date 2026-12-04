@@ -16,9 +16,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-/// <summary>
-/// Non-operation web-server routes for the OpenAPI document.
-/// </summary>
 internal static class WebServerOpenApiExcludedRoutes
 {
   internal const string SignalRNegotiateSuffix = "/negotiate";

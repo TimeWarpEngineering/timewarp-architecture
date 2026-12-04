@@ -18,7 +18,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>A resource type the Ask composer can reference as <c>@prefix:id</c>.</summary>
 public sealed class ResourceReferenceType
 {
   public const int ResultCap = 20;
@@ -41,21 +40,16 @@ public sealed class ResourceReferenceType
     Search = search;
   }
 
-  /// <summary>Token prefix, e.g. <c>feedback</c>.</summary>
   public string Prefix { get; }
 
-  /// <summary>Plural name for the type list.</summary>
   public string DisplayName { get; }
 
-  /// <summary>CLR name of the id type ([TypedId] struct or Guid) the token's id parses as.</summary>
   public string IdTypeName { get; }
 
-  /// <summary>The list query's [EndpointAuthorize] policy; null means any signed-in user.</summary>
   public string? Policy { get; }
 
   public ResourceReferenceTypeRow ToRow() => new(Prefix, DisplayName, IdTypeName);
 
-  /// <summary>Runs the list query as the signed-in user.</summary>
   public Task<ResourceReferenceSearch> SearchAsync(IApiService apiService, string? term, CancellationToken cancellationToken)
   {
     ArgumentNullException.ThrowIfNull(apiService);
@@ -63,7 +57,6 @@ public sealed class ResourceReferenceType
     return Search(apiService, normalized, cancellationToken);
   }
 
-  /// <summary>Called by generated code for each [ReferenceableResource] contract.</summary>
   public static ResourceReferenceType Create<TQuery, TResponse, TItem>
   (
     string prefix,

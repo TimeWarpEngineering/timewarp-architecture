@@ -8,10 +8,6 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211
 #:property DefineConstants=$(DefineConstants);api
 
-// Co-located Jaribu integration test (task 261). Real Web host via HostGraphFactory (C-create) plus
-// host-free checks of the environment gate, redactor and fail-closed handler.
-// Run standalone: dotnet run source/container-apps/web/features/browser-logs/forward-browser-logs/forward-browser-logs-tests.cs
-
 #region Purpose
 // Jaribu runfile proving browser log forwarding: happy path, validation (empty/null entries,
 // batch cap, level/source allow-lists, message and page-path caps), rate limit, the
@@ -24,6 +20,8 @@
 // host is Development, so the endpoint is live. The rate-limit case runs against that host's
 // singleton bucket; it is the only test class that drains it in this file's host. Gate/redactor
 // classes are host-free.
+// Co-located Jaribu integration test. Real Web host via HostGraphFactory (C-create) plus host-free
+// checks of the environment gate, redactor and fail-closed handler.
 #endregion
 
 //-:cnd:noEmit
@@ -253,4 +251,4 @@ namespace TimeWarp.Architecture.Features.BrowserLogs
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.BrowserLogs
+}

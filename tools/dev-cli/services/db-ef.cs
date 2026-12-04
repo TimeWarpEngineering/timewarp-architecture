@@ -22,7 +22,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>Constants + argument builder for EF <c>migrations add</c>.</summary>
 internal static class DbEf
 {
   internal const string InfrastructureProject =
@@ -33,18 +32,14 @@ internal static class DbEf
 
   internal const string ContextName = "PostgresDbContext";
 
-  /// <summary>Relative to the web-infrastructure project directory.</summary>
   internal const string MigrationsOutputDir = "../../platform/postgres/migrations";
 
   internal const string MigrationsNamespace = "TimeWarp.Architecture.Persistence.Migrations";
 
-  /// <summary>Relative to the repository root; the resolved form of <see cref="MigrationsOutputDir"/>.</summary>
   internal const string MigrationsDirectory = "source/container-apps/web/platform/postgres/migrations";
 
-  /// <summary>EF names the snapshot class <c>&lt;Context&gt;ModelSnapshot</c>.</summary>
   internal const string SnapshotFileName = ContextName + "ModelSnapshot.cs";
 
-  /// <summary>The local tool command `dotnet tool run` resolves (the dotnet-tools.json manifest name).</summary>
   internal const string EfToolCommand = "dotnet-ef";
 
   internal static bool IsValidMigrationName(string name)
@@ -72,7 +67,6 @@ internal static class DbEf
     return true;
   }
 
-  /// <summary>Arguments after the tool name: <c>dotnet tool run dotnet-ef</c> + these.</summary>
   internal static string[] BuildAddMigrationArguments(string migrationName) =>
   [
     "migrations",
@@ -90,12 +84,6 @@ internal static class DbEf
     MigrationsNamespace
   ];
 
-  /// <summary>
-  /// Moves a snapshot EF wrote under <paramref name="infrastructureProjectDirectory"/> over the
-  /// tracked one in <paramref name="migrationsDirectory"/> and removes the directories it leaves
-  /// empty. <paramref name="trackedSnapshotBefore"/> is the tracked snapshot text read before the
-  /// scaffold (null when there was none).
-  /// </summary>
   internal static SnapshotReconciliation ReconcileSnapshot(
     string infrastructureProjectDirectory,
     string migrationsDirectory,
@@ -157,7 +145,6 @@ internal static class DbEf
     return first is "bin" or "obj";
   }
 
-  /// <summary>Deletes <paramref name="start"/> and its parents while empty, stopping below <paramref name="stopAt"/>.</summary>
   private static List<string> RemoveEmptyDirectories(string start, string stopAt)
   {
     List<string> removed = [];
@@ -177,25 +164,17 @@ internal static class DbEf
   }
 }
 
-/// <summary>What <see cref="DbEf.ReconcileSnapshot"/> found after <c>migrations add</c>.</summary>
 internal enum SnapshotOutcome
 {
-  /// <summary>A misplaced snapshot was moved over the tracked one.</summary>
   Relocated,
 
-  /// <summary>EF updated the tracked snapshot itself; nothing moved.</summary>
   AlreadyInPlace,
 
-  /// <summary>No misplaced snapshot and the tracked one is unchanged or missing.</summary>
   NotUpdated,
 
-  /// <summary>More than one misplaced snapshot; nothing moved.</summary>
   Ambiguous
 }
 
-/// <param name="Outcome">What happened.</param>
-/// <param name="MisplacedSnapshots">Full paths of snapshots found under the project directory.</param>
-/// <param name="RemovedDirectories">Full paths of emptied directories that were deleted, deepest first.</param>
 internal sealed record SnapshotReconciliation(
   SnapshotOutcome Outcome,
   IReadOnlyList<string> MisplacedSnapshots,

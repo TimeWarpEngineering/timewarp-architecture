@@ -23,21 +23,10 @@
 
 namespace TimeWarp.Architecture.Yarp.Server;
 
-/// <summary>
-/// Trust boundary for the proxy headers the ingress copies onto the request it forwards.
-/// </summary>
 public static class TrustedProxyForwardedHeaders
 {
-  /// <summary>Configuration section. When neither list is declared, loopback only is trusted.</summary>
   public const string SectionName = "TrustedProxy";
 
-  /// <summary>
-  /// Honors <c>X-Forwarded-Proto</c> and <c>X-Forwarded-Host</c> from the peers named by
-  /// <see cref="SectionName"/>. A peer outside that list cannot change scheme or host.
-  /// </summary>
-  /// <exception cref="InvalidOperationException">
-  /// A configured address or CIDR does not parse, or a list is a single value instead of an array.
-  /// </exception>
   public static void UseTrustedProxyForwardedHeaders(this WebApplication webApplication)
   {
     IConfiguration section = webApplication.Configuration.GetSection(SectionName);
@@ -65,7 +54,6 @@ public static class TrustedProxyForwardedHeaders
       }
     }
 
-    // Empty allow-lists make ForwardedHeadersMiddleware trust every peer. Skip it instead.
     if (proxies.Count == 0 && networks.Count == 0)
     {
       return;
@@ -91,8 +79,6 @@ public static class TrustedProxyForwardedHeaders
     webApplication.UseForwardedHeaders(options);
   }
 
-  // A declared key is configured even when empty: JSON stores [] as a key with a null value, which
-  // IConfigurationSection.Exists() reports as absent. Returns null only when the key is not declared.
   private static string[]? ReadList(IConfiguration section, string key)
   {
     IConfigurationSection? list = section.GetChildren()

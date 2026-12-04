@@ -106,11 +106,9 @@ internal sealed class AgentTokenAuthenticationHandler : AuthenticationHandler<Au
     Principal? principal = await PrincipalStore.GetPrincipalAsync(grant.PrincipalId, Context.RequestAborted);
     if (principal?.IsActive != true)
     {
-      // Quarantine at validation time is a silent Fail -> 401 — see this class's Design region.
       return AuthenticateResult.Fail("Principal not found or inactive.");
     }
 
-    // Coalesced last-used stamp for the issuing agent key (task 248-002, Design region).
     await UsageRecorder.RecordCoalescedAsync(PrincipalStore, grant.CredentialId, Context.RequestAborted);
 
     List<Claim> claims = [new Claim(IdentitySessionDefaults.PrincipalIdClaimType, grant.PrincipalId.Value.ToString())];

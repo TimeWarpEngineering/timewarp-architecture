@@ -37,36 +37,27 @@ namespace TimeWarp.Architecture.Features;
 [StateAccess]
 public sealed partial class NotificationState : State<NotificationState>
 {
-  /// <summary>Bars painted before the host collapses the rest behind "+N more".</summary>
   public const int MaxVisible = 3;
 
-  /// <summary>How long a Success bar stays before the host expires it.</summary>
   public static readonly TimeSpan SuccessAutoDismissInterval = TimeSpan.FromSeconds(6);
 
-  /// <summary>How long a row shows its "Copied" confirmation after CopyMessage.</summary>
   public static readonly TimeSpan CopiedConfirmationInterval = TimeSpan.FromSeconds(2);
 
   private List<NotificationMessage> MessageBarList { get; set; } = [];
 
-  /// <summary>Shell row id or MessageBar control id showing its "Copied" confirmation, or null.</summary>
   public string? CopiedMessageId { get; private set; }
 
-  /// <summary>When the "Copied" confirmation ends, or null when none is showing.</summary>
   public DateTimeOffset? CopiedUntil { get; private set; }
 
-  /// <summary>All messages in arrival order (oldest first).</summary>
   public IReadOnlyList<NotificationMessage> Messages => MessageBarList;
 
-  /// <summary>The newest <see cref="MaxVisible"/> messages, in arrival order.</summary>
   public IReadOnlyList<NotificationMessage> VisibleMessages =>
     MessageBarList.Count <= MaxVisible
       ? MessageBarList
       : MessageBarList.GetRange(MessageBarList.Count - MaxVisible, MaxVisible);
 
-  /// <summary>Messages beyond the visible cap.</summary>
   public int HiddenCount => Math.Max(0, MessageBarList.Count - MaxVisible);
 
-  /// <summary>Earliest pending auto-dismiss or copied-confirmation end, or null when nothing expires.</summary>
   public DateTimeOffset? NextExpiry
   {
     get
@@ -98,7 +89,6 @@ public sealed partial class NotificationState : State<NotificationState>
     ClearCopied();
   }
 
-  /// <summary>Title/Body shape for a problem: Title is the problem title, Body its detail.</summary>
   public static (string Title, string? Body) FromProblem(SharedProblemDetails problem)
   {
     string title = string.IsNullOrWhiteSpace(problem.Title)

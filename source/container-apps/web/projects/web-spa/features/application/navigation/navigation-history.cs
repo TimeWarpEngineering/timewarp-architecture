@@ -20,10 +20,8 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 using Microsoft.AspNetCore.Components.Routing;
 
-/// <summary>Visited absolute addresses for this circuit, newest first.</summary>
 public sealed class NavigationHistory : IDisposable
 {
-  /// <summary>The number of addresses kept; the oldest is dropped past this.</summary>
   public const int MaxVisits = 64;
 
   private readonly NavigationManager NavigationManager;
@@ -37,7 +35,6 @@ public sealed class NavigationHistory : IDisposable
     NavigationManager.LocationChanged += HandleLocationChanged;
   }
 
-  /// <summary>Absolute addresses, newest first.</summary>
   public IEnumerable<string> Visits => Entries;
 
   public void Dispose()

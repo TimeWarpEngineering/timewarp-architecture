@@ -15,6 +15,8 @@
 // user (WASM: re-project GetCurrentSession permission claims; Server circuit:
 // PermissionRequirement re-expands — evaluator must not stick a circuit-lifetime cache,
 // task 189).
+// HandleSuccess: one authentication-state read decides whether the edited principal is the
+// signed-in user.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals;
@@ -71,7 +73,6 @@ partial class PrincipalState
         PrincipalState.LastSetPrincipalRolesSucceeded = true;
         if (AuthenticationStateProvider is IdentitySessionAuthenticationStateProvider identitySession)
         {
-          // One read to see whether the edited principal is the signed-in user.
 #pragma warning disable BL0013
           AuthenticationState authState =
             await AuthenticationStateProvider.GetAuthenticationStateAsync();

@@ -17,6 +17,8 @@
 // Task 544: program.cs assigns this context to TimeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver
 // so PersistentStatePostProcessor can write FormDraftState. FormDraftState is the web-spa
 // [PersistentState] state (session storage).
+// JsonSerializable: contracts nest same-named types such as Response and Item. Each one gets
+// its own TypeInfoPropertyName, or source generation keeps only the first (SYSLIB1031).
 #endregion
 
 namespace TimeWarp.Architecture.Web.Spa;
@@ -49,7 +51,6 @@ using TimeWarp.Architecture.Features.Superheros;
 using TimeWarp.Architecture.Features.WeatherForecasts;
 #endif
 
-/// <summary>JSON type info for the web-spa TimeWarp.State states (DevTools snapshots).</summary>
 [JsonSerializable(typeof(AgentLinksState))]
 [JsonSerializable(typeof(AgentSurfaceState))]
 [JsonSerializable(typeof(AnalyticsState))]
@@ -86,8 +87,6 @@ using TimeWarp.Architecture.Features.WeatherForecasts;
 [JsonSerializable(typeof(WeatherForecastsState))]
 #endif
 [JsonSerializable(typeof(XaiApiKeyState))]
-// Contracts nest same-named types (Response, Item) that the states expose. Each one gets its
-// own TypeInfoPropertyName, or source generation keeps only the first (SYSLIB1031).
 [JsonSerializable(typeof(GetProfile.Response), TypeInfoPropertyName = "GetProfileResponse")]
 [JsonSerializable(typeof(GetRole.Response), TypeInfoPropertyName = "GetRoleResponse")]
 [JsonSerializable(typeof(GetSiteSettings.Response), TypeInfoPropertyName = "GetSiteSettingsResponse")]

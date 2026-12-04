@@ -14,10 +14,8 @@
 
 namespace TimeWarp.Architecture.Authorization;
 
-/// <summary>Reads the permission ids granted to a role (web-app concern).</summary>
 public interface IRolePermissionStore
 {
-  /// <summary>Stored permission ids for the role — empty when nothing has been granted.</summary>
   Task<IReadOnlyList<string>> GetPermissionIdsForRoleAsync(
     Guid roleId,
     CancellationToken cancellationToken = default);

@@ -10,14 +10,11 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-/// <summary>Dirty check for the filing form on FeedbackListPage.</summary>
 internal static class FeedbackFilingDirty
 {
-  /// <summary>Store key for the filing form.</summary>
   public static readonly string FormKey =
     FormSuggestionState.KeyFor(typeof(FeedbackState.SubmitFeedbackActionSet.Action));
 
-  /// <summary>True when kind, title, body, or email copy differs from the empty draft.</summary>
   public static bool IsDirty(SubmitFeedback.Command draft)
   {
     ArgumentNullException.ThrowIfNull(draft);

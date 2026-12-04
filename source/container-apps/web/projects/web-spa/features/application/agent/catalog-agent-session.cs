@@ -10,19 +10,18 @@
 // pipeline leaves the DI IChatClient alive. The ask UI (UIAgent + FunctionApprovalBlock) is the
 // only product caller. The scripted approval loop the tests drive lives in the test project, over
 // this same CreateInvokingClient, so product code carries no test-only loop.
+// CreateInvokingClient: FunctionInvokingChatClient owns and disposes this wrapper. The wrapper does
+// not dispose the host IChatClient, so the success path must not dispose it here either.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Builds the tool-invoking client over any <see cref="IChatClient"/>.</summary>
 public static class CatalogAgentSession
 {
   public static FunctionInvokingChatClient CreateInvokingClient(IChatClient inner, IServiceProvider services)
   {
     ArgumentNullException.ThrowIfNull(inner);
     ArgumentNullException.ThrowIfNull(services);
-    // FunctionInvokingChatClient owns and disposes this wrapper. The wrapper does not dispose
-    // the host IChatClient, so the success path must not dispose it here either.
 #pragma warning disable CA2000
     NonDisposingChatClient wrapper = new(inner);
     return new FunctionInvokingChatClient(wrapper, functionInvocationServices: services);

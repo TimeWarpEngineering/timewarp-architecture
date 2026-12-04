@@ -170,7 +170,6 @@ partial class AgentSurfaceState
       private bool StillTranscribing(int epoch) =>
         AgentSurfaceState.VoicePhase == AskVoicePhase.Transcribing && AgentSurfaceState.VoiceEpoch == epoch;
 
-      /// <summary>Shows the sentence. The next press records again.</summary>
       private void Fail(string sentence)
       {
         AgentSurfaceState.ClearVoice();
@@ -183,7 +182,6 @@ partial class AgentSurfaceState
     }
   }
 
-  /// <summary>Stops a live capture and forgets the transcript. Idle close does not touch JavaScript.</summary>
   internal ValueTask ReleaseVoiceCaptureAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);

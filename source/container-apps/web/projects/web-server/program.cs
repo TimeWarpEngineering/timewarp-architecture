@@ -56,6 +56,65 @@
 // variable, so ConfigureEndpoints maps MapTimeWarpStateDevToolsClientConfig: GET
 // /_timewarp/state-devtools returns the inspector origin, 204 when the variable is unset. The package
 // maps it in Development only; every other environment has no route. The ingress catch-all reaches it.
+// Main: pass the real host environment explicitly — never let the mock-auth gate re-derive it
+// from IConfiguration (see ConfigureServices' 3-arg overload Design region).
+// ConfigureServices: IModule-required overload (generic callers — e.g. WebApplicationHost<TProgram>
+// test harness — cannot pass an explicit environment name through the static-interface contract).
+// Resolves the REAL host environment from the not-yet-built serviceCollection (see
+// ResolveRealEnvironmentName) rather than IConfiguration — never derived, never spoofable by a
+// later-added config source.
+// ConfigureServices: Explicit-environment overload. environmentName MUST be the real
+// EnvironmentName — Main passes builder.Environment.EnvironmentName directly. This is the sole gate
+// input threaded into ConfigureServices(IServiceCollection, IConfiguration, string?)'s fail-closed
+// mock-auth check; Web.Spa no longer offers a config-derived fallback (removed — IConfiguration
+// content alone must never be able to activate mock auth on a Production-booted host, since
+// providers loaded after host creation can set arbitrary key values).
+// ConfigureServices: the version a feedback filing records; read from this assembly, never the client.
+// ConfigureServices: after the store backend is final — wraps it so an empty store seeds on first read.
+// ConfigureServices: FluentValidationBehavior (mediator) owns validation — do not auto-wire FE validators.
+// ConfigureServices: ApplicationName is web-server (the endpoint assembly). Without
+// DisableAutoDiscovery, FE would scan that assembly automatically AND again via Assemblies →
+// duplicate routes.
+// ConfigureServices: Unique wrapper: AddGeneratedMediator is internal to the emitting assembly, and
+// web-server references Web.Spa, so this host calls the public wrapper instead of the generated
+// method.
+// ResolveRealEnvironmentName: Resolves the REAL ASP.NET Core host environment from a not-yet-built
+// serviceCollection. WebApplicationBuilder pre-registers a singleton IHostEnvironment instance
+// (builder.Environment) into builder.Services at host-builder-creation time, BEFORE
+// ConfigureServices runs and BEFORE Build — that instance is fixed then and is never mutated by
+// configuration providers added afterward, unlike
+// configuration["ASPNETCORE_ENVIRONMENT"]/["DOTNET_ENVIRONMENT"], which any later config source
+// (appsettings, CLI args, env vars processed differently, …) can freely set. Only the
+// IModule-required 2-arg ConfigureServices(IServiceCollection, IConfiguration) overload needs this
+// — direct callers (Main) pass builder.Environment.EnvironmentName explicitly. Fail-closed: returns
+// null (never mock-eligible — see MockAuthenticationDefaults.IsMockEnvironmentAllowed) if the
+// descriptor is unexpectedly absent.
+// ConfigureMiddleware:
+// https://docs.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-6.0 CORS Is not a
+// security feature, CORS relaxes security.An API is not safer by allowing CORS. Although sometimes,
+// you might want to allow other sites to make cross-origin requests to your app to be functional.
+// ConfigureMiddleware: x402 commerce scanners: bare /api → /api/tip before UseRouting so the tip
+// FastEndpoint matches; challenge Resource stays /api/tip (TipOptions). Exact path only —
+// /api/health and other /api/* routes are untouched. Free/discovery paths never rewrite.
+// ConfigureMiddleware: Static assets (including the Blazor WASM framework files) are served
+// exclusively by MapStaticAssets in ConfigureEndpoints. Do not add UseBlazorFrameworkFiles or
+// UseStaticFiles: UseBlazorFrameworkFiles' MapWhen branch 404s the dynamic
+// /_framework/resource-collection.*.js endpoint required by WebAssembly interactivity, and
+// UseStaticFiles bypasses the fingerprinted caching headers.
+// ConfigureMiddleware: after UseRouting (rewrites settled); before FE so rejected requests never
+// reach handlers / PaymentGate. Path-classified GlobalLimiter + structured 429 OnRejected. Edge
+// volumetric limits stay outside the app.
+// ConfigureMiddleware: inner of UseDeveloperExceptionPage (registered above in Development) so a
+// RoleResolutionFailedException from IClaimsTransformation becomes 503, not the Dev page's 500 and
+// not cookie Challenge 401. Production has no Dev page; this is the mapper.
+// ConfigureMiddleware: Identity session: default cookie scheme. Named entra OIDC is a
+// challenge-only scheme and never DefaultScheme. Ceremony endpoints (register/authenticate) are
+// anonymous by design (they establish the session); GetCurrentSession reads whatever session
+// exists, if any.
+// ConfigureMiddleware: Empty request DTOs (propertyless Query/Command + EmptyRequestBinder) are
+// first-class; FE.OpenApi otherwise throws when generating /openapi/*.json for those endpoints.
+// ConfigureEndpoints: Anonymous on purpose: the OpenAPI health operation says so, and a fallback
+// policy must not hide it.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
@@ -93,8 +152,6 @@ public partial class Program : IAspNetProgram
 
       ConfigureHostApplicationBuilder(builder);
       ConfigureConfiguration(builder.Configuration);
-      // Task 145-009 R2-1: pass the REAL host environment explicitly — never let the mock-auth
-      // gate re-derive it from IConfiguration (see ConfigureServices' 3-arg overload Design region).
       ConfigureServices(builder.Services, builder.Configuration, builder.Environment.EnvironmentName);
 
       WebApplication webApplication = builder.Build();
@@ -137,25 +194,9 @@ public partial class Program : IAspNetProgram
     CommonServerModule.ConfigureConfiguration(configurationManager);
   }
 
-  /// <summary>
-  /// IModule-required overload (generic callers — e.g. WebApplicationHost&lt;TProgram&gt; test
-  /// harness — cannot pass an explicit environment name through the static-interface contract).
-  /// Resolves the REAL host environment from the not-yet-built <paramref name="serviceCollection"/>
-  /// (see <see cref="ResolveRealEnvironmentName"/>) rather than IConfiguration — never derived,
-  /// never spoofable by a later-added config source.
-  /// </summary>
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration) =>
     ConfigureServices(serviceCollection, configuration, ResolveRealEnvironmentName(serviceCollection));
 
-  /// <summary>
-  /// Explicit-environment overload (task 145-009 R2-1 fix). <paramref name="environmentName"/> MUST
-  /// be the real <see cref="IHostEnvironment.EnvironmentName"/> — Main passes
-  /// <c>builder.Environment.EnvironmentName</c> directly. This is the sole gate input threaded into
-  /// <see cref="Web.Spa.Program.ConfigureServices(IServiceCollection, IConfiguration, string?)"/>'s
-  /// fail-closed mock-auth check; Web.Spa no longer offers a config-derived fallback (removed —
-  /// IConfiguration content alone must never be able to activate mock auth on a Production-booted
-  /// host, since providers loaded after host creation can set arbitrary key values).
-  /// </summary>
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration, string? environmentName)
   {
     WebServerHttpClients.ConfigureServices(serviceCollection);
@@ -170,23 +211,19 @@ public partial class Program : IAspNetProgram
     CommonServerModule.ConfigureServices(serviceCollection, configuration);
     WebServerSettings.ConfigureServices(serviceCollection, configuration);
     InMemoryIdentityStoresModule.ConfigureServices(serviceCollection, configuration);
-    // Scoped: ISiteSettingsStore is the scoped SeedOnReadSiteSettingsStore decorator (task 254).
     serviceCollection.AddScoped<IEntraSignInPolicy, SiteSettingsEntraSignInPolicy>();
     InMemoryProfileStoresModule.ConfigureServices(serviceCollection, configuration);
     InMemoryRoleStoresModule.ConfigureServices(serviceCollection, configuration);
 #if postgres
-    // Task 522: feedback needs a database; its stores are registered by PostgresDbModule below.
     FeedbackModule.ConfigureServices(serviceCollection, configuration);
 #endif
     MailModule.ConfigureServices(serviceCollection, configuration);
-    // Task 521: the version a feedback filing records; read from this assembly, never the client.
     serviceCollection.AddSingleton<IAppVersionAccessor, AssemblyAppVersionAccessor>();
     InMemoryAgentHumanLinkStoresModule.ConfigureServices(serviceCollection, configuration);
     CommonInfrastructureModule.ConfigureServices(serviceCollection, configuration);
 #if postgres
     PostgresDbModule.ConfigureServices(serviceCollection, configuration);
 #endif
-    // Task 254: after the store backend is final — wraps it so an empty store seeds on first read.
     SiteSettingsSeedRegistration.ConfigureServices(serviceCollection);
     serviceCollection.AddSingleton<IChatHubService, ChatHubService>();
     serviceCollection.AddSingleton<BrowserLogRateLimiter>();
@@ -206,23 +243,16 @@ public partial class Program : IAspNetProgram
 
     WebServerAuthentication.ConfigurePermissionEvaluation(serviceCollection, configuration);
 
-    // TimeWarp.402 demos (104-009 tip, 104-011 metered, 104-013 settle→Funded).
     WebServerPaymentServices.ConfigureServices(serviceCollection);
 
-    // Task 104-015: app-level rate limits on principal register + payment challenge (not edge).
     AbuseRateLimitingModule.ConfigureServices(serviceCollection, configuration);
 
-    // AddValidatorsFromAssemblyContaining will register all public Validators as scoped but
-    // will NOT register internals. This feature is utilized.
     serviceCollection.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Web.Server.IAssemblyMarker>();
     serviceCollection.AddValidatorsFromAssemblyContaining<TimeWarp.Architecture.Web.Contracts.IAssemblyMarker>();
 
     serviceCollection.AddFastEndpoints(options =>
     {
-      // FluentValidationBehavior (mediator) owns validation — do not auto-wire FE validators.
       options.IncludeAbstractValidators = false;
-      // ApplicationName is web-server (the endpoint assembly). Without DisableAutoDiscovery, FE
-      // would scan that assembly automatically AND again via Assemblies → duplicate routes.
       options.DisableAutoDiscovery = true;
       options.Assemblies =
       [
@@ -244,15 +274,10 @@ public partial class Program : IAspNetProgram
 
     Web.Spa.Program.ConfigureServices(serviceCollection, configuration, environmentName);
 
-    // Task 289: key-bearing xAI client. Not the unkeyed IChatClient — SPA registers that relay
-    // above, and prerender resolves the same container. A missing key does not fail startup.
     XaiChatRegistration.ConfigureServices(serviceCollection, configuration);
 
-    // Task 183: after Web.Spa.Program.ConfigureServices — last registration wins.
     WebServerAuthentication.PreferHostedIdentitySessionState(serviceCollection);
 
-    // Unique wrapper: AddGeneratedMediator is internal to the emitting assembly, and web-server
-    // references Web.Spa, so this host calls the public wrapper instead of the generated method.
     serviceCollection.AddWebApplicationGeneratedMediator();
 
     CommonServerModule.AddOpenApi
@@ -273,19 +298,6 @@ public partial class Program : IAspNetProgram
     );
   }
 
-  /// <summary>
-  /// Resolves the REAL ASP.NET Core host environment from a not-yet-built
-  /// <paramref name="serviceCollection"/> (task 145-009 R2-1). WebApplicationBuilder pre-registers a
-  /// singleton <see cref="IHostEnvironment"/> instance (builder.Environment) into
-  /// <c>builder.Services</c> at host-builder-creation time, BEFORE ConfigureServices runs and BEFORE
-  /// Build() — that instance is fixed then and is never mutated by configuration providers added
-  /// afterward, unlike <c>configuration["ASPNETCORE_ENVIRONMENT"]</c>/<c>["DOTNET_ENVIRONMENT"]</c>,
-  /// which any later config source (appsettings, CLI args, env vars processed differently, …) can
-  /// freely set. Only the IModule-required 2-arg <see cref="ConfigureServices(IServiceCollection, IConfiguration)"/>
-  /// overload needs this — direct callers (Main) pass builder.Environment.EnvironmentName explicitly.
-  /// Fail-closed: returns null (never mock-eligible — see MockAuthenticationDefaults.IsMockEnvironmentAllowed)
-  /// if the descriptor is unexpectedly absent.
-  /// </summary>
   private static string? ResolveRealEnvironmentName(IServiceCollection serviceCollection) =>
     (serviceCollection.LastOrDefault(static descriptor => descriptor.ServiceType == typeof(IHostEnvironment))
       ?.ImplementationInstance as IHostEnvironment)?.EnvironmentName;
@@ -294,66 +306,34 @@ public partial class Program : IAspNetProgram
   {
     CommonServerModule.ConfigureMiddleware(webApplication);
 
-    // https://docs.microsoft.com/en-us/aspnet/core/security/cors?view=aspnetcore-6.0
-    // CORS Is not a security feature, CORS relaxes security.An API is not safer by allowing CORS.
-    // Although sometimes, you might want to allow other sites to make cross-origin requests to your app to be functional.
     if (webApplication.Environment.IsDevelopment())
     {
       webApplication.UseCors(CorsPolicy.Any.Name);
       webApplication.UseDeveloperExceptionPage();
-      // .NET 11 retired UseWebAssemblyDebugging (ASPDEPR011). Visual Studio and VS Code
-      // launch Blazor WebAssembly debugging directly; no inspectUri proxy remains.
     }
 
     webApplication.UseResponseCompression();
-    // Agent-ready markdown twins (task 104-018): must run before UseRouting so endpoint matching
-    // sees /index.md (etc.) when Accept prefers text/markdown. Browsers omit text/markdown and
-    // fall through to Blazor; MapStaticAssets serves the twin with Content-Type: text/markdown.
     webApplication.UseMarkdownContentNegotiation();
-    // x402 commerce scanners (task 104-020): bare /api → /api/tip before UseRouting so the tip
-    // FastEndpoint matches; challenge Resource stays /api/tip (TipOptions). Exact path only —
-    // /api/health and other /api/* routes are untouched. Free/discovery paths never rewrite.
     webApplication.UseTipDiscoveryAlias();
-    // Static assets (including the Blazor WASM framework files) are served exclusively by
-    // MapStaticAssets in ConfigureEndpoints. Do not add UseBlazorFrameworkFiles or UseStaticFiles:
-    // UseBlazorFrameworkFiles' MapWhen branch 404s the dynamic /_framework/resource-collection.*.js
-    // endpoint required by WebAssembly interactivity, and UseStaticFiles bypasses the fingerprinted
-    // caching headers.
     webApplication.UseRouting();
 
-    // Task 505: the Ask dictation socket (TranscribeAgentAudioEndpoint). SignalR handles its own
-    // upgrade; a plain endpoint needs the middleware.
     webApplication.UseWebSockets();
 
-    // Task 104-015: after UseRouting (rewrites settled); before FE so rejected requests never
-    // reach handlers / PaymentGate. Path-classified GlobalLimiter + structured 429 OnRejected.
-    // Edge volumetric limits stay outside the app (104-023).
     webApplication.UseRateLimiter();
 
-    // Task 160: inner of UseDeveloperExceptionPage (registered above in Development) so a
-    // RoleResolutionFailedException from IClaimsTransformation becomes 503, not the Dev page's
-    // 500 and not cookie Challenge 401. Production has no Dev page; this is the mapper.
     webApplication.UseMiddleware<RoleResolutionFailureMiddleware>();
 
-    // Identity session (task 104-003 / RFC 219 D10): default cookie scheme. Named entra OIDC is a
-    // challenge-only scheme and never DefaultScheme. Ceremony endpoints (register/authenticate) are
-    // anonymous by design (they establish the session); GetCurrentSession reads whatever session
-    // exists, if any.
     webApplication.UseAuthentication();
     webApplication.UseAuthorization();
 
-    // Blazor antiforgery for interactive components — not applied to FastEndpoints JSON APIs.
     webApplication.UseAntiforgery();
 
     webApplication.UseFastEndpoints(config =>
     {
       config.Endpoints.RoutePrefix = null;
-      // Empty request DTOs (propertyless Query/Command + EmptyRequestBinder) are first-class;
-      // FE.OpenApi otherwise throws when generating /openapi/*.json for those endpoints.
       config.Endpoints.AllowEmptyRequestDtos = true;
     });
 
-    // OpenAPI document + Scalar UI require FastEndpoints registration first (always-on on web).
     CommonServerModule.UseScalarApiReference(webApplication, ApiVersion, ApiTitle);
   }
 
@@ -368,20 +348,16 @@ public partial class Program : IAspNetProgram
       .AddInteractiveWebAssemblyRenderMode()
       .AddAdditionalAssemblies
       (
-        // TimeWarp.State.Blazor ships the Razor components (TimeWarpJavaScriptInterop). TimeWarp.State
-        // has no Razor components.
         typeof(TimeWarp.State.Blazor.AssemblyMarker).Assembly,
         typeof(TimeWarp.State.Plus.AssemblyMarker).Assembly,
         typeof(TimeWarp.Architecture.Web.Spa.IAssemblyMarker).Assembly
       );
 
-    // Anonymous on purpose: the OpenAPI health operation says so, and a fallback policy must not hide it.
     webApplication.MapHealthChecks(TimeWarp.Foundation.Configuration.IngressPaths.WebServerHealthPath).AllowAnonymous();
 
     CommonServerModule.ConfigureEndpoints(webApplication);
     webApplication.MapHub<ChatHub>(ChatHubConstants.Route);
     TranscribeAgentAudioEndpoint.Map(webApplication);
-    // Task 335-002: Development-only discovery route the WASM DevTools exporter reads (see Design).
     webApplication.MapTimeWarpStateDevToolsClientConfig();
   }
 

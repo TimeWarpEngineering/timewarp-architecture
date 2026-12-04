@@ -15,9 +15,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-/// <summary>
-/// Web-server OpenAPI contact, license, and tag descriptions.
-/// </summary>
 internal static class WebServerOpenApiTags
 {
   internal static readonly IReadOnlyDictionary<string, string> Descriptions = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -55,7 +52,6 @@ internal static class WebServerOpenApiTags
     ["Tip"] = "Tip the site operator with x402. Anonymous; GET and POST /api are discovery aliases of /api/tip.",
   };
 
-  /// <summary>Contact and license from this assembly's repository metadata, with <see cref="Descriptions"/>.</summary>
   internal static OpenApiDocumentInfo DocumentInfo() =>
     OpenApiDocumentInfo.FromAssembly(typeof(WebServerOpenApiTags).Assembly, Descriptions);
 }

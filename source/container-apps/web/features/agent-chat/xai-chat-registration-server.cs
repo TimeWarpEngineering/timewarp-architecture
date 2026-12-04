@@ -26,10 +26,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TimeWarp.Architecture.Features.AgentChats.Application;
 using TimeWarp.Architecture.Secrets;
 
-/// <summary>Wires the server-side chat relay.</summary>
 public static class XaiChatRegistration
 {
-  /// <summary>Adds options, admission, <see cref="IAgentChatUpstream"/>, speech-to-text, and the dictation relay.</summary>
   public static void ConfigureServices(IServiceCollection services, IConfiguration configuration)
   {
     ArgumentNullException.ThrowIfNull(services);

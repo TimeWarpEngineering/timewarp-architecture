@@ -19,7 +19,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>The Azure account and subscription half of the aca preflight: <c>az account show</c> parsing and the subscription choice.</summary>
 internal static class AspireDeployAzure
 {
   internal const string AzureSubscriptionIdVariable = "Azure__SubscriptionId";
@@ -29,10 +28,8 @@ internal static class AspireDeployAzure
   internal const string AzureLocationVariable = "Azure__Location";
   internal const string AzureLocationConfigurationKey = "Azure:Location";
 
-  /// <summary><c>az account show</c>: the logged-in subscription id and name, one per line.</summary>
   internal static string[] BuildAzureAccountArguments() => ["account", "show", "--query", "[id, name]", "--output", "tsv"];
 
-  /// <summary>The subscription from <c>az account show</c> output, or null when az failed (not logged in) or printed no id.</summary>
   internal static AzureAccount? ParseAzureAccount(bool probeSucceeded, string output)
   {
     string[] lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -45,12 +42,6 @@ internal static class AspireDeployAzure
     "Not logged in to Azure (az is not on PATH or `az account show` failed). Run `az login` (and `az account set --subscription <id>` "
     + "to pick the subscription) first; `aspire deploy` provisions with the Azure CLI credential.";
 
-  /// <summary>
-  /// Subscription for the aca deploy, in the AppHost's own precedence: <c>Azure__SubscriptionId</c> when set, else the
-  /// AppHost user secret <c>Azure:SubscriptionId</c>, else the <c>az account show</c> one. <see cref="AzureSubscriptionChoice.PassToAspire"/>
-  /// is true when the child must receive <c>Azure__SubscriptionId</c>: Production does not load user secrets, and the
-  /// az CLI value is not already in the environment. An environment value is inherited (<c>PassToAspire</c> false).
-  /// </summary>
   internal static AzureSubscriptionChoice ChooseAzureSubscription(string? environmentValue, string? userSecretValue, AzureAccount account)
   {
     if (!string.IsNullOrWhiteSpace(environmentValue))

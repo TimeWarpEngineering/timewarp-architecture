@@ -21,6 +21,11 @@
 // Scoped lifetime: depends on scoped PostgresDbContext. InMemoryIdentityStoresModule still
 // registers singleton InMemoryPrincipalRoleStore; PostgresDbModule replaces when connected.
 // Reads AsNoTracking. Set uses a single SaveChanges after remove+add.
+// TryClaimFirstAdministratorAsync: the retrying execution strategy rejects a bare BeginTransaction,
+// and a retry must replay the whole unit (begin → read → write → commit), never resume
+// mid-transaction.
+// TryClaimFirstAdministratorAsync: A failed attempt may have left this claim's rows tracked (added,
+// or accepted after a SaveChanges whose commit then failed); drop them so the replay starts clean.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Infrastructure;
@@ -31,7 +36,6 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Persistence;
 using TimeWarp.Identity;
 
-/// <summary>Postgres-backed principal→role assignment store.</summary>
 public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
 {
   private readonly PostgresDbContext Db;
@@ -94,8 +98,6 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
   {
     cancellationToken.ThrowIfCancellationRequested();
 
-    // Task 255: the retrying execution strategy rejects a bare BeginTransaction, and a retry must
-    // replay the whole unit (begin → read → write → commit), never resume mid-transaction.
     IExecutionStrategy executionStrategy = Db.Database.CreateExecutionStrategy();
     int attempt = 0;
     return await executionStrategy.ExecuteAsync(
@@ -103,8 +105,6 @@ public sealed class EfPrincipalRoleStore : IPrincipalRoleStore
       {
         if (attempt++ > 0)
         {
-          // A failed attempt may have left this claim's rows tracked (added, or accepted after a
-          // SaveChanges whose commit then failed); drop them so the replay starts clean.
           Db.ChangeTracker.Clear();
         }
 

@@ -18,7 +18,6 @@ namespace DevCli.Services;
 
 internal static class TestProjectSelection
 {
-  /// <summary>Splits repeated and comma-separated <c>--project</c> values into trimmed names.</summary>
   internal static string[] Names(IEnumerable<string> values) =>
   [
     .. values
@@ -26,10 +25,6 @@ internal static class TestProjectSelection
       .Distinct(StringComparer.OrdinalIgnoreCase),
   ];
 
-  /// <summary>
-  /// The projects (full paths, from <paramref name="projects"/>) that <paramref name="names"/> select,
-  /// or an error naming what to pass instead.
-  /// </summary>
   internal static TestProjectSelectionResult Select(IReadOnlyList<string> projects, string repoRoot, IReadOnlyList<string> names)
   {
     HashSet<string> selected = new(StringComparer.Ordinal);
@@ -74,5 +69,4 @@ internal static class TestProjectSelection
   private static string Stem(string project) => Path.GetFileNameWithoutExtension(project);
 }
 
-/// <summary>Selected project paths, or <see cref="Error"/> when the names do not select cleanly.</summary>
 internal sealed record TestProjectSelectionResult(string[] Projects, string? Error);

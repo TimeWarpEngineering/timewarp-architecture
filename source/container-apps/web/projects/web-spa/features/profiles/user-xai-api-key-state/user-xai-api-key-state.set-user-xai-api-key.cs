@@ -14,21 +14,17 @@ using static SetUserXaiApiKey;
 
 partial class UserXaiApiKeyState
 {
-  /// <summary>Sets or replaces the personal key.</summary>
   public static class SetUserXaiApiKeyActionSet
   {
-    /// <summary>The key to store. It is not kept on the state.</summary>
     [TrackAction]
     [CommandPaletteOptOut("Writes a secret from Profile. The palette must not take the key.")]
     public sealed class Action : IBaseAction
     {
-      /// <summary>Creates the action.</summary>
       public Action(string apiKey)
       {
         ApiKey = apiKey;
       }
 
-      /// <summary>The key to send. Not stored after the response.</summary>
       public string ApiKey { get; }
     }
 
@@ -45,14 +41,12 @@ partial class UserXaiApiKeyState
       {
       }
 
-      /// <inheritdoc />
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
         _ = cancellationToken;
         return Task.FromResult<Command?>(new Command { ApiKey = action.ApiKey });
       }
 
-      /// <inheritdoc />
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         UserXaiApiKeyState.Apply(response);
@@ -61,7 +55,6 @@ partial class UserXaiApiKeyState
           cancellationToken);
       }
 
-      /// <inheritdoc />
       protected override Task HandleError(SharedProblemDetails problem, CancellationToken cancellationToken)
       {
         UserXaiApiKeyState.SaveFailed = true;

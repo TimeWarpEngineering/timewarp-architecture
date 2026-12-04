@@ -13,13 +13,8 @@ namespace TimeWarp.Architecture.Authorization;
 
 using TimeWarp.Identity;
 
-/// <summary>Catalog order for known agent scopes.</summary>
 public static class AgentScopeOrder
 {
-  /// <summary>
-  /// Returns the members of <paramref name="scopes"/> that <see cref="AgentScopes.IsKnown"/>
-  /// accepts, in <see cref="AgentScopes.All"/> order.
-  /// </summary>
   public static List<string> OrderKnown(IReadOnlyList<string> scopes)
   {
     ArgumentNullException.ThrowIfNull(scopes);

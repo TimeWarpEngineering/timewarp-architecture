@@ -6,6 +6,7 @@
 // single --key-file argument finds both materials. Never writes private key material
 // into the store — only public ceremony outcomes (ids + bearer). File mode is
 // owner-only where the platform allows (Unix 0600).
+// TryRestrictPermissions ignores a chmod failure on a platform that has none.
 #endregion
 
 namespace AgentIdentityCli.Services;
@@ -79,7 +80,7 @@ internal sealed class LocalKeyStore
       }
       catch (Exception ex)
       {
-        _ = ex; // Best-effort: non-Unix or platform without chmod support.
+        _ = ex;
       }
     }
   }

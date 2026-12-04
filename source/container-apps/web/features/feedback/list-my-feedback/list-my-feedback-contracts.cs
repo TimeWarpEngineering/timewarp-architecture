@@ -11,6 +11,7 @@
 // Task 345: Search keeps the filer's items whose title contains the term (case-insensitive);
 // the query string carries it, and [ReferenceableResource] makes this the "my-feedback" @ type
 // in Ask, so a filer can reference their own filings and nothing else.
+// Clone: Immutable (get-only members), so a State clone can share the instance.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -24,7 +25,6 @@ namespace TimeWarp.Architecture.Features.Feedback;
 [ReferenceableResource(ListMyFeedback.ReferencePrefix, "My feedback", IdProperty = nameof(ListMyFeedback.Item.FeedbackItemId), LabelProperty = nameof(ListMyFeedback.Item.Title))]
 public static partial class ListMyFeedback
 {
-  /// <summary>The @ prefix of the caller's own feedback item (task 345); pages mark rows with it (AskTagMark, task 346).</summary>
   public const string ReferencePrefix = "my-feedback";
 
   public const int MaxSearchLength = 200;
@@ -61,7 +61,6 @@ public static partial class ListMyFeedback
 
   public sealed class Item : ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
     [Description("The feedback item's unique identifier.")]

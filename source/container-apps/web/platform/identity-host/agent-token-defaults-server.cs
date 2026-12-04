@@ -4,8 +4,8 @@
 
 #region Design
 // Scheme is a NAMED authentication scheme, deliberately not registered as the default and not
-// touching the identity-session cookie scheme (104-003) or the dormant Microsoft Entra registration
-// (lock #10) — added via the SAME AddAuthentication() chain that already registers the cookie
+// touching the identity-session cookie scheme or the dormant Microsoft Entra registration
+// (lock #10) — added via the SAME AddAuthentication chain that already registers the cookie
 // scheme, one more .AddScheme(...) link, so all three coexist. AgentTokenAuthenticationHandler
 // always authenticates/challenges by this explicit scheme name, never relying on "the default."
 // Task 182-006: product policies are PermissionIds (identity.read, demo.invoke, …) registered via
@@ -28,8 +28,6 @@ internal static class AgentTokenDefaults
 {
   public const string Scheme = "agent-token";
   public const string ScopeClaimType = "timewarp:scope";
-  /// <summary>Historical policy name; prefer <c>PermissionIds.IdentityRead</c> on web contracts.</summary>
   public const string IdentityReadPolicy = "identity.read";
-  /// <summary>Historical policy name; prefer <c>PermissionIds.DemoInvoke</c> on web contracts.</summary>
   public const string DemoInvokePolicy = "demo.invoke";
 }

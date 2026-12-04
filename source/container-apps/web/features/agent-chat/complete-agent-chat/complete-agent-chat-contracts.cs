@@ -15,6 +15,8 @@
 // counted in MaxRequestCharacters. Data is base64 without a data: prefix, and the decoded bytes
 // must start with the PNG or JPEG signature that matches MediaType. Images and image elements
 // must not be null; the upstream mapping relies on that.
+// MatchesSignature: the first 12 base64 characters decode to 9 bytes, enough for either signature.
+// FitsBudget: null entries are reported by their own rules; the budget only counts what exists.
 // IsEmpty is the one rule for a turn with nothing the model reads (task 447). The validator rejects
 // such a turn and RelayChatClient drops it, so the two cannot drift.
 #endregion
@@ -46,10 +48,6 @@ public static partial class CompleteAgentChat
 
   public static readonly IReadOnlyList<string> ImageMediaTypes = ["image/png", "image/jpeg"];
 
-  /// <summary>
-  /// Whether <paramref name="turn"/> has nothing the model reads: no text, image, tool call, or tool
-  /// result. The validator rejects such a turn, and the browser relay leaves it out of the command.
-  /// </summary>
   public static bool IsEmpty(Turn turn)
   {
     bool hasText = !string.IsNullOrWhiteSpace(turn.Text) || turn.Images is { Count: > 0 };
@@ -243,7 +241,6 @@ public static partial class CompleteAgentChat
 
     private static bool MatchesSignature(TurnImage image)
     {
-      // The first 12 base64 characters decode to 9 bytes, enough for either signature.
       if (image.Data.Length < 12)
       {
         return false;
@@ -269,7 +266,6 @@ public static partial class CompleteAgentChat
       int size = command.Instructions?.Length ?? 0;
       if (command.Tools is not null)
       {
-        // Null entries are reported by their own rules; the budget only counts what exists.
         foreach (ToolDefinition? tool in command.Tools)
         {
           if (tool is null)

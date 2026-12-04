@@ -9,6 +9,7 @@
 // The pipeline's outer stage is Microsoft.Extensions.AI 11.0.1 OpenTelemetryChatClient. sourceName
 // is GenAiTelemetry.SourceName, which that package also uses as the meter name. EnableSensitiveData
 // follows the flag passed in, which is XaiChatOptions.EnableSensitiveTelemetry at rent time.
+// Instrument: Wraps inner with GenAI OpenTelemetry. Tests pass a stub so a completion does not dial xAI.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -18,17 +19,11 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using OpenAI;
 
-/// <summary>Creates the chat client Ask will call with a resolved key.</summary>
 public interface IXaiChatClientFactory
 {
-  /// <summary>
-  /// A client authenticated as <paramref name="apiKey"/>.
-  /// <paramref name="enableSensitiveTelemetry"/> records prompt and reply text on the GenAI span.
-  /// </summary>
   IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry);
 }
 
-/// <summary>The production factory. Chat completions only.</summary>
 internal sealed class OpenAiXaiChatClientFactory : IXaiChatClientFactory
 {
   private readonly ILoggerFactory LoggerFactory;
@@ -39,7 +34,6 @@ internal sealed class OpenAiXaiChatClientFactory : IXaiChatClientFactory
     LoggerFactory = loggerFactory;
   }
 
-  /// <inheritdoc />
   public IChatClient Create(string apiKey, string endpoint, string model, bool enableSensitiveTelemetry)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
@@ -49,10 +43,6 @@ internal sealed class OpenAiXaiChatClientFactory : IXaiChatClientFactory
     return Instrument(client.GetChatClient(model).AsIChatClient(), LoggerFactory, enableSensitiveTelemetry);
   }
 
-  /// <summary>
-  /// Wraps <paramref name="inner"/> with GenAI OpenTelemetry. Tests pass a stub so a completion
-  /// does not dial xAI.
-  /// </summary>
   internal static IChatClient Instrument(
     IChatClient inner,
     ILoggerFactory loggerFactory,

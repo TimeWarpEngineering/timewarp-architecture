@@ -27,13 +27,8 @@ namespace DevCli.Services;
 using TimeWarp.Amuru;
 using TimeWarp.Terminal;
 
-/// <summary>
-/// A template feature flag, the repo-relative path that exists only when it is on, and the feature
-/// whose flag-off also removes that path (null when none).
-/// </summary>
 internal sealed record AppFeature(string Flag, string MarkerPath, AppFeature? Requires = null);
 
-/// <summary>Feature checks for commands that need a template feature this app may not have.</summary>
 internal static class AppFeatures
 {
   internal static readonly AppFeature Web =
@@ -52,7 +47,6 @@ internal static class AppFeatures
     return File.Exists(path) || Directory.Exists(path);
   }
 
-  /// <summary>The first feature missing for <paramref name="feature"/>, required ones first; null when all are present.</summary>
   internal static AppFeature? FirstMissing(string repoRoot, AppFeature feature)
   {
     ArgumentNullException.ThrowIfNull(feature);
@@ -66,7 +60,6 @@ internal static class AppFeatures
     return $"{verb} needs the {feature.Flag} feature. This app has no {feature.MarkerPath}: it was generated with --{feature.Flag} false.";
   }
 
-  /// <summary>True when the feature is present; otherwise prints why <paramref name="verb"/> refuses and sets exit code 1.</summary>
   internal static bool Require(ITerminal terminal, string verb, AppFeature feature)
   {
     ArgumentNullException.ThrowIfNull(terminal);

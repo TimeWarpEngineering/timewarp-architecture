@@ -29,6 +29,9 @@
 // absent. The warning prints the setup command only — never the secret value, and never
 // `dotnet user-secrets list` stdout (that stream holds every secret). A failed or timed-out
 // list is still a warning. dev run starts either way.
+// UserSecretsListTimeout bounds the list with a linked token: the builder has no
+// WithTimeout. That cancellation is the timeout warning unless dev run was cancelled.
+// WarnIfXaiKeyMissingAsync returns when web is absent: that app has no Ctrl-K Ask.
 #endregion
 
 namespace DevCli.Commands;
@@ -118,13 +121,10 @@ internal sealed class RunCommand : ICommand<Unit>
       return false;
     }
 
-    // DotNetUserSecretsListBuilder has no WithTimeout, so a linked token bounds the list. Its
-    // cancellation is the timeout warning unless dev run itself was cancelled.
     private static readonly TimeSpan UserSecretsListTimeout = TimeSpan.FromSeconds(20);
 
     private async Task WarnIfXaiKeyMissingAsync()
     {
-      // An app generated with --web false has no web-server and no Ctrl-K Ask (task 530).
       if (!AppFeatures.IsPresent(RepoRoot, AppFeatures.Web)) return;
 
       try

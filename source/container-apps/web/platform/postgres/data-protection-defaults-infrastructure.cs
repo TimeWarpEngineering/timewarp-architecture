@@ -9,9 +9,7 @@
 
 namespace TimeWarp.Architecture.Persistence;
 
-/// <summary>Discriminator shared by every replica of one app.</summary>
 public static class DataProtectionDefaults
 {
-  /// <summary>Passed to <c>SetApplicationName</c>. The template source name.</summary>
   public const string ApplicationName = "TimeWarp.Architecture";
 }

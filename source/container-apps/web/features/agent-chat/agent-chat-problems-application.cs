@@ -6,6 +6,7 @@
 // Unauthenticated is defense in depth behind EndpointAuthorize. NotConfigured is a 503 so the
 // client can show the environment's setup hint without treating a missing key as a crash. TooManyRequests
 // is the admission cap. UpstreamFailed stays generic because provider exceptions can echo the key.
+// NotConfigured: 503 whose detail names the key the current policy still needs. The detail must not contain a key.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -22,7 +23,6 @@ public static class AgentChatProblems
   public static SharedProblemDetails NotConfigured(bool development) =>
     NotConfigured(XaiChatDefaults.HostSetupText(development));
 
-  /// <summary>503 whose detail names the key the current policy still needs. The detail must not contain a key.</summary>
   public static SharedProblemDetails NotConfigured(string detail) => new()
   {
     Title = "AI not configured",

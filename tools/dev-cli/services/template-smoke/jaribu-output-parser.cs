@@ -9,9 +9,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Output parsing for Jaribu runfile and MTP runs of generated apps.
-/// </summary>
 internal static partial class JaribuOutputParser
 {
   [GeneratedRegex(@"\x1B\[[0-9;]*m")]
@@ -23,13 +20,8 @@ internal static partial class JaribuOutputParser
   [GeneratedRegex(@"Passed:\s*(\d+)")]
   private static partial Regex JaribuPassedLine();
 
-  /// <summary>Removes ANSI color escape sequences from captured process output.</summary>
   public static string StripAnsi(string text) => AnsiEscape().Replace(text, "");
 
-  /// <summary>
-  /// Parses the LAST "Total: N" / "Passed: N" pair in Jaribu TerminalSink output — the Grand
-  /// Total across every test class in the file, not a per-class subtotal.
-  /// </summary>
   public static bool TryParseJaribuGrandTotal(string plainOutput, out int total, out int passed)
   {
     total = 0;

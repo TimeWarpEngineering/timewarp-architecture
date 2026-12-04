@@ -12,9 +12,7 @@
 
 namespace TimeWarp.Architecture.Features;
 
-/// <summary>Optional break-glass Administrator principal ids (effective-role union).</summary>
 public sealed class BootstrapAdministratorOptions
 {
-  /// <summary>PrincipalId Guid strings that always receive Administrator + Member effectively.</summary>
   public string[] BootstrapAdministratorPrincipalIds { get; set; } = [];
 }

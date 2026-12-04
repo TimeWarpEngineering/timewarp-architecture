@@ -9,9 +9,6 @@
 #:include feedback-attachment-world-tests.cs
 #:include feedback-postgres-stores-tests.cs
 
-// Co-located Jaribu: filing that links pending attachments, lists unavailable ids, and rolls back on failure.
-// Run standalone:  dotnet run source/container-apps/web/features/feedback/feedback-attachment-submit-tests.cs
-
 #region Purpose
 // Jaribu runfile for filing that links only the caller's pending uploads, lists unavailable
 // ids, rejects a linked attachment on remove, and rolls back when a link loses a race, commits

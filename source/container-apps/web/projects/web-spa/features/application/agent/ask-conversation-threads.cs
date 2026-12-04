@@ -11,7 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>One <see cref="AskConversationThread"/> per conversation generation.</summary>
 public sealed class AskConversationThreads
 {
   private AskConversationThread? Current;

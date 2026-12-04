@@ -14,16 +14,12 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-/// <summary>Maps <see cref="DataProtectionKey"/> to <c>data_protection.keys</c>.</summary>
 public sealed class DataProtectionKeyEntityTypeConfiguration : IEntityTypeConfiguration<DataProtectionKey>
 {
-  /// <summary>Schema that holds the key ring.</summary>
   public const string SchemaName = "data_protection";
 
-  /// <summary>Table that holds one row per key.</summary>
   public const string TableName = "keys";
 
-  /// <inheritdoc />
   public void Configure(EntityTypeBuilder<DataProtectionKey> builder)
   {
     builder.ToTable(TableName, SchemaName);

@@ -18,7 +18,6 @@ partial class FeedbackState : IAgentPageFacts
 {
   private const int AgentFilingCap = 20;
 
-  /// <inheritdoc />
   public void AddAgentPageFacts(JsonObject document, string path)
   {
     ArgumentNullException.ThrowIfNull(document);

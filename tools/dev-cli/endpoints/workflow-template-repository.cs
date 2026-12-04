@@ -52,7 +52,6 @@ namespace DevCli.Commands;
 
 using System.Text.Json;
 
-/// <summary>The template repository's classify and generated-files steps of <c>dev workflow</c>.</summary>
 internal sealed class WorkflowTemplateRepository
 {
   private const string BuildConfigFile = ".timewarp/dev.jsonc";
@@ -69,7 +68,6 @@ internal sealed class WorkflowTemplateRepository
     Ct = ct;
   }
 
-  /// <summary>Writes ci, skill, template, and the ci-group legs to GITHUB_OUTPUT. A diff that cannot be read turns every job on.</summary>
   public async Task ClassifyAsync(PullRequestBuildDecision decision, string? attestationMode)
   {
     IReadOnlyList<string>? changed = await ReadChangedPathsAsync(decision);
@@ -120,10 +118,6 @@ internal sealed class WorkflowTemplateRepository
       Ct);
   }
 
-  /// <summary>
-  /// Verifies the ganda-audit note on HEAD's tree under <paramref name="rawMode"/> (null or blank:
-  /// <paramref name="whenUnset"/>). False only when the mode is require and the note is not valid.
-  /// </summary>
   internal static async Task<bool> RunAttestationAsync(ITerminal terminal, string repoRoot, string? rawMode, AttestationMode whenUnset, CancellationToken ct)
   {
     AttestationModeResolution resolution = AttestationConfigResolver.ResolveMode(rawMode);
@@ -168,9 +162,6 @@ internal sealed class WorkflowTemplateRepository
     return true;
   }
 
-  /// <summary>
-  /// Regenerates the checked-in generated files, then fails on any tracked diff or untracked file under them.
-  /// </summary>
   public async Task<bool> VerifyGeneratedFilesAsync()
   {
     if (!await WorkflowCommand.RunStepAsync(Terminal, "Regenerate generated files", new RegenerateGeneratedCommand.Handler(Terminal).Handle(new RegenerateGeneratedCommand(), Ct))) return false;
@@ -187,7 +178,6 @@ internal sealed class WorkflowTemplateRepository
     return false;
   }
 
-  // attestation.mode from .timewarp/dev.jsonc; null (the context default) when absent or unreadable.
   private async Task<string?> ReadAttestationModeAsync()
   {
     string path = Path.Combine(RepoRoot, BuildConfigFile);
@@ -204,8 +194,6 @@ internal sealed class WorkflowTemplateRepository
     }
   }
 
-  // pullRequestBuild from .timewarp/dev.jsonc, the same additions DecideAsync reads. False when
-  // the file exists but cannot be read: the caller then builds.
   private async Task<(bool Read, PullRequestBuildConfig? Config)> ReadBuildConfigAsync()
   {
     string path = Path.Combine(RepoRoot, BuildConfigFile);
@@ -222,8 +210,6 @@ internal sealed class WorkflowTemplateRepository
     }
   }
 
-  // Pull request: the classifier's diff (empty with a build decision means it was not read).
-  // Push: fetch before and after (the checkout is shallow) and diff their trees. Else unknown.
   private async Task<IReadOnlyList<string>?> ReadChangedPathsAsync(PullRequestBuildDecision decision)
   {
     string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
@@ -240,7 +226,6 @@ internal sealed class WorkflowTemplateRepository
 
     if (!await HasCommitsAsync(before, after))
     {
-      // --depth only on a shallow checkout (CI); on a full clone it would make the clone shallow.
       CommandOutput shallow = await GitCommand("rev-parse", "--is-shallow-repository").CaptureAsync(Ct);
       string[] fetch = shallow.Stdout.Trim() == "true"
         ? ["fetch", "--no-tags", "--depth=1", "origin", before, after]

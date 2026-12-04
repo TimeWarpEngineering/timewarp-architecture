@@ -9,9 +9,6 @@
 #:include feedback-triage-world-tests.cs
 #:include feedback-postgres-stores-tests.cs
 
-// Co-located Jaribu: admin feedback triage (status, replies, internal notes) and the filer's thread.
-// Run standalone:  dotnet run source/container-apps/web/features/feedback/feedback-triage-tests.cs
-
 #region Purpose
 // Jaribu runfile for task 314: the FeedbackItem status and thread mutations and their
 // invariants, plus the authorization surface: each contract's [EndpointAuthorize] policy and the
@@ -341,7 +338,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       return Task.CompletedTask;
     }
 
-    // By name: the attribute's namespace is a platform literal the template rewrites.
     private static string? PolicyOf(Type contract)
     {
       Attribute attribute = contract.GetCustomAttributes()
@@ -357,4 +353,4 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.Feedback
+}

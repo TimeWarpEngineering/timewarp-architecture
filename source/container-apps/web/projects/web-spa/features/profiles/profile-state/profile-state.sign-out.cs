@@ -31,6 +31,10 @@
 // Entra is a named BFF scheme, not a WASM MSAL session (RFC 219 D10) — no NavigateToLogout.
 // AuthorizationState.Initialize is the same body as ClearCurrentUserActionSet — call via Store
 // to avoid nested Action type references under TWA0009.
+// Handler: CrossSliceReference sits on Handler, the innermost type. TWA0009 walks that type,
+// so the attribute on outer ProfileState would not see the reference.
+// SignOutAsync: JSDisconnectedException means the form submit already unloaded the page and
+// dropped the circuit, so sign-out proceeds without a second navigation.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles;
@@ -57,8 +61,6 @@ partial class ProfileState
     [TrackAction]
     public sealed class Action : IBaseAction;
 
-    // Opt-out must sit on the containing type of the reference (Handler), not outer ProfileState —
-    // TWA0009 walks the innermost type declaration (see SliceIsolationAnalyzer.GetContainingType).
     [CrossSliceReference(typeof(AuthorizationState), "Sign-out resets role/permission cache with profile chrome (same Initialize as ClearCurrentUser).")]
     [CrossSliceReference(typeof(CredentialsState), "Sign-out clears credential list with profile chrome.")]
     [CrossSliceReference(typeof(AgentLinksState), "Sign-out clears agent-human links with profile chrome.")]
@@ -130,7 +132,6 @@ partial class ProfileState
         }
         catch (JSDisconnectedException)
         {
-          // Server: the form submit unloaded the page and dropped the circuit — sign-out proceeds.
         }
         catch (JSException)
         {

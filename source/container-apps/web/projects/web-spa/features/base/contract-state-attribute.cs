@@ -19,23 +19,16 @@
 
 namespace TimeWarp.Architecture.Features;
 
-/// <summary>Generates a contract-bound action set on this state for each contract.</summary>
-/// <param name="contracts">The [ApiEndpoint] contract classes this state sends.</param>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 internal sealed class ContractStateAttribute(params Type[] contracts) : GeneratedRequestPatternAttribute(contracts)
 {
-  /// <summary>The generated Action, per contract.</summary>
   public const string RequestTypeName = "{Host}.{Contract}ActionSet.Action";
 
-  /// <summary>The generated Handler, per contract.</summary>
   public const string HandlerTypeName = "{Host}.{Contract}ActionSet.Handler";
 
-  /// <summary>The Action is a void TimeWarp.Mediator action.</summary>
   public const string RequestInterfaceName = "TimeWarp.Mediator.IAction";
 
-  /// <summary>Contracts whose request is built from local draft state (required Build&lt;Contract&gt;Request hook).</summary>
   public Type[] DraftRequests { get; set; } = [];
 
-  /// <summary>The API service the generated handlers inject. Default: IWebServerApiService.</summary>
   public Type? ApiService { get; set; }
 }

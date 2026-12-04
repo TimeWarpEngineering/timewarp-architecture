@@ -5,9 +5,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu tests for InMemoryRoleStore and the two role grant read ports over it (task 473).
-// Run standalone:  dotnet run source/container-apps/web/features/admin/roles/in-memory-role-store-tests.cs
-
 #region Purpose
 // Host-free coverage of the in-memory Role store: product-role seed, snapshot reads, write errors, delete guard, read ports.
 #endregion
@@ -126,4 +123,4 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.Admin.Roles
+}

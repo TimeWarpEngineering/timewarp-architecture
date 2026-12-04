@@ -13,21 +13,21 @@
 // weak comparison (RFC 9110 §13.1.2): "*" matches, and a listed tag matches after a leading
 // "W/" is removed. A match is status 304 with no body, so a proxy that weakens the tag on
 // the way back still revalidates instead of painting a stale brand.
+// CacheControl: Browser must revalidate. The sheet is not a fingerprinted static asset.
+// Matches: RFC 9110 entity-tag: optional case-sensitive "W/" immediately before the quoted tag. "*"
+// is matched above so a non-tag such as W/* does not become a wildcard.
 #endregion
 
 namespace TimeWarp.Architecture.Configuration;
 
 using System.Text;
 
-/// <summary>The <c>/brand.css</c> document.</summary>
 public static class BrandStylesheet
 {
   public const string Path = "/brand.css";
 
-  /// <summary>The dark-mode selector tokens.css and this sheet share.</summary>
   public const string DarkSelector = "body[data-theme=\"dark\"]";
 
-  /// <summary>One GET of <see cref="Path"/>: status, optional body, and the strong entity tag.</summary>
   public readonly record struct Response
   (
     int StatusCode,
@@ -35,11 +35,9 @@ public static class BrandStylesheet
     string EntityTag
   )
   {
-    /// <summary>Browser must revalidate. The sheet is not a fingerprinted static asset.</summary>
     public const string CacheControl = "no-cache";
   }
 
-  /// <summary>CSS custom properties for one brand. Throws when a color is not hex.</summary>
   public static string Render(BrandOptions brand)
   {
     ArgumentNullException.ThrowIfNull(brand);
@@ -76,16 +74,9 @@ public static class BrandStylesheet
     return css.ToString();
   }
 
-  /// <summary>
-  /// Status and body for one request. <paramref name="ifNoneMatch"/> is the raw If-None-Match header.
-  /// </summary>
   public static Response Respond(BrandOptions brand, string? ifNoneMatch) =>
     Revalidate(Render(brand), ifNoneMatch);
 
-  /// <summary>
-  /// 200 with <paramref name="body"/>, or 304 when <paramref name="ifNoneMatch"/> matches its tag.
-  /// /brand.json and /manifest.json revalidate the same way as this sheet.
-  /// </summary>
   public static Response Revalidate(string body, string? ifNoneMatch)
   {
     string entityTag = EntityTag(body);
@@ -97,7 +88,6 @@ public static class BrandStylesheet
     return new Response(200, body, entityTag);
   }
 
-  /// <summary>Strong entity tag for a document body. The tag is a quoted SHA-256 hex digest.</summary>
   public static string EntityTag(string body)
   {
     ArgumentException.ThrowIfNullOrEmpty(body);
@@ -120,8 +110,6 @@ public static class BrandStylesheet
         return true;
       }
 
-      // RFC 9110 entity-tag: optional case-sensitive "W/" immediately before the quoted tag.
-      // "*" is matched above so a non-tag such as W/* does not become a wildcard.
       if (token.StartsWith("W/\"", StringComparison.Ordinal))
       {
         token = token[2..];

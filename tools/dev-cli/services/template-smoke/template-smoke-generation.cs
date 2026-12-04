@@ -10,9 +10,6 @@
 
 namespace DevCli.Services;
 
-/// <summary>
-/// Generates a smoke app with dotnet new, then restores and builds it.
-/// </summary>
 internal sealed class TemplateSmokeGeneration
 {
   private readonly ITerminal Terminal;
@@ -26,10 +23,6 @@ internal sealed class TemplateSmokeGeneration
     Pins = pins;
   }
 
-  /// <summary>
-  /// Generate only (no restore/build): `dotnet new` into <paramref name="workDir"/>/<paramref name="name"/>. Returns the output
-  /// directory, or null after printing the failure.
-  /// </summary>
   public async Task<string?> GenerateAsync(
     string name,
     string workDir,
@@ -63,16 +56,6 @@ internal sealed class TemplateSmokeGeneration
     return outputDir;
   }
 
-  /// <summary>
-  /// Shared generate → package-id assert → optional prepare → find solution → restore → build.
-  /// </summary>
-  /// <param name="restoreNarration">
-  /// Optional label after "Restoring {solution}"; e.g. " (local TimeWarp.* feed)" or
-  /// " (nuget.org only)". Null → no suffix.
-  /// </param>
-  /// <param name="environment">
-  /// Optional process env for generate / restore / build (publish isolation hive).
-  /// </param>
   public async Task<bool> SmokeOneAsync(
     string name,
     string workDir,

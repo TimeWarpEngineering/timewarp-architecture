@@ -9,11 +9,11 @@
 // RoleIds. Features substrate (bare …Features) so Admin/Identity/SPA can reference without
 // TWA0009. Admin read/manage split is intentional teaching surface (roles.read ≠ roles.manage).
 // All is the ordered catalog for seed UIs, SPA projection, and evaluator output stability.
-// ClaimType is the SPA claim type projected from GetCurrentSession.Permissions (182-003) —
+// ClaimType is the SPA claim type projected from GetCurrentSession.Permissions —
 // server enforcement never reads permission claims; it always routes through IPermissionEvaluator.
 // Policy registration: AddPermissionPolicies (server requirement) + AddPermissionClaimPolicies
 // (SPA RequireClaim). This registry is the only SSOT for permission strings.
-// Agent-facing ids (182-006): identity.read, credential.manage.self, demo.invoke map from
+// Agent-facing ids: identity.read, credential.manage.self, demo.invoke map from
 // AgentScopes via AgentScopePermissionSeed; humans receive credential.manage.self in
 // SelfServicePermissions (dual-scheme credential surface).
 // GroupsByPrefix / Prefix (task 206): derived from All's first dotted segment — not a second
@@ -30,7 +30,7 @@
 // (roles/principals lockout). Stripping settings.write disables the editor; it does not lock
 // out Admin. The Admin nav category (admin.access) is the audience lock.
 // Task 314: admin.feedback.read / admin.feedback.manage follow the same read/manage split and,
-// being admin.*, join Administrator's protected core. Operator does not receive them (118).
+// being admin.*, join Administrator's protected core. Operator does not receive them.
 // Task 328: admin.profiles.read gates other users' profile fields (email is PII) in ListPrincipals and
 // GetPrincipal. It is separate from admin.principals.read so seeing who exists does not imply
 // seeing their personal data; being admin.*, it is protected core and Administrator-only by seed.
@@ -38,17 +38,15 @@
 // triage ids. They are not admin.*, so they are not protected core. admin.feedback.read and
 // admin.feedback.manage stay for the SPA admin gate and for ReplyToFeedback. feedback.file.self
 // stays off the agent scope list.
+// ProfileWrite: Update own progressive profile (display name, email, prefs). Never a register/session gate.
+// IsProtectedCore: Administrator core admin.* grants cannot be stripped. Missing cores stay addable
+// so a damaged bundle can be repaired from the SPA.
 #endregion
 
 namespace TimeWarp.Architecture.Features;
 
-/// <summary>Stable permission (capability) identifiers for authorization policies.</summary>
 public static class PermissionIds
 {
-  /// <summary>
-  /// Claim type for SPA-projected permission grants (from session response). Not used by
-  /// server <see cref="TimeWarp.Architecture.Authorization.PermissionRequirementHandler"/> (evaluator only).
-  /// </summary>
   public const string ClaimType = "permission";
 
   public const string AdminAccess = "admin.access";
@@ -56,37 +54,23 @@ public static class PermissionIds
   public const string AdminRolesManage = "admin.roles.manage";
   public const string AdminPrincipalsRead = "admin.principals.read";
   public const string AdminPrincipalsManage = "admin.principals.manage";
-  /// <summary>Read other users' profiles (display name, email, preferences) in the Principals admin area (task 328). PII, so separate from <see cref="AdminPrincipalsRead"/>.</summary>
   public const string AdminProfilesRead = "admin.profiles.read";
-  /// <summary>List and open every principal's feedback, and download its attachments (task 314).</summary>
   public const string AdminFeedbackRead = "admin.feedback.read";
-  /// <summary>Change feedback status, reply to the filer, and add internal notes (task 314).</summary>
   public const string AdminFeedbackManage = "admin.feedback.manage";
   public const string DeveloperAccess = "developer.access";
   public const string DeveloperClaimsRead = "developer.claims.read";
   public const string ProfileRead = "profile.read";
-  /// <summary>Update own progressive profile (display name, email, prefs). Never a register/session gate.</summary>
   public const string ProfileWrite = "profile.write";
   public const string SettingsRead = "settings.read";
-  /// <summary>Update the site-settings singleton (Entra policy, passkey prompt, assistant name) and open Admin/Authentication and Admin/AI. Administrator only.</summary>
   public const string SettingsWrite = "settings.write";
-  /// <summary>Request/approve/list own agent↔human links and fetch humanUx (task 205).</summary>
   public const string AgentLinkManageSelf = "agent-link.manage.self";
-  /// <summary>Agent/human self-lookup of principal identity (maps from agent scope identity:read).</summary>
   public const string IdentityRead = "identity.read";
-  /// <summary>Manage own credentials (list/add/revoke); maps from agent scope credential:manage.</summary>
   public const string CredentialManageSelf = "credential.manage.self";
-  /// <summary>Invoke metered demo capability (maps from agent scope demo:invoke).</summary>
   public const string DemoInvoke = "demo.invoke";
-  /// <summary>File, list, and open the caller's own feedback. Not an agent-token scope.</summary>
   public const string FeedbackFileSelf = "feedback.file.self";
-  /// <summary>List and open every feedback item, including internal notes and attachment download.</summary>
   public const string FeedbackRead = "feedback.read";
-  /// <summary>Append an internal note on a feedback item.</summary>
   public const string FeedbackNote = "feedback.note";
-  /// <summary>Set a feedback item's review severity. Does not move status and sends no email.</summary>
   public const string FeedbackSeverity = "feedback.severity";
-  /// <summary>Change a feedback item's status, including the filer email on Planned, Completed, and Declined.</summary>
   public const string FeedbackStatus = "feedback.status";
 
   [Description("All product permission ids (stable catalog order).")]
@@ -120,7 +104,6 @@ public static class PermissionIds
   [Description("Catalog grouped by first dotted segment (admin, developer, …), preserving All order. Derived — not a second permission SSOT.")]
   public static IReadOnlyList<PermissionGroup> GroupsByPrefix { get; } = BuildGroupsByPrefix();
 
-  /// <summary>First dotted segment of a permission id (<c>admin.roles.manage</c> → <c>admin</c>).</summary>
   public static string Prefix(string permissionId)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(permissionId);
@@ -128,10 +111,6 @@ public static class PermissionIds
     return dot < 0 ? permissionId : permissionId[..dot];
   }
 
-  /// <summary>
-  /// Distinct prefixes present in <paramref name="permissionIds"/>, ordered.
-  /// Empty when the set is empty (list-row chips).
-  /// </summary>
   public static IReadOnlyList<string> PrefixesOf(IEnumerable<string> permissionIds)
   {
     ArgumentNullException.ThrowIfNull(permissionIds);
@@ -144,10 +123,6 @@ public static class PermissionIds
     ];
   }
 
-  /// <summary>
-  /// Administrator core admin.* grants cannot be stripped (task 182-004). Missing cores stay
-  /// addable so a damaged bundle can be repaired from the SPA.
-  /// </summary>
   public static bool IsProtectedCore(Guid roleId, string permissionId)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(permissionId);
@@ -155,19 +130,11 @@ public static class PermissionIds
       && Prefix(permissionId).Equals("admin", StringComparison.Ordinal);
   }
 
-  /// <summary>
-  /// True when the SPA must disable unchecking this grant: selected protected-core on
-  /// Administrator. Missing cores are not locked so they can be restored.
-  /// </summary>
   public static bool IsProtectedCoreLocked(Guid roleId, string permissionId, bool isSelected) =>
     isSelected && IsProtectedCore(roleId, permissionId);
 
-  /// <summary>One prefix group from <see cref="All"/> (parent checkbox + atoms).</summary>
   public readonly record struct PermissionGroup(string Prefix, IReadOnlyList<string> PermissionIds)
   {
-    /// <summary>
-    /// Parent checkbox state: <c>true</c> all selected, <c>false</c> none, <c>null</c> mixed.
-    /// </summary>
     public bool? CheckStateFor(IReadOnlyCollection<string> selected)
     {
       ArgumentNullException.ThrowIfNull(selected);

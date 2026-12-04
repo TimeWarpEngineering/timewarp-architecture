@@ -5,7 +5,7 @@
 #region Design
 // RFC 219 D4: link requires the caller's PrincipalId (identity-session is enough — no passkey
 // re-assert). EntraTicketProcessor checks the issuer and the mode first and hands the link path
-// here. Duplicate handle is 409 with no foreign-id oracle (104-005). Revoked rows are non-hits for
+// here. Duplicate handle is 409 with no foreign-id oracle. Revoked rows are non-hits for
 // link-merge (403 EntraCredentialRevoked, not Restore; unique Type+Handle still blocks re-insert).
 // Link: when the handle is owned by another active (non-revoked) unmerged principal B,
 // MergePrincipalAsync(B, A) instead of 409 — the Entra sign-in is proof of B. That save deletes
@@ -23,7 +23,6 @@
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
 
-/// <summary>The link and attach paths of an Entra ticket.</summary>
 internal sealed class EntraAccountLinker
 {
   private readonly IPrincipalStore PrincipalStore;
@@ -42,7 +41,6 @@ internal sealed class EntraAccountLinker
     Stamp = stamp;
   }
 
-  /// <summary>Link mode: <paramref name="existing"/> is the row found for the token's handle, if any.</summary>
   public async Task<OneOf<PrincipalId, EntraChoiceRequired, SharedProblemDetails>> LinkAsync
   (
     Credential? existing,
@@ -96,7 +94,6 @@ internal sealed class EntraAccountLinker
     return attached.AsT0;
   }
 
-  /// <summary>Already-have path: attach the token's account to <paramref name="principalId"/>.</summary>
   public async Task<OneOf<PrincipalId, SharedProblemDetails>> AttachToPrincipalAsync(
     EntraIdTokenClaims claims,
     PrincipalId principalId,
@@ -177,7 +174,6 @@ internal sealed class EntraAccountLinker
       return IdentityProblems.TooMuchContention();
     }
 
-    // Merge re-parented and re-versioned the row; stamp a fresh snapshot, not the pre-merge one.
     Credential? merged = await PrincipalStore.GetCredentialAsync(existing.Id, cancellationToken);
     if (merged is { IsRevoked: false })
     {

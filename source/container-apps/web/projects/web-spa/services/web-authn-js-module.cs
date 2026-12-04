@@ -55,7 +55,6 @@ internal static class WebAuthnJsModule
   ) =>
     InvokeCeremonyAsync(jsRuntime, "GetCredential", cancellationToken, optionsJson, preferHybrid);
 
-  /// <summary>Browser fetch with credentials; returns the JSON { status, contentType, body } envelope.</summary>
   internal static Task<string> SendJsonAsync
   (
     IJSRuntime jsRuntime,
@@ -124,7 +123,6 @@ internal static class WebAuthnJsModule
         }
         catch (JSDisconnectedException)
         {
-          // The circuit is already gone.
         }
       }
     }
@@ -168,7 +166,6 @@ internal static class WebAuthnJsModule
         }
         catch (JSDisconnectedException)
         {
-          // The circuit is already gone.
         }
       }
     }

@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>An element the person tagged for the Ask model to consider.</summary>
 public sealed record AskTag
 (
   int Id,
@@ -25,6 +24,5 @@ public sealed record AskTag
   ResourceReferenceItem? Reference
 )
 {
-  /// <summary>The chip label: <c>Kind: Label</c>, or the kind alone when there is no label.</summary>
   public string ChipText => Label.Length == 0 ? Kind : Kind + ": " + Label;
 }

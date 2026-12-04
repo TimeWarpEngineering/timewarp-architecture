@@ -23,6 +23,8 @@
 // ClientResultException also logs the HTTP status and a whitespace-normalized content snippet
 // of at most 512 characters. Request headers are not read, so Authorization is not logged.
 // Rent passes EnableSensitiveTelemetry so the cached pipeline matches that call.
+// XaiChatUpstream: xAI chat completions, or the deterministic fake.
+// ResponseBodySnippet: Response content only. Headers stay unread so an Authorization value cannot reach the log.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -38,10 +40,8 @@ using Microsoft.Extensions.Options;
 using TimeWarp.Architecture.Features.AgentChats.Application;
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
-/// <summary>xAI chat completions, or the deterministic fake.</summary>
 internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
 {
-  /// <summary>Cap on the upstream error body written to the log.</summary>
   internal const int UpstreamErrorBodyLimit = 512;
 
   private static readonly Action<ILogger, Exception?> LogUpstreamFailed =
@@ -64,7 +64,6 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
   private readonly IHostEnvironment Environment;
   private readonly IServiceScopeFactory Scopes;
   private readonly ILogger<XaiChatUpstream> Logger;
-  /// <summary>Live chat clients kept per key. Older keys are evicted past this count.</summary>
   internal const int MaxCachedClients = XaiChatClientCache.MaxCachedClients;
 
   private static readonly AsyncLocal<KeySlot?> OpenTurn = new();
@@ -90,13 +89,11 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
   private bool AllowFake =>
     Environment.IsDevelopment() || Environment.IsEnvironment("Testing");
 
-  /// <inheritdoc />
   public void BeginKeyResolution()
   {
     OpenTurn.Value = new KeySlot();
   }
 
-  /// <inheritdoc />
   public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken)
   {
     XaiChatOptions options = Options.CurrentValue;
@@ -116,7 +113,6 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
     return !string.IsNullOrWhiteSpace(resolved.ApiKey);
   }
 
-  /// <inheritdoc />
   public string? Model
   {
     get
@@ -132,7 +128,6 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
     }
   }
 
-  /// <inheritdoc />
   public async Task<OneOf<Response, SharedProblemDetails>> CompleteAsync
   (
     Command command,
@@ -204,17 +199,14 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
     }
   }
 
-  /// <summary>Disposes every cached client. An in-flight completion may already have finished.</summary>
   public void Dispose()
   {
     Cache.Dispose();
     Fake.Dispose();
   }
 
-  /// <inheritdoc />
   public XaiByokMode ResolvedMode => OpenTurn.Value?.Mode ?? XaiByokMode.Allow;
 
-  /// <inheritdoc />
   public string MissingKeyDetail(bool development) =>
     XaiByokCopy.MissingKeyDetail(ResolvedMode, development);
 
@@ -283,7 +275,6 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
     LogUpstreamFailed(Logger, exception);
   }
 
-  // Response content only. Headers stay unread so an Authorization value cannot reach the log.
   private static string ResponseBodySnippet(ClientResultException exception)
   {
     string? text = exception.GetRawResponse()?.Content.ToString();
@@ -334,10 +325,8 @@ internal sealed class XaiChatUpstream : IAgentChatUpstream, IDisposable
     Cache.Release(client);
   }
 
-  /// <summary>Key and mode from one resolution. The mode travels with the return value.</summary>
   private readonly record struct ResolvedKey(string? ApiKey, XaiByokMode Mode);
 
-  /// <summary>One turn's resolved key. The caller opens it; <see cref="IsConfiguredAsync"/> fills it.</summary>
   private sealed class KeySlot
   {
     public bool Filled { get; set; }

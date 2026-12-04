@@ -27,7 +27,6 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json;
 
-/// <summary>Packs, verifies, downloads, and carries the template repository's packages.</summary>
 internal sealed class WorkflowTemplatePackages
 {
   private readonly ITerminal Terminal;
@@ -52,7 +51,6 @@ internal sealed class WorkflowTemplatePackages
 
   internal string PackagesDirectory => Path.Combine(RepoRoot, "artifacts", "packages");
 
-  /// <summary>`--phase pack`: carry <paramref name="carryRun"/>'s packages forward, else clean -> build -> pack.</summary>
   public async Task RunPackOnlyAsync(long? carryRun)
   {
     Environment.ExitCode = 0;
@@ -77,7 +75,6 @@ internal sealed class WorkflowTemplatePackages
     Terminal.WriteLine("\nPipeline SUCCEEDED".Green());
   }
 
-  /// <summary>Packs the packable set into an emptied artifacts/packages and verifies the file set.</summary>
   public async Task<bool> PackAsync()
   {
     (IReadOnlyList<PackableProject> projects, string? version) = await ReadSetAsync();
@@ -102,10 +99,6 @@ internal sealed class WorkflowTemplatePackages
     return Verify(projects, version);
   }
 
-  /// <summary>
-  /// The packable set and the source version. Version is null (with the error printed and the exit
-  /// code set) when either cannot be read.
-  /// </summary>
   public async Task<(IReadOnlyList<PackableProject> Projects, string? Version)> ReadSetAsync()
   {
     string? version = PropsVersionReader.Read(RepoRoot);
@@ -126,7 +119,6 @@ internal sealed class WorkflowTemplatePackages
     return (projects, version);
   }
 
-  /// <summary>True when artifacts/packages holds exactly {PackageId}.{version}.nupkg for each project.</summary>
   public bool Verify(IReadOnlyList<PackableProject> projects, string version)
   {
     string[] files = Directory.Exists(PackagesDirectory) ? Directory.GetFiles(PackagesDirectory, "*.nupkg") : [];
@@ -142,9 +134,6 @@ internal sealed class WorkflowTemplatePackages
     return Fail("The package set does not match the packable set.");
   }
 
-  /// <summary>
-  /// Lists <paramref name="runId"/>'s artifacts. Null (with the error printed) when gh cannot list them.
-  /// </summary>
   public async Task<IReadOnlyList<RunArtifact>?> ListRunArtifactsAsync(long runId)
   {
     CommandOutput listed;
@@ -170,7 +159,6 @@ internal sealed class WorkflowTemplatePackages
     return JsonSerializer.Deserialize(listed.Stdout, DevCliJsonContext.Default.RunArtifactListResponse)?.Artifacts ?? [];
   }
 
-  /// <summary>Downloads <paramref name="artifactName"/> of <paramref name="runId"/> into an emptied artifacts/packages.</summary>
   public async Task<bool> DownloadAsync(long runId, string artifactName)
   {
     ResetPackagesDirectory();
@@ -185,10 +173,6 @@ internal sealed class WorkflowTemplatePackages
     return exitCode == 0 || Fail($"Download of {artifactName} from run {runId} failed.", exitCode);
   }
 
-  /// <summary>
-  /// classify: the earlier non-PR run with a live Packages-* that passed ci on <paramref name="key"/>,
-  /// or null. Never fails the job: a gh problem is logged and reads as none.
-  /// </summary>
   internal static async Task<long?> FindCarryRunAsync(ITerminal terminal, string repoRoot, string key, CancellationToken ct)
   {
     string? repository = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");

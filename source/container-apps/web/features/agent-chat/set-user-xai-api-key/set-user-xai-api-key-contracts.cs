@@ -7,6 +7,7 @@
 // IIdempotentCommand. The request body is the only place the key appears. Validation rejects
 // empty, short, long, and whitespace so the stored suffix cannot be the whole secret. The
 // handler trims. profile.write. No agent-token scheme. A host key does not block this write.
+// Validator: Length and whitespace. The message does not include the submitted value.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
@@ -39,7 +40,6 @@ public static partial class SetUserXaiApiKey
   [Description("Status after the write. No key.")]
   public sealed class Response : UserXaiApiKeyStatus
   {
-    /// <summary>Creates the status response.</summary>
     public Response(
       bool visible,
       XaiByokMode mode,
@@ -54,10 +54,8 @@ public static partial class SetUserXaiApiKey
     }
   }
 
-  /// <summary>Length and whitespace. The message does not include the submitted value.</summary>
   public sealed class Validator : AbstractValidator<Command>
   {
-    /// <summary>Creates the rules.</summary>
     public Validator()
     {
       RuleFor(command => command.ApiKey)
@@ -72,7 +70,6 @@ public static partial class SetUserXaiApiKey
     }
   }
 
-  /// <summary>Offline status. The submitted key is discarded.</summary>
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     static _ => new Response(
       visible: false,

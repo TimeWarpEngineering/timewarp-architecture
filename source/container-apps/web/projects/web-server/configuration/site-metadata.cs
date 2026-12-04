@@ -18,9 +18,6 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-/// <summary>
-/// Link-preview copy bound from configuration. Absolute page and image URLs are resolved per request.
-/// </summary>
 public sealed class SiteMetadata
 {
   public const string DefaultDescription =
@@ -31,20 +28,14 @@ public sealed class SiteMetadata
   public const string OpenGraphType = "website";
   public const string TwitterCard = "summary_large_image";
 
-  /// <summary>
-  /// Absolute public origin (optional path prefix, no query). Unset means derive it from the request.
-  /// </summary>
   public Uri? BaseUrl { get; set; }
 
-  /// <summary><c>og:site_name</c>. Empty reads as BrandOptions.ProductName.</summary>
   public string SiteName { get; set; } = "";
 
-  /// <summary><c>og:title</c> and <c>twitter:title</c>. Empty reads as BrandOptions.ProductName.</summary>
   public string Title { get; set; } = "";
 
   public string Description { get; set; } = DefaultDescription;
 
-  /// <summary><c>og:image:alt</c> for BrandOptions.OgImageSrc. Empty reads as BrandOptions.EffectiveLogoAlt.</summary>
   public string ImageAlt { get; set; } = "";
   public int ImageWidth { get; set; } = DefaultImageWidth;
   public int ImageHeight { get; set; } = DefaultImageHeight;

@@ -22,7 +22,6 @@ namespace TimeWarp.Architecture.Features.Feedback;
 )]
 public static partial class DownloadFeedbackAttachment
 {
-  /// <summary>App-rooted path for markdown and img src.</summary>
   public static string DownloadPath(Guid attachmentId) =>
     "/" + new Query { AttachmentId = attachmentId }.GetRoute();
 

@@ -22,7 +22,6 @@ using TimeWarp.Identity;
 
 partial class SiteSettingsState : IAgentPageFacts
 {
-  /// <inheritdoc />
   public void AddAgentPageFacts(JsonObject document, string path)
   {
     ArgumentNullException.ThrowIfNull(document);

@@ -29,11 +29,9 @@ using TimeWarp.Architecture.Features.Feedback.Application;
 using TimeWarp.Foundation;
 using TimeWarp.Foundation.Features;
 
-/// <summary>Hosts <c>feedback.upload-attachment</c>: a multipart upload of one pending attachment.</summary>
 internal sealed class UploadFeedbackAttachmentEndpoint
   : BaseFastEndpoint<UploadFeedbackAttachment.Command, UploadFeedbackAttachment.Response>
 {
-  /// <inheritdoc />
   public override void Configure()
   {
     Post(UploadFeedbackAttachment.Command.RouteTemplate);
@@ -41,7 +39,6 @@ internal sealed class UploadFeedbackAttachmentEndpoint
     Policies(PermissionIds.FeedbackFileSelf);
     RequestBinder(new UploadFeedbackAttachmentBinder());
     MaxRequestBodySize(FeedbackAttachmentRules.MaxBytes + 1L);
-    // Finally, not Accepts(): ClearDefaultAccepts removes every accepts entry at build time.
     Description(builder =>
     {
       string[] contentTypes = FeedbackAttachmentRules.AllowedContentTypes;
@@ -59,7 +56,6 @@ internal sealed class UploadFeedbackAttachmentEndpoint
     });
   }
 
-  /// <inheritdoc />
   public override async Task HandleAsync(UploadFeedbackAttachment.Command request, CancellationToken cancellationToken)
   {
     try

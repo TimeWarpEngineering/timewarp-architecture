@@ -3,8 +3,9 @@
 #endregion
 
 #region Design
-// Registered at order 400, outside FluentValidationBehavior (500), so the refusal runs before
-// validation and before the handler. Start endpoints therefore create no WebAuthn ceremony state.
+// Registered at order 400, outside FluentValidationBehavior, which is registered at order 500, so
+// the refusal runs before validation and before the handler. Start endpoints therefore create no
+// WebAuthn ceremony state.
 // The passkey ceremony commands share this check, including CompleteEntraBootstrapExisting, which
 // verifies a passkey assertion and signs that principal in. add-passkey and agent-key or agent-token
 // commands are not browser sign-in and are not in the set. The problem type is stable so clients
@@ -16,7 +17,6 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 using System.Reflection;
 using IdentityContracts = TimeWarp.Architecture.Features.Identity;
 
-/// <summary>Returns 403 for passkey ceremonies when Passkey is not listed.</summary>
 public sealed class PasskeySignInMethodGateBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
   where TRequest : notnull
 {

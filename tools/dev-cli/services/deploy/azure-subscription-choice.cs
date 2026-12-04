@@ -8,5 +8,4 @@
 
 namespace DevCli.Services;
 
-/// <summary>The subscription an aca deploy targets, the line that says why, and whether the verb must pass it to Aspire.</summary>
 internal sealed record AzureSubscriptionChoice(string SubscriptionId, string Detail, bool PassToAspire);

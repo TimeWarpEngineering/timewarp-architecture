@@ -43,14 +43,8 @@ using System.Text.RegularExpressions;
 
 internal static partial class TestFileSelection
 {
-  /// <summary>The guard line that marks a co-located Jaribu runfile.</summary>
   internal static readonly string RunfileGuard = string.Concat("#", "if !JARIBU_MULTI");
 
-  /// <summary>
-  /// Resolves <paramref name="files"/> (absolute or relative to <paramref name="workingDirectory"/>).
-  /// <paramref name="readFile"/> returns a file's text, or null when it does not exist.
-  /// <paramref name="projectSources"/> returns the text of every .cs file in a project's folder.
-  /// </summary>
   internal static TestFileSelectionResult Select(
     IReadOnlyList<string> files,
     string workingDirectory,
@@ -133,11 +127,9 @@ internal static partial class TestFileSelection
     return new([.. runfiles], [.. projectRuns], [.. errors]);
   }
 
-  /// <summary>True when a line of <paramref name="text"/> is the <see cref="RunfileGuard"/>.</summary>
   internal static bool IsRunfile(string text) =>
     text.Split('\n').Any(line => line.Trim() == RunfileGuard);
 
-  /// <summary>The deepest project in <paramref name="projects"/> whose folder holds <paramref name="file"/>.</summary>
   internal static string? OwningProject(IEnumerable<string> projects, string file) =>
     projects
       .Where(project => Path.GetDirectoryName(Path.GetFullPath(project)) is string directory
@@ -145,10 +137,6 @@ internal static partial class TestFileSelection
       .OrderByDescending(project => Path.GetDirectoryName(Path.GetFullPath(project))?.Length ?? 0)
       .FirstOrDefault();
 
-  /// <summary>
-  /// Each class <paramref name="text"/> declares whose name is in <paramref name="registered"/>, with
-  /// its FullName and its <c>--filter-class</c> value, in declaration order.
-  /// </summary>
   internal static TestClass[] TestClasses(string text, IReadOnlySet<string> registered)
   {
     ArgumentNullException.ThrowIfNull(registered);
@@ -178,11 +166,9 @@ internal static partial class TestFileSelection
     return [.. classes];
   }
 
-  /// <summary>Every type name passed to <c>RegisterTests&lt;T&gt;()</c> in <paramref name="sources"/>.</summary>
   internal static HashSet<string> Registered(IEnumerable<string> sources) =>
     [.. sources.SelectMany(source => RegisterTestsCall().Matches(WithoutRawStrings(source)).Select(m => m.Groups["name"].Value))];
 
-  // Jaribu selects every class whose FullName contains the filter (ordinal ignore-case).
   private static IEnumerable<string> Collisions(TestClass testClass, IReadOnlySet<string> fullNames, string shown, string projectName) =>
     fullNames
       .Where(other => !string.Equals(other, testClass.FullName, StringComparison.Ordinal)
@@ -192,7 +178,6 @@ internal static partial class TestFileSelection
         $"{shown}: test class {testClass.FullName} cannot run alone. Jaribu's --filter-class '{testClass.Filter}' " +
         $"is a substring match and also selects {other} in {projectName}. Rename one class so neither name contains the other.");
 
-  // A raw string literal (test fixture text) may hold class declarations and RegisterTests calls.
   private static string WithoutRawStrings(string text) => RawStringLiteral().Replace(text, "\"\"");
 
   private static string Relative(string repoRoot, string path) =>
@@ -213,10 +198,8 @@ internal static partial class TestFileSelection
   private static partial Regex RegisterTestsCall();
 }
 
-/// <summary>A test class a file declares: its simple name, its FullName, and its <c>--filter-class</c> value.</summary>
 internal sealed record TestClass(string Name, string FullName, string Filter);
 
-/// <summary>The registered test class names of one project, and the FullName of each registered class it declares.</summary>
 internal sealed record ProjectTestClasses(HashSet<string> Registered, HashSet<string> FullNames)
 {
   internal static ProjectTestClasses From(IEnumerable<string> sources)
@@ -228,8 +211,6 @@ internal sealed record ProjectTestClasses(HashSet<string> Registered, HashSet<st
   }
 }
 
-/// <summary>One test project and the <c>--filter-class</c> values to run in it, one run each.</summary>
 internal sealed record TestFileProjectRun(string Project, string[] ClassFilters);
 
-/// <summary>What <c>dev test &lt;file…&gt;</c> runs, or the errors that stop it.</summary>
 internal sealed record TestFileSelectionResult(string[] Runfiles, TestFileProjectRun[] ProjectRuns, string[] Errors);

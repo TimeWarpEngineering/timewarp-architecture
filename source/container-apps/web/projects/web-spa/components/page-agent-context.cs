@@ -48,7 +48,6 @@ namespace TimeWarp.Architecture.Components;
 using System.Text.Json.Nodes;
 using TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Page facts supplied to the ask UI and to WebMCP.</summary>
 public static class PageAgentContext
 {
   public const string ToolName = "page_context";

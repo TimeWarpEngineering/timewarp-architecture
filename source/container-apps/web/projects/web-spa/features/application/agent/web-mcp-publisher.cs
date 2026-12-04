@@ -16,7 +16,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Publishes the current page's tools to the browser model context.</summary>
 public sealed class WebMcpPublisher
 {
   private readonly JsWebMcpModelContext Context;
@@ -109,7 +108,6 @@ public sealed class WebMcpPublisher
 
   public async Task PublishAsync(IWebMcpModelContext? context, CancellationToken cancellationToken)
   {
-    // Re-read on every publish. The publisher does not cache an AuthenticationState.
 #pragma warning disable BL0013
     AuthenticationState authentication = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013

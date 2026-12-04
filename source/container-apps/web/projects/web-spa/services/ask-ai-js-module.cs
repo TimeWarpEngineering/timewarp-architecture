@@ -12,6 +12,8 @@
 // TypeScript.MSBuild and is not committed. StartVoiceCapture takes AskVoiceStreamOptions, the
 // dictation constants from TranscribeAgentAudio (task 505). CommitComposerText takes the epoch
 // Close publishes so a late transcript inserts nothing.
+// FocusComposerInPanelAsync: Focuses the composer only when focus is in the panel or on nothing.
+// SetVoiceInsertEpochAsync: Publishes the epoch a late insert must match. A mismatch inserts nothing.
 #endregion
 
 namespace TimeWarp.Architecture.Services;
@@ -28,7 +30,6 @@ internal static class AskAiJsModule
     await InvokeAsync(jsRuntime, "InsertReference", token);
   }
 
-  /// <summary>On the @ keydown: true when the caret starts a word (nothing or whitespace before it).</summary>
   internal static async Task<bool> AtStartsWordAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
@@ -54,28 +55,24 @@ internal static class AskAiJsModule
     return InvokeAsync(jsRuntime, "FocusComposer");
   }
 
-  /// <summary>On open: keeps the focused element (or the palette's return target) to restore on close.</summary>
   internal static Task CaptureOpenerAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
     return InvokeAsync(jsRuntime, "CaptureOpener");
   }
 
-  /// <summary>On open: focuses the composer, waiting a few frames for the library to attach it.</summary>
   internal static Task FocusComposerOnOpenAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
     return InvokeAsync(jsRuntime, "FocusComposerOnOpen");
   }
 
-  /// <summary>Focuses the composer only when focus is in the panel or on nothing.</summary>
   internal static Task FocusComposerInPanelAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
     return InvokeAsync(jsRuntime, "FocusComposerInPanel");
   }
 
-  /// <summary>On close: focuses the opener, or the page main region when it is gone.</summary>
   internal static Task RestoreOpenerAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
@@ -89,14 +86,12 @@ internal static class AskAiJsModule
     await InvokeAsync(jsRuntime, "CopyText", text);
   }
 
-  /// <summary>Sets the avatar drawn beside assistant turns; null or a non-data-URI clears it.</summary>
   internal static Task SetAssistantAvatarAsync(IJSRuntime jsRuntime, string? dataUri)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
     return InvokeAsync(jsRuntime, "SetAssistantAvatar", dataUri);
   }
 
-  /// <summary>Starts the microphone and the dictation socket. Error is denied, unavailable, or failed.</summary>
   internal static Task<AskVoiceCaptureResult> StartVoiceCaptureAsync(IJSRuntime jsRuntime, AskVoiceStreamOptions options)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
@@ -104,7 +99,6 @@ internal static class AskAiJsModule
     return InvokeCaptureAsync(jsRuntime, "StartVoiceCapture", options);
   }
 
-  /// <summary>True once the live dictation ended on its own: the server answered or failed, or the cap was reached.</summary>
   internal static async Task<bool> VoiceCaptureEndedAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
@@ -132,7 +126,6 @@ internal static class AskAiJsModule
     }
   }
 
-  /// <summary>Publishes the epoch a late insert must match. A mismatch inserts nothing.</summary>
   internal static async Task SetVoiceInsertEpochAsync(IJSRuntime jsRuntime, int epoch)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
@@ -157,14 +150,12 @@ internal static class AskAiJsModule
     }
   }
 
-  /// <summary>Stops the microphone and returns the final transcript, or an error code.</summary>
   internal static Task<AskVoiceCaptureResult> StopVoiceCaptureAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
     return InvokeCaptureAsync(jsRuntime, "StopVoiceCapture");
   }
 
-  /// <summary>Drops a live capture. Safe when nothing is recording.</summary>
   internal static async Task CancelVoiceCaptureAsync(IJSRuntime jsRuntime)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
@@ -189,7 +180,6 @@ internal static class AskAiJsModule
     }
   }
 
-  /// <summary>Replaces the live preview (or inserts at the caret) and focuses the composer. False when the composer is gone or <paramref name="epoch"/> is stale.</summary>
   internal static async Task<bool> CommitComposerTextAsync(IJSRuntime jsRuntime, string text, int epoch)
   {
     ArgumentNullException.ThrowIfNull(jsRuntime);
@@ -291,7 +281,6 @@ internal static class AskAiJsModule
     }
     catch (JSDisconnectedException)
     {
-      // The circuit is already gone.
     }
   }
 }

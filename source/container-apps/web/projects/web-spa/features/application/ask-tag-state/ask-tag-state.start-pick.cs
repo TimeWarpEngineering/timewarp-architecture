@@ -13,6 +13,7 @@
 // its PickToken is current: CancelPick, SessionChanged, or a newer StartPick makes the old answer
 // stale, and a pick that goes stale while it arms is cancelled before it says "picking". Cancel
 // (Esc, a click on nothing, or a dropped circuit) attaches nothing.
+// Armed: The browser catches clicks and keys now; say "picking" unless the pick went stale while it armed.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -69,7 +70,6 @@ partial class AskTagState
           authorizationService
         );
 
-        // The browser catches clicks and keys now; say "picking" unless the pick went stale while it armed.
         bool Armed()
         {
           if (AskTagState.PickToken != token)
@@ -78,7 +78,6 @@ partial class AskTagState
           }
 
           AskTagState.IsPicking = true;
-          // The handler stays open until the person answers, so subscribers are told now.
           subscriptions.ReRenderSubscribers<AskTagState>();
           return true;
         }

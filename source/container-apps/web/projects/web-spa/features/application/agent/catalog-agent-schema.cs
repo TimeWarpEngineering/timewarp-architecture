@@ -69,7 +69,6 @@ public static class CatalogAgentSchema
     return ComplexSchema(type, includeRequired: true);
   }
 
-  /// <summary>The command object as a tool schema with every field optional.</summary>
   public static string OptionalCommand(Type commandType)
   {
     ArgumentNullException.ThrowIfNull(commandType);

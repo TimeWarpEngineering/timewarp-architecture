@@ -33,6 +33,8 @@
 // second editor for the same credential. Rename outcomes go to the shell notification region
 // (NotificationState), not a page-local bar.
 // Task 169 + 219-003.
+// ShouldShowPasskeySoftPrompt: True when GetCredentials shows an active EntraAccount and no active
+// Passkey, and the banner has not been dismissed. Never used as a route or session gate.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -45,10 +47,8 @@ public sealed partial class CredentialsState : State<CredentialsState>
 {
   private List<CredentialSummary>? CredentialsList { get; set; }
 
-  /// <summary>Null until first successful fetch; empty means loaded with zero credentials.</summary>
   public IReadOnlyList<CredentialSummary>? Credentials => CredentialsList?.AsReadOnly();
 
-  /// <summary>Active passkeys only — Settings default view.</summary>
   public IReadOnlyList<CredentialSummary> ActivePasskeys =>
     CredentialsList is null
       ? []
@@ -56,7 +56,6 @@ public sealed partial class CredentialsState : State<CredentialsState>
           .Where(c => c.Type == CredentialType.Passkey && c.IsActive)
           .OrderByDescending(c => c.CreatedAt)];
 
-  /// <summary>Active EntraAccount credentials — Settings Microsoft 365 section.</summary>
   public IReadOnlyList<CredentialSummary> ActiveEntraAccounts =>
     CredentialsList is null
       ? []
@@ -64,34 +63,23 @@ public sealed partial class CredentialsState : State<CredentialsState>
           .Where(c => c.Type == CredentialType.EntraAccount && c.IsActive)
           .OrderByDescending(c => c.CreatedAt)];
 
-  /// <summary>Server flag from the last fetch: Microsoft 365 is offered and no account is linked yet (false until fetched).</summary>
   public bool CanLinkMicrosoft365 { get; private set; }
 
   public Guid? LastAddedCredentialId { get; private set; }
 
-  /// <summary>True when the last add/merge ceremony failed; the failure itself is on NotificationState.</summary>
   public bool CeremonyFailed { get; private set; }
 
-  /// <summary>Credential awaiting a user nickname (just added); null when nothing is pending.</summary>
   public Guid? PendingNicknameCredentialId { get; private set; }
 
-  /// <summary>Prefill for the pending nickname prompt — the provider name when known.</summary>
   public string? PendingNicknameDefault { get; private set; }
 
-  /// <summary>True when AddPasskeyPrompt's own form owns the pending nickname; lists then stay closed.</summary>
   public bool PendingNicknameOwnedByPrompt { get; private set; }
 
-  /// <summary>Pending credential id for CredentialList auto-open — null while the prompt owns it.</summary>
   public Guid? PendingListRenameCredentialId =>
     PendingNicknameOwnedByPrompt ? null : PendingNicknameCredentialId;
 
-  /// <summary>True after the user dismisses the Entra add-passkey banner this SPA session.</summary>
   public bool PasskeySoftPromptDismissed { get; private set; }
 
-  /// <summary>
-  /// True when GetCredentials shows an active EntraAccount and no active Passkey, and the
-  /// banner has not been dismissed. Never used as a route or session gate.
-  /// </summary>
   public bool ShouldShowPasskeySoftPrompt =>
     PasskeySoftPrompt.ShouldShow(Credentials, PasskeySoftPromptDismissed);
 

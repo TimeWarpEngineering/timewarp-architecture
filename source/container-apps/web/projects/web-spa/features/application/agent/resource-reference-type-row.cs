@@ -9,5 +9,4 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>A permitted resource type row in the @ picker.</summary>
 public sealed record ResourceReferenceTypeRow(string Prefix, string DisplayName, string IdTypeName);

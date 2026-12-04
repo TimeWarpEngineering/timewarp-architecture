@@ -17,6 +17,5 @@ public static class ChatHubConstants
 
 public interface IChatHubService
 {
-  //Task<SignalrResult<Success, SharedProblemDetails>> SendMessage(SendMessage.Command sendMessageCommand);
   Task SendMessageToAll(string user, string message, CancellationToken cancellationToken);
 }

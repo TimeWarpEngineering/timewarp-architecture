@@ -137,7 +137,6 @@ public sealed class SiteSettingsSeeder
       }
       catch (ConcurrencyConflictException)
       {
-        // A concurrent seeder already initialized this row.
       }
 
       existing = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? existing;
@@ -158,7 +157,6 @@ public sealed class SiteSettingsSeeder
         }
         catch (ConcurrencyConflictException)
         {
-          // A concurrent seeder already reseeded this row; its values are the same configuration.
         }
 
         existing = await SiteSettingsStore.GetAsync(cancellationToken).ConfigureAwait(false) ?? existing;
@@ -173,7 +171,6 @@ public sealed class SiteSettingsSeeder
     return existing;
   }
 
-  /// <summary>True when <paramref name="exception"/> (or an inner one) is Postgres 42P01 undefined_table.</summary>
   public static bool IsUndefinedTable(Exception exception)
   {
     Exception? current = exception;

@@ -24,6 +24,9 @@
 // Task 183: not sealed — web-server registers HostedIdentitySessionAuthenticationStateProvider
 // which prefers HttpContext.User during prerender (SPA HttpClient self-call cannot forward the
 // identity-session cookie). Pure WASM still uses this type via IdentitySessionAuthenticationRegistration.
+// GetAuthenticationStateAsync: prerender, or an API that is unavailable, yields an anonymous
+// principal, the same experience as no session.
+// NotifySessionChanged: this type notifies subscribers. It does not subscribe to itself.
 #endregion
 
 namespace TimeWarp.Architecture.Services;
@@ -34,17 +37,12 @@ using TimeWarp.Architecture.Features;
 using TimeWarp.Architecture.Features.Identity;
 using TimeWarp.Foundation.Types;
 
-/// <summary>
-/// Projects the browser's identity-session cookie into Blazor <see cref="AuthenticationState"/>.
-/// </summary>
 public class IdentitySessionAuthenticationStateProvider : AuthenticationStateProvider
 {
   private const string AuthenticationType = "identity-session";
 
-  /// <summary>Claim carrying the session principal id (GetCurrentSession.PrincipalId).</summary>
   public const string PrincipalIdClaimType = "timewarp:principal_id";
 
-  /// <summary>Claim carrying the session principal's account fingerprint (GetCurrentSession.AccountFingerprint).</summary>
   public const string AccountFingerprintClaimType = "timewarp:account_fingerprint";
 
   private readonly IWebServerApiService ApiService;
@@ -99,18 +97,13 @@ public class IdentitySessionAuthenticationStateProvider : AuthenticationStatePro
     }
     catch
     {
-      // Prerender / API unavailable → anonymous (same UX as no session).
     }
 
     return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
   }
 
-  /// <summary>
-  /// Call after a successful passkey ceremony so AuthorizeView and auth listeners re-read session.
-  /// </summary>
   public void NotifySessionChanged()
   {
-    // This type is the provider. It notifies subscribers; it does not subscribe to itself.
 #pragma warning disable BL0013
     NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
 #pragma warning restore BL0013

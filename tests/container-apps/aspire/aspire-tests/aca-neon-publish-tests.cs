@@ -171,7 +171,6 @@ internal partial class AcaNeonPublish_Given_
 
     await Task.CompletedTask;
   }
-
 #if web
 #if yarp
   public static async Task Publish_Should_AllowTheIngressHostForPasskeys()

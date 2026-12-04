@@ -30,6 +30,7 @@
 // assembly's informational version), never from the client; PagePath passes through from the
 // validated command, empty meaning absent. A version longer than the column is cut, not refused. The permalink in the response is the relative path; the message body uses an
 // absolute URL when IAppBaseUrlAccessor returns a public origin.
+// AppVersion: The server's version, cut to the column length so an unusual build string cannot refuse a filing.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
@@ -171,7 +172,6 @@ public sealed class SubmitFeedback
         attachmentIds: attachments.ConvertAll(attachment => attachment.Id.Value));
     }
 
-    /// <summary>The server's version, cut to the column length so an unusual build string cannot refuse a filing.</summary>
     private string? AppVersion()
     {
       string? version = AppVersionAccessor.GetVersion()?.Trim();
@@ -180,7 +180,6 @@ public sealed class SubmitFeedback
         : version;
     }
 
-    /// <summary>Links every attachment, or rolls the filing back and returns the id that was lost.</summary>
     private async Task<FeedbackAttachmentId?> LinkAllOrRollBackAsync(
       Guid ownerId,
       FeedbackItemId itemId,

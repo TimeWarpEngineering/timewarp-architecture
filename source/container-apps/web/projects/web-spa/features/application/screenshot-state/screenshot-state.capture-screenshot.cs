@@ -43,7 +43,6 @@ partial class ScreenshotState
         Selector = selector ?? "";
       }
 
-      /// <summary>CSS selector of the element to capture; empty captures the page body.</summary>
       public string Selector { get; }
     }
 
@@ -65,7 +64,6 @@ partial class ScreenshotState
     }
   }
 
-  /// <summary>What a capture handler needs from the container.</summary>
   internal sealed record CaptureServices
   (
     IJSRuntime JsRuntime,
@@ -75,10 +73,6 @@ partial class ScreenshotState
     IPublisher<ClientPipeline> Publisher
   );
 
-  /// <summary>
-  /// Draws the page body (blank selector) or one element and keeps it as Latest. Returns the new
-  /// capture, or null after a refusal. The only caller of ScreenshotJsModule.
-  /// </summary>
   private async Task<ScreenshotCapture?> CaptureAsync
   (
     string selectorText,
@@ -144,7 +138,6 @@ partial class ScreenshotState
     );
   }
 
-  /// <summary>Plain words for a capture refusal code.</summary>
   public static string Describe(string error) => error switch
   {
     "not-found" => "No element on this page matches that selector.",
@@ -155,10 +148,8 @@ partial class ScreenshotState
     _ => "The browser could not draw the page.",
   };
 
-  /// <summary>What an agent receives when a capture is refused: the refusal code and plain words.</summary>
   internal sealed record ScreenshotRefused(string Error, string Description);
 
-  /// <summary>What an agent receives after a capture: the size, route, and Image, the PNG as a data: URI.</summary>
   internal sealed record ScreenshotCaptured
   (
     int Width,

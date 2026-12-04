@@ -33,7 +33,6 @@ public static partial class ClearXaiApiKey
   [Description("Status after the clear. No key.")]
   public sealed class Response : XaiApiKeyStatus
   {
-    /// <summary>Creates the status response.</summary>
     public Response(
       bool managedByHost,
       bool configured,
@@ -49,10 +48,8 @@ public static partial class ClearXaiApiKey
     }
   }
 
-  /// <summary>No fields.</summary>
   public sealed class Validator : AbstractValidator<Command>;
 
-  /// <summary>Offline status.</summary>
   public static MockResponseFactory<Response> GetMockResponseFactory() =>
     static _ => new Response(
       managedByHost: false,

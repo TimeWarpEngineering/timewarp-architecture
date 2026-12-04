@@ -19,7 +19,6 @@ namespace TimeWarp.Architecture.Features;
 using System.Collections.Concurrent;
 using TimeWarp.Identity;
 
-/// <summary>In-memory principal→role assignment store.</summary>
 public sealed class InMemoryPrincipalRoleStore : IPrincipalRoleStore
 {
   private readonly ConcurrentDictionary<PrincipalId, Guid[]> Assignments = new();

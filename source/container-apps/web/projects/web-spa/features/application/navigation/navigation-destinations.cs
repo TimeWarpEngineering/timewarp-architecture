@@ -20,10 +20,8 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Registry pages and menu groups a principal may open.</summary>
 public static class NavigationDestinations
 {
-  /// <summary>The generated <see cref="PageRegistry.All"/> filtered for <paramref name="user"/>.</summary>
   public static Task<IReadOnlyList<PageRegistryEntry>> ForAsync
   (
     ClaimsPrincipal user,
@@ -31,7 +29,6 @@ public static class NavigationDestinations
   ) =>
     ForAsync(user, authorizationService, PageRegistry.All);
 
-  /// <summary><paramref name="pages"/> filtered for <paramref name="user"/>, order kept.</summary>
   public static async Task<IReadOnlyList<PageRegistryEntry>> ForAsync
   (
     ClaimsPrincipal user,
@@ -54,7 +51,6 @@ public static class NavigationDestinations
     return permitted;
   }
 
-  /// <summary>Permitted menu groups for <paramref name="placement"/>, in declaration order; empty groups are omitted.</summary>
   public static Task<IReadOnlyList<PageNavGroup>> GroupsForAsync
   (
     ClaimsPrincipal user,
@@ -63,7 +59,6 @@ public static class NavigationDestinations
   ) =>
     GroupsForAsync(user, authorizationService, PageRegistry.ForPlacement(placement));
 
-  /// <summary><paramref name="groups"/> filtered for <paramref name="user"/>, omitting groups with no permitted pages.</summary>
   public static async Task<IReadOnlyList<PageNavGroup>> GroupsForAsync
   (
     ClaimsPrincipal user,
@@ -87,7 +82,6 @@ public static class NavigationDestinations
     return permittedGroups;
   }
 
-  /// <summary>Permitted pages for <paramref name="placement"/>, in group declaration order then item Order.</summary>
   public static async Task<IReadOnlyList<PageRegistryEntry>> ForPlacementAsync
   (
     ClaimsPrincipal user,
@@ -105,7 +99,6 @@ public static class NavigationDestinations
     return pages;
   }
 
-  /// <summary>True when <paramref name="policy"/> is empty or authorizes <paramref name="user"/>.</summary>
   public static async Task<bool> IsAuthorizedAsync(ClaimsPrincipal user, IAuthorizationService authorizationService, string policy)
   {
     if (string.IsNullOrEmpty(policy))

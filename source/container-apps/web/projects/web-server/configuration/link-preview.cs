@@ -80,7 +80,6 @@ internal static class LinkPreview
 
   private static Uri Combine(Uri origin, string? path)
   {
-    // A leading slash replaces the origin's path. "/" is the origin itself.
     if (string.IsNullOrEmpty(path) || path == "/")
     {
       return origin;

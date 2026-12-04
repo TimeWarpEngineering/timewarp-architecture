@@ -14,6 +14,7 @@
 // Page-load JSON is AgentNavigate.Create for that principal in Ask before editing, so the early
 // tool is the real navigate tool and the person approves. '<' is escaped so the JSON can sit in
 // an HTML script element. No page route literal belongs in this file; the guard test rejects one.
+// PageLoadJsonAsync: navigate payload embedded in the host page. Ask before editing, so the person approves.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -22,7 +23,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
-/// <summary>WebMCP discovery JSON and the HTML page-load navigate payload.</summary>
 public static class WebMcpDiscoveryCatalog
 {
   public const string DocumentPath = "/.well-known/webmcp.json";
@@ -48,7 +48,6 @@ public static class WebMcpDiscoveryCatalog
     WriteIndented = true,
   };
 
-  /// <summary>Browser tool name for a catalog action type: owner without State, set without ActionSet.</summary>
   public static string CatalogName(Type actionType)
   {
     ArgumentNullException.ThrowIfNull(actionType);
@@ -65,10 +64,6 @@ public static class WebMcpDiscoveryCatalog
     return ownerName + "." + actionName;
   }
 
-  /// <summary>
-  /// Anonymous-or-caller WebMCP document. Route rows come from <see cref="PageRegistry.ActionScopes"/>
-  /// kept to catalog entries whose visibility includes <see cref="ActionVisibility.Agent"/>.
-  /// </summary>
   public static async Task<string> DocumentJsonAsync
   (
     ClaimsPrincipal user,
@@ -136,7 +131,6 @@ public static class WebMcpDiscoveryCatalog
     return JsonSerializer.Serialize(document, DocumentOptions);
   }
 
-  /// <summary>navigate payload embedded in the host page. Ask before editing, so the person approves.</summary>
   public static async Task<string> PageLoadJsonAsync
   (
     ClaimsPrincipal user,
@@ -161,12 +155,10 @@ public static class WebMcpDiscoveryCatalog
     return payload.ToJsonString().Replace("<", "\\u003c", StringComparison.Ordinal);
   }
 
-  /// <summary>One generated route row.</summary>
   internal sealed record WebMcpRouteTools(
     [property: JsonPropertyName("routeTemplate")] string RouteTemplate,
     [property: JsonPropertyName("tools")] IReadOnlyList<string> Tools);
 
-  /// <summary>The well-known WebMCP document.</summary>
   internal sealed record WebMcpDiscoveryDocument(
     [property: JsonPropertyName("transport")] string Transport,
     [property: JsonPropertyName("backendMcp")] WebMcpBackendCard BackendMcp,
@@ -177,13 +169,11 @@ public static class WebMcpDiscoveryCatalog
     [property: JsonPropertyName("routeScopedTools")] IReadOnlyList<WebMcpRouteTools> RouteScopedTools,
     [property: JsonPropertyName("inspector")] WebMcpInspector Inspector);
 
-  /// <summary>Pointer at the backend MCP card. capabilities.tools stays false.</summary>
   internal sealed record WebMcpBackendCard(
     [property: JsonPropertyName("card")] string Card,
     [property: JsonPropertyName("capabilitiesTools")] bool CapabilitiesTools,
     [property: JsonPropertyName("note")] string Note);
 
-  /// <summary>How a person inspects WebMCP in a browser.</summary>
   internal sealed record WebMcpInspector(
     [property: JsonPropertyName("featureDetect")] string FeatureDetect,
     [property: JsonPropertyName("chromeFlag")] string ChromeFlag,

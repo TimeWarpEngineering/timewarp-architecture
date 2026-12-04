@@ -18,7 +18,6 @@ using TimeWarp.Identity;
 
 public static class EntraSignInOffer
 {
-  /// <summary>True when Microsoft365 is listed and site settings allow Entra sign-in.</summary>
   public static async Task<bool> IsOfferedAsync
   (
     SignInOptions signInOptions,

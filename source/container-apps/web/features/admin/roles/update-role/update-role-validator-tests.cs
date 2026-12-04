@@ -5,12 +5,14 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211
 
-// Co-located Jaribu validator tests for UpdateRole (RoleId NotEmpty + RoleDetails).
-// Run standalone:  dotnet run source/container-apps/web/features/admin/roles/update-role/update-role-validator-tests.cs
-
 #region Purpose
 // Jaribu runfile proving UpdateRole.Validator rejects empty RoleId, Name, and Description,
 // and that Command.From copies a GetRole response including RoleId.
+#endregion
+
+#region Design
+// From_GetRole_Should_Copy_Name_Description_And_RoleId: Declared apart from the initializer so the
+// type is not apparent (IDE0007).
 #endregion
 
 //-:cnd:noEmit
@@ -102,7 +104,6 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
         description: "Built-in administrator.",
         permissions: [PermissionIds.AdminRolesRead],
         agentScopes: ["scope.read"]);
-      // Declared apart from the initializer so the type is not apparent (IDE0007).
       UpdateRole.Command command;
       command = UpdateRole.Command.From(role);
       command.RoleId.ShouldBe(RoleIds.Administrator);
@@ -114,4 +115,4 @@ namespace TimeWarp.Architecture.Features.Admin.Roles
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.Admin.Roles
+}

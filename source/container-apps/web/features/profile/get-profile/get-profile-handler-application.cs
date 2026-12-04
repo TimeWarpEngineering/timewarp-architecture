@@ -22,6 +22,7 @@
 // always fell through to the anonymous mock for authenticated callers. ICurrentPrincipalAccessor
 // is the scheme-agnostic port that actually reads the claim identity-session issuance emits (see
 // i-current-principal-accessor-application.cs's Design region).
+// GetAvatarDataUri: Deterministic Multiavatar SVG data URI for the user id. Local generation only.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Profiles.Application;
@@ -77,7 +78,6 @@ public sealed class GetProfile
         }
         catch (InvalidOperationException)
         {
-          // Concurrent create won the race (unique PK / TryAdd) — re-find the winner's row.
           profile = await ProfileStore.FindAsync(profileId, cancellationToken).ConfigureAwait(false);
           if (profile is null)
           {
@@ -99,9 +99,6 @@ public sealed class GetProfile
         avatar: avatar);
     }
 
-    /// <summary>
-    /// Deterministic Multiavatar SVG data URI for the user id (task 149). Local generation only.
-    /// </summary>
     internal static string GetAvatarDataUri(Guid userId)
     {
       string svg = MultiavatarGenerator.Generate(userId.ToString("D"));

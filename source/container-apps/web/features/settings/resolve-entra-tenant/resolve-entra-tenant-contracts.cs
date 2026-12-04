@@ -24,7 +24,6 @@ using TimeWarp.Identity;
 )]
 public static partial class ResolveEntraTenant
 {
-  /// <summary>Path the abuse limiter and <see cref="Query"/> share.</summary>
   public const string Route = "api/settings/entra-tenant";
 
   [ApiRoute(Route, HttpVerb.Get)]
@@ -34,7 +33,6 @@ public static partial class ResolveEntraTenant
     [Description("Primary domain of the tenant.")]
     public string Domain { get; set; } = null!;
 
-    /// <inheritdoc />
     public string GetRouteWithQueryString()
     {
       NameValueCollection parameters = new() { { nameof(Domain), Domain } };

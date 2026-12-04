@@ -5,8 +5,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu test for AgentScopeApproval source marking (task 466).
-
 #region Purpose
 // Host-free coverage of which source marks each approved agent scope, and the catalog order.
 #endregion
@@ -37,7 +35,6 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task MixedSources_Should_MarkDefaultRoleAndPrincipalInCatalogOrder()
     {
-      // Role scopes are written through the Role aggregate; the port is a view over that store.
       InMemoryRoleStore roles = new();
       await SetScopesAsync(roles, RoleIds.Member, [AgentScopes.FeedbackRead]);
       await SetScopesAsync(

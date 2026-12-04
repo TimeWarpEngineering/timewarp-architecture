@@ -24,7 +24,6 @@ using TimeWarp.Architecture.Features.Admin.Roles.Application;
 using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 using TimeWarp.Architecture.Persistence;
 
-/// <summary>Postgres-backed Role store.</summary>
 public sealed class EfRoleStore : IRoleStore
 {
   private readonly PostgresDbContext Db;
@@ -127,7 +126,6 @@ public sealed class EfRoleStore : IRoleStore
 
   private static bool IsUniqueViolation(DbUpdateException exception)
   {
-    // Npgsql: 23505 unique_violation. String-based so this file does not hard-depend on Npgsql types.
     Exception? current = exception;
     while (current is not null)
     {

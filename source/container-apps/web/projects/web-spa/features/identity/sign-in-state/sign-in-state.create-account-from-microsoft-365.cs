@@ -68,7 +68,6 @@ partial class SignInState
     }
   }
 
-  /// <summary>Records a failed Microsoft 365 create / already-have completion and reports it to the shell region.</summary>
   private async Task FailMicrosoft365ChoiceAsync
   (
     SharedProblemDetails problem,

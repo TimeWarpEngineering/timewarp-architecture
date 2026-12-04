@@ -8,5 +8,4 @@
 
 namespace DevCli.Services;
 
-/// <summary>The target's required parameters: those with a value, and the names nobody set.</summary>
 internal sealed record DeployParameterResolution(IReadOnlyList<ResolvedDeployParameter> Resolved, IReadOnlyList<string> Missing);

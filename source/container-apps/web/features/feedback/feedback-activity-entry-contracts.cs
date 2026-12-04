@@ -11,6 +11,7 @@
 // and no body or status. Replies and notes have a body and neither. Null severity properties
 // are omitted from JSON, so a filer document, which never contains a severity entry, has no
 // severity field.
+// Clone: Immutable (get-only members), so a State clone can share the instance.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -19,7 +20,6 @@ using System.Text.Json.Serialization;
 
 public sealed class FeedbackActivityEntry : ICloneable
 {
-  /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
   public object Clone() => this;
 
   [Description("The entry's position in the thread.")]

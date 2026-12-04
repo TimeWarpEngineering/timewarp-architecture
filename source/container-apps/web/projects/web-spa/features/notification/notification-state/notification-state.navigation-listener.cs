@@ -31,7 +31,6 @@ partial class NotificationState
       NavigationManager.LocationChanged += HandleLocationChanged;
     }
 
-    /// <summary>The most recent ClearOnNavigation dispatch, for tests and diagnostics.</summary>
     public Task LastDispatch { get; private set; } = Task.CompletedTask;
 
     private void HandleLocationChanged(object? sender, LocationChangedEventArgs args)

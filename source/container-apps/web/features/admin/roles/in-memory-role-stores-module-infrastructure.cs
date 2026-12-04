@@ -16,7 +16,6 @@ namespace TimeWarp.Architecture.Features.Admin.Roles.Infrastructure;
 using TimeWarp.Architecture.Authorization;
 using TimeWarp.Architecture.Features.Admin.Roles.Application;
 
-/// <summary>Registers the zero-infra Role store and the role grant read ports over it.</summary>
 public sealed class InMemoryRoleStoresModule : IModule
 {
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)

@@ -21,6 +21,7 @@
 // defaults, and /brand.css overrides every role.
 // One BrandOptions source: the web-server section exists and the SPA appsettings has none.
 // Runs on the generate-only Contoso.Shop output, so it costs no restore or build.
+// SamplePng is a one-pixel stand-in for an image exported from the app's own mark.
 #endregion
 
 namespace DevCli.Services;
@@ -29,9 +30,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-/// <summary>
-/// Applies a sample configuration-only rebrand to a generated app and asserts no template brand remains.
-/// </summary>
 internal sealed partial class TemplateSmokeBrandSurfaces
 {
   private const string WebProjects = "source/container-apps/web/projects";
@@ -55,7 +53,6 @@ internal sealed partial class TemplateSmokeBrandSurfaces
   private static readonly HashSet<string> BinaryExtensions =
     new(StringComparer.OrdinalIgnoreCase) { ".png", ".ico", ".jpg", ".jpeg", ".gif", ".webp", ".woff", ".woff2", ".ttf", ".br", ".gz" };
 
-  // 1x1 transparent PNG: stands in for an image exported from the app's own mark.
   private static readonly byte[] SamplePng = Convert.FromBase64String(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=");
 
@@ -83,7 +80,6 @@ internal sealed partial class TemplateSmokeBrandSurfaces
   [GeneratedRegex(@"^\s*--twe-(purple|blue|green)[a-z0-9-]*\s*:", RegexOptions.CultureInvariant)]
   private static partial Regex HuePaletteDeclaration();
 
-  /// <summary>Rebrands <paramref name="outputDir"/> by configuration and files, then searches its brand surfaces.</summary>
   public bool AssertRebrandLeavesNoTemplateBrand(string outputDir)
   {
     string projects = Path.Combine(outputDir, WebProjects);

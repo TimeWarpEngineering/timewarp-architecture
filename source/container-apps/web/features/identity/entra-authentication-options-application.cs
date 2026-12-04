@@ -43,17 +43,8 @@ public sealed class EntraAuthenticationOptions
   public string CallbackPath { get; set; } = "/signin-oidc";
   public bool AllowBootstrap { get; set; }
 
-  /// <summary>
-  /// When true in Development, <see cref="SiteSettingsSeeder"/> overwrites EntraSignInEnabled
-  /// from whether Microsoft365 is listed, and EntraAllowBootstrap from AllowBootstrap.
-  /// Ignored outside Development. Default false.
-  /// </summary>
   public bool ReseedSiteSettings { get; set; }
 
-  /// <summary>
-  /// Browser-facing origin for the OIDC <c>redirect_uri</c> when Web.Server is behind a proxy.
-  /// Example: <c>https://arch.timewarp.work</c>. Empty keeps request-derived behaviour.
-  /// </summary>
   public string? PublicOrigin { get; set; }
 
   [SuppressMessage(

@@ -2,6 +2,11 @@
 // Shared fakes for the permission evaluator runfiles: a held-scopes source and an evaluator factory.
 #endregion
 
+#region Design
+// RoleGrantFixture: Writes role grants through the real Role aggregate: the grant read ports are
+// views over InMemoryRoleStore, so a test changes a role the way SetRolePermissions does.
+#endregion
+
 namespace TimeWarp.Architecture.Authorization
 {
 
@@ -11,10 +16,6 @@ namespace TimeWarp.Architecture.Authorization
   using TimeWarp.Architecture.Features;
   using TimeWarp.Identity;
 
-  /// <summary>
-  /// Host-free fake for <see cref="IAgentPermissionScopeSource"/> (not IAgentCallerContext —
-  /// that type collides under JARIBU_MULTI web+api).
-  /// </summary>
   internal sealed class FakeAgentPermissionScopeSource : IAgentPermissionScopeSource
   {
     public static FakeAgentPermissionScopeSource Empty { get; } = new(null, null);
@@ -42,10 +43,6 @@ namespace TimeWarp.Architecture.Authorization
     }
   }
 
-  /// <summary>
-  /// Writes role grants through the real Role aggregate (task 473): the grant read ports are
-  /// views over InMemoryRoleStore, so a test changes a role the way SetRolePermissions does.
-  /// </summary>
   internal static class RoleGrantFixture
   {
     internal static async Task SetPermissionsAsync(this InMemoryRoleStore roles, Guid roleId, IEnumerable<string> permissionIds)
@@ -62,7 +59,6 @@ namespace TimeWarp.Architecture.Authorization
       await roles.UpdateAsync(role);
     }
 
-    /// <summary>The seeded read port (product roles with RolePermissionSeed grants).</summary>
     internal static InMemoryRolePermissionStore SeededPermissions() => new(new InMemoryRoleStore());
   }
 

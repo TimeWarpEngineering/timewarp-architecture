@@ -14,7 +14,6 @@ namespace TimeWarp.Architecture.Authorization;
 
 using TimeWarp.Identity;
 
-/// <summary>Where one approved agent scope came from.</summary>
 public enum AgentScopeGrantKind
 {
   Default = 0,
@@ -22,7 +21,6 @@ public enum AgentScopeGrantKind
   Principal = 2,
 }
 
-/// <summary>One source of an approved agent scope.</summary>
 public sealed class AgentScopeGrantSource
 {
   public AgentScopeGrantSource(AgentScopeGrantKind kind, Guid? roleId)
@@ -36,7 +34,6 @@ public sealed class AgentScopeGrantSource
   public Guid? RoleId { get; }
 }
 
-/// <summary>One scope the principal may request, with every source that approved it.</summary>
 public sealed class ApprovedAgentScope
 {
   public ApprovedAgentScope(string scope, IReadOnlyList<AgentScopeGrantSource> sources)
@@ -50,7 +47,6 @@ public sealed class ApprovedAgentScope
   public IReadOnlyList<AgentScopeGrantSource> Sources { get; }
 }
 
-/// <summary>Principal grants plus the effective approved set.</summary>
 public sealed class AgentScopeApprovalSnapshot
 {
   public AgentScopeApprovalSnapshot(
@@ -69,7 +65,6 @@ public sealed class AgentScopeApprovalSnapshot
     Effective.Any(item => string.Equals(item.Scope, scope, StringComparison.Ordinal));
 }
 
-/// <summary>Computes the agent scopes a principal may request.</summary>
 public interface IAgentScopeApproval
 {
   Task<AgentScopeApprovalSnapshot> GetSnapshotAsync(

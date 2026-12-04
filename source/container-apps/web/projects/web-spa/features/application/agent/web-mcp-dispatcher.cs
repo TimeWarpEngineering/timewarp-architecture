@@ -40,7 +40,6 @@ namespace TimeWarp.Architecture.Features.Applications;
 using Microsoft.AspNetCore.Components.Routing;
 using System.Text.Json.Serialization;
 
-/// <summary>JS entry point for WebMCP tool execution.</summary>
 [SideEffectService]
 public sealed partial class WebMcpDispatcher
 {
@@ -200,7 +199,6 @@ public sealed partial class WebMcpDispatcher
           return Error(name, UnavailableError);
         }
 
-        // The permission check awaited; navigation may have happened after the listener was removed.
         if (!IsOnPath(path))
         {
           return Error(name, PageChangedError);
@@ -329,7 +327,6 @@ public sealed partial class WebMcpDispatcher
 
   private async Task<AuthenticationState> AuthenticationAsync()
   {
-    // Re-read on every call. The dispatcher does not cache an AuthenticationState.
 #pragma warning disable BL0013
     return await AuthenticationStateProvider.GetAuthenticationStateAsync();
 #pragma warning restore BL0013

@@ -5,8 +5,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211
 
-// Co-located Jaribu contract tests for SetPrincipalRoles serialization + validation.
-
 #region Purpose
 // Jaribu runfile: SetPrincipalRoles Command/Response round-trip and product-role validation.
 #endregion

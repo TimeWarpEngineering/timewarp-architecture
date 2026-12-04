@@ -6,10 +6,6 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211
 #:property DefineConstants=$(DefineConstants);api;postgres
 
-// Co-located Jaribu tests for markdown Accept negotiation (task 104-018).
-// Real-host smoke: twin URL + Accept rewrite on / + browser Accept falls through.
-// Run standalone: dotnet run source/container-apps/web/platform/agent-discovery/markdown-content-negotiation-tests.cs
-
 #region Purpose
 // Curl-verifiable proof that markdown twins and Accept: text/markdown negotiation work on the host.
 #endregion
@@ -18,6 +14,7 @@
 // HTTP smoke only. HostGraphFactory brings the production pipeline, so Accept negotiation is
 // proved on the host rather than by calling MarkdownContentNegotiation directly. Each call uses
 // its own HttpClient (no shared cookie jar).
+// RootWithAcceptHtml_Should_NotServeMarkdownBody: Blazor/HTML path — must not be the markdown twin content-type.
 #endregion
 
 //-:cnd:noEmit
@@ -91,7 +88,6 @@ namespace TimeWarp.Architecture.AgentDiscovery
       string body = await response.Content.ReadAsStringAsync();
       body.ShouldContain("TimeWarp.Architecture");
       body.ShouldContain("markdown twin");
-      // Negotiated responses must advertise Vary: Accept for caches.
       response.Headers.Vary.ShouldContain("Accept");
     }
 
@@ -105,7 +101,6 @@ namespace TimeWarp.Architecture.AgentDiscovery
 
       response.StatusCode.ShouldBe(HttpStatusCode.OK);
       string? mediaType = response.Content.Headers.ContentType?.MediaType;
-      // Blazor/HTML path — must not be the markdown twin content-type.
       mediaType.ShouldNotBe("text/markdown");
       string body = await response.Content.ReadAsStringAsync();
       body.ShouldNotContain("markdown twin");
@@ -170,7 +165,6 @@ namespace TimeWarp.Architecture.AgentDiscovery
       webMcp.ShouldContain("MCP-B");
       webMcp.ShouldContain("Copy trace");
 #if postgres
-      // The feedback page and its route-scoped tools ship only with the postgres flag (task 522).
       webMcp.ShouldContain("/Feedback");
 #endif
       webMcp.ShouldContain("/Settings");

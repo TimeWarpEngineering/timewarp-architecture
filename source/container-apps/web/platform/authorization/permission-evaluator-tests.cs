@@ -6,11 +6,14 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 #:include permission-evaluator-fakes-tests.cs
 
-// Co-located Jaribu tests for PermissionEvaluator + AgentScopePermissionSeed (182-001 / 182-006).
-// Run standalone:  dotnet run source/container-apps/web/platform/authorization/permission-evaluator-tests.cs
-
 #region Purpose
 // Host-free coverage of role→permission expansion, scheme gates, bootstrap admin, seed invariants, and single-flight caching.
+#endregion
+
+#region Design
+// ConcurrentChecks_Should_SingleFlightStoreExpansion: Every check is issued before any store query
+// may finish, so the first flight cannot complete (and be evicted) before the later checks join it
+// — deterministic under load.
 #endregion
 
 //-:cnd:noEmit
@@ -127,7 +130,6 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task ReadManage_SeedSets_Should_DifferAndBeSeparable()
     {
-      // Registry ids are distinct (1:1 policy names); seed Administrator carries both halves.
       PermissionIds.AdminRolesRead.ShouldNotBe(PermissionIds.AdminRolesManage);
       PermissionIds.AdminPrincipalsRead.ShouldNotBe(PermissionIds.AdminPrincipalsManage);
       RolePermissionSeed.DefaultGrants[RoleIds.Administrator]
@@ -135,8 +137,6 @@ namespace TimeWarp.Architecture.Authorization
       RolePermissionSeed.DefaultGrants[RoleIds.Administrator]
         .ShouldContain(PermissionIds.AdminRolesManage);
 
-      // Store can grant read without manage (rebundle without a new product role Guid).
-      // EffectiveRolesResolver only emits RoleIds.All entries, so rebundle Administrator grants.
       InMemoryRoleStore roles = new();
       InMemoryRolePermissionStore rolePermissions = new(roles);
       await roles.SetPermissionsAsync(
@@ -253,9 +253,6 @@ namespace TimeWarp.Architecture.Authorization
 
     public static async Task ConcurrentChecks_Should_SingleFlightStoreExpansion()
     {
-      // Task 183: Blazor SSR evaluates several policies concurrently in one request scope; the
-      // scoped evaluator must share ONE sequential store expansion or concurrent queries race the
-      // scoped PostgresDbContext ("A second operation was started on this context" → page 500).
       InMemoryPrincipalRoleStore principalRoles = new();
       PrincipalId id = PrincipalId.New();
       await principalRoles.SetRoleIdsAsync(id, [RoleIds.Administrator]);
@@ -270,8 +267,6 @@ namespace TimeWarp.Architecture.Authorization
         evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.IdentitySession, PermissionIds.SettingsRead),
         evaluator.HasPermissionAsync(id, AuthenticationSchemeNames.IdentitySession, PermissionIds.ProfileRead),
       ];
-      // Every check is issued before any store query may finish, so the first flight cannot
-      // complete (and be evicted) before the later checks join it — deterministic under load.
       countingStore.ReleaseGets();
       bool[] results = await Task.WhenAll(checks);
 
@@ -316,7 +311,6 @@ namespace TimeWarp.Architecture.Authorization
       public int TotalGets;
       public int MaxConcurrentGets;
 
-      // Holds every store query open until the test has issued all of its concurrent checks.
       public void ReleaseGets() => Gate.TrySetResult();
 
       public async Task<IReadOnlyList<string>> GetPermissionIdsForRoleAsync(

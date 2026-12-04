@@ -15,7 +15,6 @@ using System.Collections.Concurrent;
 using TimeWarp.Architecture.Features.AgentLinks.Domain;
 using TimeWarp.Identity;
 
-/// <summary>In-memory AgentHumanLink store (zero-infra default).</summary>
 public sealed class InMemoryAgentHumanLinkStore : IAgentHumanLinkStore
 {
   private readonly ConcurrentDictionary<AgentHumanLinkId, AgentHumanLink> Links = new();

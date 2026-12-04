@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Public marketing / first-run entry (147-005). Anonymous by design for the route itself;
+// Public marketing / first-run entry. Anonymous by design for the route itself;
 // AuthorizeView differentiates anonymous (soft Sign in → LoginPage) vs signed-in strip
 // (ProfileState avatar/display name + Settings + Admin when PermissionIds.AdminAccess).
 // Demo "Try it" actions live on Developer-gated TestPage — Home carries no demo residue.
@@ -20,7 +20,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-// Public marketing / first-run entry. Anonymous by design.
 [Page("/", Navigable = true, Description = "Public welcome page for TimeWarp.Architecture, with a sign-in entry.")]
 [Nav(NavGroup.Main, Order = 1)]
 [CrossSliceReference(typeof(LoginPage), "First-run home CTA navigates to Identity login (focused passkey chrome).")]

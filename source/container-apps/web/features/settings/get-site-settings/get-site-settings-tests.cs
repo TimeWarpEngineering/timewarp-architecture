@@ -6,9 +6,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu: GetSiteSettings contract + handler (task 219-006 / 227).
-// Run standalone:  dotnet run source/container-apps/web/features/settings/get-site-settings/get-site-settings-tests.cs
-
 #region Purpose
 // Jaribu runfile: GetSiteSettings round-trip, mock factory, emptied store re-seeds, unmigrated table 503.
 #endregion
@@ -198,7 +195,6 @@ namespace TimeWarp.Architecture.Features.Settings
         NullLogger<SeedOnReadSiteSettingsStore>.Instance);
   }
 
-  // In-memory store a test can empty (the `dev db reset` shape) or fail like an unmigrated table.
   internal sealed class EmptiableSiteSettingsStore : ISiteSettingsStore
   {
     private InMemorySiteSettingsStore Current = new();

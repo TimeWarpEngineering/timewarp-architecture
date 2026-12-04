@@ -19,13 +19,14 @@
 // web-server external instead. Exactly one must answer; the name picks the smoke paths
 // (DeployPipeline.SmokePathsFor). The query filters by name so another app in a shared resource
 // group is never opened.
+// RunAcaBundleAsync deletes the firewall rule with CancellationToken.None so Ctrl+C
+// during the bundle still removes it, and reports that failure inside finally.
 #endregion
 
 namespace DevCli.Services;
 
 using System.Net;
 
-/// <summary>The Azure Container Apps half of <c>dev deploy migrate</c> / <c>dev open</c>: resource group, Key Vault secret, firewall rule and bundle.</summary>
 internal static class DeployAca
 {
   internal const string FirewallRuleName = "operator-migrate";
@@ -33,27 +34,18 @@ internal static class DeployAca
   internal const string AzureResourceGroupConfigurationKey = "Azure:ResourceGroup";
   internal static readonly Uri ClientIpProbe = new("https://api.ipify.org");
 
-  /// <summary>
-  /// The resource group, in the order Aspire reads it plus the verbs' option: <c>--resource-group</c>, else
-  /// <c>Azure__ResourceGroup</c>, else the AppHost user secret <c>Azure:ResourceGroup</c>.
-  /// </summary>
   internal static ResourceGroupChoice ChooseResourceGroup(string? option, string? environmentValue, string? userSecretValue) =>
     !string.IsNullOrWhiteSpace(option) ? new ResourceGroupChoice(option.Trim(), $"Resource group: {option.Trim()} from --resource-group")
     : !string.IsNullOrWhiteSpace(environmentValue) ? new ResourceGroupChoice(environmentValue.Trim(), $"Resource group: {environmentValue.Trim()} from the {AspireDeployAzure.AzureResourceGroupVariable} environment variable")
     : !string.IsNullOrWhiteSpace(userSecretValue) ? new ResourceGroupChoice(userSecretValue.Trim(), $"Resource group: {userSecretValue.Trim()} from the AppHost user secret {AzureResourceGroupConfigurationKey}")
     : new ResourceGroupChoice(null, "");
 
-  /// <summary>Refusal when no resource group is known, with the pwsh ways to name it.</summary>
   internal static string NoResourceGroupMessage(string verb, string appHostProject) =>
     $"No resource group for aca: pass it ({verb} --target aca --resource-group <name>), or set what `dev deploy --target aca` uses — "
     + $"${{env:{AspireDeployAzure.AzureResourceGroupVariable}}} = '<name>' for this pwsh session, or "
     + $"dotnet user-secrets set '{AzureResourceGroupConfigurationKey}' '<name>' --project '{appHostProject}'. "
     + "List them with: az group list --query \"[].name\" --output tsv";
 
-  /// <summary>
-  /// <c>az containerapp list</c> of the external container app named ingress or web-server: one
-  /// <c>name&lt;TAB&gt;fqdn</c> line per match (task 527).
-  /// </summary>
   internal static string[] BuildPublicAppArguments(string resourceGroup, string subscriptionId) =>
   [
     "containerapp", "list", "--resource-group", resourceGroup, "--subscription", subscriptionId,
@@ -63,7 +55,6 @@ internal static class DeployAca
     "--output", "tsv",
   ];
 
-  /// <summary>The single external app <see cref="BuildPublicAppArguments"/> printed; null when none, several, or the call failed.</summary>
   internal static AcaPublicApp? ParsePublicApp(bool succeeded, string output)
   {
     string[] lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -76,7 +67,6 @@ internal static class DeployAca
     return fields.Length == 2 ? new AcaPublicApp(fields[0], fields[1]) : null;
   }
 
-  /// <summary>Why <see cref="ParsePublicApp"/> found no single public app, for the refusal line.</summary>
   internal static string NoPublicAppReason(bool succeeded, string output, string error)
   {
     int count = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
@@ -85,7 +75,6 @@ internal static class DeployAca
       : $"{count} external container apps named {DeployOperate.IngressResourceName} or {DeployOperate.WebServerResourceName}; the AppHost publishes one";
   }
 
-  /// <summary>The single trimmed value an <c>--output tsv</c> query printed; null when none (or the call failed).</summary>
   internal static string? ParseSingleValue(bool succeeded, string output)
   {
     string[] lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -116,17 +105,13 @@ internal static class DeployAca
     "--subscription", subscriptionId, "--rule-name", FirewallRuleName, "--yes",
   ];
 
-  /// <summary>The bundle's arguments; <paramref name="verbose"/> adds the bundle's own <c>--verbose</c>.</summary>
   internal static string[] BuildBundleArguments(string connectionString, bool verbose = false) =>
     verbose ? ["--connection", connectionString, "--verbose"] : ["--connection", connectionString];
 
-  /// <summary>Arguments with every <c>--connection</c> value replaced, for printing.</summary>
   internal const string KeyVaultConnectionPlaceholder = "<connection string from Key Vault>";
 
-  /// <summary>Printed in place of the direct Neon connection string.</summary>
   internal const string NeonDirectConnectionPlaceholder = "<direct Neon connection string>";
 
-  /// <summary>Arguments with every <c>--connection</c> value replaced, for printing.</summary>
   internal static string[] RedactConnection(IReadOnlyList<string> arguments, string placeholder = KeyVaultConnectionPlaceholder) =>
     [.. arguments.Select((argument, index) => index > 0 && arguments[index - 1] == "--connection" ? placeholder : argument)];
 
@@ -136,7 +121,6 @@ internal static class DeployAca
       : $"{count} PostgreSQL Flexible Servers in resource group {resourceGroup}; the aca deployment provisions one. Check the group: "
         + $"az postgres flexible-server list --resource-group {resourceGroup} --output table";
 
-  /// <summary>Refusal when the Key Vault secret cannot be read: grant yourself the role first (pwsh), the verb never does.</summary>
   internal static string ConnectionStringUnreadableMessage(string resourceGroup, string? vault) =>
     (vault is null
       ? $"No Key Vault tagged aspire-resource-name={AspireDeploy.PostgresKeyVaultTag} in resource group {resourceGroup}. "
@@ -146,7 +130,6 @@ internal static class DeployAca
     + "  az role assignment create --assignee (az ad signed-in-user show --query id --output tsv) --role 'Key Vault Secrets User' "
     + "--scope (az keyvault show --name $vault --query id --output tsv)";
 
-  /// <summary>The operator's IP: <c>--client-ip</c> when it parses, else the probe's answer; null when neither is an IP.</summary>
   internal static string? ChooseClientIp(string? option, string? probed)
   {
     string? candidate = string.IsNullOrWhiteSpace(option) ? probed?.Trim() : option.Trim();
@@ -161,12 +144,6 @@ internal static class DeployAca
       ? $"Could not determine your public IPv4 address ({ClientIpProbe} did not answer with one). Pass it: dev deploy migrate --target aca --client-ip <ipv4>"
       : $"--client-ip '{option}' is not an IPv4 address (Flexible Server firewall rules take IPv4).";
 
-  /// <summary>
-  /// Creates the <c>operator-migrate</c> firewall rule, runs the bundle, and ALWAYS deletes the rule (finally) — on a failed
-  /// create, a failed bundle and an exception alike. The exit code is the first failure's (create, then bundle), else the
-  /// delete's; <paramref name="run"/> executes one step and returns its exit code. A failed delete is passed to
-  /// <paramref name="reportCleanupFailure"/> inside the finally, so it is reported even when an exception propagates.
-  /// </summary>
   internal static async Task<AcaMigrationResult> RunAcaBundleAsync(
     ProcessStep createRule, ProcessStep bundle, ProcessStep deleteRule,
     Func<ProcessStep, CancellationToken, Task<int>> run, Action<string> reportCleanupFailure, CancellationToken cancellationToken)
@@ -186,7 +163,6 @@ internal static class DeployAca
     {
       try
       {
-        // Not the caller's token: Ctrl+C during the bundle must still remove the rule.
         cleanupExitCode = await run(deleteRule, CancellationToken.None).ConfigureAwait(false);
       }
       catch (Exception exception) when (exception is not OutOfMemoryException)
@@ -198,7 +174,6 @@ internal static class DeployAca
       if (cleanupExitCode != 0)
       {
         cleanupFailure ??= $"exit {cleanupExitCode}";
-        // Reported here, not from the result: an exception from create/bundle skips the return.
         reportCleanupFailure(cleanupFailure);
       }
     }
@@ -206,7 +181,6 @@ internal static class DeployAca
     return new AcaMigrationResult(exitCode != 0 ? exitCode : cleanupExitCode == 0 ? 0 : 1, cleanupExitCode, cleanupFailure);
   }
 
-  /// <summary>Printed when the firewall rule could not be deleted: the exact command (pwsh-safe) to remove it by hand.</summary>
   internal static string FirewallCleanupFailedMessage(string resourceGroup, string server, string subscriptionId, string reason) =>
     $"The temporary firewall rule {FirewallRuleName} could NOT be deleted ({reason}); it still admits your IP. Delete it now: "
     + $"az {string.Join(' ', BuildFirewallRuleDeleteArguments(resourceGroup, server, subscriptionId))}";

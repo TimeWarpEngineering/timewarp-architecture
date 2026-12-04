@@ -6,9 +6,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu: UpdateAssistantName validator and handler.
-// Run standalone:  dotnet run source/container-apps/web/features/settings/update-assistant-name/update-assistant-name-tests.cs
-
 #region Purpose
 // Jaribu runfile: UpdateAssistantName validator (plain-text name, version), From copy of the
 // name and Version, and handler (trimmed rename, 409, policy fields left untouched).

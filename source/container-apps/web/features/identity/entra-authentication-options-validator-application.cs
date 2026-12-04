@@ -107,9 +107,6 @@ public sealed class EntraAuthenticationOptionsValidator : AbstractValidator<Entr
   }
 }
 
-/// <summary>
-/// Surfaces FluentValidation failures (including the removed TrustedTenants key) at options start.
-/// </summary>
 public sealed class EntraAuthenticationOptionsStartupValidator : IValidateOptions<EntraAuthenticationOptions>
 {
   private readonly IConfiguration Configuration;

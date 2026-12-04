@@ -12,6 +12,10 @@
 // GET hosted here; POST twin is SubmitTipPost (generator allows one Query|Command per outer type).
 // No GetMockResponseFactory — payment headers are ambient, not SPA-mockable.
 // SubmitTip.Query stays bare IRequest, not IQuery: the GET takes a payment, so it is not read-only.
+// SubmitTipPost: POST twin of SubmitTip — same resource, same PaymentGate outcomes (tip.js GET|POST
+// parity). Separate outer class because FastEndpoint generation picks one nested Query|Command per
+// [ApiEndpoint] type. Nested Response is required by the FastEndpoint generator (must be
+// SubmitTipPost.Response, not a cross-type reference to SubmitTip.Response).
 #endregion
 
 namespace TimeWarp.Architecture.Features.Tip;
@@ -46,11 +50,6 @@ public static partial class SubmitTip
     }
   }
 }
-
-// POST twin of SubmitTip — same resource, same PaymentGate outcomes (tip.js GET|POST parity).
-// Separate outer class because FastEndpoint generation picks one nested Query|Command per
-// [ApiEndpoint] type. Nested Response is required by the FastEndpoint generator (must be
-// SubmitTipPost.Response, not a cross-type reference to SubmitTip.Response).
 
 [ApiEndpoint]
 [EndpointAllowAnonymous("Voluntary tip jar POST twin: same resource as GET api/tip.")]

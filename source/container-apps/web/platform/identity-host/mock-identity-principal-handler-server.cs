@@ -12,6 +12,7 @@
 // Development (no header) are unaffected. AuthenticationType is IdentitySessionDefaults.Scheme so
 // assertion-based policies that key on that scheme continue to treat the principal as a browser
 // session identity.
+// MockIdentityPrincipalHandler: Named authentication scheme for the fail-closed mock principal header.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Server;
@@ -25,9 +26,6 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using TimeWarp.Architecture.Services;
 
-/// <summary>
-/// Named authentication scheme for the fail-closed mock principal header.
-/// </summary>
 internal sealed class MockIdentityPrincipalHandler
 (
   IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -37,7 +35,6 @@ internal sealed class MockIdentityPrincipalHandler
   IConfiguration configuration
 ) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-  /// <summary>Scheme name listed alongside identity-session on AuthenticatedPolicy.</summary>
   public const string SchemeName = "mock-identity-session";
 
   protected override Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -59,8 +56,6 @@ internal sealed class MockIdentityPrincipalHandler
       new(IdentitySessionDefaults.PrincipalIdClaimType, principalGuid.ToString()),
       new(ClaimTypes.Name, "mock-principal")
     };
-    // AuthenticationType matches the browser session scheme so RequireAssertion policies that
-    // check for identity-session still accept this principal.
     var identity = new ClaimsIdentity(claims, IdentitySessionDefaults.Scheme);
     var principal = new ClaimsPrincipal(identity);
     var ticket = new AuthenticationTicket(principal, SchemeName);

@@ -13,17 +13,14 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 using Microsoft.Extensions.Hosting;
 using static TimeWarp.Architecture.Features.AgentChats.SetXaiApiKey;
 
-/// <summary>Handles <see cref="Command"/>.</summary>
 public sealed class SetXaiApiKey
 {
-  /// <summary>Sets the key for the current principal.</summary>
   public sealed class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly ISiteXaiApiKey Keys;
     private readonly IHostEnvironment Environment;
 
-    /// <summary>Creates the handler.</summary>
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       ISiteXaiApiKey keys,
@@ -34,7 +31,6 @@ public sealed class SetXaiApiKey
       Environment = environment;
     }
 
-    /// <summary>Returns the new status, or a problem that does not contain the key.</summary>
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Command request,
       CancellationToken cancellationToken)

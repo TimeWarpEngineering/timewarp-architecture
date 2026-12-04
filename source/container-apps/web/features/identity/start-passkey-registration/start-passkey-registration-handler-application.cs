@@ -29,6 +29,8 @@
 // AllowNewPasskeyAccounts off refuses ForCurrentAccount false with 403 Registration closed before
 // a challenge is issued. ForCurrentAccount true does not read the flag. A missing settings row
 // allows the new account (the default is true).
+// Handle: Select the RP ID before issuing — a disallowed host must never burn a challenge.
+// Handle: Opaque per-ceremony user.id — never persisted; account resolution is credential-handle-based.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -78,7 +80,6 @@ public sealed partial class StartPasskeyRegistration
         return closed;
       }
 
-      // Select the RP ID before issuing — a disallowed host must never burn a challenge (task 104-031).
       OneOf<WebAuthnRelyingParty, SharedProblemDetails> relyingPartyResult =
         WebAuthnRelyingPartySelection.Select(RequestHostAccessor.GetRequestHost(), Options.Value);
       if (relyingPartyResult.IsT1)
@@ -88,13 +89,11 @@ public sealed partial class StartPasskeyRegistration
 
       WebAuthnRelyingParty relyingParty = relyingPartyResult.AsT0;
 
-      // New account: pre-allocate the id Complete will mint, kept only with the challenge.
       PrincipalId? pendingPrincipalId = callerId is null ? PrincipalId.New() : null;
       PrincipalId namedPrincipalId = callerId ?? pendingPrincipalId!.Value;
 
       byte[] challenge = ChallengeStore.Issue(WebAuthnCeremonyType.Registration, pendingPrincipalId);
 
-      // Opaque per-ceremony user.id — never persisted; account resolution is credential-handle-based.
       byte[] userHandle = RandomNumberGenerator.GetBytes(32);
 
       string accountName = PasskeyAccountName.For(namedPrincipalId);

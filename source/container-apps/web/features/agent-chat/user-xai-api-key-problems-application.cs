@@ -12,10 +12,8 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 
 using TimeWarp.Architecture.Features.AgentChats;
 
-/// <summary>Problems for a user's set, clear, and validation. None of them contain the key.</summary>
 public static class UserXaiApiKeyProblems
 {
-  /// <summary>The site mode is Off.</summary>
   public static SharedProblemDetails ByokOff() => new()
   {
     Title = "Bring your own key is off",
@@ -23,7 +21,6 @@ public static class UserXaiApiKeyProblems
     Detail = "This site does not accept a personal xAI API key."
   };
 
-  /// <summary>The key failed the length or whitespace bound.</summary>
   public static SharedProblemDetails Rejected() => new()
   {
     Title = "Invalid xAI API key",
@@ -35,7 +32,6 @@ public static class UserXaiApiKeyProblems
       + " characters, no spaces)."
   };
 
-  /// <summary>xAI refused the key. <paramref name="detail"/> must already be scrubbed.</summary>
   public static SharedProblemDetails ProviderRejected(string detail) => new()
   {
     Title = "xAI rejected the API key",
@@ -43,7 +39,6 @@ public static class UserXaiApiKeyProblems
     Detail = detail
   };
 
-  /// <summary>xAI did not answer. Nothing was saved.</summary>
   public static SharedProblemDetails ProviderUnreachable() => new()
   {
     Title = "xAI could not be reached",

@@ -33,10 +33,6 @@ using System.Xml.Linq;
 
 internal static class DotNetTestArguments
 {
-  /// <summary>
-  /// Full paths of every project the .slnx lists. Template conditionals are XML comments, so
-  /// a monorepo .slnx still lists every project and a generated one lists only what shipped.
-  /// </summary>
   internal static HashSet<string> SolutionProjects(string slnxContent, string solutionDirectory)
   {
     return XDocument.Parse(slnxContent)
@@ -47,10 +43,6 @@ internal static class DotNetTestArguments
       .ToHashSet(StringComparer.Ordinal);
   }
 
-  /// <summary>
-  /// Every <c>*.csproj</c> under <paramref name="testsDirectory"/> outside obj/ and bin/, sorted
-  /// ordinally. Empty when the folder does not exist.
-  /// </summary>
   internal static string[] TestProjects(string testsDirectory)
   {
     if (!Directory.Exists(testsDirectory)) return [];
@@ -63,29 +55,14 @@ internal static class DotNetTestArguments
       .OrderBy(project => project, StringComparer.Ordinal)];
   }
 
-  /// <summary>
-  /// The <paramref name="projects"/> the solution does not list (the Jaribu family aggregators and
-  /// timewarp-testing-tests), in their given order.
-  /// </summary>
   internal static string[] UnlistedProjects(IEnumerable<string> projects, HashSet<string> solutionProjects) =>
     [.. projects.Where(project => !solutionProjects.Contains(Path.GetFullPath(project)))];
 
-  /// <summary>
-  /// MTP code-coverage flags (Microsoft.Testing.Extensions.CodeCoverage, referenced by tests/Directory.Build.props).
-  /// The results directory is <see cref="CoverageRoot"/>; <see cref="PlatformArguments"/> appends one folder per project.
-  /// </summary>
   internal const string CoverageFlags =
     "--results-directory artifacts/coverage --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml";
 
-  /// <summary>Repo-relative folder CI uploads as the coverage artifact.</summary>
   internal const string CoverageRoot = "artifacts/coverage";
 
-  /// <summary>
-  /// Arguments after the typed <c>dotnet test -c Release --no-build --no-restore</c> options (the
-  /// build phase already built and restored every project). MTP coverage flags follow <c>--</c>;
-  /// <paramref name="resultsDirectory"/> replaces <see cref="CoverageRoot"/> so each project writes
-  /// its own Cobertura file (parallel projects never share one).
-  /// </summary>
   internal static string[] PlatformArguments(string resultsDirectory, string? filterClass = null, string? filterMethod = null)
   {
     List<string> arguments = ["--"];
@@ -97,12 +74,6 @@ internal static class DotNetTestArguments
     return [.. arguments];
   }
 
-  /// <summary>
-  /// The serial build phase for <paramref name="projects"/>. A full run builds the solution unless
-  /// <paramref name="noBuild"/>, then each project the solution does not list. A run narrowed by
-  /// <c>--project</c> (<paramref name="selectedByName"/>) skips the solution build and builds each
-  /// selected project instead; with <paramref name="noBuild"/> it builds only the out-of-solution ones.
-  /// </summary>
   internal static TestBuildPlan BuildPlan(IReadOnlyList<string> projects, HashSet<string> solutionProjects, bool noBuild, bool selectedByName)
   {
     bool buildSolution = !noBuild && !selectedByName;
@@ -113,5 +84,4 @@ internal static class DotNetTestArguments
   }
 }
 
-/// <summary>Whether the build phase builds the solution, and which projects it then builds one at a time.</summary>
 internal sealed record TestBuildPlan(bool Solution, string[] Projects);

@@ -9,6 +9,7 @@
 // That list prints `Key = Value` (spaces around the separator), the same shape
 // AspireDeployParameters.ParseUserSecret reads. The value is never returned.
 // SetupCommand must stay identical to XaiChatDefaults.SetupCommand.
+// UserSecretsId is web-server's user-secrets id, so --id works from any directory.
 #endregion
 
 namespace DevCli.Services;
@@ -22,7 +23,6 @@ internal static class XaiPreflight
   internal const string WebServerProject =
     "source/container-apps/web/projects/web-server/web-server.csproj";
 
-  // web-server's <UserSecretsId>. --id makes the setup command work from any directory (task 290).
   internal const string UserSecretsId = "0e53fdd3-6f93-4d5a-9c86-040621f7929e";
 
   internal const string SetupCommand =
