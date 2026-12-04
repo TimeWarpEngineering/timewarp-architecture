@@ -56,6 +56,7 @@ Acceptance:
 
 - Created: 2759297 (2026-12-04), filed from task 562-002 when its audit failed on this pin
 - 2026-12-04 implement node: measured beta.19 across all projects (12,295 TWA0023, 3,306 TW0007, 118 TWA0055 sites); stopped as Blocked per the spec, see Notes. Pin and hold unchanged.
+- Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session 39865276-7f11-43fe-8a91-952d540c5598, max-turns 500, Blocked — 2026-12-04T07:40:12Z
 
 ## Notes
 
@@ -105,3 +106,13 @@ ships a release that skips them (value-like types and boxes for TWA0023, seriali
 opt-in for properties, known throwing bases for TWA0055), or Steven rules that this repo sets
 `severity = none` for a rule (the spec forbids that without his say). After that, 12k+ renames need a
 Roslyn rename tool, not hand edits; consider splitting the sweep per project.
+
+## Blocked
+
+2026-12-04: Needs Steven's decision on cases where beta.19 rules look wrong: either timewarp-source-generators ships a release that changes the rules, or Steven explicitly allows `severity = none` here. Cases: TWA0023 renames serialized contract/DTO/EF properties (wire names, routes, protobuf, columns) and forces names on Guid, DateTime(Offset), OneOf and JsonElement that tw-csharp rejects as Hungarian. TWA0055 flags overrides whose base throws or must not be called (NavigateToCore, FastEndpoints HandleAsync/Configure, BuildRenderTree). TW0007 flags 2,262 sites under tests/, many in standalone runfiles. Full counts and file:line examples are in the task 566 Notes.
+
+## Parked
+
+2026-12-04 at implement: Needs Steven's decision on cases where beta.19 rules look wrong: either timewarp-source-generators ships a release that changes the rules, or Steven explicitly allows `severity = none` here. Cases: TWA0023 renames serialized contract/DTO/EF properties (wire names, routes, protobuf, columns) and forces names on Guid, DateTime(Offset), OneOf and JsonElement that tw-csharp rejects as Hungarian. TWA0055 flags overrides whose base throws or must not be called (NavigateToCore, FastEndpoints HandleAsync/Configure, BuildRenderTree). TW0007 flags 2,262 sites under tests/, many in standalone runfiles. Full counts and file:line examples are in the task 566 Notes.
+
+No failing command output.
