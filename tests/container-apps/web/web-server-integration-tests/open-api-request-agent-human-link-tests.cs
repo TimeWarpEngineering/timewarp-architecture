@@ -9,7 +9,7 @@
 // CommonServerModule.AddOpenApi runs the document transformers. No mediator graph. The contract
 // validators are registered as web-server registers them, because required comes from the
 // Validator's NotEmpty (OpenApiValidatorRequired), not from an attribute on the property.
-// FastEndpoints 9 on the .NET 11 OpenAPI stack writes the XML <example> as an examples array.
+// The contract's [Example] is written as an examples array (OpenApiExample, foundation-server).
 #endregion
 
 namespace OpenApiRequestAgentHumanLink_;

@@ -21,9 +21,9 @@ public static partial class CompleteEntraBootstrapCreate
 
   public sealed class Response
   {
-    /// <summary>The id of the newly created principal.</summary>
+    [Description("The id of the newly created principal.")]
     public PrincipalId PrincipalId { get; }
-    /// <summary>The path the browser should navigate to next.</summary>
+    [Description("The path the browser should navigate to next.")]
     public string Destination { get; }
 
     public Response(PrincipalId principalId, string destination)

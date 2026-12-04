@@ -12,16 +12,16 @@
 
 namespace TimeWarp.Architecture.Features.Settings;
 
-/// <summary>One authentication setup-checklist row.</summary>
+[Description("One authentication setup-checklist row.")]
 public sealed class AuthenticationSetupChecklistItem
 {
-  /// <summary>Stable id stored when an administrator marks this row intended.</summary>
+  [Description("Stable id stored when an administrator marks this row intended.")]
   public string Id { get; }
 
-  /// <summary>One sentence on what the current state means for who can get in.</summary>
+  [Description("One sentence on what the current state means for who can get in.")]
   public string Text { get; }
 
-  /// <summary>Element id of the control that changes this state.</summary>
+  [Description("Element id of the control that changes this state.")]
   public string Anchor { get; }
 
   public AuthenticationSetupChecklistItem(string id, string text, string anchor)

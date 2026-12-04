@@ -13,7 +13,6 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 
 using TimeWarp.Identity;
 
-/// <summary>Replace stored agent scopes for a role.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -23,10 +22,16 @@ using TimeWarp.Identity;
 public static partial class SetRoleAgentScopes
 {
   [ApiRoute("api/admin/roles/{RoleId:guid}/agent-scopes", HttpVerb.Put)]
-  [Operation("roles.set-agent-scopes", Description = "Replace a role's agent scopes.", Group = "admin.roles")]
+  [Operation
+  (
+    "roles.set-agent-scopes",
+    Description = "Replace a role's agent scopes.",
+    Details = "Replace stored agent scopes for a role.",
+    Group = "admin.roles"
+  )]
   public sealed partial class Command : IAuthApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The complete list of agent scopes the role approves. Each must be a known agent scope. An empty list clears them.</summary>
+    [Description("The complete list of agent scopes the role approves. Each must be a known agent scope. An empty list clears them.")]
     public List<string> Scopes { get; set; } = [];
   }
 
@@ -44,7 +49,7 @@ public static partial class SetRoleAgentScopes
 
   public sealed class Response
   {
-    /// <summary>The agent scopes stored for the role after the write.</summary>
+    [Description("The agent scopes stored for the role after the write.")]
     public List<string> Scopes { get; }
 
     public Response(List<string> scopes)

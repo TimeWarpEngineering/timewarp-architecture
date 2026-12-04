@@ -34,19 +34,28 @@ namespace TimeWarp.Architecture.Features.Identity;
 [EndpointAllowAnonymous("This is the request that mints the agent's Principal on success — no human sponsor or prior session required by design.")]
 public static partial class CompleteAgentKeyRegistration
 {
-  /// <summary>Completes agent key registration by returning the signed challenge.</summary>
-  /// <remarks>The client signs the UTF-8 prefix TimeWarp.Identity.AgentKey.Register.v1: followed by the raw challenge bytes from `agent-key-registration.start`, using ECDSA P-256 and SHA-256. It sends back base64url PublicKey (SPKI), Challenge, and Signature (RFC 3279 DER). The response returns PrincipalId and KeyId.</remarks>
   [ApiRoute("api/identity/agent/register", HttpVerb.Post)]
-  [Operation("agent-key-registration.complete", Description = "Complete agent key registration and create the agent's principal.", Group = "identity")]
+  [Operation
+  (
+    "agent-key-registration.complete",
+    Description = "Complete agent key registration and create the agent's principal.",
+    Details =
+      "Completes agent key registration by returning the signed challenge. The client signs the "
+        + "UTF-8 prefix TimeWarp.Identity.AgentKey.Register.v1: followed by the raw challenge bytes "
+        + "from `agent-key-registration.start`, using ECDSA P-256 and SHA-256. It sends back "
+        + "base64url PublicKey (SPKI), Challenge, and Signature (RFC 3279 DER). The response returns "
+        + "PrincipalId and KeyId.",
+    Group = "identity"
+  )]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The base64url SPKI DER public key (ECDSA P-256).</summary>
+    [Description("The base64url SPKI DER public key (ECDSA P-256).")]
     public string PublicKey { get; set; } = null!;
-    /// <summary>The challenge exactly as the start request returned it.</summary>
+    [Description("The challenge exactly as the start request returned it.")]
     public string Challenge { get; set; } = null!;
-    /// <summary>The base64url DER (RFC 3279) ECDSA signature over the signed challenge payload.</summary>
+    [Description("The base64url DER (RFC 3279) ECDSA signature over the signed challenge payload.")]
     public string Signature { get; set; } = null!;
-    /// <summary>Optional display name for the credential, or null.</summary>
+    [Description("Optional display name for the credential, or null.")]
     public string? Nickname { get; set; }
   }
 
@@ -63,9 +72,9 @@ public static partial class CompleteAgentKeyRegistration
 
   public sealed class Response
   {
-    /// <summary>The id of the newly created agent principal.</summary>
+    [Description("The id of the newly created agent principal.")]
     public PrincipalId PrincipalId { get; }
-    /// <summary>The server-computed base64url SHA-256 of the registered public key bytes; send it when requesting a token.</summary>
+    [Description("The server-computed base64url SHA-256 of the registered public key bytes; send it when requesting a token.")]
     public string KeyId { get; }
 
     public Response(PrincipalId principalId, string keyId)

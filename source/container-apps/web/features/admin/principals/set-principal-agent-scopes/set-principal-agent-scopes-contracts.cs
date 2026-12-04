@@ -13,7 +13,6 @@ namespace TimeWarp.Architecture.Features.Admin.Principals;
 
 using TimeWarp.Identity;
 
-/// <summary>Replace agent scopes granted directly on a principal.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -23,13 +22,16 @@ using TimeWarp.Identity;
 public static partial class SetPrincipalAgentScopes
 {
   [ApiRoute("api/admin/principals/{PrincipalId:guid}/agent-scopes", HttpVerb.Put)]
-  [Operation(
+  [Operation
+  (
     "principals.set-agent-scopes",
     Description = "Replace agent scopes granted on a principal.",
-    Group = "admin.principals")]
+    Details = "Replace agent scopes granted directly on a principal.",
+    Group = "admin.principals"
+  )]
   public sealed partial class Command : IAuthApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The complete list of agent scopes granted directly to the principal. Each must be a known agent scope. An empty list clears them.</summary>
+    [Description("The complete list of agent scopes granted directly to the principal. Each must be a known agent scope. An empty list clears them.")]
     public List<string> Scopes { get; set; } = [];
   }
 
@@ -47,7 +49,7 @@ public static partial class SetPrincipalAgentScopes
 
   public sealed class Response
   {
-    /// <summary>The agent scopes granted directly to the principal after the write.</summary>
+    [Description("The agent scopes granted directly to the principal after the write.")]
     public List<string> Scopes { get; }
 
     public Response(List<string> scopes)

@@ -12,7 +12,6 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 
 using TimeWarp.Identity;
 
-/// <summary>Reads the signed-in user's xAI API key status.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -21,13 +20,18 @@ using TimeWarp.Identity;
 )]
 public static partial class GetUserXaiApiKeyStatus
 {
-  /// <summary>No parameters. The caller is the authenticated user.</summary>
   [ApiRoute("api/users/current/xai-api-key", HttpVerb.Get)]
   [NotAggregate("Grouped under profile for hosts; the status reads the protected secret row (UserXaiApiKey), not Profile state.")]
-  [Operation("user-xai-api-key.get", Description = "Read whether the current user's xAI API key is configured.", Group = "profile")]
+  [Operation
+  (
+    "user-xai-api-key.get",
+    Description = "Read whether the current user's xAI API key is configured.",
+    Details = "No parameters. The caller is the authenticated user.",
+    Group = "profile"
+  )]
   public sealed partial class Query : IApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
 
-  /// <summary>Status only. No key.</summary>
+  [Description("Status only. No key.")]
   public sealed class Response : UserXaiApiKeyStatus
   {
     /// <summary>Creates the status response.</summary>

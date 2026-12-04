@@ -41,11 +41,11 @@ public static partial class DownloadFeedbackAttachment
 
   public sealed class Response : BaseResponse
   {
-    /// <summary>The attachment's bytes.</summary>
+    [Description("The attachment's bytes.")]
     public Stream Content { get; }
-    /// <summary>The attachment's media type.</summary>
+    [Description("The attachment's media type.")]
     public string ContentType { get; }
-    /// <summary>The attachment's file name.</summary>
+    [Description("The attachment's file name.")]
     public string FileName { get; }
 
     public Response(Stream content, string contentType, string fileName)

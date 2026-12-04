@@ -37,9 +37,9 @@ public static partial class UpdateSiteSettings
     public PasskeyPromptMode PasskeyPromptMode { get; set; }
     public EntraTenantAcceptanceMode EntraTenantAcceptanceMode { get; set; }
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
-    /// <summary>Whether a visitor may create a new account with a passkey. Omitted JSON stays true.</summary>
+    [Description("Whether a visitor may create a new account with a passkey. Omitted JSON stays true.")]
     public bool AllowNewPasskeyAccounts { get; set; } = true;
-    /// <summary>Concurrency token; send back the value last read.</summary>
+    [Description("Concurrency token; send back the value last read.")]
     public long Version { get; set; }
 
     static partial void CopyBeyondDetails(Command command, ISiteSettingsDetails source)
@@ -75,10 +75,10 @@ public static partial class UpdateSiteSettings
     public List<EntraAcceptedTenant> EntraAcceptedTenants { get; set; } = [];
     public bool AllowNewPasskeyAccounts { get; set; } = true;
     public XaiByokMode XaiByokMode { get; set; }
-    /// <summary>Concurrency token; send back the value last read.</summary>
+    [Description("Concurrency token; send back the value last read.")]
     public long Version { get; }
 
-    /// <summary>Authentication setup rows still worth a decision after this save.</summary>
+    [Description("Authentication setup rows still worth a decision after this save.")]
     public List<AuthenticationSetupChecklistItem> SetupChecklist { get; }
 
     public Response(

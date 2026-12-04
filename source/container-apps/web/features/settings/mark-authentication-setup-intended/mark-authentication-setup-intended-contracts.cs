@@ -46,10 +46,10 @@ public static partial class MarkAuthenticationSetupIntended
 
   public sealed class Response
   {
-    /// <summary>Concurrency token after the mark.</summary>
+    [Description("Concurrency token after the mark.")]
     public long Version { get; }
 
-    /// <summary>Checklist rows still showing after the mark.</summary>
+    [Description("Checklist rows still showing after the mark.")]
     public List<AuthenticationSetupChecklistItem> SetupChecklist { get; }
 
     public Response(long version, List<AuthenticationSetupChecklistItem>? setupChecklist = null)

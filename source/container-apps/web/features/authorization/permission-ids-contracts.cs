@@ -89,7 +89,7 @@ public static class PermissionIds
   /// <summary>Change a feedback item's status, including the filer email on Planned, Completed, and Declined.</summary>
   public const string FeedbackStatus = "feedback.status";
 
-  /// <summary>All product permission ids (stable catalog order).</summary>
+  [Description("All product permission ids (stable catalog order).")]
   public static IReadOnlyList<string> All { get; } =
   [
     AdminAccess,
@@ -117,10 +117,7 @@ public static class PermissionIds
     FeedbackStatus,
   ];
 
-  /// <summary>
-  /// Catalog grouped by first dotted segment (<c>admin</c>, <c>developer</c>, …), preserving
-  /// <see cref="All"/> order. Derived — not a second permission SSOT.
-  /// </summary>
+  [Description("Catalog grouped by first dotted segment (admin, developer, …), preserving All order. Derived — not a second permission SSOT.")]
   public static IReadOnlyList<PermissionGroup> GroupsByPrefix { get; } = BuildGroupsByPrefix();
 
   /// <summary>First dotted segment of a permission id (<c>admin.roles.manage</c> → <c>admin</c>).</summary>

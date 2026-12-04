@@ -57,15 +57,128 @@ command-line build.
 
 - timewarp-contracts task 015, released, so the pin can move
 
+## Goal (implementer restatement)
+
+OpenAPI text has one source per piece. An operation's summary is `[Operation].Description`, and
+its long description is the new `[Operation].Details` (TimeWarp.Contracts 2.0.0-beta.36, task 015).
+A schema property's or parameter's description is `[Description]` on the property, else the
+same-named property on an interface the type implements. Nothing reads `///` any more: the
+generator's XML fallbacks, the `.xml` AdditionalFile pass, the host targets that feed it, and the
+runtime XML reader are deleted, and FastEndpoints.OpenApi's own XML lookup has no `.xml` beside an
+assembly to read.
+
+Acceptance:
+- Contracts pin is 2.0.0-beta.36; the generated endpoint has no `///` block; summary and
+  description come only from `[Operation]`.
+- Property text comes only from `[Description]` with the interface fallback; the contracts
+  generator's route members carry `[Description]` instead of `///`.
+- Every contract's request/outer `///` is in `[Operation]` and every OpenAPI-visible property or
+  type `///` is in `[Description]`, with the `///` line removed; the web-server OpenAPI document is
+  compared before and after, and every difference is listed here.
+- A routed contract (hosted or hand-served, not client-only) with no `[Operation(Description = ...)]` is a diagnostic.
+- `tw-web-api-contracts` says where operation and property text goes; `dev lint-skills` passes.
+- `dev build` is 0 warnings; generator and OpenAPI tests that cover the change pass.
+
 ## Checklist
 
-- [ ] Summary and description come only from `[Operation]`
-- [ ] Property descriptions come only from `[Description]`, with the interface fallback
-- [ ] The XML reader, both XML fallbacks and the AdditionalFile pass are gone
-- [ ] Every contract's text is moved, and the before/after OpenAPI comparison is in the notes
-- [ ] A routed contract with no operation description is a diagnostic
-- [ ] `tw-web-api-contracts` states the rule; `dev lint-skills` passes
-- [ ] `dev build` 0 warnings; `dev template-smoke` passes
+- [x] Summary and description come only from `[Operation]`
+- [x] Property descriptions come only from `[Description]`, with the interface fallback
+- [x] The XML reader, both XML fallbacks and the AdditionalFile pass are gone
+- [x] Every contract's text is moved, and the before/after OpenAPI comparison is in the notes
+- [x] A routed contract with no operation description is a diagnostic
+- [x] `tw-web-api-contracts` states the rule; `dev lint-skills` passes
+- [x] `dev build` 0 warnings; `dev template-smoke` passes
+
+## Notes
+
+### How the text was moved
+
+- The "before" endpoint text was read from the generated `*Endpoint.g.cs` files (the resolver's
+  output), so `[Operation(Details = ...)]` carries exactly the description OpenAPI published.
+  Request and outer-class `///` blocks were removed (26 blocks, 19 contracts gained `Details`).
+- 417 property `<summary>` blocks became `[Description("...")]` with the same normalization the
+  old reader used (`<see cref>` reduced to the last name segment, `<c>` unwrapped, lines joined).
+  17 `/// <inheritdoc/>` property lines were removed: the interface property's `[Description]` is
+  the fallback.
+- 10 type-level summaries that the document published as a component `description` (responses,
+  DTOs, `SignInMethod`) became a type-level `[Description]`.
+- `///` on methods, constants, validators, static holder classes, interfaces and enum members was
+  not read by OpenAPI and is left for the comment-rule tasks (562-004).
+- The one `<example>` (`RequestAgentHumanLink.Command.HumanPrincipalId`) became
+  `[Example("...")]`, a new attribute in foundation-contracts that foundation-server's
+  `OpenApiExample` writes onto the schema.
+- api-contracts had no `///` text to move.
+
+### FastEndpoints' own XML lookup
+
+FastEndpoints.OpenApi 9 reads `<assembly>.xml` beside every loaded assembly (operation summary and
+remarks from the endpoint type, property summaries and examples) and has no option to turn that off.
+`Directory.Build.props` removes `.xml` from `AllowedReferenceRelatedFileExtensions` and sets
+`PublishDocumentationFiles=false`, and `Directory.Build.targets` keeps a non-packable project's own
+`.xml` in obj. Checked after the build: web-server, api-server and web-server-integration-tests bins
+hold no `.xml`. A packable library keeps its own `.xml` in its bin, because pack reads it there
+(the first template-smoke run failed with NU5026 when every project stopped copying it).
+
+### OpenAPI document, before and after
+
+Web-server document from the in-process OpenAPI host (`OperationNamesHost`, every web-server
+endpoint plus the public web routes), captured before any edit and after the change: 939 text
+values compared (every `summary`, `description` and `examples` in the document). All 80 operation
+summaries and all 42 operation descriptions are unchanged. 930 values are identical, 3 differ in
+whitespace only, and 6 differ:
+
+| Where | Before | After | Why |
+|-------|--------|-------|-----|
+| `GetAgentChatConfiguration_Response.privacyUrl` | none | "Link to the privacy policy, when set." | The `///` sat after `[SuppressMessage]`, so the compiler never attached it. `[Description]` works in that place |
+| `GetAgentChatConfiguration_Response.supportUrl` | none | "Link to support." | Same |
+| `SetXaiApiKey_Command` schema | "The new key. It is not returned." | none | Request-class text moved to `[Operation(Details)]`, which is the operation description |
+| `SetUserXaiApiKey_Command` schema | "The new key. It is not returned." | none | Same |
+| `CompleteAgentKeyRegistration_Command` schema | "Completes agent key registration by returning the signed challenge." | none | Same; the text is still the start of the operation description |
+| `CompleteAgentTokenIssuance_Command` schema | "Completes agent token issuance by returning the signed challenge." | none | Same |
+
+Whitespace only (FastEndpoints kept the `///` line breaks; `[Description]` is one line):
+`RequestAgentHumanLink_Command.humanPrincipalId`, `FeedbackActivityEntry.authorPrincipalId`,
+`GetCurrentSession_Response.permissions`.
+
+The api-server endpoints were compared on the generated `s.Summary`/`s.Description` lines (identical,
+both contracts) because its document test needs the Aspire app host.
+
+### Where two sources disagreed
+
+In each of these, `[Operation].Description` was the summary and a differently worded `///` summary
+was published as the description. The `///` text is now `Details`, word for word, so the document
+does not change. These are worth a wording pass, since several only restate the summary:
+
+| Contract | `[Operation].Description` (summary) | Old `///` text, now `Details` |
+|----------|-----------------------------------|------------------------------|
+| GetPrincipal | Open one principal with its roles, agent scopes, and profile. | Open one principal with its roles and (permission-gated) profile. |
+| ListPrincipals | List principals, optionally filtered by a search term and sorted. | List principals for admin role assignment. |
+| SetPrincipalAgentScopes | Replace agent scopes granted on a principal. | Replace agent scopes granted directly on a principal. |
+| SetPrincipalRoles | Replace the stored roles of a principal. | Replace stored roles for a principal. |
+| GetRole | Get one role with its stored permission ids. | Get a role by its unique identifier for possible editing. |
+| GetRoles | List roles, optionally filtered by a name search. | Get a list of roles for display only. |
+| SetRoleAgentScopes | Replace a role's agent scopes. | Replace stored agent scopes for a role. |
+| SetRolePermissions | Replace a role's permission ids. | Replace stored permission ids for a role. |
+| ClearUserXaiApiKey | Clear the current user's xAI API key. | No body. The caller is the authenticated user. |
+| ClearXaiApiKey | Clear the stored site xAI API key. | No body. The caller is the authenticated admin. |
+| GetUserXaiApiKeyStatus | Read whether the current user's xAI API key is configured. | No parameters. The caller is the authenticated user. |
+| GetXaiApiKeyStatus | Read whether the site xAI API key is configured. | No parameters. The caller is the authenticated admin. |
+| SetUserXaiApiKey | Set or replace the current user's xAI API key. | The new key. It is not returned. |
+| SetXaiApiKey | Set or replace the site xAI API key. | The new key. It is not returned. |
+
+The six xAI-key contracts also had an outer-class `///` summary ("Clears the signed-in user's xAI API
+key.", and so on) that the resolver never published, because the request summary won. It restated
+`[Operation].Description` and was dropped. The five contracts with `<summary>` plus `<remarks>`
+(ListFeedback, Start/CompleteAgentKeyRegistration, Start/CompleteAgentTokenIssuance) did not
+disagree: the summary paraphrased the operation and the remarks carried the detail, and both are in
+`Details` as before.
+
+### TWA0035
+
+TWA0035 already reported a hosted contract with no `[Operation(Description = ...)]`. It now uses
+the routed gate (`TryGetRoutedRequest`: `[ApiRoute]`, not client-only), so a contract that a server
+serves with a hand-written endpoint (the feedback attachment upload and download) is covered too.
+No new id was needed.
 
 ## Session
 

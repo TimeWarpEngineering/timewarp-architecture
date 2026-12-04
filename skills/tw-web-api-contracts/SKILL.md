@@ -13,8 +13,7 @@ members are read-only display data; mutable `I*Details` members make the `Update
 copies it ([edit forms](references/mutability.md#edit-forms-store-snapshot-and-working-copy)).
 **Shared validation** lives on interfaces and is composed into per-endpoint validators.
 
-This pattern appears across TimeWarp-based solutions. Project names vary (`web-contracts`,
-`Web.Contracts`, `Api.Contracts`, …) but the contract shape is the same.
+Project names vary (`web-contracts`, `Web.Contracts`, `Api.Contracts`, …); the shape is the same.
 
 **Why endpoint-centric, not entity-centric:** each operation owns its request/response types
 so endpoints do not couple through a shared entity DTO (over-fetch, under-fetch, and
@@ -33,12 +32,9 @@ the HTTP response is not the contract's JSON: an auth challenge, a form POST ans
 redirect, or an antiforgery token fetch. The living cases are `ChallengeEntraEndpoint`,
 `SignOutBrowserSessionEndpoint`, and `SignOutAntiforgeryTokenEndpoint`.
 
-- The path lives on a shared contracts class.
-- Any session or state change dispatches the existing mediator handler. Do not write a second
-  implementation.
-- The Design region says why the generator does not fit.
-- These bodies share nothing but the route and `AllowAnonymous`, so a generator is not worth it.
-- Validation stays on `FluentValidationBehavior`. Do not adopt FastEndpoints' validator integration.
+- The path lives on a shared contracts class; the Design region says why the generator does not fit.
+- Any session or state change dispatches the existing mediator handler, not a second implementation.
+- They share only the route and `AllowAnonymous` (no generator); validation stays on `FluentValidationBehavior`.
 
 Ordinary JSON operations stay generated. The filename function `endpoint` is for this exception
 (`tw-feature-placement`).
@@ -172,15 +168,17 @@ when the handler cannot keep that promise. See [neutral-operations.md](reference
 The `TimeWarp.Contracts` package adds the transport-neutral part of a contract. Its version pin is its own line in `Directory.Packages.props`. The same request class is an
 HTTP endpoint, a CLI command, and an MCP tool:
 
-- **Name, group, and title:** `[Operation("roles.get", Description = "…", Group = "…", Title = "…")]`
+- **Name, group, and title:** `[Operation("roles.get", Description = "…", Details = "…", Group = "…", Title = "…")]`
   on the nested `Query`/`Command`. A blank title means no title. `[Destructive]` and `[OpenWorld]`
   are tri-state: omitted is unset, not false. MCP treats an omitted destructive hint as true and reads it only when the tool is not read-only. Generators copy the hints only when `[Operation]` has a non-blank name. Kind still supplies read-only and idempotent.
+- **Text:** `Description` is the summary, `Details` the long text, and a member's text is
+  `[Description("…")]` (an `I*Details` member's on the interface). No tool reads `///` comments.
 - **Kind:** the mediator interface (`IQuery<T>`, `ICommand<T>`, `IIdempotentCommand<T>`). It is
   never an attribute argument.
 - **Bindings:** HTTP comes from `[ApiRoute]` + `[ApiEndpoint]` (this template). CLI and MCP come
   from TimeWarp.Nuru, which reads the same contract and dispatches through the mediator.
 
-**TWA0035** (warning, so a build error) requires `[Operation]` with a non-blank `Description` on every hosted contract: the name is the OpenAPI `operationId` and the `Description` its `summary`.
+**TWA0035** (warning, so a build error) requires `[Operation]` with a non-blank `Description` on every routed contract that is not `[ClientOnlyContract]`: the name is the OpenAPI `operationId`, the `Description` its `summary`, and `Details` its `description`.
 Members, kind choice, bindings, the OpenAPI projection, and the catalog: [neutral-operations.md](references/neutral-operations.md).
 
 ## Contract shell
@@ -209,6 +207,7 @@ public static partial class CreateRole
 
   public sealed class Response
   {
+    [Description("The identifier of the newly created role.")]
     public Guid RoleId { get; }
     public Response(Guid roleId) => RoleId = Guard.Against.NullOrEmpty(roleId);
   }
@@ -280,7 +279,7 @@ Read → `get-*/get-*-contracts.cs` · Write → `create-*|update-*|delete-*/…
 - The kind interface over `OneOf<Response, SharedProblemDetails>`: `IQuery`, `ICommand`, or
   `IIdempotentCommand` (see [neutral-operations.md](references/neutral-operations.md))
 - `[Operation("<resource>.<action>", Description = "…")]` on the nested `Query`/`Command`, so HTTP,
-  CLI, and MCP share one name (**TWA0035** requires it, with a `Description`, on hosted contracts)
+  CLI, and MCP share one name (**TWA0035** requires it, with a `Description`, on routed contracts)
 
 ### 3. Bindable data — interface-driven validation
 
@@ -434,7 +433,8 @@ is generated from it. Shape, rules and the analyzer: [references/referenceable-r
 - [ ] `[ApiRoute]` with correct verb and route constraints (`{Id:guid}`, `{Id:min(1)}`, …)
 - [ ] Kind interface over `OneOf<Response, SharedProblemDetails>`: `IQuery` / `ICommand` /
       `IIdempotentCommand` (TimeWarp.Mediator); bare `IRequest` only with a stated reason
-- [ ] `[Operation("<resource>.<action>", Description = "…")]` on the request (TWA0035)
+- [ ] `[Operation("<resource>.<action>", Description = "…")]` on the request (TWA0035); every
+      request and response member has `[Description("…")]`, never `///`
 - [ ] Folder plural + repo's casing; namespace plural
 - [ ] Bindable flows use `I*Details` + shared `AbstractValidator<I*Details>`; Command/Response
       declare the interface properties

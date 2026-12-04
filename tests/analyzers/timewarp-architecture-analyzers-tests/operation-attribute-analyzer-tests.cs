@@ -1,6 +1,6 @@
 #region Purpose
-// Tests for TWA0035: a hosted contract's request without [Operation], or whose [Operation] has no
-// Description, gets a warning.
+// Tests for TWA0035: a routed contract's request without [Operation], or whose [Operation] has no
+// Description, gets a warning, with or without [ApiEndpoint].
 #endregion
 
 namespace OperationAttributeAnalyzer_;
@@ -267,6 +267,52 @@ internal class Should_Require_Operation
           [ClientOnlyContract("Served by another host.")]
           public sealed class Query { }
           public sealed class Response { }
+        }
+      }
+      """;
+
+    await Test(source).RunAsync();
+  }
+
+  public static async Task Given_Routed_Query_Without_ApiEndpoint_Or_Operation_Reports_TWA0035()
+  {
+    const string source =
+      """
+      #region Purpose
+      // Test feature.
+      #endregion
+      namespace App.Contracts
+      {
+        using TimeWarp.Foundation.Features;
+
+        public static class DownloadWidget
+        {
+          [ApiRoute("api/widgets/{WidgetId:guid}/file", HttpVerb.Get)]
+          public sealed class {|TWA0035:Query|} { }
+        }
+      }
+      """;
+
+    await Test(source).RunAsync();
+  }
+
+  public static async Task Given_Routed_Query_Without_ApiEndpoint_With_Operation_IsClean()
+  {
+    const string source =
+      """
+      #region Purpose
+      // Test feature.
+      #endregion
+      namespace App.Contracts
+      {
+        using TimeWarp.Contracts;
+        using TimeWarp.Foundation.Features;
+
+        public static class DownloadWidget
+        {
+          [ApiRoute("api/widgets/{WidgetId:guid}/file", HttpVerb.Get)]
+          [Operation("widgets.download", Description = "Download a widget file.")]
+          public sealed class Query { }
         }
       }
       """;

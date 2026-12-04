@@ -17,15 +17,15 @@ public static partial class CompleteEntraBootstrapExisting
   [Operation("entra-bootstrap.complete-existing", Description = "Prove an existing passkey and link the parked Microsoft 365 sign-in to it.", Group = "identity")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The credential id, base64url, as returned by the browser.</summary>
+    [Description("The credential id, base64url, as returned by the browser.")]
     public string CredentialId { get; set; } = null!;
-    /// <summary>The base64url clientDataJSON from the browser's WebAuthn response.</summary>
+    [Description("The base64url clientDataJSON from the browser's WebAuthn response.")]
     public string ClientDataJson { get; set; } = null!;
-    /// <summary>The base64url authenticatorData from the browser's WebAuthn assertion.</summary>
+    [Description("The base64url authenticatorData from the browser's WebAuthn assertion.")]
     public string AuthenticatorData { get; set; } = null!;
-    /// <summary>The base64url assertion signature from the browser.</summary>
+    [Description("The base64url assertion signature from the browser.")]
     public string Signature { get; set; } = null!;
-    /// <summary>The base64url user handle from the assertion, or null; not used for lookup.</summary>
+    [Description("The base64url user handle from the assertion, or null; not used for lookup.")]
     public string? UserHandle { get; set; }
   }
 
@@ -43,9 +43,9 @@ public static partial class CompleteEntraBootstrapExisting
 
   public sealed class Response
   {
-    /// <summary>The id of the principal the Microsoft 365 sign-in was linked to.</summary>
+    [Description("The id of the principal the Microsoft 365 sign-in was linked to.")]
     public PrincipalId PrincipalId { get; }
-    /// <summary>The path the browser should navigate to next.</summary>
+    [Description("The path the browser should navigate to next.")]
     public string Destination { get; }
 
     public Response(PrincipalId principalId, string destination)

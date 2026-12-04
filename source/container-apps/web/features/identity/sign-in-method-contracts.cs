@@ -11,7 +11,7 @@
 
 namespace TimeWarp.Architecture.Features.Identity;
 
-/// <summary>A browser sign-in method the server can enable.</summary>
+[Description("A browser sign-in method the server can enable.")]
 public enum SignInMethod
 {
   /// <summary>WebAuthn passkey sign-in and passkey account creation.</summary>

@@ -26,11 +26,11 @@ public static partial class UploadFeedbackAttachment
   public sealed partial class Command
     : IFileUploadRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The file's bytes.</summary>
+    [Description("The file's bytes.")]
     public Stream Content { get; set; } = Stream.Null;
-    /// <summary>The file's name.</summary>
+    [Description("The file's name.")]
     public string FileName { get; set; } = null!;
-    /// <summary>The file's media type. Must be an allowed attachment type.</summary>
+    [Description("The file's media type. Must be an allowed attachment type.")]
     public string ContentType { get; set; } = null!;
   }
 
@@ -47,15 +47,15 @@ public static partial class UploadFeedbackAttachment
 
   public sealed class Response : BaseResponse
   {
-    /// <summary>The identifier of the uploaded, not yet linked, attachment.</summary>
+    [Description("The identifier of the uploaded, not yet linked, attachment.")]
     public Guid AttachmentId { get; }
-    /// <summary>The attachment's normalized file name.</summary>
+    [Description("The attachment's normalized file name.")]
     public string FileName { get; }
-    /// <summary>The attachment's media type.</summary>
+    [Description("The attachment's media type.")]
     public string ContentType { get; }
-    /// <summary>The attachment's size in bytes.</summary>
+    [Description("The attachment's size in bytes.")]
     public long Size { get; }
-    /// <summary>App-rooted path the attachment is downloaded from.</summary>
+    [Description("App-rooted path the attachment is downloaded from.")]
     public string DownloadPath { get; }
 
     public Response(

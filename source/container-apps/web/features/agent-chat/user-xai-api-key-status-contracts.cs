@@ -16,28 +16,28 @@ using TimeWarp.Identity;
 /// <summary>What Profile may show about the current user's xAI API key.</summary>
 public interface IUserXaiApiKeyStatus
 {
-  /// <summary>False when the site mode is Off. Profile renders no section.</summary>
+  [Description("False when the site mode is Off. Profile renders no section.")]
   bool Visible { get; }
 
-  /// <summary>The site mode that produced this status.</summary>
+  [Description("The site mode that produced this status.")]
   XaiByokMode Mode { get; }
 
-  /// <summary>True when this user's key is stored and can be read.</summary>
+  [Description("True when this user's key is stored and can be read.")]
   bool Configured { get; }
 
-  /// <summary>True when a row is stored and cannot be read.</summary>
+  [Description("True when a row is stored and cannot be read.")]
   bool NeedsReplacement { get; }
 
-  /// <summary>True when this user may set, replace, or clear a key.</summary>
+  [Description("True when this user may set, replace, or clear a key.")]
   bool CanChange { get; }
 
-  /// <summary>True when this host can store a secret that survives a restart.</summary>
+  [Description("True when this host can store a secret that survives a restart.")]
   bool StorageAvailable { get; }
 
-  /// <summary>True when the host key is set, so Ask will not use this user's key.</summary>
+  [Description("True when the host key is set, so Ask will not use this user's key.")]
   bool SupersededByHost { get; }
 
-  /// <summary>Last four characters of this user's key. Null when Off, or when no row is stored.</summary>
+  [Description("Last four characters of this user's key. Null when Off, or when no row is stored.")]
   string? Suffix { get; }
 }
 
@@ -65,27 +65,19 @@ public class UserXaiApiKeyStatus : IUserXaiApiKeyStatus
     Suffix = suffix;
   }
 
-  /// <inheritdoc />
   public bool Visible { get; }
 
-  /// <inheritdoc />
   public XaiByokMode Mode { get; }
 
-  /// <inheritdoc />
   public bool Configured { get; }
 
-  /// <inheritdoc />
   public bool NeedsReplacement { get; }
 
-  /// <inheritdoc />
   public bool CanChange { get; }
 
-  /// <inheritdoc />
   public bool StorageAvailable { get; }
 
-  /// <inheritdoc />
   public bool SupersededByHost { get; }
 
-  /// <inheritdoc />
   public string? Suffix { get; }
 }

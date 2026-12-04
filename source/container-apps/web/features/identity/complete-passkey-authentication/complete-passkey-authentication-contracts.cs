@@ -34,16 +34,16 @@ public static partial class CompletePasskeyAuthentication
   [Operation("passkey-authentication.complete", Description = "Verify a passkey assertion and sign the user in.", Group = "identity")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The credential id, base64url, as returned by the browser.</summary>
+    [Description("The credential id, base64url, as returned by the browser.")]
     public string CredentialId { get; set; } = null!;
-    /// <summary>The base64url clientDataJSON from the browser's WebAuthn response.</summary>
+    [Description("The base64url clientDataJSON from the browser's WebAuthn response.")]
     public string ClientDataJson { get; set; } = null!;
-    /// <summary>The base64url authenticatorData from the browser's WebAuthn assertion.</summary>
+    [Description("The base64url authenticatorData from the browser's WebAuthn assertion.")]
     public string AuthenticatorData { get; set; } = null!;
-    /// <summary>The base64url assertion signature from the browser.</summary>
+    [Description("The base64url assertion signature from the browser.")]
     public string Signature { get; set; } = null!;
 
-    /// <summary>Unused by the handler — see Design region.</summary>
+    [Description("Unused by the handler — see Design region.")]
     public string? UserHandle { get; set; }
   }
 
@@ -61,7 +61,7 @@ public static partial class CompletePasskeyAuthentication
 
   public sealed class Response
   {
-    /// <summary>The id of the signed-in principal.</summary>
+    [Description("The id of the signed-in principal.")]
     public PrincipalId PrincipalId { get; }
 
     public Response(PrincipalId principalId)

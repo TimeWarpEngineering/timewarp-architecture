@@ -40,13 +40,13 @@ public static partial class AddAgentKey
   [Operation("agent-keys.add", Description = "Attach an additional agent public key to the caller's principal.", Group = "identity")]
   public sealed partial class Command : IAuthApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The base64url SPKI DER public key (ECDSA P-256).</summary>
+    [Description("The base64url SPKI DER public key (ECDSA P-256).")]
     public string PublicKey { get; set; } = null!;
-    /// <summary>The challenge exactly as the start request returned it.</summary>
+    [Description("The challenge exactly as the start request returned it.")]
     public string Challenge { get; set; } = null!;
-    /// <summary>The base64url DER (RFC 3279) ECDSA signature over the signed challenge payload.</summary>
+    [Description("The base64url DER (RFC 3279) ECDSA signature over the signed challenge payload.")]
     public string Signature { get; set; } = null!;
-    /// <summary>Optional display name for the credential, or null.</summary>
+    [Description("Optional display name for the credential, or null.")]
     public string? Nickname { get; set; }
   }
 
@@ -63,9 +63,9 @@ public static partial class AddAgentKey
 
   public sealed class Response
   {
-    /// <summary>The id of the newly registered credential.</summary>
+    [Description("The id of the newly registered credential.")]
     public CredentialId CredentialId { get; }
-    /// <summary>The server-computed base64url SHA-256 of the registered public key bytes.</summary>
+    [Description("The server-computed base64url SHA-256 of the registered public key bytes.")]
     public string KeyId { get; }
 
     public Response(CredentialId credentialId, string keyId)

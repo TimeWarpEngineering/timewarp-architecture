@@ -27,9 +27,9 @@ public static partial class TrackEvent
   [Operation("analytics.track-event", Description = "Record a named analytics event.", Group = "analytics")]
   public sealed partial class Command : ICommand<OneOf<Response, SharedProblemDetails>>, IApiRequest
   {
-    /// <summary>Name of the event.</summary>
+    [Description("Name of the event.")]
     public string EventName { get; set; } = null!;
-    /// <summary>Id that ties the event to related activity.</summary>
+    [Description("Id that ties the event to related activity.")]
     public Guid? CorrelationId { get; set; }
   }
 

@@ -1,6 +1,6 @@
 #region Purpose
-// Requires [Operation] with a Description (TWA0035, warning) on a hosted contract's request, so
-// every hosted operation has a transport-neutral name and summary.
+// Requires [Operation] with a Description (TWA0035, warning) on a routed contract's request, so
+// every served operation has a transport-neutral name and summary.
 #endregion
 
 #region Design
@@ -9,10 +9,14 @@
 // hosted contract carried one: the OpenAPI operationId is the [Operation] name and the OpenAPI
 // summary is its Description, so a contract without either publishes an unnamed or
 // unsummarized operation. A missing, empty, or whitespace Description is reported like a missing
-// attribute.
-// Hosted = HostedRouteDiscovery.TryGetHostedOperation, the same gate the FastEndpoint and
-// ingress generators use: [ApiEndpoint] outer type, nested Query|Command with [ApiRoute], not
-// [ClientOnlyContract]. Unrouted and client-only contracts are never reported.
+// attribute. Since task 562-002 nothing falls back to an XML doc comment: the OpenAPI summary is
+// [Operation].Description and the description is [Operation].Details, so this rule is the only
+// thing that keeps a summary on every operation.
+// Routed = HostedRouteDiscovery.TryGetRoutedRequest, the TWA0006 coverage gate: a type carrying
+// [ApiRoute] whose own type and containing type are not [ClientOnlyContract]. That covers every
+// [ApiEndpoint] contract the FastEndpoint generator hosts and a routed contract a server serves
+// with a hand-written endpoint, which reads the same generated OperationDescription constant.
+// Unrouted and client-only contracts are never reported, because no server publishes them.
 // [Operation] is matched by FQN (TimeWarp.Contracts.OperationAttribute), the name the contracts
 // generator and EndpointEmitModel read, so a foreign OperationAttribute does not count. A
 // whitespace name counts as missing: the generators treat it as no operation, and the attribute
@@ -37,12 +41,12 @@ public class OperationAttributeAnalyzer : DiagnosticAnalyzer
     new
     (
       MissingOperationId,
-      title: "Hosted contract has no [Operation] with a Description",
-      messageFormat: "'{0}' is hosted but {1} — add [Operation(\"<resource>.<action>\", Description = \"...\")] so HTTP, CLI, and MCP share one operation name and summary",
+      title: "Routed contract has no [Operation] with a Description",
+      messageFormat: "'{0}' is routed but {1} — add [Operation(\"<resource>.<action>\", Description = \"...\")] so HTTP, CLI, and MCP share one operation name and summary",
       Category,
       DiagnosticSeverity.Warning,
       isEnabledByDefault: true,
-      description: "TimeWarp.Contracts' [Operation] gives a request its transport-neutral name and description. The OpenAPI operationId is the name and the OpenAPI summary is the Description, and CLI and MCP hosts read both. A whitespace name or Description counts as missing."
+      description: "TimeWarp.Contracts' [Operation] gives a request its transport-neutral name and description. The OpenAPI operationId is the name, the OpenAPI summary is the Description, and the OpenAPI description is Details; no XML doc comment is read. CLI and MCP hosts read the same values. A whitespace name or Description counts as missing."
     );
 
   public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
@@ -58,7 +62,7 @@ public class OperationAttributeAnalyzer : DiagnosticAnalyzer
   private static void Analyze(SymbolAnalysisContext context)
   {
     var type = (INamedTypeSymbol)context.Symbol;
-    if (!HostedRouteDiscovery.TryGetHostedOperation(type, out HostedOperationInfo info))
+    if (!HostedRouteDiscovery.TryGetRoutedRequest(type, out RoutedRequestInfo info))
       return;
 
     string? missing = MissingPart(info.RequestType);

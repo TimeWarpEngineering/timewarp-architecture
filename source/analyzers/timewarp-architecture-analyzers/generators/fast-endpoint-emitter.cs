@@ -4,14 +4,13 @@
 #endregion
 
 #region Design
-// Endpoint summary order. The first non-empty source wins: [Operation(Description
-// = ...)] on the nested Query/Command, then XML <summary> on that request, then XML <summary> on
-// the outer [ApiEndpoint] static class. With none of them the summary is empty and no s.Summary
-// line is emitted. The description is the XML summary and remarks that are not the summary.
-// EndpointDocumentationResolver implements both. The OpenAPI operationId is not emitted here:
+// The endpoint summary is [Operation(Description = ...)] on the nested Query/Command and the
+// description is its Details (EndpointEmitModel). With no Description no s.Summary line is
+// emitted; TWA0035 reports that contract. The OpenAPI operationId is not emitted here:
 // OpenApiOperationNames (foundation-server) reads the generated OperationName constant.
-// The same text goes into the generated class's /// comment (XML-escaped) and into the
-// Summary(...) string literal (C#-escaped). The resolver joins wrapped lines into one line.
+// The generated class has no XML doc comment, so the text exists only in the Summary(...) string
+// literals. Details may be a multi-line raw string; EscapeForStringLiteral writes its line breaks
+// as \r and \n escapes, so OpenAPI keeps them and the literal still compiles.
 // GenerateEndpointClass: FE Tags = endpoint-filter metadata only. OpenAPI/Scalar need
 // Description.WithTags.
 // GenerateEndpointClass: FE default RequestBinder TypeInit-fails on DTOs with zero public
@@ -80,12 +79,6 @@ internal static class FastEndpointEmitter
 
              namespace {{metadata.Namespace}};
 
-             /// <summary>
-             /// {{EscapeForXmlComment(metadata.Summary)}}
-             /// </summary>
-             /// <remarks>
-             /// {{EscapeForXmlComment(metadata.Description)}}
-             /// </remarks>
              public class {{metadata.ClassName}}Endpoint : BaseFastEndpoint<{{metadata.ClassName}}.{{requestType}}, {{metadata.ClassName}}.Response>
              {
                public override void Configure()
@@ -186,11 +179,9 @@ internal static class FastEndpointEmitter
   }
 
   private static string EscapeForStringLiteral(string value)
-    => value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
-
-  private static string EscapeForXmlComment(string value)
     => value
-      .Replace("&", "&amp;", StringComparison.Ordinal)
-      .Replace("<", "&lt;", StringComparison.Ordinal)
-      .Replace(">", "&gt;", StringComparison.Ordinal);
+      .Replace("\\", "\\\\", StringComparison.Ordinal)
+      .Replace("\"", "\\\"", StringComparison.Ordinal)
+      .Replace("\r", "\\r", StringComparison.Ordinal)
+      .Replace("\n", "\\n", StringComparison.Ordinal);
 }

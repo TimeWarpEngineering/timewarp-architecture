@@ -100,10 +100,11 @@ public sealed partial class Command
 
 ## Enforcement
 
-**TWA0035** (warning, so a build error) reports a hosted contract whose request has no
+**TWA0035** (warning, so a build error) reports a routed contract whose request has no
 `[Operation]`, or whose `[Operation]` has no `Description` (missing, empty, or whitespace).
-Hosted means `[ApiEndpoint]`, a nested `Query`/`Command` with `[ApiRoute]`, and no
-`[ClientOnlyContract]`. `[Operation]` is matched by its full name,
+Routed means a request with `[ApiRoute]` where neither it nor its containing type is
+`[ClientOnlyContract]`, so a contract a server serves with a hand-written endpoint is covered
+too. `[Operation]` is matched by its full name,
 `TimeWarp.Contracts.OperationAttribute`.
 
 ## The OpenAPI projection
@@ -114,12 +115,16 @@ The HTTP host builds the OpenAPI document from the same contract:
 |----------------|--------|
 | `operationId` | The `[Operation]` name (`roles.list`), read from the generated `OperationName` constant |
 | `summary` | `[Operation]` `Description`, read from the generated `OperationDescription` constant |
-| `description` | The request's XML `<summary>` (else the outer class's), then `<remarks>`. A part equal to the summary is left out |
-| Parameter and property `description` | The member's XML `<summary>`. A member of an `I*Details` interface keeps its summary on the interface property. A generated route member says which route value it is |
+| `description` | `[Operation]` `Details`. A multi-line raw string keeps its line breaks |
+| Parameter and property `description` | `[Description]` on the member, else on the same-named property of an `I*Details` interface the type implements. A generated route member says which route value it is |
+| Property `examples` | `[Example("…")]` on the member |
+| Component `description` | `[Description]` on the response or DTO type |
 
 Write the `Description` as one sentence that says what the operation does for the caller. Write
-the longer detail in `<remarks>`. Give every public request and response member a one-line
-`<summary>`.
+the longer detail in `Details`. Give every public request and response member a one-line
+`[Description]`. No `///` comment is read: the generator reads only `[Operation]`, and no `.xml`
+documentation file is copied beside an assembly, so FastEndpoints' own XML lookup finds nothing.
+Each text has one source.
 
 Prose that names another operation quotes its id in backticks: `` `agent-key-registration.complete` ``.
 The document check fails `/openapi/{doc}.json` (500) when a quoted id is not an operation in the

@@ -1,6 +1,6 @@
 #region Purpose
 // Names and summarizes every OpenAPI operation from its contract's [Operation], fills member
-// descriptions FastEndpoints leaves empty, and checks the result when the document is built.
+// descriptions generation leaves empty, and checks the result when the document is built.
 #endregion
 
 #region Design
@@ -11,10 +11,10 @@
 // is not a contract (EndpointWithoutRequest) adds OpenApiOperationName metadata instead, and that
 // metadata wins over the request type. The transformer registers after OpenApiDeleteRequestBody,
 // so a parameter that transformer moved to the query string gets a description too.
-// Descriptions: a parameter with none gets its request property's XML <summary>, else the
-// summary on the same-named property of an interface the request implements (an I*Details
-// interface is the shared source of those members). A schema property FastEndpoints left
-// without a description gets the interface summary the same way. The schema transformer
+// Descriptions: a parameter with none gets its request property's [Description], else the
+// [Description] on the same-named property of an interface the request implements (an I*Details
+// interface is the shared source of those members). A schema property left without a description
+// gets the interface text the same way (OpenApiMemberDescription). No XML doc comment is read. The schema transformer
 // registers before OpenApiOneOf, because a schema transformer after it never reaches the types
 // inside a response. A $ref property keeps its description in x-ref-description metadata, the
 // key FastEndpoints writes, so the reference sibling carries it.
@@ -142,7 +142,7 @@ internal static partial class OpenApiOperationNames
         parameter.Name,
         BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase
       );
-      if (property is not null && OpenApiMemberDocumentation.Summary(property) is { } summary)
+      if (property is not null && OpenApiMemberDescription.Text(property) is { } summary)
       {
         parameter.Description = summary;
       }
@@ -176,7 +176,7 @@ internal static partial class OpenApiOperationNames
       return Task.CompletedTask;
     }
 
-    string? summary = OpenApiMemberDocumentation.Summary(property);
+    string? summary = OpenApiMemberDescription.Text(property);
     if (summary is null)
     {
       return Task.CompletedTask;

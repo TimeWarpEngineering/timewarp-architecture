@@ -13,9 +13,9 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 
 public interface IRoleDetails
 {
-  /// <summary>The role's display name.</summary>
+  [Description("The role's display name.")]
   public string Name { get; set; }
-  /// <summary>What the role is for.</summary>
+  [Description("What the role is for.")]
   public string Description { get; set; }
 }
 

@@ -3,7 +3,10 @@
 // (route, operation), and the namespace/container wrapper per contract type.
 #endregion
 #region Design
-// RouteBody: The summary is the route-value description OpenAPI copies onto the path parameter.
+// RouteBody: each route member carries a [Description] naming its route value, which OpenAPI
+// copies onto the path parameter. It is an attribute, not an XML <summary>, because no XML doc
+// comment is read (task 562-002). The attribute is fully qualified, so the contract file needs no
+// using for System.ComponentModel.
 #endregion
 
 namespace TimeWarp.Foundation.Contracts.Generators;
@@ -68,12 +71,6 @@ internal static class ContractsEmitter
       .Replace("\r", "\\r", StringComparison.Ordinal)
       .Replace("\n", "\\n", StringComparison.Ordinal);
 
-  private static string EscapeXml(string value) =>
-    value
-      .Replace("&", "&amp;", StringComparison.Ordinal)
-      .Replace("<", "&lt;", StringComparison.Ordinal)
-      .Replace(">", "&gt;", StringComparison.Ordinal);
-
   internal static string RouteBody(
     string routeConst,
     string verb,
@@ -97,8 +94,8 @@ internal static class ContractsEmitter
 
     foreach ((string type, string name) in parameters)
     {
-      sb.Append("    /// <summary>The ").Append(name).Append(" value in the route ")
-        .Append(EscapeXml(routeConst)).Append(".</summary>\n");
+      sb.Append("    [global::System.ComponentModel.Description(\"The ").Append(name).Append(" value in the route ")
+        .Append(EscapeLiteral(routeConst)).Append(".\")]\n");
       sb.Append("    public ").Append(type).Append(' ').Append(name).Append(" { get; set; }\n");
     }
 

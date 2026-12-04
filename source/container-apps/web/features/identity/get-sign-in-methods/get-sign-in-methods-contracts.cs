@@ -26,10 +26,10 @@ public static partial class GetSignInMethods
 
   public sealed class Response
   {
-    /// <summary>The sign-in methods currently offered.</summary>
+    [Description("The sign-in methods currently offered.")]
     public IReadOnlyList<SignInMethod> Methods { get; }
 
-    /// <summary>Whether the login page should offer creating a new account with a passkey.</summary>
+    [Description("Whether the login page should offer creating a new account with a passkey.")]
     public bool AllowNewPasskeyAccounts { get; }
 
     public Response(IReadOnlyList<SignInMethod> methods, bool allowNewPasskeyAccounts = true)

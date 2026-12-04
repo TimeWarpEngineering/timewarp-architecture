@@ -22,11 +22,11 @@ public interface IFeedbackItemDetails
   public const int MaxTitleLength = 200;
   public const int MaxBodyLength = 8000;
 
-  /// <summary>What kind of feedback this is.</summary>
+  [Description("What kind of feedback this is.")]
   public FeedbackKind Kind { get; set; }
-  /// <summary>A short title for the item.</summary>
+  [Description("A short title for the item.")]
   public string Title { get; set; }
-  /// <summary>The item's body text.</summary>
+  [Description("The item's body text.")]
   public string Body { get; set; }
 }
 

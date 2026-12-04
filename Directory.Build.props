@@ -85,6 +85,15 @@
          RCS1141/1228 (empty-shell generators). -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
 
+    <!-- FastEndpoints.OpenApi reads <assembly>.xml beside every loaded assembly and copies its
+         <summary>, <remarks>, and <example> into the OpenAPI document, with no option to turn
+         that off. OpenAPI text comes only from [Operation] and [Description] (task 562-002), so
+         no .xml is copied beside an assembly: not a referenced project's or package's, and not
+         on publish. A non-packable project's own .xml stays in obj too (XmlDocsNotCopied in
+         Directory.Build.targets). Then a /// comment cannot become a second source. -->
+    <AllowedReferenceRelatedFileExtensions>.pdb;.pri;.dll.config;.exe.config</AllowedReferenceRelatedFileExtensions>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+
     <!-- Suppress specific warnings -->
     <!-- CA1014: CLS compliance not required for this library -->
     <!-- CA1716: Reserved keywords (matching System.Console API: In, Error) -->

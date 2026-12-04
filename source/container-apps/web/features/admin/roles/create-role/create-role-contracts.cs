@@ -30,9 +30,9 @@ public static partial class CreateRole
   [Operation("roles.create", Description = "Create a role.", Group = "admin.roles")]
   public sealed partial class Command : IAuthApiRequest, IRoleDetails, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The role's display name.</summary>
+    [Description("The role's display name.")]
     public string Name { get; set; } = null!;
-    /// <summary>What the role is for.</summary>
+    [Description("What the role is for.")]
     public string Description { get; set; } = null!;
   }
 
@@ -46,7 +46,7 @@ public static partial class CreateRole
 
   public sealed class Response
   {
-    /// <summary>The identifier of the newly created role.</summary>
+    [Description("The identifier of the newly created role.")]
     public Guid RoleId { get; }
 
     public Response(Guid roleId)

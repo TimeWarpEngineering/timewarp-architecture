@@ -20,9 +20,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles;
 
-/// <summary>
-/// Get a role by its unique identifier for possible editing.
-/// </summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -32,7 +29,13 @@ namespace TimeWarp.Architecture.Features.Admin.Roles;
 public static partial class GetRole
 {
   [ApiRoute("api/admin/roles/{RoleId:guid}", HttpVerb.Get)]
-  [Operation("roles.get", Description = "Get one role with its stored permission ids.", Group = "admin.roles")]
+  [Operation
+  (
+    "roles.get",
+    Description = "Get one role with its stored permission ids.",
+    Details = "Get a role by its unique identifier for possible editing.",
+    Group = "admin.roles"
+  )]
   public sealed partial class Query : IAuthApiRequest, IQuery<OneOf<Response, SharedProblemDetails>>;
 
   public sealed class Validator : AbstractValidator<Query>
@@ -45,15 +48,15 @@ public static partial class GetRole
 
   public sealed partial class Response : IRoleDetails
   {
-    /// <summary>The role's unique identifier.</summary>
+    [Description("The role's unique identifier.")]
     public Guid RoleId { get; }
     public string Name { get; set; }
     public string Description { get; set; }
 
-    /// <summary>Stored permission ids for this role (empty when none granted).</summary>
+    [Description("Stored permission ids for this role (empty when none granted).")]
     public List<string> Permissions { get; }
 
-    /// <summary>Stored agent scopes for this role (empty when the role approves none).</summary>
+    [Description("Stored agent scopes for this role (empty when the role approves none).")]
     public List<string> AgentScopes { get; }
 
     public Response

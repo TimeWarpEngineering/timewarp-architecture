@@ -29,19 +29,19 @@ public static partial class GetHumanUx
     public const string SpecId = "timewarp.humanUx/v1";
     public const string KindId = "handoff";
 
-    /// <summary>Identifier of the humanUx specification.</summary>
+    [Description("Identifier of the humanUx specification.")]
     public string Spec { get; }
-    /// <summary>Whether the principal is a human or an agent.</summary>
+    [Description("Whether the principal is a human or an agent.")]
     public string Kind { get; }
-    /// <summary>Short title of the handoff.</summary>
+    [Description("Short title of the handoff.")]
     public string Title { get; }
-    /// <summary>One-line description of the handoff.</summary>
+    [Description("One-line description of the handoff.")]
     public string Summary { get; }
-    /// <summary>The link the handoff is about.</summary>
+    [Description("The link the handoff is about.")]
     public HumanUxLink Link { get; }
-    /// <summary>The human, when known.</summary>
+    [Description("The human, when known.")]
     public HumanUxHuman? Human { get; }
-    /// <summary>Relative UI links the human can open.</summary>
+    [Description("Relative UI links the human can open.")]
     public IReadOnlyList<HumanUxAction> Actions { get; }
 
     public Response(

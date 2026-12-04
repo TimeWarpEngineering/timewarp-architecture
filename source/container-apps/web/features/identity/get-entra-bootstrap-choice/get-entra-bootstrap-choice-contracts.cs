@@ -21,9 +21,9 @@ public static partial class GetEntraBootstrapChoice
 
   public sealed class Response
   {
-    /// <summary>True when the parked Microsoft 365 claims are still valid.</summary>
+    [Description("True when the parked Microsoft 365 claims are still valid.")]
     public bool Valid { get; }
-    /// <summary>The path the browser should navigate to next.</summary>
+    [Description("The path the browser should navigate to next.")]
     public string Destination { get; }
 
     public Response(bool valid, string destination)

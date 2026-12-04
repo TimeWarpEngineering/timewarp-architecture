@@ -42,25 +42,25 @@ public static partial class GetFeedback
     /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>The feedback item's unique identifier.</summary>
+    [Description("The feedback item's unique identifier.")]
     public Guid FeedbackItemId { get; }
-    /// <summary>App-rooted page path the handler builds from the item id.</summary>
+    [Description("App-rooted page path the handler builds from the item id.")]
     [Computed]
     public string Permalink { get; }
-    /// <summary>What kind of feedback the item is.</summary>
+    [Description("What kind of feedback the item is.")]
     public FeedbackKind Kind { get; }
-    /// <summary>The item's title.</summary>
+    [Description("The item's title.")]
     public string Title { get; }
-    /// <summary>The item's body text.</summary>
+    [Description("The item's body text.")]
     public string Body { get; }
-    /// <summary>When the item was filed.</summary>
+    [Description("When the item was filed.")]
     public DateTimeOffset FiledAt { get; }
-    /// <summary>Files linked at submit. They live in the attachment store, not on FeedbackItem.</summary>
+    [Description("Files linked at submit. They live in the attachment store, not on FeedbackItem.")]
     [Computed]
     public IReadOnlyList<Attachment> Attachments { get; }
-    /// <summary>The item's current triage status.</summary>
+    [Description("The item's current triage status.")]
     public FeedbackStatus Status { get; }
-    /// <summary>The thread entries the filer may see, oldest first.</summary>
+    [Description("The thread entries the filer may see, oldest first.")]
     public IReadOnlyList<FeedbackActivityEntry> Activity { get; }
 
     public Response(
@@ -101,19 +101,19 @@ public static partial class GetFeedback
     /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>The attachment's unique identifier.</summary>
+    [Description("The attachment's unique identifier.")]
     public Guid AttachmentId { get; }
-    /// <summary>The attachment's file name.</summary>
+    [Description("The attachment's file name.")]
     public string FileName { get; }
-    /// <summary>The attachment's media type.</summary>
+    [Description("The attachment's media type.")]
     public string ContentType { get; }
-    /// <summary>The attachment's size in bytes.</summary>
+    [Description("The attachment's size in bytes.")]
     public long Size { get; }
-    /// <summary>App-rooted path the attachment is downloaded from.</summary>
+    [Description("App-rooted path the attachment is downloaded from.")]
     public string DownloadPath { get; }
-    /// <summary>True when the attachment is an image that can render inline.</summary>
+    [Description("True when the attachment is an image that can render inline.")]
     public bool IsImage { get; }
-    /// <summary>False when the row exists but its file is no longer stored. The handler asks the byte store.</summary>
+    [Description("False when the row exists but its file is no longer stored. The handler asks the byte store.")]
     public bool IsFilePresent { get; }
 
     public Attachment(

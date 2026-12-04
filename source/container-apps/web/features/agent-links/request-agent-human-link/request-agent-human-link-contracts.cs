@@ -27,12 +27,8 @@ public static partial class RequestAgentHumanLink
   [Operation("agent-human-links.request", Description = "Request a link from the calling agent to a human principal.")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>
-    /// Account id of the human to link this agent to. The Agent links page shows it to the
-    /// signed-in human. There is no default: the server never links the calling agent to itself
-    /// or guesses a human, so an omitted or empty id is a 400 validation problem.
-    /// </summary>
-    /// <example>3f2504e0-4f89-41d3-9a0c-0305e82c3301</example>
+    [Description("Account id of the human to link this agent to. The Agent links page shows it to the signed-in human. There is no default: the server never links the calling agent to itself or guesses a human, so an omitted or empty id is a 400 validation problem.")]
+    [Example("3f2504e0-4f89-41d3-9a0c-0305e82c3301")]
     public Guid HumanPrincipalId { get; set; }
   }
 
@@ -46,9 +42,9 @@ public static partial class RequestAgentHumanLink
 
   public sealed class Response
   {
-    /// <summary>Id of the agent-human link.</summary>
+    [Description("Id of the agent-human link.")]
     public Guid LinkId { get; }
-    /// <summary>Link status.</summary>
+    [Description("Link status.")]
     public string Status { get; }
 
     public Response(Guid linkId, string status)

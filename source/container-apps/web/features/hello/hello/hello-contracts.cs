@@ -20,7 +20,7 @@ public static partial class Hello
   [Operation("hello.get", Description = "Return a greeting for the given name.", Group = "hello")]
   public sealed partial class Query : IQueryStringRouteProvider, IQuery<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>Name to greet.</summary>
+    [Description("Name to greet.")]
     public string Name { get; set; } = null!;
 
     public string GetRouteWithQueryString()
@@ -42,7 +42,7 @@ public static partial class Hello
 
   public sealed class Response : BaseResponse
   {
-    /// <summary>The greeting.</summary>
+    [Description("The greeting.")]
     public string? Message { get; init; }
   }
 }

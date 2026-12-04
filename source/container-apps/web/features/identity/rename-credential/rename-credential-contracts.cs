@@ -33,7 +33,7 @@ public static partial class RenameCredential
   [Operation("credentials.rename", Description = "Give one of the caller's credentials a new nickname.", Group = "identity")]
   public sealed partial class Command : IAuthApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The new nickname, 1 to the maximum length after trimming.</summary>
+    [Description("The new nickname, 1 to the maximum length after trimming.")]
     public string Nickname { get; set; } = null!;
   }
 

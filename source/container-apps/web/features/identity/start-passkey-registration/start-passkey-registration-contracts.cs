@@ -33,7 +33,7 @@ public static partial class StartPasskeyRegistration
   [Operation("passkey-registration.start", Description = "Start passkey registration and return WebAuthn creation options.", Group = "identity")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>True when the passkey will be added to the signed-in account (AddPasskey), false for a new account.</summary>
+    [Description("True when the passkey will be added to the signed-in account (AddPasskey), false for a new account.")]
     public bool ForCurrentAccount { get; set; }
   }
 
@@ -41,7 +41,7 @@ public static partial class StartPasskeyRegistration
 
   public sealed class Response
   {
-    /// <summary>The WebAuthn options as JSON, ready for the browser.</summary>
+    [Description("The WebAuthn options as JSON, ready for the browser.")]
     public string OptionsJson { get; }
 
     public Response(string optionsJson)

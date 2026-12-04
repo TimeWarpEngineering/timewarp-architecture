@@ -26,13 +26,13 @@ namespace TimeWarp.Architecture.Features.AgentLinks;
 
 public sealed class HumanUxLink
 {
-  /// <summary>Id of the link.</summary>
+  [Description("Id of the link.")]
   public Guid Id { get; }
-  /// <summary>Link status.</summary>
+  [Description("Link status.")]
   public string Status { get; }
-  /// <summary>Principal id of the agent.</summary>
+  [Description("Principal id of the agent.")]
   public Guid AgentPrincipalId { get; }
-  /// <summary>Principal id of the human.</summary>
+  [Description("Principal id of the human.")]
   public Guid HumanPrincipalId { get; }
 
   public HumanUxLink(Guid id, string status, Guid agentPrincipalId, Guid humanPrincipalId)
@@ -46,9 +46,9 @@ public sealed class HumanUxLink
 
 public sealed class HumanUxHuman
 {
-  /// <summary>Name shown for the principal.</summary>
+  [Description("Name shown for the principal.")]
   public string DisplayName { get; }
-  /// <summary>Email address, when known.</summary>
+  [Description("Email address, when known.")]
   public string? Email { get; }
 
   public HumanUxHuman(string displayName, string? email)
@@ -60,11 +60,11 @@ public sealed class HumanUxHuman
 
 public sealed class HumanUxAction
 {
-  /// <summary>Id of the action.</summary>
+  [Description("Id of the action.")]
   public string Id { get; }
-  /// <summary>Text shown for the action.</summary>
+  [Description("Text shown for the action.")]
   public string Label { get; }
-  /// <summary>Relative URL of the action.</summary>
+  [Description("Relative URL of the action.")]
   public string Href { get; }
 
   public HumanUxAction(string id, string label, string href)

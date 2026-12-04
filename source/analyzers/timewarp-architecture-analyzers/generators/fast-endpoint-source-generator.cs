@@ -7,9 +7,8 @@
 // reference the analyzers package without silently emitting endpoints.
 // Scans referenced-assembly symbols rather than the current compilation's syntax: contracts live
 // in a separate project from the server that hosts the generated endpoints.
-// csc does not attach XML documentation to those references, so GetDocumentationCommentXml is
-// empty on a command-line build. The host passes each allow-listed contract assembly's .xml as
-// an AdditionalFile, and that file supplies summary and remarks when the symbol comment is empty.
+// OpenAPI summary and description come from [Operation] on the request (EndpointEmitModel), never
+// from an XML doc comment, so no documentation file is read and the host passes none.
 // Host discovery walks only refs stamped [assembly: ApiEndpointsEmbedded] — MSBuild passes the
 // transitive closure, so without the marker every framework namespace tree would be walked.
 // Product contracts apply the public attributes-package marker; this generator also stamps an
@@ -112,17 +111,16 @@ public class FastEndpointSourceGenerator : IIncrementalGenerator
     IncrementalValuesProvider<EndpointEmitModel> candidates =
       context.CompilationProvider
         .Combine(generationOptions)
-        .Combine(FastEndpointCollector.ContractDocumentationProvider(context))
         .SelectMany(
           static (tuple, _) =>
           {
-            ((Compilation compilation, FastEndpointGenerationOptions genOptions), ContractDocumentation documentation) = tuple;
+            (Compilation compilation, FastEndpointGenerationOptions genOptions) = tuple;
             if (!genOptions.Enabled || genOptions.ContractAssemblies.IsDefaultOrEmpty)
             {
               return ImmutableArray<EndpointEmitModel>.Empty;
             }
 
-            return FastEndpointCollector.DiscoverCandidates(compilation, genOptions.ContractAssemblies, documentation);
+            return FastEndpointCollector.DiscoverCandidates(compilation, genOptions.ContractAssemblies);
           });
 
     IncrementalValueProvider<ImmutableArray<EndpointEmitModel>> batch = candidates.Collect();

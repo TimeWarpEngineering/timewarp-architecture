@@ -32,7 +32,7 @@ public static partial class GetFeedbackForAdmin
 
   public sealed class Response : BaseResponse
   {
-    /// <summary>The feedback item with its full thread, including internal notes.</summary>
+    [Description("The feedback item with its full thread, including internal notes.")]
     public FeedbackAdminView Item { get; }
 
     public Response(FeedbackAdminView item)

@@ -11,7 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-/// <summary>Clears the stored site xAI API key.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -20,13 +19,18 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 )]
 public static partial class ClearXaiApiKey
 {
-  /// <summary>No body. The caller is the authenticated admin.</summary>
   [ApiRoute("api/admin/ai/xai-api-key", HttpVerb.Delete)]
   [Destructive]
-  [Operation("xai-api-key.clear", Description = "Clear the stored site xAI API key.", Group = "admin.ai")]
+  [Operation
+  (
+    "xai-api-key.clear",
+    Description = "Clear the stored site xAI API key.",
+    Details = "No body. The caller is the authenticated admin.",
+    Group = "admin.ai"
+  )]
   public sealed partial class Command : IApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>;
 
-  /// <summary>Status after the clear. No key.</summary>
+  [Description("Status after the clear. No key.")]
   public sealed class Response : XaiApiKeyStatus
   {
     /// <summary>Creates the status response.</summary>

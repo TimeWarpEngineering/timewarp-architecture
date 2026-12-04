@@ -9,6 +9,15 @@
     <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
 
+  <!-- A non-packable project's documentation file stays in obj, so no host or test bin holds an
+       .xml that FastEndpoints.OpenApi would read (task 562-002; see Directory.Build.props). A
+       packable project keeps the copy because pack reads the .xml from the output directory
+       (NU5026). Its .xml still does not reach a host: AllowedReferenceRelatedFileExtensions has
+       no .xml. This is in Directory.Build.targets because IsPackable is set in the csproj. -->
+  <PropertyGroup Label="XmlDocsNotCopied" Condition="'$(IsPackable)' != 'true'">
+    <CopyDocumentationFileToOutputDirectory>false</CopyDocumentationFileToOutputDirectory>
+  </PropertyGroup>
+
   <!--
     Assembly marker generation.
 

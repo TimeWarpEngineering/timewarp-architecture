@@ -14,7 +14,6 @@ namespace TimeWarp.Architecture.Features.AgentChats;
 
 using TimeWarp.Identity;
 
-/// <summary>Clears the signed-in user's xAI API key.</summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -23,14 +22,19 @@ using TimeWarp.Identity;
 )]
 public static partial class ClearUserXaiApiKey
 {
-  /// <summary>No body. The caller is the authenticated user.</summary>
   [ApiRoute("api/users/current/xai-api-key", HttpVerb.Delete)]
   [NotAggregate("Grouped under profile for hosts; the key is a protected secret row (UserXaiApiKey), not Profile state.")]
   [Destructive]
-  [Operation("user-xai-api-key.clear", Description = "Clear the current user's xAI API key.", Group = "profile")]
+  [Operation
+  (
+    "user-xai-api-key.clear",
+    Description = "Clear the current user's xAI API key.",
+    Details = "No body. The caller is the authenticated user.",
+    Group = "profile"
+  )]
   public sealed partial class Command : IApiRequest, IIdempotentCommand<OneOf<Response, SharedProblemDetails>>;
 
-  /// <summary>Status after the clear. No key.</summary>
+  [Description("Status after the clear. No key.")]
   public sealed class Response : UserXaiApiKeyStatus
   {
     /// <summary>Creates the status response.</summary>

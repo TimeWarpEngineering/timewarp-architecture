@@ -34,15 +34,15 @@ public static partial class CompletePasskeyRegistration
   [Operation("passkey-registration.complete", Description = "Verify a new passkey and create a signed-in account for it.", Group = "identity")]
   public sealed partial class Command : IApiRequest, ICommand<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>The credential id (base64url in the request; the new credential's id in the response).</summary>
+    [Description("The credential id (base64url in the request; the new credential's id in the response).")]
     public string CredentialId { get; set; } = null!;
-    /// <summary>The base64url clientDataJSON from the browser's WebAuthn response.</summary>
+    [Description("The base64url clientDataJSON from the browser's WebAuthn response.")]
     public string ClientDataJson { get; set; } = null!;
-    /// <summary>The base64url attestationObject from the browser's WebAuthn registration response.</summary>
+    [Description("The base64url attestationObject from the browser's WebAuthn registration response.")]
     public string AttestationObject { get; set; } = null!;
-    /// <summary>"platform" / "cross-platform" from the browser, or null when not reported.</summary>
+    [Description("\"platform\" / \"cross-platform\" from the browser, or null when not reported.")]
     public string? AuthenticatorAttachment { get; set; }
-    /// <summary>Attestation response transports ("internal", "hybrid", "usb", …), or null.</summary>
+    [Description("Attestation response transports (\"internal\", \"hybrid\", \"usb\", …), or null.")]
     public IReadOnlyList<string>? Transports { get; set; }
   }
 
@@ -62,11 +62,11 @@ public static partial class CompletePasskeyRegistration
 
   public sealed class Response
   {
-    /// <summary>The id of the newly created principal.</summary>
+    [Description("The id of the newly created principal.")]
     public PrincipalId PrincipalId { get; }
-    /// <summary>The minted credential; null-free so the client can open the nickname prompt for it.</summary>
+    [Description("The minted credential; null-free so the client can open the nickname prompt for it.")]
     public CredentialId CredentialId { get; }
-    /// <summary>Resolved provider name (AAGUID map), or null when unknown — the nickname prompt's prefill.</summary>
+    [Description("Resolved provider name (AAGUID map), or null when unknown — the nickname prompt's prefill.")]
     public string? ProviderLabel { get; }
 
     public Response(PrincipalId principalId, CredentialId credentialId, string? providerLabel = null)

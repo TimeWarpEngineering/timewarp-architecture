@@ -24,6 +24,6 @@ public sealed class PermissionRequirement : IAuthorizationRequirement
       : permissionId;
   }
 
-  /// <summary>Permission id / policy name (see <see cref="PermissionIds"/>).</summary>
+  [Description("Permission id / policy name (see PermissionIds).")]
   public string PermissionId { get; }
 }

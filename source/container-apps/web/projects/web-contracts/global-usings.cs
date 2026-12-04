@@ -8,6 +8,7 @@ global using OneOf;
 global using OneOf.Types;
 global using System.Collections.Generic;
 global using System.Collections.Specialized;
+global using System.ComponentModel;
 global using System.Reflection;
 // Attributes: dual-mode MSBuild <Using> in web-contracts.csproj (task 115) — package mode keeps
 // the platform namespace; source mode uses $(RootNamespace).Attributes after sourceName rewrite.

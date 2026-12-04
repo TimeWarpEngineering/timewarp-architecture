@@ -27,9 +27,6 @@
 
 namespace TimeWarp.Architecture.Features.Admin.Roles;
 
-/// <summary>
-/// Get a list of roles for display only.
-/// </summary>
 [ApiEndpoint]
 [EndpointAuthorize
 (
@@ -42,10 +39,16 @@ public static partial class GetRoles
   public const int MaxSearchLength = 200;
 
   [ApiRoute("api/admin/roles", HttpVerb.Get)]
-  [Operation("roles.list", Description = "List roles, optionally filtered by a name search.", Group = "admin.roles")]
+  [Operation
+  (
+    "roles.list",
+    Description = "List roles, optionally filtered by a name search.",
+    Details = "Get a list of roles for display only.",
+    Group = "admin.roles"
+  )]
   public sealed partial class Query : IAuthApiRequest, IQueryStringRouteProvider, IQuery<OneOf<Response, SharedProblemDetails>>
   {
-    /// <summary>Optional text; keeps roles whose name contains it, ignoring case. Omit to list every role.</summary>
+    [Description("Optional text; keeps roles whose name contains it, ignoring case. Omit to list every role.")]
     public string? Search { get; set; }
 
     public string GetRouteWithQueryString()
@@ -76,17 +79,17 @@ public static partial class GetRoles
     /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
-    /// <summary>The role's unique identifier.</summary>
+    [Description("The role's unique identifier.")]
     public Guid RoleId { get; }
-    /// <summary>The role's display name.</summary>
+    [Description("The role's display name.")]
     public string Name { get; }
-    /// <summary>What the role is for.</summary>
+    [Description("What the role is for.")]
     public string Description { get; }
 
-    /// <summary>Stored permission ids for this role (empty when none granted).</summary>
+    [Description("Stored permission ids for this role (empty when none granted).")]
     public List<string> Permissions { get; }
 
-    /// <summary>Stored agent scopes for this role (empty when the role approves none).</summary>
+    [Description("Stored agent scopes for this role (empty when the role approves none).")]
     public List<string> AgentScopes { get; }
 
     public RoleDto

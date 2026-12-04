@@ -61,7 +61,7 @@
          2.0.0-beta.30). Consumer pin only: check-version reads packable projects under source/,
          and this id is absent from msbuild/timewarp-platform-packages.props and from
          PlatformPinIncludeFragments. Leave the version on the contracts release line. -->
-    <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.35" />
+    <PackageVersion Include="TimeWarp.Contracts" Version="2.0.0-beta.36" />
     <PackageVersion Include="TimeWarp.Ramani.UseCases" Version="1.0.0-beta.27" />
   </ItemGroup>
   <ItemGroup Label="Microsoft Extensions Packages">
