@@ -15,9 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>
-/// Posts one Ask or form-prefill breadcrumb through <c>window.__twBrowserDiag</c> in Development.
-/// </summary>
 [SideEffectService]
 public sealed class AskDiagnostics
 {
@@ -39,7 +36,6 @@ public sealed class AskDiagnostics
     IsEnabled = isDevelopment && jsRuntime is not null;
   }
 
-  /// <summary>True when a Development host has a JavaScript runtime and a breadcrumb can be posted.</summary>
   public bool IsEnabled { get; }
 
   public void AgentBuilt(string? path, string? mode, int generation, int toolCount, IReadOnlyList<string>? prefillTools) =>
@@ -163,7 +159,6 @@ public sealed class AskDiagnostics
   ) =>
     $"ask-diag event=prefill-outcome form={Token(form)} draftId={Token(draftId)} outcome={Token(outcome)} fieldNames={FieldList(fieldNames)}";
 
-  /// <summary>Collapses tool and prefill errors to a stable code. The original text is dropped.</summary>
   public static string ErrorCode(string? error)
   {
     if (string.IsNullOrWhiteSpace(error))

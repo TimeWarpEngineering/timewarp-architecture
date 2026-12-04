@@ -6,9 +6,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 
-// Co-located Jaribu tests for ListPrincipals: serialization, validation, and the task 328 handler
-// behavior (profile columns gated on admin.profiles.read, search, sort).
-
 #region Purpose
 // Jaribu runfile: ListPrincipals Response/DTO round-trip through ContractSerializationDefaults,
 // the Query validator and query string, and the handler over in-memory stores with the real
@@ -228,7 +225,6 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
         problem.Title.ShouldBe("Profile access required");
       }
 
-      // Sorting by non-profile columns stays allowed.
       (await world.HandleAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Kind })).IsT0.ShouldBeTrue();
       (await world.HandleAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.CreatedAt, SortDescending = true })).IsT0.ShouldBeTrue();
     }
@@ -243,7 +239,6 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       Guid caller = world.Caller!.Value.Value;
       Guid b = bob.Id.Value, g = agent.Id.Value, a = alice.Id.Value, n = noProfile.Id.Value;
 
-      // Store order: caller, bob, agent, alice, noProfile. Profile-less rows (caller, agent, noProfile) sort last.
       (await world.IdsAsync(new ListPrincipals.Query())).ShouldBe([caller, b, g, a, n]);
       (await world.IdsAsync(new ListPrincipals.Query { SortDescending = true })).ShouldBe([n, a, g, b, caller]);
       (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.DisplayName })).ShouldBe([a, b, caller, g, n]);
@@ -252,7 +247,6 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Email })).ShouldBe([a, b, caller, g, n]);
       (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Email, SortDescending = true }))
         .ShouldBe([b, a, caller, g, n]);
-      // Kind by name: Agent < Human; ties keep store order.
       (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Kind })).ShouldBe([g, caller, b, a, n]);
       (await world.IdsAsync(new ListPrincipals.Query { SortBy = PrincipalListSortColumn.Kind, SortDescending = true }))
         .ShouldBe([caller, b, a, n, g]);
@@ -269,7 +263,6 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
     private readonly ListWorldCaller CallerAccessor;
     private readonly ListHandler Handler;
 
-    /// <summary>An administrator caller; pass null for an anonymous caller (no ambient principal).</summary>
     public ListWorld(bool grantProfilesRead = true, bool isAnonymous = false)
     {
       PrincipalId? caller = isAnonymous ? null : PrincipalId.New();
@@ -304,7 +297,6 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
 
     public async Task<Principal> AddAsync(PrincipalKind kind)
     {
-      // CreatedAt is the store order; keep it strictly increasing.
       await Task.Delay(3);
       Principal principal = Principal.Create(kind);
       await Principals.AddPrincipalAsync(principal);

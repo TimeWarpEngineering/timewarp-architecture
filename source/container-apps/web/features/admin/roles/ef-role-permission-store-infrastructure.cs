@@ -18,7 +18,6 @@ using TimeWarp.Architecture.Authorization;
 using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 using TimeWarp.Architecture.Persistence;
 
-/// <summary>Postgres-backed role permission reads over the Role aggregate's rows.</summary>
 public sealed class EfRolePermissionStore : IRolePermissionStore
 {
   private readonly PostgresDbContext Db;

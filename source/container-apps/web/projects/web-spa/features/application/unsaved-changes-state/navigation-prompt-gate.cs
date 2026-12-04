@@ -13,14 +13,12 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>One in-flight wait for the shell lock to drop the browser navigation prompt.</summary>
 internal sealed class NavigationPromptGate
 {
   private readonly object Gate = new();
   private bool Confirming;
   private TaskCompletionSource? Release;
 
-  /// <summary>True while sign-out is waiting for the lock to apply a clean registry.</summary>
   public bool IsWaiting
   {
     get
@@ -32,7 +30,6 @@ internal sealed class NavigationPromptGate
     }
   }
 
-  /// <summary>Records the value the shell lock just applied. False releases a waiter.</summary>
   public void NoteApplied(bool confirming)
   {
     TaskCompletionSource? release = null;
@@ -49,7 +46,6 @@ internal sealed class NavigationPromptGate
     release?.TrySetResult();
   }
 
-  /// <summary>Completes when the lock is not currently asking the browser to prompt.</summary>
   public Task WaitUntilQuietAsync()
   {
     lock (Gate)

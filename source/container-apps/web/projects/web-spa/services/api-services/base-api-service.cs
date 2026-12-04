@@ -14,21 +14,10 @@
 
 namespace TimeWarp.Architecture;
 
-/// <summary>
-/// Class that abstracts the WebAPI into a simple interface.
-/// Given a Request return the Response.
-/// </summary>
-/// <remarks>
-/// You don't care what http verb is used or even what protocol is used.
-/// </remarks>
 public abstract class BaseApiService : IApiService
 {
   private readonly HttpApiService Core;
 
-  /// <summary>
-  /// This is the Service that is used to interact with the API.Server
-  /// Given a Request return the Response.
-  /// </summary>
   protected BaseApiService
   (
     IHttpClientFactory httpClientFactory,
@@ -46,10 +35,6 @@ public abstract class BaseApiService : IApiService
     );
   }
 
-  /// <summary>
-  /// This is the Service that is used to interact with the API.Server
-  /// This constructor is provided for testing purposes only.
-  /// </summary>
   protected BaseApiService
   (
     HttpClient httpClient,
@@ -65,7 +50,6 @@ public abstract class BaseApiService : IApiService
     );
   }
 
-  /// <inheritdoc />
   public virtual Task<OneOf<TResponse, FileResponse, SharedProblemDetails>> GetResponse<TResponse>
   (
     IApiRequest request,

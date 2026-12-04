@@ -24,11 +24,9 @@ using TimeWarp.Architecture.Features.Feedback.Application;
 using TimeWarp.Foundation;
 using TimeWarp.Foundation.Features;
 
-/// <summary>Hosts <c>feedback.download-attachment</c>: streams one attachment's bytes.</summary>
 internal sealed class DownloadFeedbackAttachmentEndpoint
   : BaseFastEndpoint<DownloadFeedbackAttachment.Query, DownloadFeedbackAttachment.Response>
 {
-  /// <inheritdoc />
   public override void Configure()
   {
     Get(DownloadFeedbackAttachment.Query.RouteTemplate);
@@ -41,7 +39,6 @@ internal sealed class DownloadFeedbackAttachmentEndpoint
       .WithMetadata(new FileContentMetadata(FeedbackAttachmentRules.AllowedContentTypes)));
   }
 
-  /// <inheritdoc />
   public override async Task HandleAsync(
     DownloadFeedbackAttachment.Query request,
     CancellationToken cancellationToken)

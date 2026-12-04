@@ -15,9 +15,6 @@ namespace TimeWarp.Architecture.Services;
 
 using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
 
-/// <summary>
-/// Satisfies DI for <see cref="IAccessTokenProvider"/> without acquiring Entra/MSAL tokens.
-/// </summary>
 internal sealed class NoOpAccessTokenProvider : IAccessTokenProvider
 {
   private static readonly AccessToken EmptyToken = new()

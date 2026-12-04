@@ -16,7 +16,6 @@ namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 using TimeWarp.Architecture.Authorization;
 using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 
-/// <summary>Role permission reads over <see cref="InMemoryRoleStore"/>.</summary>
 public sealed class InMemoryRolePermissionStore : IRolePermissionStore
 {
   private readonly InMemoryRoleStore Roles;

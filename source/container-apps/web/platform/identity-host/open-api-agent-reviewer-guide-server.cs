@@ -27,7 +27,6 @@ using TimeWarp.Architecture.Features.Identity.Application;
 using TimeWarp.Foundation.Features;
 using Contracts = TimeWarp.Architecture.Features.Identity;
 
-/// <summary>Appends the agent-token reviewer guide to the OpenAPI bearer scheme.</summary>
 internal static class OpenApiAgentReviewerGuide
 {
   internal const string SchemeName = "JWTBearerAuth";

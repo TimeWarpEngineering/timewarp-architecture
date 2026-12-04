@@ -15,6 +15,7 @@
 // Sorting is in memory over the whole list (no paging yet): CreatedAt keeps store order
 // (reversed when descending); DisplayName/Email compare OrdinalIgnoreCase with nulls last in
 // both directions; Kind compares by enum name. Every sort breaks ties by store order.
+// Sort: Stable ordering over the store order keeps ties deterministic.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Admin.Principals.Application;
@@ -136,7 +137,6 @@ public sealed partial class ListPrincipals
         return descending ? [.. principals.Reverse()] : principals;
       }
 
-      // Stable ordering over the store order keeps ties deterministic.
       IEnumerable<Principal> ordered;
       if (sortBy == PrincipalListSortColumn.Kind)
       {
@@ -156,7 +156,6 @@ public sealed partial class ListPrincipals
         return sortBy == PrincipalListSortColumn.DisplayName ? profile.DisplayName : profile.Email;
       }
 
-      // Nulls last in both directions: split first, then order the keyed rows.
       List<Principal> keyed = [.. principals.Where(principal => Key(principal) is not null)];
       List<Principal> missing = [.. principals.Where(principal => Key(principal) is null)];
       ordered = descending

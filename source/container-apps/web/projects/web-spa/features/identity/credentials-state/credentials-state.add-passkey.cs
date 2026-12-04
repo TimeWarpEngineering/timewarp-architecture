@@ -21,6 +21,7 @@
 // Visibility is Both: the agent lists this command on every page, the same way Ctrl-K lists it.
 // Off Settings the call returns a navigate offer and does not run the ceremony. On Settings it
 // runs, and edit mode decides approval. Add existing and Link Microsoft 365 stay Human.
+// Handle: the list owns it unless the prompt claims it
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -143,7 +144,7 @@ partial class CredentialsState
         CredentialsState.LastAddedCredentialId = completeResult.AsT0.CredentialId.Value;
         CredentialsState.PendingNicknameCredentialId = completeResult.AsT0.CredentialId.Value;
         CredentialsState.PendingNicknameDefault = completeResult.AsT0.ProviderLabel;
-        CredentialsState.PendingNicknameOwnedByPrompt = false; // the list owns it unless the prompt claims it
+        CredentialsState.PendingNicknameOwnedByPrompt = false;
         await Publisher.Publish
         (
           new OutcomeNotification(MessageBarIntent.Success, "Passkey created."),

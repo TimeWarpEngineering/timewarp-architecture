@@ -28,22 +28,16 @@ public sealed partial class SiteSettingsState : State<SiteSettingsState>
 {
   public GetSiteSettings.Response? SiteSettings { get; private set; }
 
-  /// <summary>True when the last UpdateSiteSettings failed; the problem itself is on NotificationState.</summary>
   public bool SaveFailed { get; private set; }
 
-  /// <summary>True when the last UpdateAssistantName failed; the problem itself is on NotificationState.</summary>
   public bool AssistantNameSaveFailed { get; private set; }
 
-  /// <summary>True when the last UpdateXaiByokMode failed; the problem itself is on NotificationState.</summary>
   public bool XaiByokModeSaveFailed { get; private set; }
 
-  /// <summary>The last successful domain lookup. The page merges it into its command.</summary>
   public EntraAcceptedTenant? ResolvedTenant { get; private set; }
 
-  /// <summary>Lookup failure text. Null after a tenant is resolved.</summary>
   public string? AcceptedTenantsMessage { get; private set; }
 
-  /// <summary>Completed lookup attempts. The page applies a result when this changes.</summary>
   public int TenantLookupCount { get; private set; }
 
   public bool HasSnapshot => SiteSettings is not null;

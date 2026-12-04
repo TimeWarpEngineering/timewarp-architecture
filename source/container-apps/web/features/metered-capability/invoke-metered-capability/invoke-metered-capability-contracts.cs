@@ -3,13 +3,13 @@
 #endregion
 
 #region Design
-// Host choice (104-011): **web-server** — agent bearer (AgentTokenDefaults) already exists here;
+// Host choice: **web-server** — agent bearer (AgentTokenDefaults) already exists here;
 // api-server agent bearer is 104-030 and would block this demo if we waited. Route is under
 // api/demo/... so free/discovery routes never share this path or payment middleware.
-// [EndpointAuthorize] PermissionIds.DemoInvoke under agent-token only (182-006) — evaluator expands
+// [EndpointAuthorize] PermissionIds.DemoInvoke under agent-token only — evaluator expands
 // scope demo:invoke via AgentScopePermissionSeed. Payment is NOT authorization: permission proves
 // the agent may attempt the capability; MeteredCapabilityGate bills credit or returns 402/503.
-// Distinct from voluntary tip (104-009): every success debits the ledger. No GetMockResponseFactory
+// Distinct from voluntary tip: every success debits the ledger. No GetMockResponseFactory
 // — payment headers and principal identity are ambient, not mockable from SPA factories.
 // Bare IRequest, not IQuery: the GET debits the ledger on success, so it is neither read-only nor
 // retry-safe, and ICommand on a GET would mislead.

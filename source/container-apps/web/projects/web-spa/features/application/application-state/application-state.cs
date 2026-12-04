@@ -14,53 +14,27 @@
 // IsNavDrawerOpen tracks the narrow-screen (< 880px) FluentLayoutHamburger navigation drawer
 // independently of IsMenuExpanded, HasShellNavChoice, and twe.shellNav.
 // IsAssemblyInfoCopied is the version dialog's Copy confirmation (CopyAssemblyInfo).
+// IsMenuExpanded: Gets a value indicating whether the explicit nav choice is the full column.
+// Meaningful once HasShellNavChoice is true; otherwise the breakpoint decides.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>
-/// Represents application-level UI state shared across the Blazor client.
-/// </summary>
-/// <remarks>
-/// The state tracks the active modal, menu expansion, and assembly version displayed by the application shell.
-/// <see cref="Initialize()"/> sets the default shell values used when the store starts.
-/// </remarks>
 [StateAccess]
 public sealed partial class ApplicationState : State<ApplicationState>
 {
-  /// <summary>
-  /// Gets the identifier of the active modal, or <c>null</c> when no modal is active.
-  /// </summary>
   public string? ActiveModalId { get; private set; }
 
-  /// <summary>
-  /// Gets a value indicating whether the explicit nav choice is the full column.
-  /// Meaningful once <see cref="HasShellNavChoice"/> is true; otherwise the breakpoint decides.
-  /// </summary>
   public bool IsMenuExpanded { get; private set; }
 
-  /// <summary>
-  /// Gets a value indicating whether this browser has stored a nav width.
-  /// False follows the breakpoint: full from 1280px, rail from 880px through 1279px.
-  /// </summary>
   public bool HasShellNavChoice { get; private set; }
 
-  /// <summary>
-  /// Gets a value indicating whether the narrow-screen navigation drawer is open.
-  /// Independent of the desktop full/rail choice (<see cref="IsMenuExpanded"/> and <c>twe.shellNav</c>).
-  /// </summary>
   public bool IsNavDrawerOpen { get; private set; }
 
-  /// <summary>
-  /// Gets the version of the assembly containing this state type.
-  /// </summary>
   public string? Version => GetType().Assembly.GetName().Version?.ToString();
 
   public ApplicationState() { }
 
-  /// <summary>
-  /// Sets the default application shell state.
-  /// </summary>
   public override void Initialize()
   {
     IsMenuExpanded = true;

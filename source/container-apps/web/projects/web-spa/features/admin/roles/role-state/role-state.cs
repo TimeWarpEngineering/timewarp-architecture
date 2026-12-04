@@ -13,7 +13,7 @@
 // and keeps the permission and agent-scope lists. Permission and agent-scope drafts are not
 // store fields. The detail page owns those sets and sends the commands it built.
 // In-flight fetch is [TrackAction] on the generated GetRoles and GetRole actions.
-// LastCreatedRoleId remains for the create form (navigates to RoleDetailPage when it changes).
+// LastCreatedRoleId: the create form confirms the round-trip and navigates to RoleDetailPage when it changes.
 // LastSetRolePermissionsSucceeded and LastSetRoleAgentScopesSucceeded are the page-side gates
 // so a failed write does not replace the page's working sets.
 #endregion
@@ -38,7 +38,6 @@ public sealed partial class RoleState : State<RoleState>
 
   public GetRole.Response? RoleSnapshot { get; private set; }
 
-  // Id of the most recently created role (demo: lets a page confirm the create round-trip).
   public Guid? LastCreatedRoleId { get; private set; }
 
   public bool LastSetRolePermissionsSucceeded { get; private set; }

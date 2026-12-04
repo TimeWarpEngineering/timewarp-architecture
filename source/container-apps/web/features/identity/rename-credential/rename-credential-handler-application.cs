@@ -52,7 +52,6 @@ public sealed partial class RenameCredential
         Credential? credential = await PrincipalStore.GetCredentialAsync(credentialId, cancellationToken);
         if (credential is null || credential.PrincipalId != callerId.Value)
         {
-          // Unknown id and "belongs to someone else" are indistinguishable on the wire (Design region).
           return IdentityProblems.NotFound();
         }
 
@@ -65,7 +64,6 @@ public sealed partial class RenameCredential
         }
         catch (ConcurrencyConflictException)
         {
-          // Stale snapshot — re-Get and retry (Design region).
         }
       }
 

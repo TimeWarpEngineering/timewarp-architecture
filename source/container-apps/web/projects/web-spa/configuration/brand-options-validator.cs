@@ -15,7 +15,6 @@ namespace TimeWarp.Architecture.Configuration;
 
 using System.Linq.Expressions;
 
-/// <summary>Validator for <see cref="BrandOptions"/>.</summary>
 internal sealed class BrandOptionsValidator : AbstractValidator<BrandOptions>
 {
   public BrandOptionsValidator()

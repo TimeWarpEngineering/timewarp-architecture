@@ -14,10 +14,8 @@ namespace TimeWarp.Architecture.Features.Feedback.Application;
 using System.Text;
 using TimeWarp.Architecture.Features.Feedback;
 
-/// <summary>Bounded read and magic-byte check for a feedback attachment.</summary>
 public static class FeedbackAttachmentContent
 {
-  /// <summary>Reads at most <see cref="FeedbackAttachmentRules.MaxBytes"/> and checks the type.</summary>
   public static async Task<OneOf<byte[], SharedProblemDetails>> ReadAsync(
     Stream content,
     string? contentType,
@@ -64,7 +62,6 @@ public static class FeedbackAttachmentContent
     return bytes;
   }
 
-  /// <summary>True when <paramref name="body"/> matches <paramref name="contentType"/>.</summary>
   public static bool Matches(string contentType, ReadOnlySpan<byte> body)
   {
     if (body.IsEmpty)

@@ -93,7 +93,6 @@ partial class FormPrefill
     var node = JsonNode.Parse(suggestionJson);
     return node is null ? suggestionJson : node.ToJsonString(Indented);
   }
-  /// <summary>Copies the supplied fields onto <paramref name="target"/> and records their canonical JSON.</summary>
   public static IReadOnlyList<string> Apply
   (
     object target,
@@ -120,7 +119,6 @@ partial class FormPrefill
         continue;
       }
 
-      // JsonNode.Parse stores JSON null as a null reference, not JsonValueKind.Null.
       object? value = pair.Value is null || pair.Value.GetValueKind() == JsonValueKind.Null
         ? null
         : pair.Value.Deserialize(property.PropertyType, ContractSerializationDefaults.Options);
@@ -176,7 +174,6 @@ partial class FormPrefill
       }
 
       string camel = JsonNamingPolicy.CamelCase.ConvertName(matched.Name);
-      // A null node is JSON null. Assigning it keeps the property.
       normalized[camel] = value?.DeepClone();
       names.Add(camel);
     }

@@ -14,22 +14,17 @@
 
 namespace TimeWarp.Architecture.Features.Feedback.Application;
 
-/// <summary>Byte store for feedback attachments.</summary>
 public interface IFeedbackAttachmentBlobStore
 {
-  /// <summary>Writes the bytes at <paramref name="key"/>, replacing any previous object.</summary>
   Task PutAsync(
     string key,
     byte[] content,
     string contentType,
     CancellationToken cancellationToken = default);
 
-  /// <summary>Opens the object, or null when it is missing. The caller disposes the stream.</summary>
   Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default);
 
-  /// <summary>True when the object is stored. Does not read the bytes.</summary>
   Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default);
 
-  /// <summary>Deletes the object. Missing keys are a no-op.</summary>
   Task DeleteAsync(string key, CancellationToken cancellationToken = default);
 }

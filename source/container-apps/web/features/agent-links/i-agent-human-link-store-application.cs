@@ -13,12 +13,10 @@ namespace TimeWarp.Architecture.Features.AgentLinks.Application;
 using TimeWarp.Architecture.Features.AgentLinks.Domain;
 using TimeWarp.Identity;
 
-/// <summary>Durable AgentHumanLink lookup, insert, and update.</summary>
 public interface IAgentHumanLinkStore
 {
   Task<AgentHumanLink?> FindAsync(AgentHumanLinkId id, CancellationToken cancellationToken = default);
 
-  /// <summary>The live (Pending or Approved) link for this pair, if any.</summary>
   Task<AgentHumanLink?> FindOpenAsync(
     PrincipalId agentPrincipalId,
     PrincipalId humanPrincipalId,
@@ -28,7 +26,6 @@ public interface IAgentHumanLinkStore
 
   Task UpdateAsync(AgentHumanLink link, CancellationToken cancellationToken = default);
 
-  /// <summary>Links where the principal is the agent or the human, newest first.</summary>
   Task<IReadOnlyList<AgentHumanLink>> ListByPrincipalAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default);

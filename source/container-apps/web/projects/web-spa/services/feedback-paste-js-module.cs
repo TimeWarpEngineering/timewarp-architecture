@@ -54,7 +54,6 @@ internal static class FeedbackPasteJsModule
         }
         catch (JSDisconnectedException)
         {
-          // The circuit is already gone.
         }
       }
     }
@@ -69,7 +68,6 @@ internal static class FeedbackPasteJsModule
     }
     catch (JSDisconnectedException)
     {
-      // Server: the circuit is gone, and the listeners with it.
     }
   }
 }

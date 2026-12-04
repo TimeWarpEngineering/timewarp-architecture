@@ -14,7 +14,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>A catalog action or the navigate tool offered to an agent.</summary>
 public sealed record CatalogAgentTool
 (
   string Name,

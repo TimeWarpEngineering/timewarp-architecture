@@ -21,6 +21,7 @@
 // FeedbackAttachments:ContainerName defaults to "feedback-attachments". The name is checked
 // here so a bad value fails at startup instead of on the first upload. The container stays
 // private. No Azurite resource is added to AppHost.
+// IsAzureConfigured: True when Azure Blob Storage holds the bytes; other stores must not replace it.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback.Infrastructure;
@@ -57,7 +58,6 @@ public sealed class FeedbackModule : IModule
       _ => new AzureFeedbackAttachmentBlobStore(connectionString, containerName));
   }
 
-  /// <summary>True when Azure Blob Storage holds the bytes; other stores must not replace it.</summary>
   public static bool IsAzureConfigured(IConfiguration configuration) =>
     !string.IsNullOrWhiteSpace(configuration[ConnectionStringKey]);
 

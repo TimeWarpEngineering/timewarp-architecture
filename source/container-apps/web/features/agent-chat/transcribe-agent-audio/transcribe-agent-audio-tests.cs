@@ -7,9 +7,6 @@
 #:property PublishAot=false
 #:property DefineConstants=$(DefineConstants);api
 
-// Co-located Jaribu tests for streaming dictation. No xAI key and no network.
-// Run standalone: dotnet run --file source/container-apps/web/features/agent-chat/transcribe-agent-audio/transcribe-agent-audio-tests.cs
-
 #region Purpose
 // Proves the dictation relay refuses an anonymous caller, a bad sample rate, a missing key, and
 // the rate cap; relays audio and streams the transcript; reports a stalled finalize as timed-out,
@@ -226,7 +223,6 @@ namespace TimeWarp.Architecture.Features.AgentChats
         Task.FromResult(Id);
     }
 
-    /// <summary>Hands out the scripted frames, then waits until the relay cancels.</summary>
     private sealed class ScriptedChannel(params DictationFrame[] frames) : IDictationChannel
     {
       private readonly Queue<DictationFrame> Frames = new(frames);
@@ -255,7 +251,6 @@ namespace TimeWarp.Architecture.Features.AgentChats
       }
     }
 
-    /// <summary>Emits OnAudio after the first audio chunk and OnComplete after complete.</summary>
     private sealed class ScriptedSpeech : IAgentSpeechToText, IAgentSpeechSession
     {
       private readonly Channel<SpeechEvent> Events = Channel.CreateUnbounded<SpeechEvent>();

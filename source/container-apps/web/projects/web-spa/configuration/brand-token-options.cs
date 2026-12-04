@@ -16,7 +16,6 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-/// <summary>Shell brand colors by role. Unset configuration keeps the template defaults.</summary>
 public sealed class BrandTokenOptions
 {
   public string Primary { get; set; } = "#55409c";
@@ -35,12 +34,9 @@ public sealed class BrandTokenOptions
 
   public string Info { get; set; } = "#0085b2";
 
-  /// <summary>Primary as text on dark paper. Dark mode's primary text, accent text, and focus ring.</summary>
   public string PrimaryDark { get; set; } = "#c5b4ff";
 
-  /// <summary>Secondary as text on dark paper. Dark mode's links and info text.</summary>
   public string SecondaryDark { get; set; } = "#00ccff";
 
-  /// <summary>Highlight as an indicator on dark paper. Dark mode's shell accent rules.</summary>
   public string HighlightDark { get; set; } = "#69a144";
 }

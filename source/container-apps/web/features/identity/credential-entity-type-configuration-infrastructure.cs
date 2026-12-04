@@ -75,7 +75,6 @@ public sealed class CredentialEntityTypeConfiguration : IEntityTypeConfiguration
     builder.Property(credential => credential.LastUsedAt);
     builder.Property(credential => credential.AccountHint).HasMaxLength(Credential.MaxAccountHintLength);
 
-    // RegisteredWith: three private scalar properties mapped by name (see Design region).
     builder.Ignore(credential => credential.RegisteredWith);
     builder.Ignore(credential => credential.Fingerprint);
     builder.Property<AuthenticatorAttachment>("RegisteredAttachment").IsRequired();

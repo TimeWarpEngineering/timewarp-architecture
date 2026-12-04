@@ -14,15 +14,11 @@
 
 namespace TimeWarp.Architecture.Payment;
 
-/// <summary>Ambient payment header I/O for the current HTTP request/response.</summary>
 public interface IPaymentHttpContext
 {
-  /// <summary>Raw <c>PAYMENT-SIGNATURE</c> header value, or null when absent.</summary>
   string? PaymentSignatureHeader { get; }
 
-  /// <summary>Sets <c>PAYMENT-REQUIRED</c> on the response (402 path).</summary>
   void SetPaymentRequiredHeader(string headerValue);
 
-  /// <summary>Sets <c>PAYMENT-RESPONSE</c> on the response (settled path).</summary>
   void SetPaymentResponseHeader(string headerValue);
 }

@@ -21,6 +21,5 @@ public interface IBrowserSessionService
 
   Task<PrincipalId?> GetCurrentPrincipalIdAsync(CancellationToken cancellationToken);
 
-  /// <summary>Clears the ambient browser session if present. No-op when already signed out.</summary>
   Task SignOutAsync(CancellationToken cancellationToken);
 }

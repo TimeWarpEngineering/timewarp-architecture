@@ -12,7 +12,6 @@
 
 namespace TimeWarp.Architecture.Features.DesignSystem;
 
-/// <summary>Finds a design-system part by slug and renders or links it.</summary>
 internal static class DesignSystemPartLookup
 {
   internal static DesignSystemParts.Selection Resolve(string? slug)

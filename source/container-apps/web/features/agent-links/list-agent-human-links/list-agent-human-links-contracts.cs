@@ -5,6 +5,7 @@
 #region Design
 // Dual-scheme: a human session lists links they must approve; an agent token lists links it
 // requested. Handler scopes by ICurrentPrincipalAccessor — never a client-supplied id.
+// Clone: Immutable (get-only members), so a State clone can share the instance.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks;
@@ -25,7 +26,6 @@ public static partial class ListAgentHumanLinks
 
   public sealed class LinkSummary : ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
     [Description("Id of the agent-human link.")]

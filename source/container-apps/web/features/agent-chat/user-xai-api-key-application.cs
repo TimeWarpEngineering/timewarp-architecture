@@ -13,6 +13,7 @@
 // A store failure is 503 from status, set, and clear, and is logged as the exception type.
 // The host key does not block a write: Ask ignores the row until the host key is cleared, and
 // the status says so.
+// GetStatusAsync: Status for Profile. The plaintext is not returned.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats.Application;
@@ -23,33 +24,26 @@ using TimeWarp.Architecture.Features.AgentChats;
 using TimeWarp.Architecture.Secrets;
 using TimeWarp.Identity;
 
-/// <summary>One user's xAI API key on <see cref="IProtectedSecretStore"/>.</summary>
 public interface IUserXaiApiKey
 {
-  /// <summary>Status for Profile. The plaintext is not returned.</summary>
   Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> GetStatusAsync(
     Guid userId,
     CancellationToken cancellationToken);
 
-  /// <summary>Validates and stores a key, or a problem that does not contain it.</summary>
   Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> SetAsync(
     Guid userId,
     string apiKey,
     CancellationToken cancellationToken);
 
-  /// <summary>Removes the user's key, or a problem when the mode is Off.</summary>
   Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> ClearAsync(
     Guid userId,
     CancellationToken cancellationToken);
 
-  /// <summary>Removes the row for a retired principal. A missing row is success.</summary>
   Task DeleteForPrincipalAsync(Guid userId, CancellationToken cancellationToken);
 
-  /// <summary>The plaintext for this user, or null when missing, unreadable, or the store throws.</summary>
   Task<string?> ReadAsync(Guid userId, CancellationToken cancellationToken);
 }
 
-/// <summary>Per-user protected secret for the xAI API key.</summary>
 public sealed class UserXaiApiKey : IUserXaiApiKey
 {
   private static readonly Action<ILogger, string, Guid, Exception?> LogChanged =
@@ -75,7 +69,6 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
   private readonly IHostEnvironment Environment;
   private readonly ILogger<UserXaiApiKey> Logger;
 
-  /// <summary>Creates the service. A missing settings store reads as Allow.</summary>
   public UserXaiApiKey(
     IProtectedSecretStore store,
     IXaiApiKeyProbe probe,
@@ -92,7 +85,6 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     Settings = settings;
   }
 
-  /// <inheritdoc />
   public async Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> GetStatusAsync(
     Guid userId,
     CancellationToken cancellationToken)
@@ -142,7 +134,6 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     }
   }
 
-  /// <inheritdoc />
   public async Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> SetAsync(
     Guid userId,
     string apiKey,
@@ -198,7 +189,6 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     return await GetStatusAsync(userId, cancellationToken).ConfigureAwait(false);
   }
 
-  /// <inheritdoc />
   public async Task<OneOf<UserXaiApiKeyStatus, SharedProblemDetails>> ClearAsync(
     Guid userId,
     CancellationToken cancellationToken)
@@ -228,7 +218,6 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     return await GetStatusAsync(userId, cancellationToken).ConfigureAwait(false);
   }
 
-  /// <inheritdoc />
   public async Task DeleteForPrincipalAsync(Guid userId, CancellationToken cancellationToken)
   {
     if (!Store.StorageAvailable)
@@ -249,7 +238,6 @@ public sealed class UserXaiApiKey : IUserXaiApiKey
     LogChanged(Logger, "delete", userId, null);
   }
 
-  /// <inheritdoc />
   public async Task<string?> ReadAsync(Guid userId, CancellationToken cancellationToken)
   {
     if (!Store.StorageAvailable)

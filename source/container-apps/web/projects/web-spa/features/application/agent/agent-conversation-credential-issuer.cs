@@ -13,7 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Creates <see cref="AgentConversationCredential"/> values.</summary>
 public static class AgentConversationCredentialIssuer
 {
   public const int MaxDisplayNameLength = 80;

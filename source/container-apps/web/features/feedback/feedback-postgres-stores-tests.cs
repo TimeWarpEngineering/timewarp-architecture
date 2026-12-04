@@ -20,6 +20,8 @@
 // locally the message names the two ways to supply a database.
 // Generated apps compile this file only with the postgres flag (template.json excludes the
 // feedback slice otherwise).
+// ExecuteAsync: Raw SQL because CREATE DATABASE takes an identifier, which cannot be a parameter.
+// The name is minted from a Guid in this class, never caller input.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback
@@ -32,7 +34,6 @@ namespace TimeWarp.Architecture.Features.Feedback
   using TimeWarp.Architecture.Persistence;
   using TimeWarp.Architecture.Testing;
 
-  /// <summary>Clones a migrated template database for each feedback world.</summary>
   internal static class FeedbackTestDatabase
   {
     private static readonly Lazy<Task<string>> Template =
@@ -40,7 +41,6 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     private static readonly SemaphoreSlim CloneGate = new(1, 1);
 
-    /// <summary>A connection string for a new database with every migration applied.</summary>
     public static async Task<string> CreateAsync()
     {
       string template = await Template.Value.ConfigureAwait(false);
@@ -91,8 +91,6 @@ namespace TimeWarp.Architecture.Features.Feedback
     private static readonly Lazy<Task<PostgresTestAvailability>> Availability =
       new(() => PostgresTestAvailability.ResolveAsync("timewarp_feedback_runfiles"), LazyThreadSafetyMode.ExecutionAndPublication);
 
-    // Raw SQL because CREATE DATABASE takes an identifier, which cannot be a parameter. The name
-    // is minted from a Guid in this class, never caller input.
     private static async Task ExecuteAsync(string connectionString, string sql)
     {
       await using PostgresDbContext db = Context(connectionString);
@@ -100,7 +98,6 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
   }
 
-  /// <summary>One world's database, created on first use and shared by its three stores.</summary>
   internal sealed class FeedbackTestStores
   {
     private readonly Lazy<Task<string>> ConnectionString =
@@ -121,7 +118,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       FeedbackTestDatabase.Context(await ConnectionString.Value.ConfigureAwait(false));
   }
 
-  /// <summary>EfFeedbackStore over a new context per call.</summary>
   internal sealed class PostgresFeedbackTestStore(FeedbackTestStores stores) : IFeedbackStore
   {
     public async Task AddAsync(FeedbackItem item, CancellationToken cancellationToken = default)
@@ -163,7 +159,6 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
   }
 
-  /// <summary>EfFeedbackAttachmentStore over a new context per call.</summary>
   internal sealed class PostgresFeedbackAttachmentTestStore(FeedbackTestStores stores) : IFeedbackAttachmentStore
   {
     public async Task AddAsync(FeedbackAttachment attachment, CancellationToken cancellationToken = default)
@@ -228,7 +223,6 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
   }
 
-  /// <summary>EfFeedbackAttachmentBlobStore over a new context per call.</summary>
   internal sealed class PostgresFeedbackAttachmentBlobTestStore(FeedbackTestStores stores) : IFeedbackAttachmentBlobStore
   {
     public async Task PutAsync(

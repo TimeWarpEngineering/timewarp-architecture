@@ -46,13 +46,11 @@ internal static class SignOutJsModule
         }
         catch (JSDisconnectedException)
         {
-          // The form submit already unloaded the page / dropped the Server circuit.
         }
       }
     }
     catch (JSDisconnectedException)
     {
-      // The circuit dropped before the browser form POST could be started.
     }
   }
 }

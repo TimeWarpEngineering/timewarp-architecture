@@ -26,7 +26,6 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Microsoft.Extensions.AI;
 
-/// <summary>A scripted chat client that answers without calling xAI.</summary>
 internal sealed class XaiFakeChatClient : IChatClient
 {
   public Task<ChatResponse> GetResponseAsync
@@ -155,13 +154,11 @@ internal sealed class XaiFakeChatClient : IChatClient
     }
     catch (JsonException)
     {
-      // Not JSON: fall through to the echo.
     }
 
     return $"site_map: {rendered}";
   }
 
-  // The url of the last markdown link to an app path ("](/...)") in text, or null.
   private static string? LastLinkTarget(string text)
   {
     int start = text.LastIndexOf("](/", StringComparison.Ordinal);
@@ -180,7 +177,6 @@ internal sealed class XaiFakeChatClient : IChatClient
     return end < text.Length && text[end] == ')' ? text[start..end] : null;
   }
 
-  // Lower-case runs of ASCII letters.
   private static IEnumerable<string> Words(string text)
   {
     var word = new System.Text.StringBuilder();

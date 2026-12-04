@@ -15,7 +15,6 @@ using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using TimeWarp.Architecture.Features.Feedback.Application;
 
-/// <summary>Azure Blob Storage bytes for feedback attachments.</summary>
 public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobStore, IDisposable
 {
   private readonly BlobContainerClient Container;
@@ -29,7 +28,6 @@ public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobSt
     Container = new BlobContainerClient(connectionString, containerName);
   }
 
-  /// <inheritdoc />
   public async Task PutAsync(
     string key,
     byte[] content,
@@ -49,7 +47,6 @@ public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobSt
     await blob.UploadAsync(stream, options, cancellationToken).ConfigureAwait(false);
   }
 
-  /// <inheritdoc />
   public async Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -64,7 +61,6 @@ public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobSt
     return await blob.OpenReadAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
   }
 
-  /// <inheritdoc />
   public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -75,7 +71,6 @@ public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobSt
     return exists.Value;
   }
 
-  /// <inheritdoc />
   public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -109,6 +104,5 @@ public sealed class AzureFeedbackAttachmentBlobStore : IFeedbackAttachmentBlobSt
     }
   }
 
-  /// <inheritdoc />
   public void Dispose() => Gate.Dispose();
 }

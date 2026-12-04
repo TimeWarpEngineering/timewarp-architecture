@@ -11,9 +11,7 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>A resource found by a referenceable list query.</summary>
 public sealed record ResourceReferenceItem(string Prefix, string Id, string Label, string IdTypeName)
 {
-  /// <summary>The text inserted into the Ask draft: <c>@prefix:id</c>.</summary>
   public string Token => "@" + Prefix + ":" + Id;
 }

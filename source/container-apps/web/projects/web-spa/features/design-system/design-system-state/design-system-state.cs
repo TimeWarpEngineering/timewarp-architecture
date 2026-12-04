@@ -9,11 +9,9 @@
 
 namespace TimeWarp.Architecture.Features.DesignSystem;
 
-/// <summary>Design-system demos that go through an action.</summary>
 [StateAccess]
 public sealed partial class DesignSystemState : State<DesignSystemState>
 {
-  /// <inheritdoc />
   public override void Initialize()
   {
   }

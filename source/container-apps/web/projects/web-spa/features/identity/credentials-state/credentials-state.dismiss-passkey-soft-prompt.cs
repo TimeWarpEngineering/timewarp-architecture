@@ -26,7 +26,6 @@ partial class CredentialsState
         RememberForSession = rememberForSession;
       }
 
-      /// <summary>True to persist the dismissal for this browser tab (sessionStorage).</summary>
       public bool RememberForSession { get; }
     }
 

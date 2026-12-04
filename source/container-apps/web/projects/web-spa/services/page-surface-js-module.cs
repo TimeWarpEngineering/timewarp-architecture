@@ -68,7 +68,6 @@ internal static class PageSurfaceJsModule
         }
         catch (JSDisconnectedException)
         {
-          // The circuit is already gone.
         }
       }
     }

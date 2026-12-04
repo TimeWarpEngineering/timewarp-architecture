@@ -51,9 +51,25 @@
 // block sits inside the cnd:noEmit escape so dotnet new keeps it: DEBUG is not a template symbol.
 // Snapshots resolve type info from StateJsonContext (task 484, TWS0013) and fall back to reflection
 // for a state it does not list (TimeWarp.State.Plus): Debug WebAssembly is not trimmed, and a failed
-// snapshot never fails the action. A Development Debug start without an inspector costs one discovery GET (204).
+// snapshot never fails the action. A Development Debug start without an inspector costs one discovery GET 204.
 // Task 536-003: AskDiagnostics is registered for every host and posts browser breadcrumbs
 // only when environmentName is Development (ordinal). Testing stays a no-op.
+// AddStateDevToolsExportAsync: exports browser TimeWarp.State action spans to the State DevTools
+// inspector. Development only, and only when web-server's discovery route returns an origin (the
+// AppHost set TIMEWARP_STATE_DEVTOOLS_ENDPOINT in run mode). Otherwise nothing is registered.
+// SetIsoCulture: English UI fallback: do not read Profile.Language here. Stored locale recognition
+// is independent of applied UI culture until i18n resources exist for that tag.
+// ConfigureServices: Compose SPA services. environmentName drives the fail-closed mock-auth gate
+// (Development/Testing + Authentication:UseMock) and MUST be the caller's real IHostEnvironment
+// EnvironmentName (or WebAssembly HostEnvironment.Environment) — never a value read back out of
+// configuration. Unknown/absent (null/empty) is fail-closed — mock auth is never activated.
+// ConfigureServices: AddTimeWarpState no longer registers a mediator. State 12.0.0-beta.3 scopes
+// store handlers to ClientPipeline; this host owns the generator call.
+// ConfigureServices: Opt-in [CatalogAction] registry (TimeWarp.State 12.0.0-beta.7) for the Ctrl-K
+// palette and agent tools. Only web-spa declares cataloged actions; Plus declares none, so it is
+// not named.
+// ConfigureServices: Visited addresses, newest first. Activated by Routes.razor's @inject so it
+// sees the first navigation.
 #endregion
 
 namespace TimeWarp.Architecture.Web.Spa;
@@ -75,7 +91,6 @@ public static class Program
     var builder = WebAssemblyHostBuilder.CreateDefault(args);
     SetIsoCulture();
     builder.Logging.AddConfiguration(builder.Configuration.GetSection("Logging"));
-    // Task 513: the server owns BrandOptions; read it before the container binds the options.
     await BrandDocument.LoadAsync(builder.Configuration, new Uri(builder.HostEnvironment.BaseAddress), CancellationToken.None);
 
     ConfigureServices(builder.Services, builder.Configuration, builder.HostEnvironment.Environment);
@@ -92,7 +107,6 @@ public static class Program
       .AddHttpMessageHandler<BrowserRequestCredentialsHandler>();
 #endif
 #if grpc
-    // Task 312: gRPC-Web goes through the ingress origin; the ingress strips the prefix.
     builder.Services.AddHttpClient(ServiceNames.GrpcServiceName, client => client.BaseAddress = new Uri(new Uri(builder.HostEnvironment.BaseAddress), $"{IngressPaths.GrpcPathPrefix.TrimStart('/')}/"));
 #endif
 
@@ -102,11 +116,6 @@ public static class Program
 
 //-:cnd:noEmit
 #if DEBUG
-  /// <summary>
-  /// Task 335-002: exports browser TimeWarp.State action spans to the State DevTools inspector.
-  /// Development only, and only when web-server's discovery route returns an origin (the AppHost set
-  /// TIMEWARP_STATE_DEVTOOLS_ENDPOINT in run mode). Otherwise nothing is registered.
-  /// </summary>
   [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Debug-only DevTools snapshots; Debug WebAssembly is not trimmed.")]
   [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Debug-only DevTools snapshots; Debug WebAssembly is not AOT-compiled.")]
   private static async Task AddStateDevToolsExportAsync(WebAssemblyHostBuilder builder)
@@ -141,8 +150,6 @@ public static class Program
 
   private static void SetIsoCulture()
   {
-    // English UI fallback: do not read Profile.Language here. Stored locale recognition is
-    // independent of applied UI culture until i18n resources exist for that tag.
     var isoCulture =
       new CultureInfo("en-US")
       {
@@ -156,20 +163,9 @@ public static class Program
     CultureInfo.DefaultThreadCurrentUICulture = isoCulture;
   }
 
-  /// <summary>
-  /// The actions JavaScript may dispatch through timeWarpState.DispatchRequest.
-  /// </summary>
   public static void AllowJavaScriptDispatch(JavaScriptDispatchBuilder javaScriptDispatchBuilder) =>
     javaScriptDispatchBuilder.Allow<CounterState.IncrementCounterActionSet.Action>(CounterState.IncrementCounterActionSet.JavaScriptAlias);
 
-  /// <summary>
-  /// Compose SPA services. <paramref name="environmentName"/> drives the fail-closed mock-auth
-  /// gate (Development/Testing + Authentication:UseMock) and MUST be the caller's real
-  /// <see cref="IHostEnvironment"/> EnvironmentName (or WebAssembly HostEnvironment.Environment) —
-  /// never a value read back out of <paramref name="configuration"/> (task 145-009 R2-1: a
-  /// config-derived environment can diverge from the real host environment and was a fail-open
-  /// bug). Unknown/absent (null/empty) is fail-closed — mock auth is never activated.
-  /// </summary>
   public static void ConfigureServices
   (
     IServiceCollection serviceCollection,
@@ -179,24 +175,17 @@ public static class Program
   {
     if (!MockAuthenticationRegistration.TryAddSpaMockAuthentication(serviceCollection, configuration, environmentName))
     {
-      // Non-mock path is always identity-session. Entra is a BFF named-scheme challenge
-      // (RFC 219 D10); WASM MSAL is not the session.
       IdentitySessionAuthenticationRegistration.AddSpaIdentitySessionAuthentication(serviceCollection);
     }
 
-    // SPA permission claim policies (PermissionIds) + Anonymous/Authenticated.
     serviceCollection.AddAuthorizationCore(PolicyRegistration.AddPolicies);
     serviceCollection.AddFluentUIComponents();
-    // Handlers ask through this before a destructive action.
     serviceCollection.AddScoped<IConfirmationService, DialogConfirmationService>();
-    // FilterBar's search debounce reads this clock. Tests register their own TimeProvider.
     serviceCollection.AddSingleton(TimeProvider.System);
     serviceCollection.AddBlazoredSessionStorage();
     serviceCollection.AddBlazoredLocalStorage();
 
     ConfigureSettings(serviceCollection, configuration);
-    // AddTimeWarpState no longer registers a mediator. State 12.0.0-beta.3 scopes store
-    // handlers to ClientPipeline; this host owns the generator call.
     serviceCollection.AddWebSpaGeneratedMediator();
     serviceCollection.AddTimeWarpState
     (
@@ -205,26 +194,17 @@ public static class Program
         timeWarpStateOptions.Assemblies =
           new[]
           {
-            // ReSharper disable once RedundantNameQualifier
             typeof(Web.Spa.IAssemblyMarker).GetTypeInfo().Assembly,
             typeof(TimeWarp.State.Plus.AssemblyMarker).GetTypeInfo().Assembly,
           };
-        // Task 544: the persistence post-processor serializes with these options. DevTools
-        // telemetry options are a different object. StateJsonContext lists FormDraftState.
         timeWarpStateOptions.JsonSerializerOptions.TypeInfoResolver =
           JsonTypeInfoResolver.Combine(StateJsonContext.Default, new DefaultJsonTypeInfoResolver());
       }
     );
     serviceCollection.AddTimeWarpStateBlazor();
 
-    // Opt-in [CatalogAction] registry (TimeWarp.State 12.0.0-beta.7) for the Ctrl-K palette and
-    // agent tools. Only web-spa declares cataloged actions; Plus declares none, so it is not named.
     serviceCollection.AddActionCatalog(typeof(Web.Spa.IAssemblyMarker).GetTypeInfo().Assembly);
-    // Ask is always registered. RelayChatClient holds no key; web-server owns XAI:ApiKey.
-    // WebMCP uses the same catalog tools and does not need this client.
     serviceCollection.AddScoped<PageAgentRoute>();
-    // Task 536-003: breadcrumbs go through window.__twBrowserDiag only in Development.
-    // A host without JavaScript, including prerender before the runtime attaches, gets a no-op.
     bool developmentDiagnostics = string.Equals(environmentName, "Development", StringComparison.Ordinal);
     serviceCollection.AddScoped(provider =>
       new AskDiagnostics(developmentDiagnostics, provider.GetService<IJSRuntime>()));
@@ -233,38 +213,21 @@ public static class Program
     serviceCollection.AddScoped<WebMcpDispatcher>();
     serviceCollection.AddScoped<JsWebMcpModelContext>();
     serviceCollection.AddScoped<WebMcpPublisher>();
-    // The Ask transcript outlives the panel and page remounts; one thread per conversation generation.
     serviceCollection.AddScoped<AskConversationThreads>();
-    // The live agent does too. TimeWarpPage remounts AgentAsk; the circuit disposes this session.
     serviceCollection.AddScoped<AskAgentSession>();
-    // Task 361: the derived Ctrl-K Ask row reads "Ask {AssistantName}".
     serviceCollection.AddScoped<IActionDisplayOverride, AskAssistantDisplayOverride>();
     serviceCollection.AddJavaScriptDispatch(AllowJavaScriptDispatch);
 
-    // Plus [assembly: MediatorAssembly] links LoadPersistentStateRequestHandler and
-    // StateInitializedNotificationHandler, which require IPersistenceService.
     serviceCollection.AddTimeWarpStatePersistence();
-
-    // Form validation uses Blazilla (FluentValidation for EditForm). Components pass an explicit
-    // validator instance (e.g. <FluentValidator Validator="new RoleDetailsValidator()"/>), so no
-    // DI registration is required here. (Replaced the deprecated Blazored / unwired Morris path.)
 
     serviceCollection.AddScoped<ChatHubConnection>();
     serviceCollection.AddScoped<PasskeyCeremonyClient>();
-    // Clears the shell notification region on route change (task 247 rule 4). Activated by
-    // Routes.razor's @inject; composed into web-server prerender through this same method.
     serviceCollection.AddScoped<NotificationState.NavigationListener>();
-    // In-app unsaved-changes question (task 542). Routes.razor @inject activates it.
     serviceCollection.AddScoped<UnsavedChangesState.NavigationListener>();
-    // Non-secret form drafts (task 544). The pause lives here; the state is the store.
     serviceCollection.AddScoped<FormDraftSession>();
-    // Sign-out waits on this until the shell lock drops beforeunload (task 542 review M3).
     serviceCollection.AddScoped<NavigationPromptGate>();
-    // Visited addresses, newest first (task 521: the page a feedback filing records). Activated by
-    // Routes.razor's @inject so it sees the first navigation.
     serviceCollection.AddScoped<NavigationHistory>();
 
-    // We are using a factory here to explicitly determine which constructor to use for DI.
     serviceCollection.AddScoped<IWebServerApiService>
     (
       serviceProvider =>
@@ -277,15 +240,12 @@ public static class Program
         ILogger<MockWebApiService> logger = serviceProvider.GetRequiredService<ILogger<MockWebApiService>>();
         return new MockWebApiService(realService, logger, serviceProvider);
 #else
-        return realService; // Comment out to use the mock service
+        return realService;
 #endif
       }
     );
 
-    // Unkeyed IChatClient is the browser relay. The xAI client is keyed on the server only.
     serviceCollection.AddScoped<IChatClient, RelayChatClient>();
-
-    // We are using a factory here to explicitly determine which constructor to use for DI.
 #if api
     serviceCollection.AddScoped<IApiServerApiService>
     (
@@ -300,8 +260,6 @@ public static class Program
     );
 #endif
 
-    // Set the JSON serializer options
-    // Contract-seam serialization is declared once in ContractSerializationDefaults.
     serviceCollection.Configure<JsonSerializerOptions>(ContractSerializationDefaults.Apply);
 
 #if grpc
@@ -316,9 +274,6 @@ public static class Program
       .AddFluentValidatedOptions<BlazorSettings, BlazorSettingsValidator>(configuration)
       .ValidateOnStart();
 
-    // BrandOptions: web-server configuration is the one source (task 513). Server prerender binds
-    // it directly; the WebAssembly Main added GET /brand.json to its configuration first.
-    // Defaults match the checked-in TimeWarp brand when the section is absent.
     serviceCollection
       .AddFluentValidatedOptions<BrandOptions, BrandOptionsValidator>(configuration)
       .ValidateOnStart();

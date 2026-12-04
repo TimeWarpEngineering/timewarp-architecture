@@ -11,7 +11,6 @@
 
 namespace TimeWarp.Architecture.Features.TodoItems;
 
-// [CreateCommand, UpdateCommand, DeleteCommand, GetQuery, GetListQuery]
 public class TodoItemDto
 {
   public Guid TodoItemId { get; set; }

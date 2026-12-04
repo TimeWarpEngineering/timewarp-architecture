@@ -4,7 +4,7 @@
 
 #region Design
 // The button under the user card dispatches ToggleMenu. With no stored choice the effective width
-// follows the breakpoint: full at 1280px and wider, rail from 880px through 1279px. The action
+// follows the breakpoint: full at 1280px and wider, rail at 880px through 1279px. The action
 // stores the opposite (twe.shellNav) and sets data-twe-nav through ShellNavScript, which is the
 // same script that paints the choice before the body. IsMenuExpanded is that explicit choice
 // (true is full). A runtime without the page functions still flips the in-memory choice so a

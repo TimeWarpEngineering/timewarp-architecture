@@ -36,6 +36,9 @@
 // GetCredentials round-trip.
 // [EndpointAuthorize] (task 182-006): PermissionIds.CredentialManageSelf dual scheme — see
 // GetCredentials' Design region.
+// AddPasskey: No GetMockResponseFactory — same rationale as CompletePasskeyRegistration/
+// StartPasskeyRegistration: a real ceremony cannot be meaningfully mocked without a browser
+// credential to answer it.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -100,7 +103,4 @@ public static partial class AddPasskey
     }
   }
 
-  // No GetMockResponseFactory — same rationale as CompletePasskeyRegistration/
-  // StartPasskeyRegistration: a real ceremony cannot be meaningfully mocked without a browser
-  // credential to answer it.
 }

@@ -20,18 +20,14 @@ namespace TimeWarp.Architecture.Features.Feedback.Application;
 using System.Net.Mime;
 using TimeWarp.Architecture.Features.Feedback;
 
-/// <summary>Download header values for a feedback attachment.</summary>
 public static class FeedbackAttachmentHttp
 {
-  /// <summary>Allow-listed media type, or application/octet-stream.</summary>
   public static string SafeContentType(string? contentType) =>
     FeedbackAttachmentRules.CanonicalContentType(contentType) ?? MediaTypeNames.Application.Octet;
 
-  /// <summary>True when the browser may display the type inline.</summary>
   public static bool IsInline(string? contentType) =>
     SafeContentType(contentType).StartsWith("image/", StringComparison.Ordinal);
 
-  /// <summary>Content-Disposition with an ASCII filename and an RFC 5987 filename*.</summary>
   public static string ContentDisposition(string fileName, string? contentType)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
@@ -53,10 +49,8 @@ public static class FeedbackAttachmentHttp
     return $"{kind}; filename=\"{ascii}\"; filename*=UTF-8''{encoded}";
   }
 
-  /// <summary>The X-File-Name header value, percent-decoded. Empty when the header is empty.</summary>
   public static string DecodeFileNameHeader(string? rawName) =>
     string.IsNullOrEmpty(rawName) ? string.Empty : Uri.UnescapeDataString(rawName);
 
-  /// <summary>The 413 problem for a body over <see cref="FeedbackAttachmentRules.MaxBytes"/>.</summary>
   public static SharedProblemDetails TooLarge() => FeedbackProblems.TooLarge();
 }

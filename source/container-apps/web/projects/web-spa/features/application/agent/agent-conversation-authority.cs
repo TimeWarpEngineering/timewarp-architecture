@@ -15,7 +15,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Shared refusal rules for a conversation credential.</summary>
 public static class AgentConversationAuthority
 {
   public const string ExpiredError = "This conversation's credential has expired.";
@@ -79,7 +78,6 @@ public static class AgentConversationAuthority
     return null;
   }
 
-  /// <summary>True when a credential is present and its expiry is at or before <paramref name="utcNow"/>.</summary>
   public static bool IsExpired(AgentConversationCredential? credential, DateTimeOffset utcNow) =>
     credential is not null && credential.ExpiresAt <= utcNow;
 }

@@ -11,13 +11,8 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>The flip rule for one form key.</summary>
 internal static class FormDirtyFlip
 {
-  /// <summary>
-  /// Dispatches <paramref name="setDirty"/> when <paramref name="dirty"/> differs from
-  /// <paramref name="reported"/>, except the first time the form is clean.
-  /// </summary>
   public static async Task<bool?> ReportAsync(
     bool? reported,
     bool dirty,

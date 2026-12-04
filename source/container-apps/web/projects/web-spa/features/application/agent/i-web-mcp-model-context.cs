@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Replaces the tools visible to an external browser agent.</summary>
 public interface IWebMcpModelContext
 {
   ValueTask<WebMcpApplyResult> ReplaceAsync

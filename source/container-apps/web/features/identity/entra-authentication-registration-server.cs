@@ -5,7 +5,7 @@
 #region Design
 // RFC 219 D10: AddOpenIdConnect("entra") with cookieScheme left to the existing identity-session
 // cookie. Do not call AddMicrosoftIdentityWebAppAuthentication — that helper steals DefaultScheme.
-// OnTicketReceived always HandleResponse(), then EntraTicketHttp (attach/bootstrap/sync-hit +
+// OnTicketReceived always HandleResponse, then EntraTicketHttp (attach/bootstrap/sync-hit +
 // SignIn identity-session + redirect). prompt=select_account on both Options.Prompt and the
 // redirect-to-IdP event. MapInboundClaims=false so tid/oid/iss keep JWT names.
 // IssuerValidator is always EntraIssuerValidator (organizations/common/consumers metadata issuer is
@@ -17,7 +17,7 @@
 // YARP and ACA terminate TLS and forward to Web.Server over http without UseForwardedHeaders
 // (104-031, kept by 070-008: X-Forwarded-Host is read only for passkey RP-ID selection, never to
 // rewrite scheme/host). OpenIdConnectHandler would then emit an http redirect_uri naming the
-// destination host (YARP sends the destination as Host since 070-008). Pin CorrelationCookie
+// destination host (YARP sends the destination as Host). Pin CorrelationCookie
 // and NonceCookie SecurePolicy.Always so SameSite=None cookies stay Secure behind http (do not
 // rely on framework defaults). PublicOrigin (when set) overrides ProtocolMessage.RedirectUri on
 // challenge and on authorization-code redemption so Entra sees the browser origin.

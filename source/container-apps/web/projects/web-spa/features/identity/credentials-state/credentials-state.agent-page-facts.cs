@@ -16,7 +16,6 @@ using TimeWarp.Architecture.Features.Applications;
 
 partial class CredentialsState : IAgentPageFacts
 {
-  /// <inheritdoc />
   public void AddAgentPageFacts(JsonObject document, string path)
   {
     ArgumentNullException.ThrowIfNull(document);

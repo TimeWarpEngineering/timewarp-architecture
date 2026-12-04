@@ -79,9 +79,6 @@ public sealed class Profile : Entity<ProfileId>, IAggregateRoot
     return new Profile(ProfileId.New(), displayName, language, region, theme);
   }
 
-  /// <summary>
-  /// Create a profile with a fixed id (1:1 with the authenticated principal's UserId).
-  /// </summary>
   public static Profile Create(
     ProfileId id,
     string displayName,

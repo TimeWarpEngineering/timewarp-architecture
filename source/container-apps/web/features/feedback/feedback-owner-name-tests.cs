@@ -9,10 +9,6 @@
 #:include feedback-triage-world-tests.cs
 #:include feedback-postgres-stores-tests.cs
 
-// Co-located Jaribu: who filed and where from on the admin feedback views: the owner display name
-// (task 336) and the app version and page path recorded at filing (task 521).
-// Run standalone:  dotnet run source/container-apps/web/features/feedback/feedback-owner-name-tests.cs
-
 #region Purpose
 // Jaribu runfile for task 336: the owner display name on list rows and the admin view (set only
 // with admin.profiles.read, null for a missing profile, one directory batch per page).
@@ -21,6 +17,14 @@
 // refuses a path with a query, a fragment, an absolute or protocol-relative URL, whitespace, or
 // over the limit; the contract rule matches the domain copy; and the admin list, detail and
 // mutation views return both.
+#endregion
+
+#region Design
+// AdminView_Should_NameTheFilerOnlyWithProfilesRead: A mutation returns the same view, so the
+// detail page keeps the name after a write.
+// AgentToken_WithAdministratorRole_Should_NotReadOwnerNames: The same principal, evaluated as a
+// human session, holds admin.profiles.read through the Administrator role. The agent-token path
+// above must not have used that grant.
 #endregion
 
 //-:cnd:noEmit
@@ -119,7 +123,6 @@ namespace TimeWarp.Architecture.Features.Feedback
           .Handle(new AdminGetContract.Query { FeedbackItemId = orphan.Id.Value }, CancellationToken.None)).AsT0;
       missing.Item.OwnerDisplayName.ShouldBeNull("no profile row");
 
-      // A mutation returns the same view, so the detail page keeps the name after a write.
       (await world.NoteAsync(item.Id.Value, "Checked")).Item.OwnerDisplayName.ShouldBe("Ada Lovelace");
 
       TriageWorld gated = new(grantProfilesRead: false);
@@ -143,8 +146,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       (await world.OwnerNames(agent).FindAsync(world.Filer.Value, CancellationToken.None)).ShouldBeNull();
       world.Directory.Batches.ShouldBeEmpty();
 
-      // The same principal, evaluated as a human session, holds admin.profiles.read through
-      // the Administrator role. The agent-token path above must not have used that grant.
       world.ReleaseAgentScopes(agent);
       (await world.OwnerNames(agent).FindAsync(world.Filer.Value, CancellationToken.None))
         .ShouldBe("Ada Lovelace");
@@ -303,7 +304,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       detail.Item.AppVersion.ShouldBe(ServerVersion);
       detail.Item.PagePath.ShouldBe("/Counter");
 
-      // A status change returns the same view, and the filing fields stay as filed.
       ChangeStatusContract.Response changed = await world.ChangeStatusAsync(recordedId, ContractStatus.UnderReview);
       changed.Item.AppVersion.ShouldBe(ServerVersion);
       changed.Item.PagePath.ShouldBe("/Counter");
@@ -357,8 +357,6 @@ namespace TimeWarp.Architecture.Features.Feedback
         command.PagePath = path;
         ValidationResult result = new SubmitContract.Validator().Validate(command);
         result.IsValid.ShouldBeFalse($"'{path}' must be refused");
-        // Aggregator host tests set ValidatorOptions.Global to JSON camelCase (`pagePath`);
-        // a standalone runfile keeps PascalCase (`PagePath`).
         result.Errors.ShouldContain(error =>
           string.Equals(error.PropertyName, nameof(SubmitContract.Command.PagePath), StringComparison.OrdinalIgnoreCase));
       }
@@ -422,4 +420,4 @@ namespace TimeWarp.Architecture.Features.Feedback
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.Feedback
+}

@@ -25,10 +25,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using TimeWarp.Architecture.Features.AgentChats.Application;
 
-/// <summary>The dictation WebSocket endpoint.</summary>
 internal static class TranscribeAgentAudioEndpoint
 {
-  /// <summary>Maps <see cref="TranscribeAgentAudio.StreamPath"/>.</summary>
   public static void Map(IEndpointRouteBuilder endpoints)
   {
     ArgumentNullException.ThrowIfNull(endpoints);
@@ -75,7 +73,6 @@ internal static class TranscribeAgentAudioEndpoint
       }
       catch (Exception exception) when (exception is WebSocketException or OperationCanceledException)
       {
-        // The browser already left.
       }
     }
   }

@@ -13,19 +13,12 @@
 
 namespace TimeWarp.Architecture.Components;
 
-/// <summary>Footer render-mode slot content for one <c>RendererInfo.Name</c>.</summary>
-/// <param name="Name">The renderer name, also the slot's <c>data-mode</c>.</param>
-/// <param name="Icon">The icon, or null when the name is not a known mode.</param>
-/// <param name="Description">One plain sentence about the mode, or null for an unknown name.</param>
 public sealed record RenderModeBadge(string Name, Icon? Icon, string? Description)
 {
-  /// <summary>The tooltip heading: "Rendering: &lt;name&gt;".</summary>
   public string Heading => $"Rendering: {Name}";
 
-  /// <summary>The accessible label: the heading and the sentence, or the name alone.</summary>
   public string Label => Description is null ? Name : $"{Heading}. {Description}";
 
-  /// <summary>Badge for a <c>RendererInfo.Name</c>.</summary>
   public static RenderModeBadge For(string name) => name switch
   {
     "Static" => new(name, new Icons.Regular.Size16.Document(), "Pre-rendered page, not yet interactive."),

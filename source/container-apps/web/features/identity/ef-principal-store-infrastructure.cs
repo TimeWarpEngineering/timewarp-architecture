@@ -27,6 +27,9 @@
 // Reads use AsNoTracking so the change tracker never aliases a returned Snapshot. Writes load
 // a tracked row for the CAS compare, then detach + attach the next Snapshot with
 // OriginalValue(Version) = stored Version so the concurrency token WHERE clause is correct.
+// TranslateConcurrency: True concurrent writer won the race after our pre-check. Actual version is
+// unknown without a reload; report expected+1 as a best-effort actual so callers still catch
+// ConcurrencyConflictException rather than a provider exception.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Infrastructure;
@@ -161,8 +164,6 @@ public sealed class EfPrincipalStore : IPrincipalStore
     Credential storedCredential = credential.Snapshot(credential.Version);
     Db.Credentials.Add(storedCredential);
 
-    // First-credential birth rule: Provisional → Keyed (even if quarantined) — Version bump is
-    // conditional on the tier actually changing (parity with InMemoryPrincipalStore).
     Principal candidate = storedPrincipal.Snapshot(EntityVersion.Next(storedPrincipal.Version));
     candidate.RecordCredentialAttached();
     bool tierChanged = candidate.TrustTier != storedPrincipal.TrustTier;
@@ -266,7 +267,6 @@ public sealed class EfPrincipalStore : IPrincipalStore
         actual);
     }
 
-    // Type, Handle, and PrincipalId are immutable on Update — re-parent only via MergePrincipalAsync.
     if (existing.Type != credential.Type
         || !existing.Handle.AsSpan().SequenceEqual(credential.Handle)
         || existing.PrincipalId != credential.PrincipalId)
@@ -459,9 +459,6 @@ public sealed class EfPrincipalStore : IPrincipalStore
     string entityId,
     long expectedVersion)
   {
-    // True concurrent writer won the race after our pre-check. Actual version is unknown without
-    // a reload; report expected+1 as a best-effort actual so callers still catch
-    // ConcurrencyConflictException rather than a provider exception.
     _ = exception;
     return new ConcurrencyConflictException(
       entityType,
@@ -472,8 +469,6 @@ public sealed class EfPrincipalStore : IPrincipalStore
 
   private static bool IsUniqueViolation(DbUpdateException exception)
   {
-    // Npgsql: 23505 unique_violation. Keep the check string-based so this file does not take a
-    // hard dependency on Npgsql types beyond what EF already surfaces.
     Exception? current = exception;
     while (current is not null)
     {

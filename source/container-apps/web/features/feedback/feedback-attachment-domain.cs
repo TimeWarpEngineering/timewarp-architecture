@@ -16,22 +16,16 @@ namespace TimeWarp.Architecture.Features.Feedback.Domain;
 
 using FluentValidation;
 
-/// <summary>A file uploaded for a feedback filing.</summary>
 public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
 {
-  /// <summary>Maximum accepted file size, in bytes.</summary>
   public const int MaxBytes = 5 * 1024 * 1024;
 
-  /// <summary>Maximum file name length after normalization.</summary>
   public const int MaxFileNameLength = 200;
 
-  /// <summary>Maximum attachments filed on one feedback item.</summary>
   public const int MaxPerItem = 8;
 
-  /// <summary>Maximum stored content-type length.</summary>
   public const int MaxContentTypeLength = 127;
 
-  /// <summary>Media types a feedback attachment may use.</summary>
   public static readonly string[] AllowedContentTypes =
   [
     "image/png",
@@ -60,28 +54,20 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
     UploadedAt = uploadedAt;
   }
 
-  /// <summary>Principal who uploaded the file.</summary>
   public Guid OwnerPrincipalId { get; }
 
-  /// <summary>Feedback item this file was filed with. Null until submit links it.</summary>
   public FeedbackItemId? FeedbackItemId { get; private set; }
 
-  /// <summary>Stored file name. No directory.</summary>
   public string FileName { get; }
 
-  /// <summary>Allow-listed media type.</summary>
   public string ContentType { get; }
 
-  /// <summary>Size in bytes.</summary>
   public long Size { get; }
 
-  /// <summary>Blob key. No leading slash.</summary>
   public string StorageKey { get; }
 
-  /// <summary>When the file was accepted.</summary>
   public DateTimeOffset UploadedAt { get; }
 
-  /// <summary>Creates an unlinked attachment and its storage key.</summary>
   public static FeedbackAttachment Create(
     Guid ownerPrincipalId,
     string fileName,
@@ -116,7 +102,6 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
     return new FeedbackAttachment(id, ownerPrincipalId, normalized, contentType, size, storageKey, uploadedAt);
   }
 
-  /// <summary>Associates this attachment with a feedback item. Runs once.</summary>
   public void Link(FeedbackItemId feedbackItemId)
   {
     if (feedbackItemId.IsEmpty)
@@ -132,7 +117,6 @@ public sealed class FeedbackAttachment : Entity<FeedbackAttachmentId>
     FeedbackItemId = feedbackItemId;
   }
 
-  /// <summary>Reverses <see cref="Link"/> for a filing that is being rolled back.</summary>
   public void Unlink(FeedbackItemId feedbackItemId)
   {
     if (FeedbackItemId != feedbackItemId)

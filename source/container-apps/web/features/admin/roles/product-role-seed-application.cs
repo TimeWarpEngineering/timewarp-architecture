@@ -14,7 +14,6 @@ namespace TimeWarp.Architecture.Features.Admin.Roles.Application;
 
 using TimeWarp.Architecture.Features;
 
-/// <summary>Seed rows for the four product roles, in RoleIds.All order.</summary>
 public static class ProductRoleSeed
 {
   public static IReadOnlyList<Entry> Roles { get; } =
@@ -25,6 +24,5 @@ public static class ProductRoleSeed
     new(RoleIds.Developer, nameof(RoleIds.Developer), "Template dogfood: demos and diagnostics."),
   ];
 
-  /// <summary>Seeded name and description for one product role.</summary>
   public sealed record Entry(Guid Id, string Name, string Description);
 }

@@ -36,10 +36,8 @@ namespace TimeWarp.Architecture.Features.AgentLinks;
 
 using TimeWarp.Identity;
 
-/// <summary>Paste-ready agent instructions for the optional human link ceremony.</summary>
 public static class AgentLinkOnboardingPrompt
 {
-  /// <summary>Path of the OpenAPI document served for the page origin.</summary>
   public const string OpenApiDocumentPath = "/openapi/v1.json";
 
   private const string Helpers =
@@ -71,7 +69,6 @@ public static class AgentLinkOnboardingPrompt
     }
     """;
 
-  /// <summary>Builds the prompt for one account id and server origin (no trailing slash).</summary>
   public static string Build(string accountId, string serverOrigin)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(accountId);

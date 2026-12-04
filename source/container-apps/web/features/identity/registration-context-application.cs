@@ -28,12 +28,10 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 
 public static class RegistrationContext
 {
-  /// <summary>Longest User-Agent the classifier will scan; longer values are truncated first.</summary>
   public const int MaxUserAgentLength = 1024;
 
   private static readonly string[] RoamingTransports = ["usb", "nfc", "ble", "hybrid", "smart-card", "cable"];
 
-  /// <summary>Builds the stored context from WebAuthn hints plus the request User-Agent.</summary>
   public static RegisteredWith Resolve(string? authenticatorAttachment, IReadOnlyList<string>? transports, string? userAgent)
   {
     AuthenticatorAttachment attachment = ResolveAttachment(authenticatorAttachment, transports);
@@ -41,7 +39,6 @@ public static class RegistrationContext
     return new RegisteredWith(attachment, browser, os);
   }
 
-  /// <summary>Agent-key form: no WebAuthn hints; only the request User-Agent (may be null).</summary>
   public static RegisteredWith ResolveForAgentKey(string? userAgent) => Resolve(authenticatorAttachment: null, transports: null, userAgent);
 
   public static AuthenticatorAttachment ResolveAttachment(string? authenticatorAttachment, IReadOnlyList<string>? transports)
@@ -74,7 +71,6 @@ public static class RegistrationContext
     return AuthenticatorAttachment.Unknown;
   }
 
-  /// <summary>Browser and OS family from a User-Agent; either is null when unrecognized.</summary>
   public static (string? Browser, string? Os) ParseUserAgent(string? userAgent)
   {
     if (string.IsNullOrWhiteSpace(userAgent))

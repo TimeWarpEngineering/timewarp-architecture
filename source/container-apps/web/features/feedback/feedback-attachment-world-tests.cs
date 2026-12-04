@@ -2,6 +2,10 @@
 // Shared fakes for the feedback attachment runfiles: a Postgres-backed world, racing store, undeletable blob store, and stub lookups.
 #endregion
 
+#region Design
+// CommitThenThrow: Commit the contested link, then throw, instead of losing it to another item.
+#endregion
+
 namespace TimeWarp.Architecture.Features.Feedback
 {
   using Microsoft.Extensions.Logging.Abstractions;
@@ -36,7 +40,6 @@ namespace TimeWarp.Architecture.Features.Feedback
     public PrincipalId Owner { get; } = PrincipalId.New();
     public IFeedbackAttachmentBlobStore? UploadBlobs { get; set; }
 
-    /// <summary>Files an item for the owner directly in the store; attachment links need a real item (foreign key).</summary>
     public async Task<FeedbackItemId> FileItemAsync()
     {
       FeedbackItem item = FeedbackItem.File(Owner.Value, Domain.FeedbackKind.Complaint, "Elsewhere", "Body", DateTimeOffset.UtcNow);
@@ -167,7 +170,6 @@ namespace TimeWarp.Architecture.Features.Feedback
     };
   }
 
-  /// <summary>Links one attachment to another item just before submit tries to link it.</summary>
   internal sealed class RacingAttachmentStore : IFeedbackAttachmentStore
   {
     private readonly IFeedbackAttachmentStore Inner;
@@ -175,10 +177,8 @@ namespace TimeWarp.Architecture.Features.Feedback
     private readonly Guid Owner;
     private readonly FeedbackItemId Elsewhere;
 
-    /// <summary>Commit the contested link, then throw, instead of losing it to another item.</summary>
     public bool CommitThenThrow { get; init; }
 
-    /// <summary>Throw from UnlinkAll, as a failing rollback step.</summary>
     public bool ThrowOnUnlink { get; init; }
 
     public RacingAttachmentStore(
@@ -242,7 +242,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       Inner.RemoveAsync(id, cancellationToken);
   }
 
-  /// <summary>Blob store whose deletes always fail.</summary>
   internal sealed class UndeletableBlobStore : IFeedbackAttachmentBlobStore
   {
     private readonly IFeedbackAttachmentBlobStore Inner;

@@ -37,7 +37,6 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 using static TimeWarp.Architecture.Features.AgentChats.CompleteAgentChat;
 
-/// <summary>Relays chat completions to the authorized web-server endpoint.</summary>
 internal sealed class RelayChatClient : IChatClient
 {
   private readonly IWebServerApiService Api;
@@ -47,7 +46,6 @@ internal sealed class RelayChatClient : IChatClient
     Api = api;
   }
 
-  /// <inheritdoc />
   public async Task<ChatResponse> GetResponseAsync
   (
     IEnumerable<ChatMessage> messages,
@@ -66,7 +64,6 @@ internal sealed class RelayChatClient : IChatClient
     );
   }
 
-  /// <inheritdoc />
   public async IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync
   (
     IEnumerable<ChatMessage> messages,
@@ -82,7 +79,6 @@ internal sealed class RelayChatClient : IChatClient
     }
   }
 
-  /// <inheritdoc />
   public object? GetService(Type serviceType, object? serviceKey = null)
   {
     if (serviceType == typeof(ChatClientMetadata))
@@ -93,7 +89,6 @@ internal sealed class RelayChatClient : IChatClient
     return serviceType.IsInstanceOfType(this) ? this : null;
   }
 
-  /// <inheritdoc />
   public void Dispose()
   {
   }
@@ -171,7 +166,6 @@ internal sealed class RelayChatClient : IChatClient
     return turns;
   }
 
-  /// <summary>Keeps the newest images of <paramref name="turn"/> that fit in <paramref name="room"/>.</summary>
   private static int KeepNewest(Turn turn, int room)
   {
     int count = turn.Images.Count;
@@ -231,8 +225,6 @@ internal sealed class RelayChatClient : IChatClient
       else if (content is FunctionResultContent result)
       {
         turn.ToolCallId = result.CallId;
-        // AIFunctionFactory returns a string result as a JsonElement string. Serializing that
-        // again double-encodes it ("{\u0022path\u0022:...}") for the model; send the string itself.
         turn.ToolResult = result.Result switch
         {
           string text => text,

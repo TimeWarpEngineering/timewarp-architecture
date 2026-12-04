@@ -18,7 +18,6 @@
 
 namespace TimeWarp.Architecture.Components;
 
-/// <summary>Builds the data-ask-tag attributes the Ask Tag pick mode looks for.</summary>
 public static class AskTagMark
 {
   public const string KindAttribute = "data-ask-tag";
@@ -35,7 +34,6 @@ public static class AskTagMark
 
   public const string FieldKind = "Field";
 
-  /// <summary>Message bar kind for a bar of <paramref name="intent"/>: "Error bar", "Warning bar", …</summary>
   public static string MessageBarKind(MessageBarIntent intent) => intent switch
   {
     MessageBarIntent.Error => "Error bar",
@@ -46,7 +44,6 @@ public static class AskTagMark
     _ => "Message bar",
   };
 
-  /// <summary>Marks an element as pickable with <paramref name="kind"/> and an optional chip label.</summary>
   public static IReadOnlyDictionary<string, object> For(string kind, string? label = null)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(kind);
@@ -59,7 +56,6 @@ public static class AskTagMark
     return attributes;
   }
 
-  /// <summary>Marks an element that stands for a referenceable resource (<c>@prefix:id</c>, task 345).</summary>
   public static IReadOnlyDictionary<string, object> Resource(string kind, string prefix, string id, string? label)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(prefix);

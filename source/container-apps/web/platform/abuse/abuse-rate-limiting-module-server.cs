@@ -25,6 +25,7 @@
 //   Payment challenge: /api/tip (GET|POST), /api/demo/metered-capability (GET).
 // Authenticated credential-add paths (e.g. credentials/passkey) are intentionally out of scope —
 // they require a session and are not mass-sybil mint surfaces.
+// WriteStructured429Async: contentType overload: WriteAsJsonAsync would otherwise force application/json.
 #endregion
 
 namespace TimeWarp.Architecture.Abuse;
@@ -40,21 +41,16 @@ using TimeWarp.Architecture.Features.Settings;
 using TimeWarp.Foundation.Types;
 using TimeWarp.Modules;
 
-/// <summary>Host module: rate-limit registration + payment-challenge abuse surfaces.</summary>
 public sealed class AbuseRateLimitingModule : IModule
 {
-  /// <summary>Named policy for passkey/agent principal registration endpoints.</summary>
   public const string PrincipalRegistrationPolicy = "principal-registration";
 
-  /// <summary>Named policy for tip / metered paths that emit unpaid 402 challenges.</summary>
   public const string PaymentChallengePolicy = "payment-challenge";
 
-  /// <summary>Named policy for the admin Entra tenant-domain lookup.</summary>
   public const string EntraTenantLookupPolicy = "entra-tenant-lookup";
 
   public static void ConfigureServices(IServiceCollection serviceCollection, IConfiguration configuration)
   {
-    // configuration is unused: partition factories resolve IOptions at request time (test PostConfigure).
     _ = configuration;
 
     serviceCollection.AddRateLimiter(static limiterOptions =>
@@ -62,7 +58,6 @@ public sealed class AbuseRateLimitingModule : IModule
       limiterOptions.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
       limiterOptions.OnRejected = WriteStructured429Async;
 
-      // Path-classified global limiter — does not depend on FastEndpoints endpoint metadata.
       limiterOptions.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(
         static httpContext => CreatePartition(httpContext));
     });
@@ -190,7 +185,6 @@ public sealed class AbuseRateLimitingModule : IModule
       problem.Extensions["retryAfterSeconds"] = retryAfterSeconds.Value;
     }
 
-    // contentType overload: WriteAsJsonAsync would otherwise force application/json.
     await httpContext.Response
       .WriteAsJsonAsync(
         problem,

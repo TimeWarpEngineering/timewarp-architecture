@@ -15,43 +15,30 @@
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
-/// <summary>Size and media-type limits for a feedback attachment.</summary>
 public static class FeedbackAttachmentRules
 {
-  /// <summary>Maximum accepted file size, in bytes.</summary>
   public const int MaxBytes = 5 * 1024 * 1024;
 
-  /// <summary>Maximum file name length after normalization.</summary>
   public const int MaxFileNameLength = 200;
 
-  /// <summary>Maximum attachments filed on one feedback item.</summary>
   public const int MaxPerItem = 8;
 
-  /// <summary>How long an unlinked upload is kept before the owner's next upload deletes it.</summary>
   public static readonly TimeSpan PendingLifetime = TimeSpan.FromHours(24);
 
-  /// <summary>PNG image.</summary>
   public const string Png = "image/png";
 
-  /// <summary>JPEG image.</summary>
   public const string Jpeg = "image/jpeg";
 
-  /// <summary>GIF image.</summary>
   public const string Gif = "image/gif";
 
-  /// <summary>WebP image.</summary>
   public const string Webp = "image/webp";
 
-  /// <summary>PDF document.</summary>
   public const string Pdf = "application/pdf";
 
-  /// <summary>Plain text.</summary>
   public const string Text = "text/plain";
 
-  /// <summary>Media types a feedback attachment may use.</summary>
   public static readonly string[] AllowedContentTypes = [Png, Jpeg, Gif, Webp, Pdf, Text];
 
-  /// <summary>The allow-list spelling of <paramref name="contentType"/>, or null.</summary>
   public static string? CanonicalContentType(string? contentType)
   {
     if (string.IsNullOrWhiteSpace(contentType))

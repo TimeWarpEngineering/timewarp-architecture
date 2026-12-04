@@ -6,9 +6,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 
-// Co-located Jaribu tests for GetPrincipal (task 328).
-// Run standalone:  dotnet run source/container-apps/web/features/admin/principals/get-principal/get-principal-tests.cs
-
 #region Purpose
 // Jaribu runfile: GetPrincipal contract round-trip, validator, endpoint policy, and handler
 // behavior over in-memory stores with the real PermissionEvaluator: the profile appears only

@@ -30,23 +30,18 @@ public sealed partial class ScreenshotState : State<ScreenshotState>
 
   public const int SelectorCap = 200;
 
-  /// <summary>The newest capture, or null before the first one.</summary>
   public ScreenshotCapture? Latest { get; private set; }
 
-  /// <summary>The capture waiting on Ask's composer for conversation <see cref="AskGeneration"/>.</summary>
   public ScreenshotCapture? AskAttached { get; private set; }
 
-  /// <summary>The capture Feedback's Capture this page button took last.</summary>
   public ScreenshotCapture? ForFeedback { get; private set; }
 
   public int AskGeneration { get; private set; }
 
-  /// <summary>Id of the last capture Ask sent in conversation <see cref="AskGeneration"/>.</summary>
   public int? AskSentId { get; private set; }
 
   public int NextId { get; private set; }
 
-  /// <summary>Why the last capture failed, or null when it succeeded.</summary>
   public string? LastError { get; private set; }
 
   public ScreenshotState() { }
@@ -68,7 +63,6 @@ public sealed partial class ScreenshotState : State<ScreenshotState>
     LastError = null;
   }
 
-  /// <summary>Drops the Ask attachment of an older conversation.</summary>
   private void Rebase(int conversationGeneration)
   {
     if (AskGeneration == conversationGeneration)

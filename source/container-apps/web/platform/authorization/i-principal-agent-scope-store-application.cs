@@ -12,15 +12,12 @@ namespace TimeWarp.Architecture.Authorization;
 
 using TimeWarp.Identity;
 
-/// <summary>Durable assignment of agent scopes to one principal.</summary>
 public interface IPrincipalAgentScopeStore
 {
-  /// <summary>Stored agent scopes for the principal — empty when nothing has been granted.</summary>
   Task<IReadOnlyList<string>> GetScopesAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default);
 
-  /// <summary>Replace stored agent scopes for the principal (empty clears them).</summary>
   Task SetScopesAsync(
     PrincipalId principalId,
     IReadOnlyList<string> scopes,

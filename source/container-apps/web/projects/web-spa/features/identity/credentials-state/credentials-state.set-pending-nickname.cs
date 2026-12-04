@@ -6,6 +6,8 @@
 // Used by flows that complete a ceremony OUTSIDE CredentialsState (PasskeysPage's
 // CompletePasskeyRegistration via PasskeyCeremonyClient). AddPasskey's own handler sets the same
 // two fields directly. Pure state mutation — no HTTP. Task 248-001.
+// Action: the generated dispatcher drops nullability, so an empty provider label means there
+// is no provider name and the prefill falls back.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
@@ -19,7 +21,6 @@ partial class CredentialsState
       public Action(Guid credentialId, string providerLabel)
       {
         CredentialId = credentialId;
-        // Generated dispatcher drops nullability; empty means "no provider name" (prefill falls back).
         ProviderLabel = string.IsNullOrWhiteSpace(providerLabel) ? null : providerLabel;
       }
 
@@ -38,7 +39,7 @@ partial class CredentialsState
         _ = cancellationToken;
         CredentialsState.PendingNicknameCredentialId = action.CredentialId;
         CredentialsState.PendingNicknameDefault = action.ProviderLabel;
-        CredentialsState.PendingNicknameOwnedByPrompt = false; // PasskeysPage's list owns it
+        CredentialsState.PendingNicknameOwnedByPrompt = false;
         return ValueTask.CompletedTask;
       }
     }

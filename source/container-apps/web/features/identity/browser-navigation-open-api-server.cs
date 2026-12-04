@@ -6,7 +6,7 @@
 // Task 458-007: sign-out, its antiforgery token, and the Entra challenge stay operations in the
 // public document. They are not excluded: they are FastEndpoints, Scalar groups them under
 // Identity, and an agent reading the document should see the real browser contract. Each endpoint
-// declares its statuses with Produces and ClearDefaultProduces(204) in Configure. FastEndpoints
+// declares its statuses with Produces and ClearDefaultProduces204 in Configure. FastEndpoints
 // has no request DTO for them, so the query parameters, the form field, and the Location header
 // come from an endpoint-scoped AddOpenApiOperationTransformer that calls these helpers.
 // The form field name is AntiforgeryOptions.FormFieldName, read from the host's options, so the
@@ -25,7 +25,6 @@ internal static class BrowserNavigationOpenApi
 {
   internal const string FormContentType = "application/x-www-form-urlencoded";
 
-  /// <summary>Adds a <c>Location</c> header to the <paramref name="status"/> response.</summary>
   internal static void AddLocation(OpenApiOperation operation, string status, string description, string? example)
   {
     ArgumentNullException.ThrowIfNull(operation);
@@ -48,7 +47,6 @@ internal static class BrowserNavigationOpenApi
     };
   }
 
-  /// <summary>Sets the request body to one required form field: the host's antiforgery field.</summary>
   internal static void SetAntiforgeryForm(OpenApiOperation operation, OpenApiOperationTransformerContext context)
   {
     ArgumentNullException.ThrowIfNull(operation);
@@ -80,7 +78,6 @@ internal static class BrowserNavigationOpenApi
     };
   }
 
-  /// <summary>Adds a string query parameter.</summary>
   internal static void AddQuery
   (
     OpenApiOperation operation,

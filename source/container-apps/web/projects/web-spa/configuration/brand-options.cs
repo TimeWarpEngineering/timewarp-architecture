@@ -26,9 +26,6 @@
 
 namespace TimeWarp.Architecture.Configuration;
 
-/// <summary>
-/// Product name, logo, icons, manifest colors, Fluent ramp, and shell token overrides for one generated app.
-/// </summary>
 public sealed class BrandOptions
 {
   public const string SectionName = "BrandOptions";
@@ -44,70 +41,48 @@ public sealed class BrandOptions
   public const string DefaultIcon512Src = "icon-512.png";
   public const string DefaultOgImageSrc = "images/og-image.png";
 
-  /// <summary>Light <c>--twe-background</c>, the manifest background when none is configured.</summary>
   public const string DefaultBackgroundColor = "#fafafb";
 
-  /// <summary>FluentUI theme storage key written before its startup script runs.</summary>
   public const string FluentThemeStorageKey = "fluentui-blazor:theme-settings";
 
   public string ProductName { get; set; } = DefaultProductName;
 
-  /// <summary>Relative, root-relative, or absolute http(s) logo URL (<see cref="IsAssetReference"/>).</summary>
   public string LogoSrc { get; set; } = DefaultLogoSrc;
 
-  /// <summary>Configured logo alternative text. Empty means <see cref="ProductName"/>; read <see cref="EffectiveLogoAlt"/>.</summary>
   public string LogoAlt { get; set; } = "";
 
   public int LogoWidth { get; set; } = DefaultLogoWidth;
   public int LogoHeight { get; set; } = DefaultLogoHeight;
 
-  /// <summary>
-  /// <c>#RGB</c> or <c>#RRGGBB</c> seed for <c>data-theme-color</c>. Fluent builds the component ramp from it.
-  /// </summary>
   public string SeedColor { get; set; } = DefaultSeedColor;
 
-  /// <summary>
-  /// When true, Fluent's brand step is the seed itself. When false, Fluent builds a harmonized ramp.
-  /// </summary>
   public bool ExactRamp { get; set; }
 
-  /// <summary>Browser tab icon (<c>link rel="icon"</c>). PNG, SVG, or ICO.</summary>
   public string FaviconSrc { get; set; } = DefaultFaviconSrc;
 
-  /// <summary>180x180 PNG for iOS home screens (<c>link rel="apple-touch-icon"</c>).</summary>
   public string AppleTouchIconSrc { get; set; } = DefaultAppleTouchIconSrc;
 
-  /// <summary>192x192 manifest icon.</summary>
   public string Icon192Src { get; set; } = DefaultIcon192Src;
 
-  /// <summary>512x512 manifest icon.</summary>
   public string Icon512Src { get; set; } = DefaultIcon512Src;
 
-  /// <summary>Open Graph and Twitter card image (1200x630 by default, see SiteMetadata).</summary>
   public string OgImageSrc { get; set; } = DefaultOgImageSrc;
 
-  /// <summary>Configured manifest <c>theme_color</c>. Empty means the seed; read <see cref="EffectiveThemeColor"/>.</summary>
   public string ThemeColor { get; set; } = "";
 
-  /// <summary>Configured manifest <c>background_color</c>. Empty means the light page background; read <see cref="EffectiveBackgroundColor"/>.</summary>
   public string BackgroundColor { get; set; } = "";
 
   public BrandTokenOptions Tokens { get; set; } = new();
 
-  /// <summary>Seed color with surrounding whitespace removed, for the attribute, the script, and the sheet.</summary>
   public string NormalizedSeedColor => SeedColor.Trim();
 
-  /// <summary><see cref="LogoAlt"/>, or <see cref="ProductName"/> when it is empty.</summary>
   public string EffectiveLogoAlt => string.IsNullOrWhiteSpace(LogoAlt) ? ProductName : LogoAlt;
 
-  /// <summary><see cref="ThemeColor"/>, or the seed when it is empty. Trimmed.</summary>
   public string EffectiveThemeColor => string.IsNullOrWhiteSpace(ThemeColor) ? NormalizedSeedColor : ThemeColor.Trim();
 
-  /// <summary><see cref="BackgroundColor"/>, or <see cref="DefaultBackgroundColor"/> when it is empty. Trimmed.</summary>
   public string EffectiveBackgroundColor =>
     string.IsNullOrWhiteSpace(BackgroundColor) ? DefaultBackgroundColor : BackgroundColor.Trim();
 
-  /// <summary><c>#RGB</c> or <c>#RRGGBB</c>, the same shape Fluent's startup script accepts.</summary>
   public static bool IsHexColor(string? value)
   {
     if (string.IsNullOrWhiteSpace(value))
@@ -132,11 +107,6 @@ public sealed class BrandOptions
     return true;
   }
 
-  /// <summary>
-  /// A logo, icon, or image reference the shell can put in an attribute: a relative path, a
-  /// root-relative path, or an absolute http(s) URL. Scheme-relative and script URLs are rejected.
-  /// A query or a fragment is allowed only on an absolute http(s) URL.
-  /// </summary>
   public static bool IsAssetReference(string? value)
   {
     if (string.IsNullOrWhiteSpace(value) || value.Length > 2048)
@@ -160,7 +130,6 @@ public sealed class BrandOptions
       return false;
     }
 
-    // A leading slash is a root-relative path. Uri.TryCreate treats it as a file URI on Unix.
     if (value.StartsWith('/', StringComparison.Ordinal))
     {
       return value.Length > 1
@@ -181,7 +150,6 @@ public sealed class BrandOptions
     return !value.Contains(':', StringComparison.Ordinal);
   }
 
-  /// <summary>Display name safe to place in the document title.</summary>
   public static bool IsProductName(string? value)
   {
     if (string.IsNullOrWhiteSpace(value) || value.Length > 80)

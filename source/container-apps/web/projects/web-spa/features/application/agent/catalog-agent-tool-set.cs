@@ -26,11 +26,11 @@
 // navigation. A page-only tool does not. A page-bound palette tool survives as a discovery offer.
 // Edit mode changes only the approval bit of tools that will actually run. The conversation
 // credential is not a selection filter; both drivers enforce it at invoke time.
+// FindOfferedAsync: The named tool if it is offered now, for this principal on this path; otherwise null.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Palette tools, the current page's tools, navigate, and site_map.</summary>
 public static class CatalogAgentToolSet
 {
   public static async Task<IReadOnlyList<CatalogAgentTool>> SelectAsync
@@ -173,7 +173,6 @@ public static class CatalogAgentToolSet
     return tools;
   }
 
-  /// <summary>The named tool if it is offered now, for this principal on this path; otherwise null.</summary>
   public static async Task<CatalogAgentTool?> FindOfferedAsync
   (
     ClaimsPrincipal user,
@@ -194,7 +193,6 @@ public static class CatalogAgentToolSet
       cancellationToken);
   }
 
-  /// <summary>The named tool if it is offered now, for this principal on this path; otherwise null.</summary>
   public static async Task<CatalogAgentTool?> FindOfferedAsync
   (
     ClaimsPrincipal user,

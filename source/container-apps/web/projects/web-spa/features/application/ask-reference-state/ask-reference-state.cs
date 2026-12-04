@@ -30,10 +30,8 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
 
   public bool IsOpen { get; private set; }
 
-  /// <summary>Types the signed-in user may list, read when the picker opened.</summary>
   public IReadOnlyList<ResourceReferenceTypeRow> Types { get; private set; } = [];
 
-  /// <summary>The type being searched, or null while the type list shows.</summary>
   public ResourceReferenceTypeRow? SelectedType { get; private set; }
 
   public string Term { get; private set; } = "";
@@ -46,17 +44,14 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
 
   public string? Problem { get; private set; }
 
-  /// <summary>Index into the visible rows; -1 when there is nothing to choose.</summary>
   public int HighlightedIndex { get; private set; } = -1;
 
   public int SearchGeneration { get; private set; }
 
-  /// <summary>References chosen in conversation <see cref="ChosenGeneration"/>.</summary>
   public IReadOnlyList<ResourceReferenceItem> Chosen { get; private set; } = [];
 
   public int ChosenGeneration { get; private set; }
 
-  /// <summary>Type rows matching <see cref="Term"/>; empty once a type is chosen.</summary>
   public IReadOnlyList<ResourceReferenceTypeRow> VisibleTypes =>
     SelectedType is not null ? [] : MatchTypes(Types, Term);
 
@@ -72,7 +67,6 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
       ? Items[HighlightedIndex]
       : null;
 
-  /// <summary>Chosen references that belong to <paramref name="conversationGeneration"/>.</summary>
   public IReadOnlyList<ResourceReferenceItem> ChosenFor(int conversationGeneration) =>
     ChosenGeneration == conversationGeneration ? Chosen : [];
 
@@ -132,7 +126,6 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
     HighlightedIndex = VisibleTypes.Count > 0 ? 0 : -1;
   }
 
-  /// <summary>Starts a search for the selected type; returns its generation.</summary>
   private int BeginSearch(string term)
   {
     Term = term;
@@ -150,7 +143,6 @@ public sealed partial class AskReferenceState : State<AskReferenceState>
     HighlightedIndex = Items.Count > 0 ? 0 : -1;
   }
 
-  /// <summary>Runs the selected type's search; applies it only while <paramref name="generation"/> is current.</summary>
   private static async Task SearchAsync
   (
     Func<AskReferenceState> state,

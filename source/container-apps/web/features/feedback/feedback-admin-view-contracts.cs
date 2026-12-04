@@ -19,13 +19,14 @@
 // time, including internal notes and severity changes the filer never sees.
 // Task 521: AppVersion (the server's version at filing) and PagePath (the app path the filer was
 // on) are admin-only too. Both are null on items filed before task 521 or filed without a path.
+// Clone: Immutable (get-only members), so a State clone can share the instance.
+// Sample: Deterministic sample for mock mode: one item under review with a reply and a note.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
 
 public sealed class FeedbackAdminView : ICloneable
 {
-  /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
   public object Clone() => this;
 
   [Description("The feedback item's unique identifier.")]
@@ -111,7 +112,6 @@ public sealed class FeedbackAdminView : ICloneable
     PagePath = pagePath;
   }
 
-  /// <summary>Deterministic sample for mock mode: one item under review with a reply and a note.</summary>
   public static FeedbackAdminView Sample(Guid feedbackItemId, FeedbackStatus status = FeedbackStatus.UnderReview)
   {
     var owner = Guid.Parse("33333333-3333-3333-3333-333333333333");

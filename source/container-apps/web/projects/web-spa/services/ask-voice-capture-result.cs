@@ -7,16 +7,14 @@
 // browser code (denied, unavailable, empty, failed, timed-out) or one of
 // TranscribeAgentAudio.ErrorCodes the server sent. Text is the final transcript on a stop that
 // worked; start returns no text. The key never travels with it. The server is the only caller of xAI.
+// Error: Null when the call worked. Otherwise a browser code or a server error code.
 #endregion
 
 namespace TimeWarp.Architecture.Services;
 
-/// <summary>One microphone start or stop.</summary>
 internal sealed class AskVoiceCaptureResult
 {
-  /// <summary>Null when the call worked. Otherwise a browser code or a server error code.</summary>
   public string? Error { get; set; }
 
-  /// <summary>The final transcript. Null on start and on an error.</summary>
   public string? Text { get; set; }
 }

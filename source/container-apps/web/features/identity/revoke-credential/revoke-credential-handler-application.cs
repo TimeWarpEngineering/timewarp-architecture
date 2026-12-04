@@ -116,8 +116,6 @@ public sealed partial class RevokeCredential
         Credential? credential = await PrincipalStore.GetCredentialAsync(credentialId, cancellationToken);
         if (credential is null || credential.PrincipalId != callerId.Value)
         {
-          // Unknown id and "belongs to someone else" are indistinguishable on the wire — no
-          // existence oracle (see Design region).
           return IdentityProblems.NotFound();
         }
 
@@ -142,8 +140,6 @@ public sealed partial class RevokeCredential
         }
         catch (ConcurrencyConflictException)
         {
-          // Stale snapshot — a concurrent writer advanced the stored Version since this iteration's
-          // Get. Store state is untouched by the failed Update*; re-Get and retry (Design region).
         }
       }
 

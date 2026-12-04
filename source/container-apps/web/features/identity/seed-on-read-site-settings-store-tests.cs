@@ -5,11 +5,16 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Host-free SeedOnReadSiteSettingsStore coverage (task 254).
-// Run standalone:  dotnet run source/container-apps/web/features/identity/seed-on-read-site-settings-store-tests.cs
-
 #region Purpose
 // Jaribu runfile: empty read seeds once, emptied store re-seeds, concurrent reads race to one row, 42P01 reads null, isDevelopment reaches reseed.
+#endregion
+
+#region Design
+// ResettableSiteSettingsStore: Wraps InMemorySiteSettingsStore so a test can empty it (the `dev db
+// reset` shape) or make reads fail like an unmigrated Postgres table.
+// ConflictOnceUpdateSiteSettingsStore: First UpdateAsync throws ConcurrencyConflictException — the
+// reseed losing to a concurrent seeder that already bumped the row — so the seeder's conflict catch
+// runs deterministically.
 #endregion
 
 //-:cnd:noEmit
@@ -245,8 +250,6 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
     }
   }
 
-  // Wraps InMemorySiteSettingsStore so a test can empty it (the `dev db reset` shape) or make reads
-  // fail like an unmigrated Postgres table.
   internal sealed class ResettableSiteSettingsStore : ISiteSettingsStore
   {
     private InMemorySiteSettingsStore Current = new();
@@ -279,8 +282,6 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
       Current.UpdateAsync(siteSettings, cancellationToken);
   }
 
-  // Holds every AddAsync until expectedAdds callers have arrived, so concurrent empty reads are
-  // forced to both attempt the insert — the race the seeder's re-Get has to resolve.
   internal sealed class AddRaceSiteSettingsStore : ISiteSettingsStore
   {
     private readonly InMemorySiteSettingsStore Inner = new();
@@ -323,8 +324,6 @@ namespace TimeWarp.Architecture.Features.Identity.SeedOnReadSiteSettingsStoreTes
       Inner.UpdateAsync(siteSettings, cancellationToken);
   }
 
-  // First UpdateAsync throws ConcurrencyConflictException — the reseed losing to a concurrent
-  // seeder that already bumped the row — so the seeder's conflict catch runs deterministically.
   internal sealed class ConflictOnceUpdateSiteSettingsStore : ISiteSettingsStore
   {
     private readonly InMemorySiteSettingsStore Inner = new();

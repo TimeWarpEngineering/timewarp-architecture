@@ -19,7 +19,6 @@ partial class FormDraftState
     [CommandPaletteOptOut("State reset run by authentication changes.")]
     public sealed class Action : IBaseAction
     {
-      /// <summary>From <see cref="AskReferenceState.PrincipalIdOf"/>.</summary>
       public string PrincipalId { get; }
 
       public Action(string principalId)

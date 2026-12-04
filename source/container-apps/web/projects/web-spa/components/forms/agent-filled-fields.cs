@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Components;
 
-/// <summary>Answers whether an agent draft filled a working-copy property that the person has not changed since.</summary>
 public interface IAgentFilledFields
 {
   bool IsAgentFilled(string propertyName);

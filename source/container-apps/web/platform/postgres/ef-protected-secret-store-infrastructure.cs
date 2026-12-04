@@ -18,7 +18,6 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging;
 using TimeWarp.Architecture.Persistence;
 
-/// <summary>Postgres-backed <see cref="IProtectedSecretStore"/>.</summary>
 public sealed class EfProtectedSecretStore : IProtectedSecretStore
 {
   private static readonly Action<ILogger, string, Exception?> LogUnprotectFailed =
@@ -33,7 +32,6 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
   private readonly IDataProtectionProvider Protector;
   private readonly ILogger<EfProtectedSecretStore> Logger;
 
-  /// <summary>Creates the store.</summary>
   public EfProtectedSecretStore(
     PostgresDbContext db,
     IDataProtectionProvider protector,
@@ -44,10 +42,8 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     Logger = logger ?? throw new ArgumentNullException(nameof(logger));
   }
 
-  /// <inheritdoc />
   public bool StorageAvailable => true;
 
-  /// <inheritdoc />
   public async Task<ProtectedSecretRecord?> FindAsync(string name, CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -58,7 +54,6 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     return row is null ? null : ToRecord(row);
   }
 
-  /// <inheritdoc />
   public async Task<ProtectedSecretWrite> SetAsync(
     string name,
     string purpose,
@@ -107,7 +102,6 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     }
   }
 
-  /// <inheritdoc />
   public async Task<string?> UnprotectAsync(string name, string purpose, CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -132,7 +126,6 @@ public sealed class EfProtectedSecretStore : IProtectedSecretStore
     }
   }
 
-  /// <inheritdoc />
   public async Task<bool> ClearAsync(string name, CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);

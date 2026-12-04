@@ -7,7 +7,7 @@
 #region Design
 // Route-only, empty body: identity comes from the request's Authorization: Bearer token (validated
 // by the agent-token authentication scheme — features/identity/agent-token-authentication-scheme-server.cs),
-// never from a client-supplied id. Protected by PermissionIds.IdentityRead (182-006) under
+// never from a client-supplied id. Protected by PermissionIds.IdentityRead under
 // agent-token only — IPermissionEvaluator expands scope identity:read via AgentScopePermissionSeed.
 // Proves end-to-end that bearer validation and scope→permission enforcement work.
 // Scopes on the Response are the scopes carried by the CURRENT token (from its claims), not every

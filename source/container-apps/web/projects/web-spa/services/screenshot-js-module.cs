@@ -23,7 +23,6 @@ internal static class ScreenshotJsModule
   internal const string TakeBytesExport = "takeBytes";
   internal const string Unavailable = "unavailable";
 
-  /// <summary>What the browser drew, or the reason it did not.</summary>
   internal sealed record Result(byte[] Png, int Width, int Height, int Masked, string? Error);
 
   internal sealed class BrowserCapture
@@ -102,7 +101,6 @@ internal static class ScreenshotJsModule
         }
         catch (JSDisconnectedException)
         {
-          // The circuit is already gone.
         }
       }
     }

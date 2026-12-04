@@ -2,6 +2,10 @@
 // Shared fakes for the feedback triage runfiles: a Postgres-backed world, principal accessor, counting directory, mail capture.
 #endregion
 
+#region Design
+// TriageCountingDirectory: The real ProfileDirectory, counting batch calls so a test can prove one per page.
+#endregion
+
 namespace TimeWarp.Architecture.Features.Feedback
 {
 
@@ -58,7 +62,6 @@ namespace TimeWarp.Architecture.Features.Feedback
     private readonly TriageHeldAgentScopes HeldScopes = new();
     private readonly PermissionEvaluator Evaluator;
 
-    /// <summary>Admin is an Administrator; grantProfilesRead false strips admin.profiles.read from that role.</summary>
     public TriageWorld(IEmailSender? sender = null, bool grantProfilesRead = true)
     {
       Lookup = new ProfileEmailLookup(Profiles);
@@ -90,7 +93,6 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public void ReleaseAgentScopes(PrincipalId principal) => HeldScopes.Release(principal);
 
-    /// <summary>Links an image row to the item; storeBytes false leaves a row with no file, as before task 352.</summary>
     public async Task<FeedbackAttachment> LinkAttachmentAsync(FeedbackItem item, string fileName, bool storeBytes)
     {
       var attachment = FeedbackAttachment.Create(item.OwnerPrincipalId, fileName, "image/png", 4, DateTimeOffset.UtcNow);
@@ -226,7 +228,6 @@ namespace TimeWarp.Architecture.Features.Feedback
       Task.FromResult(PrincipalId);
   }
 
-  /// <summary>The real ProfileDirectory, counting batch calls so a test can prove one per page.</summary>
   internal sealed class TriageCountingDirectory : IProfileDirectory
   {
     private readonly IProfileDirectory Inner;
@@ -286,4 +287,4 @@ namespace TimeWarp.Architecture.Features.Feedback
 
     public Uri? GetBaseUrl() => BaseUrl;
   }
-} // namespace TimeWarp.Architecture.Features.Feedback
+}

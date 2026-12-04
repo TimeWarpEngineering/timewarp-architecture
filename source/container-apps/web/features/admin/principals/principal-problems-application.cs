@@ -3,7 +3,7 @@
 #endregion
 
 #region Design
-// Task 328. NotFound is a missing principal (404). ProfileAccessRequired is 403 and is returned
+// Task 328. NotFound means the principal is missing and returns 404. ProfileAccessRequired returns 403
 // only when a caller without admin.profiles.read asks to search or sort by a profile field,
 // which would otherwise leak the field through the ordering. Merely listing without the
 // permission is not an error: the profile columns come back null.

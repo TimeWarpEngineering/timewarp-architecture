@@ -35,10 +35,8 @@ public sealed record AgentChatStarterPrompt
   public string Prompt { get; init; } = string.Empty;
 }
 
-/// <summary>Template defaults and normalization for <see cref="AgentChatStarterPrompt"/>.</summary>
 public static class AgentChatStarterPrompts
 {
-  /// <summary>Most prompts Ask shows. Extra configured entries are dropped.</summary>
   public const int MaxCount = 6;
 
   [Description("Template defaults, shown when XAI:StarterPrompts has no usable entry.")]
@@ -74,7 +72,6 @@ public static class AgentChatStarterPrompts
     },
   ];
 
-  /// <summary>The usable configured prompts, trimmed and capped; <see cref="Defaults"/> when none are usable.</summary>
   public static IReadOnlyList<AgentChatStarterPrompt> Normalize(IEnumerable<AgentChatStarterPrompt?>? configured)
   {
     List<AgentChatStarterPrompt> prompts = [];

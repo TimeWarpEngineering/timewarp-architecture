@@ -15,6 +15,8 @@
 // files. Missing twin ⇒ next() with original path. GET/HEAD only.
 // Vary: Accept is appended on negotiated responses so shared caches store HTML and markdown
 // variants separately. Content lives under web-spa/wwwroot (SWA); middleware only rewrites.
+// UseMarkdownContentNegotiation: Registers markdown twin negotiation. Call **before** UseRouting so
+// the twin path is what endpoint matching sees.
 #endregion
 
 namespace TimeWarp.Architecture.AgentDiscovery;
@@ -23,21 +25,14 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 
-/// <summary>
-/// Path rewrite: HTML route → static markdown twin when the client prefers <c>text/markdown</c>.
-/// </summary>
 internal static class MarkdownContentNegotiation
 {
-  /// <summary>HTML path → wwwroot twin path (leading slash, no trailing slash except root).</summary>
   public static IReadOnlyDictionary<PathString, PathString> TwinPaths { get; } =
     new Dictionary<PathString, PathString>
     {
       [new PathString("/")] = new PathString("/index.md"),
     };
 
-  /// <summary>
-  /// Whether the Accept header prefers markdown over HTML for agent content negotiation.
-  /// </summary>
   public static bool PrefersMarkdown(IList<MediaTypeHeaderValue>? accept)
   {
     if (accept is null || accept.Count == 0)
@@ -74,9 +69,6 @@ internal static class MarkdownContentNegotiation
     return markdownQuality.Value >= html;
   }
 
-  /// <summary>
-  /// Parses a raw Accept header value the same way the middleware does.
-  /// </summary>
   public static bool PrefersMarkdown(string? acceptHeader)
   {
     if (string.IsNullOrWhiteSpace(acceptHeader))
@@ -92,10 +84,6 @@ internal static class MarkdownContentNegotiation
     return PrefersMarkdown(parsed);
   }
 
-  /// <summary>
-  /// When the request is GET/HEAD, has a registered twin, and prefers markdown, rewrites
-  /// <see cref="HttpRequest.Path"/> to the twin and records <c>Vary: Accept</c>.
-  /// </summary>
   public static bool TryRewriteToTwin(HttpContext context)
   {
     HttpRequest request = context.Request;
@@ -134,7 +122,6 @@ internal static class MarkdownContentNegotiation
       return;
     }
 
-    // Preserve existing Vary tokens; add Accept if missing (case-insensitive token match).
     StringValues existing = headers.Vary;
     foreach (string? value in existing)
     {
@@ -156,7 +143,6 @@ internal static class MarkdownContentNegotiation
   }
 }
 
-/// <summary>ASP.NET Core middleware entry for <see cref="MarkdownContentNegotiation"/>.</summary>
 internal sealed class MarkdownContentNegotiationMiddleware
 {
   private readonly RequestDelegate Next;
@@ -173,13 +159,8 @@ internal sealed class MarkdownContentNegotiationMiddleware
   }
 }
 
-/// <summary>Pipeline registration for markdown Accept negotiation.</summary>
 internal static class MarkdownContentNegotiationExtensions
 {
-  /// <summary>
-  /// Registers markdown twin negotiation. Call **before** <c>UseRouting</c> so the twin path
-  /// is what endpoint matching sees.
-  /// </summary>
   public static IApplicationBuilder UseMarkdownContentNegotiation(this IApplicationBuilder app) =>
     app.UseMiddleware<MarkdownContentNegotiationMiddleware>();
 }

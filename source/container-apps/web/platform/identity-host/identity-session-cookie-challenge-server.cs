@@ -18,36 +18,26 @@
 // (PathBase+Path+QueryString — never absolute origin; GetSafeReturnUrl open-redirect guard stays
 // the client SSOT for post-sign-in). Forbid always stays 403 in Program cookie events —
 // insufficient policy is not "sign in again."
+// ShouldRedirectToLogin: Whether an unauthenticated challenge should 302 to Login instead of returning 401.
+// ShouldRedirectToLogin: Path-only: contract seam never HTML-redirects; every other unauthenticated
+// challenge goes to Login (address bar, Accept-less curl, document navigation).
 #endregion
 
 namespace TimeWarp.Architecture.Configuration;
 
-/// <summary>
-/// Pure helpers for identity-session cookie <c>OnRedirectToLogin</c> dual-mode classification.
-/// </summary>
 public static class IdentitySessionCookieChallenge
 {
-  /// <summary>Login page route matching <c>[Page("/Login")]</c>.</summary>
   public const string LoginPath = "/Login";
 
-  /// <summary>Query name matching LoginPage <c>SupplyParameterFromQuery(Name = "returnUrl")</c>.</summary>
   public const string ReturnUrlQueryParameter = "returnUrl";
 
-  /// <summary>
-  /// Whether an unauthenticated challenge should 302 to Login instead of returning 401.
-  /// </summary>
   public static bool ShouldRedirectToLogin(HttpRequest request)
   {
     ArgumentNullException.ThrowIfNull(request);
 
-    // Path-only: contract seam never HTML-redirects; every other unauthenticated challenge
-    // goes to Login (address bar, Accept-less curl, document navigation).
     return !request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase);
   }
 
-  /// <summary>
-  /// Builds <c>/Login?returnUrl={escaped path+query}</c> for the current request.
-  /// </summary>
   public static string BuildLoginRedirectTarget(HttpRequest request)
   {
     ArgumentNullException.ThrowIfNull(request);

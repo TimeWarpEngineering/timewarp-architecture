@@ -13,6 +13,7 @@
 // img src would go to the real server, which MockWebApiService does not intercept.
 // Task 314: Status and Activity are the filer's view of triage. The server leaves out internal
 // notes and admin identities; the SPA renders what it is given.
+// Clone: Immutable (get-only members), so a State clone can share the instance.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Feedback;
@@ -39,7 +40,6 @@ public static partial class GetFeedback
 
   public sealed class Response : BaseResponse, ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
     [Description("The feedback item's unique identifier.")]
@@ -98,7 +98,6 @@ public static partial class GetFeedback
 
   public sealed class Attachment : ICloneable
   {
-    /// <summary>Immutable (get-only members), so a State clone can share the instance.</summary>
     public object Clone() => this;
 
     [Description("The attachment's unique identifier.")]

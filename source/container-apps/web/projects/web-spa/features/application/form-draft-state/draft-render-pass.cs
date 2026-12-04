@@ -17,16 +17,11 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>One after-render draft pass that does not drop an overlapping render.</summary>
 internal sealed class DraftRenderPass
 {
   private bool Running;
   private bool Queued;
 
-  /// <summary>
-  /// Runs <paramref name="pass"/>. Returns false when a pass is already awaiting, after
-  /// remembering to run it again. Returns true when this call finished the pass.
-  /// </summary>
   public async Task<bool> RunAsync(Func<Task> pass, Func<bool> disposed, Action requestRender)
   {
     ArgumentNullException.ThrowIfNull(pass);

@@ -7,16 +7,6 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211
 #:property DefineConstants=$(DefineConstants);api
 
-// Co-located Jaribu integration test (task 145-004). Real Web host via HostGraphFactory
-// CreateWebWithApiAsync (api present) / CreateWebAsync (api absent) (C-create).
-// Ported from tests/.../hello/hello-endpoint-tests.cs.
-// Run standalone: dotnet run source/container-apps/web/features/hello/hello/hello-tests.cs
-//
-// DefineConstants=api (task 145-004 R2-1): standalone `dotnet run` needs `api` defined so the
-// api-flag-guarded branch below matches this monorepo's real topology (all flags on); generated
-// apps never see this property — dotnet-new strips the losing branch's TEXT at generation time,
-// independent of DefineConstants (see host-graph-factory.cs Design region).
-
 #region Purpose
 // Jaribu runfile proving co-located real-host Hello endpoint integration (happy path + validation)
 // and HostGraphFactory C-create Web(+Api) consumption (task 145-004).
@@ -34,6 +24,12 @@
 // JSON media type. It must be application/problem+json with an errors map, and the published
 // document must give GET /api/hello a 400 that references the one SharedProblemDetails
 // component, which declares errors. No MVC ProblemDetails component remains in the document.
+// Co-located Jaribu integration test. Real Web host via HostGraphFactory CreateWebWithApiAsync (api
+// present) / CreateWebAsync (api absent) (C-create). Ported from
+// tests/.../hello/hello-endpoint-tests.cs. DefineConstants=api: standalone `dotnet run` needs `api`
+// defined so the api-flag-guarded branch below matches this monorepo's real topology (all flags
+// on); generated apps never see this property — dotnet-new strips the losing branch's TEXT at
+// generation time, independent of DefineConstants (see host-graph-factory.cs Design region).
 #endregion
 
 //-:cnd:noEmit
@@ -151,4 +147,4 @@ namespace TimeWarp.Architecture.Features.Hellos
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.Hellos
+}

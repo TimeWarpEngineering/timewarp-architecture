@@ -8,16 +8,15 @@
 // endpoint. The path string is the SSOT for LoginPage and ChallengeEntraEndpoint. With no
 // [Operation] to generate them, OperationName and OperationDescription are declared here and the
 // endpoint passes them as OpenApiOperationName metadata (task 458-005).
+// OperationName: The OpenAPI operation id. The endpoint is hand-written, so no [Operation] generates it.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity;
 
 public static class ChallengeEntra
 {
-  /// <summary>The OpenAPI operation id. The endpoint is hand-written, so no [Operation] generates it.</summary>
   public const string OperationName = "entra.challenge";
 
-  /// <summary>The OpenAPI summary of <see cref="OperationName"/>.</summary>
   public const string OperationDescription = "Start a Microsoft 365 sign-in or link by redirecting to Entra.";
 
   public const string Path = "/api/identity/entra/challenge";

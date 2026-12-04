@@ -11,15 +11,11 @@
 
 namespace TimeWarp.Architecture;
 
-/// <summary>App-bar search slot on <c>TimeWarpPage</c>.</summary>
 public enum ShellSearchMode
 {
-  /// <summary>Read-only field that opens the command palette.</summary>
   Palette = 0,
 
-  /// <summary>No search field.</summary>
   Hidden = 1,
 
-  /// <summary>The page's Search fragment.</summary>
   Custom = 2,
 }

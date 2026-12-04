@@ -6,9 +6,6 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0005;IDE0007;IDE0008
 
-// Co-located Jaribu: ListAgentHumanLinks validator + handler (human-session and agent-token paths).
-// Run standalone:  dotnet run source/container-apps/web/features/agent-links/list-agent-human-links/list-agent-human-links-tests.cs
-
 #region Purpose
 // Jaribu runfile: ListAgentHumanLinks happy-path listing for human and agent callers, plus rejection.
 #endregion
@@ -128,4 +125,4 @@ namespace TimeWarp.Architecture.Features.AgentLinks
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.AgentLinks
+}

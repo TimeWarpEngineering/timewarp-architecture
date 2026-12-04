@@ -19,7 +19,6 @@ namespace TimeWarp.Architecture.Features;
 using Microsoft.Extensions.Options;
 using TimeWarp.Identity;
 
-/// <summary>SSOT effective-role resolution for principals.</summary>
 public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
 {
   private readonly IPrincipalRoleStore RoleStore;
@@ -38,7 +37,6 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
     BootstrapPrincipalIds = new Lazy<HashSet<PrincipalId>>(ParseBootstrapIds);
   }
 
-  /// <inheritdoc />
   public async Task<IReadOnlyList<Guid>> GetEffectiveRoleIdsAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken = default)
@@ -84,9 +82,6 @@ public sealed class EffectiveRolesResolver : IEffectiveRolesResolver
     return set;
   }
 
-  /// <summary>
-  /// Member for a human or a missing row. An agent or a service principal has no default role.
-  /// </summary>
   private async Task<HashSet<Guid>> DefaultWhenUnassignedAsync(
     PrincipalId principalId,
     CancellationToken cancellationToken)

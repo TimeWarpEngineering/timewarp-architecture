@@ -13,7 +13,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Registry of resource types the Ask composer can reference.</summary>
 public static class ResourceReferenceRegistry
 {
   public static IReadOnlyList<ResourceReferenceType> All { get; } = GeneratedResourceReferenceTypes.Create();
@@ -31,7 +30,6 @@ public static class ResourceReferenceRegistry
     return null;
   }
 
-  /// <summary>The types <paramref name="user"/> may list, in registry order.</summary>
   public static async Task<IReadOnlyList<ResourceReferenceType>> PermittedAsync
   (
     ClaimsPrincipal user,

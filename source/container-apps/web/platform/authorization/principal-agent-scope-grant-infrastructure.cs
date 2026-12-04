@@ -13,7 +13,6 @@ namespace TimeWarp.Architecture.Authorization;
 
 using TimeWarp.Identity;
 
-/// <summary>One stored agent scope for a principal (EF row for principal_agent_scopes).</summary>
 public sealed class PrincipalAgentScopeGrant
 {
   public PrincipalId PrincipalId { get; set; }

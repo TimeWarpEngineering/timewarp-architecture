@@ -35,7 +35,6 @@ public sealed partial class FeedbackState : State<FeedbackState>
   public bool DraftHasTitle { get; private set; }
   public bool DraftHasBody { get; private set; }
 
-  /// <summary>One uploaded file that has not been filed yet.</summary>
   public sealed record DraftAttachment(Guid AttachmentId, string FileName, string ContentType);
 
   public override void Initialize()

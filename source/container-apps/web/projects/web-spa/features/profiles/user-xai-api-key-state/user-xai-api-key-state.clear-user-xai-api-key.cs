@@ -17,10 +17,8 @@ using static ClearUserXaiApiKey;
 
 partial class UserXaiApiKeyState
 {
-  /// <summary>Clears the stored personal key.</summary>
   internal static class ClearUserXaiApiKeyActionSet
   {
-    /// <summary>No arguments.</summary>
     [TrackAction]
     [CommandPaletteOptOut("Clears the personal xAI API key from Profile.")]
     internal sealed class Action : IBaseAction;
@@ -47,7 +45,6 @@ partial class UserXaiApiKeyState
         Confirmation = confirmation;
       }
 
-      /// <inheritdoc />
       protected override async Task<bool> ConfirmAsync(Action action, CancellationToken cancellationToken)
       {
         _ = action;
@@ -61,7 +58,6 @@ partial class UserXaiApiKeyState
         return confirmed;
       }
 
-      /// <inheritdoc />
       protected override Task<Command?> GetRequest(Action action, CancellationToken cancellationToken)
       {
         _ = action;
@@ -69,7 +65,6 @@ partial class UserXaiApiKeyState
         return Task.FromResult<Command?>(new Command());
       }
 
-      /// <inheritdoc />
       protected override async Task HandleSuccess(Response response, CancellationToken cancellationToken)
       {
         UserXaiApiKeyState.Apply(response);
@@ -78,7 +73,6 @@ partial class UserXaiApiKeyState
           cancellationToken);
       }
 
-      /// <inheritdoc />
       protected override Task HandleError(SharedProblemDetails problem, CancellationToken cancellationToken)
       {
         UserXaiApiKeyState.SaveFailed = true;

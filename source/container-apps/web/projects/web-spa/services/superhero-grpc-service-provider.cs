@@ -77,15 +77,11 @@ public sealed class SuperheroGrpcServiceProvider : IDisposable
 
   public void Dispose()
   {
-    // The channel does not dispose a supplied HttpHandler (DisposeHttpClient defaults to false).
     CachedGrpcChannel?.Dispose();
     CachedGrpcWebHandler?.Dispose();
     GC.SuppressFinalize(this);
   }
 
-  /// <summary>
-  /// Rebases each gRPC call (<c>/{service}/{method}</c>) onto the named client's BaseAddress.
-  /// </summary>
   private sealed class GrpcBaseAddressHandler(Uri baseAddress, HttpMessageHandler innerHandler) : DelegatingHandler(innerHandler)
   {
     private readonly Uri BaseAddress = baseAddress.AbsoluteUri.EndsWith('/', StringComparison.Ordinal) ? baseAddress : new Uri(baseAddress.AbsoluteUri + "/");

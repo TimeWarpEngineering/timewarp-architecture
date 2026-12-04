@@ -30,46 +30,30 @@ namespace TimeWarp.Architecture.Features.Identity;
 [StateAccess]
 public sealed partial class SignInState : State<SignInState>
 {
-  /// <summary>ReturnPath value that keeps the passkey ceremonies on the current page (no navigation).</summary>
-  /// <remarks>Empty rather than null: the ActionSet method generator does not carry nullable parameters.</remarks>
   public const string StayOnPage = "";
 
-  /// <summary>Session presence from GetCurrentSession; null until fetched or when the session call failed.</summary>
   public bool? IsAuthenticated { get; private set; }
 
-  /// <summary>
-  /// Offered sign-in methods from the server, in enum order. Null until
-  /// <c>FetchOfferedSignInMethods</c> succeeds.
-  /// </summary>
   private List<SignInMethod>? OfferedMethodList { get; set; }
 
-  /// <summary>Null until the offered-methods read succeeds.</summary>
   public IReadOnlyList<SignInMethod>? OfferedMethods => OfferedMethodList;
 
-  /// <summary>Null until the offered-methods read succeeds.</summary>
   public bool? Microsoft365Offered =>
     OfferedMethodList is null ? null : OfferedMethodList.Contains(SignInMethod.Microsoft365);
 
-  /// <summary>Null until the offered-methods read succeeds.</summary>
   public bool? PasskeyOffered =>
     OfferedMethodList is null ? null : OfferedMethodList.Contains(SignInMethod.Passkey);
 
-  /// <summary>True after FetchOfferedSignInMethods fails. False before the first read and after a success.</summary>
   public bool OfferedMethodsFailed { get; private set; }
 
-  /// <summary>Whether the login page should offer creating a new account with a passkey.</summary>
   public bool AllowNewPasskeyAccounts { get; private set; } = true;
 
-  /// <summary>Whether a parked Microsoft 365 sign-in is still waiting for create / already-have; null until checked.</summary>
   public bool? Microsoft365ChoiceValid { get; private set; }
 
-  /// <summary>True when the last sign-in ceremony failed; the failure itself is on NotificationState.</summary>
   public bool CeremonyFailed { get; private set; }
 
-  /// <summary>Credential minted by the last successful create-account ceremony.</summary>
   public Guid? LastRegisteredCredentialId { get; private set; }
 
-  /// <summary>Provider name of the last registered passkey (nickname prefill).</summary>
   public string? LastRegisteredProviderLabel { get; private set; }
 
   public override void Initialize()

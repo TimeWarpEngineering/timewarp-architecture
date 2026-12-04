@@ -8,12 +8,9 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;IDE0161;IDE0021;IDE0058;IDE0211
 #:property DefineConstants=$(DefineConstants);api
 
-// Co-located Jaribu integration tests for the metered pay-for-capability demo (task 104-011).
-// Run standalone: dotnet run source/container-apps/web/features/metered-capability/invoke-metered-capability/invoke-metered-capability-tests.cs
-
 #region Purpose
 // Real-host proof: unpaid → 402 + PAYMENT-REQUIRED; prepaid credit → 200 + debit; mock settle → 200;
-// continuous money-path E2E (104-014): register → token → 402 → pay → Funded → prepaid quota call.
+// continuous money-path E2E: register → token → 402 → pay → Funded → prepaid quota call.
 #endregion
 
 #region Design
@@ -25,6 +22,12 @@
 // metered path. C-create HostGraphFactory per class; isolated HttpClient per call.
 // 104-014 Money_Path_E2E is one continuous method (not split cases) so CI owns the no-human agent
 // register→pay→call story; unit-style 402/prepaid/settle cases above remain for regression pin.
+// Money_Path_E2E_Register_Then_402_Then_Pay_Then_Prepaid_Quota: 5. "Quota" is server-side ledger
+// balance (not a JWT claim). Seed residual credit, then call again with the SAME bearer and NO
+// payment header — prepaid debit, no facilitator.
+// Money_Path_E2E_Register_Then_402_Then_Pay_Then_Prepaid_Quota: Debit never demotes Funded.
+// IntegrationSoftwareAgentKey: Deterministic software agent key for HTTP integration tests (local
+// duplicate of suite fixture).
 #endregion
 
 //-:cnd:noEmit
@@ -153,7 +156,6 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       parsed.BalanceAfter.ShouldBe(0m);
       ICreditLedger ledger = Web.WebApplicationHost.ServiceProvider.GetRequiredService<ICreditLedger>();
       (await ledger.GetBalanceAsync(principalId)).ShouldBe(0m);
-      // 104-013: settle → Funded; debit to zero does not demote tier.
       Principal? funded = await principals.GetPrincipalAsync(principalId);
       funded.ShouldNotBeNull();
       funded.TrustTier.ShouldBe(TrustTier.Funded);
@@ -179,10 +181,6 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
-    /// <summary>
-    /// Task 104-014 money path: register key → scoped token → unpaid 402 → mock pay → Funded →
-    /// prepaid quota debit on the same bearer. No Entra, no human sponsor.
-    /// </summary>
     public static async Task Money_Path_E2E_Register_Then_402_Then_Pay_Then_Prepaid_Quota()
     {
       Facilitator.Reset();
@@ -195,8 +193,6 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
         Payer = "0x000000000000000000000000000000000000dEaD",
       };
 
-      // 1–2. Agent registers a P-256 key and mints a bearer with demo:invoke + identity:read.
-      // No human sponsor; TrustTier starts Keyed after registration.
       var key = new IntegrationSoftwareAgentKey();
       (PrincipalId principalId, string accessToken) = await RegisterAndIssueToken(
         key,
@@ -209,7 +205,6 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       beforePay.TrustTier.ShouldBe(TrustTier.Keyed);
       (await ledger.GetBalanceAsync(principalId)).ShouldBe(0m);
 
-      // 3. First metered call without PAYMENT-SIGNATURE → 402 + PAYMENT-REQUIRED challenge.
       using HttpResponseMessage unpaid = await GetMeteredWithBearer(accessToken);
       unpaid.StatusCode.ShouldBe(HttpStatusCode.PaymentRequired);
       unpaid.Headers.Contains(PaymentHeaders.PaymentRequired).ShouldBeTrue();
@@ -218,8 +213,6 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       Facilitator.VerifyCalls.ShouldBe(0);
       Facilitator.SettleCalls.ShouldBe(0);
 
-      // 4. Same bearer + PAYMENT-SIGNATURE (mock facilitator verify+settle) → 200, funding=payment.
-      // SettlementFundingService credits the price then debit consumes it; principal promotes to Funded.
       string signature = PaymentChallengeBuilder.EncodeHeaderPayload(
         new { x402Version = 2, scheme = "exact", e2e = "104-014" });
       using HttpResponseMessage paid = await GetMeteredWithBearer(accessToken, signature);
@@ -239,8 +232,6 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
       Facilitator.VerifyCalls.ShouldBe(1);
       Facilitator.SettleCalls.ShouldBe(1);
 
-      // 5. "Quota" is server-side ledger balance (not a JWT claim). Seed residual credit, then call
-      // again with the SAME bearer and NO payment header — prepaid debit, no facilitator.
       await ledger.CreditAsync(principalId, 0.25m, $"e2e-quota-{principalId.Value:N}");
       Facilitator.Reset();
       using HttpResponseMessage prepaid = await GetMeteredWithBearer(accessToken);
@@ -250,12 +241,11 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
         ContractSerializationDefaults.Options);
       prepaidBody.ShouldNotBeNull();
       prepaidBody.FundingSource.ShouldBe(MeteredCapabilityGranted.FundingCredit);
-      prepaidBody.BalanceAfter.ShouldBe(0.15m); // $0.25 − $0.10
+      prepaidBody.BalanceAfter.ShouldBe(0.15m);
       (await ledger.GetBalanceAsync(principalId)).ShouldBe(0.15m);
       Facilitator.VerifyCalls.ShouldBe(0);
       Facilitator.SettleCalls.ShouldBe(0);
 
-      // Debit never demotes Funded (104-013).
       Principal? stillFunded = await principals.GetPrincipalAsync(principalId);
       stillFunded.ShouldNotBeNull();
       stillFunded.TrustTier.ShouldBe(TrustTier.Funded);
@@ -265,7 +255,6 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
     {
       services.RemoveAll<IFacilitatorClient>();
       services.AddSingleton<IFacilitatorClient>(mock);
-      // See Design region: force paid surface on for this class (test host config layering).
       services.PostConfigure<MeteredCapabilityOptions>(options =>
       {
         options.Enabled = true;
@@ -340,7 +329,6 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
     }
   }
 
-  /// <summary>Deterministic software agent key for HTTP integration tests (local duplicate of suite fixture).</summary>
   internal sealed class IntegrationSoftwareAgentKey
   {
     private readonly byte[] D;
@@ -436,4 +424,4 @@ namespace TimeWarp.Architecture.Features.MeteredCapability
     }
   }
 
-} // namespace
+}

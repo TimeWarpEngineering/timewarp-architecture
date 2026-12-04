@@ -18,81 +18,61 @@
 // It is not an [ApiEndpoint] contract: a WebSocket is not a request/response operation.
 // FakeTranscript is what the Development/Testing fake upstream returns, so a browser proof can look
 // for one sentence without a key.
+// BadRequest: The request was not a usable dictation (sample rate, not a WebSocket).
+// ClientMessages: text the browser sends. Audio is binary frames.
+// ErrorCodes: the browser maps each code to a sentence.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
 public static class TranscribeAgentAudio
 {
-  /// <summary>WebSocket path on web-server. The query string carries <see cref="SampleRateQuery"/>.</summary>
   public const string StreamPath = "/api/agent-chat/transcriptions/stream";
 
-  /// <summary>Query parameter naming the PCM sample rate in Hz.</summary>
   public const string SampleRateQuery = "sample_rate";
 
-  /// <summary>Longest dictation in seconds. The browser stops at it; the server drops audio past it.</summary>
   public const int MaxSeconds = 300;
 
-  /// <summary>Seconds the server waits for the final transcript after <see cref="ClientMessages.Done"/>.</summary>
   public const int FinalizeSeconds = 10;
 
-  /// <summary>Transcript the fake upstream returns.</summary>
   public const string FakeTranscript = "Voice note.";
 
-  /// <summary>Sample rates xAI streaming speech-to-text accepts for PCM.</summary>
   public static readonly int[] SampleRates = [8000, 16000, 22050, 24000, 44100, 48000];
 
-  /// <summary>True when <paramref name="sampleRate"/> is one of <see cref="SampleRates"/>.</summary>
   public static bool IsSupportedSampleRate(int sampleRate) => Array.IndexOf(SampleRates, sampleRate) >= 0;
 
-  /// <summary>PCM16 mono bytes for <see cref="MaxSeconds"/> at <paramref name="sampleRate"/>.</summary>
   public static long MaxAudioBytes(int sampleRate) => (long)sampleRate * 2 * MaxSeconds;
 
-  /// <summary>Text messages the browser sends. Audio is binary frames.</summary>
   public static class ClientMessages
   {
-    /// <summary>The person stopped. The server asks for the final transcript.</summary>
     public const string Done = """{"type":"done"}""";
   }
 
-  /// <summary>The type field of a server message.</summary>
   public static class MessageTypes
   {
-    /// <summary>The upstream is ready. Audio sent before it is buffered by the browser.</summary>
     public const string Ready = "ready";
 
-    /// <summary>The whole transcript so far. It may still change.</summary>
     public const string Partial = "partial";
 
-    /// <summary>The final transcript. The socket closes after it.</summary>
     public const string Done = "done";
 
-    /// <summary>The dictation failed. The code is one of <see cref="ErrorCodes"/>.</summary>
     public const string Error = "error";
   }
 
-  /// <summary>Why a dictation failed. The browser maps each code to a sentence.</summary>
   public static class ErrorCodes
   {
-    /// <summary>No xAI key is configured.</summary>
     public const string NeedsKey = "needs-key";
 
-    /// <summary>The caller is over the relay's concurrency or rate cap.</summary>
     public const string Busy = "busy";
 
-    /// <summary>The final transcript had no words.</summary>
     public const string NoSpeech = "no-speech";
 
-    /// <summary>The final transcript did not arrive within <see cref="FinalizeSeconds"/>.</summary>
     public const string TimedOut = "timed-out";
 
-    /// <summary>The upstream could not be reached or failed.</summary>
     public const string Failed = "failed";
 
-    /// <summary>The request was not a usable dictation (sample rate, not a WebSocket).</summary>
     public const string BadRequest = "bad-request";
 
-    /// <summary>No signed-in principal.</summary>
     public const string Unauthenticated = "unauthenticated";
   }
 }

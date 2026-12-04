@@ -6,12 +6,13 @@
 #:property PublishAot=false
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211;IDE0007;IDE0008
 
-// Co-located Jaribu tests for UpdateProfile (task 205): contract round-trip, validator rejection,
-// create-if-missing, and named mutations. Never a register/session gate.
-// Run standalone:  dotnet run source/container-apps/web/features/profile/update-profile/update-profile-tests.cs
-
 #region Purpose
 // Jaribu runfile: UpdateProfile contract + handler coverage (task 205 progressive profile).
+#endregion
+
+#region Design
+// Co-located Jaribu tests for UpdateProfile: contract round-trip, validator rejection,
+// create-if-missing, and named mutations. Never a register/session gate.
 #endregion
 
 //-:cnd:noEmit
@@ -169,8 +170,6 @@ namespace TimeWarp.Architecture.Features.Profiles
       return Task.CompletedTask;
     }
 
-    // Exact PascalCase match: WebApplicationHost restores ValidatorOptions.Global after host tests
-    // in the same aggregator process (ValidatorOptionsGuard, task 526).
     static bool RejectsField(ValidationFailure error, string fieldName) =>
       string.Equals(error.PropertyName, fieldName, StringComparison.Ordinal);
 
@@ -397,4 +396,4 @@ namespace TimeWarp.Architecture.Features.Profiles
     }
   }
 
-} // namespace TimeWarp.Architecture.Features.Profiles
+}

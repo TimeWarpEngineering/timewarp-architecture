@@ -12,7 +12,7 @@
 // changes. PageSurfaceJson stays null until that walk succeeds.
 // ChatReadiness is the task 289 probe. It starts Unknown. LoadChatConfiguration maps the outcome
 // through ChatReadinessProbe (task 293): Configured, NotConfigured (server says no key),
-// Unauthenticated (401) or Error, and ChatProblem keeps the Error text. AuthenticationStateListener
+// Unauthenticated, which is HTTP 401, or Error, and ChatProblem keeps the Error text. AuthenticationStateListener
 // re-runs the probe on every sign-in and sign-out. Ask renders from this, not from IChatClient.
 // The docked panel, its edit mode, and its conversation credential live here because TimeWarpPage
 // remounts on navigation. The transcript does not: it is AskConversationThreads, keyed by
@@ -40,6 +40,7 @@
 // does not land. VoiceTranscript stays when the composer could not take the text, and the retry
 // inserts it. Since task 505 the audio streams, so no clip is kept between presses. The elapsed clock is the
 // panel's, read from VoiceStartedAt.
+// ChatAdminHint: Admin → AI sentence from the probe. Null when this host cannot store a key.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Applications;
@@ -61,10 +62,8 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public string ChatSetupCommand { get; private set; } = XaiChatDefaults.DeployedSetupHint;
 
-  /// <summary>Admin → AI sentence from the probe. Null when this host cannot store a key.</summary>
   public string? ChatAdminHint { get; private set; }
 
-  /// <summary>Whose key to set when Ask is not configured. Null when a key resolved.</summary>
   public string? ChatKeyHint { get; private set; }
 
   public string? ChatModel { get; private set; }
@@ -75,7 +74,6 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public bool IsPanelExpanded { get; private set; }
 
-  /// <summary>One-shot: the panel was just opened and the composer should take focus once it exists.</summary>
   public bool ComposerFocusPending { get; private set; }
 
   public AgentEditMode EditMode { get; private set; }
@@ -114,28 +112,20 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   public IReadOnlyList<AgentChatStarterPrompt> StarterPrompts { get; private set; } = AgentChatStarterPrompts.Defaults;
 
-  /// <summary>The admin-set assistant name every assistant label uses.</summary>
   public string AssistantName { get; private set; } = AssistantNameRules.Default;
 
-  /// <summary>The assistant's Multiavatar data URI, or null until GetAssistantIdentity answers.</summary>
   public string? AssistantAvatar { get; private set; }
 
-  /// <summary>The label of every Ask entry point: "Ask {AssistantName}".</summary>
   public string AskLabel => $"Ask {AssistantName}";
 
-  /// <summary>Bounded JSON from the page-body walk, or null when the walk has not run.</summary>
   public string? PageSurfaceJson { get; private set; }
 
-  /// <summary>The normalized route PageSurfaceJson was read on, or null with no summary.</summary>
   public string? PageSurfacePath { get; private set; }
 
-  /// <summary>Idle, recording, transcribing, or a failed dictation.</summary>
   public AskVoicePhase VoicePhase { get; private set; }
 
-  /// <summary>The sentence shown when <see cref="VoicePhase"/> is <see cref="AskVoicePhase.Error"/>.</summary>
   public string? VoiceError { get; private set; }
 
-  /// <summary>When the current recording started. The panel formats the elapsed time.</summary>
   public DateTimeOffset? VoiceStartedAt { get; private set; }
 
   private string? VoiceTranscript;
@@ -144,7 +134,6 @@ public sealed partial class AgentSurfaceState : State<AgentSurfaceState>
 
   private bool VoiceBusy;
 
-  /// <summary>The current conversation credential, or null when the session has not minted one.</summary>
   public AgentConversationCredential? Conversation
   {
     get

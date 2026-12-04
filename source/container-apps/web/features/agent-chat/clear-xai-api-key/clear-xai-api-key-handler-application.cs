@@ -12,17 +12,14 @@ namespace TimeWarp.Architecture.Features.AgentChats.Application;
 using Microsoft.Extensions.Hosting;
 using static TimeWarp.Architecture.Features.AgentChats.ClearXaiApiKey;
 
-/// <summary>Handles <see cref="Command"/>.</summary>
 public sealed class ClearXaiApiKey
 {
-  /// <summary>Clears the stored key for the current principal.</summary>
   public sealed class Handler : IRequestHandler<Command, OneOf<Response, SharedProblemDetails>>
   {
     private readonly ICurrentPrincipalAccessor CurrentPrincipalAccessor;
     private readonly ISiteXaiApiKey Keys;
     private readonly IHostEnvironment Environment;
 
-    /// <summary>Creates the handler.</summary>
     public Handler(
       ICurrentPrincipalAccessor currentPrincipalAccessor,
       ISiteXaiApiKey keys,
@@ -33,7 +30,6 @@ public sealed class ClearXaiApiKey
       Environment = environment;
     }
 
-    /// <summary>Returns the status after the clear, or a problem when the host owns the key.</summary>
     public async ValueTask<OneOf<Response, SharedProblemDetails>> Handle(
       Command request,
       CancellationToken cancellationToken)

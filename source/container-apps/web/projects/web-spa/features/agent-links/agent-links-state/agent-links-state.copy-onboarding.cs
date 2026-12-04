@@ -9,6 +9,7 @@
 // through OutcomeNotification; the handler does not dispatch another action. The action takes
 // the text the page already rendered, so the clipboard matches the screen. It is palette
 // plumbing: the page is the only caller.
+// Handle: Cancelled means the host was disposed mid-copy, so there is nothing left to confirm.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentLinks;
@@ -21,7 +22,6 @@ partial class AgentLinksState
   public const string PromptSlot = "prompt";
   public const string CopyFailedTitle = "Couldn't copy.";
 
-  /// <summary>Which onboarding copy button last succeeded; null after a failed copy.</summary>
   public string? CopiedSlot { get; private set; }
 
   internal static class CopyOnboardingActionSet
@@ -64,7 +64,6 @@ partial class AgentLinksState
               cancellationToken);
             break;
           case ClipboardJsModule.WriteResult.Cancelled:
-            // The host was disposed mid-copy.
             break;
         }
       }

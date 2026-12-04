@@ -6,9 +6,6 @@
 #:property NoWarn=$(NoWarn);CA1707;CA1849;CA2000;IDE0161;IDE0021;IDE0058;IDE0211
 #:property DefineConstants=$(DefineConstants);api
 
-// Co-located Jaribu tests for app-level abuse rate limits (task 104-015).
-// Run standalone: dotnet run source/container-apps/web/platform/abuse/abuse-rate-limiting-tests.cs
-
 #region Purpose
 // Real-host proof: tight per-IP windows yield structured 429 on register + payment challenge paths.
 #endregion
@@ -20,8 +17,12 @@
 // mint more principal-registration ceremonies per HostGraph than the production-ish 10/min window).
 // This suite must re-enable and tighten via configureWeb — PostConfigure order after the test-host
 // callback so Enabled=true wins. Structured body is application/problem+json matching
-// SharedProblemDetails (status/title/detail/policy extension). Edge rate limits are out of scope
-// (104-023). Isolated HttpClient per flood call sequence.
+// SharedProblemDetails (status/title/detail/policy extension). Edge rate limits are out of scope.
+// Isolated HttpClient per flood call sequence.
+// EntraTenantLookup_Should_Return_Structured_429_After_Limit: Anonymous, so the handler never runs
+// and Microsoft is not called. The limiter still counts.
+// UnrelatedRoute_Should_Not_Be_Rate_Limited_By_Abuse_Policies: Health is not on either policy;
+// flood must not 429 from principal/payment limiters.
 #endregion
 
 //-:cnd:noEmit
@@ -79,7 +80,6 @@ namespace TimeWarp.Architecture.Abuse
       HttpStatusCode second = (await client.PostAsync(path, content: null)).StatusCode;
       using HttpResponseMessage third = await client.PostAsync(path, content: null);
 
-      // First two under limit (may be 200 or domain errors — not 429).
       first.ShouldNotBe(HttpStatusCode.TooManyRequests);
       second.ShouldNotBe(HttpStatusCode.TooManyRequests);
       third.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
@@ -112,7 +112,6 @@ namespace TimeWarp.Architecture.Abuse
       HttpStatusCode second = (await client.GetAsync(path)).StatusCode;
       using HttpResponseMessage third = await client.GetAsync(path);
 
-      // Anonymous, so the handler never runs and Microsoft is not called. The limiter still counts.
       first.ShouldBe(HttpStatusCode.Unauthorized);
       second.ShouldBe(HttpStatusCode.Unauthorized);
       third.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
@@ -122,7 +121,6 @@ namespace TimeWarp.Architecture.Abuse
 
     public static async Task UnrelatedRoute_Should_Not_Be_Rate_Limited_By_Abuse_Policies()
     {
-      // Health is not on either policy; flood must not 429 from principal/payment limiters.
       using HttpClient client = new() { BaseAddress = Web.HttpClient.BaseAddress };
       for (int i = 0; i < 8; i++)
       {
@@ -133,8 +131,6 @@ namespace TimeWarp.Architecture.Abuse
 
     private static void TightenLimits(IServiceCollection services)
     {
-      // Re-enable: WebTestServerApplication turns AbuseRateLimitOptions off for integration hosts
-      // (task 151). This suite is the 429 proof — tight windows, Enabled must stay true.
       services.PostConfigure<AbuseRateLimitOptions>(options =>
       {
         options.Enabled = true;

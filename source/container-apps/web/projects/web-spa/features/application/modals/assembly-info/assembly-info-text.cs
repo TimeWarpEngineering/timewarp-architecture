@@ -18,11 +18,9 @@ namespace TimeWarp.Architecture.Components;
 
 public static class AssemblyInfoText
 {
-  /// <summary>The dialog's Section heading; null when the record is not loaded or has no title.</summary>
   public static string? Title(AssemblyInfo? assemblyInfo) =>
     string.IsNullOrWhiteSpace(assemblyInfo?.Title) ? null : assemblyInfo.Title;
 
-  /// <summary>The dialog's property rows, in display order, with blank values omitted.</summary>
   public static IReadOnlyList<(string Name, string Value)> Properties(AssemblyInfo assemblyInfo)
   {
     ArgumentNullException.ThrowIfNull(assemblyInfo);
@@ -51,7 +49,6 @@ public static class AssemblyInfoText
     );
   }
 
-  /// <summary>The dialog's LinkDisplay rows, in display order, with blank URLs omitted.</summary>
   public static IReadOnlyList<(string Name, string Url, string DisplayText)> Links(AssemblyInfo assemblyInfo)
   {
     ArgumentNullException.ThrowIfNull(assemblyInfo);
@@ -63,7 +60,6 @@ public static class AssemblyInfoText
     return [.. links.Where(link => !string.IsNullOrWhiteSpace(link.Url)).Select(link => (link.Name, link.Url!, link.DisplayText))];
   }
 
-  /// <summary>Everything the dialog shows as "Name: value" lines, blank values omitted.</summary>
   public static string ClipboardText(AssemblyInfo assemblyInfo)
   {
     ArgumentNullException.ThrowIfNull(assemblyInfo);

@@ -20,7 +20,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Route last published by the shell for the current circuit.</summary>
 public sealed class PageAgentRoute
 {
   private IJSInProcessRuntime? Browser;
@@ -98,7 +97,6 @@ public sealed class PageAgentRoute
       exception is JSException or InvalidOperationException or ArgumentException
     )
     {
-      // The page script is not on the document yet. NavigationManager is the fallback.
     }
 
     path = "/";

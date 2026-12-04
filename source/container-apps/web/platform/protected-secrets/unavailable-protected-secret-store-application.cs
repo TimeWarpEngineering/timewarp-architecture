@@ -11,13 +11,10 @@
 
 namespace TimeWarp.Architecture.Secrets;
 
-/// <summary>No durable secret storage. Host configuration is the only place a secret can live.</summary>
 public sealed class UnavailableProtectedSecretStore : IProtectedSecretStore
 {
-  /// <inheritdoc />
   public bool StorageAvailable => false;
 
-  /// <inheritdoc />
   public Task<ProtectedSecretRecord?> FindAsync(string name, CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -25,7 +22,6 @@ public sealed class UnavailableProtectedSecretStore : IProtectedSecretStore
     return Task.FromResult<ProtectedSecretRecord?>(null);
   }
 
-  /// <inheritdoc />
   public Task<ProtectedSecretWrite> SetAsync(
     string name,
     string purpose,
@@ -43,7 +39,6 @@ public sealed class UnavailableProtectedSecretStore : IProtectedSecretStore
     throw new InvalidOperationException("Protected secret storage is not available on this host.");
   }
 
-  /// <inheritdoc />
   public Task<string?> UnprotectAsync(string name, string purpose, CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -52,7 +47,6 @@ public sealed class UnavailableProtectedSecretStore : IProtectedSecretStore
     return Task.FromResult<string?>(null);
   }
 
-  /// <inheritdoc />
   public Task<bool> ClearAsync(string name, CancellationToken cancellationToken)
   {
     ArgumentException.ThrowIfNullOrWhiteSpace(name);

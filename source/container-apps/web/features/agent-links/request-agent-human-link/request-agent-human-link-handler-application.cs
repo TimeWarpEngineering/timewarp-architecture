@@ -5,7 +5,7 @@
 #region Design
 // Caller must be PrincipalKind.Agent; target must exist and be Human. An open (Pending/Approved)
 // pair is 409 so a denied link can be requested again. FindOpen then Add is still racy under
-// concurrency — AddAsync unique-violation InvalidOperationException maps to AlreadyLinked (409)
+// concurrency — AddAsync unique-violation InvalidOperationException maps to AlreadyLinked, which returns 409
 // so a race does not surface as 500. IPrincipalStore is identity kernel (other assembly — free
 // under TWA0009).
 #endregion

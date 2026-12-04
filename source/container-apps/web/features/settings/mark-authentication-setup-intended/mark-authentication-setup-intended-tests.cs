@@ -5,9 +5,6 @@
 #:package Shouldly
 #:property PublishAot=false
 
-// Co-located Jaribu: authentication setup checklist over the real handlers and in-memory store.
-// Run standalone: dotnet run source/container-apps/web/features/settings/mark-authentication-setup-intended/mark-authentication-setup-intended-tests.cs
-
 #region Purpose
 // Jaribu runfile: each checklist row appears only while its condition holds, a mark hides it,
 // and clearing that condition brings the row back. Sentences stay free of setting names.

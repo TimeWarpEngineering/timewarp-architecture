@@ -23,6 +23,7 @@
 // (AllowedOrigins is a flat list shared across all RP IDs — see WebAuthnOptions's Design region for
 // that caveat), so the empty-AllowedOrigins "accept any https origin whose host equals the selected
 // RP ID" rule keys off THIS selection's Id.
+// Select: Return the allowlist entry's canonical casing, never the request's — see Design region.
 #endregion
 
 namespace TimeWarp.Architecture.Features.Identity.Application;
@@ -39,7 +40,6 @@ public static class WebAuthnRelyingPartySelection
       {
         if (string.Equals(allowedRpId, requestHost, StringComparison.OrdinalIgnoreCase))
         {
-          // Return the allowlist entry's canonical casing, never the request's — see Design region.
           return new WebAuthnRelyingParty(allowedRpId, options.RpName, options.AllowedOrigins);
         }
       }

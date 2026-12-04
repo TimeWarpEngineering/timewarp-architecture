@@ -10,7 +10,6 @@
 
 namespace TimeWarp.Architecture.Features.Applications;
 
-/// <summary>Registers page tools with a model context when the browser has one.</summary>
 public static class WebMcpRegistration
 {
   public static async ValueTask<WebMcpApplyResult> ApplyAsync

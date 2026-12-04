@@ -8,11 +8,12 @@
 // use, or when a stored row cannot be read. It is null when the host key wins, so the host
 // secret's tail is not sent to the browser. SetupHint is how to set the host value. It does not
 // tell the reader to open Admin → AI.
+// IXaiApiKeyStatus: What Admin → AI may show. The key itself is not a member.
+// constructor: Creates a status. setupHint is required. The key is not a parameter.
 #endregion
 
 namespace TimeWarp.Architecture.Features.AgentChats;
 
-/// <summary>What Admin → AI may show. The key itself is not a member.</summary>
 public interface IXaiApiKeyStatus
 {
   [Description("True when XAI:ApiKey is set on the host. The page is read-only.")]
@@ -43,10 +44,8 @@ public interface IXaiApiKeyStatus
   string SetupHint { get; }
 }
 
-/// <summary>Ctor-backed <see cref="IXaiApiKeyStatus"/>.</summary>
 public class XaiApiKeyStatus : IXaiApiKeyStatus
 {
-  /// <summary>Creates a status. <paramref name="setupHint"/> is required. The key is not a parameter.</summary>
   public XaiApiKeyStatus(
     bool managedByHost,
     bool configured,

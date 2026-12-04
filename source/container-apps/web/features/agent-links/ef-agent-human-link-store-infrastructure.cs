@@ -5,7 +5,7 @@
 #region Design
 // Mirrors EfProfileStore dual-mode — host-owned, application stays free of PostgresDbContext.
 // Find is AsNoTracking; Update loads a tracked row and copies Approve/Deny state.
-// Add maps filtered-unique index violations (23505) to InvalidOperationException so a racing
+// Add maps filtered-unique index violations 23505 to InvalidOperationException so a racing
 // RequestAgentHumanLink can return 409 AlreadyLinked instead of 500.
 #endregion
 
@@ -17,7 +17,6 @@ using TimeWarp.Architecture.Features.AgentLinks.Domain;
 using TimeWarp.Architecture.Persistence;
 using TimeWarp.Identity;
 
-/// <summary>Postgres-backed AgentHumanLink store.</summary>
 public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
 {
   private readonly PostgresDbContext Db;
@@ -109,7 +108,6 @@ public sealed class EfAgentHumanLinkStore : IAgentHumanLinkStore
 
   private static bool IsUniqueViolation(DbUpdateException exception)
   {
-    // Npgsql: 23505 unique_violation. String-based so this file does not hard-depend on Npgsql types.
     Exception? current = exception;
     while (current is not null)
     {

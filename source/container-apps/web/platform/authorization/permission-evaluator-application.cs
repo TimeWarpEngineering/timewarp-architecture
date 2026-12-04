@@ -17,6 +17,7 @@
 // Abstractions types that collide (web + api both define IAgentCallerContext).
 // Output ordered by PermissionIds.All then any unknown grants (stable for session / tests).
 // Scoped DI: IEffectiveRolesResolver, IRolePermissionStore, IAgentPermissionScopeSource.
+// GetPermissionsAsync: Evict only this flight so a later GetOrAdd after a grant change re-expands.
 #endregion
 
 namespace TimeWarp.Architecture.Authorization;
@@ -25,9 +26,6 @@ using System.Collections.Concurrent;
 using TimeWarp.Architecture.Features;
 using TimeWarp.Identity;
 
-/// <summary>
-/// In-process permission expansion via roles (humans) or agent scopes (agent-token).
-/// </summary>
 public sealed class PermissionEvaluator : IPermissionEvaluator
 {
   private readonly IEffectiveRolesResolver EffectiveRolesResolver;
@@ -95,7 +93,6 @@ public sealed class PermissionEvaluator : IPermissionEvaluator
     }
     finally
     {
-      // Evict only this flight so a later GetOrAdd after a grant change re-expands.
       ExpansionCache.TryRemove(
         new KeyValuePair<(Guid PrincipalId, string Scheme), Lazy<Task<IReadOnlyList<string>>>>(key, expansion));
     }
@@ -135,7 +132,6 @@ public sealed class PermissionEvaluator : IPermissionEvaluator
       return Array.Empty<string>();
     }
 
-    // Catalog order first, then any non-registry grants (admin UI / future custom ids).
     List<string> ordered = [];
     foreach (string catalogId in PermissionIds.All)
     {

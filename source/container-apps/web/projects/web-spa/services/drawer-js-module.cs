@@ -50,7 +50,6 @@ internal static class DrawerJsModule
         }
         catch (JSDisconnectedException)
         {
-          // The circuit is already gone.
         }
       }
     }
@@ -64,7 +63,6 @@ internal static class DrawerJsModule
     }
     catch (JSDisconnectedException)
     {
-      // The circuit is already gone.
     }
   }
 
@@ -76,7 +74,6 @@ internal static class DrawerJsModule
     }
     catch (JSDisconnectedException)
     {
-      // The circuit is already gone.
     }
   }
 
@@ -89,7 +86,6 @@ internal static class DrawerJsModule
     }
     catch (JSDisconnectedException)
     {
-      // Server: the circuit is gone, and the listeners with it.
     }
   }
 }

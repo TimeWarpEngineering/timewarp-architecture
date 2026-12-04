@@ -25,6 +25,10 @@
 // TWA0050 (task 506): OpenAnchor carries the one opt-out. The url is content, not app code; an
 // app link already goes through OnAppLinkClick when the caller sets it, and the default keeps a
 // plain anchor because feedback bodies link to attachment downloads the client router cannot take.
+// MissingFileSources: URLs whose file is no longer stored, mapped to the file name to show. An
+// image or link to one renders MissingFile.
+// OnAppLinkClick: When set, app-relative links call this with their URL instead of following the href.
+// SoftBreaksAsSpaces: Render a soft line break as a space (CommonMark) instead of a line break.
 #endregion
 
 namespace TimeWarp.Architecture.Components;
@@ -40,21 +44,16 @@ public sealed class SafeMarkdown : ComponentBase
 
   [Parameter] public string? Markdown { get; set; }
 
-  /// <summary>Exact image URLs that may render inline. Every other image is refused.</summary>
   [Parameter] public IReadOnlySet<string>? AllowedImageSources { get; set; }
 
-  /// <summary>URLs whose file is no longer stored, mapped to the file name to show. An image or link to one renders MissingFile.</summary>
   [Parameter] public IReadOnlyDictionary<string, string>? MissingFileSources { get; set; }
 
   [Parameter] public string? DataQa { get; set; }
 
-  /// <summary>When set, app-relative links call this with their URL instead of following the href.</summary>
   [Parameter] public EventCallback<string> OnAppLinkClick { get; set; }
 
-  /// <summary>Open http(s) links in a new tab.</summary>
   [Parameter] public bool ExternalLinksInNewTab { get; set; }
 
-  /// <summary>Render a soft line break as a space (CommonMark) instead of a line break.</summary>
   [Parameter] public bool SoftBreaksAsSpaces { get; set; }
 
   private IReadOnlySet<string> AllowedImages => AllowedImageSources ?? NoImages;
@@ -119,7 +118,6 @@ public sealed class SafeMarkdown : ComponentBase
       case CodeBlock code:
         builder.OpenElement(27, "pre");
         builder.OpenElement(28, "code");
-        // A fence opened with no line yet (a streaming reply) has no line array.
         builder.AddContent(29, code.Lines.Lines is null
           ? ""
           : string.Join('\n', code.Lines.Lines.Take(code.Lines.Count).Select(static line => line.ToString())));
@@ -135,7 +133,6 @@ public sealed class SafeMarkdown : ComponentBase
         RenderBlocks(builder, nested);
         break;
       default:
-        // Link reference definitions and blank lines render nothing.
         break;
     }
   }

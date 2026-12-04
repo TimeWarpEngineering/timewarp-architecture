@@ -24,24 +24,14 @@ namespace TimeWarp.Architecture.Authorization;
 
 using TimeWarp.Identity;
 
-/// <summary>Evaluates permission grants for a principal under an authentication scheme.</summary>
 public interface IPermissionEvaluator
 {
-  /// <summary>
-  /// True when the principal holds <paramref name="permissionId"/> under
-  /// <paramref name="authenticationScheme"/> (role expansion for human sessions; scope
-  /// expansion for agent-token).
-  /// </summary>
   Task<bool> HasPermissionAsync(
     PrincipalId principalId,
     string? authenticationScheme,
     string permissionId,
     CancellationToken cancellationToken = default);
 
-  /// <summary>
-  /// Expanded permission ids for the principal under the scheme (stable catalog order where known).
-  /// Agent-token expands scopes only; unrecognized schemes return empty.
-  /// </summary>
   Task<IReadOnlyList<string>> GetPermissionsAsync(
     PrincipalId principalId,
     string? authenticationScheme,

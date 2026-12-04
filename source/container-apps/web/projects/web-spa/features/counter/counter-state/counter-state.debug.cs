@@ -12,9 +12,6 @@ namespace TimeWarp.Architecture.Features.Counters;
 
 partial class CounterState
 {
-  /// <summary>
-  /// Use in Tests ONLY, to initialize the State
-  /// </summary>
   public void Initialize(int count)
   {
     ThrowIfNotTestAssembly(Assembly.GetCallingAssembly());

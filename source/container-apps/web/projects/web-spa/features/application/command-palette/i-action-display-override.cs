@@ -14,6 +14,5 @@ namespace TimeWarp.Architecture.Features.Applications;
 
 public interface IActionDisplayOverride
 {
-  /// <summary>The display for <paramref name="action"/>, or null to keep the convention label.</summary>
   ActionDisplay? Find(ActionRosterEntry action);
 }

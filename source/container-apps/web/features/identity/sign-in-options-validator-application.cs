@@ -14,7 +14,6 @@ namespace TimeWarp.Architecture.Features.Identity.Application;
 
 using Microsoft.Extensions.Configuration;
 
-/// <summary>Validator for <see cref="SignInOptions"/>.</summary>
 public sealed class SignInOptionsValidator : AbstractValidator<SignInOptions>
 {
   public SignInOptionsValidator(IConfiguration configuration)

@@ -14,10 +14,8 @@ namespace TimeWarp.Architecture.Features.Feedback;
 using TimeWarp.Architecture.Features.Feedback.Application;
 using TimeWarp.Foundation.Features;
 
-/// <summary>Reads the upload body, file name header, and content type.</summary>
 internal sealed class UploadFeedbackAttachmentBinder : IRequestBinder<UploadFeedbackAttachment.Command>
 {
-  /// <inheritdoc />
   public ValueTask<UploadFeedbackAttachment.Command> BindAsync(BinderContext context, CancellationToken cancellationToken)
   {
     cancellationToken.ThrowIfCancellationRequested();

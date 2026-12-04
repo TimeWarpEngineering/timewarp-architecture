@@ -24,7 +24,6 @@ partial class CounterState
 {
   public static class IncrementCounterActionSet
   {
-    /// <summary>Wire name counter.ts passes to timeWarpState.DispatchRequest.</summary>
     public const string JavaScriptAlias = "Counter.Increment";
 
     [CatalogAction
