@@ -253,9 +253,3 @@ Round 2, effort 3, roster general (one reviewer). Counts: bug 0, suggestion 0, n
 - Implement oracle: implemented by implementer-claude (claude, vendor anthropic, model claude-opus-5-5, response model claude-opus-5-5), session eb2661e8-8e59-4529-9051-306705ae72c0, max-turns 500, Done — 2026-12-04T01:36:51Z
 - Review: grok session 5e927e44-b927-469a-8890-082b31433bd0 (ganda 3110317), 2026-12-04. Effort 3, roster general, round 2, disposition clean.
 - Review oracle: review by reviewer-grok (grok, vendor xai, model grok-4.7, response model grok-4.7), session 5e927e44-b927-469a-8890-082b31433bd0, max-turns 200, artifacts general.md, merged.md, disposition.md — 2026-12-04T01:41:33Z
-
-## Parked
-
-2026-12-04 at merge: PR #756 CI is red; refusing merge. check 'ci (fast)' (run 47242380132) concluded failure.
-
-No failing command output.
