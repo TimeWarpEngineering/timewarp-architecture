@@ -55,18 +55,18 @@ internal sealed class DbNukeCommand : DbGroup, ICommand<Unit>
         return Unit.Value;
       }
 
-      AspireCli.AspireCliVersionReport report = await AspireCli.ValidateVersionAsync(
+      AspireCli.AspireCliVersionReport aspireCliVersionReport = await AspireCli.ValidateVersionAsync(
         repoRoot, DbNuke.MinimumCliVersion, DbNuke.Requirement, ct);
-      string? versionError = report.BlockingError(enforceMinimum: true);
+      string? versionError = aspireCliVersionReport.BlockingError(enforceMinimum: true);
       if (versionError is not null)
       {
         Fail($"Error: {versionError}");
         return Unit.Value;
       }
 
-      if (report.Warning is not null)
+      if (aspireCliVersionReport.Warning is not null)
       {
-        Terminal.WriteLine(report.Warning.Yellow());
+        Terminal.WriteLine(aspireCliVersionReport.Warning.Yellow());
       }
 
       if (!command.Yes)
@@ -81,20 +81,20 @@ internal sealed class DbNukeCommand : DbGroup, ICommand<Unit>
       }
 
       Terminal.WriteLine($"Stopping AppHost {appHostProject} and removing its Aspire-owned volumes...");
-      CommandOutput stop = await Shell.Builder("aspire")
+      CommandOutput stopCommandOutput = await Shell.Builder("aspire")
         .WithArguments(DbNuke.BuildStopArguments(appHostProject))
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
         .PassthroughAsync(ct);
 
-      if (stop.Success)
+      if (stopCommandOutput.Success)
       {
         Terminal.WriteLine("AppHost stopped and its Aspire-owned volumes removed.".Green());
         Terminal.WriteLine("Next `dev run` starts empty: migrations re-apply and seeds re-run.");
       }
       else
       {
-        Terminal.WriteErrorLine($"`aspire stop --force --volumes` failed with code {stop.ExitCode}.".Red());
+        Terminal.WriteErrorLine($"`aspire stop --force --volumes` failed with code {stopCommandOutput.ExitCode}.".Red());
       }
 
       foreach (string line in DbNuke.BuildAdoptedVolumeHintLines(
@@ -103,7 +103,7 @@ internal sealed class DbNukeCommand : DbGroup, ICommand<Unit>
         Terminal.WriteLine(line);
       }
 
-      Environment.ExitCode = stop.ExitCode;
+      Environment.ExitCode = stopCommandOutput.ExitCode;
       return Unit.Value;
     }
 

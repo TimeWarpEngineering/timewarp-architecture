@@ -28,8 +28,7 @@
   <ItemGroup>
     <Using Include="$(TwArchitectureRootNamespace)" Condition="'$(UseAnalyzerPackages)' == 'true'" />
     <Using Include="TimeWarp.Architecture" Condition="'$(UseAnalyzerPackages)' != 'true'" />
-    <Using Include="$(TwArchitectureAttributesNamespace)" Condition="'$(UseAnalyzerPackages)' == 'true'" />
-    <Using Include="TimeWarp.Architecture.Attributes" Condition="'$(UseAnalyzerPackages)' != 'true'" />
+    <Using Include="$(TwArchitectureAttributesNamespace)" />
   </ItemGroup>
 
 </Project>

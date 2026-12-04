@@ -119,9 +119,6 @@
 
 namespace TimeWarp.Architecture.Web.Server;
 
-#if postgres
-#endif
-
 public partial class Program : IAspNetProgram
 {
   const string ApiVersion = "v1";

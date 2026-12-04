@@ -74,11 +74,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa;
 
-//-:cnd:noEmit
-#if DEBUG
-#endif
-//+:cnd:noEmit
-
 public static class Program
 {
   public static async Task Main(string[] args)

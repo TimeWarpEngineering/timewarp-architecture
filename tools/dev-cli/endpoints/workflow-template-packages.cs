@@ -23,30 +23,26 @@
 
 namespace DevCli.Commands;
 
-using System.ComponentModel;
-using System.Globalization;
-using System.Text.Json;
-
 internal sealed class WorkflowTemplatePackages
 {
   private readonly ITerminal Terminal;
   private readonly IRepoCleanService RepoCleanService;
   private readonly IPackableProjectService PackableProjectService;
   private readonly string RepoRoot;
-  private readonly CancellationToken Ct;
+  private readonly CancellationToken CancellationToken;
 
   public WorkflowTemplatePackages(
     ITerminal terminal,
     IRepoCleanService repoCleanService,
     IPackableProjectService packableProjectService,
     string repoRoot,
-    CancellationToken ct)
+    CancellationToken cancellationToken)
   {
     Terminal = terminal;
     RepoCleanService = repoCleanService;
     PackableProjectService = packableProjectService;
     RepoRoot = repoRoot;
-    Ct = ct;
+    CancellationToken = cancellationToken;
   }
 
   internal string PackagesDirectory => Path.Combine(RepoRoot, "artifacts", "packages");
@@ -68,8 +64,8 @@ internal sealed class WorkflowTemplatePackages
     }
 
     Terminal.WriteLine("Pipeline: clean -> build -> pack\n");
-    if (!await WorkflowCommand.RunStepAsync(Terminal, "Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), Ct))) return;
-    if (!await WorkflowCommand.RunStepAsync(Terminal, "Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), Ct))) return;
+    if (!await WorkflowCommand.RunStepAsync(Terminal, "Clean", new CleanCommand.Handler(Terminal, RepoCleanService).Handle(new CleanCommand(), CancellationToken))) return;
+    if (!await WorkflowCommand.RunStepAsync(Terminal, "Build", new BuildCommand.Handler(Terminal).Handle(new BuildCommand(), CancellationToken))) return;
     if (!await PackAsync()) return;
 
     Terminal.WriteLine("\nPipeline SUCCEEDED".Green());
@@ -81,18 +77,18 @@ internal sealed class WorkflowTemplatePackages
     if (version is null) return false;
 
     ResetPackagesDirectory();
-    foreach (PackableProject project in projects)
+    foreach (PackableProject packableProject in projects)
     {
-      Terminal.WriteLine($"\nPacking {project.PackageId} ({Path.GetRelativePath(RepoRoot, project.ProjectPath)})...");
-      int exitCode = await DotNet.Pack(project.ProjectPath)
+      Terminal.WriteLine($"\nPacking {packableProject.PackageId} ({Path.GetRelativePath(RepoRoot, packableProject.ProjectPath)})...");
+      int exitCode = await DotNet.Pack(packableProject.ProjectPath)
         .WithConfiguration("Release")
         .WithOutput(PackagesDirectory)
         .WithNoValidation()
-        .RunAsync(Ct);
+        .RunAsync(CancellationToken);
 
       if (exitCode != 0)
       {
-        return Fail($"Pack failed for {project.PackageId}.", exitCode);
+        return Fail($"Pack failed for {packableProject.PackageId}.", exitCode);
       }
     }
 
@@ -108,7 +104,7 @@ internal sealed class WorkflowTemplatePackages
       return ([], null);
     }
 
-    IReadOnlyList<PackableProject> projects = await PackableProjectService.GetPackableProjectsAsync(RepoRoot, Ct);
+    IReadOnlyList<PackableProject> projects = await PackableProjectService.GetPackableProjectsAsync(RepoRoot, CancellationToken);
     if (projects.Count == 0)
     {
       Fail("No packable projects found.");
@@ -122,27 +118,27 @@ internal sealed class WorkflowTemplatePackages
   public bool Verify(IReadOnlyList<PackableProject> projects, string version)
   {
     string[] files = Directory.Exists(PackagesDirectory) ? Directory.GetFiles(PackagesDirectory, "*.nupkg") : [];
-    PackageSetVerification verification = CiRunPromotion.VerifyPackageSet([.. files.Select(Path.GetFileName).OfType<string>()], projects, version);
-    if (verification.IsMatch)
+    PackageSetVerification packageSetVerification = CiRunPromotion.VerifyPackageSet([.. files.Select(Path.GetFileName).OfType<string>()], projects, version);
+    if (packageSetVerification.IsMatch)
     {
       Terminal.WriteLine($"Package set verified: {projects.Count} packages at {version}.".Green());
       return true;
     }
 
-    if (verification.Missing.Count > 0) Terminal.WriteErrorLine($"Missing package(s): {string.Join(", ", verification.Missing)}".Red());
-    if (verification.Unexpected.Count > 0) Terminal.WriteErrorLine($"Unexpected package(s): {string.Join(", ", verification.Unexpected)}".Red());
+    if (packageSetVerification.Missing.Count > 0) Terminal.WriteErrorLine($"Missing package(s): {string.Join(", ", packageSetVerification.Missing)}".Red());
+    if (packageSetVerification.Unexpected.Count > 0) Terminal.WriteErrorLine($"Unexpected package(s): {string.Join(", ", packageSetVerification.Unexpected)}".Red());
     return Fail("The package set does not match the packable set.");
   }
 
   public async Task<IReadOnlyList<RunArtifact>?> ListRunArtifactsAsync(long runId)
   {
-    CommandOutput listed;
+    CommandOutput listedCommandOutput;
     try
     {
-      listed = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{Id(runId)}/artifacts?per_page=100")
+      listedCommandOutput = await Gh.Api($"repos/{{owner}}/{{repo}}/actions/runs/{Id(runId)}/artifacts?per_page=100")
         .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()
-        .CaptureAsync(Ct);
+        .CaptureAsync(CancellationToken);
     }
     catch (Win32Exception)
     {
@@ -150,13 +146,13 @@ internal sealed class WorkflowTemplatePackages
       return null;
     }
 
-    if (!listed.Success)
+    if (!listedCommandOutput.Success)
     {
-      Terminal.WriteErrorLine($"Could not list the artifacts of run {runId}: {listed.Stderr.Trim()}".Red());
+      Terminal.WriteErrorLine($"Could not list the artifacts of run {runId}: {listedCommandOutput.Stderr.Trim()}".Red());
       return null;
     }
 
-    return JsonSerializer.Deserialize(listed.Stdout, DevCliJsonContext.Default.RunArtifactListResponse)?.Artifacts ?? [];
+    return JsonSerializer.Deserialize(listedCommandOutput.Stdout, DevCliJsonContext.Default.RunArtifactListResponse)?.Artifacts ?? [];
   }
 
   public async Task<bool> DownloadAsync(long runId, string artifactName)
@@ -168,12 +164,12 @@ internal sealed class WorkflowTemplatePackages
       .WithDirectory(PackagesDirectory)
       .WithWorkingDirectory(RepoRoot)
       .WithNoValidation()
-      .RunAsync(Ct);
+      .RunAsync(CancellationToken);
 
     return exitCode == 0 || Fail($"Download of {artifactName} from run {runId} failed.", exitCode);
   }
 
-  internal static async Task<long?> FindCarryRunAsync(ITerminal terminal, string repoRoot, string key, CancellationToken ct)
+  internal static async Task<long?> FindCarryRunAsync(ITerminal terminal, string repoRoot, string key, CancellationToken cancellationToken)
   {
     string? repository = Environment.GetEnvironmentVariable("GITHUB_REPOSITORY");
     long currentRun = long.TryParse(Environment.GetEnvironmentVariable("GITHUB_RUN_ID"), NumberStyles.None, CultureInfo.InvariantCulture, out long run) ? run : 0;
@@ -182,34 +178,34 @@ internal sealed class WorkflowTemplatePackages
     try
     {
       string marker = GreenKey.ArtifactName(GreenKey.GateCi, key);
-      CommandOutput markers = await Gh.Api($"repos/{repository}/actions/artifacts?per_page=100&name={Uri.EscapeDataString(marker)}")
+      CommandOutput markersCommandOutput = await Gh.Api($"repos/{repository}/actions/artifacts?per_page=100&name={Uri.EscapeDataString(marker)}")
         .WithPaginate()
         .WithJq(".artifacts[] | .workflow_run.id")
         .WithWorkingDirectory(repoRoot)
         .WithNoValidation()
-        .CaptureAsync(ct);
-      if (!markers.Success) return LogNone(terminal, "marker lookup failed");
+        .CaptureAsync(cancellationToken);
+      if (!markersCommandOutput.Success) return LogNone(terminal, "marker lookup failed");
 
       List<CarryCandidate> candidates = [];
-      foreach (long runId in markers.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+      foreach (long runId in markersCommandOutput.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                  .Select(line => long.TryParse(line, NumberStyles.None, CultureInfo.InvariantCulture, out long id) ? id : 0)
                  .Where(id => id > 0 && id != currentRun)
                  .Distinct())
       {
-        CommandOutput runEvent = await Gh.Api($"repos/{repository}/actions/runs/{Id(runId)}").WithJq(".event").WithWorkingDirectory(repoRoot).WithNoValidation().CaptureAsync(ct);
-        if (!runEvent.Success) continue;
+        CommandOutput runEventCommandOutput = await Gh.Api($"repos/{repository}/actions/runs/{Id(runId)}").WithJq(".event").WithWorkingDirectory(repoRoot).WithNoValidation().CaptureAsync(cancellationToken);
+        if (!runEventCommandOutput.Success) continue;
 
-        string eventName = runEvent.Stdout.Trim();
+        string eventName = runEventCommandOutput.Stdout.Trim();
         if (eventName == "pull_request")
         {
           candidates.Add(new CarryCandidate(runId, eventName, false));
           continue;
         }
 
-        CommandOutput artifacts = await Gh.Api($"repos/{repository}/actions/runs/{Id(runId)}/artifacts?per_page=100").WithWorkingDirectory(repoRoot).WithNoValidation().CaptureAsync(ct);
-        if (!artifacts.Success) continue;
+        CommandOutput artifactsCommandOutput = await Gh.Api($"repos/{repository}/actions/runs/{Id(runId)}/artifacts?per_page=100").WithWorkingDirectory(repoRoot).WithNoValidation().CaptureAsync(cancellationToken);
+        if (!artifactsCommandOutput.Success) continue;
 
-        IReadOnlyList<RunArtifact> list = JsonSerializer.Deserialize(artifacts.Stdout, DevCliJsonContext.Default.RunArtifactListResponse)?.Artifacts ?? [];
+        IReadOnlyList<RunArtifact> list = JsonSerializer.Deserialize(artifactsCommandOutput.Stdout, DevCliJsonContext.Default.RunArtifactListResponse)?.Artifacts ?? [];
         bool live = CiRunPromotion.SelectPackagesArtifact(list).Status == PackagesArtifactStatus.Found;
         candidates.Add(new CarryCandidate(runId, eventName, live));
       }
@@ -231,14 +227,14 @@ internal sealed class WorkflowTemplatePackages
     IReadOnlyList<RunArtifact>? artifacts = await ListRunArtifactsAsync(runId);
     if (artifacts is null) return false;
 
-    PackagesArtifactOutcome selected = CiRunPromotion.SelectPackagesArtifact(artifacts);
-    if (selected.Status != PackagesArtifactStatus.Found)
+    PackagesArtifactOutcome selectedPackagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(artifacts);
+    if (selectedPackagesArtifactOutcome.Status != PackagesArtifactStatus.Found)
     {
       Terminal.WriteErrorLine($"Run {runId} has no live {ReleasePackages.PackagesArtifactPrefix}* artifact.".Yellow());
       return false;
     }
 
-    if (!await DownloadAsync(runId, selected.Artifact!.Name)) return false;
+    if (!await DownloadAsync(runId, selectedPackagesArtifactOutcome.Artifact!.Name)) return false;
 
     (IReadOnlyList<PackableProject> projects, string? version) = await ReadSetAsync();
     return version is not null && Verify(projects, version);

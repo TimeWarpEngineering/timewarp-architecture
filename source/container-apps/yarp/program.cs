@@ -42,8 +42,6 @@
 #endregion
 
 namespace TimeWarp.Architecture.Yarp.Server;
-#if web
-#endif
 
 public class Program : IAspNetProgram
 {

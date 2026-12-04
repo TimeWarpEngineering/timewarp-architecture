@@ -46,16 +46,16 @@ internal sealed class EntraSetupCommand : EntraGroup, ICommand<Unit>
 
     public async ValueTask<Unit> Handle(EntraSetupCommand command, CancellationToken ct)
     {
-      if (!AppFeatures.Require(Terminal, "dev entra setup", AppFeatures.Web)) return Unit.Value;
+      if (!AppFeatures.Require(Terminal, "dev entra setup", AppFeatures.WebAppFeature)) return Unit.Value;
 
-      EntraSetupOptions options = new(
+      EntraSetupOptions entraSetupOptions = new(
         command.Name,
         command.Tenant,
         command.PublicOrigin,
         command.RedirectUri,
         command.NewSecret,
         command.DryRun);
-      await EntraSetupRunner.RunAsync(Terminal, options, ct).ConfigureAwait(false);
+      await EntraSetupRunner.RunAsync(Terminal, entraSetupOptions, ct).ConfigureAwait(false);
       return Unit.Value;
     }
   }

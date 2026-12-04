@@ -70,22 +70,22 @@ internal static class DeployRunner
     bool yes,
     bool noBrowser,
     Func<string, CancellationToken, Task> migrate,
-    CancellationToken ct)
+    CancellationToken cancellationToken)
   {
     Environment.ExitCode = 0;
 
-    DeployPreflight? preflight = await AspireDeployPreflight.RunAsync(terminal, "dev deploy", target, PreflightScope.Deploy, ct);
-    if (preflight is null) return;
+    DeployPreflight? deployPreflight = await AspireDeployPreflight.RunAsync(terminal, "dev deploy", target, PreflightScope.DeployPreflightScope, cancellationToken);
+    if (deployPreflight is null) return;
 
-    bool hasDatabase = DeployStaleScript.FindSourceMigrationFolders(preflight.AppHostProject, preflight.RepoRoot).Length > 0;
+    bool hasDatabase = DeployStaleScript.FindSourceMigrationFolders(deployPreflight.AppHostProject, deployPreflight.RepoRoot).Length > 0;
     foreach (string line in AspireDeployText.BuildDeployPlanLines(
-      preflight.AppHostProject, preflight.Target, preflight.Detail, preflight.Parameters, preflight.Secrets ?? []))
+      deployPreflight.AppHostProject, deployPreflight.DeployTarget, deployPreflight.Detail, deployPreflight.Parameters, deployPreflight.Secrets ?? []))
     {
       terminal.WriteLine(line);
     }
 
     terminal.WriteLine("Steps: " + string.Join(" → ", DeployPipeline.Steps(hasDatabase)));
-    string? passkeyHost = PasskeyHost(preflight);
+    string? passkeyHost = PasskeyHost(deployPreflight);
     if (passkeyHost is not null)
     {
       terminal.WriteLine($"Passkey host: {passkeyHost} (Parameters:{AspireDeployParameters.PasskeyRpHostParameter})");
@@ -108,7 +108,7 @@ internal static class DeployRunner
       }
     }
 
-    int pipelineExit = await DeployPipeline.RunAsync(hasDatabase, RunStepAsync, ct);
+    int pipelineExit = await DeployPipeline.RunAsync(hasDatabase, RunStepAsync, cancellationToken);
     if (pipelineExit != 0 && Environment.ExitCode == 0)
     {
       Environment.ExitCode = pipelineExit;
@@ -122,13 +122,13 @@ internal static class DeployRunner
       {
         case DeployPipeline.Publish:
         {
-          terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Publish, preflight.Target));
+          terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Publish, deployPreflight.DeployTarget));
           int publishExit = await AspirePublish.PublishFilesAsync(
-            terminal, preflight.RepoRoot, preflight.Target, stepCancellation, PublishEnvironment(preflight),
+            terminal, deployPreflight.RepoRoot, deployPreflight.DeployTarget, stepCancellation, PublishEnvironment(deployPreflight),
             warnWhenOlder: false);
           if (publishExit != 0)
           {
-            Stop(terminal, DeployPipeline.FailureMessage(DeployPipeline.Publish, preflight.Target, publishExit), publishExit);
+            Stop(terminal, DeployPipeline.FailureMessage(DeployPipeline.Publish, deployPreflight.DeployTarget, publishExit), publishExit);
             return Environment.ExitCode;
           }
 
@@ -136,40 +136,40 @@ internal static class DeployRunner
         }
         case DeployPipeline.Deploy:
         {
-          terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Deploy, preflight.Target));
-          ShellBuilder aspire = Shell.Builder("aspire")
+          terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Deploy, deployPreflight.DeployTarget));
+          ShellBuilder aspireShellBuilder = Shell.Builder("aspire")
             .WithArguments(AspireDeploy.BuildDeployArguments(
-              preflight.AppHostProject, preflight.Target, nonInteractive: yes, preflight.Parameters, preflight.Secrets ?? []))
-            .WithWorkingDirectory(preflight.RepoRoot)
+              deployPreflight.AppHostProject, deployPreflight.DeployTarget, nonInteractive: yes, deployPreflight.Parameters, deployPreflight.Secrets ?? []))
+            .WithWorkingDirectory(deployPreflight.RepoRoot)
             .WithNoValidation();
-          foreach ((string name, string value) in preflight.AspireEnvironment)
+          foreach ((string name, string value) in deployPreflight.AspireEnvironment)
           {
-            aspire = aspire.WithEnvironmentVariable(name, value);
+            aspireShellBuilder = aspireShellBuilder.WithEnvironmentVariable(name, value);
           }
 
-          CommandOutput deploy = await aspire.TtyPassthroughAsync(stepCancellation);
-          if (!deploy.Success)
+          CommandOutput deployCommandOutput = await aspireShellBuilder.TtyPassthroughAsync(stepCancellation);
+          if (!deployCommandOutput.Success)
           {
-            int deployExit = deploy.ExitCode == 0 ? 1 : deploy.ExitCode;
-            Stop(terminal, DeployPipeline.FailureMessage(DeployPipeline.Deploy, preflight.Target, deployExit), deployExit);
+            int deployExit = deployCommandOutput.ExitCode == 0 ? 1 : deployCommandOutput.ExitCode;
+            Stop(terminal, DeployPipeline.FailureMessage(DeployPipeline.Deploy, deployPreflight.DeployTarget, deployExit), deployExit);
             return Environment.ExitCode;
           }
 
           if (!hasDatabase)
           {
-            terminal.WriteLine(DeployPipeline.SkipMigrateMessage(preflight.Target).Yellow());
+            terminal.WriteLine(DeployPipeline.SkipMigrateMessage(deployPreflight.DeployTarget).Yellow());
           }
 
           return 0;
         }
         case DeployPipeline.Migrate:
         {
-          terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Migrate, preflight.Target));
-          await migrate(preflight.Target.Name, stepCancellation);
+          terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Migrate, deployPreflight.DeployTarget));
+          await migrate(deployPreflight.DeployTarget.Name, stepCancellation);
           if (Environment.ExitCode != 0)
           {
             Stop(terminal,
-              DeployPipeline.FailureMessage(DeployPipeline.Migrate, preflight.Target, Environment.ExitCode),
+              DeployPipeline.FailureMessage(DeployPipeline.Migrate, deployPreflight.DeployTarget, Environment.ExitCode),
               Environment.ExitCode);
             return Environment.ExitCode;
           }
@@ -178,11 +178,11 @@ internal static class DeployRunner
         }
         case DeployPipeline.Smoke:
         {
-          terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Smoke, preflight.Target));
-          int smokeExit = await DeploySmokeRunner.SmokeAsync(terminal, preflight, noBrowser, stepCancellation);
+          terminal.WriteLine(DeployPipeline.StepBanner(DeployPipeline.Smoke, deployPreflight.DeployTarget));
+          int smokeExit = await DeploySmokeRunner.SmokeAsync(terminal, deployPreflight, noBrowser, stepCancellation);
           if (smokeExit != 0)
           {
-            Stop(terminal, DeployPipeline.FailureMessage(DeployPipeline.Smoke, preflight.Target, smokeExit), smokeExit);
+            Stop(terminal, DeployPipeline.FailureMessage(DeployPipeline.Smoke, deployPreflight.DeployTarget, smokeExit), smokeExit);
             return Environment.ExitCode;
           }
 
@@ -190,7 +190,7 @@ internal static class DeployRunner
         }
         default:
         {
-          Stop(terminal, DeployPipeline.FailureMessage(step, preflight.Target, 1), 1);
+          Stop(terminal, DeployPipeline.FailureMessage(step, deployPreflight.DeployTarget, 1), 1);
           return Environment.ExitCode;
         }
       }
@@ -205,11 +205,11 @@ internal static class DeployRunner
       || string.Equals(answer?.Trim(), "yes", StringComparison.OrdinalIgnoreCase);
   }
 
-  private static string? PasskeyHost(DeployPreflight preflight)
+  private static string? PasskeyHost(DeployPreflight deployPreflight)
   {
     string variable = AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter);
     string? value = Environment.GetEnvironmentVariable(variable)
-      ?? preflight.AspireEnvironment.GetValueOrDefault(variable);
+      ?? deployPreflight.AspireEnvironment.GetValueOrDefault(variable);
     if (string.IsNullOrWhiteSpace(value))
     {
       return null;
@@ -219,10 +219,10 @@ internal static class DeployRunner
     return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ? null : host;
   }
 
-  private static Dictionary<string, string>? PublishEnvironment(DeployPreflight preflight)
+  private static Dictionary<string, string>? PublishEnvironment(DeployPreflight deployPreflight)
   {
     string variable = AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter);
-    return preflight.AspireEnvironment.TryGetValue(variable, out string? value)
+    return deployPreflight.AspireEnvironment.TryGetValue(variable, out string? value)
       ? new Dictionary<string, string> { [variable] = value }
       : null;
   }

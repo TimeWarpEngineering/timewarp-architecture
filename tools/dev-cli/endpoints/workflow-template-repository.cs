@@ -50,8 +50,6 @@
 
 namespace DevCli.Commands;
 
-using System.Text.Json;
-
 internal sealed class WorkflowTemplateRepository
 {
   private const string BuildConfigFile = ".timewarp/dev.jsonc";
@@ -59,18 +57,18 @@ internal sealed class WorkflowTemplateRepository
 
   private readonly ITerminal Terminal;
   private readonly string RepoRoot;
-  private readonly CancellationToken Ct;
+  private readonly CancellationToken CancellationToken;
 
-  public WorkflowTemplateRepository(ITerminal terminal, string repoRoot, CancellationToken ct)
+  public WorkflowTemplateRepository(ITerminal terminal, string repoRoot, CancellationToken cancellationToken)
   {
     Terminal = terminal;
     RepoRoot = repoRoot;
-    Ct = ct;
+    CancellationToken = cancellationToken;
   }
 
-  public async Task ClassifyAsync(PullRequestBuildDecision decision, string? attestationMode)
+  public async Task ClassifyAsync(PullRequestBuildDecision pullRequestBuildDecision, string? attestationMode)
   {
-    IReadOnlyList<string>? changed = await ReadChangedPathsAsync(decision);
+    IReadOnlyList<string>? changed = await ReadChangedPathsAsync(pullRequestBuildDecision);
     if (changed is null)
     {
       Terminal.WriteLine("Changed paths unknown. Every path-gated job runs.");
@@ -81,24 +79,24 @@ internal sealed class WorkflowTemplateRepository
       foreach (string path in changed) Terminal.WriteLine($"  {path}");
     }
 
-    (bool configRead, PullRequestBuildConfig? config) = changed is null ? (true, null) : await ReadBuildConfigAsync();
-    WorkflowJobs pathJobs = WorkflowPathClasses.Classify(
+    (bool configRead, PullRequestBuildConfig? pullRequestBuildConfig) = changed is null ? (true, null) : await ReadBuildConfigAsync();
+    WorkflowJobs pathWorkflowJobs = WorkflowPathClasses.Classify(
       changed,
-      paths => !configRead || PullRequestBuildClassifier.RequiresBuild(paths, config));
+      paths => !configRead || PullRequestBuildClassifier.RequiresBuild(paths, pullRequestBuildConfig));
     bool pullRequest = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") == PullRequestBuildClassifier.PullRequestEventName;
-    CiLegs legs = WorkflowPathClasses.ClassifyCiLegs(
+    CiLegs ciLegs = WorkflowPathClasses.ClassifyCiLegs(
       changed,
       pullRequest,
-      paths => !configRead || PullRequestBuildClassifier.RequiresBuild(paths, config));
-    GreenKeyObservation green = await GreenKeyLedger.ObserveAsync(Terminal, RepoRoot, pathJobs, Ct);
-    WorkflowJobs jobs = GreenKey.ApplyHits(pathJobs, green.HitGates);
-    if (jobs.Ci && !legs.Full) Terminal.WriteLine($"ci-group legs: {string.Join(", ", legs.Names)} (no ci green-key marker).");
+      paths => !configRead || PullRequestBuildClassifier.RequiresBuild(paths, pullRequestBuildConfig));
+    GreenKeyObservation greenKeyObservation = await GreenKeyLedger.ObserveAsync(Terminal, RepoRoot, pathWorkflowJobs, CancellationToken);
+    WorkflowJobs workflowJobs = GreenKey.ApplyHits(pathWorkflowJobs, greenKeyObservation.HitGates);
+    if (workflowJobs.Ci && !ciLegs.Full) Terminal.WriteLine($"ci-group legs: {string.Join(", ", ciLegs.Names)} (no ci green-key marker).");
 
     bool stages = ReleasePackages.StagesPackages(Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME"), Environment.GetEnvironmentVariable("GITHUB_REF"));
-    long? carryRun = stages && !jobs.Ci ? await WorkflowTemplatePackages.FindCarryRunAsync(Terminal, RepoRoot, green.Key, Ct) : null;
+    long? carryRun = stages && !workflowJobs.Ci ? await WorkflowTemplatePackages.FindCarryRunAsync(Terminal, RepoRoot, greenKeyObservation.Key, CancellationToken) : null;
 
     string? mode = attestationMode ?? await ReadAttestationModeAsync();
-    if (!await RunAttestationAsync(Terminal, RepoRoot, mode, AttestationConfigResolver.DefaultPrMode, Ct))
+    if (!await RunAttestationAsync(Terminal, RepoRoot, mode, AttestationConfigResolver.DefaultPrMode, CancellationToken))
     {
       Terminal.WriteErrorLine("\nPipeline FAILED — attestation required (mode=require) and not valid".Red());
       Environment.ExitCode = 1;
@@ -108,50 +106,50 @@ internal sealed class WorkflowTemplateRepository
     await WorkflowCommand.WriteOutputsAsync(
       Terminal,
       [
-        $"ci={WorkflowCommand.Bool(jobs.Ci)}",
-        $"skill={WorkflowCommand.Bool(jobs.Skill)}",
-        $"template={WorkflowCommand.Bool(jobs.Template)}",
-        .. legs.OutputLines(jobs.Ci),
-        .. GreenKey.OutputLines(green, jobs with { Ci = jobs.Ci && legs.Full }),
-        .. ReleasePackages.OutputLines(stages, jobs.Ci, carryRun),
+        $"ci={WorkflowCommand.Bool(workflowJobs.Ci)}",
+        $"skill={WorkflowCommand.Bool(workflowJobs.Skill)}",
+        $"template={WorkflowCommand.Bool(workflowJobs.Template)}",
+        .. ciLegs.OutputLines(workflowJobs.Ci),
+        .. GreenKey.OutputLines(greenKeyObservation, workflowJobs with { Ci = workflowJobs.Ci && ciLegs.Full }),
+        .. ReleasePackages.OutputLines(stages, workflowJobs.Ci, carryRun),
       ],
-      Ct);
+      CancellationToken);
   }
 
-  internal static async Task<bool> RunAttestationAsync(ITerminal terminal, string repoRoot, string? rawMode, AttestationMode whenUnset, CancellationToken ct)
+  internal static async Task<bool> RunAttestationAsync(ITerminal terminal, string repoRoot, string? rawMode, AttestationMode whenUnsetAttestationMode, CancellationToken cancellationToken)
   {
-    AttestationModeResolution resolution = AttestationConfigResolver.ResolveMode(rawMode);
-    AttestationMode mode = AttestationConfigResolver.EffectiveMode(resolution, whenUnset);
-    if (resolution.UnrecognizedValue is not null)
+    AttestationModeResolution attestationModeResolution = AttestationConfigResolver.ResolveMode(rawMode);
+    AttestationMode attestationMode = AttestationConfigResolver.EffectiveMode(attestationModeResolution, whenUnsetAttestationMode);
+    if (attestationModeResolution.UnrecognizedValue is not null)
     {
-      terminal.WriteLine($"Warning: unrecognized attestation mode '{resolution.UnrecognizedValue}', treated as {whenUnset.ToString().ToLowerInvariant()}. Valid: off, warn, require.".Yellow());
+      terminal.WriteLine($"Warning: unrecognized attestation mode '{attestationModeResolution.UnrecognizedValue}', treated as {whenUnsetAttestationMode.ToString().ToLowerInvariant()}. Valid: off, warn, require.".Yellow());
     }
 
-    if (mode == AttestationMode.Off)
+    if (attestationMode == AttestationMode.Off)
     {
       terminal.WriteLine("Attestation skipped (mode=off).");
       return true;
     }
 
-    AttestationVerifyOutcome outcome;
+    AttestationVerifyOutcome attestationVerifyOutcome;
     try
     {
-      outcome = await AttestationVerifyRunner.VerifyAsync(repoRoot, "HEAD", keyOverride: null, ct);
+      attestationVerifyOutcome = await AttestationVerifyRunner.VerifyAsync(repoRoot, "HEAD", keyOverride: null, cancellationToken);
     }
-    catch (InvalidOperationException exception)
+    catch (InvalidOperationException invalidOperationException)
     {
-      terminal.WriteErrorLine(exception.Message.Red());
-      return mode != AttestationMode.Require;
+      terminal.WriteErrorLine(invalidOperationException.Message.Red());
+      return attestationMode != AttestationMode.Require;
     }
 
-    string message = AttestationVerifyRunner.Describe(outcome);
-    if (outcome.Status == AttestationVerificationStatus.Valid)
+    string message = AttestationVerifyRunner.Describe(attestationVerifyOutcome);
+    if (attestationVerifyOutcome.Status == AttestationVerificationStatus.Valid)
     {
       terminal.WriteLine(message.Green());
       return true;
     }
 
-    if (mode == AttestationMode.Require)
+    if (attestationMode == AttestationMode.Require)
     {
       terminal.WriteErrorLine($"Attestation required (mode=require): {message}".Red());
       return false;
@@ -164,15 +162,15 @@ internal sealed class WorkflowTemplateRepository
 
   public async Task<bool> VerifyGeneratedFilesAsync()
   {
-    if (!await WorkflowCommand.RunStepAsync(Terminal, "Regenerate generated files", new RegenerateGeneratedCommand.Handler(Terminal).Handle(new RegenerateGeneratedCommand(), Ct))) return false;
+    if (!await WorkflowCommand.RunStepAsync(Terminal, "Regenerate generated files", new RegenerateGeneratedCommand.Handler(Terminal).Handle(new RegenerateGeneratedCommand(), CancellationToken))) return false;
 
     string[] paths = [IngressGoldenDirectory, .. FeatureFilenameGrammarGenerator.OutputRelativePaths];
-    CommandOutput diff = await GitCommand(["diff", "--exit-code", "--", .. paths]).PassthroughAsync(Ct);
-    CommandOutput status = await GitCommand(["status", "--porcelain", "--", .. paths]).CaptureAsync(Ct);
-    if (diff.Success && status.Success && string.IsNullOrWhiteSpace(status.Stdout)) return true;
+    CommandOutput diffCommandOutput = await GitCommand(["diff", "--exit-code", "--", .. paths]).PassthroughAsync(CancellationToken);
+    CommandOutput statusCommandOutput = await GitCommand(["status", "--porcelain", "--", .. paths]).CaptureAsync(CancellationToken);
+    if (diffCommandOutput.Success && statusCommandOutput.Success && string.IsNullOrWhiteSpace(statusCommandOutput.Stdout)) return true;
 
     Terminal.WriteErrorLine($"Generated files changed after regenerate-generated ({string.Join(", ", paths)}). Run `dev regenerate-generated` and commit the result.".Red());
-    if (!string.IsNullOrWhiteSpace(status.Stdout)) Terminal.WriteErrorLine(status.Stdout);
+    if (!string.IsNullOrWhiteSpace(statusCommandOutput.Stdout)) Terminal.WriteErrorLine(statusCommandOutput.Stdout);
     Terminal.WriteErrorLine("\nPipeline FAILED — Generated files check failed".Red());
     Environment.ExitCode = 1;
     return false;
@@ -185,7 +183,7 @@ internal sealed class WorkflowTemplateRepository
 
     try
     {
-      return RepoConfigService.Parse(await File.ReadAllTextAsync(path, Ct)).Attestation?.Mode;
+      return RepoConfigService.Parse(await File.ReadAllTextAsync(path, CancellationToken)).Attestation?.Mode;
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
     {
@@ -201,7 +199,7 @@ internal sealed class WorkflowTemplateRepository
 
     try
     {
-      return (true, RepoConfigService.Parse(await File.ReadAllTextAsync(path, Ct)).PullRequestBuild);
+      return (true, RepoConfigService.Parse(await File.ReadAllTextAsync(path, CancellationToken)).PullRequestBuild);
     }
     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
     {
@@ -210,40 +208,40 @@ internal sealed class WorkflowTemplateRepository
     }
   }
 
-  private async Task<IReadOnlyList<string>?> ReadChangedPathsAsync(PullRequestBuildDecision decision)
+  private async Task<IReadOnlyList<string>?> ReadChangedPathsAsync(PullRequestBuildDecision pullRequestBuildDecision)
   {
     string? eventName = Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME");
     if (eventName == PullRequestBuildClassifier.PullRequestEventName)
     {
-      return !decision.RequiresBuild || decision.ChangedPaths.Count > 0 ? decision.ChangedPaths : null;
+      return !pullRequestBuildDecision.RequiresBuild || pullRequestBuildDecision.ChangedPaths.Count > 0 ? pullRequestBuildDecision.ChangedPaths : null;
     }
 
     if (eventName != "push") return null;
 
     string? eventPath = Environment.GetEnvironmentVariable("GITHUB_EVENT_PATH");
-    string? json = File.Exists(eventPath) ? await File.ReadAllTextAsync(eventPath, Ct) : null;
+    string? json = File.Exists(eventPath) ? await File.ReadAllTextAsync(eventPath, CancellationToken) : null;
     if (!WorkflowPathClasses.TryReadPushShas(json, out string before, out string after)) return null;
 
     if (!await HasCommitsAsync(before, after))
     {
-      CommandOutput shallow = await GitCommand("rev-parse", "--is-shallow-repository").CaptureAsync(Ct);
-      string[] fetch = shallow.Stdout.Trim() == "true"
+      CommandOutput shallowCommandOutput = await GitCommand("rev-parse", "--is-shallow-repository").CaptureAsync(CancellationToken);
+      string[] fetch = shallowCommandOutput.Stdout.Trim() == "true"
         ? ["fetch", "--no-tags", "--depth=1", "origin", before, after]
         : ["fetch", "--no-tags", "origin", before, after];
-      if (!(await GitCommand(fetch).CaptureAsync(Ct)).Success) return null;
+      if (!(await GitCommand(fetch).CaptureAsync(CancellationToken)).Success) return null;
     }
 
-    CommandOutput diff = await GitCommand("diff", "--name-only", before, after).CaptureAsync(Ct);
-    if (!diff.Success) return null;
+    CommandOutput diffCommandOutput = await GitCommand("diff", "--name-only", before, after).CaptureAsync(CancellationToken);
+    if (!diffCommandOutput.Success) return null;
 
-    return diff.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    return diffCommandOutput.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
   }
 
   private async Task<bool> HasCommitsAsync(params string[] shas)
   {
     foreach (string sha in shas)
     {
-      if (!(await GitCommand("cat-file", "-e", sha + "^{commit}").CaptureAsync(Ct)).Success) return false;
+      if (!(await GitCommand("cat-file", "-e", sha + "^{commit}").CaptureAsync(CancellationToken)).Success) return false;
     }
 
     return true;

@@ -23,15 +23,6 @@
 
 namespace TimeWarp.Architecture.Web.Spa;
 
-#if postgres
-#endif
-#if postgres
-#endif
-#if grpc
-#endif
-#if api
-#endif
-
 [JsonSerializable(typeof(AgentLinksState))]
 [JsonSerializable(typeof(AgentSurfaceState))]
 [JsonSerializable(typeof(AnalyticsState))]

@@ -58,10 +58,10 @@ internal sealed class DeprovisionCommand : ICommand<Unit>
     {
       Environment.ExitCode = 0;
 
-      DeployPreflight? preflight = await AspireDeployPreflight.RunAsync(Terminal, "dev deprovision", command.Target, PreflightScope.Deprovision, ct);
-      if (preflight is null) return Unit.Value;
-      Terminal.WriteLine(preflight.Detail);
-      foreach (string line in AspireDeployParameters.BuildParameterLines(preflight.Parameters))
+      DeployPreflight? deployPreflight = await AspireDeployPreflight.RunAsync(Terminal, "dev deprovision", command.Target, PreflightScope.DeprovisionPreflightScope, ct);
+      if (deployPreflight is null) return Unit.Value;
+      Terminal.WriteLine(deployPreflight.Detail);
+      foreach (string line in AspireDeployParameters.BuildParameterLines(deployPreflight.Parameters))
       {
         Terminal.WriteLine(line);
       }
@@ -73,36 +73,36 @@ internal sealed class DeprovisionCommand : ICommand<Unit>
         return Unit.Value;
       }
 
-      ShellBuilder aspire = Shell.Builder("aspire")
-        .WithArguments(AspireDeploy.BuildDestroyArguments(preflight.AppHostProject, preflight.Target, command.Yes, preflight.Parameters))
-        .WithWorkingDirectory(preflight.RepoRoot)
+      ShellBuilder aspireShellBuilder = Shell.Builder("aspire")
+        .WithArguments(AspireDeploy.BuildDestroyArguments(deployPreflight.AppHostProject, deployPreflight.DeployTarget, command.Yes, deployPreflight.Parameters))
+        .WithWorkingDirectory(deployPreflight.RepoRoot)
         .WithNoValidation();
-      foreach ((string name, string value) in preflight.AspireEnvironment)
+      foreach ((string name, string value) in deployPreflight.AspireEnvironment)
       {
-        aspire = aspire.WithEnvironmentVariable(name, value);
+        aspireShellBuilder = aspireShellBuilder.WithEnvironmentVariable(name, value);
       }
 
-      CommandOutput destroy = await aspire.TtyPassthroughAsync(ct);
+      CommandOutput destroyCommandOutput = await aspireShellBuilder.TtyPassthroughAsync(ct);
 
-      if (!destroy.Success)
+      if (!destroyCommandOutput.Success)
       {
-        Terminal.WriteErrorLine($"aspire destroy failed (exit {destroy.ExitCode}).".Red());
+        Terminal.WriteErrorLine($"aspire destroy failed (exit {destroyCommandOutput.ExitCode}).".Red());
         string runtime = AspireDeploy.ContainerRuntime(Environment.GetEnvironmentVariable(AspireDeploy.ContainerRuntimeVariable));
-        foreach (string line in AspireDeployText.BuildManualCleanupLines(preflight.Target, runtime))
+        foreach (string line in AspireDeployText.BuildManualCleanupLines(deployPreflight.DeployTarget, runtime))
         {
           Terminal.WriteLine(line);
         }
 
-        Environment.ExitCode = destroy.ExitCode == 0 ? 1 : destroy.ExitCode;
+        Environment.ExitCode = destroyCommandOutput.ExitCode == 0 ? 1 : destroyCommandOutput.ExitCode;
         return Unit.Value;
       }
 
-      foreach (string line in AspireDeployText.BuildPostDestroyLines(preflight.Target))
+      foreach (string line in AspireDeployText.BuildPostDestroyLines(deployPreflight.DeployTarget))
       {
         Terminal.WriteLine(line);
       }
 
-      Terminal.WriteLine($"\n{preflight.Target.Name} deployment destroyed.".Green());
+      Terminal.WriteLine($"\n{deployPreflight.DeployTarget.Name} deployment destroyed.".Green());
       return Unit.Value;
     }
   }

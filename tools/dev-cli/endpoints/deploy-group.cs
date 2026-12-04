@@ -11,7 +11,5 @@
 
 namespace DevCli.Commands;
 
-using TimeWarp.Nuru;
-
 [NuruRouteGroup("deploy", Description = "Deploy with `aspire deploy`, and act on the deployment it made (operator-run; a merge never deploys)")]
 internal abstract class DeployGroup;

@@ -189,12 +189,12 @@ namespace TimeWarp.Architecture.Features.Feedback
         SortDescending = false,
       }.GetRouteWithQueryString();
       route.ShouldStartWith("api/admin/feedback?");
-      route.ShouldContain("Status=Planned");
-      route.ShouldContain("Kind=BugReport");
+      route.ShouldContain("FeedbackStatus=Planned");
+      route.ShouldContain("FeedbackKind=BugReport");
       route.ShouldContain("IncludeClosed=true");
       route.ShouldContain("Page=3");
       route.ShouldContain("PageSize=10");
-      route.ShouldContain("SortBy=Title");
+      route.ShouldContain("SortByFeedbackListSortColumn=Title");
       route.ShouldContain("SortDescending=false");
       return Task.CompletedTask;
     }
@@ -472,8 +472,8 @@ namespace TimeWarp.Architecture.Features.Feedback
     {
       FeedbackAdminView feedbackAdminView = FeedbackAdminView.Sample(Guid.Parse("11111111-1111-1111-1111-111111111111"), ContractStatus.Planned);
       string json = JsonSerializer.Serialize(new AdminGetContract.Response(feedbackAdminView), ContractSerializationDefaults.JsonSerializerOptions);
-      json.ShouldContain("\"status\":\"Planned\"");
-      json.ShouldContain("\"kind\":\"InternalNote\"");
+      json.ShouldContain("\"feedbackStatus\":\"Planned\"");
+      json.ShouldContain("\"feedbackActivityKind\":\"InternalNote\"");
       AdminGetContract.Response parsedResponse = JsonSerializer
         .Deserialize<AdminGetContract.Response>(json, ContractSerializationDefaults.JsonSerializerOptions)
         .ShouldNotBeNull();

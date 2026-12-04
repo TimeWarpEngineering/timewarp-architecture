@@ -14,13 +14,13 @@ internal sealed class TemplateSmokeGeneration
 {
   private readonly ITerminal Terminal;
   private readonly string RepoRoot;
-  private readonly TemplateSmokePlatformPins Pins;
+  private readonly TemplateSmokePlatformPins TemplateSmokePlatformPins;
 
-  public TemplateSmokeGeneration(ITerminal terminal, string repoRoot, TemplateSmokePlatformPins pins)
+  public TemplateSmokeGeneration(ITerminal terminal, string repoRoot, TemplateSmokePlatformPins templateSmokePlatformPins)
   {
     Terminal = terminal;
     RepoRoot = repoRoot;
-    Pins = pins;
+    TemplateSmokePlatformPins = templateSmokePlatformPins;
   }
 
   public async Task<string?> GenerateAsync(
@@ -28,31 +28,31 @@ internal sealed class TemplateSmokeGeneration
     string workDir,
     string[] extraArgs,
     string templateShortName,
-    CancellationToken ct,
+    CancellationToken cancellationToken,
     IReadOnlyDictionary<string, string>? environment = null)
   {
     string outputDir = Path.Combine(workDir, name);
     Terminal.WriteLine($"\n── Generate {name} ──".Cyan());
 
-    DotNetNewBuilder generateBuilder = DotNet.New(templateShortName)
+    DotNetNewBuilder generateDotNetNewBuilder = DotNet.New(templateShortName)
       .WithName(name)
       .WithOutput(outputDir)
       .WithForce()
       .WithTemplateArgs(extraArgs)
       .WithWorkingDirectory(RepoRoot)
       .WithNoValidation();
-    generateBuilder = ApplyCommandEnvironment(generateBuilder, environment);
+    generateDotNetNewBuilder = ApplyCommandEnvironment(generateDotNetNewBuilder, environment);
 
-    CommandOutput generate = await generateBuilder.CaptureAsync(ct);
+    CommandOutput generateCommandOutput = await generateDotNetNewBuilder.CaptureAsync(cancellationToken);
 
-    if (!generate.Success)
+    if (!generateCommandOutput.Success)
     {
-      Terminal.WriteErrorLine(generate.Combined);
+      Terminal.WriteErrorLine(generateCommandOutput.Combined);
       Terminal.WriteErrorLine($"dotnet new failed for {name}!".Red());
       return null;
     }
 
-    Terminal.WriteLine(generate.Combined);
+    Terminal.WriteLine(generateCommandOutput.Combined);
     return outputDir;
   }
 
@@ -61,16 +61,16 @@ internal sealed class TemplateSmokeGeneration
     string workDir,
     string[] extraArgs,
     string templateShortName,
-    CancellationToken ct,
+    CancellationToken cancellationToken,
     Func<string, Task<bool>>? afterGenerateAsync = null,
     string? restoreNarration = null,
     IReadOnlyDictionary<string, string>? environment = null)
   {
-    string? outputDir = await GenerateAsync(name, workDir, extraArgs, templateShortName, ct, environment);
+    string? outputDir = await GenerateAsync(name, workDir, extraArgs, templateShortName, cancellationToken, environment);
     if (outputDir is null)
       return false;
 
-    if (!Pins.AssertPackageIdsNotRewritten(name, outputDir))
+    if (!TemplateSmokePlatformPins.AssertPackageIdsNotRewritten(name, outputDir))
       return false;
 
     if (afterGenerateAsync is not null && !await afterGenerateAsync(outputDir))
@@ -89,13 +89,13 @@ internal sealed class TemplateSmokeGeneration
 
     Terminal.WriteLine($"Restoring {solution}{restoreNarration}...");
 
-    DotNetRestoreBuilder restoreBuilder = DotNet.Restore()
+    DotNetRestoreBuilder dotNetRestoreBuilder = DotNet.Restore()
       .WithProject(solution)
       .WithWorkingDirectory(outputDir)
       .WithNoValidation();
-    restoreBuilder = ApplyCommandEnvironment(restoreBuilder, environment);
+    dotNetRestoreBuilder = ApplyCommandEnvironment(dotNetRestoreBuilder, environment);
 
-    int restoreExit = await restoreBuilder.RunAsync(ct);
+    int restoreExit = await dotNetRestoreBuilder.RunAsync(cancellationToken);
     if (restoreExit != 0)
     {
       Terminal.WriteErrorLine($"Restore failed for {name}!".Red());
@@ -103,15 +103,15 @@ internal sealed class TemplateSmokeGeneration
     }
 
     Terminal.WriteLine($"Building {solution} (Release)...");
-    DotNetBuildBuilder buildBuilder = DotNet.Build()
+    DotNetBuildBuilder dotNetBuildBuilder = DotNet.Build()
       .WithProject(solution)
       .WithConfiguration("Release")
       .WithNoRestore()
       .WithWorkingDirectory(outputDir)
       .WithNoValidation();
-    buildBuilder = ApplyCommandEnvironment(buildBuilder, environment);
+    dotNetBuildBuilder = ApplyCommandEnvironment(dotNetBuildBuilder, environment);
 
-    int buildExit = await buildBuilder.RunAsync(ct);
+    int buildExit = await dotNetBuildBuilder.RunAsync(cancellationToken);
     if (buildExit != 0)
     {
       Terminal.WriteErrorLine($"Build failed for {name}!".Red());

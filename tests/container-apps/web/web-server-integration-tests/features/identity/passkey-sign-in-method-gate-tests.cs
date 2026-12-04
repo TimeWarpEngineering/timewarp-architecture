@@ -105,7 +105,7 @@ internal class Returns_
     HttpResponseMessage credentialsHttpResponseMessage = await listedHttpClient.GetAsync(new GetCredentials.Query().GetRouteWithQueryString());
     credentialsHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string credentialsJson = await credentialsHttpResponseMessage.Content.ReadAsStringAsync();
-    credentialsJson.ShouldContain("\"type\":\"Passkey\"");
+    credentialsJson.ShouldContain("\"credentialType\":\"Passkey\"");
     credentialsJson.ShouldContain("\"isActive\":true");
 
     SetMethods(SignInMethod.Passkey, SignInMethod.Microsoft365);

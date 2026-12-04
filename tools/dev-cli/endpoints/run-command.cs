@@ -45,7 +45,7 @@ internal sealed class RunCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<RunCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private CancellationToken Ct;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
     private string? LaunchProfile;
 
@@ -56,7 +56,7 @@ internal sealed class RunCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(RunCommand command, CancellationToken ct)
     {
-      Ct = ct;
+      CancellationToken = ct;
       LaunchProfile = command.LaunchProfile;
 
       if (!FindRepoRoot()) return Unit.Value;
@@ -98,17 +98,17 @@ internal sealed class RunCommand : ICommand<Unit>
 
     private async Task<bool> CheckCliVersionAsync()
     {
-      AspireCli.AspireCliVersionReport report = await AspireCli.ValidateVersionAsync(
-        RepoRoot, AspireRun.MinimumRunVersion, AspireRun.RunRequirement, Ct);
-      string? error = report.BlockingError(enforceMinimum: true);
+      AspireCli.AspireCliVersionReport aspireCliVersionReport = await AspireCli.ValidateVersionAsync(
+        RepoRoot, AspireRun.MinimumRunVersion, AspireRun.RunRequirement, CancellationToken);
+      string? error = aspireCliVersionReport.BlockingError(enforceMinimum: true);
       if (error is not null)
       {
         return Fail($"Error: {error}");
       }
 
-      if (report.Warning is not null)
+      if (aspireCliVersionReport.Warning is not null)
       {
-        Terminal.WriteLine(report.Warning.Yellow());
+        Terminal.WriteLine(aspireCliVersionReport.Warning.Yellow());
       }
 
       return true;
@@ -125,30 +125,30 @@ internal sealed class RunCommand : ICommand<Unit>
 
     private async Task WarnIfXaiKeyMissingAsync()
     {
-      if (!AppFeatures.IsPresent(RepoRoot, AppFeatures.Web)) return;
+      if (!AppFeatures.IsPresent(RepoRoot, AppFeatures.WebAppFeature)) return;
 
       try
       {
         string? environmentValue = Environment.GetEnvironmentVariable(XaiPreflight.EnvironmentVariable);
         string project = Path.Combine(RepoRoot, XaiPreflight.WebServerProject);
-        using var listTimeout = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        listTimeout.CancelAfter(UserSecretsListTimeout);
-        CommandOutput list = await DotNet.UserSecrets()
+        using var listTimeoutCancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        listTimeoutCancellationTokenSource.CancelAfter(UserSecretsListTimeout);
+        CommandOutput listCommandOutput = await DotNet.UserSecrets()
           .WithProject(project)
           .WithWorkingDirectory(RepoRoot)
           .List()
           .WithNoValidation()
-          .CaptureAsync(listTimeout.Token);
+          .CaptureAsync(listTimeoutCancellationTokenSource.Token);
 
-        if (XaiPreflight.HasKey(environmentValue, list.Success ? list.Stdout : null))
+        if (XaiPreflight.HasKey(environmentValue, listCommandOutput.Success ? listCommandOutput.Stdout : null))
         {
           return;
         }
 
-        Terminal.WriteLine(XaiPreflight.WarningLead(list.Success).Yellow());
+        Terminal.WriteLine(XaiPreflight.WarningLead(listCommandOutput.Success).Yellow());
         Terminal.WriteLine(XaiPreflight.SetupCommand.Yellow());
       }
-      catch (Exception exception) when (exception is not OperationCanceledException || !Ct.IsCancellationRequested)
+      catch (Exception exception) when (exception is not OperationCanceledException || !CancellationToken.IsCancellationRequested)
       {
         Terminal.WriteLine($"{XaiPreflight.UnreadableSecretsLead} ({exception.Message})".Yellow());
         Terminal.WriteLine(XaiPreflight.SetupCommand.Yellow());
@@ -161,17 +161,17 @@ internal sealed class RunCommand : ICommand<Unit>
       string profileSuffix = LaunchProfile is null ? "" : $" (launch profile '{LaunchProfile}')";
 
       Terminal.WriteLine($"Running Aspire AppHost from {project}{profileSuffix}...");
-      CommandOutput result = await Shell.Builder("aspire")
+      CommandOutput resultCommandOutput = await Shell.Builder("aspire")
         .WithArguments(AspireRun.BuildRunArguments(project, LaunchProfile))
         .WithWorkingDirectory(RepoRoot)
         .WithEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development")
         .WithNoValidation()
-        .PassthroughAsync(Ct);
+        .PassthroughAsync(CancellationToken);
 
-      if (!result.Success)
+      if (!resultCommandOutput.Success)
       {
-        Terminal.WriteErrorLine($"AppHost exited with code {result.ExitCode}.".Red());
-        Environment.ExitCode = result.ExitCode;
+        Terminal.WriteErrorLine($"AppHost exited with code {resultCommandOutput.ExitCode}.".Red());
+        Environment.ExitCode = resultCommandOutput.ExitCode;
       }
     }
   }

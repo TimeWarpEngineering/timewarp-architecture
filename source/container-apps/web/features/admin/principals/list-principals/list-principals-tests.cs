@@ -122,7 +122,7 @@ namespace TimeWarp.Architecture.Features.Admin.Principals
       }.GetRouteWithQueryString();
       route.ShouldStartWith("api/admin/principals?");
       route.ShouldContain("Search=ada");
-      route.ShouldContain("SortBy=Email");
+      route.ShouldContain("SortByPrincipalListSortColumn=Email");
       route.ShouldContain("SortDescending=true");
       return Task.CompletedTask;
     }

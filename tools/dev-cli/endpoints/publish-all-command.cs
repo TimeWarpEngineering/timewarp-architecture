@@ -40,7 +40,7 @@ internal sealed class PublishAllCommand : PublishGroup, ICommand<Unit>
         await AspirePublish.PublishAndCheckAsync(Terminal, AspirePublishTargets.All, command.NoBuild, ct);
       if (outputDirectories is null) return Unit.Value;
 
-      string chartDirectory = outputDirectories[Array.IndexOf(AspirePublishTargets.All, AspirePublishTargets.Kubernetes)];
+      string chartDirectory = outputDirectories[Array.IndexOf(AspirePublishTargets.All, AspirePublishTargets.KubernetesAspirePublishTarget)];
       if (!await AspirePublish.HelmLintAsync(Terminal, chartDirectory, ct)) return Unit.Value;
 
       Terminal.WriteLine("\nAll publish outputs are production-safe:".Green());

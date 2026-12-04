@@ -15,24 +15,24 @@ namespace DevCli.Services;
 internal sealed class EntraTenantDiscovery
 {
   private readonly ITerminal Terminal;
-  private readonly EntraCli Cli;
+  private readonly EntraCli EntraCli;
   private readonly string SignedInTenantId;
   private readonly bool VerboseWarnings;
 
   internal EntraTenantDiscovery(
     ITerminal terminal,
-    EntraCli cli,
+    EntraCli entraCli,
     string signedInTenantId,
     bool verboseWarnings)
   {
     Terminal = terminal;
-    Cli = cli;
+    EntraCli = entraCli;
     SignedInTenantId = signedInTenantId;
     VerboseWarnings = verboseWarnings;
   }
 
   internal static async Task<(bool Success, string TenantId, string User)> TryReadSignedInAccountAsync(
-    EntraCli cli,
+    EntraCli entraCli,
     ITerminal terminal)
   {
     string[] arguments =
@@ -44,14 +44,14 @@ internal sealed class EntraTenantDiscovery
       "-o",
       "json"
     ];
-    CommandOutput output = await cli.CaptureAzReadOnlyAsync(arguments).ConfigureAwait(false);
-    if (!output.Success)
+    CommandOutput commandOutput = await entraCli.CaptureAzReadOnlyAsync(arguments).ConfigureAwait(false);
+    if (!commandOutput.Success)
     {
-      cli.WriteFailure(output, EntraCli.AzLoginHint);
+      entraCli.WriteFailure(commandOutput, EntraCli.AzLoginHint);
       return (false, "", "");
     }
 
-    if (!EntraAzJson.TryReadAccount(output.Stdout, out string tenantId, out string user))
+    if (!EntraAzJson.TryReadAccount(commandOutput.Stdout, out string tenantId, out string user))
     {
       terminal.WriteErrorLine("Could not parse tenant id from `az account show`.".Red());
       return (false, "", "");
@@ -70,10 +70,10 @@ internal sealed class EntraTenantDiscovery
     }
 
     string[] accountListArguments = ["account", "list", "-o", "json"];
-    CommandOutput accountListOutput = await Cli.CaptureAzReadOnlyAsync(accountListArguments).ConfigureAwait(false);
-    if (accountListOutput.Success)
+    CommandOutput accountListCommandOutput = await EntraCli.CaptureAzReadOnlyAsync(accountListArguments).ConfigureAwait(false);
+    if (accountListCommandOutput.Success)
     {
-      if (EntraTenantJson.TryReadTenantIdsFromAccountList(accountListOutput.Stdout, out IReadOnlyList<string> accountIds))
+      if (EntraTenantJson.TryReadTenantIdsFromAccountList(accountListCommandOutput.Stdout, out IReadOnlyList<string> accountIds))
       {
         fromAccount.AddRange(accountIds);
       }
@@ -88,10 +88,10 @@ internal sealed class EntraTenantDiscovery
     }
 
     string[] tenantListArguments = ["account", "tenant", "list", "-o", "json"];
-    CommandOutput tenantListOutput = await Cli.CaptureAzReadOnlyAsync(tenantListArguments).ConfigureAwait(false);
-    if (tenantListOutput.Success)
+    CommandOutput tenantListCommandOutput = await EntraCli.CaptureAzReadOnlyAsync(tenantListArguments).ConfigureAwait(false);
+    if (tenantListCommandOutput.Success)
     {
-      if (EntraTenantJson.TryReadTenantIdsFromTenantList(tenantListOutput.Stdout, out IReadOnlyList<string> tenantIds))
+      if (EntraTenantJson.TryReadTenantIdsFromTenantList(tenantListCommandOutput.Stdout, out IReadOnlyList<string> tenantIds))
       {
         fromTenantList.AddRange(tenantIds);
       }
@@ -124,26 +124,26 @@ internal sealed class EntraTenantDiscovery
       table =>
       {
         table.AddColumns("Tenant", "Domain", "Id", "Notes");
-        foreach (EntraTenant tenant in tenants)
+        foreach (EntraTenant entraTenant in tenants)
         {
-          string name = tenant.NameResolved && !string.IsNullOrWhiteSpace(tenant.DisplayName)
-            ? tenant.DisplayName
+          string name = entraTenant.NameResolved && !string.IsNullOrWhiteSpace(entraTenant.DisplayName)
+            ? entraTenant.DisplayName
             : "(name unavailable)";
-          string domain = string.IsNullOrWhiteSpace(tenant.DefaultDomain)
+          string domain = string.IsNullOrWhiteSpace(entraTenant.DefaultDomain)
             ? "(unknown)"
-            : tenant.DefaultDomain;
-          string notes = tenant.NameResolved
+            : entraTenant.DefaultDomain;
+          string notes = entraTenant.NameResolved
             ? ""
-            : $"name unavailable — run: {EntraTenants.AzLoginTenantHint(tenant.TenantId)}";
-          table.AddRow(name, domain, tenant.TenantId, notes);
+            : $"name unavailable — run: {EntraTenants.AzLoginTenantHint(entraTenant.TenantId)}";
+          table.AddRow(name, domain, entraTenant.TenantId, notes);
         }
       }
     );
 
     terminal.WriteLine("Full values for --tenant:");
-    foreach (EntraTenant tenant in tenants)
+    foreach (EntraTenant tenantEntraTenant in tenants)
     {
-      terminal.WriteLine($"  {EntraTenants.FormatTenantLine(tenant)}");
+      terminal.WriteLine($"  {EntraTenants.FormatTenantLine(tenantEntraTenant)}");
     }
   }
 
@@ -159,9 +159,9 @@ internal sealed class EntraTenantDiscovery
         "--url",
         EntraCli.GraphOrganizationUrl
       ];
-      CommandOutput output = await Cli.CaptureAzReadOnlyAsync(arguments).ConfigureAwait(false);
-      if (output.Success
-        && EntraTenantJson.TryReadOrganization(output.Stdout, out _, out string? displayName, out string? defaultDomain))
+      CommandOutput commandOutput = await EntraCli.CaptureAzReadOnlyAsync(arguments).ConfigureAwait(false);
+      if (commandOutput.Success
+        && EntraTenantJson.TryReadOrganization(commandOutput.Stdout, out _, out string? displayName, out string? defaultDomain))
       {
         bool resolved = !string.IsNullOrWhiteSpace(displayName) || !string.IsNullOrWhiteSpace(defaultDomain);
         return new EntraTenant(tenantId, displayName, defaultDomain, resolved);
@@ -187,9 +187,9 @@ internal sealed class EntraTenantDiscovery
       "-o",
       "json"
     ];
-    CommandOutput tokenOutput = await Cli.CaptureAzTokenAsync(tokenArguments).ConfigureAwait(false);
-    if (!tokenOutput.Success
-      || !EntraTenantJson.TryReadAccessToken(tokenOutput.Stdout, out string? accessToken)
+    CommandOutput tokenCommandOutput = await EntraCli.CaptureAzTokenAsync(tokenArguments).ConfigureAwait(false);
+    if (!tokenCommandOutput.Success
+      || !EntraTenantJson.TryReadAccessToken(tokenCommandOutput.Stdout, out string? accessToken)
       || string.IsNullOrEmpty(accessToken))
     {
       return new EntraTenant(tenantId, null, null, NameResolved: false);
@@ -205,9 +205,9 @@ internal sealed class EntraTenantDiscovery
       "--headers",
       $"Authorization=Bearer {accessToken}"
     ];
-    CommandOutput graphOutput = await Cli.CaptureAzReadOnlyMaskedAsync(graphArguments).ConfigureAwait(false);
-    if (graphOutput.Success
-      && EntraTenantJson.TryReadOrganization(graphOutput.Stdout, out _, out string? otherName, out string? otherDomain))
+    CommandOutput graphCommandOutput = await EntraCli.CaptureAzReadOnlyMaskedAsync(graphArguments).ConfigureAwait(false);
+    if (graphCommandOutput.Success
+      && EntraTenantJson.TryReadOrganization(graphCommandOutput.Stdout, out _, out string? otherName, out string? otherDomain))
     {
       bool resolved = !string.IsNullOrWhiteSpace(otherName) || !string.IsNullOrWhiteSpace(otherDomain);
       return new EntraTenant(tenantId, otherName, otherDomain, resolved);

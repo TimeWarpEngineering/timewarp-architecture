@@ -10,7 +10,6 @@
 // Postgres is declared only inside the web block, so that using is nested the same way and stays
 // IDE0005-clean in every combination.
 #endregion
-
 #if(api)
 global using Aspire.Customization.AppHost;
 #endif

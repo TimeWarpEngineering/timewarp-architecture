@@ -23,5 +23,7 @@ global using TimeWarp.Identity;
 global using TimeWarp.Mediator;
 global using Microsoft.AspNetCore.Authorization;
 global using System.Globalization;
-global using System.Text.Json.Serialization;
 global using TimeWarp.Architecture.Features;
+#if(postgres)
+global using System.Text.Json.Serialization;
+#endif

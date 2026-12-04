@@ -80,9 +80,9 @@ namespace TimeWarp.Architecture.Features.AgentBearerSamples
 
       httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
       string json = await httpResponseMessage.Content.ReadAsStringAsync();
-      json.ShouldContain("\"kind\":\"Agent\"");
+      json.ShouldContain("\"principalKind\":\"Agent\"");
       json.ShouldContain("\"trustTier\":\"Keyed\"");
-      json.ShouldNotContain("\"kind\":2");
+      json.ShouldNotContain("\"principalKind\":2");
       json.ShouldNotContain("\"trustTier\":2");
 
       Response? parsedResponse = JsonSerializer.Deserialize<Response>(json, ContractSerializationDefaults.JsonSerializerOptions);

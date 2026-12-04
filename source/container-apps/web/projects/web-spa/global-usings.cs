@@ -126,12 +126,19 @@ global using System.Text.Json.Nodes;
 global using System.Text.Json.Serialization;
 global using System.Text.Json.Serialization.Metadata;
 global using TimeWarp.Architecture.Features.Admin.Ai;
-global using TimeWarp.Architecture.Features.Admin.Feedback;
 global using TimeWarp.Architecture.Features.Admin.Principals;
 global using TimeWarp.Architecture.Features.Admin.Roles;
 global using TimeWarp.Architecture.Features.DesignSystem;
 global using TimeWarp.Features.JavaScriptInterop;
 global using TimeWarp.Identity;
 global using TimeWarp.Mediator.Generated;
+
+//-:cnd:noEmit
+#if DEBUG
 global using TimeWarp.State.DevTools.Wasm;
 global using TimeWarp.State.Telemetry;
+#endif
+//+:cnd:noEmit
+#if(postgres)
+global using TimeWarp.Architecture.Features.Admin.Feedback;
+#endif

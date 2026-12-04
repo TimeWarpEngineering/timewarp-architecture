@@ -21,9 +21,6 @@
 
 namespace CatalogAgent_;
 
-#if postgres
-#endif
-
 internal partial class CatalogAgent_Should
 {
   private const string CaptureTool = "Screenshot.CaptureScreenshot";

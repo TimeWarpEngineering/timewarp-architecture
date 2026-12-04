@@ -39,9 +39,6 @@
 
 namespace TimeWarp.Architecture.Features.Profiles;
 
-#if postgres
-#endif
-
 partial class ProfileState
 {
   public static class SignOutActionSet

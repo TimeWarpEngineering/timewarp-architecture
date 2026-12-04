@@ -13,7 +13,7 @@ namespace DevCli.Services;
 
 internal static class EntraSetupRunner
 {
-  internal static async Task RunAsync(ITerminal terminal, EntraSetupOptions options, CancellationToken ct)
+  internal static async Task RunAsync(ITerminal terminal, EntraSetupOptions entraSetupOptions, CancellationToken cancellationToken)
   {
     if (!EntraCli.TryFindRepoRoot(terminal, out string repoRoot))
     {
@@ -21,104 +21,104 @@ internal static class EntraSetupRunner
       return;
     }
 
-    EntraCli cli = new(terminal, repoRoot, options.DryRun, ct);
-    EntraSetupContext context = new(terminal, options, cli, repoRoot);
+    EntraCli entraCli = new(terminal, repoRoot, entraSetupOptions.DryRun, cancellationToken);
+    EntraSetupContext entraSetupContext = new(terminal, entraSetupOptions, entraCli, repoRoot);
 
-    if (!PreflightAz(context))
+    if (!PreflightAz(entraSetupContext))
     {
       return;
     }
 
-    if (!await EntraSetupTenantStep.SelectAndValidateTenantAsync(context).ConfigureAwait(false))
+    if (!await EntraSetupTenantStep.SelectAndValidateTenantAsync(entraSetupContext).ConfigureAwait(false))
     {
       return;
     }
 
-    context.DisplayName = string.IsNullOrWhiteSpace(options.Name)
-      ? EntraAppLookup.DefaultAppDisplayName(context.TenantDomain)
-      : options.Name.Trim();
+    entraSetupContext.DisplayName = string.IsNullOrWhiteSpace(entraSetupOptions.Name)
+      ? EntraAppLookup.DefaultAppDisplayName(entraSetupContext.TenantDomain)
+      : entraSetupOptions.Name.Trim();
 
-    if (!await EntraSetupAppStep.FindOrCreateAppAsync(context).ConfigureAwait(false))
+    if (!await EntraSetupAppStep.FindOrCreateAppAsync(entraSetupContext).ConfigureAwait(false))
     {
       return;
     }
 
-    if (!await EntraSetupAppStep.MergeRedirectUrisAsync(context).ConfigureAwait(false))
+    if (!await EntraSetupAppStep.MergeRedirectUrisAsync(entraSetupContext).ConfigureAwait(false))
     {
       return;
     }
 
-    if (!await EntraSetupAppStep.EnsureServicePrincipalAsync(context).ConfigureAwait(false))
+    if (!await EntraSetupAppStep.EnsureServicePrincipalAsync(entraSetupContext).ConfigureAwait(false))
     {
       return;
     }
 
-    if (!await EntraSetupSecretsStep.MaybeMintSecretAsync(context).ConfigureAwait(false))
+    if (!await EntraSetupSecretsStep.MaybeMintSecretAsync(entraSetupContext).ConfigureAwait(false))
     {
       return;
     }
 
-    if (!await EntraSetupSecretsStep.WriteUserSecretsAsync(context).ConfigureAwait(false))
+    if (!await EntraSetupSecretsStep.WriteUserSecretsAsync(entraSetupContext).ConfigureAwait(false))
     {
       return;
     }
 
-    PrintSummary(context);
+    PrintSummary(entraSetupContext);
   }
 
-  private static bool PreflightAz(EntraSetupContext context)
+  private static bool PreflightAz(EntraSetupContext entraSetupContext)
   {
     if (EntraCli.AzIsOnPath())
     {
       return true;
     }
 
-    context.Terminal.WriteErrorLine("az is not on PATH. Install Azure CLI and retry.".Red());
+    entraSetupContext.Terminal.WriteErrorLine("az is not on PATH. Install Azure CLI and retry.".Red());
     Environment.ExitCode = 1;
     return false;
   }
 
-  private static void PrintSummary(EntraSetupContext context)
+  private static void PrintSummary(EntraSetupContext entraSetupContext)
   {
-    if (context.Cli.IsDryRun)
+    if (entraSetupContext.EntraCli.IsDryRun)
     {
-      context.Terminal.WriteLine("Dry-run: no Azure or user-secrets changes.");
+      entraSetupContext.Terminal.WriteLine("Dry-run: no Azure or user-secrets changes.");
     }
 
     string secretStatus = EntraClientSecrets.FormatClientSecretSummary(
-      context.MintedSecret is not null,
-      context.MintedBecauseAppChanged);
-    string written = context.WrittenSecretKeys.Count == 0
+      entraSetupContext.MintedSecret is not null,
+      entraSetupContext.MintedBecauseAppChanged);
+    string written = entraSetupContext.WrittenSecretKeys.Count == 0
       ? "(none)"
-      : string.Join(", ", context.WrittenSecretKeys);
+      : string.Join(", ", entraSetupContext.WrittenSecretKeys);
 
-    context.Terminal.WriteLine("");
-    context.Terminal.WriteTable
+    entraSetupContext.Terminal.WriteLine("");
+    entraSetupContext.Terminal.WriteTable
     (
       table => table
         .AddColumns("Field", "Value")
-        .AddRow("Tenant", EntraTenants.FormatTenantLine(context.SelectedTenant))
-        .AddRow("Signed in as", string.IsNullOrWhiteSpace(context.SignedInUser) ? "(unknown)" : context.SignedInUser)
-        .AddRow("Display name", context.DisplayName)
-        .AddRow("App id", context.AppId)
-        .AddRow("Created app", context.CreatedApp ? "yes" : "no")
-        .AddRow("Merged redirect URIs", context.MergedRedirectUris ? "yes" : "no")
-        .AddRow("Created service principal", context.CreatedServicePrincipal ? "yes" : "no")
-        .AddRow("Redirect URIs", string.Join(" ", context.DesiredRedirectUris))
+        .AddRow("Tenant", EntraTenants.FormatTenantLine(entraSetupContext.SelectedEntraTenant))
+        .AddRow("Signed in as", string.IsNullOrWhiteSpace(entraSetupContext.SignedInUser) ? "(unknown)" : entraSetupContext.SignedInUser)
+        .AddRow("Display name", entraSetupContext.DisplayName)
+        .AddRow("App id", entraSetupContext.AppId)
+        .AddRow("Created app", entraSetupContext.CreatedApp ? "yes" : "no")
+        .AddRow("Merged redirect URIs", entraSetupContext.MergedRedirectUris ? "yes" : "no")
+        .AddRow("Created service principal", entraSetupContext.CreatedServicePrincipal ? "yes" : "no")
+        .AddRow("Redirect URIs", string.Join(" ", entraSetupContext.DesiredRedirectUris))
         .AddRow("Secrets written", written)
         .AddRow("Client secret", secretStatus)
     );
 
-    context.Terminal.WriteLine("");
-    context.Terminal.WriteLine(EntraAppLookup.SignInAudienceSummary(context.TenantDomain));
-    context.Terminal.WriteLine(EntraAppLookup.MultiTenantAcceptanceNote());
-    if (EntraAppLookup.PublicOriginMissingFromRedirectUris(context.Options.PublicOrigin, context.DesiredRedirectUris))
+    entraSetupContext.Terminal.WriteLine("");
+    entraSetupContext.Terminal.WriteLine(EntraAppLookup.SignInAudienceSummary(entraSetupContext.TenantDomain));
+    entraSetupContext.Terminal.WriteLine(EntraAppLookup.MultiTenantAcceptanceNote());
+    if (EntraAppLookup.PublicOriginMissingFromRedirectUris(entraSetupContext.EntraSetupOptions.PublicOrigin, entraSetupContext.DesiredRedirectUris))
     {
-      context.Terminal.WriteLine(
-        $"Warning: --public-origin '{context.Options.PublicOrigin!.Trim()}' was given but no redirect URI starts with it.".Yellow());
+      entraSetupContext.Terminal.WriteLine(
+        $"Warning: --public-origin '{entraSetupContext.EntraSetupOptions.PublicOrigin!.Trim()}' was given but no redirect URI starts with it.".Yellow());
     }
 
-    context.Terminal.WriteLine("");
-    context.Terminal.WriteLine("Next: `dev run`, browse the app, click \"Continue with Microsoft 365\".".Green());
+    entraSetupContext.Terminal.WriteLine("");
+    entraSetupContext.Terminal.WriteLine("Next: `dev run`, browse the app, click \"Continue with Microsoft 365\".".Green());
   }
 }

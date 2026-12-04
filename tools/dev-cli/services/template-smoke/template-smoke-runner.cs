@@ -51,14 +51,14 @@ internal sealed class TemplateSmokeRunner
   private readonly ITerminal Terminal;
   private bool Matrix;
   private bool AppTests;
-  private CancellationToken Ct;
+  private CancellationToken CancellationToken;
   private string RepoRoot = null!;
   private string SmokeRoot = null!;
   private string PackagesDir = null!;
   private string WorkDir = null!;
-  private TemplateSmokeHarness Harness = null!;
-  private TemplateSmokePackaging Packaging = null!;
-  private TemplateSmokeGeneratedAppChecks Checks = null!;
+  private TemplateSmokeHarness TemplateSmokeHarness = null!;
+  private TemplateSmokePackaging TemplateSmokePackaging = null!;
+  private TemplateSmokeGeneratedAppChecks TemplateSmokeGeneratedAppChecks = null!;
   private readonly List<int> IngressPorts = [];
 
   public TemplateSmokeRunner(ITerminal terminal)
@@ -66,11 +66,11 @@ internal sealed class TemplateSmokeRunner
     Terminal = terminal;
   }
 
-  public async Task RunAsync(bool matrix, string? variant, bool appTests, CancellationToken ct)
+  public async Task RunAsync(bool matrix, string? variant, bool appTests, CancellationToken cancellationToken)
   {
     Matrix = matrix;
     AppTests = appTests;
-    Ct = ct;
+    CancellationToken = cancellationToken;
 
     if (!FindRepoRoot()) return;
 
@@ -86,17 +86,17 @@ internal sealed class TemplateSmokeRunner
     SmokeRoot = Path.Combine(RepoRoot, "artifacts", "template-smoke");
     PackagesDir = Path.Combine(SmokeRoot, "packages");
     WorkDir = Path.Combine(SmokeRoot, "work");
-    Harness = new TemplateSmokeHarness(Terminal, RepoRoot);
-    Packaging = new TemplateSmokePackaging(Terminal, RepoRoot, PackagesDir, WorkDir, Harness.Suffixes);
-    Checks = new TemplateSmokeGeneratedAppChecks(Terminal, Harness.Pins);
+    TemplateSmokeHarness = new TemplateSmokeHarness(Terminal, RepoRoot);
+    TemplateSmokePackaging = new TemplateSmokePackaging(Terminal, RepoRoot, PackagesDir, WorkDir, TemplateSmokeHarness.TemplateSmokeArchitectureSuffixes);
+    TemplateSmokeGeneratedAppChecks = new TemplateSmokeGeneratedAppChecks(Terminal, TemplateSmokeHarness.TemplateSmokePlatformPins);
 
     Terminal.WriteLine($"\nTemplate smoke — work root: {SmokeRoot}\n".Cyan());
 
-    if (!Harness.Pins.AssertNoUnsafePlatformNamespaceLiterals()) return;
-    if (!Packaging.AssertRemovedPackageSymbolsGoneFromTemplateConfig()) return;
-    if (!await Packaging.PackPlatformPackagesAsync(Ct)) return;
-    if (!await Packaging.PackTemplateAsync(Ct)) return;
-    if (!await Packaging.InstallTemplateAsync(Ct)) return;
+    if (!TemplateSmokeHarness.TemplateSmokePlatformPins.AssertNoUnsafePlatformNamespaceLiterals()) return;
+    if (!TemplateSmokePackaging.AssertRemovedPackageSymbolsGoneFromTemplateConfig()) return;
+    if (!await TemplateSmokePackaging.PackPlatformPackagesAsync(CancellationToken)) return;
+    if (!await TemplateSmokePackaging.PackTemplateAsync(CancellationToken)) return;
+    if (!await TemplateSmokePackaging.InstallTemplateAsync(CancellationToken)) return;
     if (!await AssertDottedNameKebabsAsync()) return;
 
     Terminal.WriteLine(
@@ -156,11 +156,11 @@ internal sealed class TemplateSmokeRunner
 
   private async Task<bool> AssertDottedNameKebabsAsync()
   {
-    string? outputDir = await Harness.Generation.GenerateAsync(DottedSmokeName, WorkDir, [], TemplateShortName, Ct);
+    string? outputDir = await TemplateSmokeHarness.TemplateSmokeGeneration.GenerateAsync(DottedSmokeName, WorkDir, [], TemplateShortName, CancellationToken);
     if (outputDir is not null
-      && Harness.Content.AssertDeployParametersUseAppKebabName(outputDir, DottedSmokeKebabName)
+      && TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertDeployParametersUseAppKebabName(outputDir, DottedSmokeKebabName)
       && RecordIngressPort(outputDir)
-      && Harness.BrandSurfaces.AssertRebrandLeavesNoTemplateBrand(outputDir))
+      && TemplateSmokeHarness.TemplateSmokeBrandSurfaces.AssertRebrandLeavesNoTemplateBrand(outputDir))
     {
       return true;
     }
@@ -172,7 +172,7 @@ internal sealed class TemplateSmokeRunner
 
   private bool RecordIngressPort(string outputDir)
   {
-    if (Harness.Content.ReadGeneratedIngressPort(outputDir) is not { } port)
+    if (TemplateSmokeHarness.TemplateSmokeGeneratedContent.ReadGeneratedIngressPort(outputDir) is not { } port)
       return false;
 
     IngressPorts.Add(port);
@@ -203,50 +203,50 @@ internal sealed class TemplateSmokeRunner
     string? outputDirForTier2 = null;
     bool dbExpected = !HasFlagOff(extraArgs, "postgres") && !HasFlagOff(extraArgs, "web");
 
-    bool buildOk = await Harness.Generation.SmokeOneAsync(
+    bool buildOk = await TemplateSmokeHarness.TemplateSmokeGeneration.SmokeOneAsync(
       name,
       WorkDir,
       extraArgs,
       TemplateShortName,
-      Ct,
+      CancellationToken,
       afterGenerateAsync: outputDir =>
       {
         outputDirForTier2 = outputDir;
 
-        if (!Checks.AssertGeneratedAppPackageMode(name, outputDir))
+        if (!TemplateSmokeGeneratedAppChecks.AssertGeneratedAppPackageMode(name, outputDir))
           return Task.FromResult(false);
 
-        if (!Harness.Content.AssertSkillsShipped(outputDir))
+        if (!TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertSkillsShipped(outputDir))
           return Task.FromResult(false);
 
-        if (!Harness.Content.AssertKanbanSkeletonShipped(outputDir))
+        if (!TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertKanbanSkeletonShipped(outputDir))
           return Task.FromResult(false);
 
-        if (!Harness.DevCli.AssertDevCliShipped(outputDir, dbExpected))
+        if (!TemplateSmokeHarness.TemplateSmokeDevCli.AssertDevCliShipped(outputDir, dbExpected))
           return Task.FromResult(false);
 
-        if (!Harness.CiWorkflow.AssertCiWorkflowShipped(outputDir))
+        if (!TemplateSmokeHarness.TemplateSmokeCiWorkflow.AssertCiWorkflowShipped(outputDir))
           return Task.FromResult(false);
 
-        if (!Harness.Content.AssertDeployParametersUseAppKebabName(outputDir, name.ToLowerInvariant()))
+        if (!TemplateSmokeHarness.TemplateSmokeGeneratedContent.AssertDeployParametersUseAppKebabName(outputDir, name.ToLowerInvariant()))
           return Task.FromResult(false);
 
         if (!RecordIngressPort(outputDir))
           return Task.FromResult(false);
 
-        if (!excludedFamilies.Contains("web") && !Checks.AssertMockAuthFailClosedSurfaces(name, outputDir))
+        if (!excludedFamilies.Contains("web") && !TemplateSmokeGeneratedAppChecks.AssertMockAuthFailClosedSurfaces(name, outputDir))
           return Task.FromResult(false);
 
-        if (!Harness.TestRuns.AssertCoLocatedTestFilesSurviveGeneration(outputDir, excludedFamilies))
+        if (!TemplateSmokeHarness.TemplateSmokeTestRuns.AssertCoLocatedTestFilesSurviveGeneration(outputDir, excludedFamilies))
           return Task.FromResult(false);
 
-        if (!Harness.TestRuns.AssertFamilyTestArtifacts(outputDir, excludedFamilies))
+        if (!TemplateSmokeHarness.TemplateSmokeTestRuns.AssertFamilyTestArtifacts(outputDir, excludedFamilies))
           return Task.FromResult(false);
 
-        if (!Harness.Pins.RewriteCpmPins(outputDir, SmokePackageVersion))
+        if (!TemplateSmokeHarness.TemplateSmokePlatformPins.RewriteCpmPins(outputDir, SmokePackageVersion))
           return Task.FromResult(false);
 
-        Packaging.WriteLocalNuGetConfig(outputDir);
+        TemplateSmokePackaging.WriteLocalNuGetConfig(outputDir);
         return Task.FromResult(true);
       },
       restoreNarration: " (local TimeWarp.* feed)");
@@ -257,18 +257,18 @@ internal sealed class TemplateSmokeRunner
     if (outputDirForTier2 is null)
       return false;
 
-    if (!Harness.InitializerAssets.AssertInitializerImportGraphResolves(outputDirForTier2))
+    if (!TemplateSmokeHarness.TemplateSmokeInitializerAssets.AssertInitializerImportGraphResolves(outputDirForTier2))
       return false;
 
-    if (!await Harness.DevCli.RunGeneratedCliAsync(outputDirForTier2, dbExpected, Ct))
+    if (!await TemplateSmokeHarness.TemplateSmokeDevCli.RunGeneratedCliAsync(outputDirForTier2, dbExpected, CancellationToken))
       return false;
 
-    if (!await Harness.TestRuns.AssertCoLocatedTestFilesRunAsync(outputDirForTier2, excludedFamilies, Ct))
+    if (!await TemplateSmokeHarness.TemplateSmokeTestRuns.AssertCoLocatedTestFilesRunAsync(outputDirForTier2, excludedFamilies, CancellationToken))
       return false;
 
-    if (!await Harness.TestRuns.AssertJaribuFamilyAggregatorsAsync(outputDirForTier2, excludedFamilies, Ct))
+    if (!await TemplateSmokeHarness.TemplateSmokeTestRuns.AssertJaribuFamilyAggregatorsAsync(outputDirForTier2, excludedFamilies, CancellationToken))
       return false;
 
-    return !AppTests || await Harness.TestRuns.AssertGeneratedAppTestSuitesAsync(outputDirForTier2, Ct);
+    return !AppTests || await TemplateSmokeHarness.TemplateSmokeTestRuns.AssertGeneratedAppTestSuitesAsync(outputDirForTier2, CancellationToken);
   }
 }

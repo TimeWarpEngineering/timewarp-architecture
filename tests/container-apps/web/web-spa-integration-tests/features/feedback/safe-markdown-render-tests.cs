@@ -19,9 +19,6 @@
 
 namespace SafeMarkdownRender_;
 
-#if postgres
-#endif
-
 [TestTag("Unit")]
 internal class SafeMarkdown_Should_
 {

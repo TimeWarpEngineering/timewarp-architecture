@@ -26,7 +26,6 @@ global using System.Diagnostics;
 global using System.Diagnostics.CodeAnalysis;
 global using System.Diagnostics.Metrics;
 global using System.IO;
-global using System.Net.Mime;
 global using System.Net.WebSockets;
 global using System.Reflection;
 global using System.Security.Claims;
@@ -38,13 +37,16 @@ global using System.Threading.RateLimiting;
 global using TimeWarp.Architecture.Features;
 global using TimeWarp.Architecture.Features.Admin.Roles.Domain;
 global using TimeWarp.Architecture.Features.AgentLinks.Domain;
-global using TimeWarp.Architecture.Features.Feedback.Domain;
 global using TimeWarp.Architecture.Features.Profiles.Domain;
-global using TimeWarp.Architecture.Mail;
 global using TimeWarp.Architecture.Secrets;
-global using TimeWarp.Architecture.Versioning;
 global using TimeWarp.Foundation.Configuration;
 global using TimeWarp.Foundation.Features;
 global using TimeWarp.Mediator.Generated;
 global using TimeWarp.Multiavatar;
 global using TimeWarp.X402;
+#if(postgres)
+global using System.Net.Mime;
+global using TimeWarp.Architecture.Features.Feedback.Domain;
+global using TimeWarp.Architecture.Mail;
+global using TimeWarp.Architecture.Versioning;
+#endif

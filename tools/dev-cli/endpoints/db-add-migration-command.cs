@@ -74,18 +74,18 @@ internal sealed class DbAddMigrationCommand : DbGroup, ICommand<Unit>
       }
 
       Terminal.WriteLine("Restoring local tools (dotnet-ef)...");
-      CommandOutput restore = await DotNet.Tool()
+      CommandOutput restoreCommandOutput = await DotNet.Tool()
         .WithWorkingDirectory(root)
         .Restore()
         .WithNoValidation()
         .CaptureAsync(ct)
         .ConfigureAwait(false);
 
-      if (!restore.Success)
+      if (!restoreCommandOutput.Success)
       {
-        Terminal.WriteErrorLine(restore.Combined);
+        Terminal.WriteErrorLine(restoreCommandOutput.Combined);
         Terminal.WriteErrorLine("dotnet tool restore failed.".Red());
-        Environment.ExitCode = restore.ExitCode == 0 ? 1 : restore.ExitCode;
+        Environment.ExitCode = restoreCommandOutput.ExitCode == 0 ? 1 : restoreCommandOutput.ExitCode;
         return Unit.Value;
       }
 
@@ -111,17 +111,17 @@ internal sealed class DbAddMigrationCommand : DbGroup, ICommand<Unit>
         return Unit.Value;
       }
 
-      SnapshotReconciliation reconciliation = DbEf.ReconcileSnapshot(
+      SnapshotReconciliation snapshotReconciliation = DbEf.ReconcileSnapshot(
         Path.GetDirectoryName(infrastructureProject)!,
         migrationsDirectory,
         trackedSnapshotBefore);
 
-      switch (reconciliation.Outcome)
+      switch (snapshotReconciliation.SnapshotOutcome)
       {
         case SnapshotOutcome.Relocated:
           Terminal.WriteLine(
-            $"Moved {Path.GetRelativePath(root, reconciliation.MisplacedSnapshots[0])} to {DbEf.MigrationsDirectory}/{DbEf.SnapshotFileName}.");
-          foreach (string directory in reconciliation.RemovedDirectories)
+            $"Moved {Path.GetRelativePath(root, snapshotReconciliation.MisplacedSnapshots[0])} to {DbEf.MigrationsDirectory}/{DbEf.SnapshotFileName}.");
+          foreach (string directory in snapshotReconciliation.RemovedDirectories)
           {
             Terminal.WriteLine($"Removed empty {Path.GetRelativePath(root, directory)}/");
           }
@@ -130,7 +130,7 @@ internal sealed class DbAddMigrationCommand : DbGroup, ICommand<Unit>
         case SnapshotOutcome.Ambiguous:
           Terminal.WriteErrorLine(
             $"More than one {DbEf.SnapshotFileName} under web-infrastructure; move the right one to {DbEf.MigrationsDirectory}/ and delete the rest:".Red());
-          foreach (string path in reconciliation.MisplacedSnapshots)
+          foreach (string path in snapshotReconciliation.MisplacedSnapshots)
           {
             Terminal.WriteErrorLine($"  {Path.GetRelativePath(root, path)}");
           }

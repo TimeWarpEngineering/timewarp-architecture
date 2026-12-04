@@ -25,18 +25,18 @@ internal sealed class TemplateSmokePackaging
   private readonly string RepoRoot;
   private readonly string PackagesDir;
   private readonly string WorkDir;
-  private readonly TemplateSmokeArchitectureSuffixes Suffixes;
+  private readonly TemplateSmokeArchitectureSuffixes TemplateSmokeArchitectureSuffixes;
 
-  public TemplateSmokePackaging(ITerminal terminal, string repoRoot, string packagesDir, string workDir, TemplateSmokeArchitectureSuffixes suffixes)
+  public TemplateSmokePackaging(ITerminal terminal, string repoRoot, string packagesDir, string workDir, TemplateSmokeArchitectureSuffixes templateSmokeArchitectureSuffixes)
   {
     Terminal = terminal;
     RepoRoot = repoRoot;
     PackagesDir = packagesDir;
     WorkDir = workDir;
-    Suffixes = suffixes;
+    TemplateSmokeArchitectureSuffixes = templateSmokeArchitectureSuffixes;
   }
 
-  public async Task<bool> PackPlatformPackagesAsync(CancellationToken ct)
+  public async Task<bool> PackPlatformPackagesAsync(CancellationToken cancellationToken)
   {
     if (Directory.Exists(PackagesDir))
       Directory.Delete(PackagesDir, recursive: true);
@@ -53,7 +53,7 @@ internal sealed class TemplateSmokePackaging
         .WithProperty("Version", SmokePackageVersion)
         .WithProperty("PackageVersion", SmokePackageVersion)
         .WithNoValidation()
-        .RunAsync(ct);
+        .RunAsync(cancellationToken);
 
       if (exitCode != 0)
       {
@@ -85,7 +85,7 @@ internal sealed class TemplateSmokePackaging
     }
   }
 
-  public async Task<bool> PackTemplateAsync(CancellationToken ct)
+  public async Task<bool> PackTemplateAsync(CancellationToken cancellationToken)
   {
     if (Directory.Exists(WorkDir))
       Directory.Delete(WorkDir, recursive: true);
@@ -98,7 +98,7 @@ internal sealed class TemplateSmokePackaging
       .WithConfiguration("Release")
       .WithOutput(PackagesDir)
       .WithNoValidation()
-      .RunAsync(ct);
+      .RunAsync(cancellationToken);
 
     if (exitCode != 0)
     {
@@ -110,15 +110,15 @@ internal sealed class TemplateSmokePackaging
     return true;
   }
 
-  public async Task<bool> InstallTemplateAsync(CancellationToken ct)
+  public async Task<bool> InstallTemplateAsync(CancellationToken cancellationToken)
   {
-    if (!Suffixes.TryEnsure(out _))
+    if (!TemplateSmokeArchitectureSuffixes.TryEnsure(out _))
       return false;
 
     string? nupkg = Directory
       .GetFiles(PackagesDir, $"{TemplatePackageId}.*.nupkg")
       .Where(p => !p.EndsWith(".snupkg", StringComparison.OrdinalIgnoreCase)
-               && !Suffixes.IsExcludedPlatformNupkgFileName(Path.GetFileName(p)))
+               && !TemplateSmokeArchitectureSuffixes.IsExcludedPlatformNupkgFileName(Path.GetFileName(p)))
       .OrderByDescending(p => p, StringComparer.Ordinal)
       .FirstOrDefault();
 
@@ -130,28 +130,28 @@ internal sealed class TemplateSmokePackaging
     }
 
     Terminal.WriteLine($"Installing template from {nupkg}...");
-    CommandOutput uninstall = await DotNet.New()
+    CommandOutput uninstallCommandOutput = await DotNet.New()
       .WithWorkingDirectory(RepoRoot)
       .Uninstall(TemplatePackageId)
       .WithNoValidation()
-      .CaptureAsync(ct);
-    _ = uninstall;
+      .CaptureAsync(cancellationToken);
+    _ = uninstallCommandOutput;
 
-    CommandOutput result = await DotNet.New()
+    CommandOutput resultCommandOutput = await DotNet.New()
       .WithWorkingDirectory(RepoRoot)
       .Install(nupkg)
       .WithNoValidation()
-      .CaptureAsync(ct);
+      .CaptureAsync(cancellationToken);
 
-    if (!result.Success)
+    if (!resultCommandOutput.Success)
     {
-      Terminal.WriteErrorLine(result.Combined);
+      Terminal.WriteErrorLine(resultCommandOutput.Combined);
       Terminal.WriteErrorLine("dotnet new install failed!".Red());
-      Environment.ExitCode = result.ExitCode == 0 ? 1 : result.ExitCode;
+      Environment.ExitCode = resultCommandOutput.ExitCode == 0 ? 1 : resultCommandOutput.ExitCode;
       return false;
     }
 
-    Terminal.WriteLine(result.Combined);
+    Terminal.WriteLine(resultCommandOutput.Combined);
     return true;
   }
 

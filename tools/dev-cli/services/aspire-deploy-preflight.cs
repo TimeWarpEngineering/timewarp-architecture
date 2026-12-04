@@ -41,23 +41,23 @@
 namespace DevCli.Services;
 
 internal sealed record DeployPreflight(
-  string RepoRoot, string AppHostProject, DeployTarget Target, string Detail, IReadOnlyDictionary<string, string> AspireEnvironment,
+  string RepoRoot, string AppHostProject, DeployTarget DeployTarget, string Detail, IReadOnlyDictionary<string, string> AspireEnvironment,
   IReadOnlyList<ResolvedDeployParameter> Parameters, string? KubectlContext = null, string? AzureSubscriptionId = null,
   IReadOnlyList<ResolvedDeployParameter>? Secrets = null);
 
 internal static class AspireDeployPreflight
 {
-  internal static async Task<DeployPreflight?> RunAsync(ITerminal terminal, string verb, string? targetName, PreflightScope scope, CancellationToken cancellationToken)
+  internal static async Task<DeployPreflight?> RunAsync(ITerminal terminal, string verb, string? targetName, PreflightScope preflightScope, CancellationToken cancellationToken)
   {
-    bool requireParameters = scope.RequireParameters;
+    bool requireParameters = preflightScope.RequireParameters;
     string? repoRoot = Git.FindRoot();
     if (repoRoot is null)
     {
       return Fail(terminal, "Error: could not find repository root.");
     }
 
-    DeployTarget? target = AspireDeploy.ResolveTarget(targetName);
-    if (target is null)
+    DeployTarget? deployTarget = AspireDeploy.ResolveTarget(targetName);
+    if (deployTarget is null)
     {
       return Fail(terminal, $"Error: {AspireDeploy.UnknownTargetMessage(targetName!)}");
     }
@@ -68,19 +68,19 @@ internal static class AspireDeployPreflight
       return Fail(terminal, $"Error: AppHost project not found at {appHostProject}.");
     }
 
-    if (scope.RequireAspire)
+    if (preflightScope.RequireAspire)
     {
-      AspireCli.AspireCliVersionReport report = await AspireCli.ValidateVersionAsync(
+      AspireCli.AspireCliVersionReport aspireCliVersionReport = await AspireCli.ValidateVersionAsync(
         repoRoot, AspireDeploy.MinimumCliVersion, $"`{verb}`", cancellationToken);
-      string? versionError = report.BlockingError(enforceMinimum: true);
+      string? versionError = aspireCliVersionReport.BlockingError(enforceMinimum: true);
       if (versionError is not null)
       {
         return Fail(terminal, $"Error: {versionError}");
       }
 
-      if (report.Warning is not null)
+      if (aspireCliVersionReport.Warning is not null)
       {
-        terminal.WriteLine(report.Warning.Yellow());
+        terminal.WriteLine(aspireCliVersionReport.Warning.Yellow());
       }
     }
 
@@ -89,32 +89,32 @@ internal static class AspireDeployPreflight
     string? azureSubscriptionId = null;
     Dictionary<string, string> aspireEnvironment = [];
     string[] parameterProblems = [];
-    DeployParameterResolution parameters = new([], []);
-    string[] secretNames = AspireDeploySecrets.SecretParameters(target, scope);
-    bool readUserSecrets = scope == PreflightScope.Deploy
-      || AspireDeployParameters.RequiredParameters(target).Length > 0
+    DeployParameterResolution deployParameterResolution = new([], []);
+    string[] secretNames = AspireDeploySecrets.SecretParameters(deployTarget, preflightScope);
+    bool readUserSecrets = preflightScope == PreflightScope.DeployPreflightScope
+      || AspireDeployParameters.RequiredParameters(deployTarget).Length > 0
       || (secretNames.Length > 0 && requireParameters);
-    CommandOutput? secrets = null;
+    CommandOutput? secretsCommandOutput = null;
     if (readUserSecrets)
     {
-      secrets = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
+      secretsCommandOutput = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
     }
 
-    if (AspireDeployParameters.RequiredParameters(target).Length > 0)
+    if (AspireDeployParameters.RequiredParameters(deployTarget).Length > 0)
     {
-      parameters = AspireDeployParameters.ResolveParameters(
-        target, AspireDeployParameters.CaseInsensitiveEnvironment(EnvironmentVariables()), secrets?.Success == true, secrets?.Stdout ?? "",
+      deployParameterResolution = AspireDeployParameters.ResolveParameters(
+        deployTarget, AspireDeployParameters.CaseInsensitiveEnvironment(EnvironmentVariables()), secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "",
         ReadAppSettings(appHostProject));
       if (requireParameters)
       {
-        string? secretsFailure = secrets switch
+        string? secretsFailure = secretsCommandOutput switch
         {
           null => "dotnet is not on PATH",
           { TimedOut: true } => $"timed out after {AspireDeployCluster.ProbeTimeout.TotalSeconds:0}s",
-          { Success: false } => AspireDeployCluster.FirstLine(secrets.Stderr, AspireDeployCluster.FirstLine(secrets.Stdout, $"exit {secrets.ExitCode}")),
+          { Success: false } => AspireDeployCluster.FirstLine(secretsCommandOutput.Stderr, AspireDeployCluster.FirstLine(secretsCommandOutput.Stdout, $"exit {secretsCommandOutput.ExitCode}")),
           _ => null,
         };
-        parameterProblems = AspireDeployParameters.CollectParameterProblems(appHostProject, target, parameters, secretsFailure);
+        parameterProblems = AspireDeployParameters.CollectParameterProblems(appHostProject, deployTarget, deployParameterResolution, secretsFailure);
       }
     }
 
@@ -122,79 +122,79 @@ internal static class AspireDeployPreflight
     string[] secretProblems = [];
     if (secretNames.Length > 0 && requireParameters)
     {
-      string? secretsFailure = secrets switch
+      string? secretsFailure = secretsCommandOutput switch
       {
         null => "dotnet is not on PATH",
         { TimedOut: true } => $"timed out after {AspireDeployCluster.ProbeTimeout.TotalSeconds:0}s",
-        { Success: false } => AspireDeployCluster.FirstLine(secrets.Stderr, AspireDeployCluster.FirstLine(secrets.Stdout, $"exit {secrets.ExitCode}")),
+        { Success: false } => AspireDeployCluster.FirstLine(secretsCommandOutput.Stderr, AspireDeployCluster.FirstLine(secretsCommandOutput.Stdout, $"exit {secretsCommandOutput.ExitCode}")),
         _ => null,
       };
       SecretResolution secretResolution = AspireDeploySecrets.ResolveSecrets(
         secretNames,
         AspireDeployParameters.CaseInsensitiveEnvironment(EnvironmentVariables()),
-        secrets?.Success == true,
-        secrets?.Stdout ?? "",
+        secretsCommandOutput?.Success == true,
+        secretsCommandOutput?.Stdout ?? "",
         ReadAppSettings(appHostProject));
-      secretProblems = AspireDeploySecrets.CollectSecretProblems(appHostProject, target, secretResolution, secretsFailure);
-      foreach (ResolvedDeployParameter secret in secretResolution.Resolved)
+      secretProblems = AspireDeploySecrets.CollectSecretProblems(appHostProject, deployTarget, secretResolution, secretsFailure);
+      foreach (ResolvedDeployParameter secretResolvedDeployParameter in secretResolution.Resolved)
       {
-        bool pooled = string.Equals(secret.Name, AspireDeploySecrets.NeonPooledConnectionStringParameter, StringComparison.Ordinal);
-        secretProblems = [.. secretProblems, .. NeonConnection.Problems(secret.Name, secret.Value, pooled)];
+        bool pooled = string.Equals(secretResolvedDeployParameter.Name, AspireDeploySecrets.NeonPooledConnectionStringParameter, StringComparison.Ordinal);
+        secretProblems = [.. secretProblems, .. NeonConnection.Problems(secretResolvedDeployParameter.Name, secretResolvedDeployParameter.Value, pooled)];
       }
 
       resolvedSecrets = secretResolution.Resolved;
     }
 
-    if (AspireDeploy.ProbesAzureAccount(target, scope))
+    if (AspireDeploy.ProbesAzureAccount(deployTarget, preflightScope))
     {
       string[] azArguments = AspireDeployAzure.BuildAzureAccountArguments();
-      CommandOutput? az = await ProbeAsync("az", azArguments, cancellationToken);
-      AzureAccount? account = AspireDeployAzure.ParseAzureAccount(az?.Success == true, az?.Stdout ?? "");
-      if (account is null)
+      CommandOutput? azCommandOutput = await ProbeAsync("az", azArguments, cancellationToken);
+      AzureAccount? azureAccount = AspireDeployAzure.ParseAzureAccount(azCommandOutput?.Success == true, azCommandOutput?.Stdout ?? "");
+      if (azureAccount is null)
       {
-        return Fail(terminal, $"Error: {(az?.TimedOut == true ? AspireDeployCluster.ProbeTimedOutMessage("az", azArguments) : AspireDeployAzure.NoAzureLoginMessage)}");
+        return Fail(terminal, $"Error: {(azCommandOutput?.TimedOut == true ? AspireDeployCluster.ProbeTimedOutMessage("az", azArguments) : AspireDeployAzure.NoAzureLoginMessage)}");
       }
 
       string? environmentSubscription = Environment.GetEnvironmentVariable(AspireDeployAzure.AzureSubscriptionIdVariable);
       string? userSecretSubscription = null;
-      if (secrets is null)
+      if (secretsCommandOutput is null)
       {
-        secrets = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
+        secretsCommandOutput = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
       }
 
       userSecretSubscription = AspireDeployParameters.ParseUserSecret(
-        secrets?.Success == true, secrets?.Stdout ?? "", AspireDeployAzure.AzureSubscriptionIdConfigurationKey);
-      AzureSubscriptionChoice subscription = AspireDeployAzure.ChooseAzureSubscription(environmentSubscription, userSecretSubscription, account);
-      if (subscription.PassToAspire)
+        secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "", AspireDeployAzure.AzureSubscriptionIdConfigurationKey);
+      AzureSubscriptionChoice azureSubscriptionChoice = AspireDeployAzure.ChooseAzureSubscription(environmentSubscription, userSecretSubscription, azureAccount);
+      if (azureSubscriptionChoice.PassToAspire)
       {
-        aspireEnvironment[AspireDeployAzure.AzureSubscriptionIdVariable] = subscription.SubscriptionId;
+        aspireEnvironment[AspireDeployAzure.AzureSubscriptionIdVariable] = azureSubscriptionChoice.SubscriptionId;
       }
 
       AspireDeployEnvironment.AddAzureUserSecretEnvironment(
         aspireEnvironment,
         AspireDeployParameters.CaseInsensitiveEnvironment(EnvironmentVariables()),
-        secrets?.Success == true,
-        secrets?.Stdout ?? "");
+        secretsCommandOutput?.Success == true,
+        secretsCommandOutput?.Stdout ?? "");
 
-      detail = subscription.Detail;
-      azureSubscriptionId = subscription.SubscriptionId;
+      detail = azureSubscriptionChoice.Detail;
+      azureSubscriptionId = azureSubscriptionChoice.SubscriptionId;
     }
-    else if (target == AspireDeploy.Kubernetes)
+    else if (deployTarget == AspireDeploy.KubernetesDeployTarget)
     {
       string[] helmArguments = AspireDeployCluster.BuildHelmVersionArguments();
-      CommandOutput? helm = scope.RequireHelm ? await ProbeAsync("helm", helmArguments, cancellationToken) : null;
-      string? helmError = !scope.RequireHelm ? null : helm?.TimedOut == true
+      CommandOutput? helmCommandOutput = preflightScope.RequireHelm ? await ProbeAsync("helm", helmArguments, cancellationToken) : null;
+      string? helmError = !preflightScope.RequireHelm ? null : helmCommandOutput?.TimedOut == true
         ? AspireDeployCluster.ProbeTimedOutMessage("helm", helmArguments)
-        : AspireDeployCluster.ValidateHelm(helm?.Success == true, helm?.Stdout ?? "");
+        : AspireDeployCluster.ValidateHelm(helmCommandOutput?.Success == true, helmCommandOutput?.Stdout ?? "");
 
       string[] contextArguments = AspireDeployCluster.BuildKubectlContextArguments();
-      CommandOutput? kubectl = await ProbeAsync("kubectl", contextArguments, cancellationToken);
-      string? context = AspireDeployCluster.ParseKubectlContext(kubectl?.Success == true, kubectl?.Stdout ?? "");
-      string? contextError = kubectl?.TimedOut == true ? AspireDeployCluster.ProbeTimedOutMessage("kubectl", contextArguments) : null;
+      CommandOutput? kubectlCommandOutput = await ProbeAsync("kubectl", contextArguments, cancellationToken);
+      string? context = AspireDeployCluster.ParseKubectlContext(kubectlCommandOutput?.Success == true, kubectlCommandOutput?.Stdout ?? "");
+      string? contextError = kubectlCommandOutput?.TimedOut == true ? AspireDeployCluster.ProbeTimedOutMessage("kubectl", contextArguments) : null;
 
       string[] clusterProblems = context is null
         ? []
-        : AspireDeployCluster.CollectClusterProblems(await ProbeClusterAsync(context, parameters, scope.ProbeRegistry, cancellationToken), appHostProject);
+        : AspireDeployCluster.CollectClusterProblems(await ProbeClusterAsync(context, deployParameterResolution, preflightScope.ProbeRegistry, cancellationToken), appHostProject);
 
       string[] problems = AspireDeployCluster.CollectKubernetesProblems(parameterProblems, helmError, contextError, context, clusterProblems);
       if (problems.Length > 0)
@@ -202,10 +202,10 @@ internal static class AspireDeployPreflight
         return FailReport(terminal, verb, problems);
       }
 
-      detail = scope.RequireHelm ? $"kubectl context: {context} (helm {helm!.Stdout.Trim()})" : $"kubectl context: {context}";
+      detail = preflightScope.RequireHelm ? $"kubectl context: {context} (helm {helmCommandOutput!.Stdout.Trim()})" : $"kubectl context: {context}";
       kubectlContext = context;
     }
-    else if (target == AspireDeploy.ContainerAppsNeon)
+    else if (deployTarget == AspireDeploy.ContainerAppsNeonDeployTarget)
     {
       detail = "Direct Neon connection (migrate does not use Azure or the pooled connection string)";
     }
@@ -231,10 +231,10 @@ internal static class AspireDeployPreflight
       AspireDeployEnvironment.AddSecretParameterEnvironment(aspireEnvironment, resolvedSecrets, environment);
     }
 
-    if (scope == PreflightScope.Deploy)
+    if (preflightScope == PreflightScope.DeployPreflightScope)
     {
       AspireDeployEnvironment.CopyPasskeyHostWhenUnset(
-        aspireEnvironment, environment, secrets?.Success == true, secrets?.Stdout ?? "");
+        aspireEnvironment, environment, secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "");
       string? passkeyHost = environment(AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter))
         ?? aspireEnvironment.GetValueOrDefault(AspireDeployParameters.ParameterEnvironmentVariable(AspireDeployParameters.PasskeyRpHostParameter));
       string? passkeyProblem = DeployPipeline.PasskeyHostProblem(passkeyHost);
@@ -243,7 +243,7 @@ internal static class AspireDeployPreflight
         return FailReport(terminal, verb, [passkeyProblem]);
       }
 
-      if (target == AspireDeploy.ContainerAppsNeon)
+      if (deployTarget == AspireDeploy.ContainerAppsNeonDeployTarget)
       {
         string? pooled = resolvedSecrets.FirstOrDefault(secret =>
           string.Equals(secret.Name, AspireDeploySecrets.NeonPooledConnectionStringParameter, StringComparison.Ordinal))?.Value;
@@ -258,35 +258,35 @@ internal static class AspireDeployPreflight
     }
 
     return new DeployPreflight(
-      repoRoot, appHostProject, target, detail, aspireEnvironment, parameters.Resolved, kubectlContext, azureSubscriptionId, resolvedSecrets);
+      repoRoot, appHostProject, deployTarget, detail, aspireEnvironment, deployParameterResolution.Resolved, kubectlContext, azureSubscriptionId, resolvedSecrets);
   }
 
   private static async Task<ClusterProbeResults> ProbeClusterAsync(
-    string context, DeployParameterResolution parameters, bool deploying, CancellationToken cancellationToken)
+    string context, DeployParameterResolution deployParameterResolution, bool deploying, CancellationToken cancellationToken)
   {
-    CommandOutput? reach = await ProbeAsync("kubectl", AspireDeployCluster.BuildKubectlReachabilityArguments(context), cancellationToken);
-    string reachError = reach switch
+    CommandOutput? reachCommandOutput = await ProbeAsync("kubectl", AspireDeployCluster.BuildKubectlReachabilityArguments(context), cancellationToken);
+    string reachError = reachCommandOutput switch
     {
       null => "kubectl is not on PATH",
       { TimedOut: true } => $"timed out after {AspireDeployCluster.ProbeTimeout.TotalSeconds:0}s",
-      _ => reach.Stderr,
+      _ => reachCommandOutput.Stderr,
     };
-    ClusterProbeResults probes = new(context, reach?.Success == true, reachError);
+    ClusterProbeResults clusterProbeResults = new(context, reachCommandOutput?.Success == true, reachError);
 
     if (AspireDeployCluster.KindClusterName(context) is not null)
     {
-      CommandOutput? kind = await ProbeAsync("kind", AspireDeployCluster.BuildKindClustersArguments(), cancellationToken);
-      probes = probes with { KindProbeSucceeded = kind?.Success == true, KindTimedOut = kind?.TimedOut == true, KindOutput = kind?.Stdout ?? "" };
+      CommandOutput? kindCommandOutput = await ProbeAsync("kind", AspireDeployCluster.BuildKindClustersArguments(), cancellationToken);
+      clusterProbeResults = clusterProbeResults with { KindProbeSucceeded = kindCommandOutput?.Success == true, KindTimedOut = kindCommandOutput?.TimedOut == true, KindOutput = kindCommandOutput?.Stdout ?? "" };
     }
 
-    string? registry = AspireDeployCluster.RegistryToProbe(context, parameters, deploying);
+    string? registry = AspireDeployCluster.RegistryToProbe(context, deployParameterResolution, deploying);
     if (registry is not null)
     {
       (bool answered, string? failure) = await RegistryAnswersAsync(registry, cancellationToken);
-      probes = probes with { RegistryEndpoint = registry, RegistryAnswered = answered, RegistryFailure = failure };
+      clusterProbeResults = clusterProbeResults with { RegistryEndpoint = registry, RegistryAnswered = answered, RegistryFailure = failure };
     }
 
-    return probes;
+    return clusterProbeResults;
   }
 
   private static async Task<(bool Answered, string? Failure)> RegistryAnswersAsync(string endpoint, CancellationToken cancellationToken)
@@ -297,43 +297,43 @@ internal static class AspireDeployPreflight
       return (false, "not a host:port or http(s) URL");
     }
 
-    using System.Net.Http.HttpClient client = new() { Timeout = TimeSpan.FromSeconds(5) };
+    using System.Net.Http.HttpClient httpClient = new() { Timeout = TimeSpan.FromSeconds(5) };
     try
     {
-      using System.Net.Http.HttpResponseMessage response = await client.GetAsync(uri, cancellationToken);
+      using System.Net.Http.HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(uri, cancellationToken);
       return (true, null);
     }
     catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
     {
-      return (false, $"no answer from {uri} within {client.Timeout.TotalSeconds:0}s");
+      return (false, $"no answer from {uri} within {httpClient.Timeout.TotalSeconds:0}s");
     }
-    catch (System.Net.Http.HttpRequestException exception) when (!cancellationToken.IsCancellationRequested)
+    catch (System.Net.Http.HttpRequestException httpRequestException) when (!cancellationToken.IsCancellationRequested)
     {
-      return (false, exception.InnerException is null ? exception.Message : $"{exception.Message} {exception.InnerException.Message}");
+      return (false, httpRequestException.InnerException is null ? httpRequestException.Message : $"{httpRequestException.Message} {httpRequestException.InnerException.Message}");
     }
   }
 
   internal static async Task<string?> ReadUserSecretAsync(string appHostProject, string key, CancellationToken cancellationToken)
   {
-    CommandOutput? secrets = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
-    return AspireDeployParameters.ParseUserSecret(secrets?.Success == true, secrets?.Stdout ?? "", key);
+    CommandOutput? secretsCommandOutput = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
+    return AspireDeployParameters.ParseUserSecret(secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "", key);
   }
 
   internal static async Task<ResolvedDeployParameter?> ResolveParameterAsync(string appHostProject, string name, CancellationToken cancellationToken)
   {
-    CommandOutput? secrets = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
-    DeployParameterResolution resolution = AspireDeployParameters.ResolveParameters(
-      [name], AspireDeployParameters.CaseInsensitiveEnvironment(EnvironmentVariables()), secrets?.Success == true, secrets?.Stdout ?? "",
+    CommandOutput? secretsCommandOutput = await ProbeAsync("dotnet", AspireDeployParameters.BuildUserSecretsListArguments(appHostProject), cancellationToken);
+    DeployParameterResolution deployParameterResolution = AspireDeployParameters.ResolveParameters(
+      [name], AspireDeployParameters.CaseInsensitiveEnvironment(EnvironmentVariables()), secretsCommandOutput?.Success == true, secretsCommandOutput?.Stdout ?? "",
       ReadAppSettings(appHostProject));
-    return resolution.Resolved.Count > 0 ? resolution.Resolved[0] : null;
+    return deployParameterResolution.Resolved.Count > 0 ? deployParameterResolution.Resolved[0] : null;
   }
 
   private static Dictionary<string, string> EnvironmentVariables()
   {
     Dictionary<string, string> variables = new(StringComparer.Ordinal);
-    foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
+    foreach (System.Collections.DictionaryEntry dictionaryEntry in Environment.GetEnvironmentVariables())
     {
-      if (entry.Key is string name && entry.Value is string value)
+      if (dictionaryEntry.Key is string name && dictionaryEntry.Value is string value)
       {
         variables[name] = value;
       }

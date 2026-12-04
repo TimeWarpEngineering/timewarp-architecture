@@ -92,7 +92,7 @@ internal class Human_Returns_
     HttpResponseMessage ownHttpResponseMessage = await filerHttpClient.GetAsync($"api/feedback/{itemId}");
     ownHttpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string json = await ownHttpResponseMessage.Content.ReadAsStringAsync();
-    json.ShouldContain("\"status\":\"Planned\"");
+    json.ShouldContain("\"feedbackStatus\":\"Planned\"");
     json.ShouldContain("On the roadmap.");
     json.ShouldNotContain("Secret triage note");
     json.Contains("severity", StringComparison.OrdinalIgnoreCase).ShouldBeFalse();

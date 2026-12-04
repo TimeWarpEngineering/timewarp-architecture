@@ -14,20 +14,20 @@ namespace DevCli.Services;
 
 internal static class EntraSetupSecretsStep
 {
-  internal static async Task<bool> MaybeMintSecretAsync(EntraSetupContext context)
+  internal static async Task<bool> MaybeMintSecretAsync(EntraSetupContext entraSetupContext)
   {
     Dictionary<string, string> secrets = [];
     bool listSucceeded = true;
-    CommandOutput? listOutput = null;
-    if (!context.Options.NewSecret)
+    CommandOutput? listCommandOutput = null;
+    if (!entraSetupContext.EntraSetupOptions.NewSecret)
     {
-      listOutput = await context.Cli.ListUserSecretsAsync().ConfigureAwait(false);
-      listSucceeded = listOutput.Success;
-      secrets = listSucceeded ? EntraUserSecrets.ParseUserSecretsList(listOutput.Stdout) : [];
+      listCommandOutput = await entraSetupContext.EntraCli.ListUserSecretsAsync().ConfigureAwait(false);
+      listSucceeded = listCommandOutput.Success;
+      secrets = listSucceeded ? EntraUserSecrets.ParseUserSecretsList(listCommandOutput.Stdout) : [];
       if (listSucceeded)
       {
-        context.ListedSecrets = secrets;
-        context.ListedSecretsCaptured = true;
+        entraSetupContext.ListedSecrets = secrets;
+        entraSetupContext.ListedSecretsCaptured = true;
       }
     }
 
@@ -36,37 +36,37 @@ internal static class EntraSetupSecretsStep
     secrets.TryGetValue(EntraSetup.TenantDisplayNameKey, out string? existingTenantDisplayName);
 
     if (!EntraClientSecrets.TryDecideMintClientSecret(
-      context.Options.NewSecret,
+      entraSetupContext.EntraSetupOptions.NewSecret,
       listSucceeded,
       EntraUserSecrets.HasClientSecret(secrets),
       existingClientId,
       existingTenantId,
-      context.AppId,
-      context.TenantId,
+      entraSetupContext.AppId,
+      entraSetupContext.TenantId,
       out bool mint,
       out bool appRegistrationChanged))
     {
-      context.Cli.WriteFailure(
-        listOutput ?? CommandOutput.Empty(),
+      entraSetupContext.EntraCli.WriteFailure(
+        listCommandOutput ?? CommandOutput.Empty(),
         "Failed to list Web.Server user secrets; not minting a client secret.");
       Environment.ExitCode = 1;
       return false;
     }
 
-    context.MintedBecauseAppChanged = appRegistrationChanged;
+    entraSetupContext.MintedBecauseAppChanged = appRegistrationChanged;
     if (appRegistrationChanged)
     {
       string oldTenantLabel = !string.IsNullOrWhiteSpace(existingTenantDisplayName)
         ? existingTenantDisplayName
         : existingTenantId ?? "";
-      context.Terminal.WriteLine(
+      entraSetupContext.Terminal.WriteLine(
         EntraClientSecrets.FormatAppRegistrationChangedMessage(existingClientId, oldTenantLabel));
     }
 
-    if (context.Cli.IsDryRun)
+    if (entraSetupContext.EntraCli.IsDryRun)
     {
-      context.Terminal.WriteLine(
-        EntraClientSecrets.FormatMintDryRunDecision(mint, context.Options.NewSecret, appRegistrationChanged));
+      entraSetupContext.Terminal.WriteLine(
+        EntraClientSecrets.FormatMintDryRunDecision(mint, entraSetupContext.EntraSetupOptions.NewSecret, appRegistrationChanged));
     }
 
     if (!mint)
@@ -82,7 +82,7 @@ internal static class EntraSetupSecretsStep
       "credential",
       "reset",
       "--id",
-      context.AppId,
+      entraSetupContext.AppId,
       "--append",
       "--display-name",
       displayName,
@@ -93,55 +93,55 @@ internal static class EntraSetupSecretsStep
       "-o",
       "tsv"
     ];
-    CommandOutput output = await context.Cli.CaptureAzSecretAsync(arguments).ConfigureAwait(false);
-    if (context.Cli.IsDryRun)
+    CommandOutput commandOutput = await entraSetupContext.EntraCli.CaptureAzSecretAsync(arguments).ConfigureAwait(false);
+    if (entraSetupContext.EntraCli.IsDryRun)
     {
-      context.MintedSecret = EntraSetup.MaskedSecret;
+      entraSetupContext.MintedSecret = EntraSetup.MaskedSecret;
       return true;
     }
 
-    if (!output.Success)
+    if (!commandOutput.Success)
     {
-      context.Cli.WriteFailure(output, "Failed to mint an app credential. Stdout (the password) was not printed.");
+      entraSetupContext.EntraCli.WriteFailure(commandOutput, "Failed to mint an app credential. Stdout (the password) was not printed.");
       Environment.ExitCode = 1;
       return false;
     }
 
-    context.MintedSecret = output.Stdout.Trim();
-    if (string.IsNullOrEmpty(context.MintedSecret))
+    entraSetupContext.MintedSecret = commandOutput.Stdout.Trim();
+    if (string.IsNullOrEmpty(entraSetupContext.MintedSecret))
     {
-      context.Terminal.WriteErrorLine("az ad app credential reset returned an empty password.".Red());
+      entraSetupContext.Terminal.WriteErrorLine("az ad app credential reset returned an empty password.".Red());
       Environment.ExitCode = 1;
       return false;
     }
 
-    context.Terminal.WriteLine($"Minted client secret `{displayName}` (value not printed).");
+    entraSetupContext.Terminal.WriteLine($"Minted client secret `{displayName}` (value not printed).");
     return true;
   }
 
-  internal static async Task<bool> WriteUserSecretsAsync(EntraSetupContext context)
+  internal static async Task<bool> WriteUserSecretsAsync(EntraSetupContext entraSetupContext)
   {
-    if (!context.ListedSecretsCaptured)
+    if (!entraSetupContext.ListedSecretsCaptured)
     {
-      CommandOutput listed = await context.Cli.ListUserSecretsAsync().ConfigureAwait(false);
-      if (!listed.Success)
+      CommandOutput listedCommandOutput = await entraSetupContext.EntraCli.ListUserSecretsAsync().ConfigureAwait(false);
+      if (!listedCommandOutput.Success)
       {
-        context.Cli.WriteFailure(listed, "Failed to list Web.Server user secrets.");
+        entraSetupContext.EntraCli.WriteFailure(listedCommandOutput, "Failed to list Web.Server user secrets.");
         Environment.ExitCode = 1;
         return false;
       }
 
-      context.ListedSecrets = EntraUserSecrets.ParseUserSecretsList(listed.Stdout);
-      context.ListedSecretsCaptured = true;
+      entraSetupContext.ListedSecrets = EntraUserSecrets.ParseUserSecretsList(listedCommandOutput.Stdout);
+      entraSetupContext.ListedSecretsCaptured = true;
     }
 
     IReadOnlyList<string> checkedIn = EntraUserSecrets.ReadCheckedInSignInMethods(
-      Path.Combine(context.RepoRoot, EntraSetup.WebServerAppSettings));
-    string? methodKey = EntraUserSecrets.Microsoft365MethodKeyToAdd(checkedIn, context.ListedSecrets);
+      Path.Combine(entraSetupContext.RepoRoot, EntraSetup.WebServerAppSettings));
+    string? methodKey = EntraUserSecrets.Microsoft365MethodKeyToAdd(checkedIn, entraSetupContext.ListedSecrets);
     List<(string Key, string Value, bool Mask)> pairs =
     [
-      (EntraSetup.TenantIdKey, context.TenantId, false),
-      (EntraSetup.ClientIdKey, context.AppId, false),
+      (EntraSetup.TenantIdKey, entraSetupContext.TenantId, false),
+      (EntraSetup.ClientIdKey, entraSetupContext.AppId, false),
       (EntraSetup.AllowBootstrapKey, "true", false)
     ];
 
@@ -150,37 +150,37 @@ internal static class EntraSetupSecretsStep
       pairs.Insert(0, (methodKey, EntraSetup.Microsoft365MethodName, false));
     }
 
-    if (!string.IsNullOrWhiteSpace(context.TenantDisplayName))
+    if (!string.IsNullOrWhiteSpace(entraSetupContext.TenantDisplayName))
     {
-      pairs.Add((EntraSetup.TenantDisplayNameKey, context.TenantDisplayName, false));
+      pairs.Add((EntraSetup.TenantDisplayNameKey, entraSetupContext.TenantDisplayName, false));
     }
 
-    if (!string.IsNullOrWhiteSpace(context.TenantDomain))
+    if (!string.IsNullOrWhiteSpace(entraSetupContext.TenantDomain))
     {
-      pairs.Add((EntraSetup.TenantDomainKey, context.TenantDomain, false));
+      pairs.Add((EntraSetup.TenantDomainKey, entraSetupContext.TenantDomain, false));
     }
 
-    if (context.MintedSecret is not null)
+    if (entraSetupContext.MintedSecret is not null)
     {
-      pairs.Add((EntraSetup.ClientSecretKey, context.MintedSecret, true));
+      pairs.Add((EntraSetup.ClientSecretKey, entraSetupContext.MintedSecret, true));
     }
 
-    if (!string.IsNullOrWhiteSpace(context.Options.PublicOrigin))
+    if (!string.IsNullOrWhiteSpace(entraSetupContext.EntraSetupOptions.PublicOrigin))
     {
-      pairs.Add((EntraSetup.PublicOriginKey, context.Options.PublicOrigin.Trim().TrimEnd('/'), false));
+      pairs.Add((EntraSetup.PublicOriginKey, entraSetupContext.EntraSetupOptions.PublicOrigin.Trim().TrimEnd('/'), false));
     }
 
     foreach ((string key, string value, bool mask) in pairs)
     {
-      CommandOutput output = await context.Cli.SetUserSecretAsync(key, value, mask).ConfigureAwait(false);
-      if (!output.Success)
+      CommandOutput commandOutput = await entraSetupContext.EntraCli.SetUserSecretAsync(key, value, mask).ConfigureAwait(false);
+      if (!commandOutput.Success)
       {
-        context.Cli.WriteFailure(output, $"Failed to write user secret {key}.");
+        entraSetupContext.EntraCli.WriteFailure(commandOutput, $"Failed to write user secret {key}.");
         Environment.ExitCode = 1;
         return false;
       }
 
-      context.WrittenSecretKeys.Add(mask ? $"{key}={EntraSetup.MaskedSecret}" : key);
+      entraSetupContext.WrittenSecretKeys.Add(mask ? $"{key}={EntraSetup.MaskedSecret}" : key);
     }
 
     return true;

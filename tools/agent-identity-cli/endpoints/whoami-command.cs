@@ -20,27 +20,27 @@ internal sealed class WhoamiCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<WhoamiCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private readonly PathDefaults Paths;
-    private readonly AgentHttpClient Http;
-    private readonly LocalKeyStore Store;
+    private readonly PathDefaults PathDefaults;
+    private readonly AgentHttpClient AgentHttpClient;
+    private readonly LocalKeyStore LocalKeyStore;
 
-    public Handler(ITerminal terminal, PathDefaults paths, AgentHttpClient http, LocalKeyStore store)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore)
     {
       Terminal = terminal;
-      Paths = paths;
-      Http = http;
-      Store = store;
+      PathDefaults = pathDefaults;
+      AgentHttpClient = agentHttpClient;
+      LocalKeyStore = localKeyStore;
     }
 
     public async ValueTask<Unit> Handle(WhoamiCommand command, CancellationToken ct)
     {
       string server = string.IsNullOrWhiteSpace(command.Server) ? PathDefaults.DefaultServer : command.Server;
-      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? Paths.DefaultKeyFilePath : command.KeyFile;
+      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
 
       try
       {
-        AgentStoreRecord? record = Store.TryLoad(keyFile);
-        if (record is null || string.IsNullOrWhiteSpace(record.AccessToken))
+        AgentStoreRecord? agentStoreRecord = LocalKeyStore.TryLoad(keyFile);
+        if (agentStoreRecord is null || string.IsNullOrWhiteSpace(agentStoreRecord.AccessToken))
         {
           Terminal.WriteErrorLine($"No access token in store {PathDefaults.ResolveStorePath(keyFile)}. Run `token` first.".Red());
           Environment.ExitCode = 1;
@@ -48,25 +48,25 @@ internal sealed class WhoamiCommand : ICommand<Unit>
         }
 
         Terminal.WriteLine($"GET {server}{AgentHttpClient.MePath}");
-        HttpResult<WhoAmIResponse> result = await Http.GetMeAsync(server, record.AccessToken, ct).ConfigureAwait(false);
-        if (!result.Success || result.Value is null)
+        HttpResult<WhoAmIResponse> httpResult = await AgentHttpClient.GetMeAsync(server, agentStoreRecord.AccessToken, ct).ConfigureAwait(false);
+        if (!httpResult.Success || httpResult.Value is null)
         {
-          Terminal.WriteErrorLine($"HTTP {result.StatusCode}".Red());
-          Terminal.WriteErrorLine(result.RawBody);
+          Terminal.WriteErrorLine($"HTTP {httpResult.StatusCode}".Red());
+          Terminal.WriteErrorLine(httpResult.RawBody);
           Environment.ExitCode = 1;
           return Unit.Value;
         }
 
-        WhoAmIResponse me = result.Value;
+        WhoAmIResponse meWhoAmIResponse = httpResult.Value;
         Terminal.WriteLine("Authenticated agent identity:".Green());
-        Terminal.WriteLine($"PrincipalId : {me.PrincipalId}");
-        Terminal.WriteLine($"Kind        : {me.Kind}");
-        Terminal.WriteLine($"TrustTier   : {me.TrustTier}");
-        Terminal.WriteLine($"Scopes      : {string.Join(", ", me.Scopes)}");
+        Terminal.WriteLine($"PrincipalId : {meWhoAmIResponse.PrincipalId}");
+        Terminal.WriteLine($"Kind        : {meWhoAmIResponse.PrincipalKind}");
+        Terminal.WriteLine($"TrustTier   : {meWhoAmIResponse.TrustTier}");
+        Terminal.WriteLine($"Scopes      : {string.Join(", ", meWhoAmIResponse.Scopes)}");
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
-        Terminal.WriteErrorLine(ex.Message.Red());
+        Terminal.WriteErrorLine(exception.Message.Red());
         Environment.ExitCode = 1;
       }
 

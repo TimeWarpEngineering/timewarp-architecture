@@ -93,12 +93,12 @@ namespace TimeWarp.Architecture.Features.AgentChats
       [
         "canChange",
         "configured",
-        "mode",
         "needsReplacement",
         "storageAvailable",
         "suffix",
         "supersededByHost",
-        "visible"
+        "visible",
+        "xaiByokMode"
       ]);
 
       GetUserXaiApiKeyStatus.Response? parsedResponse =

@@ -151,11 +151,11 @@ internal sealed partial class TemplateSmokeInitializerAssets
       if (TemplateSmokePaths.IsBinObjOrArtifacts(outputDir, props))
         continue;
 
-      var document = XDocument.Load(props);
-      foreach (XElement element in document.Descendants("PackageVersion"))
+      var xDocument = XDocument.Load(props);
+      foreach (XElement xElement in xDocument.Descendants("PackageVersion"))
       {
-        string? packageId = (string?)element.Attribute("Include");
-        string? version = (string?)element.Attribute("Version");
+        string? packageId = (string?)xElement.Attribute("Include");
+        string? version = (string?)xElement.Attribute("Version");
         if (!string.IsNullOrWhiteSpace(packageId) && !string.IsNullOrWhiteSpace(version))
           versions[packageId] = version;
       }

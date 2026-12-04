@@ -22,9 +22,6 @@
 
 namespace SignOutState_;
 
-#if postgres
-#endif
-
 [TestTag("Integration")]
 internal class SignOut_Should_
 {

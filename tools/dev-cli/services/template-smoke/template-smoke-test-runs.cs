@@ -129,7 +129,7 @@ internal sealed class TemplateSmokeTestRuns
   public async Task<bool> AssertCoLocatedTestFilesRunAsync(
     string outputDir,
     IReadOnlyCollection<string> excludedFamilies,
-    CancellationToken ct)
+    CancellationToken cancellationToken)
   {
     bool ok = true;
 
@@ -144,21 +144,21 @@ internal sealed class TemplateSmokeTestRuns
 
       Terminal.WriteLine($"Running generated co-located test standalone: {relativePath}...");
 
-      CommandOutput result = await DotNet.Run()
+      CommandOutput resultCommandOutput = await DotNet.Run()
         .WithFile(generatedPath)
         .WithWorkingDirectory(outputDir)
         .WithEnvironmentVariable(InProcTestPorts.EnvironmentVariableName, TemplateSmokeInProcTestPortBase(outputDir))
         .WithNoValidation()
-        .CaptureAsync(ct);
+        .CaptureAsync(cancellationToken);
 
-      string plain = JaribuOutputParser.StripAnsi(result.Combined);
+      string plain = JaribuOutputParser.StripAnsi(resultCommandOutput.Combined);
       bool parsed = JaribuOutputParser.TryParseJaribuGrandTotal(plain, out int total, out int passed);
 
-      if (!result.Success || !parsed || total == 0 || passed != total)
+      if (!resultCommandOutput.Success || !parsed || total == 0 || passed != total)
       {
         Terminal.WriteErrorLine(
-          $"{relativePath}: generated co-located test did not pass standalone (exit {result.ExitCode}).".Red());
-        Terminal.WriteErrorLine(result.Combined);
+          $"{relativePath}: generated co-located test did not pass standalone (exit {resultCommandOutput.ExitCode}).".Red());
+        Terminal.WriteErrorLine(resultCommandOutput.Combined);
         ok = false;
         continue;
       }
@@ -172,7 +172,7 @@ internal sealed class TemplateSmokeTestRuns
   public async Task<bool> AssertJaribuFamilyAggregatorsAsync(
     string outputDir,
     IReadOnlyCollection<string> excludedFamilies,
-    CancellationToken ct)
+    CancellationToken cancellationToken)
   {
     bool ok = true;
 
@@ -211,23 +211,23 @@ internal sealed class TemplateSmokeTestRuns
       Terminal.WriteLine(
         $"Running generated Jaribu aggregator (MTP bare dotnet test): {relativeProjectDir}...");
 
-      CommandOutput result = await DotNet.Test()
+      CommandOutput resultCommandOutput = await DotNet.Test()
         .WithConfiguration("Release")
         .WithWorkingDirectory(projectDir)
         .WithEnvironmentVariable(InProcTestPorts.EnvironmentVariableName, TemplateSmokeInProcTestPortBase(outputDir))
         .WithNoValidation()
-        .CaptureAsync(ct);
+        .CaptureAsync(cancellationToken);
 
-      string plain = JaribuOutputParser.StripAnsi(result.Combined);
+      string plain = JaribuOutputParser.StripAnsi(resultCommandOutput.Combined);
       bool parsed = JaribuAggregatorSummaryGate.TryParseMtpSummary(plain, out MtpSummary mtpSummary);
       AggregatorSummaryDecision aggregatorSummaryDecision = JaribuAggregatorSummaryGate.Decide(
         parsed ? mtpSummary : null);
 
-      if (!result.Success)
+      if (!resultCommandOutput.Success)
       {
         Terminal.WriteErrorLine(
-          $"{relativeProjectDir}: aggregator did not exit 0 (exit {result.ExitCode}).".Red());
-        Terminal.WriteErrorLine(result.Combined);
+          $"{relativeProjectDir}: aggregator did not exit 0 (exit {resultCommandOutput.ExitCode}).".Red());
+        Terminal.WriteErrorLine(resultCommandOutput.Combined);
         ok = false;
         continue;
       }
@@ -238,8 +238,8 @@ internal sealed class TemplateSmokeTestRuns
           ? $"parsed total={mtpSummary.Total}, succeeded={mtpSummary.Succeeded}, failed={mtpSummary.Failed}, skipped={mtpSummary.Skipped}"
           : "unparsable summary";
         Terminal.WriteErrorLine(
-          $"{relativeProjectDir}: {aggregatorSummaryDecision.Message} (exit {result.ExitCode}; {parsedBits}).".Red());
-        Terminal.WriteErrorLine(result.Combined);
+          $"{relativeProjectDir}: {aggregatorSummaryDecision.Message} (exit {resultCommandOutput.ExitCode}; {parsedBits}).".Red());
+        Terminal.WriteErrorLine(resultCommandOutput.Combined);
         ok = false;
         continue;
       }
@@ -252,7 +252,7 @@ internal sealed class TemplateSmokeTestRuns
     return ok;
   }
 
-  public async Task<bool> AssertGeneratedAppTestSuitesAsync(string outputDir, CancellationToken ct)
+  public async Task<bool> AssertGeneratedAppTestSuitesAsync(string outputDir, CancellationToken cancellationToken)
   {
     HashSet<string> aggregatorDirs = [.. JaribuFamilyAggregators
       .Select(aggregator => Path.GetFullPath(Path.Combine(outputDir, aggregator.RelativeProjectDir)))];
@@ -281,23 +281,23 @@ internal sealed class TemplateSmokeTestRuns
       Terminal.WriteLine($"Running generated test project (MTP bare dotnet test): {relativeProjectDir}...");
 
       var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-      CommandOutput result = await DotNet.Test()
+      CommandOutput resultCommandOutput = await DotNet.Test()
         .WithConfiguration("Release")
         .WithWorkingDirectory(projectDir)
         .WithEnvironmentVariable(InProcTestPorts.EnvironmentVariableName, TemplateSmokeInProcTestPortBase(outputDir))
         .WithNoValidation()
-        .CaptureAsync(ct);
+        .CaptureAsync(cancellationToken);
       string elapsed = stopwatch.Elapsed.TotalSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "s";
 
-      string plain = JaribuOutputParser.StripAnsi(result.Combined);
+      string plain = JaribuOutputParser.StripAnsi(resultCommandOutput.Combined);
       bool parsed = JaribuAggregatorSummaryGate.TryParseMtpSummary(plain, out MtpSummary mtpSummary);
-      AggregatorSummaryDecision decision = JaribuAggregatorSummaryGate.Decide(parsed ? mtpSummary : null);
+      AggregatorSummaryDecision aggregatorSummaryDecision = JaribuAggregatorSummaryGate.Decide(parsed ? mtpSummary : null);
 
-      if (!result.Success || !decision.Passed)
+      if (!resultCommandOutput.Success || !aggregatorSummaryDecision.Passed)
       {
-        string reason = !result.Success ? $"exit {result.ExitCode}" : decision.Message;
+        string reason = !resultCommandOutput.Success ? $"exit {resultCommandOutput.ExitCode}" : aggregatorSummaryDecision.Message;
         Terminal.WriteErrorLine($"{relativeProjectDir}: FAILED in {elapsed} ({reason}).".Red());
-        Terminal.WriteErrorLine(result.Combined);
+        Terminal.WriteErrorLine(resultCommandOutput.Combined);
         failed.Add(relativeProjectDir);
         continue;
       }

@@ -24,7 +24,7 @@ internal sealed class EntraReseedCommand : EntraGroup, ICommand<Unit>
   internal sealed class Handler : IRequestHandler<EntraReseedCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private EntraReseedCommand Command = null!;
+    private EntraReseedCommand EntraReseedCommand = null!;
 
     public Handler(ITerminal terminal)
     {
@@ -33,9 +33,9 @@ internal sealed class EntraReseedCommand : EntraGroup, ICommand<Unit>
 
     public async ValueTask<Unit> Handle(EntraReseedCommand command, CancellationToken ct)
     {
-      Command = command;
+      EntraReseedCommand = command;
 
-      if (!AppFeatures.Require(Terminal, "dev entra reseed", AppFeatures.Web)) return Unit.Value;
+      if (!AppFeatures.Require(Terminal, "dev entra reseed", AppFeatures.WebAppFeature)) return Unit.Value;
 
       if (!EntraCli.TryFindRepoRoot(Terminal, out string repoRoot))
       {
@@ -43,20 +43,20 @@ internal sealed class EntraReseedCommand : EntraGroup, ICommand<Unit>
         return Unit.Value;
       }
 
-      EntraCli cli = new(Terminal, repoRoot, dryRun: false, ct);
-      string value = Command.Clear ? "false" : "true";
-      CommandOutput output = await cli
+      EntraCli entraCli = new(Terminal, repoRoot, dryRun: false, ct);
+      string value = EntraReseedCommand.Clear ? "false" : "true";
+      CommandOutput commandOutput = await entraCli
         .SetUserSecretAsync(EntraSetup.ReseedSiteSettingsKey, value, maskValue: false)
         .ConfigureAwait(false);
-      if (!output.Success)
+      if (!commandOutput.Success)
       {
-        cli.WriteFailure(output, $"Failed to set {EntraSetup.ReseedSiteSettingsKey}={value}.");
+        entraCli.WriteFailure(commandOutput, $"Failed to set {EntraSetup.ReseedSiteSettingsKey}={value}.");
         Environment.ExitCode = 1;
         return Unit.Value;
       }
 
       Terminal.WriteLine($"{EntraSetup.ReseedSiteSettingsKey}={value} written to Web.Server user secrets.".Green());
-      if (Command.Clear)
+      if (EntraReseedCommand.Clear)
       {
         Terminal.WriteLine("Later Development boots will keep persisted Entra policy (no overwrite).");
       }

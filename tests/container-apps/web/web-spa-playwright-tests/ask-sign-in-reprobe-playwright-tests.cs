@@ -46,8 +46,6 @@
 
 namespace AskSignInPlaywright_;
 
-#if postgres
-#endif
 using static AskSignInPlaywright_.AskSignInTestFixture;
 
 internal class AskSignInReprobe_Given_Wasm

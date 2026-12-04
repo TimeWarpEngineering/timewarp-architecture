@@ -47,7 +47,7 @@ internal static class DbAppHost
     string project = Path.Combine(repoRoot, AppHostProject);
 
     terminal.WriteLine(progressLine);
-    CommandOutput result = await Shell.Builder("aspire")
+    CommandOutput resultCommandOutput = await Shell.Builder("aspire")
       .WithArguments(
         "resource",
         MigrationsResourceName,
@@ -61,15 +61,15 @@ internal static class DbAppHost
       .PassthroughAsync(cancellationToken)
       .ConfigureAwait(false);
 
-    if (!result.Success)
+    if (!resultCommandOutput.Success)
     {
       terminal.WriteErrorLine(
-        $"'{aspireCommand}' on '{MigrationsResourceName}' failed with code {result.ExitCode}.".Red());
+        $"'{aspireCommand}' on '{MigrationsResourceName}' failed with code {resultCommandOutput.ExitCode}.".Red());
       terminal.WriteErrorLine(
         "Is the AppHost running? Start it with `dev run` first — this command executes against the live resource graph.");
       terminal.WriteErrorLine(
         "If postgres is excluded from the template, the web-migrations resource does not exist.");
-      return result.ExitCode == 0 ? 1 : result.ExitCode;
+      return resultCommandOutput.ExitCode == 0 ? 1 : resultCommandOutput.ExitCode;
     }
 
     return 0;

@@ -86,7 +86,7 @@ internal static class AdminFeedbackAuthorizationFixture
     HttpResponseMessage httpResponseMessage = await PostAsync(
       httpClient,
       "api/feedback",
-      new { kind = "BugReport", title, body = "Body for " + title, emailCopy = false, attachmentIds });
+      new { feedbackKind = "BugReport", title, body = "Body for " + title, emailCopy = false, attachmentIds });
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
     return jsonDocument.RootElement.GetProperty("feedbackItemId").GetGuid();
@@ -97,7 +97,7 @@ internal static class AdminFeedbackAuthorizationFixture
     HttpResponseMessage httpResponseMessage = await PostAsync(
       httpClient,
       "api/feedback",
-      new { kind = "BugReport", title, body = "Body for " + title, emailCopy = false, pagePath });
+      new { feedbackKind = "BugReport", title, body = "Body for " + title, emailCopy = false, pagePath });
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     using JsonDocument jsonDocument = JsonDocument.Parse(await httpResponseMessage.Content.ReadAsStringAsync());
     return jsonDocument.RootElement.GetProperty("feedbackItemId").GetGuid();

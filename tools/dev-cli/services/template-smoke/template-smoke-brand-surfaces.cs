@@ -26,10 +26,6 @@
 
 namespace DevCli.Services;
 
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
-
 internal sealed partial class TemplateSmokeBrandSurfaces
 {
   private const string WebProjects = "source/container-apps/web/projects";
@@ -166,15 +162,15 @@ internal sealed partial class TemplateSmokeBrandSurfaces
 
   private bool AssertOneBrandSource(string projects, string wwwroot)
   {
-    JsonObject? server = ReadJson(Path.Combine(projects, "web-server", "appsettings.json"));
-    if (server?["BrandOptions"] is not JsonObject)
+    JsonObject? serverJsonObject = ReadJson(Path.Combine(projects, "web-server", "appsettings.json"));
+    if (serverJsonObject?["BrandOptions"] is not JsonObject)
     {
       Terminal.WriteErrorLine("Rebrand smoke: web-server/appsettings.json has no BrandOptions section.".Red());
       return false;
     }
 
-    JsonObject? spa = ReadJson(Path.Combine(wwwroot, "appsettings.json"));
-    if (spa?["BrandOptions"] is not null)
+    JsonObject? spaJsonObject = ReadJson(Path.Combine(wwwroot, "appsettings.json"));
+    if (spaJsonObject?["BrandOptions"] is not null)
     {
       Terminal.WriteErrorLine("Rebrand smoke: web-spa/wwwroot/appsettings.json has a BrandOptions copy; the server is the one source.".Red());
       return false;
@@ -186,15 +182,15 @@ internal sealed partial class TemplateSmokeBrandSurfaces
   private bool ApplySampleRebrand(string projects, string wwwroot)
   {
     string appsettings = Path.Combine(projects, "web-server", "appsettings.json");
-    JsonObject? settings = ReadJson(appsettings);
-    if (settings is null)
+    JsonObject? settingsJsonObject = ReadJson(appsettings);
+    if (settingsJsonObject is null)
     {
       Terminal.WriteErrorLine($"Rebrand smoke: could not read {appsettings}.".Red());
       return false;
     }
 
-    settings["BrandOptions"] = SampleBrandOptions();
-    File.WriteAllText(appsettings, settings.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+    settingsJsonObject["BrandOptions"] = SampleBrandOptions();
+    File.WriteAllText(appsettings, settingsJsonObject.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
 
     string brandDir = Path.Combine(wwwroot, "images", "brand");
     Directory.CreateDirectory(brandDir);

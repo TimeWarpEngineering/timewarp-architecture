@@ -16,13 +16,13 @@ internal sealed class TemplateSmokePlatformPins
 {
   private readonly ITerminal Terminal;
   private readonly string RepoRoot;
-  private readonly TemplateSmokeArchitectureSuffixes Suffixes;
+  private readonly TemplateSmokeArchitectureSuffixes TemplateSmokeArchitectureSuffixes;
 
-  public TemplateSmokePlatformPins(ITerminal terminal, string repoRoot, TemplateSmokeArchitectureSuffixes suffixes)
+  public TemplateSmokePlatformPins(ITerminal terminal, string repoRoot, TemplateSmokeArchitectureSuffixes templateSmokeArchitectureSuffixes)
   {
     Terminal = terminal;
     RepoRoot = repoRoot;
-    Suffixes = suffixes;
+    TemplateSmokeArchitectureSuffixes = templateSmokeArchitectureSuffixes;
   }
 
   public bool RewriteCpmPins(string outputDir, string targetVersion)
@@ -87,7 +87,7 @@ internal sealed class TemplateSmokePlatformPins
   {
     Terminal.WriteLine("Scanning monorepo template-shipped content for unsafe platform namespace literals...");
 
-    if (!Suffixes.TryEnsure(out IReadOnlyList<string> suffixes))
+    if (!TemplateSmokeArchitectureSuffixes.TryEnsure(out IReadOnlyList<string> suffixes))
       return false;
 
     Terminal.WriteLine(
@@ -97,7 +97,7 @@ internal sealed class TemplateSmokePlatformPins
       "|",
       suffixes.Select(static suffix => System.Text.RegularExpressions.Regex.Escape(suffix)));
 
-    var unsafeLiteral = new System.Text.RegularExpressions.Regex(
+    var unsafeLiteralRegex = new System.Text.RegularExpressions.Regex(
       $@"TimeWarp\.Architecture\.({alternation})\b",
       System.Text.RegularExpressions.RegexOptions.Compiled);
 
@@ -117,7 +117,7 @@ internal sealed class TemplateSmokePlatformPins
         if (!IsSourceNameLiteralScanExtension(file))
           continue;
 
-        CollectUnsafeNamespaceHits(file, Path.GetRelativePath(RepoRoot, file), hits, unsafeLiteral);
+        CollectUnsafeNamespaceHits(file, Path.GetRelativePath(RepoRoot, file), hits, unsafeLiteralRegex);
       }
     }
 
@@ -127,7 +127,7 @@ internal sealed class TemplateSmokePlatformPins
       if (!File.Exists(file))
         continue;
 
-      CollectUnsafeNamespaceHits(file, relativeFile, hits, unsafeLiteral);
+      CollectUnsafeNamespaceHits(file, relativeFile, hits, unsafeLiteralRegex);
     }
 
     if (hits.Count > 0)
@@ -150,10 +150,10 @@ internal sealed class TemplateSmokePlatformPins
     string file,
     string relativeDisplay,
     List<string> hits,
-    System.Text.RegularExpressions.Regex unsafePlatformNamespaceLiteral)
+    System.Text.RegularExpressions.Regex unsafePlatformNamespaceLiteralRegex)
   {
     string text = File.ReadAllText(file);
-    foreach (System.Text.RegularExpressions.Match match in unsafePlatformNamespaceLiteral.Matches(text))
+    foreach (System.Text.RegularExpressions.Match match in unsafePlatformNamespaceLiteralRegex.Matches(text))
     {
       hits.Add($"{relativeDisplay}: '{match.Value}'");
     }
@@ -161,7 +161,7 @@ internal sealed class TemplateSmokePlatformPins
 
   public bool AssertPackageIdsNotRewritten(string appName, string outputDir)
   {
-    IReadOnlyList<string> fragments = Suffixes.GetForbiddenRewrittenFragments();
+    IReadOnlyList<string> fragments = TemplateSmokeArchitectureSuffixes.GetForbiddenRewrittenFragments();
     if (fragments.Count == 0)
       return false;
 
@@ -216,7 +216,7 @@ internal sealed class TemplateSmokePlatformPins
 
   public List<string> CollectRewrittenPlatformTokenHits(string appName, string root)
   {
-    IReadOnlyList<string> fragments = Suffixes.GetForbiddenRewrittenFragments();
+    IReadOnlyList<string> fragments = TemplateSmokeArchitectureSuffixes.GetForbiddenRewrittenFragments();
     if (fragments.Count == 0)
       return ["(suffix derivation failed)"];
 

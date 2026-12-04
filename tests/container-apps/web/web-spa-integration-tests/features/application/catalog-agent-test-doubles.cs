@@ -4,13 +4,6 @@
 
 namespace CatalogAgent_;
 
-#if postgres
-#endif
-#if postgres
-#endif
-#if postgres
-#endif
-
 [TestTag("Integration")]
 internal partial class CatalogAgent_Should
 {

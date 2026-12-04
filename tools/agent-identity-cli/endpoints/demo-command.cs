@@ -23,22 +23,22 @@ internal sealed class DemoCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<DemoCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private readonly PathDefaults Paths;
-    private readonly AgentHttpClient Http;
-    private readonly LocalKeyStore Store;
+    private readonly PathDefaults PathDefaults;
+    private readonly AgentHttpClient AgentHttpClient;
+    private readonly LocalKeyStore LocalKeyStore;
 
-    public Handler(ITerminal terminal, PathDefaults paths, AgentHttpClient http, LocalKeyStore store)
+    public Handler(ITerminal terminal, PathDefaults pathDefaults, AgentHttpClient agentHttpClient, LocalKeyStore localKeyStore)
     {
       Terminal = terminal;
-      Paths = paths;
-      Http = http;
-      Store = store;
+      PathDefaults = pathDefaults;
+      AgentHttpClient = agentHttpClient;
+      LocalKeyStore = localKeyStore;
     }
 
     public async ValueTask<Unit> Handle(DemoCommand command, CancellationToken ct)
     {
       string server = string.IsNullOrWhiteSpace(command.Server) ? PathDefaults.DefaultServer : command.Server;
-      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? Paths.DefaultKeyFilePath : command.KeyFile;
+      string keyFile = string.IsNullOrWhiteSpace(command.KeyFile) ? PathDefaults.DefaultKeyFilePath : command.KeyFile;
 
       try
       {
@@ -50,13 +50,13 @@ internal sealed class DemoCommand : ICommand<Unit>
         Terminal.WriteLine(
           "We export the public half as SPKI DER (openssl/WebCrypto/Python native format) and derive KeyId = SHA-256(SPKI).");
 
-        GeneratedKey generated = AgentSigning.GenerateKey();
-        AgentSigning.WriteKeyFile(keyFile, generated.Pem, command.Force);
+        GeneratedKey generatedKey = AgentSigning.GenerateKey();
+        AgentSigning.WriteKeyFile(keyFile, generatedKey.Pem, command.Force);
         Terminal.WriteLine($"  wrote     {Path.GetFullPath(keyFile)}");
-        Terminal.WriteLine($"  SPKI      {AgentSigning.ToBase64Url(generated.SpkiPublicKey)}");
-        Terminal.WriteLine($"  KeyId     {AgentSigning.ToBase64Url(generated.KeyId)}");
+        Terminal.WriteLine($"  SPKI      {AgentSigning.ToBase64Url(generatedKey.SpkiPublicKey)}");
+        Terminal.WriteLine($"  KeyId     {AgentSigning.ToBase64Url(generatedKey.KeyId)}");
 
-        using LoadedKey key = AgentSigning.LoadKey(keyFile);
+        using LoadedKey loadedKey = AgentSigning.LoadKey(keyFile);
 
         Step("2/4  register — prove possession of the NEW key (Register.v1)");
         Terminal.WriteLine(
@@ -65,34 +65,34 @@ internal sealed class DemoCommand : ICommand<Unit>
           "Domain separation: a registration signature can never verify as a token signature (different prefix).");
 
         Terminal.WriteLine($"  POST {AgentHttpClient.RegisterOptionsPath}");
-        HttpResult<ChallengeResponse> regOptions = await Http.PostRegisterOptionsAsync(server, ct).ConfigureAwait(false);
-        if (!regOptions.Success || regOptions.Value is null)
+        HttpResult<ChallengeResponse> regOptionsHttpResult = await AgentHttpClient.PostRegisterOptionsAsync(server, ct).ConfigureAwait(false);
+        if (!regOptionsHttpResult.Success || regOptionsHttpResult.Value is null)
         {
-          return FailHttp(regOptions.StatusCode, regOptions.RawBody);
+          return FailHttp(regOptionsHttpResult.StatusCode, regOptionsHttpResult.RawBody);
         }
 
-        Terminal.WriteLine($"  challenge {regOptions.Value.Challenge}");
-        byte[] regChallenge = AgentSigning.FromBase64Url(regOptions.Value.Challenge);
-        byte[] regSig = AgentSigning.Sign(key.Ecdsa, AgentKeyCeremonyType.Registration, regChallenge);
+        Terminal.WriteLine($"  challenge {regOptionsHttpResult.Value.Challenge}");
+        byte[] regChallenge = AgentSigning.FromBase64Url(regOptionsHttpResult.Value.Challenge);
+        byte[] regSig = AgentSigning.Sign(loadedKey.Ecdsa, AgentKeyCeremonyType.Registration, regChallenge);
 
-        var regRequest = new RegisterRequest
+        var regRegisterRequest = new RegisterRequest
         {
-          PublicKey = AgentSigning.ToBase64Url(key.SpkiPublicKey),
-          Challenge = regOptions.Value.Challenge,
+          PublicKey = AgentSigning.ToBase64Url(loadedKey.SpkiPublicKey),
+          Challenge = regOptionsHttpResult.Value.Challenge,
           Signature = AgentSigning.ToBase64Url(regSig),
           Nickname = "agent-identity-cli-demo"
         };
 
         Terminal.WriteLine($"  POST {AgentHttpClient.RegisterPath}");
-        HttpResult<RegisterResponse> reg = await Http.PostRegisterAsync(server, regRequest, ct).ConfigureAwait(false);
-        if (!reg.Success || reg.Value is null)
+        HttpResult<RegisterResponse> regHttpResult = await AgentHttpClient.PostRegisterAsync(server, regRegisterRequest, ct).ConfigureAwait(false);
+        if (!regHttpResult.Success || regHttpResult.Value is null)
         {
-          return FailHttp(reg.StatusCode, reg.RawBody);
+          return FailHttp(regHttpResult.StatusCode, regHttpResult.RawBody);
         }
 
-        Store.UpdateRegistration(keyFile, reg.Value.PrincipalId, reg.Value.KeyId);
-        Terminal.WriteLine($"  PrincipalId {reg.Value.PrincipalId}".Green());
-        Terminal.WriteLine($"  KeyId       {reg.Value.KeyId}".Green());
+        LocalKeyStore.UpdateRegistration(keyFile, regHttpResult.Value.PrincipalId, regHttpResult.Value.KeyId);
+        Terminal.WriteLine($"  PrincipalId {regHttpResult.Value.PrincipalId}".Green());
+        Terminal.WriteLine($"  KeyId       {regHttpResult.Value.KeyId}".Green());
 
         Step("3/4  token — prove possession again for a bearer (Token.v1)");
         Terminal.WriteLine(
@@ -103,62 +103,62 @@ internal sealed class DemoCommand : ICommand<Unit>
           $"Default scope {AgentScopes.IdentityRead} gates GET /api/identity/agent/me.");
 
         Terminal.WriteLine($"  POST {AgentHttpClient.TokenOptionsPath}");
-        HttpResult<ChallengeResponse> tokOptions = await Http.PostTokenOptionsAsync(server, ct).ConfigureAwait(false);
-        if (!tokOptions.Success || tokOptions.Value is null)
+        HttpResult<ChallengeResponse> tokOptionsHttpResult = await AgentHttpClient.PostTokenOptionsAsync(server, ct).ConfigureAwait(false);
+        if (!tokOptionsHttpResult.Success || tokOptionsHttpResult.Value is null)
         {
-          return FailHttp(tokOptions.StatusCode, tokOptions.RawBody);
+          return FailHttp(tokOptionsHttpResult.StatusCode, tokOptionsHttpResult.RawBody);
         }
 
-        Terminal.WriteLine($"  challenge {tokOptions.Value.Challenge}");
-        byte[] tokChallenge = AgentSigning.FromBase64Url(tokOptions.Value.Challenge);
-        byte[] tokSig = AgentSigning.Sign(key.Ecdsa, AgentKeyCeremonyType.TokenIssuance, tokChallenge);
+        Terminal.WriteLine($"  challenge {tokOptionsHttpResult.Value.Challenge}");
+        byte[] tokChallenge = AgentSigning.FromBase64Url(tokOptionsHttpResult.Value.Challenge);
+        byte[] tokSig = AgentSigning.Sign(loadedKey.Ecdsa, AgentKeyCeremonyType.TokenIssuance, tokChallenge);
 
-        var tokRequest = new TokenRequest
+        var tokTokenRequest = new TokenRequest
         {
-          KeyId = reg.Value.KeyId,
-          Challenge = tokOptions.Value.Challenge,
+          KeyId = regHttpResult.Value.KeyId,
+          Challenge = tokOptionsHttpResult.Value.Challenge,
           Signature = AgentSigning.ToBase64Url(tokSig),
           Scopes = [AgentScopes.IdentityRead]
         };
 
         Terminal.WriteLine($"  POST {AgentHttpClient.TokenPath}");
-        HttpResult<TokenResponse> tok = await Http.PostTokenAsync(server, tokRequest, ct).ConfigureAwait(false);
-        if (!tok.Success || tok.Value is null)
+        HttpResult<TokenResponse> tokHttpResult = await AgentHttpClient.PostTokenAsync(server, tokTokenRequest, ct).ConfigureAwait(false);
+        if (!tokHttpResult.Success || tokHttpResult.Value is null)
         {
-          return FailHttp(tok.StatusCode, tok.RawBody);
+          return FailHttp(tokHttpResult.StatusCode, tokHttpResult.RawBody);
         }
 
-        Store.UpdateToken(keyFile, tok.Value.AccessToken, tok.Value.TokenType, tok.Value.ExpiresInSeconds, tok.Value.Scopes, tok.Value.PrincipalId);
+        LocalKeyStore.UpdateToken(keyFile, tokHttpResult.Value.AccessToken, tokHttpResult.Value.TokenType, tokHttpResult.Value.ExpiresInSeconds, tokHttpResult.Value.Scopes, tokHttpResult.Value.PrincipalId);
 
-        Terminal.WriteLine($"  tokenType  {tok.Value.TokenType}".Green());
-        Terminal.WriteLine($"  expiresIn  {tok.Value.ExpiresInSeconds}s".Green());
-        Terminal.WriteLine($"  scopes     {string.Join(", ", tok.Value.Scopes)}".Green());
-        Terminal.WriteLine($"  access     {tok.Value.AccessToken}");
+        Terminal.WriteLine($"  tokenType  {tokHttpResult.Value.TokenType}".Green());
+        Terminal.WriteLine($"  expiresIn  {tokHttpResult.Value.ExpiresInSeconds}s".Green());
+        Terminal.WriteLine($"  scopes     {string.Join(", ", tokHttpResult.Value.Scopes)}".Green());
+        Terminal.WriteLine($"  access     {tokHttpResult.Value.AccessToken}");
 
         Step("4/4  whoami — call a protected resource with the bearer");
         Terminal.WriteLine(
           "Authorization: Bearer <accessToken>. The server validates the opaque token and requires identity:read.");
 
         Terminal.WriteLine($"  GET {AgentHttpClient.MePath}");
-        HttpResult<WhoAmIResponse> me = await Http.GetMeAsync(server, tok.Value.AccessToken, ct).ConfigureAwait(false);
-        if (!me.Success || me.Value is null)
+        HttpResult<WhoAmIResponse> meHttpResult = await AgentHttpClient.GetMeAsync(server, tokHttpResult.Value.AccessToken, ct).ConfigureAwait(false);
+        if (!meHttpResult.Success || meHttpResult.Value is null)
         {
-          return FailHttp(me.StatusCode, me.RawBody);
+          return FailHttp(meHttpResult.StatusCode, meHttpResult.RawBody);
         }
 
-        Terminal.WriteLine($"  PrincipalId {me.Value.PrincipalId}".Green());
-        Terminal.WriteLine($"  Kind        {me.Value.Kind}".Green());
-        Terminal.WriteLine($"  TrustTier   {me.Value.TrustTier}".Green());
-        Terminal.WriteLine($"  Scopes      {string.Join(", ", me.Value.Scopes)}".Green());
+        Terminal.WriteLine($"  PrincipalId {meHttpResult.Value.PrincipalId}".Green());
+        Terminal.WriteLine($"  Kind        {meHttpResult.Value.PrincipalKind}".Green());
+        Terminal.WriteLine($"  TrustTier   {meHttpResult.Value.TrustTier}".Green());
+        Terminal.WriteLine($"  Scopes      {string.Join(", ", meHttpResult.Value.Scopes)}".Green());
 
         Terminal.WriteLine();
         Terminal.WriteLine("Demo complete. You just walked the full agent lifecycle.".Green());
         Terminal.WriteLine($"Store sidecar: {PathDefaults.ResolveStorePath(keyFile)}");
         Terminal.WriteLine("Next: copy tools/agent-identity-cli as a reference client, or re-run individual commands.");
       }
-      catch (Exception ex)
+      catch (Exception exception)
       {
-        Terminal.WriteErrorLine(ex.Message.Red());
+        Terminal.WriteErrorLine(exception.Message.Red());
         Environment.ExitCode = 1;
       }
 

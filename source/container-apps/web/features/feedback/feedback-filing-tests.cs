@@ -301,8 +301,8 @@ namespace TimeWarp.Architecture.Features.Feedback
         EmailCopy = true,
       };
       string commandJson = JsonSerializer.Serialize(command, ContractSerializationDefaults.JsonSerializerOptions);
-      commandJson.ShouldContain("\"kind\":\"Complaint\"");
-      commandJson.ShouldNotContain("\"kind\":2");
+      commandJson.ShouldContain("\"feedbackKind\":\"Complaint\"");
+      commandJson.ShouldNotContain("\"feedbackKind\":2");
       SubmitContract.Command commandRoundTripCommand = JsonSerializer.Deserialize<SubmitContract.Command>(
         commandJson,
         ContractSerializationDefaults.JsonSerializerOptions).ShouldNotBeNull();

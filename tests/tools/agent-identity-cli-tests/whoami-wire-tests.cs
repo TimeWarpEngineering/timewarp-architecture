@@ -10,7 +10,7 @@ internal class WhoAmI_Wire_Shape
   {
     var cliJson = new CliJson();
     const string body = """
-      {"principalId":"019f6a8b-0000-7000-8000-000000000001","kind":"Agent","trustTier":"Keyed","scopes":["identity:read"]}
+      {"principalId":"019f6a8b-0000-7000-8000-000000000001","principalKind":"Agent","trustTier":"Keyed","scopes":["identity:read"]}
       """;
 
     WhoAmIResponse? meWhoAmIResponse = cliJson.Deserialize<WhoAmIResponse>(body);
@@ -27,7 +27,7 @@ internal class WhoAmI_Wire_Shape
   {
     var cliJson = new CliJson();
     const string body = """
-      {"principalId":"019f6a8b-0000-7000-8000-000000000001","kind":2,"trustTier":"Keyed","scopes":["identity:read"]}
+      {"principalId":"019f6a8b-0000-7000-8000-000000000001","principalKind":2,"trustTier":"Keyed","scopes":["identity:read"]}
       """;
 
     Should.Throw<JsonException>(() => cliJson.Deserialize<WhoAmIResponse>(body));

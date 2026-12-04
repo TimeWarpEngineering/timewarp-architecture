@@ -20,7 +20,7 @@ internal sealed class LintSkillsCommand : ICommand<Unit>
   internal sealed class Handler : IRequestHandler<LintSkillsCommand, Unit>
   {
     private readonly ITerminal Terminal;
-    private CancellationToken Ct;
+    private CancellationToken CancellationToken;
     private string RepoRoot = null!;
 
     public Handler(ITerminal terminal)
@@ -30,14 +30,14 @@ internal sealed class LintSkillsCommand : ICommand<Unit>
 
     public async ValueTask<Unit> Handle(LintSkillsCommand command, CancellationToken ct)
     {
-      Ct = ct;
+      CancellationToken = ct;
 
       if (!FindRepoRoot()) return Unit.Value;
       if (!await ClientNameScan.ReportAsync(
             RepoRoot,
             message => Terminal.WriteLine(message),
             message => Terminal.WriteErrorLine(message.Red()),
-            Ct))
+            CancellationToken))
       {
         return Unit.Value;
       }
@@ -97,14 +97,14 @@ internal sealed class LintSkillsCommand : ICommand<Unit>
 
     private async Task<bool> VersionMatchesPinAsync(string pinned)
     {
-      CommandOutput version = await Shell.Builder("vally")
+      CommandOutput versionCommandOutput = await Shell.Builder("vally")
         .WithArguments("--version")
         .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()
-        .CaptureAsync(Ct);
+        .CaptureAsync(CancellationToken);
 
-      string? actual = SkillSpecLint.ParseVallyVersion(version.Stdout);
-      if (version.Success && string.Equals(actual, pinned, StringComparison.Ordinal))
+      string? actual = SkillSpecLint.ParseVallyVersion(versionCommandOutput.Stdout);
+      if (versionCommandOutput.Success && string.Equals(actual, pinned, StringComparison.Ordinal))
       {
         return true;
       }
@@ -116,15 +116,15 @@ internal sealed class LintSkillsCommand : ICommand<Unit>
 
     private async Task<bool> RunVallyAsync(string[] arguments)
     {
-      CommandOutput result = await Shell.Builder("vally")
+      CommandOutput resultCommandOutput = await Shell.Builder("vally")
         .WithArguments(arguments)
         .WithWorkingDirectory(RepoRoot)
         .WithNoValidation()
-        .PassthroughAsync(Ct);
+        .PassthroughAsync(CancellationToken);
 
-      if (result.Success) return true;
+      if (resultCommandOutput.Success) return true;
 
-      Environment.ExitCode = result.ExitCode == 0 ? 1 : result.ExitCode;
+      Environment.ExitCode = resultCommandOutput.ExitCode == 0 ? 1 : resultCommandOutput.ExitCode;
       return false;
     }
   }

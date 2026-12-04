@@ -13,7 +13,7 @@
 // OTEL_EXPORTER_OTLP_ENDPOINT exports nothing.
 #endregion
 
-NuruApp app = NuruApp.CreateBuilder()
+NuruApp nuruApp = NuruApp.CreateBuilder()
   .WithName("dev")
   .WithDescription("Development CLI for timewarp-architecture")
   .UseTelemetry(options => options.ServiceName = "timewarp-architecture-dev")
@@ -31,4 +31,4 @@ NuruApp app = NuruApp.CreateBuilder()
   .DiscoverEndpoints()
   .Build();
 
-return await app.RunAsync(args);
+return await nuruApp.RunAsync(args);

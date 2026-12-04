@@ -31,37 +31,34 @@
 
 namespace DevCli.Commands;
 
-using System.ComponentModel;
-using System.Text.Json;
-
 internal sealed class WorkflowTemplateRelease
 {
   private const string MasterRef = "origin/master";
 
   private readonly ITerminal Terminal;
-  private readonly IRepoConfigService ConfigService;
+  private readonly IRepoConfigService ConfigServiceRepoConfigService;
   private readonly NuGetVersionService NuGetVersionService;
   private readonly IPackableProjectService PackableProjectService;
-  private readonly WorkflowTemplatePackages Packages;
+  private readonly WorkflowTemplatePackages WorkflowTemplatePackages;
   private readonly string RepoRoot;
-  private readonly CancellationToken Ct;
+  private readonly CancellationToken CancellationToken;
 
   public WorkflowTemplateRelease(
     ITerminal terminal,
-    IRepoConfigService configService,
+    IRepoConfigService repoConfigService,
     NuGetVersionService nuGetVersionService,
     IPackableProjectService packableProjectService,
-    WorkflowTemplatePackages packages,
+    WorkflowTemplatePackages workflowTemplatePackages,
     string repoRoot,
-    CancellationToken ct)
+    CancellationToken cancellationToken)
   {
     Terminal = terminal;
-    ConfigService = configService;
+    ConfigServiceRepoConfigService = repoConfigService;
     NuGetVersionService = nuGetVersionService;
     PackableProjectService = packableProjectService;
-    Packages = packages;
+    WorkflowTemplatePackages = workflowTemplatePackages;
     RepoRoot = repoRoot;
-    Ct = ct;
+    CancellationToken = cancellationToken;
   }
 
   public async Task RunAsync(string? apiKey, string? attestationMode)
@@ -81,15 +78,15 @@ internal sealed class WorkflowTemplateRelease
     if (headSha is null || !await TagGateAsync(version, headSha) || !await AttestAsync(attestationMode)) return;
 
     Step(2, "Check version");
-    var checkVersion = new CheckVersionCommand.Handler(Terminal, NuGetVersionService, ConfigService, PackableProjectService);
-    await checkVersion.Handle(new CheckVersionCommand(), Ct);
+    var checkVersionHandler = new CheckVersionCommand.Handler(Terminal, NuGetVersionService, ConfigServiceRepoConfigService, PackableProjectService);
+    await checkVersionHandler.Handle(new CheckVersionCommand(), CancellationToken);
     if (Environment.ExitCode != 0)
     {
-      Abort(CheckVersionAbort.FormatAbortReason(checkVersion.Outcome, checkVersion.GitHubPackagesFailure));
+      Abort(CheckVersionAbort.FormatAbortReason(checkVersionHandler.Outcome, checkVersionHandler.GitHubPackagesFailure));
       return;
     }
 
-    (IReadOnlyList<PackableProject> projects, string? setVersion) = await Packages.ReadSetAsync();
+    (IReadOnlyList<PackableProject> projects, string? setVersion) = await WorkflowTemplatePackages.ReadSetAsync();
     if (setVersion is null)
     {
       Abort("no packable set");
@@ -104,7 +101,7 @@ internal sealed class WorkflowTemplateRelease
     if (!await DownloadAsync(runs, headSha)) return;
 
     Step(5, "Verify package set");
-    if (!Packages.Verify(projects, setVersion))
+    if (!WorkflowTemplatePackages.Verify(projects, setVersion))
     {
       Abort($"the downloaded Packages-* does not match the packable set. A run from before the version bump has the old version: re-run CI on {Short(headSha)}");
       return;
@@ -121,7 +118,7 @@ internal sealed class WorkflowTemplateRelease
 
     if (!await PushAsync(projects, setVersion, key)) return;
 
-    if (!await WorkflowCommand.RunStepAsync(Terminal, "Template publish smoke", new TemplatePublishSmokeCommand.Handler(Terminal).Handle(new TemplatePublishSmokeCommand(), Ct))) return;
+    if (!await WorkflowCommand.RunStepAsync(Terminal, "Template publish smoke", new TemplatePublishSmokeCommand.Handler(Terminal).Handle(new TemplatePublishSmokeCommand(), CancellationToken))) return;
 
     Terminal.WriteLine("\nPipeline SUCCEEDED — packages published to nuget.org".Green());
   }
@@ -130,9 +127,9 @@ internal sealed class WorkflowTemplateRelease
   {
     if (Environment.GetEnvironmentVariable("GITHUB_EVENT_NAME") == "release")
     {
-      TagAssertionResult tag = TagAssertion.Validate(Environment.GetEnvironmentVariable("GITHUB_REF_NAME"), version);
-      if (!tag.IsValid) return Abort($"release tag does not match the source version: {tag.Error}");
-      Terminal.WriteLine($"Tag assertion passed: {tag.ExpectedTag}");
+      TagAssertionResult tagAssertionResult = TagAssertion.Validate(Environment.GetEnvironmentVariable("GITHUB_REF_NAME"), version);
+      if (!tagAssertionResult.IsValid) return Abort($"release tag does not match the source version: {tagAssertionResult.Error}");
+      Terminal.WriteLine($"Tag assertion passed: {tagAssertionResult.ExpectedTag}");
     }
     else
     {
@@ -140,16 +137,16 @@ internal sealed class WorkflowTemplateRelease
     }
 
     string pin = $"v{version}";
-    CommandOutput pinned = await Git("rev-parse", "-q", "--verify", $"refs/tags/{pin}^{{commit}}").CaptureAsync(Ct);
-    if (pinned.Success)
+    CommandOutput pinnedCommandOutput = await Git("rev-parse", "-q", "--verify", $"refs/tags/{pin}^{{commit}}").CaptureAsync(CancellationToken);
+    if (pinnedCommandOutput.Success)
     {
-      string tagSha = pinned.Stdout.Trim();
+      string tagSha = pinnedCommandOutput.Stdout.Trim();
       if (tagSha != headSha) return Abort($"tag {pin} is at {Short(tagSha)} and this run is at {Short(headSha)}. A partial-publish resume runs from the tag's commit; changed source needs a version bump");
       Terminal.WriteLine($"Tag pin passed: HEAD is at {pin}.");
     }
-    else if (!string.IsNullOrWhiteSpace(pinned.Stderr))
+    else if (!string.IsNullOrWhiteSpace(pinnedCommandOutput.Stderr))
     {
-      return Abort($"tag pin check failed: {pinned.Stderr.Trim()}");
+      return Abort($"tag pin check failed: {pinnedCommandOutput.Stderr.Trim()}");
     }
     else
     {
@@ -158,34 +155,34 @@ internal sealed class WorkflowTemplateRelease
 
     if (await GitAsync("rev-parse", "--verify", MasterRef) is null) return Abort($"cannot resolve {MasterRef}; the release checkout needs full history (fetch-depth: 0)");
 
-    CommandOutput ancestor = await Git("merge-base", "--is-ancestor", "HEAD", MasterRef).CaptureAsync(Ct);
-    return ancestor.ExitCode switch
+    CommandOutput ancestorCommandOutput = await Git("merge-base", "--is-ancestor", "HEAD", MasterRef).CaptureAsync(CancellationToken);
+    return ancestorCommandOutput.ExitCode switch
     {
       0 => true,
       1 => Abort($"HEAD is not an ancestor of {MasterRef}. Releases are cut from master commits"),
-      _ => Abort($"ancestor check failed: {ancestor.Stderr.Trim()}"),
+      _ => Abort($"ancestor check failed: {ancestorCommandOutput.Stderr.Trim()}"),
     };
   }
 
   private async Task<bool> AttestAsync(string? cliMode)
   {
-    RepoConfig config = await ConfigService.GetConfigAsync(Ct);
-    bool ok = await WorkflowTemplateRepository.RunAttestationAsync(Terminal, RepoRoot, cliMode ?? config.Attestation?.Mode, AttestationConfigResolver.DefaultReleaseMode, Ct);
+    RepoConfig repoConfig = await ConfigServiceRepoConfigService.GetConfigAsync(CancellationToken);
+    bool ok = await WorkflowTemplateRepository.RunAttestationAsync(Terminal, RepoRoot, cliMode ?? repoConfig.Attestation?.Mode, AttestationConfigResolver.DefaultReleaseMode, CancellationToken);
     return ok || Abort("attestation required (mode=require) and not valid");
   }
 
   private async Task<IReadOnlyList<CiRunSummary>?> LocateRunsAsync(string headSha)
   {
-    CommandOutput listed;
+    CommandOutput listedCommandOutput;
     try
     {
-      listed = await Gh.Run().List()
+      listedCommandOutput = await Gh.Run().List()
         .WithWorkflow("workflow.yml")
         .WithCommit(headSha)
         .WithStatus("success")
         .WithJson("databaseId", "event", "headSha", "createdAt")
         .WithNoValidation()
-        .CaptureAsync(Ct);
+        .CaptureAsync(CancellationToken);
     }
     catch (Win32Exception)
     {
@@ -193,13 +190,13 @@ internal sealed class WorkflowTemplateRelease
       return null;
     }
 
-    if (!listed.Success)
+    if (!listedCommandOutput.Success)
     {
-      Abort($"gh run list failed: {listed.Stderr.Trim()}");
+      Abort($"gh run list failed: {listedCommandOutput.Stderr.Trim()}");
       return null;
     }
 
-    IReadOnlyList<CiRunSummary> runs = CiRunPromotion.OrderCandidateRuns(JsonSerializer.Deserialize(listed.Stdout, DevCliJsonContext.Default.ListCiRunSummary) ?? [], headSha);
+    IReadOnlyList<CiRunSummary> runs = CiRunPromotion.OrderCandidateRuns(JsonSerializer.Deserialize(listedCommandOutput.Stdout, DevCliJsonContext.Default.ListCiRunSummary) ?? [], headSha);
     if (runs.Count == 0)
     {
       Abort($"no successful non-pull-request workflow.yml run at {Short(headSha)}. Only CI-tested packages ship: let the master run pass, or `gh run rerun <run-id>`");
@@ -213,16 +210,16 @@ internal sealed class WorkflowTemplateRelease
   private async Task<bool> DownloadAsync(IReadOnlyList<CiRunSummary> runs, string headSha)
   {
     List<string> expired = [];
-    foreach (CiRunSummary run in runs)
+    foreach (CiRunSummary ciRunSummary in runs)
     {
-      IReadOnlyList<RunArtifact>? artifacts = await Packages.ListRunArtifactsAsync(run.DatabaseId);
-      if (artifacts is null) return Abort($"could not list the artifacts of run {run.DatabaseId}");
+      IReadOnlyList<RunArtifact>? artifacts = await WorkflowTemplatePackages.ListRunArtifactsAsync(ciRunSummary.DatabaseId);
+      if (artifacts is null) return Abort($"could not list the artifacts of run {ciRunSummary.DatabaseId}");
 
-      PackagesArtifactOutcome selected = CiRunPromotion.SelectPackagesArtifact(artifacts);
-      if (selected.Status == PackagesArtifactStatus.Expired) expired.Add($"run {run.DatabaseId}: {string.Join(", ", selected.ExpiredNames)}");
-      if (selected.Status != PackagesArtifactStatus.Found) continue;
+      PackagesArtifactOutcome selectedPackagesArtifactOutcome = CiRunPromotion.SelectPackagesArtifact(artifacts);
+      if (selectedPackagesArtifactOutcome.Status == PackagesArtifactStatus.Expired) expired.Add($"run {ciRunSummary.DatabaseId}: {string.Join(", ", selectedPackagesArtifactOutcome.ExpiredNames)}");
+      if (selectedPackagesArtifactOutcome.Status != PackagesArtifactStatus.Found) continue;
 
-      return await Packages.DownloadAsync(run.DatabaseId, selected.Artifact!.Name) || Abort("download failed");
+      return await WorkflowTemplatePackages.DownloadAsync(ciRunSummary.DatabaseId, selectedPackagesArtifactOutcome.Artifact!.Name) || Abort("download failed");
     }
 
     return expired.Count > 0
@@ -232,9 +229,9 @@ internal sealed class WorkflowTemplateRelease
 
   private async Task<bool> PushAsync(IReadOnlyList<PackableProject> projects, string version, string apiKey)
   {
-    foreach (PackableProject project in projects)
+    foreach (PackableProject packableProject in projects)
     {
-      string nupkg = Path.Combine(Packages.PackagesDirectory, $"{project.PackageId}.{version}.nupkg");
+      string nupkg = Path.Combine(WorkflowTemplatePackages.PackagesDirectory, $"{packableProject.PackageId}.{version}.nupkg");
       Terminal.WriteLine($"Pushing {Path.GetFileName(nupkg)}...");
       int exitCode = await DotNet.NuGet()
         .WithWorkingDirectory(RepoRoot)
@@ -242,9 +239,9 @@ internal sealed class WorkflowTemplateRelease
         .WithApiKey(apiKey)
         .WithSource("https://api.nuget.org/v3/index.json")
         .WithSkipDuplicate()
-        .RunAsync(Ct);
+        .RunAsync(CancellationToken);
 
-      if (exitCode != 0) return Abort($"push of {project.PackageId} failed (exit {exitCode}). Packages already pushed stay; re-run the release job to resume (--skip-duplicate)");
+      if (exitCode != 0) return Abort($"push of {packableProject.PackageId} failed (exit {exitCode}). Packages already pushed stay; re-run the release job to resume (--skip-duplicate)");
     }
 
     Terminal.WriteLine("All packages pushed.".Green());
@@ -263,8 +260,8 @@ internal sealed class WorkflowTemplateRelease
 
   private async Task<string?> GitAsync(params string[] arguments)
   {
-    CommandOutput output = await Git(arguments).CaptureAsync(Ct);
-    return output.Success ? output.Stdout.Trim() : null;
+    CommandOutput commandOutput = await Git(arguments).CaptureAsync(CancellationToken);
+    return commandOutput.Success ? commandOutput.Stdout.Trim() : null;
   }
 
   private ShellBuilder Git(params string[] arguments) =>

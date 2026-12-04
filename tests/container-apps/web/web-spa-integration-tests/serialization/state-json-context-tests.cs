@@ -13,7 +13,7 @@
 
 namespace StateJsonContext_;
 
-using IAssemblyMarker = TimeWarp.Architecture.Attributes.IAssemblyMarker;
+using IAssemblyMarker = TimeWarp.Architecture.Web.Spa.IAssemblyMarker;
 
 [TestTag("Integration")]
 internal class Serialize_Should

@@ -1,7 +1,4 @@
 namespace TimeWarp.Architecture.Testing;
-#if(web)
-
-#endif
 
 #region Purpose
 // In-proc host for the standalone YARP gateway used by C-create HostGraphFactory.

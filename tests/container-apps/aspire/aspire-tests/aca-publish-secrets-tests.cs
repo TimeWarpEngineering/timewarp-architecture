@@ -195,9 +195,9 @@ internal partial class AcaPublish_Given_
 #else
   public static async Task Publish_Should_AllowTheWebServerHostForPasskeys()
   {
-    ContainerApp webServer = ContainerApps.Single(app => app.Name == WebServerApp);
-    webServer.Text.ShouldContain("WebAuthnOptions__AllowedRpIds__0");
-    webServer.Text.ShouldContain("web-server.${aca_env_outputs_azure_container_apps_environment_default_domain}");
+    ContainerApp webServerContainerApp = ContainerApps.Single(app => app.Name == WebServerApp);
+    webServerContainerApp.Text.ShouldContain("WebAuthnOptions__AllowedRpIds__0");
+    webServerContainerApp.Text.ShouldContain("web-server.${aca_env_outputs_azure_container_apps_environment_default_domain}");
     await Task.CompletedTask;
   }
 #endif

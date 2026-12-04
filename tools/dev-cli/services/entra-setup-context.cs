@@ -12,25 +12,25 @@ namespace DevCli.Services;
 
 internal sealed class EntraSetupContext
 {
-  internal EntraSetupContext(ITerminal terminal, EntraSetupOptions options, EntraCli cli, string repoRoot)
+  internal EntraSetupContext(ITerminal terminal, EntraSetupOptions entraSetupOptions, EntraCli entraCli, string repoRoot)
   {
     Terminal = terminal;
-    Options = options;
-    Cli = cli;
+    EntraSetupOptions = entraSetupOptions;
+    EntraCli = entraCli;
     RepoRoot = repoRoot;
-    DesiredRedirectUris = EntraRedirectUris.BuildDesiredRedirectUris(options.PublicOrigin, options.RedirectUri);
+    DesiredRedirectUris = EntraRedirectUris.BuildDesiredRedirectUris(entraSetupOptions.PublicOrigin, entraSetupOptions.RedirectUri);
   }
 
   internal ITerminal Terminal { get; }
-  internal EntraSetupOptions Options { get; }
-  internal EntraCli Cli { get; }
+  internal EntraSetupOptions EntraSetupOptions { get; }
+  internal EntraCli EntraCli { get; }
   internal string RepoRoot { get; }
   internal string DisplayName { get; set; } = EntraSetup.DefaultDisplayName;
   internal IReadOnlyList<string> DesiredRedirectUris { get; set; }
   internal string TenantId { get; set; } = "";
   internal string? TenantDisplayName { get; set; }
   internal string? TenantDomain { get; set; }
-  internal EntraTenant SelectedTenant { get; set; } = null!;
+  internal EntraTenant SelectedEntraTenant { get; set; } = null!;
   internal string SignedInUser { get; set; } = "";
   internal string SignedInTenantId { get; set; } = "";
   internal string AppId { get; set; } = "";

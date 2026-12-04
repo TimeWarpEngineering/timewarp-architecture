@@ -11,15 +11,13 @@
 
 namespace DevCli.Services;
 
-using System.Net.Http;
-
 internal sealed record DeploySmokeResult(bool Ok, IReadOnlyList<string> Lines);
 
 internal static class DeploySmoke
 {
   internal static async Task<DeploySmokeResult> CheckAsync(string baseUrl, IReadOnlyList<string> paths, CancellationToken cancellationToken)
   {
-    using HttpClient client = new() { Timeout = DeployPipeline.SmokeAttemptTimeout };
+    using HttpClient httpClient = new() { Timeout = DeployPipeline.SmokeAttemptTimeout };
     DateTime deadline = DateTime.UtcNow + DeployPipeline.SmokeBudget;
     List<string> lines = [];
     foreach (string path in paths)
@@ -28,7 +26,7 @@ internal static class DeploySmoke
       while (true)
       {
         cancellationToken.ThrowIfCancellationRequested();
-        (int? status, string? error) = await GetAsync(client, url, cancellationToken);
+        (int? status, string? error) = await GetAsync(httpClient, url, cancellationToken);
         if (status is >= 200 and <= 299)
         {
           lines.Add($"{status} {path}");
@@ -49,12 +47,12 @@ internal static class DeploySmoke
     return new DeploySmokeResult(true, lines);
   }
 
-  private static async Task<(int? Status, string? Error)> GetAsync(HttpClient client, string url, CancellationToken cancellationToken)
+  private static async Task<(int? Status, string? Error)> GetAsync(HttpClient httpClient, string url, CancellationToken cancellationToken)
   {
     try
     {
-      using HttpResponseMessage response = await client.GetAsync(new Uri(url), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-      return ((int)response.StatusCode, null);
+      using HttpResponseMessage httpResponseMessage = await httpClient.GetAsync(new Uri(url), HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+      return ((int)httpResponseMessage.StatusCode, null);
     }
     catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
     {

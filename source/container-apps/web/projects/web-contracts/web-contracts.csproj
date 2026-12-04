@@ -7,6 +7,8 @@
          cannot prove this project's DTOs (held in State lists) are cloneable. Emit the full
          assembly for reference instead. -->
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
+    <!-- Dogfood postgres flag for TWA0010 and the global-usings #if(postgres) block. Generated apps with postgres off drop those usings at template time. -->
+    <DefineConstants>$(DefineConstants);postgres</DefineConstants>
   </PropertyGroup>
 
   <!-- Friend assemblies for Web.Contracts internals (SPA + server + their integration tests).

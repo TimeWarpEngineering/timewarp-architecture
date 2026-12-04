@@ -4,11 +4,6 @@
 
 namespace CatalogAgent_;
 
-#if postgres
-#endif
-#if postgres
-#endif
-
 [TestTag("Integration")]
 internal partial class CatalogAgent_Should
 {
@@ -65,7 +60,7 @@ internal partial class CatalogAgent_Should
       submitActionCatalogEntry,
       new Dictionary<string, object?>
       {
-        ["kind"] = "Complaint",
+        ["feedbackKind"] = "Complaint",
         ["title"] = "The export failed",
         ["body"] = "Nothing came back.",
         ["emailCopy"] = false,
@@ -94,7 +89,7 @@ internal partial class CatalogAgent_Should
     Task<string> invoke = webMcpDispatcher.InvokeTool
     (
       "Feedback.SubmitFeedback",
-      """{"kind":"Complaint","title":"The export failed","body":"Nothing came back.","emailCopy":false}"""
+      """{"feedbackKind":"Complaint","title":"The export failed","body":"Nothing came back.","emailCopy":false}"""
     );
     Guid callId = await WaitForPendingAsync(spaTestScope, invoke);
     feedbackSpa.ScriptedFeedbackApiService.Requests.ShouldBeEmpty();

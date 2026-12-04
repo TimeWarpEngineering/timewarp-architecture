@@ -74,7 +74,7 @@ internal class Returns_
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string json = await httpResponseMessage.Content.ReadAsStringAsync();
-    json.ShouldContain("\"type\":\"Passkey\"");
+    json.ShouldContain("\"credentialType\":\"Passkey\"");
     json.ShouldContain("\"isActive\":true");
   }
 
@@ -92,7 +92,7 @@ internal class Returns_
 
     httpResponseMessage.StatusCode.ShouldBe(HttpStatusCode.OK);
     string json = await httpResponseMessage.Content.ReadAsStringAsync();
-    json.ShouldContain("\"type\":\"AgentKey\"");
+    json.ShouldContain("\"credentialType\":\"AgentKey\"");
     json.ShouldContain("\"isActive\":true");
   }
 

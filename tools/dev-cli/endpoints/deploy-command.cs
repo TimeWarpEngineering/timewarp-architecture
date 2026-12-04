@@ -48,9 +48,9 @@ internal sealed class DeployCommand : DeployGroup, ICommand<Unit>
 
     public async ValueTask<Unit> Handle(DeployCommand command, CancellationToken ct)
     {
-      if (!AppFeatures.Require(Terminal, "dev deploy", AppFeatures.Web)) return Unit.Value;
+      if (!AppFeatures.Require(Terminal, "dev deploy", AppFeatures.WebAppFeature)) return Unit.Value;
       bool needsIngress = AspireDeploy.ServesThroughIngress(command.Target);
-      if (needsIngress && !AppFeatures.Require(Terminal, "dev deploy to compose or kubernetes", AppFeatures.Yarp)) return Unit.Value;
+      if (needsIngress && !AppFeatures.Require(Terminal, "dev deploy to compose or kubernetes", AppFeatures.YarpAppFeature)) return Unit.Value;
 
       await DeployRunner.RunAsync(
         Terminal,

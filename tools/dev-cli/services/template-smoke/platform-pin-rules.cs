@@ -35,10 +35,10 @@ internal static partial class PlatformPinRules
     failures = [];
     pinCount = 0;
 
-    System.Text.RegularExpressions.MatchCollection matches =
+    System.Text.RegularExpressions.MatchCollection matchCollection =
       PackageVersionIncludeVersion().Matches(packagesPropsText);
 
-    foreach (System.Text.RegularExpressions.Match match in matches)
+    foreach (System.Text.RegularExpressions.Match match in matchCollection)
     {
       string include = match.Groups[1].Value;
       string pinVersion = match.Groups[2].Value;

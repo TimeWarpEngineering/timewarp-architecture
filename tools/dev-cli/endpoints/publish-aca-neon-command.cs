@@ -30,7 +30,7 @@ internal sealed class PublishAcaNeonCommand : PublishGroup, ICommand<Unit>
     {
       Environment.ExitCode = 0;
 
-      string? outputDirectory = (await AspirePublish.PublishAndCheckAsync(Terminal, [AspirePublishTargets.AcaNeon], noBuild: false, ct))?[0];
+      string? outputDirectory = (await AspirePublish.PublishAndCheckAsync(Terminal, [AspirePublishTargets.AcaNeonAspirePublishTarget], noBuild: false, ct))?[0];
       if (outputDirectory is not null)
       {
         Terminal.WriteLine($"\nAzure Container Apps + Neon publish output is production-safe: {outputDirectory}".Green());
